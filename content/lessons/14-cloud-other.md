@@ -266,7 +266,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn   # production server
 COPY app.py .
-USER nobody                                                    # do not run as root
+# do not run as root
+USER nobody
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app
 ```
 

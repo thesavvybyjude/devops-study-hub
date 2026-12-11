@@ -369,8 +369,8 @@ Checkov prints control IDs, so its report doubles as evidence for storage and lo
 ```bash
 pip install --user checkov                       # free, runs locally
 checkov -d infra/ --framework terraform \
-  --check CKV_AWS_18,CKV_AWS_21,CKV_AWS_145 \    # S3 access logging, versioning, KMS encryption
-  --output json --output-file-path evidence/    # saved report is the evidence file
+  --check CKV_AWS_18,CKV_AWS_21,CKV_AWS_145 \
+  --output json --output-file-path evidence/    # checks: S3 access logging, versioning, KMS encryption
 echo "exit: $?"                                  # non-zero fails the pipeline step
 ```
 

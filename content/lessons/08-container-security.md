@@ -117,8 +117,10 @@ WORKDIR /app
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 COPY --from=builder --chown=10001:10001 /build/node_modules ./node_modules
 COPY --from=builder --chown=10001:10001 /build/src ./src
-USER 10001:10001                # switch BEFORE CMD; nothing after runs as root
-EXPOSE 8080                     # >1024 so no root or capability is needed to bind
+# switch BEFORE CMD; nothing after runs as root
+USER 10001:10001
+# >1024 so no root or capability is needed to bind
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "src/index.js"]
 ```
@@ -138,7 +140,8 @@ FROM gcr.io/distroless/nodejs22-debian12:nonroot
 WORKDIR /app
 COPY --from=builder /build/node_modules ./node_modules
 COPY --from=builder /build/src ./src
-CMD ["src/index.js"]            # no shell, no apt, no curl inside
+# no shell, no apt, no curl inside
+CMD ["src/index.js"]
 # debugging: use the :debug-nonroot tag once, or kubectl debug (see below)
 ```
 Check the distroless README for the exact current tags before you copy the name.
@@ -151,8 +154,10 @@ WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app .   # static binary, needs no libc
 
-FROM scratch                    # empty image: no shell, no OS packages
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/   # keep TLS roots
+# empty image: no shell, no OS packages
+FROM scratch
+# keep TLS roots
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /app /app
 USER 10001:10001
 ENTRYPOINT ["/app"]

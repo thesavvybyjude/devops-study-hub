@@ -414,14 +414,20 @@ if __name__ == "__main__":
 ### Run agent tools in a locked-down container
 If a tool must execute code or commands, give it a disposable box with no network, no write access and no extra rights.
 ```bash
+# --network none         no outbound data path
+# --read-only            root filesystem cannot be changed
+# --cap-drop ALL         drop every Linux capability
+# --pids-limit/--memory/--cpus   resource caps stop runaway loops
+# --user 10001:10001     not root
+# -v ...:ro              input mounted read-only
 docker run --rm \
-  --network none \            # no outbound data path
-  --read-only \               # root filesystem cannot be changed
-  --cap-drop ALL \            # drop every Linux capability
+  --network none \
+  --read-only \
+  --cap-drop ALL \
   --security-opt no-new-privileges \
-  --pids-limit 64 --memory 256m --cpus 0.5 \   # resource caps stop runaway loops
-  --user 10001:10001 \        # not root
-  -v "$PWD/work:/work:ro" \   # input mounted read-only
+  --pids-limit 64 --memory 256m --cpus 0.5 \
+  --user 10001:10001 \
+  -v "$PWD/work:/work:ro" \
   python:3.12-slim python -c "print('sandboxed')"
 ```
 

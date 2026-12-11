@@ -148,7 +148,8 @@ Build tools stay in the first stage; only the artifact and a non-root user ship.
 ```dockerfile
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package*.json ./              # copy manifests first so the dependency layer is cached
+# copy manifests first so the dependency layer is cached
+COPY package*.json ./
 RUN npm ci                         # exact versions from the lockfile
 COPY . .
 RUN npm run build --if-present
@@ -158,7 +159,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app ./
 RUN npm prune --omit=dev           # drop dev dependencies from the final image
-USER node                          # never run as root
+# never run as root
+USER node
 EXPOSE 5000
 CMD ["node", "server.js"]
 ```

@@ -21,3 +21,11 @@ python3 tools/build.py
 python3 -m http.server 8000
 ```
 Open http://localhost:8000 (the site must be served, not opened as a file).
+
+## Checks (run automatically on every push and pull request)
+```
+python3 tools/build.py              # regenerate data/
+python3 tools/check_code_blocks.py  # syntax and copy-paste checks on every code block
+python3 tools/smoke_test.py         # opens every route in a browser (needs playwright; serve the repo on :8765 first)
+```
+Or just run `tools/publish.sh "message"` to build, check, commit and push.

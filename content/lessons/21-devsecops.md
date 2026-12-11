@@ -294,7 +294,8 @@ WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app   # unprivileged user
 COPY --from=build --chown=app:app /app/dist ./dist
 COPY --from=build --chown=app:app /app/node_modules ./node_modules
-USER app                                    # never run as root
+# never run as root
+USER app
 EXPOSE 3000
 CMD ["node", "dist/index.js"]
 ```

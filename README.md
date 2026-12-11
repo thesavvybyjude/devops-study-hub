@@ -67,6 +67,15 @@ bash setup/verify-toolbox.sh
 - Some source videos had no captions, so they could not be read. The DevSecOps track was built from the course syllabus, the other notes and general knowledge, not from those videos.
 - Security content is **defensive only**. Scan only what you own.
 
+## Publishing (automated)
+
+Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, opens all ~830 pages in a headless browser, then deploys to GitHub Pages. A pull request runs the same checks without deploying.
+
+```bash
+tools/publish.sh "what changed"     # build + check + commit + push in one command
+```
+One-time setup: in the repo go to Settings → Pages → Source: GitHub Actions.
+
 ## Contribute
 
 Fixes to lessons are the most useful thing you can send. See [CONTRIBUTING.md](CONTRIBUTING.md). If this helps you, a star helps other learners find it.

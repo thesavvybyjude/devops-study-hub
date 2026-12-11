@@ -133,13 +133,18 @@ When you containerise an app: copy manifests first for caching, install, copy so
 ```dockerfile
 FROM node:22-alpine
 WORKDIR /app
-COPY package*.json ./            # manifests first: this layer is cached until deps change
+# manifests first: this layer is cached until deps change
+COPY package*.json ./
 RUN npm ci --omit=dev            # exact versions from the lockfile, no devDependencies
-COPY . .                         # source last: code edits only rebuild from here
+# source last: code edits only rebuild from here
+COPY . .
 ENV PORT=3000
-EXPOSE 3000                      # documentation only; publish with -p at run time
-USER node                        # the node image ships a non-root user named node
-CMD ["node", "server.js"]        # exec form so SIGTERM reaches node
+# documentation only; publish with -p at run time
+EXPOSE 3000
+# the node image ships a non-root user named node
+USER node
+# exec form so SIGTERM reaches node
+CMD ["node", "server.js"]
 ```
 ```bash
 docker build -t myapi:1.0.0 .    # the final "." is the build context
@@ -163,16 +168,19 @@ compose*.yaml
 ### Multi-stage build for a React/Vite front end served by Nginx
 Build with Node, ship only static files on Nginx.
 ```dockerfile
-FROM node:22-alpine AS build            # named stage
+# named stage
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-ARG VITE_API_URL=/api                    # build-time value baked into the JS bundle
+# build-time value baked into the JS bundle
+ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build                        # outputs to /app/dist
 
-FROM nginx:1.27-alpine                   # fresh, tiny final image
+# fresh, tiny final image
+FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 # nginx image already starts nginx in the foreground, so no CMD is needed
@@ -190,9 +198,11 @@ WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -o /app .     # static binary, needed for scratch
 
-FROM scratch                             # empty image: no shell, no package manager
+# empty image: no shell, no package manager
+FROM scratch
 COPY --from=build /app /app
-USER 65534:65534                         # numeric nobody user, scratch has no /etc/passwd
+# numeric nobody user, scratch has no /etc/passwd
+USER 65534:65534
 ENTRYPOINT ["/app"]
 ```
 
@@ -205,10 +215,12 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY . .
 
-FROM gcr.io/distroless/nodejs22-debian12:nonroot   # check the distroless README for current tags
+# check the distroless README for current tags
+FROM gcr.io/distroless/nodejs22-debian12:nonroot
 WORKDIR /app
 COPY --from=build /build /app
-CMD ["server.js"]                                  # entrypoint of this image is already node
+# entrypoint of this image is already node
+CMD ["server.js"]
 ```
 ```bash
 docker run --rm -it --entrypoint sh myapi-distroless   # fails by design: no shell
