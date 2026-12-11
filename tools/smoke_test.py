@@ -13,6 +13,8 @@ for m in I:
     routes.append(m['id']); meta[m['id']]=('mod',M)
     for p in M['pages']: routes.append(f"{m['id']}/{p['slug']}"); meta[f"{m['id']}/{p['slug']}"]=('page',p)
     for k in ['labs','exercises','quiz','interview','mistakes','cheatsheet','share']+(['video'] if m.get('script') else [])+(['examples'] if m.get('more') else []): routes.append(f"{m['id']}/{k}")
+only=os.environ.get('ONLY')
+if only: routes=[r for r in routes if r.split('/')[0] in only.split(',')]
 part=int(sys.argv[1]) if len(sys.argv)>1 else 0; n=int(sys.argv[2]) if len(sys.argv)>2 else 1; routes=routes[part::n]
 async def main():
     bad=[]

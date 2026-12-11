@@ -1,0 +1,1733 @@
+{
+ "pages": [
+  {
+   "concept": "What spec-driven development is",
+   "title": "What is SDD",
+   "examples": [],
+   "body": "A tailor does not take a roll of cloth and a vague wish for \"something nice\". He takes your measurements, agrees the style and the delivery date, and both of you can check the finished suit against that agreement. A **spec** is that agreement for software, written before the cutting starts.\n\nSpec-driven development (SDD) means writing a short, structured description of what you will build, then using it as the source of truth for people, tests and AI coding agents. It matters now because agents write fast. A vague prompt makes an agent guess, and the guesses pile up into \"vibe coding\": code that runs but nobody can explain or trust. A clear spec gives you something to check the output against.\n\nThere are three levels of rigor:\n\n| Level | Meaning | Use it |\n|---|---|---|\n| Spec-first | Write the spec, build from it, it may go stale | Quick features |\n| Spec-anchored | Keep the spec updated alongside the code | The sensible default |\n| Spec-as-source | Code is generated from the spec | Still experimental |\n\nA common myth says SDD is waterfall. It is not. A good spec is one page per feature, and you change it the moment the code teaches you something. You write a page, build a slice, learn, and update the page.",
+   "motion": {
+    "title": "Vague prompt versus clear spec",
+    "nodes": [
+     {
+      "id": "vague",
+      "label": "Vague prompt",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "agent",
+      "label": "AI agent",
+      "icon": "robot",
+      "x": 3.5,
+      "y": 2
+     },
+     {
+      "id": "guess",
+      "label": "Guesses",
+      "icon": "bug",
+      "x": 7,
+      "y": 0.5
+     },
+     {
+      "id": "spec",
+      "label": "Clear spec",
+      "icon": "doc",
+      "x": 0,
+      "y": 3.5
+     },
+     {
+      "id": "good",
+      "label": "Checked code",
+      "icon": "check",
+      "x": 7,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "vague",
+      "to": "agent"
+     },
+     {
+      "from": "agent",
+      "to": "guess"
+     },
+     {
+      "from": "spec",
+      "to": "agent"
+     },
+     {
+      "from": "agent",
+      "to": "good"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You tell an agent: add a rate limiter. That is all it gets.",
+      "flow": [
+       [
+        "vague",
+        "agent"
+       ]
+      ],
+      "glow": [
+       "vague"
+      ]
+     },
+     {
+      "say": "The agent has to guess the limit, the status code and the failure behaviour.",
+      "flow": [
+       [
+        "agent",
+        "guess"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "guess",
+        "text": "vibe coding"
+       }
+      ]
+     },
+     {
+      "say": "Now you give it a spec with numbers, status codes and error cases.",
+      "flow": [
+       [
+        "spec",
+        "agent"
+       ]
+      ],
+      "glow": [
+       "spec"
+      ]
+     },
+     {
+      "say": "The agent builds against something precise, and you can test the result.",
+      "flow": [
+       [
+        "agent",
+        "good"
+       ]
+      ],
+      "glow": [
+       "good"
+      ]
+     },
+     {
+      "say": "Rigor comes in levels: spec-first, spec-anchored and the experimental spec-as-source.",
+      "badge": [
+       {
+        "node": "spec",
+        "text": "anchored = default"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which level keeps the spec updated alongside the code?",
+    "code": "Spec-___ is the practical default.",
+    "answers": [
+     [
+      "anchored",
+      "Anchored"
+     ]
+    ],
+    "hint": "The word means fastened or attached to something."
+   },
+   "activity": "Write two sentences about one app you want to build: what it must do, and one thing it must never do. You know it worked when a stranger could tell whether a finished app broke either sentence."
+  },
+  {
+   "concept": "The artifacts and how they connect",
+   "title": "The artifacts",
+   "examples": [],
+   "body": "A kitchen keeps different pieces of paper for different jobs: the order slip, the recipe, the supplier note and the delivery schedule. If you wrote everything on one giant sheet, nobody could find anything. Specs work the same way, with one small file for each question.\n\n| Artifact | Answers | Size |\n|---|---|---|\n| `requirements.md` | What must happen, and how will we know? | 1 page |\n| `design.md` | How will we build it, and what did we reject? | 1 to 3 pages |\n| ADRs in `docs/adr/` | Why did we choose A over B? | Half a page each |\n| `openapi.yaml` | Exactly what goes in and out of the API? | Every endpoint |\n| `tasks.md` | In what order do we build it? | A checklist |\n\nThe files connect through **IDs**. A requirement has an ID such as R3.1. A test carries that ID in its name. A task lists the requirement IDs it satisfies. An ADR names the requirement that forced the decision. That chain is called **traceability**, and it lets you answer \"is everything covered?\" with a command instead of a feeling.\n\nKeep each file short and each file about one thing. The moment a requirements document starts explaining database choices, the explanation belongs in the design doc or an ADR.",
+   "motion": {
+    "title": "One idea, five small files",
+    "nodes": [
+     {
+      "id": "req",
+      "label": "requirements.md",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5,
+      "sub": "what"
+     },
+     {
+      "id": "des",
+      "label": "design.md",
+      "icon": "doc",
+      "x": 3.5,
+      "y": 0.5,
+      "sub": "how"
+     },
+     {
+      "id": "adr",
+      "label": "ADR files",
+      "icon": "doc",
+      "x": 7,
+      "y": 0.5,
+      "sub": "why"
+     },
+     {
+      "id": "api",
+      "label": "openapi.yaml",
+      "icon": "code",
+      "x": 1.5,
+      "y": 3.5,
+      "sub": "contract"
+     },
+     {
+      "id": "task",
+      "label": "tasks.md",
+      "icon": "check",
+      "x": 5.5,
+      "y": 3.5,
+      "sub": "order"
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "des"
+     },
+     {
+      "from": "des",
+      "to": "adr"
+     },
+     {
+      "from": "des",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "task"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Requirements say what must happen, in sentences you can test.",
+      "glow": [
+       "req"
+      ]
+     },
+     {
+      "say": "The design doc says how you will build it and what you rejected.",
+      "flow": [
+       [
+        "req",
+        "des"
+       ]
+      ],
+      "glow": [
+       "des"
+      ]
+     },
+     {
+      "say": "Each costly choice gets a short decision record that explains why.",
+      "flow": [
+       [
+        "des",
+        "adr"
+       ]
+      ],
+      "glow": [
+       "adr"
+      ]
+     },
+     {
+      "say": "The API contract pins down exactly what goes in and out.",
+      "flow": [
+       [
+        "des",
+        "api"
+       ]
+      ],
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "Tasks put the work in order, and IDs tie every file back to a requirement.",
+      "flow": [
+       [
+        "api",
+        "task"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "task",
+        "text": "covers R3.1"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which artifact answers the question: why did we choose option A over option B?",
+    "code": "docs/adr/0001-___.md",
+    "answers": [
+     [
+      "short-code-generation",
+      "decision",
+      "choice"
+     ]
+    ],
+    "hint": "It is the file that records a single decision with its reasons."
+   },
+   "activity": "Create a folder with empty files requirements.md, design.md, tasks.md and docs/adr/. You know it worked when ls shows all four names."
+  },
+  {
+   "concept": "Requirements in EARS",
+   "title": "EARS",
+   "examples": [
+    "Write requirements in EARS"
+   ],
+   "body": "A shopkeeper who says \"serve customers quickly\" has said nothing. One who says \"if the queue is longer than five people, open the second till\" has given a rule you can check. **EARS** (Easy Approach to Requirements Syntax) is a set of sentence shapes that force you to be that precise.\n\n| Pattern | Shape | Example |\n|---|---|---|\n| Ubiquitous | The system shall … | …return a code of at most 7 characters |\n| Event-driven | When …, the system shall … | When a client requests an unknown code, answer 404 |\n| State-driven | While …, the system shall … | While Redis is down, allow link creation |\n| Unwanted behaviour | If …, then the system shall … | If a client exceeds 10 a minute, answer 429 |\n| Optional feature | Where …, the system shall … | Where an alias is given, reject it if taken |\n\nEach shape turns straight into a test: set up the trigger, run it, check the outcome.\n\nWrite one sentence per requirement with one measurable result, and give it an ID like R2.2. If you need \"and\" to join two behaviours, split the line so each can be tested alone. Replace \"fast\" with a number and \"secure\" with a specific rule. Keep implementation words such as Redis out of requirements unless the technology is the requirement.",
+   "motion": {
+    "title": "A vague wish becomes a test",
+    "nodes": [
+     {
+      "id": "wish",
+      "label": "Stop spammers",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ears",
+      "label": "EARS pattern",
+      "icon": "doc",
+      "x": 2.8,
+      "y": 2
+     },
+     {
+      "id": "req",
+      "label": "R3.1 sentence",
+      "icon": "check",
+      "x": 5.6,
+      "y": 2
+     },
+     {
+      "id": "test",
+      "label": "Test",
+      "icon": "bug",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "wish",
+      "to": "ears"
+     },
+     {
+      "from": "ears",
+      "to": "req"
+     },
+     {
+      "from": "req",
+      "to": "test"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The wish is vague: stop spammers. Nobody can test that.",
+      "glow": [
+       "wish"
+      ]
+     },
+     {
+      "say": "You pick the pattern for unwanted behaviour: if a trigger, then the system shall.",
+      "flow": [
+       [
+        "wish",
+        "ears"
+       ]
+      ],
+      "glow": [
+       "ears"
+      ]
+     },
+     {
+      "say": "The sentence gets a number and an outcome: more than 10 a minute means 429.",
+      "flow": [
+       [
+        "ears",
+        "req"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "req",
+        "text": "R3.1"
+       }
+      ]
+     },
+     {
+      "say": "A test is named after it, so the requirement can be proved.",
+      "flow": [
+       [
+        "req",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "test_R3_1"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the keyword that starts an unwanted-behaviour requirement: ___ a client exceeds 10 a minute, then the system shall answer 429.",
+    "code": "___ a client exceeds 10 a minute, then the system shall answer 429.",
+    "answers": [
+     [
+      "If",
+      "if"
+     ]
+    ],
+    "hint": "The pattern is: ___, then the system shall."
+   },
+   "activity": "Rewrite 'links should be fast' and 'old links go away' as EARS sentences with numbers. You know it worked when each has a trigger or condition and a measurable result."
+  },
+  {
+   "concept": "Traceability from requirement to test",
+   "title": "Traceability",
+   "examples": [
+    "Name tests after requirements",
+    "A small Flask app that meets the spec",
+    "Check that every requirement has a test"
+   ],
+   "body": "A school keeps a register that links every pupil to a class and every class to a teacher. If a pupil is in no class, or a class has no teacher, the register shows the gap. **Traceability** is the same register for software: every requirement links to a test, and every test links back to a requirement.\n\nThe cheapest version needs no tool. Put the requirement ID in the test name: `test_R3_1_eleventh_request_in_a_minute_is_429` proves requirement R3.1. A ten-line script then reads the requirements file and the test files and reports two things: requirements with no test, and tests that name a requirement which does not exist. Run it in CI and a missing test fails the build.\n\nWrite the test name before the code. It forces you to say what \"done\" means. When an agent builds the feature, the test is the pass-or-fail line it cannot argue with.\n\n| Gap found | What it means |\n|---|---|\n| Requirement, no test | A wish nobody checks |\n| Test, no requirement | A mystery nobody asked for |\n| Weak assertion | Green that proves nothing |\n\nKeep tests small: one behaviour per test, so a failure points to exactly one requirement. And check a test would fail if the feature were removed.",
+   "motion": {
+    "title": "The traceability check finds a gap",
+    "nodes": [
+     {
+      "id": "spec",
+      "label": "requirements.md",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "tests",
+      "label": "test files",
+      "icon": "code",
+      "x": 3.5,
+      "y": 0.5
+     },
+     {
+      "id": "script",
+      "label": "trace.py",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 3.5
+     },
+     {
+      "id": "ci",
+      "label": "CI",
+      "icon": "check",
+      "x": 7,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "spec",
+      "to": "script"
+     },
+     {
+      "from": "tests",
+      "to": "script"
+     },
+     {
+      "from": "script",
+      "to": "ci"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The spec lists seven requirements, each with an ID.",
+      "glow": [
+       "spec"
+      ],
+      "badge": [
+       {
+        "node": "spec",
+        "text": "R1.1 to R3.2"
+       }
+      ]
+     },
+     {
+      "say": "The tests carry those IDs in their names, one behaviour each.",
+      "glow": [
+       "tests"
+      ],
+      "badge": [
+       {
+        "node": "tests",
+        "text": "6 named"
+       }
+      ]
+     },
+     {
+      "say": "The script compares both lists in both directions.",
+      "flow": [
+       [
+        "spec",
+        "script"
+       ],
+       [
+        "tests",
+        "script"
+       ]
+      ],
+      "glow": [
+       "script"
+      ]
+     },
+     {
+      "say": "It finds R3.2 with no test and exits with code one.",
+      "badge": [
+       {
+        "node": "script",
+        "text": "R3.2 missing"
+       }
+      ]
+     },
+     {
+      "say": "CI turns red, so the gap is fixed before merge, not after an incident.",
+      "flow": [
+       [
+        "script",
+        "ci"
+       ]
+      ],
+      "glow": [
+       "ci"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which requirement ID does the test named test_R3_1_eleventh_request_in_a_minute_is_429 prove? Use a dot.",
+    "code": "R___",
+    "answers": [
+     [
+      "3.1"
+     ]
+    ],
+    "hint": "Replace the underscore between the numbers with a dot."
+   },
+   "activity": "Create the example project, run pytest and then python3 tools/trace.py. You know it worked when the script prints NOT COVERED: R3.2 and exits with code 1."
+  },
+  {
+   "concept": "Design docs",
+   "title": "Design docs",
+   "examples": [
+    "A design doc skeleton"
+   ],
+   "body": "Before building a house, the architect draws the plan, lists what the house will not have (no swimming pool this year), and explains why the wall is where it is. A **design doc** is that plan for a change. Requirements say what. The design doc says how, and, more usefully, what you decided not to do.\n\nA good one is one to three pages with these parts:\n\n| Part | Why it is there |\n|---|---|\n| Context | The problem in one paragraph |\n| Goals | What success looks like, tied to requirement IDs |\n| **Non-goals** | What this will not do, which stops scope creep |\n| Design | The proposal, with one diagram |\n| **Alternatives considered** | Options you rejected, and why |\n| Risks and open questions | What could go wrong |\n\nThe alternatives section is the part people skip and reviewers value. \"We considered a hash of the URL, but truncated hashes collide\" shows the choice was made on purpose. For AI agents it is also useful context: a rejected option written down is one the agent will not helpfully bring back.\n\nWrite the doc before the code for anything that is hard to reverse. A page of thinking costs an hour. A wrong database costs a month.",
+   "motion": {
+    "title": "What a design doc holds",
+    "nodes": [
+     {
+      "id": "ctx",
+      "label": "Context",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "goal",
+      "label": "Goals",
+      "icon": "check",
+      "x": 3,
+      "y": 0.5
+     },
+     {
+      "id": "non",
+      "label": "Non-goals",
+      "icon": "cross",
+      "x": 6,
+      "y": 0.5
+     },
+     {
+      "id": "des",
+      "label": "Design",
+      "icon": "server",
+      "x": 1.5,
+      "y": 3.5
+     },
+     {
+      "id": "alt",
+      "label": "Alternatives",
+      "icon": "branch",
+      "x": 4.5,
+      "y": 3.5
+     },
+     {
+      "id": "risk",
+      "label": "Risks",
+      "icon": "fire",
+      "x": 7.5,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "ctx",
+      "to": "goal"
+     },
+     {
+      "from": "goal",
+      "to": "non"
+     },
+     {
+      "from": "non",
+      "to": "des"
+     },
+     {
+      "from": "des",
+      "to": "alt"
+     },
+     {
+      "from": "alt",
+      "to": "risk"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with the context: the problem, in one paragraph.",
+      "glow": [
+       "ctx"
+      ]
+     },
+     {
+      "say": "Goals say what success is, linked to requirement IDs.",
+      "flow": [
+       [
+        "ctx",
+        "goal"
+       ]
+      ],
+      "glow": [
+       "goal"
+      ]
+     },
+     {
+      "say": "Non-goals say what you will not do, so the scope stays small.",
+      "flow": [
+       [
+        "goal",
+        "non"
+       ]
+      ],
+      "glow": [
+       "non"
+      ]
+     },
+     {
+      "say": "The design shows the proposal with one diagram.",
+      "flow": [
+       [
+        "non",
+        "des"
+       ]
+      ],
+      "glow": [
+       "des"
+      ]
+     },
+     {
+      "say": "Alternatives list rejected options and the reason each lost.",
+      "flow": [
+       [
+        "des",
+        "alt"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "alt",
+        "text": "why not"
+       }
+      ]
+     },
+     {
+      "say": "Risks name what could go wrong, so reviewers can help.",
+      "flow": [
+       [
+        "alt",
+        "risk"
+       ]
+      ],
+      "glow": [
+       "risk"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the design doc section that lists what the design will deliberately not do.",
+    "code": "## ___-goals",
+    "answers": [
+     [
+      "Non",
+      "non",
+      "Non-",
+      "non-"
+     ]
+    ],
+    "hint": "It is the opposite of goals."
+   },
+   "activity": "Write a half-page design doc for a small feature of your own, including two non-goals and one rejected alternative. You know it worked when a reviewer could disagree with a specific line."
+  },
+  {
+   "concept": "Architecture decision records",
+   "title": "ADRs",
+   "examples": [
+    "An ADR in MADR style"
+   ],
+   "body": "A ship's captain keeps a log: not the whole map, only the turns he made and why. Months later, when someone asks \"why did we sail round the island?\", the log has the answer. An **ADR** (architecture decision record) is that log entry for one decision in a software project.\n\nMichael Nygard's classic format has a title, a status, the context, the decision and the consequences. The MADR template adds the options considered with their pros and cons. Pick one and keep each ADR to half a page, saved as a numbered file like `docs/adr/0003-fail-open.md`.\n\n| Part | Content |\n|---|---|\n| Status | Proposed, accepted, or superseded by ADR-0007 |\n| Context | The forces and the requirement behind the choice |\n| Options | Two or three real alternatives |\n| Decision | What you chose, in one sentence, with the reason |\n| Consequences | The good and the bad you accept |\n\nWrite one when a choice is costly to reverse or someone will ask why: the database, the code scheme, fail open versus fail closed. **Never edit an accepted ADR to change history.** Write a new one that supersedes it, so the trail stays honest. When an AI agent makes a design choice on its own, either turn it into an ADR you approve, or revert it.",
+   "motion": {
+    "title": "A decision gets a record",
+    "nodes": [
+     {
+      "id": "ctx",
+      "label": "Problem",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "opts",
+      "label": "Options",
+      "icon": "branch",
+      "x": 2.7,
+      "y": 2
+     },
+     {
+      "id": "dec",
+      "label": "Decision",
+      "icon": "check",
+      "x": 5.4,
+      "y": 2
+     },
+     {
+      "id": "adr",
+      "label": "ADR-0003",
+      "icon": "doc",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "new",
+      "label": "ADR-0009",
+      "icon": "doc",
+      "x": 5.4,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "ctx",
+      "to": "opts"
+     },
+     {
+      "from": "opts",
+      "to": "dec"
+     },
+     {
+      "from": "dec",
+      "to": "adr"
+     },
+     {
+      "from": "adr",
+      "to": "new",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Redis may go down. The limiter must decide what to do meanwhile.",
+      "glow": [
+       "ctx"
+      ]
+     },
+     {
+      "say": "Two options: reject all creations, or allow them and raise an alert.",
+      "flow": [
+       [
+        "ctx",
+        "opts"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "opts",
+        "text": "closed or open"
+       }
+      ]
+     },
+     {
+      "say": "You choose fail open, because link creation is low risk.",
+      "flow": [
+       [
+        "opts",
+        "dec"
+       ]
+      ],
+      "glow": [
+       "dec"
+      ]
+     },
+     {
+      "say": "The choice, its reason and its consequences go into a numbered file.",
+      "flow": [
+       [
+        "dec",
+        "adr"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "adr",
+        "text": "accepted"
+       }
+      ]
+     },
+     {
+      "say": "If you change your mind later, a new ADR supersedes it. The old one stays.",
+      "flow": [
+       [
+        "adr",
+        "new"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "adr",
+        "text": "superseded"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "What status marks an ADR that a newer decision has replaced?",
+    "code": "Status: ___ by ADR-0009",
+    "answers": [
+     [
+      "superseded",
+      "Superseded"
+     ]
+    ],
+    "hint": "The old record is kept, but a newer one takes its place."
+   },
+   "activity": "Write ADR-0001 for how you generate short codes: hash, random or counter with base62. You know it worked when it has context, options, a decision and consequences, each in plain sentences."
+  },
+  {
+   "concept": "API contracts with OpenAPI",
+   "title": "OpenAPI",
+   "examples": [
+    "Write the OpenAPI contract",
+    "Lint the contract",
+    "Test responses against the contract"
+   ],
+   "body": "A restaurant menu with an order form is a contract: these dishes, these choices, nothing else. When the waiter and the kitchen both follow the same form, nobody is surprised. **OpenAPI** is that menu and order form for an HTTP API: a YAML or JSON file that lists every endpoint, its inputs, and every response including errors.\n\nWriting the contract before the code pays off three ways. Front end, back end and agents can work in parallel against one agreed shape. Tools can validate the file and generate documentation or client code. And tests can check real responses against the schemas, so code cannot drift from the contract without a test failing.\n\n| Section | What it holds |\n|---|---|\n| `paths` | Each URL, method, parameters and responses |\n| `components/schemas` | Reusable shapes such as `Link` |\n| `responses` | Every status code, including 400, 404, 409 and 429 |\n| `headers` | Details such as `Retry-After` and `Location` |\n\nStart small: two paths and the schemas for their bodies. Describe errors on purpose, because a contract that lists only the happy path hides most of the behaviour. Lint the file in CI with a validator, and treat a change to it like a change to code, reviewed and committed before the implementation.",
+   "motion": {
+    "title": "One contract, three users",
+    "nodes": [
+     {
+      "id": "api",
+      "label": "openapi.yaml",
+      "icon": "code",
+      "x": 3.5,
+      "y": 2
+     },
+     {
+      "id": "front",
+      "label": "Front end",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "back",
+      "label": "Back end",
+      "icon": "server",
+      "x": 7,
+      "y": 0.5
+     },
+     {
+      "id": "test",
+      "label": "Contract test",
+      "icon": "check",
+      "x": 0,
+      "y": 3.5
+     },
+     {
+      "id": "docs",
+      "label": "Docs and clients",
+      "icon": "doc",
+      "x": 7,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "api",
+      "to": "front"
+     },
+     {
+      "from": "api",
+      "to": "back"
+     },
+     {
+      "from": "api",
+      "to": "test"
+     },
+     {
+      "from": "api",
+      "to": "docs"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The contract file is the single description of the API.",
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "The front end builds its calls from it without waiting for the server.",
+      "flow": [
+       [
+        "api",
+        "front"
+       ]
+      ],
+      "glow": [
+       "front"
+      ]
+     },
+     {
+      "say": "The back end implements exactly those paths and responses.",
+      "flow": [
+       [
+        "api",
+        "back"
+       ]
+      ],
+      "glow": [
+       "back"
+      ]
+     },
+     {
+      "say": "Contract tests check real responses against the schemas.",
+      "flow": [
+       [
+        "api",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "fails on drift"
+       }
+      ]
+     },
+     {
+      "say": "Tools generate documentation and clients from the same file.",
+      "flow": [
+       [
+        "api",
+        "docs"
+       ]
+      ],
+      "glow": [
+       "docs"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which command validates an OpenAPI file in this module?",
+    "code": "___ openapi.yaml",
+    "answers": [
+     [
+      "openapi-spec-validator"
+     ]
+    ],
+    "hint": "The tool's name says what it does: validate the spec."
+   },
+   "activity": "Write the OpenAPI file for two endpoints of an app of your own, with at least two error responses. You know it worked when the validator prints OK."
+  },
+  {
+   "concept": "Tasks and small steps",
+   "title": "Tasks",
+   "examples": [
+    "A tasks file"
+   ],
+   "body": "Building a house goes better as foundations, walls and roof than as \"build the house\". Each step has an end you can inspect before the next begins. **Tasks** do the same for software, and they matter even more when an agent is doing the building.\n\nA good task takes 30 to 90 minutes and has four parts: a title, the requirement IDs it covers, the files it should touch, and a **done when** line that is a command you can run. Order tasks so each one leaves the project working: first a failing test, then the smallest code that passes, then the next slice.\n\n| Task size | Result |\n|---|---|\n| Too big (\"build the limiter\") | A huge diff nobody can review |\n| Right (one behaviour and its test) | A diff you read in five minutes |\n| Too small (rename a variable) | Overhead with no value |\n\nSmall tasks give an agent less room to wander and give you honest progress: three of eight done, not \"mostly there\". Put the risky or unclear tasks first, so surprises arrive while change is cheap.\n\nTreat the list as living. If a task reveals a missing requirement, stop, add the requirement to the spec, then continue. Tick a task only when its done-when check passes.",
+   "motion": {
+    "title": "Tasks leave the project working",
+    "nodes": [
+     {
+      "id": "t1",
+      "label": "T1 failing test",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "t2",
+      "label": "T2 smallest code",
+      "icon": "code",
+      "x": 2.7,
+      "y": 2
+     },
+     {
+      "id": "t3",
+      "label": "T3 header",
+      "icon": "doc",
+      "x": 5.4,
+      "y": 2
+     },
+     {
+      "id": "t4",
+      "label": "T4 Redis",
+      "icon": "db",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "chk",
+      "label": "Run checks",
+      "icon": "check",
+      "x": 4,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "t1",
+      "to": "t2"
+     },
+     {
+      "from": "t2",
+      "to": "t3"
+     },
+     {
+      "from": "t3",
+      "to": "t4"
+     },
+     {
+      "from": "t2",
+      "to": "chk",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Task one writes a failing test for the requirement, nothing else.",
+      "glow": [
+       "t1"
+      ],
+      "badge": [
+       {
+        "node": "t1",
+        "text": "red"
+       }
+      ]
+     },
+     {
+      "say": "Task two adds the smallest code that makes that test pass.",
+      "flow": [
+       [
+        "t1",
+        "t2"
+       ]
+      ],
+      "glow": [
+       "t2"
+      ],
+      "badge": [
+       {
+        "node": "t1",
+        "text": "green"
+       }
+      ]
+     },
+     {
+      "say": "After every task you run its done-when check, and the project still works.",
+      "flow": [
+       [
+        "t2",
+        "chk"
+       ]
+      ],
+      "glow": [
+       "chk"
+      ]
+     },
+     {
+      "say": "Task three adds the Retry-After header from the contract.",
+      "flow": [
+       [
+        "t2",
+        "t3"
+       ]
+      ],
+      "glow": [
+       "t3"
+      ]
+     },
+     {
+      "say": "Task four moves the counter to Redis, and it comes last because it is riskier.",
+      "flow": [
+       [
+        "t3",
+        "t4"
+       ]
+      ],
+      "glow": [
+       "t4"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "What is the name of the line in a task that gives a runnable check?",
+    "code": "Done ___: pytest -k R3_1 passes",
+    "answers": [
+     [
+      "when"
+     ]
+    ],
+    "hint": "It finishes the phrase: done ___ this passes."
+   },
+   "activity": "Write five tasks for adding alias expiry to Savvy Links, each with covered requirement IDs and a done-when command. You know it worked when each command could really be run."
+  },
+  {
+   "concept": "The Spec Kit workflow",
+   "title": "Spec Kit",
+   "examples": [
+    "Install and start Spec Kit",
+    "A constitution for your project"
+   ],
+   "body": "A film crew works in phases: the principles of the film, the script, the shooting plan, the shot list, the shoot, and finally the check that the cut matches the script. **GitHub Spec Kit** gives an AI coding agent the same phases, so a build is not one giant prompt.\n\nA small command line tool, `specify`, sets up the project. You then run the phase commands inside your coding agent:\n\n| Phase | You write or get | Maps to |\n|---|---|---|\n| Constitution | The project's non-negotiable rules | Quality and security principles |\n| Specify | What and why, no tech stack yet | requirements.md |\n| Plan | The stack and architecture | design doc and ADRs |\n| Tasks | An ordered, small task list | tasks.md |\n| Implement | The agent builds task by task | Code and tests |\n| Converge | Check the result, repeat until it matches the spec | Verification |\n\nKeep the **specify** step free of technology, so you decide *what* before *how*. In the plan step your design from the system design module goes in. In implement, you review every diff.\n\nSpec Kit moves fast: command names and flags differ between versions and agents, for example a dot or a hyphen in the slash command. Read the current README and run `specify --help` before following any older tutorial.",
+   "motion": {
+    "title": "The Spec Kit phases",
+    "nodes": [
+     {
+      "id": "con",
+      "label": "Constitution",
+      "icon": "shield",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "spec",
+      "label": "Specify",
+      "icon": "doc",
+      "x": 3,
+      "y": 0.5
+     },
+     {
+      "id": "plan",
+      "label": "Plan",
+      "icon": "server",
+      "x": 6,
+      "y": 0.5
+     },
+     {
+      "id": "task",
+      "label": "Tasks",
+      "icon": "check",
+      "x": 1.5,
+      "y": 3.5
+     },
+     {
+      "id": "impl",
+      "label": "Implement",
+      "icon": "robot",
+      "x": 4.5,
+      "y": 3.5
+     },
+     {
+      "id": "conv",
+      "label": "Converge",
+      "icon": "eye",
+      "x": 7.5,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "con",
+      "to": "spec"
+     },
+     {
+      "from": "spec",
+      "to": "plan"
+     },
+     {
+      "from": "plan",
+      "to": "task"
+     },
+     {
+      "from": "task",
+      "to": "impl"
+     },
+     {
+      "from": "impl",
+      "to": "conv"
+     },
+     {
+      "from": "conv",
+      "to": "impl",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "First the constitution: the rules every session must follow.",
+      "glow": [
+       "con"
+      ]
+     },
+     {
+      "say": "Specify describes what and why, with no technology chosen.",
+      "flow": [
+       [
+        "con",
+        "spec"
+       ]
+      ],
+      "glow": [
+       "spec"
+      ]
+     },
+     {
+      "say": "Plan adds the stack, the architecture and the decisions.",
+      "flow": [
+       [
+        "spec",
+        "plan"
+       ]
+      ],
+      "glow": [
+       "plan"
+      ]
+     },
+     {
+      "say": "Tasks turn the plan into small steps with checks.",
+      "flow": [
+       [
+        "plan",
+        "task"
+       ]
+      ],
+      "glow": [
+       "task"
+      ]
+     },
+     {
+      "say": "The agent implements, and you review each diff against the spec.",
+      "flow": [
+       [
+        "task",
+        "impl"
+       ]
+      ],
+      "glow": [
+       "impl"
+      ]
+     },
+     {
+      "say": "Converge checks the result and loops back until it matches the spec.",
+      "flow": [
+       [
+        "impl",
+        "conv"
+       ],
+       [
+        "conv",
+        "impl"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "conv",
+        "text": "repeat until done"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which command prints the current options of the Spec Kit tool?",
+    "code": "specify ___",
+    "answers": [
+     [
+      "--help",
+      "-h",
+      "help"
+     ]
+    ],
+    "hint": "It is the flag most command line tools offer for usage text."
+   },
+   "activity": "Write a six-line constitution for your own project, with one rule about tests and one about secrets. You know it worked when each rule could be checked by looking at the repository."
+  },
+  {
+   "concept": "Reviewing AI-written code against the spec",
+   "title": "Review agent code",
+   "examples": [
+    "A review checklist for agent diffs"
+   ],
+   "body": "An AI agent is a very fast, very confident junior colleague who never gets tired and sometimes makes things up. You would not merge a junior's work because they said \"it works\". You would check it. Review the agent against the spec, not against your mood.\n\nAsk four questions in order:\n\n| Question | How to check |\n|---|---|\n| Does every requirement have a passing test? | Run the tests and the traceability script yourself |\n| Would the tests fail without the feature? | Remove the feature or break it on purpose |\n| Did it build anything the spec did not ask for? | Read the file list and the diff |\n| Did it decide something silently? | Look for new dependencies and changed behaviour |\n\nRead the tests before the code. If the tests are weak, a green run means nothing. Do not trust the agent's summary: run the linters, the contract validator and the scans yourself. A new library or a changed status code needs either an ADR you accept or a revert.\n\nFinally, keep your judgement sharp by rejecting or changing at least one thing in each change, and writing down why. That habit is where \"reviewing\" stops being rubber-stamping.",
+   "motion": {
+    "title": "Review is evidence, not trust",
+    "nodes": [
+     {
+      "id": "agent",
+      "label": "Agent diff",
+      "icon": "robot",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "tests",
+      "label": "Run tests",
+      "icon": "bug",
+      "x": 2.8,
+      "y": 0.5
+     },
+     {
+      "id": "trace",
+      "label": "trace.py",
+      "icon": "gear",
+      "x": 2.8,
+      "y": 3.5
+     },
+     {
+      "id": "adr",
+      "label": "ADR or revert",
+      "icon": "doc",
+      "x": 5.6,
+      "y": 2
+     },
+     {
+      "id": "merge",
+      "label": "Merge",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "agent",
+      "to": "tests"
+     },
+     {
+      "from": "agent",
+      "to": "trace"
+     },
+     {
+      "from": "tests",
+      "to": "adr"
+     },
+     {
+      "from": "trace",
+      "to": "adr"
+     },
+     {
+      "from": "adr",
+      "to": "merge"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The agent hands you a diff and a summary that says everything passes.",
+      "glow": [
+       "agent"
+      ]
+     },
+     {
+      "say": "You do not take its word. You run the tests yourself.",
+      "flow": [
+       [
+        "agent",
+        "tests"
+       ]
+      ],
+      "glow": [
+       "tests"
+      ]
+     },
+     {
+      "say": "You run the traceability script to see every requirement has a test.",
+      "flow": [
+       [
+        "agent",
+        "trace"
+       ]
+      ],
+      "glow": [
+       "trace"
+      ]
+     },
+     {
+      "say": "Anything unrequested, like a new dependency, becomes an ADR or a revert.",
+      "flow": [
+       [
+        "tests",
+        "adr"
+       ],
+       [
+        "trace",
+        "adr"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "adr",
+        "text": "no silent choices"
+       }
+      ]
+     },
+     {
+      "say": "Only then does the change merge.",
+      "flow": [
+       [
+        "adr",
+        "merge"
+       ]
+      ],
+      "glow": [
+       "merge"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Before trusting an agent's summary, you should ___ the tests yourself.",
+    "code": "You should ___ the tests yourself.",
+    "answers": [
+     [
+      "run",
+      "Run"
+     ]
+    ],
+    "hint": "Evidence you produce beats a claim you read."
+   },
+   "activity": "Take any small change an agent made for you and walk through the four review questions, writing one line per question. You know it worked when you found at least one thing to question."
+  },
+  {
+   "concept": "Change and spec drift",
+   "title": "Spec drift",
+   "examples": [
+    "Show that the spec changed before the code",
+    "Fail CI when the spec and code drift"
+   ],
+   "body": "A map that nobody updates is worse than no map, because people trust it and get lost. A spec nobody updates behaves the same way. **Drift** is the growing gap between what the spec says and what the system does. It starts small, perhaps a 302 redirect becomes a 301, and ends with a spec nobody believes.\n\nOne rule prevents it: **spec first, code second**. A change starts as a spec diff (a new or edited requirement, an updated OpenAPI file, maybe a new ADR). Then the tests change. Then the code changes. In git history the spec commit comes before the code commit, so a reviewer sees the intent separately from the implementation.\n\nBack the rule with automation so it does not depend on memory:\n\n| Check | Catches |\n|---|---|\n| OpenAPI lint | A broken or invalid contract |\n| Contract tests | Responses that no longer match the schema |\n| Traceability script | A requirement with no test |\n| Review of the git order | Code that changed before the spec |\n\nWhen the code and the spec disagree, decide which one is wrong. Sometimes the spec was incomplete, so you fix the spec and add an ADR. Sometimes the code is wrong, so you fix the code. Never leave the disagreement standing. A **change drill**, such as adding alias expiry, is the best way to practise this loop.",
+   "motion": {
+    "title": "Spec first, then tests, then code",
+    "nodes": [
+     {
+      "id": "spec",
+      "label": "Spec commit",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "test",
+      "label": "Test commit",
+      "icon": "bug",
+      "x": 2.7,
+      "y": 2
+     },
+     {
+      "id": "code",
+      "label": "Code commit",
+      "icon": "code",
+      "x": 5.4,
+      "y": 2
+     },
+     {
+      "id": "ci",
+      "label": "CI checks",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "drift",
+      "label": "Drift",
+      "icon": "fire",
+      "x": 5.4,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "spec",
+      "to": "test"
+     },
+     {
+      "from": "test",
+      "to": "code"
+     },
+     {
+      "from": "code",
+      "to": "ci"
+     },
+     {
+      "from": "code",
+      "to": "drift",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A change begins as a spec commit: the new requirement and the updated contract.",
+      "glow": [
+       "spec"
+      ]
+     },
+     {
+      "say": "Next the tests are written for the new requirement, and they fail.",
+      "flow": [
+       [
+        "spec",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "red"
+       }
+      ]
+     },
+     {
+      "say": "Then the code is written until the tests pass.",
+      "flow": [
+       [
+        "test",
+        "code"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "green"
+       }
+      ]
+     },
+     {
+      "say": "CI runs the lint, the contract tests and the coverage script.",
+      "flow": [
+       [
+        "code",
+        "ci"
+       ]
+      ],
+      "glow": [
+       "ci"
+      ]
+     },
+     {
+      "say": "If someone changes code without the spec, the contract test fails, and drift is caught.",
+      "flow": [
+       [
+        "code",
+        "drift"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "drift",
+        "text": "caught in CI"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "What is the rule that prevents spec drift? Complete it: spec first, ___ second.",
+    "code": "Spec first, ___ second.",
+    "answers": [
+     [
+      "code",
+      "Code"
+     ]
+    ],
+    "hint": "It is the thing the spec describes."
+   },
+   "activity": "Add alias expiry to your Savvy Links spec and contract, commit that, then write the tests, then the code. You know it worked when git log shows the spec commit first."
+  },
+  {
+   "concept": "When a spec is overkill, and the learning ladder",
+   "title": "Ladder and projects",
+   "examples": [],
+   "body": "You do not draw architect's plans to hang a picture. A spec costs time, so spend it where mistakes cost more: payment flows, authentication changes and public APIs deserve one, while a copy edit does not. For small work, a two-line requirement and one test is a proper spec.\n\nLearn SDD as a ladder, one rung at a time. Each rung adds an artifact and keeps the earlier ones:\n\n| Rung | Skill | Practice project |\n|---|---|---|\n| L1 | EARS requirements | Spec Savvy Links by hand |\n| L2 | Decision records | ADR for the code scheme |\n| L3 | The full Spec Kit flow with an agent | Build the rate limiter |\n| L4 | API contracts | Contract for FWC payments |\n| L5 | Events and state machines | Spec the checkout flow |\n| L6 | Reviewing other designs, capstone | Audit your Kolab spec, defend a design doc |\n\nEach rung has a \"done when\": a passing traceability check, a contract that lints, a git history where the spec comes first, a design review that found real gaps. Do them on real projects you care about: Savvy Links, the FWC Contributions payment feature and the Kolab event system.\n\nFinish by writing a capstone design doc that a senior engineer could approve, then defend it out loud in ten minutes.",
+   "motion": {
+    "title": "The six-rung ladder",
+    "nodes": [
+     {
+      "id": "l1",
+      "label": "L1 EARS",
+      "icon": "doc",
+      "x": 0,
+      "y": 3.5
+     },
+     {
+      "id": "l2",
+      "label": "L2 ADRs",
+      "icon": "doc",
+      "x": 1.6,
+      "y": 2.8
+     },
+     {
+      "id": "l3",
+      "label": "L3 Spec Kit",
+      "icon": "robot",
+      "x": 3.2,
+      "y": 2.1
+     },
+     {
+      "id": "l4",
+      "label": "L4 Contracts",
+      "icon": "code",
+      "x": 4.8,
+      "y": 1.4
+     },
+     {
+      "id": "l5",
+      "label": "L5 Events",
+      "icon": "queue",
+      "x": 6.4,
+      "y": 0.7
+     },
+     {
+      "id": "l6",
+      "label": "L6 Capstone",
+      "icon": "check",
+      "x": 8,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "l1",
+      "to": "l2"
+     },
+     {
+      "from": "l2",
+      "to": "l3"
+     },
+     {
+      "from": "l3",
+      "to": "l4"
+     },
+     {
+      "from": "l4",
+      "to": "l5"
+     },
+     {
+      "from": "l5",
+      "to": "l6"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Rung one: write requirements in EARS and give them IDs.",
+      "glow": [
+       "l1"
+      ]
+     },
+     {
+      "say": "Rung two: record your decisions as short ADRs.",
+      "flow": [
+       [
+        "l1",
+        "l2"
+       ]
+      ],
+      "glow": [
+       "l2"
+      ]
+     },
+     {
+      "say": "Rung three: run the full Spec Kit flow with an AI agent.",
+      "flow": [
+       [
+        "l2",
+        "l3"
+       ]
+      ],
+      "glow": [
+       "l3"
+      ]
+     },
+     {
+      "say": "Rung four adds API contracts, and rung five adds events and state.",
+      "flow": [
+       [
+        "l3",
+        "l4"
+       ],
+       [
+        "l4",
+        "l5"
+       ]
+      ],
+      "glow": [
+       "l4",
+       "l5"
+      ]
+     },
+     {
+      "say": "Rung six: review other designs and defend your capstone spec out loud.",
+      "flow": [
+       [
+        "l5",
+        "l6"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "l6",
+        "text": "10 minutes"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which rung of the ladder covers API contracts? Write the label.",
+    "code": "API contracts are rung ___",
+    "answers": [
+     [
+      "L4",
+      "l4"
+     ]
+    ],
+    "hint": "It comes after the full Spec Kit flow."
+   },
+   "activity": "Pick one real project and write your six-rung plan with a done-when line for each rung. You know it worked when every rung names a file or command you can show."
+  }
+ ]
+}

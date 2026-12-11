@@ -1,0 +1,1811 @@
+{
+ "pages": [
+  {
+   "concept": "The seven-step framework",
+   "title": "Seven steps",
+   "examples": [],
+   "body": "Think of planning a wedding party. You would never start by renting chairs. First you ask how many guests are coming, what food they eat and what you can spend, and only then you choose the hall. System design is the same idea written as a routine, so that you are never staring at a blank page.\n\nThe routine has seven steps, always in this order, because each one feeds the next:\n\n| Step | You answer | Output |\n|---|---|---|\n| 1 Requirements | What must it do, and how well? | A short list of testable sentences |\n| 2 Numbers | How many requests, how much data? | QPS, storage, read to write ratio |\n| 3 API | What goes in and out? | Endpoints with errors |\n| 4 Data | What do we store and look up? | Tables or keys |\n| 5 Boxes | How do the parts connect? | One diagram |\n| 6 Deep dive | What is the hardest part? | A solved problem, not a hope |\n| 7 Trade-offs | What breaks at ten times the load? | A short risk list |\n\nDo the steps on paper first. If your answer differs from a reference design, that is fine: the test is whether you can say what you traded away and why. Redraw the design from memory the next morning, because remembering is what makes it stick.",
+   "motion": {
+    "title": "Seven steps, one design",
+    "nodes": [
+     {
+      "id": "req",
+      "label": "Requirements",
+      "icon": "doc",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "num",
+      "label": "Numbers",
+      "icon": "chart",
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "id": "api",
+      "label": "API",
+      "icon": "code",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "dat",
+      "label": "Data model",
+      "icon": "db",
+      "x": 7.5,
+      "y": 0
+     },
+     {
+      "id": "box",
+      "label": "Boxes",
+      "icon": "server",
+      "x": 0,
+      "y": 3
+     },
+     {
+      "id": "deep",
+      "label": "Deep dive",
+      "icon": "bug",
+      "x": 3.5,
+      "y": 3
+     },
+     {
+      "id": "trade",
+      "label": "Trade-offs",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "num"
+     },
+     {
+      "from": "num",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "dat"
+     },
+     {
+      "from": "dat",
+      "to": "box"
+     },
+     {
+      "from": "box",
+      "to": "deep"
+     },
+     {
+      "from": "deep",
+      "to": "trade"
+     },
+     {
+      "from": "trade",
+      "to": "num",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Always start with requirements: what must it do and how well.",
+      "glow": [
+       "req"
+      ]
+     },
+     {
+      "say": "Numbers come next, so the design matches the real scale.",
+      "flow": [
+       [
+        "req",
+        "num"
+       ]
+      ],
+      "glow": [
+       "num"
+      ]
+     },
+     {
+      "say": "Then the API and the data model pin down the contract and the lookups.",
+      "flow": [
+       [
+        "num",
+        "api"
+       ],
+       [
+        "api",
+        "dat"
+       ]
+      ]
+     },
+     {
+      "say": "Only now do you draw the boxes and how they connect.",
+      "flow": [
+       [
+        "dat",
+        "box"
+       ]
+      ],
+      "glow": [
+       "box"
+      ]
+     },
+     {
+      "say": "The deep dive solves the one or two hardest parts properly.",
+      "flow": [
+       [
+        "box",
+        "deep"
+       ]
+      ],
+      "glow": [
+       "deep"
+      ]
+     },
+     {
+      "say": "Trade-offs may change the numbers, so the loop closes back to step two.",
+      "flow": [
+       [
+        "deep",
+        "trade"
+       ],
+       [
+        "trade",
+        "num"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "trade",
+        "text": "what breaks first?"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the step where you decide how many requests per second to expect.",
+    "code": "Step 2: ___",
+    "answers": [
+     [
+      "Numbers",
+      "Estimate",
+      "Estimates",
+      "Estimate the load",
+      "numbers",
+      "estimate"
+     ]
+    ],
+    "hint": "It is a rough calculation done before drawing boxes."
+   },
+   "activity": "Pick any app you use daily and write the seven step names on a sheet of paper, one line of your own answer beside each. You know it worked when no line is empty."
+  },
+  {
+   "concept": "Requirements that drive design",
+   "title": "Requirements",
+   "examples": [],
+   "body": "A restaurant owner who says \"make it good\" gets a bad kitchen. One who says \"serve 80 guests an hour, never run out of rice and keep the bill under 5,000 naira a plate\" gets a design. Requirements are those sentences for software.\n\nThere are two kinds. **Functional** requirements say what the system does: create a short link, redirect a visitor. **Non-functional** requirements say how well: a redirect takes under 50 ms, the service is up 99.9% of the time, a link is never lost. The second kind shapes the architecture far more than the first.\n\nAsk about people and data. Who uses it, how many, how often, and what happens to them when it is down? How long does the data live, can it ever be lost and how stale may it be? A donation record must never be lost or counted twice. A like counter may be a few seconds old.\n\nMake every requirement testable. \"Fast\" cannot be tested, but \"95% of redirects answer in under 50 ms at the server\" can. Finally write an **out of scope** list, such as user accounts or analytics on day one, so the design stays small enough to finish.",
+   "motion": {
+    "title": "From a vague wish to a testable sentence",
+    "nodes": [
+     {
+      "id": "wish",
+      "label": "Make it fast",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ask",
+      "label": "Ask questions",
+      "icon": "users",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "func",
+      "label": "Functional",
+      "icon": "doc",
+      "x": 5.5,
+      "y": 0.5
+     },
+     {
+      "id": "nonf",
+      "label": "Non-functional",
+      "icon": "gear",
+      "x": 5.5,
+      "y": 3.5
+     },
+     {
+      "id": "test",
+      "label": "Testable",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "wish",
+      "to": "ask"
+     },
+     {
+      "from": "ask",
+      "to": "func"
+     },
+     {
+      "from": "ask",
+      "to": "nonf"
+     },
+     {
+      "from": "func",
+      "to": "test"
+     },
+     {
+      "from": "nonf",
+      "to": "test"
+     }
+    ],
+    "steps": [
+     {
+      "say": "It starts as a vague wish: make the link service fast and reliable.",
+      "glow": [
+       "wish"
+      ]
+     },
+     {
+      "say": "You ask who uses it, how many, and what happens when it is down.",
+      "flow": [
+       [
+        "wish",
+        "ask"
+       ]
+      ],
+      "glow": [
+       "ask"
+      ]
+     },
+     {
+      "say": "Functional answers say what it does: create a link and redirect a visitor.",
+      "flow": [
+       [
+        "ask",
+        "func"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "func",
+        "text": "create, redirect"
+       }
+      ]
+     },
+     {
+      "say": "Non-functional answers say how well: speed, uptime and never losing a link.",
+      "flow": [
+       [
+        "ask",
+        "nonf"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "nonf",
+        "text": "under 50 ms"
+       }
+      ]
+     },
+     {
+      "say": "Together they become sentences you can test with a number.",
+      "flow": [
+       [
+        "func",
+        "test"
+       ],
+       [
+        "nonf",
+        "test"
+       ]
+      ],
+      "glow": [
+       "test"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the requirement so it can be tested: 95% of redirects answer in under ___ ms.",
+    "code": "95% of redirects answer in under ___ ms at the server.",
+    "answers": [
+     [
+      "50"
+     ]
+    ],
+    "hint": "The lesson example uses a small round number of milliseconds."
+   },
+   "activity": "Write five requirements for an app you want to build, three functional and two non-functional, each with a number. You know it worked when someone else could write a test for each line."
+  },
+  {
+   "concept": "Back-of-the-envelope estimates",
+   "title": "Estimates",
+   "examples": [
+    "Estimate load with a small script"
+   ],
+   "body": "A taxi driver cannot tell you the exact fare, but he knows whether the trip costs 2,000 or 20,000 naira. Estimates do the same job: they tell you which family of design you are in, long before you write code.\n\nThe main formula is: **requests per second = users per day x actions per user per day / 86,400**. A day has 86,400 seconds, and in your head you can round that to 100,000. One million requests a day is only about 12 requests per second on average. But traffic comes in peaks, so plan for two to ten times the average.\n\nStorage is rows times bytes per row. One billion rows of 500 bytes each is 500 GB. Bandwidth is requests per second times bytes per response.\n\n| Rough latency | Time |\n|---|---|\n| Read from memory | about 100 ns |\n| Redis call, same data center | about 1 ms |\n| SSD read | about 0.1 ms |\n| Simple indexed database query | 1 to 10 ms |\n| Lagos to Europe round trip | about 80 to 150 ms |\n\nThese figures are approximate and change with hardware, so use them for the power of ten only. The point of the exercise is the conclusion: \"4,000 reads per second means a cache pays off\", not the third decimal place.",
+   "motion": {
+    "title": "From users to a design decision",
+    "nodes": [
+     {
+      "id": "users",
+      "label": "100M links/month",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "qps",
+      "label": "Reads per sec",
+      "icon": "chart",
+      "x": 3,
+      "y": 2,
+      "sub": "about 4,000"
+     },
+     {
+      "id": "stor",
+      "label": "Storage",
+      "icon": "disk",
+      "x": 3,
+      "y": 0,
+      "sub": "about 3 TB"
+     },
+     {
+      "id": "cache",
+      "label": "Add a cache",
+      "icon": "server",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "db",
+      "label": "One database",
+      "icon": "db",
+      "x": 6,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "users",
+      "to": "qps"
+     },
+     {
+      "from": "users",
+      "to": "stor"
+     },
+     {
+      "from": "qps",
+      "to": "cache"
+     },
+     {
+      "from": "stor",
+      "to": "db"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with the traffic: 100 million new links a month and 100 reads for every write.",
+      "glow": [
+       "users"
+      ]
+     },
+     {
+      "say": "Divide by the seconds in the month and you get about 40 writes per second.",
+      "flow": [
+       [
+        "users",
+        "qps"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "qps",
+        "text": "40 writes/s"
+       }
+      ]
+     },
+     {
+      "say": "Multiply by the read ratio and reads are about 4,000 per second.",
+      "set": [
+       {
+        "node": "qps",
+        "label": "Reads per sec"
+       }
+      ],
+      "badge": [
+       {
+        "node": "qps",
+        "text": "4,000 reads/s"
+       }
+      ],
+      "glow": [
+       "qps"
+      ]
+     },
+     {
+      "say": "Rows times bytes gives storage of about 3 terabytes over five years.",
+      "flow": [
+       [
+        "users",
+        "stor"
+       ]
+      ],
+      "glow": [
+       "stor"
+      ]
+     },
+     {
+      "say": "The numbers decide it: one database holds the data and a cache absorbs the reads.",
+      "flow": [
+       [
+        "qps",
+        "cache"
+       ],
+       [
+        "stor",
+        "db"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "A service makes 86,400,000 requests a day. How many requests per second on average?",
+    "code": "86,400,000 / 86,400 = ___ requests per second",
+    "answers": [
+     [
+      "1000",
+      "1,000",
+      "1k"
+     ]
+    ],
+    "hint": "Divide the daily total by the seconds in a day."
+   },
+   "activity": "Run the estimate script with your own made-up app and write down the read rate and the storage. You know it worked when you can say whether one database machine would be enough."
+  },
+  {
+   "concept": "APIs and data models",
+   "title": "API and data",
+   "examples": [
+    "Call the Savvy Links API with curl",
+    "Create the links table"
+   ],
+   "body": "Before a restaurant opens, it prints a menu. The menu is a promise: these dishes, these prices, nothing else. An API is the menu of your service. Writing it before you draw boxes forces you to decide what the system accepts and what it gives back.\n\nSavvy Links has a menu of two items. `POST /api/links` takes a long URL and returns a short code. `GET /{code}` answers with a redirect to the long URL. Add the errors on purpose: 201 for created, 302 for the redirect, 404 for an unknown code and 429 when a client is asking too fast.\n\nThen the data. The golden rule is that the **access pattern** decides the model. Ask what the exact lookup is. For a shortener it is \"give me the URL for this code\", a pure key-to-value lookup, so one table with the code as primary key is enough.\n\n| Access pattern | Fits well |\n|---|---|\n| Fetch one value by key, billions of rows | Key-value store |\n| Transfer money between accounts | Relational database with transactions |\n| Find friends of friends | Graph database |\n\nMake write calls safe to retry. Clients retry when a phone loses signal, so decide early what a repeated `POST` does.",
+   "motion": {
+    "title": "The path of GET /ab12X",
+    "nodes": [
+     {
+      "id": "cli",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "API",
+      "icon": "server",
+      "x": 3,
+      "y": 2,
+      "sub": "GET /code"
+     },
+     {
+      "id": "tbl",
+      "label": "links table",
+      "icon": "db",
+      "x": 6,
+      "y": 2,
+      "sub": "code to URL"
+     },
+     {
+      "id": "ok",
+      "label": "302 redirect",
+      "icon": "check",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "no",
+      "label": "404",
+      "icon": "cross",
+      "x": 3,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "cli",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "tbl"
+     },
+     {
+      "from": "api",
+      "to": "ok",
+      "dashed": true
+     },
+     {
+      "from": "api",
+      "to": "no",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A visitor opens the short link and the request reaches the API.",
+      "flow": [
+       [
+        "cli",
+        "api"
+       ]
+      ],
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "The API looks up the code in the table. The code is the primary key.",
+      "flow": [
+       [
+        "api",
+        "tbl"
+       ]
+      ],
+      "glow": [
+       "tbl"
+      ]
+     },
+     {
+      "say": "If the code exists, the answer is a 302 redirect with the long URL.",
+      "flow": [
+       [
+        "tbl",
+        "api"
+       ],
+       [
+        "api",
+        "ok"
+       ]
+      ],
+      "glow": [
+       "ok"
+      ]
+     },
+     {
+      "say": "If it does not exist, the honest answer is a clean 404.",
+      "flow": [
+       [
+        "api",
+        "no"
+       ]
+      ],
+      "glow": [
+       "no"
+      ]
+     },
+     {
+      "say": "Because the lookup is one key, a single indexed table is enough for now.",
+      "badge": [
+       {
+        "node": "tbl",
+        "text": "key to value"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which HTTP status should an unknown short code return?",
+    "code": "HTTP/1.1 ___ Not Found",
+    "answers": [
+     [
+      "404"
+     ]
+    ],
+    "hint": "It is the most famous status code on the web."
+   },
+   "activity": "Write the API for a tiny app of your own as two or three lines like POST /things and GET /things/{id}, with one error code each. You know it worked when each line names its input, its output and one failure."
+  },
+  {
+   "concept": "Load balancers and stateless servers",
+   "title": "Load balancing",
+   "examples": [
+    "Round-robin load balancing with Nginx"
+   ],
+   "body": "At a busy church service, an usher stands at the door and sends each family to a row with free seats. If a row is blocked off, the usher stops sending people there. A **load balancer** is that usher: it receives every request and hands it to one of several identical servers.\n\nIt does three jobs. It spreads traffic (round robin takes turns, least connections picks the quietest server, hashing keeps one client on one server). It runs **health checks**, so a dead server is removed from rotation. And it hides the number of servers from users, so you can add or remove machines without anyone noticing.\n\nFor that to work the servers must be **stateless**. A stateless server keeps nothing important in its own memory: sessions, counters and caches live in shared storage such as Redis or the database. Then any server can answer any request.\n\n| Scaling | How | Good | Limit |\n|---|---|---|---|\n| Vertical | A bigger machine | Simple | A ceiling and one point of failure |\n| Horizontal | More machines | No real ceiling | Servers must be stateless |\n\nDo not scale out too early. One well-tuned PostgreSQL machine handles thousands of queries per second. But design the app stateless from day one so that the move is easy.",
+   "motion": {
+    "title": "A load balancer routes around a failure",
+    "nodes": [
+     {
+      "id": "cli",
+      "label": "Users",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "icon": "lb",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "a1",
+      "label": "App 1",
+      "icon": "server",
+      "x": 5.5,
+      "y": 0.5
+     },
+     {
+      "id": "a2",
+      "label": "App 2",
+      "icon": "server",
+      "x": 5.5,
+      "y": 2
+     },
+     {
+      "id": "a3",
+      "label": "App 3",
+      "icon": "server",
+      "x": 5.5,
+      "y": 3.5
+     },
+     {
+      "id": "sh",
+      "label": "Shared Redis",
+      "icon": "db",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "cli",
+      "to": "lb"
+     },
+     {
+      "from": "lb",
+      "to": "a1"
+     },
+     {
+      "from": "lb",
+      "to": "a2"
+     },
+     {
+      "from": "lb",
+      "to": "a3"
+     },
+     {
+      "from": "a1",
+      "to": "sh",
+      "dashed": true
+     },
+     {
+      "from": "a2",
+      "to": "sh",
+      "dashed": true
+     },
+     {
+      "from": "a3",
+      "to": "sh",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Users send every request to one address, the load balancer.",
+      "flow": [
+       [
+        "cli",
+        "lb"
+       ]
+      ],
+      "glow": [
+       "lb"
+      ]
+     },
+     {
+      "say": "Round robin takes turns: the first request goes to app one.",
+      "flow": [
+       [
+        "lb",
+        "a1"
+       ]
+      ],
+      "glow": [
+       "a1"
+      ]
+     },
+     {
+      "say": "The next goes to app two, then app three, so no server is overloaded.",
+      "flow": [
+       [
+        "lb",
+        "a2"
+       ],
+       [
+        "lb",
+        "a3"
+       ]
+      ]
+     },
+     {
+      "say": "All three keep their state in shared Redis, so any of them can answer.",
+      "flow": [
+       [
+        "a1",
+        "sh"
+       ],
+       [
+        "a2",
+        "sh"
+       ],
+       [
+        "a3",
+        "sh"
+       ]
+      ],
+      "glow": [
+       "sh"
+      ]
+     },
+     {
+      "say": "App two crashes. Health checks notice and traffic flows only to the others.",
+      "hide": [
+       "a2"
+      ],
+      "badge": [
+       {
+        "node": "lb",
+        "text": "2 healthy"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the Nginx block that lists the app servers the proxy can send traffic to.",
+    "code": "___ savvy_app {\n    server app1:8000;\n    server app2:8000;\n}",
+    "answers": [
+     [
+      "upstream"
+     ]
+    ],
+    "hint": "It is the Nginx directive for a named group of backend servers."
+   },
+   "activity": "Run two copies of any small web server on different ports and write the Nginx upstream block that lists both. You know it worked when the config has two server lines inside one named group."
+  },
+  {
+   "concept": "Caching",
+   "title": "Caching",
+   "examples": [
+    "Cache-aside read with Redis",
+    "Measure the cache hit ratio"
+   ],
+   "body": "A bakery keeps its most popular bread on the front counter, not in the store room at the back. Walking to the store room for every sale would be slow, and the same ten loaves sell all day. A **cache** is the front counter: a small, fast store for the data people ask for most.\n\nThe usual pattern is **cache-aside**. The app looks in the cache first. If the value is there (a hit), return it. If not (a miss), read the database, put the value in the cache with a **TTL** (time to live) and return it. The next request is a hit.\n\nTwo problems come with it. **Stale data**: the database changed but the cache still holds the old value, so keep TTLs short or delete the key when you update. The **thundering herd**: a hot key expires and thousands of requests hit the database at once. Add a little random jitter to TTLs so keys do not expire together, and let one request rebuild the value.\n\nA cache only pays off when reads far outnumber writes. Measure it with the **hit ratio**: hits divided by hits plus misses. For a shortener you want well above 90 percent. Redis shows both counters in `INFO stats`.\n\n| Pattern | Meaning |\n|---|---|\n| Cache-aside | The app fills the cache on a miss |\n| Write-through | Every write goes to cache and database together |\n| Write-back | Write to the cache first, the database later (faster, riskier) |",
+   "motion": {
+    "title": "Cache hit versus cache miss",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "App",
+      "icon": "server",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "cache",
+      "label": "Redis cache",
+      "icon": "server",
+      "x": 3.5,
+      "y": 0.5,
+      "sub": "fast"
+     },
+     {
+      "id": "db",
+      "label": "Database",
+      "icon": "db",
+      "x": 3.5,
+      "y": 3.5,
+      "sub": "slower"
+     },
+     {
+      "id": "ttl",
+      "label": "TTL",
+      "icon": "clock",
+      "x": 7,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "cache"
+     },
+     {
+      "from": "app",
+      "to": "db"
+     },
+     {
+      "from": "cache",
+      "to": "ttl",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A request arrives for a link the cache has never seen.",
+      "glow": [
+       "app"
+      ]
+     },
+     {
+      "say": "The app asks the cache first and gets a miss.",
+      "flow": [
+       [
+        "app",
+        "cache"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cache",
+        "text": "miss"
+       }
+      ]
+     },
+     {
+      "say": "So it reads the database, the slow but trusted source.",
+      "flow": [
+       [
+        "app",
+        "db"
+       ]
+      ],
+      "glow": [
+       "db"
+      ]
+     },
+     {
+      "say": "It stores the answer in the cache with a time to live.",
+      "flow": [
+       [
+        "app",
+        "cache"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cache",
+        "text": "stored"
+       },
+       {
+        "node": "ttl",
+        "text": "1 hour"
+       }
+      ]
+     },
+     {
+      "say": "The next request is a hit, answered in about a millisecond without the database.",
+      "flow": [
+       [
+        "app",
+        "cache"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cache",
+        "text": "hit"
+       }
+      ],
+      "glow": [
+       "cache"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Set a time to live of 3600 seconds on a Redis key named url:ab12X.",
+    "code": "redis-cli SET url:ab12X https://example.com ___ 3600",
+    "answers": [
+     [
+      "EX",
+      "ex"
+     ]
+    ],
+    "hint": "It is a two-letter option meaning expire in seconds."
+   },
+   "activity": "Run the cache-aside example against a pretend slow database and request the same code ten times. You know it worked when the database function is called only once."
+  },
+  {
+   "concept": "Databases, replication and sharding",
+   "title": "Data at scale",
+   "examples": [
+    "Consistent hashing in 20 lines"
+   ],
+   "body": "Imagine the church register is one thick book. Two clerks cannot write in it at the same time, and if it burns, everything is gone. You can photocopy it (replication), or split it into several books by surname (sharding). Databases use both ideas.\n\n**SQL or NoSQL** is chosen by access pattern. SQL databases such as PostgreSQL give tables, joins and ACID transactions, and they are the safe default, especially for money. NoSQL families (key-value, document, wide-column, graph) give up some of that for easier horizontal scale or a flexible shape.\n\n**Replication** keeps copies. One primary takes writes, replicas copy them and serve reads. Copying is usually asynchronous, so a replica can lag behind. A user who saves a profile and reloads from a lagging replica may see the old data, so read recent writes from the primary.\n\n**Sharding** splits data across machines by a shard key. The simple way, `hash(key) mod N`, reshuffles almost every key when N changes. **Consistent hashing** puts servers and keys on a ring, so adding a fourth server moves only about a quarter of the keys.\n\n| Technique | Scales | Cost |\n|---|---|---|\n| Replicas | Reads and uptime | Lag, one primary for writes |\n| Sharding | Writes and storage | Cross-shard queries, resharding |\n\nSharding is late-stage medicine. Try indexes, a cache and replicas first.",
+   "motion": {
+    "title": "Adding a shard moves only some keys",
+    "nodes": [
+     {
+      "id": "keys",
+      "label": "Keys",
+      "icon": "key",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ring",
+      "label": "Hash ring",
+      "icon": "net",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "s1",
+      "label": "Shard 1",
+      "icon": "db",
+      "x": 6,
+      "y": 0.5
+     },
+     {
+      "id": "s2",
+      "label": "Shard 2",
+      "icon": "db",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "s3",
+      "label": "Shard 3",
+      "icon": "db",
+      "x": 6,
+      "y": 3.5
+     },
+     {
+      "id": "s4",
+      "label": "Shard 4 (new)",
+      "icon": "db",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "keys",
+      "to": "ring"
+     },
+     {
+      "from": "ring",
+      "to": "s1"
+     },
+     {
+      "from": "ring",
+      "to": "s2"
+     },
+     {
+      "from": "ring",
+      "to": "s3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every key is hashed to a point on a ring, and servers sit on the same ring.",
+      "glow": [
+       "ring"
+      ]
+     },
+     {
+      "say": "Each key belongs to the next server clockwise, so the load spreads across three shards.",
+      "flow": [
+       [
+        "keys",
+        "ring"
+       ],
+       [
+        "ring",
+        "s1"
+       ],
+       [
+        "ring",
+        "s2"
+       ],
+       [
+        "ring",
+        "s3"
+       ]
+      ]
+     },
+     {
+      "say": "Now a fourth shard joins the ring.",
+      "glow": [
+       "s4"
+      ],
+      "badge": [
+       {
+        "node": "s4",
+        "text": "new"
+       }
+      ]
+     },
+     {
+      "say": "Only the keys that fall into its arcs move, about one quarter of them.",
+      "flow": [
+       [
+        "ring",
+        "s4"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ring",
+        "text": "25% moved"
+       }
+      ]
+     },
+     {
+      "say": "With hash mod N the same change would move about three quarters of all keys.",
+      "badge": [
+       {
+        "node": "keys",
+        "text": "mod N: 75%"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "With consistent hashing, going from 3 to 4 servers moves about what share of keys? Write a percentage number.",
+    "code": "Roughly ___ percent of keys move.",
+    "answers": [
+     [
+      "25",
+      "25%",
+      "quarter"
+     ]
+    ],
+    "hint": "It is one divided by the new number of servers."
+   },
+   "activity": "Run the ring script, then change the node lists to add a fifth server. You know it worked when the moved share drops to about one fifth."
+  },
+  {
+   "concept": "Queues and idempotency",
+   "title": "Queues",
+   "examples": [
+    "An idempotent payment handler"
+   ],
+   "body": "At a bakery counter, the cashier takes an order, hangs the slip on a rail and serves the next customer. The bakers work through the slips at their own pace. If ten orders arrive at once, nobody is turned away: the slips simply wait on the rail. That rail is a **message queue**.\n\nA producer puts messages on the queue and workers take them off. A queue absorbs spikes, lets slow work happen later (sending an SMS, resizing an image), decouples two services so one can be down while the other keeps going, and allows retries.\n\nMost queues promise **at-least-once delivery**. If a worker finishes the job but crashes before confirming, the message is delivered again. So the worker must be **idempotent**: doing the same job twice must have the same effect as once. The lift button is the example: pressing it five times still calls one lift.\n\nThe standard tool is an **idempotency key**. The client sends a unique key with each request, the server stores the result under the key, and a repeat returns the stored result instead of repeating the work.\n\n| Delivery promise | Meaning | Your job |\n|---|---|---|\n| At most once | May lose a message | Accept loss |\n| At least once | May repeat a message | Make workers idempotent |\n| Exactly once | Hard, usually emulated | Idempotent plus dedupe |",
+   "motion": {
+    "title": "A retry that does not charge twice",
+    "nodes": [
+     {
+      "id": "cli",
+      "label": "App",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "Payments API",
+      "icon": "server",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "store",
+      "label": "Key store",
+      "icon": "db",
+      "x": 6,
+      "y": 0.5
+     },
+     {
+      "id": "psp",
+      "label": "Card provider",
+      "icon": "dollar",
+      "x": 6,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "cli",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "store"
+     },
+     {
+      "from": "api",
+      "to": "psp"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The app sends a payment with a unique idempotency key.",
+      "flow": [
+       [
+        "cli",
+        "api"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cli",
+        "text": "key: order-1001"
+       }
+      ]
+     },
+     {
+      "say": "The server checks the key store and finds nothing, so it is new.",
+      "flow": [
+       [
+        "api",
+        "store"
+       ]
+      ],
+      "glow": [
+       "store"
+      ]
+     },
+     {
+      "say": "It charges the card once and saves the result under the key.",
+      "flow": [
+       [
+        "api",
+        "psp"
+       ],
+       [
+        "api",
+        "store"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "psp",
+        "text": "charged"
+       }
+      ]
+     },
+     {
+      "say": "The phone loses signal, so the app retries the same request with the same key.",
+      "flow": [
+       [
+        "cli",
+        "api"
+       ]
+      ],
+      "glow": [
+       "cli"
+      ]
+     },
+     {
+      "say": "The server finds the key, returns the saved result and charges nothing more.",
+      "flow": [
+       [
+        "api",
+        "store"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "psp",
+        "text": "still one charge"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the check that returns the stored result for a repeated request.",
+    "code": "if key ___ processed:\n    return processed[key]",
+    "answers": [
+     [
+      "in"
+     ]
+    ],
+    "hint": "It is the Python keyword that tests membership in a dictionary."
+   },
+   "activity": "Call the idempotent charge function three times with the same key and count the results. You know it worked when all three results are identical and only one payment exists."
+  },
+  {
+   "concept": "Consistency and availability",
+   "title": "Consistency",
+   "examples": [
+    "Calculate downtime for a number of nines"
+   ],
+   "body": "Two bank branches keep copies of your balance. The phone line between them breaks. A customer arrives at branch B and asks for money. The branch has two choices: refuse until the line is back, so the balance is never wrong, or pay out based on its last known copy, so the customer is served but the balance may be wrong. That is the **CAP trade-off**.\n\nWhen the network splits (a **partition**), a distributed system must choose between **consistency** (return the latest data or an error) and **availability** (always answer, possibly with older data). Partitions will happen, so \"we pick both\" is not an option. The real choice is what to do during one.\n\nMatch the choice to the data. Balances, bookings and stock counts need strong consistency. Likes, view counts and feeds can be **eventually consistent**: copies agree after a short delay, and nobody is hurt by a stale number.\n\n**Availability** is measured in nines:\n\n| Target | Downtime per year | Downtime per month |\n|---|---|---|\n| 99% | about 3.65 days | about 7.3 hours |\n| 99.9% | about 8.8 hours | about 44 minutes |\n| 99.99% | about 53 minutes | about 4.4 minutes |\n\nEach extra nine costs roughly ten times more engineering: redundancy, failover, multiple regions. Choose the nines the business truly needs.",
+   "motion": {
+    "title": "A partition forces a choice",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "Branch A",
+      "icon": "server",
+      "x": 0,
+      "y": 2,
+      "sub": "balance 100"
+     },
+     {
+      "id": "b",
+      "label": "Branch B",
+      "icon": "server",
+      "x": 6,
+      "y": 2,
+      "sub": "balance 100"
+     },
+     {
+      "id": "cust",
+      "label": "Customer",
+      "icon": "user",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "ch",
+      "label": "Choice",
+      "icon": "gear",
+      "x": 3,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "b",
+      "dashed": true
+     },
+     {
+      "from": "cust",
+      "to": "b"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Two copies of an account balance are kept in sync over the network.",
+      "flow": [
+       [
+        "a",
+        "b"
+       ]
+      ],
+      "glow": [
+       "a",
+       "b"
+      ]
+     },
+     {
+      "say": "The link between them breaks. This is a network partition.",
+      "badge": [
+       {
+        "node": "ch",
+        "text": "partition"
+       }
+      ]
+     },
+     {
+      "say": "A customer at branch B asks to withdraw money from the account.",
+      "flow": [
+       [
+        "cust",
+        "b"
+       ]
+      ],
+      "glow": [
+       "b"
+      ]
+     },
+     {
+      "say": "Choose consistency: B refuses until it can confirm the latest balance.",
+      "badge": [
+       {
+        "node": "b",
+        "text": "error, safe"
+       }
+      ],
+      "glow": [
+       "ch"
+      ]
+     },
+     {
+      "say": "Choose availability: B answers from its copy, which may be stale.",
+      "set": [
+       {
+        "node": "b",
+        "label": "Branch B (stale)"
+       }
+      ],
+      "badge": [
+       {
+        "node": "b",
+        "text": "answers, maybe wrong"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "A system that always answers during a partition, possibly with stale data, chooses ___.",
+    "code": "During a partition it chooses ___.",
+    "answers": [
+     [
+      "availability",
+      "Availability"
+     ]
+    ],
+    "hint": "The other letter of the pair is consistency."
+   },
+   "activity": "Run the nines script and write down the monthly downtime for 99.9 and 99.99. You know it worked when you can say which target allows a 30-minute outage in a month."
+  },
+  {
+   "concept": "Case study: URL shortener",
+   "title": "URL shortener",
+   "examples": [
+    "Encode short codes in base62"
+   ],
+   "body": "A URL shortener is a very large, very fast dictionary: short code in, long URL out. Think of a coat check. You hand over a coat and get a small ticket, and anyone with the ticket gets the coat back. The design is about two things: cheap reads, because people click far more than they create, and codes that never repeat.\n\nThe numbers make it concrete. With 100 million new links a month and 100 reads per write, writes are about 40 per second and reads about 4,000 per second, and five years of data is roughly 6 billion rows, about 3 TB. The reads dominate, so a cache goes in front of the database.\n\nThe deep dive is the code. Hashing the URL and cutting it short can collide. A random code needs a collision check. A counter turned into **base62** cannot collide: seven characters give 62^7, about 3.5 trillion codes. The counter must work across many servers, so each server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory. A crash wastes a few numbers, which does not matter.\n\n| Method | Strength | Weakness |\n|---|---|---|\n| Hash and cut | Same URL, same code | Collisions |\n| Random code | Unguessable | Needs a collision check |\n| Counter + base62 | Never collides | Guessable, needs a counter |\n\nUse a 302 redirect so every click still reaches your service and can be counted.",
+   "motion": {
+    "title": "Creating and following a short link",
+    "nodes": [
+     {
+      "id": "cli",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "app",
+      "label": "App server",
+      "icon": "server",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "alloc",
+      "label": "ID allocator",
+      "icon": "gear",
+      "x": 3,
+      "y": 0.2,
+      "sub": "ranges"
+     },
+     {
+      "id": "db",
+      "label": "Postgres",
+      "icon": "db",
+      "x": 6,
+      "y": 3.5
+     },
+     {
+      "id": "cache",
+      "label": "Redis",
+      "icon": "server",
+      "x": 6,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "cli",
+      "to": "app"
+     },
+     {
+      "from": "app",
+      "to": "alloc",
+      "dashed": true
+     },
+     {
+      "from": "app",
+      "to": "db"
+     },
+     {
+      "from": "app",
+      "to": "cache"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A client asks to shorten a long URL.",
+      "flow": [
+       [
+        "cli",
+        "app"
+       ]
+      ],
+      "glow": [
+       "app"
+      ]
+     },
+     {
+      "say": "The server owns a block of numbers from the allocator and takes the next one.",
+      "flow": [
+       [
+        "alloc",
+        "app"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "app",
+        "text": "id 125"
+       }
+      ]
+     },
+     {
+      "say": "It encodes the number in base62, giving a short code like 21.",
+      "set": [
+       {
+        "node": "app",
+        "label": "code: 21"
+       }
+      ]
+     },
+     {
+      "say": "The code and the long URL are saved in Postgres.",
+      "flow": [
+       [
+        "app",
+        "db"
+       ]
+      ],
+      "glow": [
+       "db"
+      ]
+     },
+     {
+      "say": "Later a visitor opens the link and the server checks Redis before the database.",
+      "flow": [
+       [
+        "cli",
+        "app"
+       ],
+       [
+        "app",
+        "cache"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cache",
+        "text": "hit"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "What is the base62 code for the number 62? Write the two characters.",
+    "code": "encode(62) == \"___\"",
+    "answers": [
+     [
+      "10"
+     ]
+    ],
+    "hint": "62 is one group of sixty-two and zero ones."
+   },
+   "activity": "Encode the numbers 0, 61, 62 and 125 with the base62 script and compare with the asserts. You know it worked when the script runs without an assertion error."
+  },
+  {
+   "concept": "Case study: rate limiter",
+   "title": "Rate limiter",
+   "examples": [
+    "Fixed-window limiter with INCR",
+    "Token bucket as a Redis Lua script",
+    "Call the Lua limiter from Python"
+   ],
+   "body": "A rate limiter is the bouncer at the club door with a clicker. Each guest may come in so many times per hour, and the bouncer says \"wait\" when the allowance is used up. It stops abusive clients, brute-force logins and runaway costs, and it decides in about a millisecond.\n\nThe counter must be **shared**. If each of five servers counts in its own memory, a client can make five times the limit by being spread across them. So the count lives in Redis, and every server asks the same place.\n\nThe algorithms trade accuracy, memory and burst handling:\n\n| Algorithm | Idea | Catch |\n|---|---|---|\n| Fixed window | Count per calendar minute | Double burst at the boundary |\n| Sliding log | Keep every timestamp | Memory grows |\n| Sliding counter | Blend two windows | An approximation |\n| Token bucket | A bucket refills steadily; each request takes a token | Two numbers to tune |\n\nThe deep dive is **atomicity**. Reading a count, checking it and writing it back are three steps, and two servers can both read 9 and both write 10. Use `INCR`, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption.\n\nTell the client what happened: a 429 status with a `Retry-After` header. And decide the failure mode: **fail open** for link creation, **fail closed** for logins and payments.",
+   "motion": {
+    "title": "One atomic call decides each request",
+    "nodes": [
+     {
+      "id": "req",
+      "label": "Request",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "mw",
+      "label": "Limiter",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "lua",
+      "label": "Redis script",
+      "icon": "db",
+      "x": 5,
+      "y": 2,
+      "sub": "take a token"
+     },
+     {
+      "id": "app",
+      "label": "App",
+      "icon": "server",
+      "x": 8,
+      "y": 0.5
+     },
+     {
+      "id": "rej",
+      "label": "429",
+      "icon": "cross",
+      "x": 8,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "mw"
+     },
+     {
+      "from": "mw",
+      "to": "lua"
+     },
+     {
+      "from": "lua",
+      "to": "app",
+      "dashed": true
+     },
+     {
+      "from": "lua",
+      "to": "rej",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A request arrives and the limiter identifies the client by key.",
+      "flow": [
+       [
+        "req",
+        "mw"
+       ]
+      ],
+      "glow": [
+       "mw"
+      ]
+     },
+     {
+      "say": "It calls one Redis script that refills the bucket and tries to take a token.",
+      "flow": [
+       [
+        "mw",
+        "lua"
+       ]
+      ],
+      "glow": [
+       "lua"
+      ]
+     },
+     {
+      "say": "A token is available, so the request is forwarded to the app.",
+      "flow": [
+       [
+        "lua",
+        "app"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "lua",
+        "text": "9 tokens left"
+       }
+      ]
+     },
+     {
+      "say": "Later the bucket is empty, so the script says no.",
+      "badge": [
+       {
+        "node": "lua",
+        "text": "0 tokens"
+       }
+      ]
+     },
+     {
+      "say": "The client gets a 429 with a Retry-After header and backs off.",
+      "flow": [
+       [
+        "lua",
+        "rej"
+       ]
+      ],
+      "glow": [
+       "rej"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the Redis call that atomically adds one to a counter named key.",
+    "code": "count = r.___(key)",
+    "answers": [
+     [
+      "incr",
+      "INCR"
+     ]
+    ],
+    "hint": "It is the Redis command that increments a number."
+   },
+   "activity": "Run the token bucket script and fire 15 requests in a loop. You know it worked when exactly 10 are allowed and 5 are rejected."
+  },
+  {
+   "concept": "The 31-day map and Savvy Links project",
+   "title": "Map and project",
+   "examples": [
+    "Run the Savvy Links stack",
+    "Load test with k6"
+   ],
+   "body": "Learning to cook by memorising one recipe teaches little. Learning ten dishes that share the same techniques teaches cooking. The 31-day system design calendar works the same way: each day is a new dish, but the techniques repeat.\n\nThe calendar falls into five layers. **Core blocks** (shortener, rate limiter, caching, pastebin, launch day, news feed). **Real time and async** (chat, notifications, flash sale, scheduler, file sync, live chat). **Data at scale** (autocomplete, unique IDs, crawler, metrics, sharding, leaderboard). **Correctness and money** (payments, collaborative documents, checkout, hotel booking, order matching). **Reliability** (multi-region, famous outages, serving an AI app, a design review and a capstone).\n\nEach day follows the same loop of about 90 minutes: design cold for 25 minutes, learn from the reference, do the exercises, build a small piece, and write a note.\n\nThe project that ties week one together is **Savvy Links**, a real short-link service with click counts and abuse protection.\n\n| Day | Adds | Proves |\n|---|---|---|\n| 1 | Create and redirect | ID generation, read-heavy design |\n| 2 | Rate limiter | Atomic counters in Redis |\n| 3 | Redis cache | Hit ratio and latency |\n| 4 | Paste mode | Storage choices, expiry |\n| 5 | Load test | Finding the first bottleneck |\n| 6 | Click analytics | Async work through a queue |\n\nFinish with a README that shows measured numbers: p50, p95 and the maximum requests per second.",
+   "motion": {
+    "title": "One service, built across a week",
+    "nodes": [
+     {
+      "id": "d1",
+      "label": "Day 1 shorten",
+      "icon": "code",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "d2",
+      "label": "Day 2 limit",
+      "icon": "shield",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "d3",
+      "label": "Day 3 cache",
+      "icon": "server",
+      "x": 6,
+      "y": 0
+     },
+     {
+      "id": "d5",
+      "label": "Day 5 test",
+      "icon": "chart",
+      "x": 1.5,
+      "y": 3
+     },
+     {
+      "id": "d6",
+      "label": "Day 6 events",
+      "icon": "queue",
+      "x": 4.5,
+      "y": 3
+     },
+     {
+      "id": "done",
+      "label": "Portfolio",
+      "icon": "check",
+      "x": 7.5,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "d1",
+      "to": "d2"
+     },
+     {
+      "from": "d2",
+      "to": "d3"
+     },
+     {
+      "from": "d3",
+      "to": "d5"
+     },
+     {
+      "from": "d5",
+      "to": "d6"
+     },
+     {
+      "from": "d6",
+      "to": "done"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Day one builds the core: create a short link and redirect it.",
+      "glow": [
+       "d1"
+      ]
+     },
+     {
+      "say": "Day two protects it with a shared Redis rate limiter.",
+      "flow": [
+       [
+        "d1",
+        "d2"
+       ]
+      ],
+      "glow": [
+       "d2"
+      ]
+     },
+     {
+      "say": "Day three adds a cache and you measure latency before and after.",
+      "flow": [
+       [
+        "d2",
+        "d3"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "d3",
+        "text": "hit ratio"
+       }
+      ]
+     },
+     {
+      "say": "Day five load tests the whole stack and names the first bottleneck.",
+      "flow": [
+       [
+        "d3",
+        "d5"
+       ]
+      ],
+      "glow": [
+       "d5"
+      ]
+     },
+     {
+      "say": "Day six moves click counting to a queue so redirects stay fast.",
+      "flow": [
+       [
+        "d5",
+        "d6"
+       ]
+      ],
+      "glow": [
+       "d6"
+      ]
+     },
+     {
+      "say": "You finish with a documented service and real numbers to show.",
+      "flow": [
+       [
+        "d6",
+        "done"
+       ]
+      ],
+      "glow": [
+       "done"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which tool in this module sends many virtual users against your own stack to measure latency?",
+    "code": "k6 ___ loadtest.js",
+    "answers": [
+     [
+      "run"
+     ]
+    ],
+    "hint": "It is the k6 subcommand that executes a script."
+   },
+   "activity": "Create a repository named savvy-links with a README that lists the six days and what each adds. You know it worked when the README table matches your plan for the week."
+  }
+ ]
+}

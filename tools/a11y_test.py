@@ -3,7 +3,7 @@ Setup: npm i axe-core && pip install playwright. Serve the repo on :8765 first. 
 import asyncio, json, collections
 from playwright.async_api import async_playwright
 axe=open('node_modules/axe-core/axe.min.js').read()
-routes=['home','setup','plan','share','reference','kubernetes','docker/layers-cache','secure-code/untrusted-input','docker/quiz','docker/labs','docker/exercises','cards']
+routes=['home','setup','plan','share','reference','kubernetes','docker/layers-cache','system-design','system-design/caching','spec-driven-dev','spec-driven-dev/ears','secure-code/untrusted-input','docker/quiz','docker/labs','docker/exercises','cards']
 async def main():
     agg=collections.defaultdict(lambda:[0,set(),''])
     async with async_playwright() as p:

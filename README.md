@@ -18,8 +18,8 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 
 ## What you get
 
-- **38 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security
-- **481 short pages**, one idea each, in the W3Schools style
+- **40 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus two bonus engineering modules: system design and spec-driven development
+- **505 short pages**, one idea each, in the W3Schools style
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
@@ -46,6 +46,7 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 | AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Scale | Enterprise DevOps, ITIL & Metrics, Microservices, APIs & Edge |
 | Practice | Projects & Capstones, Interview Prep |
+| Bonus Engineering | System Design (project: Savvy Links), Spec-Driven Development with AI Agents |
 
 ## Run it locally
 
