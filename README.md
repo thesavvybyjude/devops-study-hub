@@ -6,6 +6,16 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 
 **Live site:** https://thesavvybyjude.github.io/devops-study-hub/
 
+![Home](docs/home.png)
+
+| Animated lesson | Exercise on every page |
+|---|---|
+| ![Animated diagram](docs/lesson-motion.png) | ![Exercise](docs/exercise.png) |
+
+| Share your progress | On your phone |
+|---|---|
+| ![Share](docs/share.png) | ![Mobile](docs/mobile-share.png) |
+
 ## What you get
 
 - **38 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security
