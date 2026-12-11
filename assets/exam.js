@@ -239,18 +239,18 @@
     const words = def.title.split(' '), lines = []; let cur = '';
     words.forEach(w => { if ((cur + ' ' + w).trim().length > 34) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); lines.push(cur);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850" role="img" aria-label="Certificate of completion for ${nm}: ${t}">
-<rect width="1200" height="850" fill="#fbfdfb"/><rect x="28" y="28" width="1144" height="794" fill="none" stroke="#04aa6d" stroke-width="6"/><rect x="46" y="46" width="1108" height="758" fill="none" stroke="#04aa6d" stroke-width="1.5"/>
-<circle cx="600" cy="130" r="40" fill="#04aa6d"/><text x="600" y="146" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="46" font-weight="bold" fill="#fff">∞</text>
-<text x="600" y="215" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="30" letter-spacing="8" fill="#0b1410">CERTIFICATE OF COMPLETION</text>
-<text x="600" y="275" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#4d5a54">This records that</text>
-<text x="600" y="365" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="${fs}" font-style="italic" fill="#037a4f">${nm}</text>
-<line x1="250" y1="390" x2="950" y2="390" stroke="#0b1410" stroke-width="1.5"/>
-<text x="600" y="440" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#4d5a54">passed the ${ISSUER} exam for</text>
-${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="40" font-weight="bold" fill="#0b1410">${esc(l)}</text>`).join('')}
-<text x="600" y="${520 + lines.length * 46}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="22" fill="#0b1410">${esc(def.level)} level · score ${c.score}% · ${esc(c.date)}</text>
-<text x="600" y="700" text-anchor="middle" font-family="'Courier New',monospace" font-size="20" fill="#0b1410">Certificate ID ${esc(c.code)}</text>
-<text x="600" y="735" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#4d5a54">Check it at thesavvybyjude.github.io/devops-study-hub (Exams, Verify)</text>
-<text x="600" y="772" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#4d5a54">Self-assessed completion certificate issued by ${ISSUER}. Not an accredited or industry certification.</text></svg>`;
+<rect width="1200" height="850" fill="#fbfdfd"/><rect x="28" y="28" width="1144" height="794" fill="none" stroke="#1e86e8" stroke-width="6"/><rect x="46" y="46" width="1108" height="758" fill="none" stroke="#1e86e8" stroke-width="1.5"/>
+<circle cx="600" cy="130" r="40" fill="#1e86e8"/><text x="600" y="146" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="46" font-weight="bold" fill="#fff">∞</text>
+<text x="600" y="215" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="30" letter-spacing="8" fill="#0a1015">CERTIFICATE OF COMPLETION</text>
+<text x="600" y="275" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#49555e">This records that</text>
+<text x="600" y="365" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="${fs}" font-style="italic" fill="#0f5fb5">${nm}</text>
+<line x1="250" y1="390" x2="950" y2="390" stroke="#0a1015" stroke-width="1.5"/>
+<text x="600" y="440" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#49555e">passed the ${ISSUER} exam for</text>
+${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="40" font-weight="bold" fill="#0a1015">${esc(l)}</text>`).join('')}
+<text x="600" y="${520 + lines.length * 46}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="22" fill="#0a1015">${esc(def.level)} level · score ${c.score}% · ${esc(c.date)}</text>
+<text x="600" y="700" text-anchor="middle" font-family="'Courier New',monospace" font-size="20" fill="#0a1015">Certificate ID ${esc(c.code)}</text>
+<text x="600" y="735" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#49555e">Check it at thesavvybyjude.github.io/devops-study-hub (Exams, Verify)</text>
+<text x="600" y="772" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#49555e">Self-assessed completion certificate issued by ${ISSUER}. Not an accredited or industry certification.</text></svg>`;
   }
   function certsPage() {
     const C = certs(), R = results(); document.title = 'My certificates · DevOps Study Hub';

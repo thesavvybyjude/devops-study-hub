@@ -18,7 +18,7 @@
     const add = (src, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); };
     add('vendor/mermaid.min.js', () => add('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js', () => { merP = null; no(new Error('mermaid failed to load')); }));
   }));
-  const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', themeVariables: dark() ? { textColor: '#e6f4ec', edgeLabelBackground: '#0b1c15', lineColor: '#9db8aa' } : {}, flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
+  const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', themeVariables: dark() ? { textColor: '#e8f4ff', primaryColor: '#0e3556', primaryTextColor: '#e8f4ff', primaryBorderColor: '#5fd0ff', edgeLabelBackground: '#071c30', lineColor: '#7fb6dd', secondaryColor: '#0b4a5c', tertiaryColor: '#0b2a44' } : { primaryColor: '#e3f1fb', primaryBorderColor: '#1e86e8', primaryTextColor: '#0a2038', lineColor: '#3a6f99', secondaryColor: '#e1f6f8', tertiaryColor: '#ffffff' }, flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
   const short = t => t.split(/\s+(?:&|and|\(|—|:|,)\s*/)[0].replace(/\)$/, '');
   const hours = t => { const n = (String(t).match(/\d+(\.\d+)?/g) || ['4']).map(Number); return Math.max(...n); };
 
@@ -313,7 +313,7 @@
     const ts = [Math.PI * .78, Math.PI * .62, Math.PI * .5 - .0001, Math.PI * .38, Math.PI * .22, Math.PI * 1.78, Math.PI * 1.5, Math.PI * 1.22].map((t, i) => i < 4 ? Math.PI + (Math.PI - t) : t);
     const tt = [Math.PI * 1.14, Math.PI * 1.32, Math.PI * 1.68, Math.PI * 1.86, Math.PI * .14, Math.PI * .32, Math.PI * .68, Math.PI * .86];
     const lab = tt.map((t, i) => { const [x, y] = pt(t); const up = Math.sin(t) * Math.cos(t) < 0; return `<g data-t="${t}"><circle class="st" cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + (up ? -20 : 32)}" text-anchor="middle">${LOOP[i]}</text></g>`; }).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The DevOps infinity loop: plan, code, build, test, release, deploy, operate, monitor"><path class="lp" d="${d}"/><path class="lp2" d="${d}"/>${lab}<circle id="tok" r="11" fill="#3fffa8" style="filter:drop-shadow(0 0 8px #04aa6d)"/><text class="mid" x="${cx}" y="${cy - 2}" text-anchor="middle">DevOps</text><text class="mid2" x="${cx}" y="${cy + 20}" text-anchor="middle">dev ⟷ ops</text></svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The DevSecOps infinity loop: plan, code, build, test, release, deploy, operate, monitor, with security around all of it"><rect class="ring" x="10" y="14" width="${W - 20}" height="${H - 28}" rx="150"/><text class="sec" x="${cx}" y="26" text-anchor="middle">Sec</text><path class="lp" d="${d}"/><path class="lp2" d="${d}"/>${lab}<circle id="tok" r="11" fill="#9fe7ff" style="filter:drop-shadow(0 0 8px #5fd0ff)"/><text class="mid" x="${cx - 132}" y="${cy + 14}" text-anchor="middle">Dev</text><text class="mid" x="${cx + 132}" y="${cy + 14}" text-anchor="middle">Ops</text></svg>`;
   }
   function runLoop(box) {
     const svg = box.querySelector('svg'), tok = svg.querySelector('#tok'), path = svg.querySelector('.lp'), L = path.getTotalLength();
@@ -342,7 +342,7 @@
       <div class="sec-h"><h2>The full curriculum</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
       <div id="cur"></div>
       <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and six certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a></div></div>
-      <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e6f4ec;border-color:#3a5a4b" href="#setup">Install the tools</a></div></div>
+      <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e5f0f5;border-color:#384d5c" href="#setup">Install the tools</a></div></div>
       <div class="foot">DevOps Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
     runLoop($('#loop'));
     motion($('#what'), WHAT);
