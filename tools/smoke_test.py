@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 import os
 B=os.environ.get('BASE','http://localhost:8765/')
 I=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','index.json')))
-routes=['home','setup','plan','reference','labs','cards','library','search','share']
+routes=['home','setup','plan','reference','labs','cards','library','search','share','exams','certs','verify','exam/foundations','exam/engineer','exam/m-docker']
 meta={}
 for m in I:
     M=json.load(open(f"data/{m['id']}.json"))
@@ -45,7 +45,7 @@ async def main():
                 if k[1].get('motion') and info['mo']==0: probs.append('expected motion missing')
                 if info['ex']==0: probs.append('no exercise')
             if errs: probs.append('errors: '+'; '.join(errs[:2]))
-            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','setup','plan','reference','labs','cards','library','search','share'] and l.split('/')[0] not in [m['id'] for m in I]]
+            bad_links=[l for l in info['links'] if l and l.split('/')[0] not in ['home','setup','plan','reference','labs','cards','library','search','share','exams','exam','certs','verify'] and l.split('/')[0] not in [m['id'] for m in I]]
             if bad_links: probs.append('bad links '+str(bad_links[:3]))
             if probs: bad.append((r,probs))
         await b.close()

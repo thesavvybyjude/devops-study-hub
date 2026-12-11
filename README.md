@@ -20,6 +20,7 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 
 - **40 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus two bonus engineering modules: system design and spec-driven development
 - **505 short pages**, one idea each, in the W3Schools style
+- **Exams and certificates**: a timed exam for every module and six certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 548 questions. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module

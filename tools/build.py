@@ -137,6 +137,30 @@ def build():
     rank = {g: i for i, g in enumerate(GROUPS)}
     index.sort(key=lambda e: (rank.get(e['group'], 50), e['order']))
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    # Exam bank: every module quiz question plus the hand-written scenario questions in content/exams/extra.json.
+    # Each question: i id, m module, d difficulty 1-3, q text, o options, a index of the right option, e explanation.
+    bank = []; seen_q = set()
+    for e in index:
+        M = json.load(open(os.path.join(OUT, e['id'] + '.json')))
+        for n, q in enumerate(M['quiz']):
+            k = re.sub(r'\W+', ' ', q['q'].lower()).strip()
+            if k in seen_q: continue  # the same question appears in two modules: keep the first
+            seen_q.add(k)
+            bank.append({'i': f"{e['id']}:{n}", 'm': e['id'], 'd': 2, 'q': q['q'], 'o': [o[1] for o in q['ops']],
+                         'a': next(k for k, o in enumerate(q['ops']) if o[0]), 'e': q['ex']})
+    xp = os.path.join(C, 'exams', 'extra.json')
+    if os.path.exists(xp):
+        known = {e['id'] for e in index}
+        for n, q in enumerate(json.load(open(xp))):
+            if q['m'] not in known:
+                problems.append(f"exams/extra.json: unknown module {q['m']}")
+                continue
+            k = re.sub(r'\W+', ' ', q['q'].lower()).strip()
+            if k in seen_q: problems.append(f"exams/extra.json: duplicate question {q['q'][:50]}"); continue
+            seen_q.add(k)
+            bank.append({'i': f"{q['m']}:x{n}", 'm': q['m'], 'd': q['d'], 'q': q['q'], 'o': q['o'], 'a': 0, 'e': q['ex']})
+    json.dump(bank, open(os.path.join(OUT, 'exam-bank.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(f"{len(bank)} exam questions")
     lib = os.path.join(C, 'library.json')
     if os.path.exists(lib):
         open(os.path.join(OUT, 'library.json'), 'w').write(open(lib).read())

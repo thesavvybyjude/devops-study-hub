@@ -65,7 +65,7 @@
     [...new Set(IDX.map(x => x.group))].forEach(g => {
       h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${+x.order}. ${esc(short(x.title))}</span></a>`; }).join('');
     });
-    h += `<h5>Practice &amp; reference</h5><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
+    h += `<h5>Practice &amp; reference</h5><a href="#exams">Exams &amp; certificates</a><a href="#certs">My certificates</a><a href="#share">Share your progress</a><a href="#labs">All labs</a><a href="#reference">Command reference</a><a href="#cards">Flashcards</a><a href="#library">Library</a><a href="#setup">Toolbox setup</a><a href="#plan">Study plan</a>`;
     side.innerHTML = h;
     const on = side.querySelector('a.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
@@ -89,7 +89,7 @@
     drawSide(h, m);
     document.title = 'DevOps Study Hub';
     if (!m) {
-      const P = { home, setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value) }[a];
+      const parts = h.split('/'), P = { home, setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), verify: () => Exam.verify(parts.slice(1)) }[a];
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
@@ -341,6 +341,7 @@
       <div class="how">${HOW.map(h => `<div><svg viewBox="0 0 24 24">${h[2]}</svg><b>${h[0]}</b><span>${h[1]}</span></div>`).join('')}</div>
       <div class="sec-h"><h2>The full curriculum</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
       <div id="cur"></div>
+      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and six certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a></div></div>
       <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e6f4ec;border-color:#3a5a4b" href="#setup">Install the tools</a></div></div>
       <div class="foot">DevOps Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
     runLoop($('#loop'));

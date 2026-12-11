@@ -1,0 +1,1346 @@
+[
+{
+"m": "intro",
+"d": 1,
+"q": "A team ships once a quarter and every release needs a weekend freeze. Which DevOps practice attacks this most directly?",
+"o": [
+"Small, frequent changes released through an automated pipeline",
+"Adding a second approval meeting before each release",
+"Hiring a release manager who hands code over to operations",
+"Freezing the code earlier in the quarter"
+],
+"ex": "Small batches are easier to test, review and roll back, and automation removes the manual weekend work. More gates and handovers make releases bigger and rarer."
+},
+{
+"m": "intro",
+"d": 2,
+"q": "What does 'shift left' mean in DevOps?",
+"o": [
+"Running tests and security checks earlier in the lifecycle, such as on commit and pull request",
+"Deploying to the left-hand environment first",
+"Giving developers production root access",
+"Moving servers to a cheaper region"
+],
+"ex": "Problems found at commit time cost far less to fix than problems found in production."
+},
+{
+"m": "intro",
+"d": 2,
+"q": "Which four measures are the long-standing DORA 'four keys' for delivery performance?",
+"o": [
+"Deployment frequency, lead time for changes, change failure rate, time to restore service",
+"Uptime, CPU, memory, disk",
+"Story points, velocity, burndown, bug count",
+"Commits, pull requests, issues, stars"
+],
+"ex": "DORA's research ties these four to how well teams deliver software and keep it stable."
+},
+{
+"m": "intro",
+"d": 2,
+"q": "Which is a classic DevOps antipattern?",
+"o": [
+"A separate 'DevOps team' that becomes a new silo between developers and operations",
+"Blameless postmortems",
+"Infrastructure as code",
+"Automated rollbacks"
+],
+"ex": "DevOps is a way of working shared across teams. Renaming the old ops wall as a 'DevOps team' keeps the handover problem."
+},
+{
+"m": "linux",
+"d": 1,
+"q": "A file shows -rwxr-x--- owned by alice:devs. Who can execute it?",
+"o": [
+"alice and members of the devs group",
+"Everyone",
+"Only alice",
+"Only root"
+],
+"ex": "The owner has rwx, the group has r-x, and others have nothing. Root can always run it, but alice and devs are the normal users with execute."
+},
+{
+"m": "linux",
+"d": 2,
+"q": "Which command lists listening TCP ports together with the process that owns them?",
+"o": [
+"ss -tlnp",
+"ps -tlnp",
+"ls -tlnp",
+"df -tlnp"
+],
+"ex": "ss shows sockets. -t is TCP, -l listening, -n numeric and -p the owning process (you need root to see other users' processes)."
+},
+{
+"m": "linux",
+"d": 2,
+"q": "df says the disk is 100% full but du finds far less data. What is a common cause?",
+"o": [
+"A deleted file is still held open by a running process",
+"The inode table is empty",
+"Too many symlinks",
+"tmpfs is mounted on /"
+],
+"ex": "Space is only freed when the last open handle closes. lsof +L1 lists such files; restarting the process releases them."
+},
+{
+"m": "networking",
+"d": 1,
+"q": "What is the main difference between TCP and UDP?",
+"o": [
+"TCP gives ordered, reliable delivery after a handshake; UDP is connectionless with no delivery guarantee",
+"UDP is encrypted and TCP is not",
+"TCP works only inside a LAN",
+"UDP always needs a three-way handshake"
+],
+"ex": "TCP retransmits lost data and keeps order. UDP is lighter and used for DNS queries, streaming and games."
+},
+{
+"m": "networking",
+"d": 2,
+"q": "A browser says 'site can't be reached', but pinging the server's IP works. What do you check first?",
+"o": [
+"DNS resolution of the hostname, for example with dig",
+"The CPU temperature of the server",
+"The TLS cipher suite list",
+"The Git remote URL"
+],
+"ex": "If the IP works but the name does not, the name is not resolving to that IP. dig or nslookup shows what the resolver returns."
+},
+{
+"m": "networking",
+"d": 2,
+"q": "What does HTTPS add over plain HTTP?",
+"o": [
+"Encryption, integrity and server authentication through TLS",
+"Faster page loads by design",
+"Compression of every response",
+"A cache inside the router"
+],
+"ex": "TLS stops eavesdropping and tampering and lets the client check the server's certificate."
+},
+{
+"m": "networking",
+"d": 3,
+"q": "Routers mainly forward packets at which OSI layer?",
+"o": [
+"Layer 3, the network layer (IP)",
+"Layer 2, data link",
+"Layer 4, transport",
+"Layer 7, application"
+],
+"ex": "Routers decide by IP address. Switches work at layer 2 with MAC addresses, and load balancers can work at layer 4 or 7."
+},
+{
+"m": "scripting",
+"d": 2,
+"q": "What does `set -euo pipefail` do in a bash script?",
+"o": [
+"Exits on errors, treats unset variables as errors and fails a pipeline if any command in it fails",
+"Runs the script inside a sandbox",
+"Prints every command before it runs",
+"Runs each command in parallel"
+],
+"ex": "-e stops on failure, -u catches typos in variable names, and pipefail stops a failing command from hiding behind the last command in a pipe."
+},
+{
+"m": "scripting",
+"d": 2,
+"q": "Why quote variables as \"$file\" in bash?",
+"o": [
+"To stop word splitting and wildcard expansion when the value has spaces or special characters",
+"To make the variable read-only",
+"To make the script run faster",
+"To export the variable to child processes"
+],
+"ex": "Unquoted, a name like 'my notes.txt' becomes two arguments, which can delete the wrong files."
+},
+{
+"m": "git",
+"d": 1,
+"q": "What does git stash do?",
+"o": [
+"Shelves uncommitted changes so you can switch tasks and restore them later",
+"Deletes all local commits",
+"Pushes your work to a backup remote",
+"Squashes the last commits into one"
+],
+"ex": "The working tree goes back to clean and git stash pop brings the changes back."
+},
+{
+"m": "git",
+"d": 2,
+"q": "What is the difference between git fetch and git pull?",
+"o": [
+"fetch downloads remote changes without touching your branch; pull is fetch followed by a merge (or rebase)",
+"fetch pushes and pull downloads",
+"pull only works on the main branch",
+"They are identical"
+],
+"ex": "fetch is the safe way to look first. pull changes your current branch immediately."
+},
+{
+"m": "git",
+"d": 2,
+"q": "You committed a secret and pushed it to a shared branch. What should you do first?",
+"o": [
+"Rotate the secret immediately, then remove it from history",
+"Delete the file in a new commit and carry on",
+"Make the repository private only",
+"Force-push an empty branch"
+],
+"ex": "Anyone who cloned already has the secret and history keeps it, so the key must be treated as burned and replaced before any cleanup."
+},
+{
+"m": "git",
+"d": 2,
+"q": "What does git cherry-pick do?",
+"o": [
+"Applies the changes from a specific commit onto your current branch",
+"Deletes a chosen commit from the remote",
+"Merges two whole branches",
+"Lists all untracked files"
+],
+"ex": "It is useful for taking one fix to a release branch without merging everything else."
+},
+{
+"m": "git",
+"d": 3,
+"q": "When should you avoid rebasing?",
+"o": [
+"On commits that are already pushed and shared with other people",
+"On a private feature branch before opening a pull request",
+"When you want a linear history",
+"When you want to tidy your own commits"
+],
+"ex": "Rebase rewrites commit IDs. Rewriting shared history forces everyone else to untangle it."
+},
+{
+"m": "docker",
+"d": 2,
+"q": "Why copy package.json and install dependencies before copying the rest of the source in a Dockerfile?",
+"o": [
+"So the dependency layer stays cached when only source code changes",
+"So Docker can run the app twice",
+"So the image becomes smaller than any other order",
+"Because COPY only accepts one file at a time"
+],
+"ex": "Layers are cached top to bottom. Putting rarely-changing steps first means rebuilds are fast."
+},
+{
+"m": "docker",
+"d": 2,
+"q": "What is the difference between ENTRYPOINT and CMD?",
+"o": [
+"ENTRYPOINT sets the main executable; CMD supplies default arguments that can be overridden",
+"CMD runs at build time and ENTRYPOINT at run time",
+"They are aliases for each other",
+"ENTRYPOINT only works on Windows images"
+],
+"ex": "A common pattern is ENTRYPOINT for the program and CMD for its default flags."
+},
+{
+"m": "docker",
+"d": 2,
+"q": "Data written inside a container disappears when the container is removed. How do you keep it?",
+"o": [
+"Mount a named volume or a bind mount",
+"Use a larger base image",
+"Add EXPOSE to the Dockerfile",
+"Run the container with --rm"
+],
+"ex": "The container's writable layer is deleted with it. Volumes live outside the container's lifecycle."
+},
+{
+"m": "docker",
+"d": 3,
+"q": "How do containers differ from virtual machines?",
+"o": [
+"Containers share the host kernel; each VM runs its own guest kernel",
+"Containers need a hypervisor and VMs do not",
+"VMs are always smaller than containers",
+"Containers include a full guest operating system"
+],
+"ex": "Sharing the kernel is why containers start in seconds and use less memory, and also why kernel-level isolation is weaker than a VM."
+},
+{
+"m": "container-security",
+"d": 2,
+"q": "Which Dockerfile choice is a safer default?",
+"o": [
+"Run as a non-root USER on a minimal, pinned base image",
+"Run as root so every file is writable",
+"Use the latest tag so you always get updates",
+"Install an SSH server for debugging"
+],
+"ex": "Non-root limits the damage of a breakout, and pinned minimal images mean fewer packages and predictable builds."
+},
+{
+"m": "container-security",
+"d": 2,
+"q": "Why is mounting /var/run/docker.sock into a container dangerous?",
+"o": [
+"It lets the container control the Docker daemon, which is effectively root on the host",
+"It makes the container slower",
+"It exposes the container's logs publicly",
+"It disables image caching"
+],
+"ex": "Anything that can talk to the daemon can start a privileged container with the host filesystem mounted."
+},
+{
+"m": "cicd",
+"d": 1,
+"q": "What is the difference between continuous delivery and continuous deployment?",
+"o": [
+"Delivery keeps every change releasable with a manual release step; deployment releases every passing change automatically",
+"They mean the same thing",
+"Delivery is for databases and deployment for code",
+"Deployment skips testing"
+],
+"ex": "Both automate the path to production. The difference is whether a human presses the final button."
+},
+{
+"m": "cicd",
+"d": 2,
+"q": "A pipeline takes 40 minutes. Which change most likely speeds it up without dropping any checks?",
+"o": [
+"Cache dependencies and run independent jobs in parallel",
+"Skip the tests on the main branch",
+"Run everything serially on one runner",
+"Remove the linting job only"
+],
+"ex": "Caching removes repeated downloads and parallel jobs overlap work, while all checks still run."
+},
+{
+"m": "cicd",
+"d": 2,
+"q": "Why pin third-party GitHub Actions to a full commit SHA?",
+"o": [
+"A tag can be moved to malicious code but a SHA cannot, so what you run cannot change under you",
+"SHAs make the workflow run faster",
+"Tags are not supported in workflows",
+"It lets the action write to the repository"
+],
+"ex": "Supply-chain attacks have moved tags on popular actions. A full SHA is immutable."
+},
+{
+"m": "jenkins",
+"d": 2,
+"q": "Where should a Jenkins pipeline definition live?",
+"o": [
+"In a Jenkinsfile stored in the repository (pipeline as code)",
+"Only in the Jenkins web UI",
+"In a spreadsheet",
+"On the build agent's desktop"
+],
+"ex": "Versioned pipeline code can be reviewed, diffed and restored, unlike clicks in a UI."
+},
+{
+"m": "jenkins",
+"d": 2,
+"q": "What is the safest way to give a Jenkins job a password?",
+"o": [
+"Store it as a Jenkins credential and bind it at run time so it is masked in logs",
+"Hard-code it in the Jenkinsfile",
+"Pass it as a plain build parameter",
+"Put it in the job description"
+],
+"ex": "Credentials are encrypted at rest and masked in console output. Plain parameters and files leak."
+},
+{
+"m": "jenkins",
+"d": 3,
+"q": "What must a Jenkins backup include?",
+"o": [
+"JENKINS_HOME (jobs, configuration, credentials, plugins list), with job config also kept in source control",
+"Only the Jenkins WAR file",
+"Only the build logs",
+"Only the agent machines"
+],
+"ex": "The controller's state is in JENKINS_HOME. Pipeline as code makes much of it re-creatable."
+},
+{
+"m": "gitlab",
+"d": 2,
+"q": "In .gitlab-ci.yml, what is a stage?",
+"o": [
+"A group of jobs that run in parallel, with stages running one after another",
+"A single shell command",
+"A Git branch",
+"A runner machine"
+],
+"ex": "Jobs in the same stage run together. The next stage starts only when the previous one passes."
+},
+{
+"m": "gitlab",
+"d": 2,
+"q": "What is a protected variable in GitLab CI used for?",
+"o": [
+"It is only exposed to pipelines running on protected branches or tags",
+"It is encrypted twice",
+"It cannot be read by any job",
+"It is shared across all GitLab instances"
+],
+"ex": "It keeps production secrets away from pipelines started on arbitrary feature branches."
+},
+{
+"m": "releases-gitops",
+"d": 2,
+"q": "How does blue/green differ from a canary release?",
+"o": [
+"Blue/green switches all traffic between two full environments; canary sends a small share of traffic to the new version first",
+"Canary needs two data centres and blue/green needs one",
+"Blue/green is only for databases",
+"They are two names for the same thing"
+],
+"ex": "Blue/green gives instant switch and rollback. Canary limits blast radius by observing a small slice before going wider."
+},
+{
+"m": "releases-gitops",
+"d": 2,
+"q": "In GitOps, what is the source of truth for the desired state of the cluster?",
+"o": [
+"A Git repository, which an agent continuously reconciles the cluster against",
+"The kubectl history on an admin laptop",
+"The cloud console",
+"A shared spreadsheet"
+],
+"ex": "Changes go through pull requests, and the agent (such as Argo CD or Flux) makes the cluster match Git."
+},
+{
+"m": "releases-gitops",
+"d": 3,
+"q": "A blue/green switch fails health checks. What is the fastest safe rollback?",
+"o": [
+"Point traffic back at the old environment, which is still running",
+"Rebuild the old version from scratch",
+"Wait for the new version to fix itself",
+"Delete the database"
+],
+"ex": "Keeping the previous environment alive until the new one is proven is what makes rollback a routing change."
+},
+{
+"m": "aws",
+"d": 1,
+"q": "An app on EC2 needs to read from S3. What is the best practice?",
+"o": [
+"Attach an IAM role to the instance with least-privilege permissions",
+"Embed an access key in the AMI",
+"Use the root user's keys",
+"Make the bucket public"
+],
+"ex": "Roles give short-lived temporary credentials with no key stored on the machine."
+},
+{
+"m": "aws",
+"d": 2,
+"q": "How do security groups differ from network ACLs?",
+"o": [
+"Security groups are stateful and attach to instances or interfaces; NACLs are stateless and apply to subnets",
+"Security groups are stateless and NACLs are stateful",
+"Both are stateless and apply to subnets only",
+"Security groups only control outbound traffic"
+],
+"ex": "Because security groups are stateful, return traffic is allowed automatically. NACLs need rules for both directions."
+},
+{
+"m": "aws",
+"d": 2,
+"q": "An S3 bucket was made public by mistake. What is the best first action?",
+"o": [
+"Turn on Block Public Access and review the bucket policy and ACLs",
+"Delete the AWS account",
+"Rename the bucket",
+"Add more objects so nobody notices"
+],
+"ex": "Block Public Access overrides public policies and ACLs at once, then you can check what was exposed using access logs."
+},
+{
+"m": "cloud-other",
+"d": 2,
+"q": "In the shared responsibility model, who secures what?",
+"o": [
+"The provider secures the cloud infrastructure; the customer secures their data, identities and configuration",
+"The provider secures everything",
+"The customer secures the data centre",
+"Nobody secures the platform"
+],
+"ex": "Misconfigured storage and over-permissive roles are the customer's side of the line."
+},
+{
+"m": "cloud-other",
+"d": 2,
+"q": "What is a typical trade-off of serverless functions?",
+"o": [
+"No servers to manage and scale to zero, but cold starts and execution limits",
+"Unlimited run time per invocation",
+"You must patch the underlying OS",
+"They cannot be triggered by events"
+],
+"ex": "You trade control for convenience. Long-running or latency-critical work may fit containers better."
+},
+{
+"m": "terraform",
+"d": 2,
+"q": "Why keep Terraform state in a remote backend with locking?",
+"o": [
+"So the team shares one state and two applies cannot corrupt it at the same time",
+"So terraform plan runs faster",
+"So the state file is deleted after each run",
+"So providers download automatically"
+],
+"ex": "State maps your code to real resources. Concurrent writes without a lock can lose or duplicate that mapping."
+},
+{
+"m": "terraform",
+"d": 2,
+"q": "terraform plan shows a resource will be destroyed and recreated. What should you do?",
+"o": [
+"Find which change forces replacement and decide whether the data loss or downtime is acceptable before applying",
+"Run apply immediately",
+"Delete the state file",
+"Ignore the plan output"
+],
+"ex": "A 'forces replacement' marker tells you why. For databases or disks, replacement can mean data loss."
+},
+{
+"m": "terraform",
+"d": 3,
+"q": "Why should Terraform state be treated as sensitive?",
+"o": [
+"It can contain secret values in plain text, so it must be encrypted, access-controlled and never committed",
+"It contains only public information",
+"It is auto-deleted after apply",
+"It is written in a binary format nobody can read"
+],
+"ex": "Resource attributes such as passwords can be stored in state. Protect it like a credential store."
+},
+{
+"m": "ansible",
+"d": 2,
+"q": "How does Ansible's architecture differ from Chef and Puppet?",
+"o": [
+"Ansible is agentless and connects over SSH; Chef and Puppet traditionally run an agent on each node",
+"Ansible needs an agent and Chef does not",
+"Ansible only works on Windows",
+"Puppet uses SSH only"
+],
+"ex": "Agentless means nothing extra to install on managed hosts, which lowers setup cost."
+},
+{
+"m": "ansible",
+"d": 2,
+"q": "What does idempotent mean for a playbook?",
+"o": [
+"Running it again leaves the same end state and changes nothing if the system already matches",
+"It runs only once ever",
+"It deletes unused packages",
+"It runs on all hosts at the same moment"
+],
+"ex": "Modules such as apt or file describe a desired state, so repeated runs are safe."
+},
+{
+"m": "kubernetes",
+"d": 1,
+"q": "A pod is in CrashLoopBackOff. Which command shows why the last run failed?",
+"o": [
+"kubectl logs <pod> --previous, plus kubectl describe pod",
+"kubectl get nodes",
+"kubectl cluster-info",
+"kubectl top namespace"
+],
+"ex": "--previous prints the logs of the crashed container, and describe shows events such as OOMKilled or failed probes."
+},
+{
+"m": "kubernetes",
+"d": 2,
+"q": "A new Deployment version is bad. How do you roll back?",
+"o": [
+"kubectl rollout undo deployment/<name>",
+"kubectl delete namespace",
+"kubectl scale --replicas=0 and wait",
+"Edit the node's disk"
+],
+"ex": "Deployments keep revision history. rollout undo returns to the previous ReplicaSet."
+},
+{
+"m": "kubernetes",
+"d": 2,
+"q": "What is a sidecar container?",
+"o": [
+"A helper container in the same pod that shares its network and volumes, such as a log shipper or proxy",
+"A container that runs on a different node",
+"A backup of the main container",
+"A container that replaces the kubelet"
+],
+"ex": "Sidecars add capabilities without changing the main application image."
+},
+{
+"m": "kubernetes",
+"d": 2,
+"q": "How does a ClusterIP Service differ from an Ingress?",
+"o": [
+"ClusterIP exposes pods inside the cluster; Ingress routes external HTTP(S) traffic to Services",
+"ClusterIP is for the internet and Ingress is internal",
+"They are the same object",
+"Ingress exposes only databases"
+],
+"ex": "A ClusterIP gives a stable internal address. An Ingress controller handles hostnames, paths and TLS from outside."
+},
+{
+"m": "kubernetes",
+"d": 3,
+"q": "What is the difference between a readiness probe and a liveness probe?",
+"o": [
+"Readiness decides whether the pod receives traffic; liveness decides whether the container is restarted",
+"They do the same thing",
+"Liveness controls traffic and readiness restarts",
+"Readiness only runs once at build time"
+],
+"ex": "A slow-starting app should fail readiness (stay out of rotation) rather than be killed by liveness."
+},
+{
+"m": "k8s-security",
+"d": 2,
+"q": "What does Kubernetes RBAC control?",
+"o": [
+"Which users and service accounts can perform which verbs on which resources",
+"How much CPU a pod can use",
+"Which images are pulled",
+"Which DNS names exist"
+],
+"ex": "RBAC is the authorisation layer, built from roles and bindings."
+},
+{
+"m": "k8s-security",
+"d": 2,
+"q": "Which pod settings reduce the risk of container breakout?",
+"o": [
+"runAsNonRoot, dropping capabilities and a read-only root filesystem",
+"privileged: true",
+"hostNetwork: true on every pod",
+"Mounting the host root filesystem"
+],
+"ex": "These remove privileges the app does not need, so a compromised process can do less."
+},
+{
+"m": "k8s-security",
+"d": 2,
+"q": "By default, Kubernetes Secrets are stored as what?",
+"o": [
+"Base64-encoded values, not encrypted unless encryption at rest is configured",
+"AES-256 encrypted always",
+"Hashed with bcrypt",
+"Stored only in memory"
+],
+"ex": "Base64 is encoding, not protection. Enable encryption at rest and restrict who can read Secrets."
+},
+{
+"m": "observability",
+"d": 1,
+"q": "Which are the three classic pillars of observability?",
+"o": [
+"Metrics, logs and traces",
+"CPU, memory and disk",
+"Alerts, pages and tickets",
+"Build, test and deploy"
+],
+"ex": "Metrics tell you something is wrong, logs give detail, and traces show where time went across services."
+},
+{
+"m": "observability",
+"d": 2,
+"q": "What makes a good alert?",
+"o": [
+"It reflects a user-visible symptom, is actionable and links to a runbook",
+"It fires on every CPU spike",
+"It pages someone for each warning log line",
+"It has no owner"
+],
+"ex": "Noisy alerts get ignored. Alert on symptoms people need to act on."
+},
+{
+"m": "observability",
+"d": 2,
+"q": "How does Prometheus normally collect metrics?",
+"o": [
+"It pulls (scrapes) them from targets over HTTP at regular intervals",
+"Targets push to it only over email",
+"It reads them from Git",
+"It SSHes to each server"
+],
+"ex": "The pull model makes it easy to see which targets are down. A push gateway exists for short-lived jobs."
+},
+{
+"m": "sre",
+"d": 2,
+"q": "What is an error budget?",
+"o": [
+"The allowed unreliability (100% minus the SLO), which guides how fast you can ship",
+"The money set aside for incident fines",
+"The number of bugs allowed in code",
+"A limit on log volume"
+],
+"ex": "If the budget is healthy, take more risk. If it is spent, slow down and fix reliability."
+},
+{
+"m": "sre",
+"d": 2,
+"q": "What is the point of a blameless postmortem?",
+"o": [
+"To find the systemic causes and fixes instead of someone to blame",
+"To decide who gets disciplined",
+"To hide the incident from customers",
+"To replace monitoring"
+],
+"ex": "People report honestly when they are not punished, so you learn the real causes."
+},
+{
+"m": "devsecops",
+"d": 2,
+"q": "How do SAST and DAST differ?",
+"o": [
+"SAST analyses source code without running it; DAST tests the running application from outside",
+"SAST needs a running server and DAST needs source",
+"They are the same tool",
+"DAST only checks licences"
+],
+"ex": "SAST finds code-level flaws early. DAST finds issues visible only when the app runs, such as misconfigured headers."
+},
+{
+"m": "devsecops",
+"d": 2,
+"q": "A scanner reports hundreds of findings. What is the best way to triage?",
+"o": [
+"Prioritise by exploitability, exposure and fix effort, and gate on new high-severity findings",
+"Fix them in alphabetical order",
+"Turn the scanner off",
+"Mark all as false positives"
+],
+"ex": "Not all findings carry the same risk. Gating on new serious issues avoids both noise and a never-ending backlog."
+},
+{
+"m": "devsecops",
+"d": 3,
+"q": "What is the risk of failing every build on any low-severity finding?",
+"o": [
+"Alert fatigue and teams finding ways to bypass the gate",
+"Builds become faster",
+"Attackers cannot find the code",
+"Nothing, it is always ideal"
+],
+"ex": "A gate people resent gets disabled. Tune it so failures mean something."
+},
+{
+"m": "security-foundations",
+"d": 1,
+"q": "What does the CIA triad stand for?",
+"o": [
+"Confidentiality, integrity, availability",
+"Control, inspection, audit",
+"Certificates, identity, access",
+"Cloud, internet, applications"
+],
+"ex": "These three properties are what security controls protect."
+},
+{
+"m": "security-foundations",
+"d": 2,
+"q": "What does least privilege mean?",
+"o": [
+"Give only the access needed for the task, for as long as it is needed",
+"Give every admin full access",
+"Share one account across a team",
+"Remove all logging"
+],
+"ex": "Smaller permissions mean a stolen account or a bug can do less damage."
+},
+{
+"m": "security-foundations",
+"d": 2,
+"q": "Which is an example of 'something you have' in multi-factor authentication?",
+"o": [
+"A hardware security key",
+"A password",
+"A mother's maiden name",
+"A fingerprint"
+],
+"ex": "Factors are something you know, have or are. A key or phone-based authenticator is something you have."
+},
+{
+"m": "security-foundations",
+"d": 2,
+"q": "How do hashing and encryption differ?",
+"o": [
+"Hashing is one-way; encryption can be reversed with the key",
+"Hashing needs a key and encryption does not",
+"They are the same",
+"Encryption cannot be reversed"
+],
+"ex": "Store passwords with a slow salted hash. Use encryption when you need the data back."
+},
+{
+"m": "threat-modeling",
+"d": 2,
+"q": "In STRIDE, which security property does Tampering violate?",
+"o": [
+"Integrity",
+"Confidentiality",
+"Availability",
+"Non-repudiation"
+],
+"ex": "Tampering is unauthorised modification of data or code, which breaks integrity."
+},
+{
+"m": "threat-modeling",
+"d": 2,
+"q": "When should you threat-model a system?",
+"o": [
+"During design before building, and again when the design changes",
+"Only after a breach",
+"Once a year at random",
+"Never, scanners cover it"
+],
+"ex": "Cheap design-time fixes beat expensive late ones. Revisit when new components or data flows appear."
+},
+{
+"m": "secure-code",
+"d": 2,
+"q": "What is the main defence against SQL injection?",
+"o": [
+"Parameterised queries (prepared statements)",
+"Blocking the word SELECT",
+"Longer passwords",
+"Hiding the database port"
+],
+"ex": "The query structure is fixed and user input is treated purely as data."
+},
+{
+"m": "secure-code",
+"d": 2,
+"q": "Which controls help prevent cross-site scripting?",
+"o": [
+"Context-aware output encoding and a Content-Security-Policy",
+"Making the page load faster",
+"Storing passwords in cookies",
+"Disabling HTTPS"
+],
+"ex": "Encode untrusted data for where it is placed (HTML, attribute, JS), and use CSP as a second layer."
+},
+{
+"m": "secrets-mgmt",
+"d": 2,
+"q": "A developer finds an API key in git history. What is the correct order?",
+"o": [
+"Revoke and rotate the key first, then clean history and add scanning",
+"Rewrite history and keep using the key",
+"Ignore it because the repo is private",
+"Rename the variable"
+],
+"ex": "Until the key is revoked, anyone who ever had access to the history can use it."
+},
+{
+"m": "secrets-mgmt",
+"d": 2,
+"q": "What is the benefit of short-lived dynamic credentials?",
+"o": [
+"A leaked credential expires quickly, limiting the damage",
+"They never need to be created",
+"They are easier to type",
+"They remove the need for access control"
+],
+"ex": "A secret that lives for minutes is far less useful to an attacker than one that lives for years."
+},
+{
+"m": "supply-chain",
+"d": 2,
+"q": "What does an SBOM list?",
+"o": [
+"The components and dependencies inside a piece of software",
+"The people who wrote the code",
+"The servers it runs on",
+"The test results"
+],
+"ex": "With an SBOM you can quickly answer 'are we affected?' when a new vulnerability is announced."
+},
+{
+"m": "supply-chain",
+"d": 2,
+"q": "What is a dependency confusion attack?",
+"o": [
+"A public package with the same name as an internal package is pulled in instead",
+"A package is deleted from the registry",
+"Two packages share a licence",
+"A build runs twice"
+],
+"ex": "If the resolver prefers the public registry's higher version, an attacker's package wins. Scope or pin internal names."
+},
+{
+"m": "supply-chain",
+"d": 3,
+"q": "Why do lockfiles with integrity hashes help security?",
+"o": [
+"They make installs reproducible and detect changed package contents",
+"They make packages smaller",
+"They remove the need for updates",
+"They hide dependency names"
+],
+"ex": "The build gets exactly the versions you reviewed, and a tampered archive fails the hash check."
+},
+{
+"m": "dast",
+"d": 2,
+"q": "Where should DAST scans be run?",
+"o": [
+"Against systems you own or are authorised to test, usually a staging environment",
+"Against any public site you are curious about",
+"Against your competitor's site",
+"Only against production at peak hours"
+],
+"ex": "Scanning without permission can be illegal, and staging avoids harming real users."
+},
+{
+"m": "dast",
+"d": 2,
+"q": "What is DAST weakest at finding?",
+"o": [
+"Problems in code paths the scan never reaches",
+"Missing security headers",
+"Exposed admin pages",
+"Reflected XSS on a crawled page"
+],
+"ex": "DAST only sees what its requests exercise, so hidden routes and rarely-used features can be missed."
+},
+{
+"m": "policy-as-code",
+"d": 2,
+"q": "Which language are Open Policy Agent policies written in?",
+"o": [
+"Rego",
+"YAML only",
+"Bash",
+"SQL"
+],
+"ex": "Rego is a declarative language for expressing rules over structured data."
+},
+{
+"m": "policy-as-code",
+"d": 2,
+"q": "What is the main benefit of policy as code?",
+"o": [
+"Rules are versioned, reviewed, tested and enforced automatically",
+"Rules are kept in people's heads",
+"Rules apply only to humans",
+"Policies never change"
+],
+"ex": "Treating policy like software gives review history and repeatable enforcement in the pipeline or cluster."
+},
+{
+"m": "runtime-soc",
+"d": 2,
+"q": "What does Falco do?",
+"o": [
+"Detects suspicious runtime behaviour using kernel-level events",
+"Builds container images",
+"Stores secrets",
+"Provisions cloud networks"
+],
+"ex": "It watches syscalls and raises alerts on things like a shell spawned in a container."
+},
+{
+"m": "runtime-soc",
+"d": 2,
+"q": "What is a SIEM for?",
+"o": [
+"Collecting and correlating logs from many sources to detect and investigate incidents",
+"Compiling code",
+"Hosting websites",
+"Backing up databases"
+],
+"ex": "Correlating events across systems reveals attacks one log source alone would miss."
+},
+{
+"m": "incident-compliance",
+"d": 2,
+"q": "What is the first priority in the early phase of a security incident?",
+"o": [
+"Contain the impact and preserve evidence",
+"Delete suspicious logs",
+"Reboot every server at once",
+"Announce who is to blame"
+],
+"ex": "Containment stops the damage from growing, and preserved evidence supports investigation and any legal needs."
+},
+{
+"m": "incident-compliance",
+"d": 2,
+"q": "What does 'compliance as code' mean?",
+"o": [
+"Automating checks that produce continuous evidence of controls instead of manual screenshots",
+"Writing laws in Python",
+"Skipping audits",
+"Printing policies"
+],
+"ex": "Automated config scans and pipeline logs give auditors current, repeatable evidence."
+},
+{
+"m": "devsecops-capstone",
+"d": 2,
+"q": "Which pipeline order makes the most sense?",
+"o": [
+"Secret scan and lint, then SAST and dependency scan, build, image scan and sign, deploy to staging, then DAST",
+"Deploy to production, then scan",
+"DAST first, then write code",
+"Sign the image before building it"
+],
+"ex": "Cheap fast checks run first and each later stage tests a more complete artifact."
+},
+{
+"m": "ai-devops",
+"d": 2,
+"q": "Why must AI-generated code be reviewed before merging?",
+"o": [
+"It can look right but be wrong or insecure, and the team owns what ships",
+"AI code is always correct",
+"Review slows nothing",
+"The model signs a warranty"
+],
+"ex": "Plausible output is not verified output. Tests and review are still required."
+},
+{
+"m": "ai-devops",
+"d": 3,
+"q": "What is the safest way to give an AI agent access to your systems?",
+"o": [
+"Scoped least-privilege tokens, a sandbox, and human approval for destructive actions",
+"Your admin password",
+"Full production credentials for speed",
+"No logging"
+],
+"ex": "Limit what the agent can touch and keep a human in the loop for anything hard to undo."
+},
+{
+"m": "llm-security",
+"d": 2,
+"q": "What is prompt injection?",
+"o": [
+"Untrusted text in a model's input that tries to override its instructions",
+"A SQL attack on the model's database",
+"A GPU driver bug",
+"Training the model on new data"
+],
+"ex": "Models cannot reliably tell instructions from data in their context window."
+},
+{
+"m": "llm-security",
+"d": 3,
+"q": "Which design best limits the impact of prompt injection?",
+"o": [
+"Treat model output as untrusted, limit tool permissions and require confirmation for side effects",
+"Tell the model 'ignore malicious text'",
+"Hide the system prompt only",
+"Use a longer prompt"
+],
+"ex": "Instructions to the model are not a security boundary. Permissions and approvals are."
+},
+{
+"m": "ai-native-devsecops",
+"d": 2,
+"q": "Where does an AI triage assistant fit best?",
+"o": [
+"Summarising and prioritising scanner findings, with a human making the final call",
+"Approving production deploys alone",
+"Deleting findings it finds boring",
+"Replacing all scanners"
+],
+"ex": "It saves reading time but should not have the last word on risk."
+},
+{
+"m": "ai-native-devsecops",
+"d": 3,
+"q": "How should you evaluate an AI security tool?",
+"o": [
+"Measure precision and recall on your own known-good and known-bad cases",
+"Trust the vendor demo",
+"Count how many findings it reports",
+"Check how confident it sounds"
+],
+"ex": "Your codebase and your false-positive cost decide whether it is useful."
+},
+{
+"m": "ai-devops",
+"d": 2,
+"q": "An agent needs to run shell commands to fix a build. Which setup is safest?",
+"o": [
+"A sandboxed workspace with no production credentials, where destructive commands need approval",
+"Your laptop's main shell with admin rights",
+"A shared server holding all the team's secrets",
+"A container that mounts your whole home directory"
+],
+"ex": "The agent can only damage what it can reach. Isolation and approval gates limit the blast radius of a wrong or manipulated command."
+},
+{
+"m": "ai-devops",
+"d": 2,
+"q": "An AI assistant suggests a package you do not recognise. What do you do first?",
+"o": [
+"Check that it exists, who maintains it and that it is the one you intended before installing",
+"Install it, because models never invent names",
+"Install it with sudo to avoid permission errors",
+"Pin it to latest and move on"
+],
+"ex": "Models sometimes invent plausible package names, and attackers register those names with malicious code."
+},
+{
+"m": "llm-security",
+"d": 2,
+"q": "Why is putting an API key in a system prompt unsafe?",
+"o": [
+"Prompts can be extracted or leaked, so anything in them should be treated as readable",
+"Keys expire after a single prompt",
+"System prompts are public by design",
+"It slows down responses"
+],
+"ex": "Keep secrets in the application layer, not in text the model can repeat."
+},
+{
+"m": "llm-security",
+"d": 3,
+"q": "An LLM-powered support bot can call a refund tool. Which control best limits the damage if it is tricked?",
+"o": [
+"Give the tool the narrowest permissions and validate its arguments outside the model",
+"Add 'never misuse tools' to the prompt",
+"Give it admin rights so it can recover from mistakes",
+"Hide the tool's name from the prompt"
+],
+"ex": "Policy checks must live in code the model cannot talk its way past, such as refund limits and approval for large amounts."
+},
+{
+"m": "ai-native-devsecops",
+"d": 2,
+"q": "An AI assistant marks a scanner finding as a false positive. What is the right next step?",
+"o": [
+"Sample its dismissals and check them against a human review, because quiet misses are the costly error",
+"Auto-close every finding it dismisses",
+"Turn the scanner off",
+"Trust it whenever its confidence is above 90%"
+],
+"ex": "Auditing a sample of dismissals tells you whether the assistant is safe to rely on in your codebase."
+},
+{
+"m": "ai-native-devsecops",
+"d": 3,
+"q": "Which data is risky to paste into a third-party AI tool?",
+"o": [
+"Source code, secrets or customer data that your policy does not allow outside the company",
+"Public documentation",
+"A generic algorithm question",
+"Text you wrote for a public blog"
+],
+"ex": "Treat prompts as data leaving your boundary. Check the tool's data handling and your organisation's policy first."
+},
+{
+"m": "enterprise",
+"d": 2,
+"q": "Why use separate cloud accounts or projects per environment?",
+"o": [
+"Stronger isolation of access and a smaller blast radius",
+"It is required by every cloud",
+"It makes bills smaller always",
+"It removes the need for IAM"
+],
+"ex": "A mistake or compromise in dev cannot reach production resources."
+},
+{
+"m": "enterprise",
+"d": 2,
+"q": "What can a pipeline provide for change management in regulated environments?",
+"o": [
+"An automatic audit trail of who changed what, when, and who approved it",
+"A way to avoid approvals",
+"Free licences",
+"Faster hardware"
+],
+"ex": "Every change goes through version control and a recorded pipeline run."
+},
+{
+"m": "architecture",
+"d": 2,
+"q": "What is the main trade-off of microservices versus a monolith?",
+"o": [
+"Independent deploys and scaling, at the cost of distributed-system complexity",
+"They are always faster",
+"They need no network",
+"They remove all bugs"
+],
+"ex": "Network calls, data consistency and operations all get harder when you split a system."
+},
+{
+"m": "architecture",
+"d": 2,
+"q": "What does immutable infrastructure mean?",
+"o": [
+"Servers are replaced with new built images rather than patched in place",
+"Servers can never be turned off",
+"Nothing is ever deployed",
+"Configuration is stored in plain text"
+],
+"ex": "Replacing instead of editing avoids configuration drift and makes rollback a redeploy."
+},
+{
+"m": "architecture",
+"d": 3,
+"q": "What does a circuit breaker do?",
+"o": [
+"Stops calling a failing dependency for a while so failures do not cascade",
+"Cuts power to a server",
+"Encrypts traffic",
+"Balances load"
+],
+"ex": "After repeated failures it fails fast, then tries again after a delay."
+},
+{
+"m": "architecture",
+"d": 2,
+"q": "How do horizontal and vertical scaling differ?",
+"o": [
+"Horizontal adds more instances; vertical gives one instance more CPU or memory",
+"Vertical adds more servers",
+"They are the same",
+"Horizontal only works for databases"
+],
+"ex": "Horizontal scaling needs stateless design or shared state, and has no single-machine ceiling."
+},
+{
+"m": "system-design",
+"d": 2,
+"q": "What is a drawback of sticky sessions on a load balancer?",
+"o": [
+"Load can become uneven and the user's session is lost if that server dies",
+"They make TLS fail",
+"They need no cookies",
+"They forbid scaling"
+],
+"ex": "Keeping sessions in a shared store lets any server handle any request."
+},
+{
+"m": "system-design",
+"d": 2,
+"q": "How do ACID and BASE differ?",
+"o": [
+"ACID favours strong consistency in transactions; BASE favours availability with eventual consistency",
+"ACID is for NoSQL and BASE for SQL only",
+"They are the same",
+"BASE guarantees isolation"
+],
+"ex": "Banking ledgers want ACID. Large feeds often accept BASE for scale and availability."
+},
+{
+"m": "system-design",
+"d": 2,
+"q": "How do sharding and replication differ?",
+"o": [
+"Sharding splits data across nodes for capacity; replication copies data for availability and read scale",
+"Sharding copies and replication splits",
+"Both reduce storage",
+"They are only for caches"
+],
+"ex": "You often use both: shards for size, replicas of each shard for resilience."
+},
+{
+"m": "system-design",
+"d": 3,
+"q": "Why put a CDN in front of static content?",
+"o": [
+"It serves content from edge locations near users, cutting latency and origin load",
+"It encrypts the database",
+"It replaces DNS",
+"It increases origin traffic"
+],
+"ex": "Popular files are cached close to users and the origin handles far fewer requests."
+},
+{
+"m": "system-design",
+"d": 3,
+"q": "What problem does service discovery solve?",
+"o": [
+"It lets services find healthy instances of each other as instances come and go",
+"It stores user passwords",
+"It compiles code",
+"It balances CPU frequency"
+],
+"ex": "Instance addresses change constantly in containers, so a registry or DNS layer tracks them."
+},
+{
+"m": "system-design",
+"d": 3,
+"q": "Why elect a leader in a distributed system?",
+"o": [
+"One node coordinates writes or tasks so replicas do not conflict",
+"To make every node equal",
+"To remove the need for a network",
+"To store backups"
+],
+"ex": "Having a single coordinator avoids two nodes making conflicting decisions. Elections replace it if it fails."
+},
+{
+"m": "system-design",
+"d": 2,
+"q": "A service takes 100 writes per second of 1 KB each. About how much new data is that per day?",
+"o": [
+"About 8.6 GB",
+"About 86 MB",
+"About 86 GB",
+"About 860 GB"
+],
+"ex": "100 x 86,400 s is 8.64 million writes. At 1 KB each that is about 8.6 GB per day."
+},
+{
+"m": "spec-driven-dev",
+"d": 2,
+"q": "What makes a requirement testable?",
+"o": [
+"It states observable behaviour with a measurable condition, such as returning 429 after 10 requests in 60 seconds",
+"It uses words like fast and user-friendly",
+"It is longer than a page",
+"It names the programming language"
+],
+"ex": "If you cannot write a pass or fail check for it, nobody (human or agent) can tell when it is done."
+},
+{
+"m": "spec-driven-dev",
+"d": 2,
+"q": "What is spec drift?",
+"o": [
+"The code and the spec diverge because one changes without the other",
+"The spec file moves folders",
+"The spec grows in size",
+"The test suite gets faster"
+],
+"ex": "Stop drift by tracing requirements to tests and failing CI when they disagree."
+},
+{
+"m": "spec-driven-dev",
+"d": 3,
+"q": "What does an Architecture Decision Record capture?",
+"o": [
+"The decision, its context and its consequences, so people later know why",
+"Only the code diff",
+"A list of bugs",
+"The sprint schedule"
+],
+"ex": "ADRs preserve reasoning, which is exactly what is lost when people leave."
+},
+{
+"m": "spec-driven-dev",
+"d": 2,
+"q": "What does a contract test check?",
+"o": [
+"That a service's responses still match its published API schema",
+"That the CPU is fast enough",
+"That the UI colours match the brand",
+"That the build is under one minute"
+],
+"ex": "It catches breaking changes such as a renamed field before consumers find out."
+}
+]

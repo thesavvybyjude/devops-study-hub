@@ -26,6 +26,8 @@ jobs:
         run: git diff --exit-code -- data || (echo "Run python3 tools/build.py and commit data/" && exit 1)
       - name: Check every code block in the lessons
         run: python3 tools/check_code_blocks.py
+      - name: Check the exam question bank
+        run: python3 tools/check_exam_bank.py
       - name: Check setup scripts parse
         run: bash -n setup/install-devops-toolbox.sh && bash -n setup/verify-toolbox.sh
 
@@ -63,9 +65,24 @@ jobs:
           sleep 2
           python3 tools/smoke_test.py ${{ matrix.shard }} 4
 
+  exams:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Exams and certificates end to end (pass, fail, resume, time-out, issue, verify, tamper)
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          python3 tools/exam_test.py
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [verify, smoke, a11y]
+    needs: [verify, smoke, a11y, exams]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

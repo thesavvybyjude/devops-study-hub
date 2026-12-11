@@ -27,5 +27,11 @@ Open http://localhost:8000 (the site must be served, not opened as a file).
 python3 tools/build.py              # regenerate data/
 python3 tools/check_code_blocks.py  # syntax and copy-paste checks on every code block
 python3 tools/smoke_test.py         # opens every route in a browser (needs playwright; serve the repo on :8765 first)
+python3 tools/check_exam_bank.py    # exam questions are well formed, pools are big enough
+python3 tools/exam_test.py         # exams and certificates end to end (playwright; serve the repo on :8765 first)
 ```
 Or just run `tools/publish.sh "message"` to build, check, commit and push.
+
+## Adding exam questions
+
+Scenario questions live in `content/exams/extra.json` (module quiz questions are picked up automatically). Each entry is `{"m": module id, "d": difficulty 1-3, "q": question, "o": [right answer, wrong, wrong, wrong], "ex": why}`. Put the **right answer first**; the exam shuffles the options. Then run `python3 tools/build.py && python3 tools/check_exam_bank.py`.
