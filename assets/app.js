@@ -12,7 +12,13 @@
   let IDX = [], CACHE = {}, LIB = null;
   let seen = store.get('dsh-seen', {}), solved = store.get('dsh-ex', {}), labs = store.get('dsh-labs', {});
   const dark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
+  let merP;  // Mermaid is 3 MB: load it only when a page actually has a diagram
+  const loadMer = () => merP || (merP = new Promise((ok, no) => {
+    if (window.mermaid) return ok();
+    const add = (src, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); };
+    add('vendor/mermaid.min.js', () => add('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js', () => { merP = null; no(new Error('mermaid failed to load')); }));
+  }));
+  const initMer = () => { try { mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral', securityLevel: 'strict', themeVariables: dark() ? { textColor: '#e6f4ec', edgeLabelBackground: '#0b1c15', lineColor: '#9db8aa' } : {}, flowchart: { useMaxWidth: false, curve: 'basis' }, sequence: { useMaxWidth: false } }) } catch (e) { } };
   const short = t => t.split(/\s+(?:&|and|\(|—|:|,)\s*/)[0].replace(/\)$/, '');
   const hours = t => { const n = (String(t).match(/\d+(\.\d+)?/g) || ['4']).map(Number); return Math.max(...n); };
 
@@ -87,7 +93,7 @@
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
-    let M; try { M = await mod(m.id); } catch (e) { main.innerHTML = '<div class="col"><p>Could not load this module.</p></div>'; return; }
+    let M; try { M = await mod(m.id); } catch (e) { window.Feedback && Feedback.log('load-fail', 'module data ' + m.id + ': ' + e.message); main.innerHTML = '<div class="col"><p>Could not load this module.</p></div>'; return; }
     document.title = (b ? (m.pages.find(p => p[0] === b)?.[1] || b) + ' · ' : '') + m.title + ' · DevOps Study Hub';
     if (!b) return moduleHome(m, M);
     const page = M.pages.find(p => p.slug === b);
@@ -100,7 +106,7 @@
   function md(s, cls = 'md') {
     const d = document.createElement('div'); d.className = cls; d.innerHTML = marked.parse(s || '');
     d.querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.replaceWith(w); w.appendChild(t); });
-    d.querySelectorAll('pre').forEach(p => { const b = document.createElement('button'); b.className = 'cp'; b.textContent = 'Copy'; b.onclick = () => { const t = p.querySelector('code')?.innerText || p.innerText; navigator.clipboard?.writeText(t.trim()).then(() => b.textContent = 'Copied', () => b.textContent = 'Select text to copy'); }; p.prepend(b); });
+    d.querySelectorAll('pre').forEach(p => { p.tabIndex = 0; const b = document.createElement('button'); b.className = 'cp'; b.textContent = 'Copy'; b.onclick = () => { const t = p.querySelector('code')?.innerText || p.innerText; navigator.clipboard?.writeText(t.trim()).then(() => b.textContent = 'Copied', () => b.textContent = 'Select text to copy'); }; p.prepend(b); });
     d.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
     return d;
   }
@@ -110,11 +116,11 @@
     const col = document.createElement('article'); col.className = 'col';
     col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${+m.order}. ${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
     main.innerHTML = ''; main.appendChild(col);
-    return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">DevOps Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); } };
+    return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">DevOps Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
-  function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); } } }
-  async function mermaidIn(el) { try { await mermaid.run({ nodes: [...el.querySelectorAll('.mer pre.mermaid')] }); } catch (e) { el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
-  function mer(src) { const b = document.createElement('div'); b.className = 'mer'; b.dataset.src = src; const p = document.createElement('pre'); p.className = 'mermaid'; p.textContent = src; b.appendChild(p); return b; }
+  function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
+  async function mermaidIn(el) { try { if (!el.querySelector('.mer')) return; await loadMer(); initMer(); await mermaid.run({ nodes: [...el.querySelectorAll('.mer pre.mermaid')] }); } catch (e) { window.Feedback && Feedback.log('diagram', (e && e.message) || 'diagram failed'); el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
+  function mer(src) { const b = document.createElement('div'); b.className = 'mer'; b.tabIndex = 0; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Diagram, scrollable'); b.dataset.src = src; const p = document.createElement('pre'); p.className = 'mermaid'; p.textContent = src; b.appendChild(p); return b; }
   const markSeen = r => { if (!seen[r]) { seen[r] = Date.now(); store.set('dsh-seen', seen); } };
 
   /* ---------- module home ---------- */
@@ -412,7 +418,7 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
     main.innerHTML = '<div class="col"><p>Loading every cheat sheet…</p></div>';
     const Ms = await allMods();
     main.innerHTML = `<article class="col" style="max-width:1000px"><div class="crumb">Reference</div><h1>Command reference</h1><p class="lead">Every module's cheat sheet in one place: the DevOps version of a tag reference. Type to filter rows across all of them.</p>
-      <div class="filters"><input id="rf" placeholder="Filter, e.g. kubectl logs, terraform plan, chmod" aria-label="Filter commands"><select id="rm"><option value="">All modules</option>${Ms.map(M => `<option value="${M.id}">${+M.order}. ${esc(M.title)}</option>`).join('')}</select></div><div id="refs"></div></article>`;
+      <div class="filters"><input id="rf" placeholder="Filter, e.g. kubectl logs, terraform plan, chmod" aria-label="Filter commands"><select id="rm" aria-label="Filter by module"><option value="">All modules</option>${Ms.map(M => `<option value="${M.id}">${+M.order}. ${esc(M.title)}</option>`).join('')}</select></div><div id="refs"></div></article>`;
     const box = $('#refs');
     Ms.forEach(M => { const s = document.createElement('section'); s.dataset.id = M.id; s.innerHTML = `<h2><a href="#${M.id}/cheatsheet" style="color:inherit;text-decoration:none">${+M.order}. ${esc(M.title)}</a></h2>`; s.appendChild(md(M.cheat)); box.appendChild(s); });
     const f = () => { const q = $('#rf').value.toLowerCase(), mm = $('#rm').value;
@@ -465,5 +471,9 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
   }
   $('#sf').onsubmit = e => { e.preventDefault(); if (location.hash === '#search') route(); else location.hash = 'search'; };
 
+  // keyboard users can scroll any wide code block
+  new MutationObserver(() => main.querySelectorAll('pre:not([tabindex])').forEach(p => p.tabIndex = 0)).observe(main, { childList: true, subtree: true });
   boot();
+  // Offline support on the real site only (https, not the artifact viewer or file previews)
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 })();

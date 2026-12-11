@@ -133,7 +133,7 @@ def build():
                       'exercises': sum(1 for p in pages if p['exercise']), 'script': bool(mod['script'])})
     rank = {g: i for i, g in enumerate(GROUPS)}
     index.sort(key=lambda e: (rank.get(e['group'], 50), e['order']))
-    json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, indent=0)
+    json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     lib = os.path.join(C, 'library.json')
     if os.path.exists(lib):
         open(os.path.join(OUT, 'library.json'), 'w').write(open(lib).read())

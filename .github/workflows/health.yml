@@ -1,0 +1,46 @@
+name: Site health check
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Open a sample of routes on the live site
+        id: smoke
+        continue-on-error: true
+        env:
+          BASE: https://thesavvybyjude.github.io/devops-study-hub/
+        run: |
+          curl -fsS -o /dev/null "$BASE"
+          python3 tools/smoke_test.py $((RANDOM % 20)) 20 | tee result.json
+      - name: Open or update an issue when the site is down
+        if: steps.smoke.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create site-down --color B60205 --description "Automatic: the live site failed its health check" 2>/dev/null || true
+          n=$(gh issue list --label site-down --state open --json number --jq '.[0].number')
+          body="The scheduled health check failed on $(date -u +%F\ %H:%M) UTC. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label site-down --title "Live site failed its health check" --body "$body"; fi
+      - name: Close the site-down issue when healthy again
+        if: steps.smoke.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label site-down --state open --json number --jq '.[].number'); do gh issue close "$n" --comment "Health check passing again."; done
+      - name: Make sure the feedback labels exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create content-error --color D93F0B --description "A lesson command or fact is wrong" 2>/dev/null || true
+          gh label create suggestion --color 0E8A16 --description "Idea from a learner" 2>/dev/null || true

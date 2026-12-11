@@ -29,6 +29,21 @@ jobs:
       - name: Check setup scripts parse
         run: bash -n setup/install-devops-toolbox.sh && bash -n setup/verify-toolbox.sh
 
+  a11y:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm i --no-save axe-core && pip install playwright && python -m playwright install --with-deps chromium
+      - name: Accessibility check (WCAG A/AA, light and dark)
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          python3 tools/a11y_test.py
+
   smoke:
     needs: verify
     runs-on: ubuntu-latest
@@ -50,7 +65,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [verify, smoke]
+    needs: [verify, smoke, a11y]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

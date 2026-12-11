@@ -26,6 +26,8 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 - **A toolbox installer** (`setup/`) that installs the free tools you need, and a verify script that checks them
 - **A local monitoring playground** (Prometheus, Grafana) in `setup/playground/`
 - **A video script for every module**, written for short animated explainers
+- **Works offline** once opened (installable as an app), and loads fast: home page about 190 KB, diagrams load only when a page needs them
+- **Feedback on every lesson**: 👍/👎, report a problem, suggest an improvement, flag wrong content, or edit the lesson on GitHub. Anything that breaks is captured and can be reported in one click. See [docs/FEEDBACK_SETUP.md](docs/FEEDBACK_SETUP.md)
 - **Share your progress**: a daily tracker with streaks, post drafts for X and LinkedIn, and a checker that flags AI-sounding filler and leaked secrets before you post
 
 ## The curriculum
@@ -69,7 +71,7 @@ bash setup/verify-toolbox.sh
 
 ## Publishing (automated)
 
-Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, opens all ~830 pages in a headless browser, then deploys to GitHub Pages. A pull request runs the same checks without deploying.
+Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check, opens all ~830 pages in a headless browser, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
 
 ```bash
 tools/publish.sh "what changed"     # build + check + commit + push in one command
