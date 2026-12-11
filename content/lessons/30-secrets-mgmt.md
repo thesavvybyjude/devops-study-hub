@@ -1,5 +1,5 @@
 ---
-id: secrets
+id: secrets-mgmt
 title: Secrets Management & Zero Trust
 group: DevSecOps Track
 order: 30
