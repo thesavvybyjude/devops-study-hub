@@ -1,0 +1,1497 @@
+{
+ "module": "35-incident-compliance",
+ "pages": [
+  {
+   "concept": "Events, severity and the NIST lifecycle",
+   "title": "Lifecycle",
+   "body": "Think of a hospital emergency room. Not every person who walks in is an emergency, so a nurse sorts them first, then the doctors treat the serious cases, and later the hospital reviews what could have gone better. Incident response works the same way.\n\nAn **event** is anything that happens, such as a login. An **alert** is an event a tool finds interesting. An **incident** is a confirmed harm or threat to confidentiality, integrity or availability. Most alerts are false alarms, so the first job is **triage**: decide if it is real and give it a **severity**. A simple scale is SEV1 (data or production actively at risk, all hands), SEV2 (serious but limited, same day) and SEV3 (minor or near miss, next working day).\n\nThe reference model is NIST SP 800-61. The classic version has four phases: preparation, detection and analysis, containment with eradication and recovery, and post-incident activity. Many SOCs and the Security+ exam use seven steps: preparation, identification, containment, eradication, recovery and lessons learned. The 2025 revision maps the same ideas onto the NIST CSF 2.0 functions.\n\nTwo things to remember. The phases loop: lessons from recovery can send you back to containment, and the postmortem feeds the next preparation. And preparation is the only phase you fully control, because roles, logging, access and drills are all decided before anything goes wrong.",
+   "examples": [],
+   "motion": {
+    "title": "The incident lifecycle in motion",
+    "nodes": [
+     {
+      "id": "alert",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "triage",
+      "label": "Triage",
+      "icon": "eye",
+      "x": 2,
+      "y": 2
+     },
+     {
+      "id": "contain",
+      "label": "Contain",
+      "icon": "shield",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "recover",
+      "label": "Recover",
+      "icon": "check",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "learn",
+      "label": "Postmortem",
+      "icon": "doc",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "alert",
+      "to": "triage"
+     },
+     {
+      "from": "triage",
+      "to": "contain"
+     },
+     {
+      "from": "contain",
+      "to": "recover"
+     },
+     {
+      "from": "recover",
+      "to": "learn"
+     }
+    ],
+    "steps": [
+     {
+      "say": "An alert fires. Most alerts are false alarms, so nobody panics yet.",
+      "glow": [
+       "alert"
+      ]
+     },
+     {
+      "say": "Triage confirms it is real and gives it a severity, so people know how loud to be.",
+      "flow": [
+       [
+        "alert",
+        "triage"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "triage",
+        "text": "SEV2"
+       }
+      ]
+     },
+     {
+      "say": "Containment stops the damage while keeping the evidence safe.",
+      "flow": [
+       [
+        "triage",
+        "contain"
+       ]
+      ],
+      "glow": [
+       "contain"
+      ]
+     },
+     {
+      "say": "Eradication and recovery remove the cause and bring the service back, then the team watches closely.",
+      "flow": [
+       [
+        "contain",
+        "recover"
+       ]
+      ]
+     },
+     {
+      "say": "A blameless postmortem records what happened and adds fixes, which improve the next preparation.",
+      "flow": [
+       [
+        "recover",
+        "learn"
+       ],
+       [
+        "learn",
+        "alert"
+       ]
+      ],
+      "glow": [
+       "learn"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the NIST phase that follows containment, eradication and recovery.",
+    "code": "Preparation, detection and analysis, containment, eradication and recovery, ___ activity",
+    "answers": [
+     [
+      "post-incident",
+      "Post-incident",
+      "post incident"
+     ]
+    ],
+    "hint": "It happens after the fire is out, and it is where lessons are written down."
+   },
+   "activity": "Write your own three-level severity scale in a text file, one sentence per level, with who gets paged. Done when a teammate could read it and decide the severity of a leaked token without asking you."
+  },
+  {
+   "concept": "Running it like a real SOC",
+   "title": "SOC roles",
+   "body": "Picture a film crew. There is one director, and everyone else has a clear job: camera, sound, script notes. If all of them shouted directions at once, nothing would get filmed. A SOC runs an incident the same way, with roles instead of heroes.\n\nThe **incident commander** decides and keeps order. The **ops lead** does the hands-on work, such as revoking a key. The **scribe** writes the live timeline in UTC. The **comms lead** updates management, customers and regulators. Legal or a data protection officer joins as soon as personal data might be involved. In a small team one person can hold two roles, but say the roles out loud: \"I am commander, you are scribe.\"\n\nGood habits make the roles work. Open one ticket and one chat channel per incident. Keep a **runbook** for each common alert, which is a short list of what to check, what to do and who approves. Only the commander gives orders in the war room. Hand over every few hours so people sleep, and freeze unrelated deploys.\n\nSOCs track two numbers: **MTTD**, the mean time to detect, and **MTTR**, the mean time to recover. Both fall when logging is good and runbooks are practised. The ticket template on this page makes sure nobody forgets a field while under stress.",
+   "examples": [
+    "Incident ticket template"
+   ],
+   "motion": {
+    "title": "One commander, clear roles",
+    "nodes": [
+     {
+      "id": "ic",
+      "label": "Commander",
+      "icon": "user",
+      "x": 4,
+      "y": 0
+     },
+     {
+      "id": "ops",
+      "label": "Ops lead",
+      "icon": "terminal",
+      "x": 1,
+      "y": 2
+     },
+     {
+      "id": "scribe",
+      "label": "Scribe",
+      "icon": "doc",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "comms",
+      "label": "Comms lead",
+      "icon": "bell",
+      "x": 7,
+      "y": 2
+     },
+     {
+      "id": "ticket",
+      "label": "Incident ticket",
+      "icon": "box",
+      "x": 4,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "ic",
+      "to": "ops"
+     },
+     {
+      "from": "ic",
+      "to": "scribe"
+     },
+     {
+      "from": "ic",
+      "to": "comms"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The incident commander takes charge and says out loud who holds each role.",
+      "glow": [
+       "ic"
+      ]
+     },
+     {
+      "say": "The ops lead gets one clear task, and does only that task.",
+      "flow": [
+       [
+        "ic",
+        "ops"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ops",
+        "text": "revoke key"
+       }
+      ]
+     },
+     {
+      "say": "The scribe writes each action into the timeline in UTC, with who and when.",
+      "flow": [
+       [
+        "ops",
+        "scribe"
+       ],
+       [
+        "scribe",
+        "ticket"
+       ]
+      ]
+     },
+     {
+      "say": "The comms lead updates management, so nobody else interrupts the responders.",
+      "flow": [
+       [
+        "ic",
+        "comms"
+       ]
+      ],
+      "glow": [
+       "comms"
+      ]
+     },
+     {
+      "say": "Everything lives in one ticket, so a new person can take over in two minutes.",
+      "glow": [
+       "ticket"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the table header so each action item has one responsible person.",
+    "code": "| # | Action | ___ | Due |",
+    "answers": [
+     [
+      "Owner",
+      "owner"
+     ]
+    ],
+    "hint": "One name, not a team."
+   },
+   "activity": "Copy the ticket template into a file called INC-DRILL.md and fill it in for an imaginary leaked token. It worked if every field has a value, including the commander and the scribe."
+  },
+  {
+   "concept": "Evidence and the timeline",
+   "title": "Evidence",
+   "body": "Think of a crime-scene tape. Before anyone tidies up, investigators photograph everything, because the scene cannot be recreated. Digital evidence is the same: logs, memory, disk images and CI runs are easy to destroy by accident.\n\nCollect the most fragile evidence first. This is the **order of volatility**: memory and running processes, then swap and temp files, then disk, then remote logs and monitoring data, then backups. That is why you do not reboot a suspect machine to \"clean it\": memory is gone the moment power is cut.\n\nProtect integrity with four habits: work on a **copy**, record a **SHA-256 hash** of every item, make the copies read-only, and keep a **chain of custody** note listing who collected what, when, and where it went. SHA-256 is used because MD5 and SHA-1 have known collisions.\n\nThen build one **timeline in UTC**, merging sources such as CI runs, cloud audit events and commits. Each line carries its source. Keep facts and guesses apart: \"14:02 token used from a new IP, source CloudTrail\" is a fact; \"probably the intern\" is not, and it never belongs in the timeline.\n\nThe two examples below create an evidence folder with a hash file you can verify later, and pull CI run times into a sortable file.",
+   "examples": [
+    "Create an evidence folder with hashes",
+    "Build a timeline from workflow runs"
+   ],
+   "motion": {
+    "title": "Collect, hash, store, then build the timeline",
+    "nodes": [
+     {
+      "id": "host",
+      "label": "Suspect host",
+      "icon": "server",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "copy",
+      "label": "Copy",
+      "icon": "disk",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "hash",
+      "label": "SHA-256",
+      "icon": "lock",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "vault",
+      "label": "Read-only store",
+      "icon": "db",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "tl",
+      "label": "UTC timeline",
+      "icon": "clock",
+      "x": 5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "host",
+      "to": "copy"
+     },
+     {
+      "from": "copy",
+      "to": "hash"
+     },
+     {
+      "from": "hash",
+      "to": "vault"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Do not reboot the host. Memory and running processes are the most fragile evidence.",
+      "glow": [
+       "host"
+      ],
+      "badge": [
+       {
+        "node": "host",
+        "text": "keep running"
+       }
+      ]
+     },
+     {
+      "say": "Make a copy and work on the copy, never the original.",
+      "flow": [
+       [
+        "host",
+        "copy"
+       ]
+      ]
+     },
+     {
+      "say": "Record a SHA-256 hash, so anyone can later prove the copy did not change.",
+      "flow": [
+       [
+        "copy",
+        "hash"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "hash",
+        "text": "a3f9..."
+       }
+      ]
+     },
+     {
+      "say": "Store the files read-only, with a note of who collected them and when.",
+      "flow": [
+       [
+        "hash",
+        "vault"
+       ]
+      ]
+     },
+     {
+      "say": "Merge the sources into one UTC timeline, each line showing where it came from.",
+      "flow": [
+       [
+        "vault",
+        "tl"
+       ]
+      ],
+      "glow": [
+       "tl"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Verify later that the files still match their recorded hashes.",
+    "code": "sha256sum -___ ../hashes.sha256",
+    "answers": [
+     [
+      "c",
+      "--check"
+     ]
+    ],
+    "hint": "Think of the first letter of the word \"check\"."
+   },
+   "activity": "Hash any file on your laptop with sha256sum, save the result to a file, then change one character in the file and run the check again. It worked if the check says OK first and FAILED after the change."
+  },
+  {
+   "concept": "The leaked-token tabletop",
+   "title": "Tabletop",
+   "body": "A fire drill teaches people the exits without a real fire. A **tabletop exercise** does that for incidents: a facilitator reads a scenario in stages, the team says what it would do, and nobody touches production.\n\nThe classic first scenario is a **leaked token**: a production API token appears in a CI log or artifact. The value is in the questions, asked one stage at a time:\n\n1. Who confirms it is real, and how?\n2. What is the first action? The answer is to make the token useless by revoking or rotating it. Investigation can wait, because the token is dangerous every minute it stays valid.\n3. How do you learn whether it was used? Read the audit log of the service the token belongs to, filtered by token or key ID.\n4. What else can the token reach? This is the **blast radius**: cloud roles, Kubernetes, other repositories.\n5. Who must be told, and by when? If personal data is involved, a legal clock starts.\n6. Which control would have prevented it?\n\nDeleting the leaked artifact is containment, not the fix: someone may already have copied the token. The three examples on this page show how to scan history with Gitleaks, remove the artifact after saving a copy, and read a cloud audit log for use of a key. Writing your answers down turns the drill into a runbook.",
+   "examples": [
+    "Scan git history for a leaked secret",
+    "Find and remove a leaked CI artifact",
+    "Check where a leaked AWS key was used"
+   ],
+   "motion": {
+    "title": "Leaked token: revoke first, then investigate",
+    "nodes": [
+     {
+      "id": "leak",
+      "label": "Leaked token",
+      "icon": "key",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "revoke",
+      "label": "Revoke token",
+      "icon": "lock",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "logs",
+      "label": "Audit log",
+      "icon": "eye",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "scope",
+      "label": "Blast radius",
+      "icon": "cloud",
+      "x": 6,
+      "y": 4
+     },
+     {
+      "id": "tell",
+      "label": "Who to tell",
+      "icon": "bell",
+      "x": 3,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "leak",
+      "to": "revoke"
+     },
+     {
+      "from": "revoke",
+      "to": "logs"
+     },
+     {
+      "from": "logs",
+      "to": "scope"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A token is found in a CI artifact. Every minute it stays valid is a risk.",
+      "glow": [
+       "leak"
+      ],
+      "badge": [
+       {
+        "node": "leak",
+        "text": "VALID"
+       }
+      ]
+     },
+     {
+      "say": "First action: revoke or rotate it. The token becomes useless before any investigation.",
+      "flow": [
+       [
+        "leak",
+        "revoke"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "leak",
+        "text": "DEAD"
+       }
+      ]
+     },
+     {
+      "say": "Next, read the audit log for any use of that token during the exposure window.",
+      "flow": [
+       [
+        "revoke",
+        "logs"
+       ]
+      ],
+      "glow": [
+       "logs"
+      ]
+     },
+     {
+      "say": "Then ask what else the token could reach, to measure the blast radius.",
+      "flow": [
+       [
+        "logs",
+        "scope"
+       ]
+      ]
+     },
+     {
+      "say": "Decide who must be told, and check whether personal data was involved.",
+      "show": [
+       "tell"
+      ],
+      "glow": [
+       "tell"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Delete a leaked CI artifact through the GitHub API.",
+    "code": "gh api -X ___ repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID",
+    "answers": [
+     [
+      "DELETE",
+      "delete"
+     ]
+    ],
+    "hint": "It is the HTTP method that removes things."
+   },
+   "activity": "In a throwaway repo, commit a fake token like ghp_FAKEFAKEFAKE..., remove it in the next commit, and run gitleaks detect. It worked if Gitleaks still reports the token from history."
+  },
+  {
+   "concept": "Containment in the cloud",
+   "title": "Cloud containment",
+   "body": "If a house is flooding you close the water main, you do not burn the house down. Containment in the cloud has two goals: stop the damage and keep the evidence. Isolate, never delete.\n\nThe usual AWS moves, in order:\n\n- **Disable the exposed access key** by setting it to Inactive. It stops working at once, but you keep it for the investigation. Create a new key and store it in a secret manager.\n- **Revoke role sessions.** Temporary credentials from an assumed role keep working after you rotate keys, so attach a deny policy that blocks every session issued before now, using the `aws:TokenIssueTime` condition.\n- **Quarantine instances.** Swap the instance's security groups for a prepared group with no rules, then take a **snapshot** of its disk for analysis. Tag it with the incident ID.\n- **Protect the logs.** Turn on CloudTrail log file validation and keep logs in a separate account, so an intruder cannot edit the proof.\n\nShort-term containment lasts hours and buys time. Long-term containment is the temporary fix while you rebuild properly. Keep a list of every change you made so you can undo or formalise it afterwards.\n\nThe best prevention is short-lived credentials, such as OIDC from CI to the cloud, so a leaked key expires by itself. Run these commands only in an account you own.",
+   "examples": [
+    "Disable keys and revoke role sessions",
+    "Quarantine a cloud instance and snapshot it"
+   ],
+   "motion": {
+    "title": "Isolate and preserve in the cloud",
+    "nodes": [
+     {
+      "id": "key",
+      "label": "Leaked key",
+      "icon": "key",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "trail",
+      "label": "CloudTrail",
+      "icon": "eye",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "inst",
+      "label": "EC2 instance",
+      "icon": "server",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "qsg",
+      "label": "Quarantine SG",
+      "icon": "shield",
+      "x": 6,
+      "y": 0
+     },
+     {
+      "id": "snap",
+      "label": "Snapshot",
+      "icon": "disk",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "key",
+      "to": "trail"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The leaked key is set to Inactive, so it stops working immediately but is kept for evidence.",
+      "glow": [
+       "key"
+      ],
+      "badge": [
+       {
+        "node": "key",
+        "text": "Inactive"
+       }
+      ]
+     },
+     {
+      "say": "CloudTrail shows what the key did, so the team can see the real impact.",
+      "flow": [
+       [
+        "key",
+        "trail"
+       ]
+      ],
+      "glow": [
+       "trail"
+      ]
+     },
+     {
+      "say": "A suspect instance gets a security group with no rules. It keeps running, but isolated.",
+      "show": [
+       "qsg"
+      ],
+      "flow": [
+       [
+        "qsg",
+        "inst"
+       ]
+      ],
+      "set": [
+       {
+        "node": "inst",
+        "label": "EC2 isolated"
+       }
+      ]
+     },
+     {
+      "say": "A snapshot of its disk is taken for analysis, then the instance is tagged with the incident ID.",
+      "show": [
+       "snap"
+      ],
+      "flow": [
+       [
+        "inst",
+        "snap"
+       ]
+      ]
+     },
+     {
+      "say": "Nothing was deleted. Stopping the damage and keeping the proof happen together.",
+      "glow": [
+       "snap",
+       "trail"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Disable a leaked access key without deleting it.",
+    "code": "aws iam update-access-key --user-name ci-deployer --access-key-id $KEY --status ___",
+    "answers": [
+     [
+      "Inactive",
+      "inactive"
+     ]
+    ],
+    "hint": "The opposite of Active."
+   },
+   "activity": "In an AWS test account, create an access key for a throwaway user, set it to Inactive, and list the keys. It worked if list-access-keys shows the key as Inactive."
+  },
+  {
+   "concept": "Containment in Kubernetes",
+   "title": "K8s containment",
+   "body": "Imagine a faulty fire alarm in an office. You do not rip it from the wall and throw it away, because the technician needs to inspect it. You switch off its connection and leave it for study. Kubernetes containment is the same.\n\nPods are disposable, which is exactly why you must be careful: deleting a suspect pod destroys its filesystem and memory. The safer pattern is to **take it out of traffic without killing it**.\n\n1. **Relabel the pod.** The Service and ReplicaSet find pods by label. Remove the `app` label and the pod leaves the Service, and the ReplicaSet starts a clean replacement.\n2. **Add a quarantine label** so a NetworkPolicy can select the pod.\n3. **Apply a deny-all NetworkPolicy** for that label. It works only if your network plugin enforces policies, so test this before an incident.\n4. **Save evidence**: `kubectl logs --previous` and the events list.\n5. **Cordon the node** if it may be affected, so nothing new lands on it.\n6. **Check the identity.** If a ServiceAccount credential leaked, run `kubectl auth can-i --list --as=...` to see its blast radius, then cut its permissions.\n\nPractise all of this on a local kind cluster first. The examples below build the drill cluster, isolate one pod, write the quarantine policy and measure a ServiceAccount's power.",
+   "examples": [
+    "Local Kubernetes drill cluster",
+    "Isolate a suspect pod",
+    "NetworkPolicy to quarantine by label",
+    "Check what a ServiceAccount can do"
+   ],
+   "motion": {
+    "title": "Take one pod out of traffic, keep the evidence",
+    "nodes": [
+     {
+      "id": "svc",
+      "label": "Service web",
+      "icon": "lb",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "p1",
+      "label": "Pod web-1",
+      "icon": "pod",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "p2",
+      "label": "Pod web-2",
+      "icon": "pod",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "bad",
+      "label": "Suspect pod",
+      "icon": "bug",
+      "x": 3,
+      "y": 4
+     },
+     {
+      "id": "np",
+      "label": "NetworkPolicy",
+      "icon": "shield",
+      "x": 6,
+      "y": 4
+     },
+     {
+      "id": "logs",
+      "label": "Saved logs",
+      "icon": "doc",
+      "x": 6,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "svc",
+      "to": "p1"
+     },
+     {
+      "from": "svc",
+      "to": "p2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The Service sends traffic to every pod with the app label, including the suspect one.",
+      "flow": [
+       [
+        "svc",
+        "p1"
+       ],
+       [
+        "svc",
+        "p2"
+       ],
+       [
+        "svc",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "say": "Removing the app label takes the suspect pod out of the Service. It keeps running.",
+      "badge": [
+       {
+        "node": "bad",
+        "text": "app removed"
+       }
+      ],
+      "set": [
+       {
+        "node": "bad",
+        "label": "Quarantined"
+       }
+      ]
+     },
+     {
+      "say": "Traffic now reaches only the two healthy pods. The ReplicaSet adds a clean replacement.",
+      "flow": [
+       [
+        "svc",
+        "p1"
+       ],
+       [
+        "svc",
+        "p2"
+       ]
+      ]
+     },
+     {
+      "say": "A deny-all NetworkPolicy for the quarantine label cuts the pod off completely.",
+      "glow": [
+       "np"
+      ],
+      "flow": [
+       [
+        "np",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "say": "Logs and events are saved first, so the investigation has proof to work from.",
+      "flow": [
+       [
+        "bad",
+        "logs"
+       ]
+      ],
+      "glow": [
+       "logs"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Save the logs of the previous run of the suspect pod.",
+    "code": "kubectl logs $POD --___",
+    "answers": [
+     [
+      "previous",
+      "-p"
+     ]
+    ],
+    "hint": "Not the current run, the one before."
+   },
+   "activity": "On a kind cluster, label one nginx pod so it leaves the Service, then run kubectl get endpoints. It worked if that pod's IP disappears from the endpoints while the pod still shows Running."
+  },
+  {
+   "concept": "Eradication and recovery",
+   "title": "Eradicate and recover",
+   "body": "If a tap is leaking, mopping the floor is not a fix. You must find the leak, repair it, then check the floor stays dry. Eradication and recovery are the same two moves.\n\n**Eradication** removes the root cause, not just the symptom:\n\n- Rotate every credential the attacker could have seen, not only the one that leaked.\n- Patch or remove the vulnerable component.\n- Delete any persistence, such as new users, keys, scheduled jobs or extra permissions.\n- Rebuild from a trusted image or from code. Never \"clean\" a compromised machine and call it safe.\n\n**Recovery** brings services back in a controlled way. Restore from known-good backups, redeploy through the pipeline, then enter a heightened monitoring window with extra alerts for repeat activity. Check that the original hole is really closed by re-running the scan or test that found it.\n\n| Phase | Question it answers | Example |\n|---|---|---|\n| Containment | How do we stop the spread? | Quarantine group, revoke key |\n| Eradication | What caused it, and is it gone? | Patch, rotate, rebuild |\n| Recovery | Is it safe to serve users again? | Redeploy, watch closely |\n\nRecovery is finished when you can show the system is clean and the entry point is closed, not when the dashboard turns green. Remember that healthy and green does not mean secure.",
+   "examples": [],
+   "motion": {
+    "title": "Remove the cause, then recover with care",
+    "nodes": [
+     {
+      "id": "root",
+      "label": "Root cause",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "rot",
+      "label": "Rotate secrets",
+      "icon": "key",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "build",
+      "label": "Rebuild clean",
+      "icon": "container",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "watch",
+      "label": "Watch closely",
+      "icon": "eye",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "ok",
+      "label": "Verified clean",
+      "icon": "check",
+      "x": 5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "root",
+      "to": "rot"
+     },
+     {
+      "from": "rot",
+      "to": "build"
+     },
+     {
+      "from": "build",
+      "to": "watch"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The team finds the root cause, such as a leaked token and a debug step that exposed it.",
+      "glow": [
+       "root"
+      ]
+     },
+     {
+      "say": "Every credential that could have been seen is rotated, not only the one that leaked.",
+      "flow": [
+       [
+        "root",
+        "rot"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "rot",
+        "text": "all rotated"
+       }
+      ]
+     },
+     {
+      "say": "The service is rebuilt from trusted code and a clean image, never patched on the dirty machine.",
+      "flow": [
+       [
+        "rot",
+        "build"
+       ]
+      ]
+     },
+     {
+      "say": "It goes back to users, with extra alerts watching for any repeat activity.",
+      "flow": [
+       [
+        "build",
+        "watch"
+       ]
+      ]
+     },
+     {
+      "say": "The scan that found the hole is run again, and only a clean result closes the incident.",
+      "flow": [
+       [
+        "watch",
+        "ok"
+       ]
+      ],
+      "glow": [
+       "ok"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which phase removes the root cause after the spread is stopped?",
+    "code": "Preparation, identification, containment, ___, recovery, lessons learned",
+    "answers": [
+     [
+      "eradication",
+      "Eradication"
+     ]
+    ],
+    "hint": "It starts with the letter e, and it means pulling the weed out by the root."
+   },
+   "activity": "Write a five-line eradication checklist for a leaked CI token: what to rotate, what to rebuild, what to scan again. It worked if each line is an action another person could carry out."
+  },
+  {
+   "concept": "Blameless postmortem",
+   "title": "Postmortem",
+   "body": "After a plane incident, investigators do not just ask who the pilot was. They ask how the cockpit, the checklist and the training let the mistake happen. A blameless postmortem does that for software.\n\nPeople who fear punishment hide mistakes, and hidden mistakes cannot be fixed. Complex failures are usually a **chain of small shortcuts**: a failing deploy, an emergency debug step, a verbose log, an artifact anyone can download. Look for contributing factors, not one root cause or one guilty person.\n\nA good postmortem has these parts:\n\n- A plain summary in three sentences.\n- Impact: who, how long, what data.\n- The UTC timeline, with sources.\n- What went well, what went badly, and where luck helped.\n- Contributing factors, written about systems and processes, never about a named person.\n- **Action items**, each with one owner and a due date.\n\nWrite it within a few days, while memory is fresh, and share it widely. Include near-misses too, because they are free lessons. An action item like \"be more careful\" is worthless. \"Fail CI when a workflow uploads *.log files, owner Amina, due Friday\" is real, and it turns the lesson into a pipeline gate.\n\nCompliance teams love postmortems too: they are evidence that you learn from incidents.",
+   "examples": [
+    "Postmortem template"
+   ],
+   "motion": {
+    "title": "From incident to a new gate",
+    "nodes": [
+     {
+      "id": "inc",
+      "label": "Incident",
+      "icon": "fire",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "tl",
+      "label": "UTC timeline",
+      "icon": "clock",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "rev",
+      "label": "Blameless review",
+      "icon": "users",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "act",
+      "label": "Action items",
+      "icon": "check",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "New CI gate",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "inc",
+      "to": "tl"
+     },
+     {
+      "from": "tl",
+      "to": "rev"
+     },
+     {
+      "from": "rev",
+      "to": "act"
+     },
+     {
+      "from": "act",
+      "to": "gate"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The incident is over, and the team gathers the facts while memory is fresh.",
+      "glow": [
+       "inc"
+      ]
+     },
+     {
+      "say": "The scribe's UTC timeline shows each small shortcut that led to the leak.",
+      "flow": [
+       [
+        "inc",
+        "tl"
+       ]
+      ]
+     },
+     {
+      "say": "In the review, the question is how the system allowed it, not who did it.",
+      "flow": [
+       [
+        "tl",
+        "rev"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "rev",
+        "text": "no blame"
+       }
+      ]
+     },
+     {
+      "say": "Every action item gets one owner and a due date, or it will quietly disappear.",
+      "flow": [
+       [
+        "rev",
+        "act"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "act",
+        "text": "owner + date"
+       }
+      ]
+     },
+     {
+      "say": "The best action becomes an automatic CI gate, so the same shortcut cannot come back.",
+      "flow": [
+       [
+        "act",
+        "gate"
+       ]
+      ],
+      "glow": [
+       "gate"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the postmortem section that records what the team will change.",
+    "code": "## Action ___",
+    "answers": [
+     [
+      "items",
+      "Items"
+     ]
+    ],
+    "hint": "Plural, and each one needs an owner."
+   },
+   "activity": "Take the last bug or outage you remember, and fill in the postmortem template for it. It worked if no line names a person as the cause and every action item has an owner and a date."
+  },
+  {
+   "concept": "Compliance as code and policy checks",
+   "title": "Compliance as code",
+   "body": "Imagine a restaurant that must prove hygiene. One way is a manager who takes photos before the inspector arrives. The better way is a fridge that logs its temperature every minute and prints a report. Compliance as code is the second way.\n\nIt rests on four ideas:\n\n- **Controls as policy**: a rule in code blocks a bad change before it ships.\n- **Evidence by pipeline**: each run saves reports, approvals and logs with dates.\n- **Control mapping**: a table links each technical check to the control IDs it supports.\n- **Audit trails**: tamper-evident logs show who changed what.\n\nA **policy check** reads a config, such as a Terraform plan, Kubernetes YAML or a repo setting, and answers allow or deny. **Conftest** runs Rego rules on any YAML or JSON. **Checkov** scans Terraform and Kubernetes files. **Kyverno** enforces rules inside the cluster. Run checks in CI (shift left) and in the cluster (the last gate), and start every new policy in **audit mode** so you see what would break before you enforce.\n\nSeparate duties: the person who writes a change should not be the only one who approves it. Keep evidence where its producers cannot edit it, such as a separate account with object lock.\n\nCompliance is not security. Passing an audit does not mean you cannot be breached, so do the security work properly and let the proof fall out of it.",
+   "examples": [
+    "Control map as code",
+    "Policy checks with Conftest and Checkov",
+    "Kyverno policy in audit mode",
+    "Tamper-evident audit trail with CloudTrail"
+   ],
+   "motion": {
+    "title": "A policy gate that also keeps proof",
+    "nodes": [
+     {
+      "id": "pr",
+      "label": "Pull request",
+      "icon": "code",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pol",
+      "label": "Policy check",
+      "icon": "shield",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "pipe",
+      "label": "Pipeline",
+      "icon": "gear",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "evid",
+      "label": "Evidence files",
+      "icon": "doc",
+      "x": 6,
+      "y": 0
+     },
+     {
+      "id": "aud",
+      "label": "Auditor",
+      "icon": "user",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "pr",
+      "to": "pol"
+     },
+     {
+      "from": "pol",
+      "to": "pipe"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A pull request changes a Kubernetes Deployment, and the policy check runs automatically.",
+      "flow": [
+       [
+        "pr",
+        "pol"
+       ]
+      ],
+      "glow": [
+       "pol"
+      ]
+     },
+     {
+      "say": "The Deployment has no owner label, so the check says deny and the build fails.",
+      "badge": [
+       {
+        "node": "pol",
+        "text": "DENY"
+       }
+      ]
+     },
+     {
+      "say": "The author adds the label and pushes again. This time the policy says allow.",
+      "flow": [
+       [
+        "pr",
+        "pol"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pol",
+        "text": "ALLOW"
+       }
+      ]
+     },
+     {
+      "say": "The pipeline runs its scans and saves dated reports with a hash manifest.",
+      "flow": [
+       [
+        "pol",
+        "pipe"
+       ],
+       [
+        "pipe",
+        "evid"
+       ]
+      ]
+     },
+     {
+      "say": "When the audit arrives, the auditor gets an export of dated evidence, not a three-week project.",
+      "flow": [
+       [
+        "evid",
+        "aud"
+       ]
+      ],
+      "glow": [
+       "aud"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Run Rego policies from the policy folder against a manifest.",
+    "code": "conftest test deployment.yaml ___ policy/",
+    "answers": [
+     [
+      "-p",
+      "--policy"
+     ]
+    ],
+    "hint": "A one-letter flag that stands for the word policy."
+   },
+   "activity": "Write one Rego rule that denies a Deployment without an owner label, and run conftest on a YAML file. It worked if the rule fails the first file and passes after you add the label."
+  },
+  {
+   "concept": "SOC 2 and ISO 27001 in plain words",
+   "title": "SOC 2 and ISO",
+   "body": "Think of two kinds of school certificates. One is a detailed report card from an independent examiner. The other is a licence that says your whole school is run by a recognised system. SOC 2 is like the report card, and ISO 27001 is like the licence.\n\n**SOC 2** is an attestation report written by an independent auditor against the AICPA Trust Services Criteria. Security is required. Availability, Processing Integrity, Confidentiality and Privacy are optional. **Type 1** says the controls were designed properly on one date. **Type 2** says they worked over a period, often 3 to 12 months, so it needs continuous evidence. Engineers care most about CC6 (logical access), CC7 (monitoring and incident response) and CC8 (change management).\n\n**ISO/IEC 27001** certifies your **ISMS**, the information security management system. You define the scope, assess risks, pick controls from Annex A (the 2022 edition has 93, in four themes), record your choices in the **Statement of Applicability**, and pass an audit by a certification body with yearly checks.\n\n| | SOC 2 | ISO 27001 |\n|---|---|---|\n| What you get | An auditor's report | A certificate |\n| Based on | Trust Services Criteria | ISMS plus Annex A |\n| Time view | Type 1 point, Type 2 period | Three-year cycle, yearly checks |\n\nMany controls overlap, so one control map can serve both. The pipeline example saves weekly evidence for them.",
+   "examples": [
+    "Collect compliance evidence in a pipeline"
+   ],
+   "exercise": {
+    "q": "Which SOC 2 report type proves controls worked over a period of time?",
+    "code": "SOC 2 Type ___",
+    "answers": [
+     [
+      "2",
+      "II",
+      "Two",
+      "two"
+     ]
+    ],
+    "hint": "It is the longer one, so it is the higher number."
+   },
+   "activity": "Pick two rows from the control map example and find the matching SOC 2 and ISO IDs yourself. It worked if you can explain, for each row, which file in the evidence folder proves it."
+  },
+  {
+   "concept": "NDPA, GDPR and the breach clock",
+   "title": "NDPA and GDPR",
+   "body": "A courier company has a promise: if a parcel of someone's private documents goes missing, they must tell the owner quickly. Privacy laws make the same promise about personal data, and they put a timer on it.\n\n**Nigeria's Data Protection Act 2023 (NDPA)** is enforced by the Nigeria Data Protection Commission (NDPC). **GDPR** covers anyone handling data of people in the EU, wherever the company sits. They share core ideas:\n\n- A **controller** decides why and how personal data is used. A **processor** handles it on the controller's behalf.\n- You need a lawful basis, must collect only what you need, and must keep it secure.\n- People have rights, such as access and correction.\n- Risky processing needs an impact assessment (DPIA).\n\nThe rule engineers feel most is the **72-hour clock**. A controller must tell the regulator about a breach that risks people's rights within 72 hours of becoming aware, and tell the affected people without undue delay if the risk is high. A processor must tell the controller promptly. GDPR fines can reach EUR 20 million or 4 percent of worldwide turnover, and the NDPA sets penalties by company size.\n\nThis is engineering context, not legal advice: confirm details against the current law and with your data protection officer. Your job is to know where personal data lives, log access to it, and make \"was personal data involved?\" the second question in every incident.",
+   "examples": [
+    "72-hour breach clock"
+   ],
+   "motion": {
+    "title": "The 72-hour clock",
+    "nodes": [
+     {
+      "id": "aware",
+      "label": "Aware 14:02",
+      "icon": "eye",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "clock",
+      "label": "72h clock",
+      "icon": "clock",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "dpo",
+      "label": "DPO and legal",
+      "icon": "users",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "reg",
+      "label": "Regulator",
+      "icon": "globe",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "ppl",
+      "label": "Affected people",
+      "icon": "user",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "aware",
+      "to": "clock"
+     },
+     {
+      "from": "clock",
+      "to": "reg"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The team confirms a breach and notes the exact moment it became aware, in UTC.",
+      "glow": [
+       "aware"
+      ]
+     },
+     {
+      "say": "The clock starts then, not when the investigation ends.",
+      "flow": [
+       [
+        "aware",
+        "clock"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "clock",
+        "text": "72h"
+       }
+      ]
+     },
+     {
+      "say": "The data protection officer and legal join, and decide whether personal data is at risk.",
+      "glow": [
+       "dpo"
+      ],
+      "flow": [
+       [
+        "aware",
+        "dpo"
+       ]
+      ]
+     },
+     {
+      "say": "If rights are at risk, the regulator is notified before the clock runs out.",
+      "flow": [
+       [
+        "clock",
+        "reg"
+       ]
+      ]
+     },
+     {
+      "say": "If the risk is high, the affected people are told without undue delay as well.",
+      "flow": [
+       [
+        "reg",
+        "ppl"
+       ]
+      ],
+      "glow": [
+       "ppl"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Set the notification window used by both laws, in hours.",
+    "code": "timedelta(hours=___)",
+    "answers": [
+     [
+      "72"
+     ]
+    ],
+    "hint": "Three days."
+   },
+   "activity": "Run the breach clock script with a time from an imagined incident. It worked if the printed deadline is exactly three days after the time you entered."
+  },
+  {
+   "concept": "AI-native incident response",
+   "title": "AI in IR",
+   "body": "A good sous-chef chops and prepares fast, but the head chef still tastes the dish before it leaves the kitchen. AI is the sous-chef in incident response: quick and helpful, never the one who decides.\n\nGood uses are summarising a long log, drafting a timeline from tagged notes, explaining an alert, suggesting search queries, and writing a first draft of a postmortem. Four rules keep it safe:\n\n1. **Redact first.** Remove secrets and personal data before a log goes into any model. Pasting a raw log can itself become a new incident.\n2. **Treat output as a hypothesis.** Check every claim against the actual logs.\n3. **Keep a human approval step** for any action that changes a system, such as revoke, isolate or delete.\n4. **Log it.** Record what the AI suggested and what the human chose, for the timeline and for auditors.\n\nLog content is also **untrusted data**: it may contain text that tries to steer a model, so an assistant that reads logs should not hold powerful tools.\n\nYou will also face incidents **in** AI systems: a leaked LLM API key, an agent with too many permissions, or a prompt injection that caused an unwanted tool call. The lifecycle is the same: revoke the key, cut the agent's permissions, keep conversation and tool-call logs as evidence, and add a guard. The defence is least privilege for agents, approval for risky tool calls and monitoring of unusual usage.",
+   "examples": [
+    "Redact before asking an AI"
+   ],
+   "motion": {
+    "title": "AI helps, a human decides",
+    "nodes": [
+     {
+      "id": "log",
+      "label": "Raw log",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "red",
+      "label": "Redact",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "ai",
+      "label": "AI assistant",
+      "icon": "robot",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "human",
+      "label": "Human approves",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "prod",
+      "label": "Production",
+      "icon": "server",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "log",
+      "to": "red"
+     },
+     {
+      "from": "red",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "human"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A raw log holds tokens, IP addresses and customer data, so it cannot go to a model as it is.",
+      "glow": [
+       "log"
+      ]
+     },
+     {
+      "say": "A redaction step strips secrets and personal data first.",
+      "flow": [
+       [
+        "log",
+        "red"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "red",
+        "text": "clean"
+       }
+      ]
+     },
+     {
+      "say": "The AI assistant summarises the clean log and suggests a timeline and next queries.",
+      "flow": [
+       [
+        "red",
+        "ai"
+       ]
+      ]
+     },
+     {
+      "say": "Its answer is a hypothesis. A human checks it against the real logs.",
+      "flow": [
+       [
+        "ai",
+        "human"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "human",
+        "text": "verify"
+       }
+      ]
+     },
+     {
+      "say": "Only the human can approve a change to production, and the decision is logged.",
+      "flow": [
+       [
+        "human",
+        "prod"
+       ]
+      ],
+      "glow": [
+       "prod"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Feed a log through the redaction script using standard input.",
+    "code": "python3 redact.py ___ debug.log > safe.log",
+    "answers": [
+     [
+      "<"
+     ]
+    ],
+    "hint": "The shell symbol that points a file into a program's input."
+   },
+   "activity": "Make a small log file containing a fake token and IP address, then run the redact script on it. It worked if safe.log shows placeholders instead of the token and IP."
+  }
+ ]
+}

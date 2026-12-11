@@ -1,0 +1,420 @@
+{
+  "module": "cicd",
+  "pages": [
+    {
+      "concept": "Continuous Integration, Delivery and Deployment",
+      "title": "CI, CD and CD",
+      "body": "Picture a bakery. Every tray that leaves the oven passes a tasting station before it goes on the shelf. That tasting station is Continuous Integration (CI). Each time a developer merges a small change, a server builds the code, runs the linter and runs the tests. If anything fails, the change is stopped right there.\n\nThe truck that carries trays to shops is the second half, CD, and the letters stand for two different ideas:\n\n| Name | After tests pass | Who presses the button |\n|---|---|---|\n| Continuous Integration | An artifact exists (an image or a jar) | Nobody, it is automatic |\n| Continuous Delivery | The artifact is ready to release | A person approves |\n| Continuous Deployment | The artifact goes live | Nobody, it ships itself |\n\nThe artifact is the hand-off point. CI ends when a deployable artifact exists, and CD starts from that same artifact, so what you tested is exactly what you ship.\n\nWhen would you use each? Use CI on every project, even a tiny one, because it is cheap and catches mistakes within minutes. Choose Continuous Delivery when a release needs a human decision, for example a business sign-off. Choose Continuous Deployment when your tests are strong enough that a green pipeline is all the approval you need. A pipeline is simply the ordered list of automated steps between `git push` and a live service.",
+      "examples": ["ESLint and Prettier setup"],
+      "motion": {
+        "title": "From git push to production",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "repo", "label": "Git repo", "icon": "git", "x": 2, "y": 2},
+          {"id": "ci", "label": "CI robot", "icon": "robot", "x": 4, "y": 2},
+          {"id": "art", "label": "Artifact", "icon": "box", "x": 6, "y": 2, "sub": "image"},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "dev", "to": "repo"},
+          {"from": "repo", "to": "ci"},
+          {"from": "ci", "to": "art"},
+          {"from": "art", "to": "prod", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A developer pushes a small change to the shared repository.", "flow": [["dev", "repo"]]},
+          {"say": "The push wakes the CI robot, which builds the code and runs the tests.", "flow": [["repo", "ci"]], "glow": ["ci"]},
+          {"say": "Tests pass, so CI produces one artifact, an image ready to deploy.", "flow": [["ci", "art"]], "badge": [{"node": "ci", "text": "tests green"}]},
+          {"say": "In continuous delivery, a person reviews the artifact and approves the release.", "badge": [{"node": "art", "text": "approve?"}], "glow": ["art"]},
+          {"say": "In continuous deployment, no button exists. The green pipeline ships it straight away.", "flow": [["art", "prod"]], "badge": [{"node": "art", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the name of the practice where every green pipeline goes straight to production with no approval button.",
+        "code": "Continuous ___",
+        "answers": [["Deployment", "deployment"]],
+        "hint": "Delivery waits for a human. This one does not wait."
+      },
+      "activity": "Open any GitHub repo you own and click its Actions tab. Look for the green check or red cross next to your latest commit: that is CI reporting on your change."
+    },
+    {
+      "concept": "Branch flow and quality gates",
+      "title": "Branches and gates",
+      "body": "Think of a security door at an office. You can walk up to it, but it opens only when your badge is valid. A quality gate is that door for your code: a checkpoint that must pass before a change moves forward.\n\nA common branch flow has three kinds of branch. `main` is production. `dev` is where finished work is combined. Short-lived `feature/*` branches hold one piece of work each. A developer branches from `dev`, opens a pull request, and CI runs. The merge button unlocks only when the checks are green and another person has approved. At release time, a pull request from `dev` to `main` runs CI once more, and then the deploy begins.\n\nGates come in four flavours: quality (tests and coverage), security (scans), release (version numbers and approvals) and environment checks (is staging healthy?). The important word is enforced. A rule written in a wiki does not stop a tired developer or an attacker. A rule set in branch protection, or in a ruleset with required status checks, does.\n\nYou can protect an environment such as `production` the same way, by naming required reviewers. The job then pauses and waits for a human to click Approve. Use gates wherever a mistake would be expensive: merging to `main`, pushing an image, and deploying.",
+      "examples": ["Environments with required reviewers"],
+      "motion": {
+        "title": "A pull request meets its gates",
+        "nodes": [
+          {"id": "feat", "label": "feature/login", "icon": "branch", "x": 0, "y": 2},
+          {"id": "pr", "label": "Pull request", "icon": "git", "x": 2.5, "y": 2},
+          {"id": "ci", "label": "Required checks", "icon": "robot", "x": 5, "y": 0},
+          {"id": "rev", "label": "Reviewer", "icon": "user", "x": 5, "y": 4},
+          {"id": "main", "label": "main", "icon": "lock", "x": 8, "y": 2, "sub": "protected"}
+        ],
+        "edges": [
+          {"from": "feat", "to": "pr"},
+          {"from": "pr", "to": "main", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A developer finishes a feature and opens a pull request into the protected branch.", "flow": [["feat", "pr"]]},
+          {"say": "The required checks start automatically: lint, tests and scans.", "flow": [["pr", "ci"]], "glow": ["ci"]},
+          {"say": "While checks run, the merge button stays locked.", "badge": [{"node": "pr", "text": "merge blocked"}]},
+          {"say": "A second person reads the change and approves it.", "flow": [["pr", "rev"]], "glow": ["rev"]},
+          {"say": "Checks are green and approval is in, so the gate opens.", "badge": [{"node": "pr", "text": "gate open"}], "glow": ["pr"]},
+          {"say": "Only now can the change merge into main.", "flow": [["pr", "main"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Show the status checks of the current pull request from your terminal.",
+        "code": "gh pr ___",
+        "answers": [["checks"]],
+        "hint": "It is a plural noun, and it is exactly what the gate waits for."
+      },
+      "activity": "In a test repo, open Settings, Branches (or Rulesets) and add a rule for the exact branch name `main` that requires a pull request. Try pushing straight to main and see that it is refused."
+    },
+    {
+      "concept": "GitHub Actions anatomy",
+      "title": "Actions anatomy",
+      "body": "A workflow is like a recipe card with a doorbell. The doorbell is the event, the card lists the cooking jobs, and each job is a numbered list of steps done in a kitchen called a runner.\n\nHere is each part, in plain words:\n\n- A **workflow** is one YAML file inside `.github/workflows/`. The folder name must be exact, or nothing runs.\n- An **event** starts it: `push`, `pull_request`, `schedule` (a timer) or `workflow_dispatch` (a manual button).\n- A workflow holds one or more **jobs**. Jobs run in parallel unless you order them with `needs:`.\n- Each job runs on a **runner**, a machine picked by `runs-on:`.\n- A job contains **steps**, and steps run one after another.\n- A step is either `uses:` (borrow a prebuilt action, with inputs under `with:`) or `run:` (type shell commands).\n\nThe smallest useful CI is `on: push` plus one job that checks out the code and runs `npm test`. That is already a robot watching every commit.\n\nWhen something goes wrong, you do not need the browser. The GitHub CLI shows recent runs and prints only the logs of failed steps, which is usually all you need to find the typo. Add `workflow_dispatch` to the file so you can also start a run by hand while you debug.",
+      "examples": ["Smallest useful workflow", "Debug a failing run from the terminal"],
+      "motion": {
+        "title": "How one workflow run is built",
+        "nodes": [
+          {"id": "event", "label": "push event", "icon": "bell", "x": 0, "y": 2},
+          {"id": "wf", "label": "hello.yml", "icon": "doc", "x": 2.5, "y": 2, "sub": "workflow"},
+          {"id": "job", "label": "job: hello", "icon": "gear", "x": 5, "y": 2},
+          {"id": "runner", "label": "ubuntu-latest", "icon": "server", "x": 8, "y": 0, "sub": "runner"},
+          {"id": "steps", "label": "steps", "icon": "terminal", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "event", "to": "wf"},
+          {"from": "wf", "to": "job"},
+          {"from": "job", "to": "runner"},
+          {"from": "job", "to": "steps"}
+        ],
+        "steps": [
+          {"say": "You push a commit. GitHub raises a push event for the repository.", "glow": ["event"]},
+          {"say": "The event matches the on: key in your workflow file under .github/workflows.", "flow": [["event", "wf"]]},
+          {"say": "The workflow starts its jobs. This one has a single job called hello.", "flow": [["wf", "job"]]},
+          {"say": "The job asks for a fresh runner, a clean Ubuntu virtual machine.", "flow": [["job", "runner"]], "glow": ["runner"]},
+          {"say": "On that machine the steps run in order: checkout first, then your commands.", "flow": [["job", "steps"]], "badge": [{"node": "steps", "text": "1, 2, 3"}]},
+          {"say": "When the last step ends, the job reports a green check or a red cross.", "badge": [{"node": "job", "text": "success"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Use a prebuilt action to copy the repository onto the runner.",
+        "code": "- ___: actions/checkout@v4",
+        "answers": [["uses"]],
+        "hint": "You are borrowing someone else's action, not typing a shell command."
+      },
+      "activity": "Create `.github/workflows/hello.yml` with the smallest workflow, push it, and run `gh run list --limit 1`. A line with `success` means your first robot works."
+    },
+    {
+      "concept": "Runners: hosted vs self-hosted",
+      "title": "Runners",
+      "body": "Think of renting a hotel room versus owning a flat. A GitHub-hosted runner is the hotel room: a fresh virtual machine is prepared for your job, you use it, and it is cleaned out and destroyed afterwards. Nothing you leave behind survives. It already has Git and Docker, but not every language, so you add `setup-node`, `setup-java` and similar actions.\n\nA self-hosted runner is the flat you own. It is your own VM, server or container, registered to your repository. You decide the RAM, the tools and the network it sits in. It reaches out to GitHub over HTTPS to ask for jobs, so it needs no inbound ports opened.\n\n| | GitHub-hosted | Self-hosted |\n|---|---|---|\n| Who maintains it | GitHub | You |\n| Lifetime | One job, then destroyed | Until you remove it |\n| Best for | Most projects | Private networks, big RAM, special tools |\n\nUse self-hosted when a job must reach something private, such as an internal SonarQube server. One rule matters a lot: never attach a self-hosted runner to a public repository unless it is ephemeral. A pull request from a fork could run its code on your machine. Jenkins calls the same idea an agent or a node. If a job sits queued forever, check that the runner is online and that its labels match `runs-on` exactly.",
+      "examples": ["Self-hosted runner on an Ubuntu VM"],
+      "motion": {
+        "title": "Hosted runner vs self-hosted runner",
+        "nodes": [
+          {"id": "gh", "label": "GitHub", "icon": "cloud", "x": 0, "y": 2},
+          {"id": "vm", "label": "Hosted VM", "icon": "server", "x": 4, "y": 0, "sub": "fresh"},
+          {"id": "own", "label": "Your VM", "icon": "server", "x": 4, "y": 4, "sub": "self-hosted"},
+          {"id": "net", "label": "Private network", "icon": "net", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "gh", "to": "vm"},
+          {"from": "own", "to": "gh", "dashed": true},
+          {"from": "own", "to": "net"}
+        ],
+        "steps": [
+          {"say": "For a hosted job, GitHub creates a brand new virtual machine.", "flow": [["gh", "vm"]], "glow": ["vm"]},
+          {"say": "The job runs there, clean and isolated from every other run.", "badge": [{"node": "vm", "text": "job running"}]},
+          {"say": "When the job ends, the whole machine is destroyed and nothing persists.", "hide": ["vm"]},
+          {"say": "A self-hosted runner works the other way. It calls out to GitHub and asks for work.", "flow": [["own", "gh"]], "badge": [{"node": "own", "text": "outbound 443"}]},
+          {"say": "No inbound port is open, yet the job can now reach your private network.", "flow": [["own", "net"]], "glow": ["net"]}
+        ]
+      },
+      "exercise": {
+        "q": "Send this job to your own registered runner that has the label lab.",
+        "code": "runs-on: [___, lab]",
+        "answers": [["self-hosted"]],
+        "hint": "It is the built-in label every runner of this kind carries, written with a hyphen."
+      },
+      "activity": "On a private test repo, open Settings, Actions, Runners and read the New self-hosted runner page. Note the outbound-only design; do not register one on a public repo."
+    },
+    {
+      "concept": "Contexts, expressions, variables and secrets",
+      "title": "Secrets and contexts",
+      "body": "Imagine a form letter with blanks like Dear <name>. A workflow is the same: the `${{ ... }}` markers are blanks that GitHub fills in at run time. Anything inside those braces is an expression, and the values come from named bundles called contexts.\n\nFor example, `${{ github.sha }}` becomes the commit id and `${{ github.ref_name }}` becomes the branch name. The `secrets` context holds passwords and tokens, while `vars` holds ordinary settings such as a hostname.\n\nSecrets are special. They are encrypted, masked in logs (you see asterisks) and cannot be read back after you save them, so keep the original in a password manager. Names use only letters, digits and underscores. You can scope a secret to a repository, to an organization, or to an **environment**. An environment secret is released only to jobs that target that environment and pass its protection rules, which is the safest choice for production.\n\n| Context | What it holds | Example |\n|---|---|---|\n| `github` | Facts about the run | `github.sha` |\n| `secrets` | Encrypted values | `secrets.DEPLOY_KEY` |\n| `vars` | Plain configuration | `vars.SONAR_HOST_URL` |\n| `matrix` | The current combination | `matrix.python-version` |\n| `needs` | Outputs of earlier jobs | `needs.build.outputs.tag` |\n\nA forgotten `$` turns the text into a plain string, and the step fails in a confusing way.",
+      "examples": [],
+      "exercise": {
+        "q": "Read the encrypted value saved under the name DEPLOY_KEY.",
+        "code": "${{ ___.DEPLOY_KEY }}",
+        "answers": [["secrets"]],
+        "hint": "Plain settings use vars; sensitive ones use the other context."
+      },
+      "activity": "Run `gh secret set DEMO_NAME --body \"hello\"` in a test repo, then add `- run: echo \"${{ secrets.DEMO_NAME }}\"` to a workflow. The log shows `***` instead of hello, proving masking works."
+    },
+    {
+      "concept": "Dependencies between jobs, and conditions",
+      "title": "Needs and if",
+      "body": "Think of a relay race. The second runner cannot start until the first one hands over the baton, and if the first runner falls, the team does not carry on. In a workflow, `needs:` is that baton hand-off.\n\nBy default every job starts at the same moment, in parallel. Writing `needs: [build]` on the deploy job makes it wait for build, and if build fails, deploy is skipped. That single line is what stops a broken build from being deployed.\n\nAdd `if:` for conditions. The classic one is `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`, which makes sure deploys run only after a push to main and never for a pull request.\n\nJobs run on separate machines, so they do not share a filesystem. Two tools carry things across:\n\n- **Outputs** pass a small value, such as an image tag, from one job to another.\n- **Artifacts** pass whole files.\n\nBeware `continue-on-error: true`. It is handy in a demo that wants to show every job, but in a real pipeline it quietly turns a failure into a green tick. If you ever see tests fail and deploy still run, look for this flag, or for a missing `needs:`, before you look anywhere else.",
+      "examples": ["Job dependencies, outputs and conditions"],
+      "motion": {
+        "title": "needs: a failed test skips the deploy",
+        "nodes": [
+          {"id": "test", "label": "test", "icon": "bug", "x": 0, "y": 2},
+          {"id": "build", "label": "build", "icon": "box", "x": 3, "y": 2, "sub": "needs: test"},
+          {"id": "deploy", "label": "deploy", "icon": "server", "x": 6, "y": 2, "sub": "needs: build"}
+        ],
+        "edges": [
+          {"from": "test", "to": "build"},
+          {"from": "build", "to": "deploy"}
+        ],
+        "steps": [
+          {"say": "Three jobs are linked with needs, so each one waits for the one before it.", "glow": ["test", "build", "deploy"]},
+          {"say": "The test job runs first and passes.", "badge": [{"node": "test", "text": "passed"}], "glow": ["test"]},
+          {"say": "That green result releases the build job to start.", "flow": [["test", "build"]], "badge": [{"node": "build", "text": "running"}]},
+          {"say": "Build passes too, so deploy may run, but only if its if condition is true.", "flow": [["build", "deploy"]], "badge": [{"node": "deploy", "text": "if: main push"}]},
+          {"say": "Now imagine test had failed. Build and deploy would both be skipped.", "badge": [{"node": "test", "text": "failed"}, {"node": "build", "text": "skipped"}, {"node": "deploy", "text": "skipped"}], "set": [{"node": "test", "label": "test (red)"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the deploy job wait for the build and test jobs.",
+        "code": "___: [build, test]",
+        "answers": [["needs"]],
+        "hint": "The key is a verb that says what the job requires first."
+      },
+      "activity": "In a test workflow, add a second job without needs and push. In the run graph both jobs start together. Add `needs: first-job` and push again to see them run in sequence."
+    },
+    {
+      "concept": "Caching, matrices and artifacts",
+      "title": "Cache and matrix",
+      "body": "Imagine a cook who, every morning, walks to the market for the same flour. Caching is keeping a bag of flour in the pantry. In a workflow, `actions/setup-node@v4` with `cache: npm` stores your downloaded packages, keyed by the lock file. If the lock file has not changed, the next run restores them in seconds instead of downloading again.\n\nA **matrix** is like testing one recipe in two ovens at once. You list the versions you support, for example Node 20 and 22 or Python 3.11 and 3.12, and GitHub starts one parallel job per combination. Set `fail-fast: false` if you want every combination to finish even when one breaks, which shows you the full picture.\n\nA runner is deleted when its job ends, so files vanish with it. **Artifacts** are how you keep them. `actions/upload-artifact@v4` saves a build bundle or test report, and `actions/download-artifact@v4` fetches it in a later job. Set `retention-days` so storage stays small.\n\nDocker uses the same cache idea with layers. Copy the dependency file first, install, then copy your source, so a code edit does not force a reinstall. Use cache for things you can rebuild, and artifacts for results you want to keep.",
+      "examples": ["Node CI with cache, lint and test", "Matrix build across versions", "Pass files between jobs with artifacts"],
+      "motion": {
+        "title": "Cache, fan-out and artifact",
+        "nodes": [
+          {"id": "lock", "label": "package-lock", "icon": "doc", "x": 0, "y": 2},
+          {"id": "cache", "label": "Cache", "icon": "disk", "x": 2.5, "y": 2},
+          {"id": "j1", "label": "Node 20", "icon": "gear", "x": 5, "y": 0, "sub": "matrix job"},
+          {"id": "j2", "label": "Node 22", "icon": "gear", "x": 5, "y": 4, "sub": "matrix job"},
+          {"id": "art", "label": "Artifact", "icon": "box", "x": 8, "y": 2, "sub": "report"}
+        ],
+        "edges": [
+          {"from": "lock", "to": "cache"},
+          {"from": "cache", "to": "j1"},
+          {"from": "cache", "to": "j2"}
+        ],
+        "steps": [
+          {"say": "The cache key is built from the lock file, so it changes only when dependencies change.", "flow": [["lock", "cache"]]},
+          {"say": "On a cache hit, the packages are restored in seconds with no download.", "badge": [{"node": "cache", "text": "hit"}], "glow": ["cache"]},
+          {"say": "The matrix fans out, starting one job per Node version at the same time.", "flow": [["cache", "j1"], ["cache", "j2"]]},
+          {"say": "Both versions are tested in parallel, so you learn about every break at once.", "glow": ["j1", "j2"]},
+          {"say": "One job uploads its test report as an artifact before its runner disappears.", "flow": [["j1", "art"]], "badge": [{"node": "art", "text": "kept 7 days"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Tell setup-node to cache npm downloads.",
+        "code": "cache: ___",
+        "answers": [["npm"]],
+        "hint": "It is the name of the package manager, in lowercase."
+      },
+      "activity": "Add `cache: npm` to a Node workflow, push twice, and compare the install step times in the two runs. The second run is usually clearly faster and the log says the cache was restored."
+    },
+    {
+      "concept": "Reusable workflows, composite actions and triggers",
+      "title": "Reuse and triggers",
+      "body": "Think of a cookie cutter. Instead of shaping every cookie by hand, you make the shape once and press it again and again. A reusable workflow is a cookie cutter for whole pipelines, and a composite action is one for a handful of steps.\n\nA reusable workflow starts with `on: workflow_call`. Other workflows, or other repos, call it with a job-level `uses:` such as `uses: org/repo/.github/workflows/x.yml@v1`. This is how a platform team gives every project the same CI. A composite action bundles several steps into one `uses:` step inside a job.\n\n| | Reusable workflow | Composite action |\n|---|---|---|\n| Contains | Whole jobs | A list of steps |\n| Called from | A job, with `uses:` | A step, with `uses:` |\n| Entry point | `on: workflow_call` | `runs: using: composite` |\n| Good for | Standard pipelines | Repeated setup steps |\n\nTriggers deserve care. Filters such as `branches`, `paths` and `tags` save minutes, but a wrong filter is the classic reason a workflow did not run. Remember that editing the workflow file itself does not match an app-only `paths:` filter. Add `workflow_dispatch` so you can always start the workflow by hand while you debug.",
+      "examples": ["Reusable workflow"],
+      "exercise": {
+        "q": "Make this workflow callable from other workflows.",
+        "code": "on:\n  ___:",
+        "answers": [["workflow_call"]],
+        "hint": "Two words joined by an underscore: the event is a call, not a push."
+      },
+      "activity": "Save the reusable workflow example as `ci-reusable.yml`, add the caller job in another file, and push. In the run graph you will see the called workflow's jobs nested under the caller."
+    },
+    {
+      "concept": "Build once, tag by commit, push to a registry",
+      "title": "Registry and tags",
+      "body": "A registry is to images what GitHub is to code. You build once, upload once, and anyone with permission can pull the same bytes anywhere. Docker Hub, GitHub Container Registry (GHCR) and Amazon ECR are the common ones.\n\nThe tag is the label on the box. If every box says `latest`, you can never tell which code is inside, and you cannot roll back, because `latest` moves every time you push. Tag with the commit SHA instead, and optionally a release version as well. Now every running container points at exactly one commit, one reviewer and one pipeline run.\n\nHow does CI log in? Never use your own account password. Use a scoped access token, or for GHCR use the built-in `GITHUB_TOKEN`, which needs no stored secret as long as the job has `permissions: packages: write`. For Docker Hub, the image name must be `username/image:tag`, or the push is rejected.\n\nThe flow is simple. CI builds the image one time. It tags it with the SHA and pushes it to the registry. Then staging and production both pull that same image, so what you tested is what you run. Build once, deploy many times, and never rebuild the image for each environment.",
+      "examples": ["Build and push an image to GHCR"],
+      "motion": {
+        "title": "Build once, tag with the SHA, pull anywhere",
+        "nodes": [
+          {"id": "ci", "label": "CI build", "icon": "robot", "x": 0, "y": 2},
+          {"id": "img", "label": "App image", "icon": "image", "x": 2.5, "y": 2},
+          {"id": "reg", "label": "GHCR", "icon": "cloud", "x": 5, "y": 2, "sub": "registry"},
+          {"id": "stg", "label": "Staging", "icon": "server", "x": 8, "y": 0},
+          {"id": "prd", "label": "Production", "icon": "server", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "ci", "to": "img"},
+          {"from": "img", "to": "reg"},
+          {"from": "reg", "to": "stg", "dashed": true},
+          {"from": "reg", "to": "prd", "dashed": true}
+        ],
+        "steps": [
+          {"say": "CI builds the image exactly one time from the committed code.", "flow": [["ci", "img"]]},
+          {"say": "It tags the image with the short commit id, not with latest.", "badge": [{"node": "img", "text": "a1b2c3d"}], "glow": ["img"]},
+          {"say": "The job logs in with the built-in token and pushes the image to GHCR.", "flow": [["img", "reg"]]},
+          {"say": "Staging pulls that exact tag and runs the same bytes you tested.", "flow": [["reg", "stg"]]},
+          {"say": "Production pulls the same tag later. Rolling back means picking an older SHA.", "flow": [["reg", "prd"]], "badge": [{"node": "prd", "text": "a1b2c3d"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Tag the image with the full commit id using the github context.",
+        "code": "ghcr.io/${{ github.repository }}:${{ github.___ }}",
+        "answers": [["sha"]],
+        "hint": "It is the three-letter name of a Git commit hash."
+      },
+      "activity": "Run `git rev-parse --short HEAD` in any repo and use that value as a tag: `docker tag myapp:dev myapp:$(git rev-parse --short HEAD)`. Then `docker images myapp` lists both tags on one image id."
+    },
+    {
+      "concept": "Deployment strategies: push, pull and GitOps",
+      "title": "Push, pull, GitOps",
+      "body": "Imagine two ways to keep a shop shelf stocked. In the push way, a delivery driver walks in with a key and places goods wherever he likes. In the pull way, the shopkeeper checks a shared list every few minutes and fills the shelf to match it. Push and pull are the same two choices for deployment.\n\n**Push-based CD** means the pipeline reaches out, using SSH, `kubectl` or Ansible, and changes the server. It is simple and works well for a single VM, but it ties build to deploy and puts server or cluster credentials inside CI.\n\n**Pull-based CD**, called GitOps, places a controller such as Argo CD or Flux inside the cluster. It watches a Git repo of manifests and makes the cluster match it. CI's last step only edits the image tag in that manifest repo and never touches the cluster.\n\nGitOps gives you four gifts. Git is the single source of truth. Every config change is reviewed and auditable. Rollback is a `git revert`. And hand edits to the cluster are reverted automatically, which is called drift correction.\n\nRelease patterns sit on top: a rolling update (the Kubernetes default), blue-green (two environments, switch traffic) and canary (send a small percentage first).",
+      "examples": ["Deploy over SSH (simple push CD)", "GitOps hand-off: update the image tag in a manifest"],
+      "motion": {
+        "title": "GitOps: the cluster pulls from Git",
+        "nodes": [
+          {"id": "ci", "label": "CI bot", "icon": "robot", "x": 0, "y": 2},
+          {"id": "repo", "label": "Manifest repo", "icon": "git", "x": 2.5, "y": 2},
+          {"id": "argo", "label": "Argo CD", "icon": "eye", "x": 5.5, "y": 0, "sub": "in cluster"},
+          {"id": "k8s", "label": "Cluster", "icon": "k8s", "x": 8, "y": 3}
+        ],
+        "groups": [{"label": "Kubernetes", "nodes": ["argo", "k8s"]}],
+        "edges": [
+          {"from": "ci", "to": "repo"},
+          {"from": "argo", "to": "repo", "dashed": true},
+          {"from": "argo", "to": "k8s"}
+        ],
+        "steps": [
+          {"say": "CI pushes its image, then changes only the image tag in the manifest repository.", "flow": [["ci", "repo"]], "badge": [{"node": "repo", "text": "tag a1b2c3d"}]},
+          {"say": "Argo CD inside the cluster keeps watching that repository for changes.", "flow": [["argo", "repo"]], "glow": ["argo"]},
+          {"say": "It spots that Git and the cluster disagree, so it starts a sync.", "badge": [{"node": "argo", "text": "out of sync"}]},
+          {"say": "The cluster is updated to match Git, with no credentials stored in CI.", "flow": [["argo", "k8s"]], "badge": [{"node": "argo", "text": "synced"}, {"node": "k8s", "text": "a1b2c3d"}]},
+          {"say": "If someone hand-edits the cluster, self-heal puts it back to what Git says.", "badge": [{"node": "k8s", "text": "hand edit"}], "glow": ["k8s"]},
+          {"say": "Rollback is just a git revert. The controller does the rest.", "set": [{"node": "repo", "label": "git revert"}], "badge": [{"node": "k8s", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Argo CD revert any manual edits made to the cluster.",
+        "code": "syncPolicy: { automated: { prune: true, ___: true } }",
+        "answers": [["selfHeal"]],
+        "hint": "The cluster heals itself, written in camelCase."
+      },
+      "activity": "Look at the Argo CD Application YAML in the lesson and find the three places that point to Git: `repoURL`, `targetRevision` and `path`. Say aloud which one is the branch."
+    },
+    {
+      "concept": "Jenkins essentials",
+      "title": "Jenkins",
+      "body": "Jenkins is like an older, very flexible factory that you build and run yourself. GitHub Actions rents you a clean workbench; Jenkins gives you the whole building. It is a self-hosted automation server, still common in companies, so you must be able to read its pipelines.\n\nLearn the vocabulary. A **job** is a unit of work. A **build** is one numbered run of a job. A **pipeline** is a set of stages written as code in a file called `Jenkinsfile`. The **controller** is the brain that schedules work, and an **agent** (or node) is the machine that executes it. An **executor** is one slot for one build. **Plugins** add features, and **credentials** store secrets safely.\n\nThere are two pipeline styles. Declarative (`pipeline { agent ... stages { ... } }`) has a fixed, readable shape and is the default choice. Scripted is free-form Groovy for special cases.\n\nFor triggers, prefer a webhook, which starts the build the instant you push. Poll SCM asks the repo on a timer, so a build can wait for the next poll. Tools installed by plugins, like NodeJS or the Sonar scanner, must be declared in `tools {}`. Tools already on the host, like Trivy and Gitleaks, can be called straight from `sh`.",
+      "examples": ["Jenkins in Docker, and its first pipeline", "Jenkins quality gate and secrets"],
+      "motion": {
+        "title": "A Jenkins build from push to result",
+        "nodes": [
+          {"id": "hook", "label": "Webhook", "icon": "bell", "x": 0, "y": 2},
+          {"id": "ctrl", "label": "Controller", "icon": "server", "x": 2.5, "y": 2, "sub": "Jenkins"},
+          {"id": "file", "label": "Jenkinsfile", "icon": "doc", "x": 2.5, "y": 4},
+          {"id": "agent", "label": "Agent", "icon": "gear", "x": 6, "y": 2, "sub": "executor"},
+          {"id": "gate", "label": "Quality gate", "icon": "shield", "x": 8, "y": 0}
+        ],
+        "edges": [
+          {"from": "hook", "to": "ctrl"},
+          {"from": "file", "to": "ctrl"},
+          {"from": "ctrl", "to": "agent"},
+          {"from": "agent", "to": "gate", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A push makes the Git host call the Jenkins webhook, so the build starts at once.", "flow": [["hook", "ctrl"]]},
+          {"say": "The controller reads the Jenkinsfile from the repo to learn the stages.", "flow": [["file", "ctrl"]], "glow": ["file"]},
+          {"say": "It hands the work to an agent, which runs the build in a free executor.", "flow": [["ctrl", "agent"]], "badge": [{"node": "agent", "text": "build #42"}]},
+          {"say": "Stages run in order: build, test, scan. Each one must pass to continue.", "glow": ["agent"]},
+          {"say": "The agent asks the quality gate for a verdict. A red gate aborts the pipeline.", "flow": [["agent", "gate"]], "badge": [{"node": "gate", "text": "must pass"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Let a declarative pipeline run on any available agent.",
+        "code": "pipeline {\n  ___ any\n}",
+        "answers": [["agent"]],
+        "hint": "It is the word for the machine that does the work."
+      },
+      "activity": "Run Jenkins in Docker on a lab machine as shown, then run `docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`. The long string it prints is your first unlock password."
+    },
+    {
+      "concept": "Pipeline security: scanning types and what each catches",
+      "title": "Scan types",
+      "body": "Think of airport security. One officer checks your bag, another checks your passport, another scans your body, and each catches a different problem. Pipeline scanners are the same, and no single one catches everything.\n\n| Scan | Looks at | Catches | Tool example |\n|---|---|---|---|\n| Secret scan | Git history | Committed passwords and keys | Gitleaks |\n| SCA | Dependencies | Known CVEs in libraries | `npm audit`, `trivy fs` |\n| SAST | Source code | Insecure code patterns | SonarQube, CodeQL |\n| Image scan | Built image | Vulnerable OS and library packages | Trivy |\n| IaC scan | Terraform, Kubernetes YAML | Risky configuration | Checkov |\n| DAST | A running app | Runtime weaknesses | OWASP ZAP |\n\nOrder matters. Run cheap, fast checks first: lint, secrets and dependencies. Run the image scan after the build. Run DAST only after a deploy to a test environment. Remember that SonarQube analyses code only; it does not scan container images.\n\nThe golden rule is that a scanner only protects you when its result can fail the build. Trivy with `exit-code: 0` is a dashboard. Trivy with `exit-code: '1'` and `severity: 'CRITICAL,HIGH'` is a gate. Write the severity list with no space after the comma. For SonarQube, a separate gate-check step is what stops the deploy.",
+      "examples": ["Gitleaks secret scan as a gate", "Trivy image scan that really blocks", "Dependency audit and Dependabot", "SonarQube SAST with a quality gate check"],
+      "motion": {
+        "title": "Scans in order, and a gate that blocks",
+        "nodes": [
+          {"id": "sec", "label": "Secrets", "icon": "key", "x": 0, "y": 2, "sub": "Gitleaks"},
+          {"id": "deps", "label": "Dependencies", "icon": "box", "x": 2, "y": 2, "sub": "SCA"},
+          {"id": "sast", "label": "Code", "icon": "code", "x": 4, "y": 2, "sub": "SAST"},
+          {"id": "img", "label": "Image scan", "icon": "shield", "x": 6, "y": 2, "sub": "Trivy"},
+          {"id": "dep", "label": "Deploy", "icon": "server", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "sec", "to": "deps"},
+          {"from": "deps", "to": "sast"},
+          {"from": "sast", "to": "img"},
+          {"from": "img", "to": "dep"}
+        ],
+        "steps": [
+          {"say": "Cheap checks run first. Gitleaks searches the full history for committed secrets.", "glow": ["sec"], "badge": [{"node": "sec", "text": "clean"}]},
+          {"say": "Next, the dependency scan compares your libraries with known vulnerabilities.", "flow": [["sec", "deps"]], "badge": [{"node": "deps", "text": "clean"}]},
+          {"say": "Static analysis reads the source code for risky patterns.", "flow": [["deps", "sast"]], "badge": [{"node": "sast", "text": "gate green"}]},
+          {"say": "After the build, Trivy scans the image and finds serious CVEs in an old base.", "flow": [["sast", "img"]], "badge": [{"node": "img", "text": "HIGH CVEs"}], "glow": ["img"]},
+          {"say": "Exit code one fails the job, so the deploy never starts.", "hide": ["dep"], "badge": [{"node": "img", "text": "exit 1"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Trivy step fail the job when it finds issues.",
+        "code": "exit-code: '___'",
+        "answers": [["1"]],
+        "hint": "Zero means carry on, so use the smallest non-zero number."
+      },
+      "activity": "On Ubuntu, run `trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.8`, then `echo $?`. A printed 1 means the scan would fail a pipeline."
+    },
+    {
+      "concept": "Securing the pipeline itself",
+      "title": "Pipeline security",
+      "body": "The pipeline is a master key cabinet. Whoever controls it can ship code to every environment, so it deserves a stronger lock than the code it protects. Treat `.github/workflows/*.yml` as code with deploy rights, because that is exactly what it is.\n\nThe core controls work together:\n\n- **Least-privilege token.** Put `permissions: contents: read` at the top of every workflow, and raise it per job only when needed.\n- **Protected branches and CODEOWNERS.** Require reviews, and give workflow files their own approver.\n- **OIDC instead of stored keys.** The job asks GitHub for a short-lived token that your cloud trusts. It needs `id-token: write`, and no long-lived access key sits in secrets.\n- **Pinned actions.** Pin third-party actions to a version, or to a full commit SHA for high-risk repos, and let Dependabot update them.\n- **Separate runners** for dev and prod, ephemeral where possible.\n- **Untrusted input stays untrusted.** Never paste a pull request title or branch name straight into a `run:` script. Pass it through an environment variable.\n\nAlso keep secrets out of logs, never `echo` them, and scope tokens to one repository. A control you can check beats a promise people make, so choose settings that the platform enforces for you.",
+      "examples": ["Cloud login with OIDC instead of stored keys"],
+      "motion": {
+        "title": "Short-lived OIDC token, no stored key",
+        "nodes": [
+          {"id": "pr", "label": "Pull request", "icon": "git", "x": 0, "y": 2},
+          {"id": "wf", "label": "Workflow", "icon": "doc", "x": 2.5, "y": 2, "sub": "read-only"},
+          {"id": "own", "label": "CODEOWNERS", "icon": "shield", "x": 2.5, "y": 0},
+          {"id": "oidc", "label": "GitHub OIDC", "icon": "key", "x": 5.5, "y": 2},
+          {"id": "cloud", "label": "Cloud role", "icon": "cloud", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "pr", "to": "wf"},
+          {"from": "own", "to": "wf", "dashed": true},
+          {"from": "wf", "to": "oidc"},
+          {"from": "oidc", "to": "cloud"}
+        ],
+        "steps": [
+          {"say": "A change to the workflow file arrives as a pull request.", "flow": [["pr", "wf"]]},
+          {"say": "CODEOWNERS requires a separate reviewer for any edit to workflow files.", "glow": ["own"], "badge": [{"node": "own", "text": "review needed"}]},
+          {"say": "The workflow runs with a read-only token, so a mistake cannot write anywhere.", "badge": [{"node": "wf", "text": "contents: read"}]},
+          {"say": "For the cloud, the job requests a short-lived OIDC token from GitHub.", "flow": [["wf", "oidc"]], "badge": [{"node": "oidc", "text": "id-token: write"}]},
+          {"say": "The cloud trusts that token and lets the job assume a role for minutes only.", "flow": [["oidc", "cloud"]], "badge": [{"node": "cloud", "text": "expires soon"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Give the workflow token read-only access to repository contents.",
+        "code": "permissions: { ___: read }",
+        "answers": [["contents"]],
+        "hint": "It names the thing a checkout step needs to read: the repo's files."
+      },
+      "activity": "Open one of your own workflow files and check the top. If there is no `permissions:` block, add `permissions: { contents: read }`, push, and confirm the run still goes green."
+    }
+  ]
+}

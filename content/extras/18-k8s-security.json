@@ -1,0 +1,425 @@
+{
+  "pages": [
+    {
+      "concept": "The shared attack surface and the 4Cs",
+      "title": "The 4Cs",
+      "body": "Think of a cluster as an office building. The API server is the front desk, because every request goes through it. etcd is the vault behind the desk, and it holds all the cluster's state, Secrets included. Each node has a caretaker, the kubelet, who holds a master key for that floor. Good security does not rely on one locked door. It adds a lock at every layer.\n\nKubernetes security people call those layers the **4Cs**:\n\n- **Cloud**: the network, IAM and a private API endpoint.\n- **Cluster**: RBAC, admission rules and network policy.\n- **Container**: a non-root user, a small image, a scanned image.\n- **Code**: no hardcoded passwords, and checked dependencies.\n\nEach layer assumes the one inside it can fail. A leaked password in your code should not become a stolen cluster, because the layers around it still hold. You cannot skip a layer just because another one exists.\n\nRemember shared responsibility too. On EKS, AKS or GKE the provider secures the control plane. You still secure your workloads, your RBAC and your configuration. Use this idea whenever you plan a defence: ask which layer a mistake would land in, and which layer would catch it next.",
+      "examples": ["Install the local toolkit on Ubuntu"],
+      "motion": {
+        "title": "Four layers, one mistake caught",
+        "nodes": [
+          {"id": "req", "label": "Request", "icon": "user", "x": 0, "y": 2},
+          {"id": "cloud", "label": "Cloud", "icon": "cloud", "x": 2, "y": 2, "sub": "VPC, IAM"},
+          {"id": "cluster", "label": "Cluster", "icon": "k8s", "x": 4, "y": 2, "sub": "RBAC"},
+          {"id": "ctr", "label": "Container", "icon": "container", "x": 6, "y": 2, "sub": "non-root"},
+          {"id": "code", "label": "Code", "icon": "code", "x": 8, "y": 2, "sub": "no secrets"}
+        ],
+        "edges": [
+          {"from": "req", "to": "cloud"},
+          {"from": "cloud", "to": "cluster"},
+          {"from": "cluster", "to": "ctr"},
+          {"from": "ctr", "to": "code"}
+        ],
+        "steps": [
+          {"say": "A request has to cross four layers, from the cloud inward to your code.", "flow": [["req", "cloud"]], "glow": ["cloud"]},
+          {"say": "The cloud layer limits who can even reach the API endpoint.", "badge": [{"node": "cloud", "text": "private API"}]},
+          {"say": "The cluster layer checks identity with RBAC and admission rules.", "flow": [["cloud", "cluster"]], "glow": ["cluster"]},
+          {"say": "The container layer assumes a bad process, so it runs without root.", "flow": [["cluster", "ctr"]], "badge": [{"node": "ctr", "text": "UID 10001"}]},
+          {"say": "Now imagine the cluster layer has a gap. The layers around it still hold.", "set": [{"node": "cluster", "label": "Cluster (gap)"}], "badge": [{"node": "cluster", "text": "mistake"}]},
+          {"say": "The container layer catches what slipped through. That is defence in depth.", "glow": ["ctr", "code"], "badge": [{"node": "ctr", "text": "caught"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the missing layer of the 4Cs, the one between Cluster and Code.",
+        "code": "Cloud, Cluster, ___, Code",
+        "answers": [["Container", "container"]],
+        "hint": "It is the packaged process that runs your app."
+      },
+      "activity": "Run kubectl version --client and minikube version in a terminal. If both print a version, your practice toolkit is ready."
+    },
+    {
+      "concept": "Authentication, authorization, admission",
+      "title": "Three gates",
+      "body": "Picture an airport. First a guard checks your passport, then a second desk checks your boarding pass, and finally security checks your bag. You must clear all three before you board.\n\nEvery request to the Kubernetes API passes three gates in the same order:\n\n1. **Authentication** asks who you are. The answer comes from a client certificate, an OIDC token or a ServiceAccount token.\n2. **Authorization** asks whether you may do this. In most clusters that is RBAC.\n3. **Admission control** asks whether the object itself is acceptable. Pod Security Admission, Kyverno and OPA Gatekeeper live here, and they can reject or even modify the request.\n\nOnly after all three gates is the object saved in etcd.\n\nHere is a surprise for newcomers: Kubernetes has no user object and no useradd command. Human identity comes from outside, from an OIDC or SSO provider such as Keycloak or Okta, from AWS IAM on EKS, or from Entra ID on AKS. It works like Login with Google. The cluster trusts the provider, then applies its own RBAC rules. Programs inside the cluster use ServiceAccounts instead, and those are ordinary YAML resources.\n\nWhen something is denied, ask which gate said no. A 401 points to authentication and a 403 to authorization, while an admission message names the policy.",
+      "examples": ["Audit who can do what with auth can-i"],
+      "motion": {
+        "title": "A request passes three gates",
+        "nodes": [
+          {"id": "you", "label": "kubectl", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "authn", "label": "1 Authenticate", "icon": "key", "x": 2, "y": 2, "sub": "who are you?"},
+          {"id": "authz", "label": "2 RBAC", "icon": "lock", "x": 4, "y": 2, "sub": "may you?"},
+          {"id": "adm", "label": "3 Admission", "icon": "shield", "x": 6, "y": 2, "sub": "is it ok?"},
+          {"id": "etcd", "label": "etcd", "icon": "db", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "you", "to": "authn"},
+          {"from": "authn", "to": "authz"},
+          {"from": "authz", "to": "adm"},
+          {"from": "adm", "to": "etcd"}
+        ],
+        "steps": [
+          {"say": "You run kubectl apply. The request reaches the API server and meets the first gate.", "flow": [["you", "authn"]], "glow": ["authn"]},
+          {"say": "Authentication proves who you are, using a certificate or an OIDC token.", "badge": [{"node": "authn", "text": "identity ok"}]},
+          {"say": "Authorization checks your RBAC roles against the verb and the resource.", "flow": [["authn", "authz"]], "glow": ["authz"], "badge": [{"node": "authz", "text": "allowed"}]},
+          {"say": "Admission looks inside the object and can reject or change it.", "flow": [["authz", "adm"]], "glow": ["adm"], "badge": [{"node": "adm", "text": "valid"}]},
+          {"say": "Only now is the object stored in etcd.", "flow": [["adm", "etcd"]], "glow": ["etcd"]}
+        ]
+      },
+      "exercise": {
+        "q": "Show which identity the API server sees for you.",
+        "code": "kubectl ___ whoami",
+        "answers": [["auth"]],
+        "hint": "It is the same subcommand that holds can-i."
+      },
+      "activity": "Run kubectl auth whoami. The output shows the username and groups the API server associates with your kubeconfig."
+    },
+    {
+      "concept": "RBAC: subject, role, binding",
+      "title": "RBAC basics",
+      "body": "Imagine a hotel. A key card is useless until it is programmed for certain doors, and then handed to a guest. RBAC works the same way, with three parts.\n\nThe **subject** is the guest: a user, a group or a ServiceAccount. A **Role** is the list of doors, written as verbs on resources inside one namespace. A **ClusterRole** is the same list across the whole cluster, and it also covers things that belong to no namespace, like nodes. A **RoleBinding** or **ClusterRoleBinding** hands the card to the guest. A Role with no binding grants nothing at all, which is the most common reason a new Role seems to do nothing.\n\nRBAC only allows. There are no deny rules, so you start from nothing and add the smallest set of permissions. A ClusterRole attached through a RoleBinding only works in that one namespace, so you can reuse common roles safely.\n\nA tiny rule shows the shape: `verbs: [get, list]` on `pods` lets someone read pods and nothing else. When you write a ServiceAccount subject, remember to include its namespace. In the roleRef, the apiGroup must be rbac.authorization.k8s.io.",
+      "examples": ["Least-privilege RBAC for CI"],
+      "motion": {
+        "title": "A Role does nothing until it is bound",
+        "nodes": [
+          {"id": "sa", "label": "ci-deployer", "icon": "robot", "x": 0, "y": 2, "sub": "subject"},
+          {"id": "bind", "label": "RoleBinding", "icon": "key", "x": 3, "y": 2},
+          {"id": "role", "label": "Role", "icon": "doc", "x": 6, "y": 2, "sub": "verbs"},
+          {"id": "res", "label": "deployments", "icon": "box", "x": 6, "y": 0, "sub": "namespace shop"}
+        ],
+        "edges": [
+          {"from": "sa", "to": "bind"},
+          {"from": "bind", "to": "role"},
+          {"from": "role", "to": "res", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A Role lists verbs on resources, here get, list and update on deployments.", "glow": ["role"], "badge": [{"node": "role", "text": "get list update"}]},
+          {"say": "Alone, the Role grants nothing. The ServiceAccount cannot touch the deployments yet.", "badge": [{"node": "sa", "text": "no access"}]},
+          {"say": "A RoleBinding connects the subject to the Role.", "flow": [["sa", "bind"], ["bind", "role"]], "glow": ["bind"]},
+          {"say": "Now the permissions flow through, but only inside the shop namespace.", "flow": [["role", "res"]], "badge": [{"node": "sa", "text": "allowed"}], "glow": ["res"]}
+        ]
+      },
+      "exercise": {
+        "q": "Which kind attaches a namespaced Role to a ServiceAccount? Fill in the kind.",
+        "code": "kind: ___",
+        "answers": [["RoleBinding"]],
+        "hint": "The name has the word Role and the word for attaching."
+      },
+      "activity": "Run kubectl get roles,rolebindings -A. Pick one binding and check that its subjects and roleRef match what you expect."
+    },
+    {
+      "concept": "Least privilege and the cluster-admin trap",
+      "title": "Blast radius",
+      "body": "Imagine giving the building's master key to a delivery driver because one door was stuck. If they lose it, every room is open. That is the cluster-admin trap. A pipeline fails once, someone binds cluster-admin to the CI account so it will work, and nobody ever removes it.\n\nNow the CI token is a master key. Anyone who steals it can read every Secret, delete workloads and change any namespace. The size of that damage is called the **blast radius**: how much harm one stolen identity can do. Least privilege means keeping the radius as small as the job allows.\n\nThe fix has two parts. First, replace the broad binding with a narrow Role, for example get, list, watch, create, update and patch on `deployments` in a single namespace. Second, audit on a schedule, so a temporary shortcut cannot become permanent.\n\nLearn the dangerous signs when you review roles:\n\n| Watch for | Why it is risky |\n|---|---|\n| `*` wildcards | Grants every verb or resource |\n| `secrets` with get or list | Reveals passwords, and list returns values too |\n| `pods/exec` | Opens a shell in running pods |\n| `escalate`, `bind`, `impersonate` | Lets someone grant themselves more |\n| create on `pods` | A new pod can reach Secrets and nodes |",
+      "examples": ["Find over-privileged bindings"],
+      "motion": {
+        "title": "Shrinking the blast radius",
+        "nodes": [
+          {"id": "ci", "label": "CI token", "icon": "robot", "x": 0, "y": 2},
+          {"id": "crb", "label": "cluster-admin", "icon": "key", "x": 3, "y": 2, "sub": "too broad"},
+          {"id": "role", "label": "Role", "icon": "doc", "x": 3, "y": 4, "sub": "deployments"},
+          {"id": "sec", "label": "All Secrets", "icon": "lock", "x": 7, "y": 0},
+          {"id": "dep", "label": "shop deploys", "icon": "box", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "ci", "to": "crb"},
+          {"from": "crb", "to": "sec", "dashed": true},
+          {"from": "crb", "to": "dep", "dashed": true}
+        ],
+        "steps": [
+          {"say": "CI holds a cluster-admin binding that was added temporarily and never removed.", "glow": ["crb"], "badge": [{"node": "crb", "text": "everything"}]},
+          {"say": "If the token leaks, it can reach every Secret and every workload. That is the blast radius.", "flow": [["crb", "sec"], ["crb", "dep"]], "badge": [{"node": "ci", "text": "huge radius"}]},
+          {"say": "The team deletes the broad binding and keeps the pipeline working with a narrow Role.", "hide": ["crb"], "show": ["role"]},
+          {"say": "The Role allows updates to deployments in one namespace, and nothing else.", "flow": [["ci", "role"], ["role", "dep"]], "badge": [{"node": "ci", "text": "small radius"}]},
+          {"say": "Secrets are now out of reach, and a stolen token does far less damage.", "glow": ["sec"], "badge": [{"node": "sec", "text": "no access"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Remove the over-privileged binding named cicd-bad.",
+        "code": "kubectl delete ___ cicd-bad",
+        "answers": [["clusterrolebinding", "clusterrolebindings", "crb"]],
+        "hint": "It was created as a cluster-wide binding, not a namespaced one."
+      },
+      "activity": "Run the jq command from the example to list cluster-admin bindings. Each one outside the system should have a reason you can say out loud."
+    },
+    {
+      "concept": "ServiceAccounts and tokens",
+      "title": "ServiceAccounts",
+      "body": "A ServiceAccount is a name badge for a program. A pod that wears a badge can walk up to the API server and ask for things. If you do not choose a badge, every pod gets the namespace's `default` one, and the badge is clipped into the pod at `/var/run/secrets/kubernetes.io/serviceaccount`.\n\nTwo habits fix most problems:\n\n- Create a **dedicated ServiceAccount for each app**, with only the permissions that app needs.\n- Set `automountServiceAccountToken: false` when the pod never calls the Kubernetes API. With no token mounted, a hijacked pod has nothing to use against the API.\n\nModern tokens are safer than they used to be. Since Kubernetes 1.24, tokens are short-lived and tied to an audience. They come from the TokenRequest API and are projected into the pod, instead of being never-expiring Secrets that lasted forever.\n\nWhen a tool outside the cluster needs a token, ask for one with `kubectl create token` and give it an expiry, such as 15 minutes for a test or an hour for a job. Never paste a token into a log or commit it to Git. Older books and blog posts show people reading the ServiceAccount's Secret for CI. That pattern is outdated, so use a short-lived token instead.",
+      "examples": ["Create a short-lived token for a ServiceAccount"],
+      "motion": {
+        "title": "Where a pod's token comes from",
+        "nodes": [
+          {"id": "pod", "label": "api pod", "icon": "pod", "x": 0, "y": 2},
+          {"id": "sa", "label": "api-sa", "icon": "key", "x": 3, "y": 2, "sub": "ServiceAccount"},
+          {"id": "tr", "label": "TokenRequest", "icon": "clock", "x": 6, "y": 2, "sub": "expires"},
+          {"id": "apiserver", "label": "API server", "icon": "k8s", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "pod", "to": "sa"},
+          {"from": "sa", "to": "tr"},
+          {"from": "tr", "to": "apiserver", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A pod runs under a ServiceAccount. Without a choice, it gets the default one.", "glow": ["sa"]},
+          {"say": "The kubelet asks the TokenRequest API for a token that expires and has an audience.", "flow": [["sa", "tr"]], "badge": [{"node": "tr", "text": "short-lived"}]},
+          {"say": "That token is mounted into the pod, ready to call the API server.", "flow": [["tr", "pod"], ["pod", "apiserver"]], "badge": [{"node": "pod", "text": "token mounted"}]},
+          {"say": "This pod never calls the API, so we set automountServiceAccountToken to false.", "badge": [{"node": "pod", "text": ""}], "set": [{"node": "pod", "label": "api pod (no token)"}]},
+          {"say": "A hijacked pod now holds no API credential at all.", "glow": ["pod"], "badge": [{"node": "apiserver", "text": "nothing to steal"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Issue a one-hour token for the ServiceAccount ci-deployer.",
+        "code": "kubectl -n shop create ___ ci-deployer --duration=1h",
+        "answers": [["token"]],
+        "hint": "The thing you are creating is also called a bearer credential."
+      },
+      "activity": "Run kubectl -n default get pod -o yaml for any pod and search for automountServiceAccountToken and serviceAccountName. Notice whether the pod uses the default account."
+    },
+    {
+      "concept": "Secrets: what they are and are not",
+      "title": "Secrets",
+      "body": "A Kubernetes Secret is like a sealed envelope that is only stuck down with tape. It looks private, but anyone who gets hold of it can open it. The value inside is **base64-encoded, not encrypted**. Running `base64 -d` shows the password in a second. Anyone with `get secret` access, access to etcd, or access to the Git repo can do the same. Base64 is just encoding.\n\nReal protection comes from layers:\n\n1. **RBAC**: only the right identities may `get` or `list` Secrets. Note that `list` returns the values too.\n2. **Encryption at rest**: an EncryptionConfiguration or a cloud KMS option scrambles Secrets inside etcd.\n3. **External stores**: Vault, AWS Secrets Manager or Azure Key Vault, synced in by the External Secrets Operator. Sealed Secrets lets Git hold only ciphertext.\n4. **The app itself**: it must never print or log its environment.\n\nA Secret reaches a pod as environment variables with `secretKeyRef`, or as mounted files. Env vars are fixed when the container starts, so restart the pod after a change. Mounted files update within tens of seconds, except `subPath` mounts, which never update. Files are usually safer, because env vars leak into crash dumps and child processes.",
+      "examples": ["Use a Secret safely (not hardcoded)", "Encrypt Secrets at rest in etcd (self-managed clusters)", "Sync secrets from an external store with External Secrets Operator"],
+      "motion": {
+        "title": "Layers that protect a Secret",
+        "nodes": [
+          {"id": "vault", "label": "Vault", "icon": "cloud", "x": 0, "y": 0, "sub": "external store"},
+          {"id": "eso", "label": "External Secrets", "icon": "gear", "x": 3, "y": 0},
+          {"id": "secret", "label": "Secret", "icon": "lock", "x": 3, "y": 2, "sub": "base64"},
+          {"id": "etcd", "label": "etcd", "icon": "db", "x": 6, "y": 2},
+          {"id": "rbac", "label": "RBAC", "icon": "shield", "x": 3, "y": 4},
+          {"id": "app", "label": "app pod", "icon": "pod", "x": 0, "y": 2}
+        ],
+        "edges": [
+          {"from": "vault", "to": "eso"},
+          {"from": "eso", "to": "secret"},
+          {"from": "secret", "to": "etcd"},
+          {"from": "secret", "to": "app"},
+          {"from": "rbac", "to": "secret", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A Secret holds its value as base64. That is encoding, and anyone can reverse it.", "glow": ["secret"], "badge": [{"node": "secret", "text": "not encrypted"}]},
+          {"say": "RBAC decides who may get or list Secrets, so most identities never see the value.", "glow": ["rbac"], "badge": [{"node": "rbac", "text": "limit get/list"}]},
+          {"say": "Encryption at rest scrambles the value before it is written into etcd.", "flow": [["secret", "etcd"]], "badge": [{"node": "etcd", "text": "encrypted"}]},
+          {"say": "The External Secrets Operator pulls the real value from Vault, so Git keeps only a reference.", "flow": [["vault", "eso"], ["eso", "secret"]], "badge": [{"node": "vault", "text": "source of truth"}]},
+          {"say": "The pod reads it through secretKeyRef or a mounted file, and never prints it.", "flow": [["secret", "app"]], "glow": ["app"]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a generic Secret named db-secret in the shop namespace.",
+        "code": "kubectl -n shop create secret ___ db-secret --from-literal=DB_PASSWORD='S3cure-demo-only'",
+        "answers": [["generic"]],
+        "hint": "It is the type for plain key and value pairs, not TLS or docker-registry."
+      },
+      "activity": "In a throwaway namespace, create a Secret with a fake value, then run kubectl get secret NAME -o jsonpath='{.data.KEY}' | base64 -d. If your fake value prints back, you have proved base64 is not encryption."
+    },
+    {
+      "concept": "Pod Security: securityContext and Pod Security Admission",
+      "title": "Pod Security",
+      "body": "A container is only a Linux process in a costume. A loose pod spec can hand that process the keys to the node. The **securityContext** tightens the costume:\n\n- `runAsNonRoot: true` and a numeric `runAsUser`\n- `allowPrivilegeEscalation: false`\n- `readOnlyRootFilesystem: true`\n- `capabilities.drop: [ALL]`\n- `seccompProfile: RuntimeDefault`\n\nAvoid `privileged: true`, `hostNetwork`, `hostPID` and `hostPath` mounts, because they break the wall between the container and the node.\n\nWriting a good spec is not enough, because someone can forget. **Pod Security Admission (PSA)** is the built-in doorman. PodSecurityPolicy was removed in Kubernetes 1.25, and PSA replaced it. You switch it on per namespace with labels, and it needs no extra install.\n\n| Setting | Choices |\n|---|---|\n| Profile | privileged, baseline, restricted |\n| Mode | enforce (reject), audit (log), warn (tell the user) |\n\nThe `restricted` profile is the current hardening best practice. To roll it out safely, add the warn and audit labels first and read what would break. Fix those workloads, and only then change the label to enforce.",
+      "examples": ["Harden a pod with securityContext", "Enforce Pod Security Admission on a namespace"],
+      "motion": {
+        "title": "Pod Security Admission at the door",
+        "nodes": [
+          {"id": "bad", "label": "privileged pod", "icon": "bug", "x": 0, "y": 0},
+          {"id": "good", "label": "hardened pod", "icon": "doc", "x": 0, "y": 4},
+          {"id": "psa", "label": "PSA restricted", "icon": "shield", "x": 4, "y": 2, "sub": "namespace shop"},
+          {"id": "run", "label": "Running pod", "icon": "pod", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "bad", "to": "psa"},
+          {"from": "good", "to": "psa"},
+          {"from": "psa", "to": "run"}
+        ],
+        "steps": [
+          {"say": "The namespace carries a label that sets the restricted profile to enforce.", "glow": ["psa"], "badge": [{"node": "psa", "text": "enforce=restricted"}]},
+          {"say": "A privileged pod arrives at the door.", "flow": [["bad", "psa"]]},
+          {"say": "Admission checks it against the profile and rejects it, so it is never created.", "glow": ["psa"], "hide": ["bad"], "badge": [{"node": "psa", "text": "rejected"}]},
+          {"say": "A pod with non-root, no escalation and dropped capabilities arrives next.", "flow": [["good", "psa"]]},
+          {"say": "It meets the restricted rules, so the door opens and the pod runs.", "flow": [["psa", "run"]], "badge": [{"node": "psa", "text": "admitted"}], "glow": ["run"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the shop namespace reject pods that break the restricted profile.",
+        "code": "kubectl label namespace shop pod-security.kubernetes.io/___=restricted",
+        "answers": [["enforce"]],
+        "hint": "It is the mode that blocks, not the ones that only log or warn."
+      },
+      "activity": "On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.27 --privileged. It worked if you get an error that mentions violates PodSecurity."
+    },
+    {
+      "concept": "NetworkPolicy: a firewall between pods",
+      "title": "NetworkPolicy",
+      "body": "By default a cluster is like an open-plan office where everyone can walk up to everyone's desk. A **NetworkPolicy** puts up walls and doors. It selects pods by label and lists which traffic is allowed in (ingress) and out (egress).\n\nPolicies are **additive allow-lists**. As soon as any policy selects a pod for a direction, everything not listed for that direction is denied. So the standard pattern has two steps:\n\n1. A **default-deny** policy per namespace. An empty `podSelector: {}` picks every pod, and the policy lists no rules.\n2. Small allow policies for each real path, such as frontend to backend, backend to database, and DNS egress.\n\nDo not forget DNS. After default-deny, pods cannot look up service names until you allow UDP and TCP port 53 to CoreDNS in kube-system.\n\nOne important catch: Kubernetes does not enforce NetworkPolicy by itself. The **CNI plugin** does. Calico, Cilium and Weave enforce it. A plain bridge or flannel setup silently ignores your policies, and nothing warns you. If a policy seems to do nothing, check the CNI first, and test with a pod that should be blocked.\n\nPolicies work at layers 3 and 4, and they do not encrypt anything. Use TLS or a service mesh for that.",
+      "examples": ["Default-deny and allow-list NetworkPolicies"],
+      "motion": {
+        "title": "Default-deny, then one allowed path",
+        "nodes": [
+          {"id": "fe", "label": "frontend", "icon": "pod", "x": 0, "y": 0},
+          {"id": "other", "label": "other pod", "icon": "pod", "x": 0, "y": 4},
+          {"id": "be", "label": "backend", "icon": "pod", "x": 4, "y": 0},
+          {"id": "db", "label": "database", "icon": "db", "x": 8, "y": 2},
+          {"id": "pol", "label": "NetworkPolicy", "icon": "shield", "x": 4, "y": 3, "sub": "default-deny"}
+        ],
+        "edges": [
+          {"from": "fe", "to": "be"},
+          {"from": "be", "to": "db"},
+          {"from": "other", "to": "db", "dashed": true}
+        ],
+        "steps": [
+          {"say": "With no policy, every pod can reach every other pod, including the database.", "flow": [["other", "db"], ["fe", "be"]]},
+          {"say": "A default-deny policy selects all pods and lists no rules, so all traffic stops.", "glow": ["pol"], "badge": [{"node": "db", "text": "all blocked"}]},
+          {"say": "Next an allow rule says only pods labelled backend may reach the database on 5432.", "badge": [{"node": "db", "text": "from backend only"}], "glow": ["be"]},
+          {"say": "The backend connects to the database as allowed.", "flow": [["be", "db"]]},
+          {"say": "The other pod tries the same path and is dropped by the policy.", "flow": [["other", "pol"]], "badge": [{"node": "other", "text": "blocked"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Select every pod in the namespace for the default-deny policy.",
+        "code": "podSelector: ___",
+        "answers": [["{}", "{ }"]],
+        "hint": "An empty selector matches everything."
+      },
+      "activity": "Start a backend nginx pod and a busybox client in a namespace, then apply a policy that allows only labelled clients. A matching client should get the nginx page, and an unlabelled client should time out."
+    },
+    {
+      "concept": "Admission control and policy as code",
+      "title": "Admission policy",
+      "body": "RBAC is the club's guest list. It decides who may come in. Admission policy is the bag check. It decides what that person may carry in, even if they are on the list.\n\nAfter authorization, a request reaches **admission controllers**, which can stop a bad object before it is stored. **Validating** webhooks reject objects. **Mutating** webhooks change them, for example by adding a default securityContext. Mutating ones run first, then validating ones.\n\nYou have three popular tools:\n\n| Tool | Policies are written in |\n|---|---|\n| Kyverno | Plain Kubernetes YAML |\n| OPA Gatekeeper | The Rego language |\n| ValidatingAdmissionPolicy | CEL expressions, built into Kubernetes |\n\nTypical rules are: no `:latest` tags, images only from your own registry, required resource limits, no privileged pods, and required labels.\n\nWhy bother? Kubernetes will happily accept a Deployment with a plaintext password. Nothing checks security unless you add a policy or a scanner. That is why you run the same rules twice: in CI to catch problems early, and in the cluster as the last line of defence. When you add a new policy, start in audit mode, read the reports, and then switch to enforce.",
+      "examples": ["Block bad manifests with a Kyverno policy"],
+      "motion": {
+        "title": "Kyverno blocks a latest tag",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "api", "label": "API server", "icon": "k8s", "x": 3, "y": 2},
+          {"id": "kyv", "label": "Kyverno", "icon": "shield", "x": 6, "y": 0, "sub": "no :latest"},
+          {"id": "etcd", "label": "etcd", "icon": "db", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "dev", "to": "api"},
+          {"from": "api", "to": "kyv"},
+          {"from": "api", "to": "etcd"}
+        ],
+        "steps": [
+          {"say": "A developer applies a pod that uses the image nginx colon latest.", "flow": [["dev", "api"]]},
+          {"say": "The API server passes the object to the Kyverno admission webhook.", "flow": [["api", "kyv"]], "glow": ["kyv"]},
+          {"say": "The policy sees the latest tag and answers no, with a clear message.", "badge": [{"node": "kyv", "text": "denied"}, {"node": "dev", "text": "pin a version"}]},
+          {"say": "The developer pins nginx 1.27 and applies again.", "badge": [{"node": "kyv", "text": ""}, {"node": "dev", "text": ""}], "flow": [["dev", "api"], ["api", "kyv"]]},
+          {"say": "This time the policy allows it, and the pod is stored.", "badge": [{"node": "kyv", "text": "allowed"}], "flow": [["api", "etcd"]], "glow": ["etcd"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Kyverno rule reject bad objects instead of only reporting them.",
+        "code": "failureAction: ___",
+        "answers": [["Enforce"]],
+        "hint": "The other choice is Audit, which only logs."
+      },
+      "activity": "Install Kyverno on minikube, apply the disallow-latest-tag policy, then run kubectl run bad --image=nginx:latest. It worked if the request is rejected with your own message."
+    },
+    {
+      "concept": "Namespaces, quotas and multi-tenancy",
+      "title": "Namespaces",
+      "body": "A namespace is like a labelled room in a shared house. It gives names, permissions and limits a home, but a room is not a locked vault. On its own, a namespace is a logical boundary, not a hard security wall.\n\nTo get real isolation you combine namespaces with other controls:\n\n| Control | What it adds to a namespace |\n|---|---|\n| RBAC | Decides who can act inside it |\n| NetworkPolicy | Decides which pods can talk |\n| PSA labels | Decides which pod specs are allowed |\n| ResourceQuota | Caps total CPU, memory and object counts |\n| LimitRange | Sets default and maximum size per pod |\n\nThe last two matter more than people expect. Limits stop one team, or one compromised pod mining crypto, from starving the whole node. A quota gives each team a fair share, and a LimitRange gives every pod sensible defaults so nobody forgets to set them.\n\nSome habits keep multi-tenant clusters tidy. Give each team or app its own namespace. Apply the same baseline of policies to every new namespace. And never deploy your own apps into `kube-system`, because that namespace belongs to the cluster itself.",
+      "examples": [],
+      "exercise": {
+        "q": "Which object caps the total CPU and memory a namespace can use?",
+        "code": "kind: ___",
+        "answers": [["ResourceQuota"]],
+        "hint": "Its name says it limits the total amount of resources."
+      },
+      "activity": "Run kubectl get namespaces and kubectl get resourcequota -A. Check which of your namespaces have a quota, and note which ones do not."
+    },
+    {
+      "concept": "Supply chain: images, manifests and GitOps",
+      "title": "Supply chain",
+      "body": "Think of cooking dinner. Even a perfect kitchen cannot save a meal made with spoiled ingredients. Most real attacks arrive through what you deploy, so check the ingredients before they reach the cluster.\n\nStart with small, pinned base images. Use multi-stage builds or distroless images. Fewer packages mean fewer CVEs, so image size is a security metric. Then add gates in CI:\n\n- Scan images with **Trivy** and fail the build on `CRITICAL,HIGH` findings.\n- Scan manifests with Checkov, Kubescape or kubesec.\n- Pin production images by **digest**, and **sign** them with cosign so an admission policy can verify the signature.\n\nWatch one detail. The severity list is `CRITICAL,HIGH` with no space. A space breaks the action. Also set `exit-code: 1`, because exit code 0 means the scan can never fail the job, and it becomes decoration.\n\nFinally, deploy with **GitOps**, using Argo CD or Flux. The cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Protect the manifest repo with branch protection, and give Argo CD only the namespaces it needs.",
+      "examples": ["Scan images and manifests (shift left)", "Scan images in CI with GitHub Actions"],
+      "motion": {
+        "title": "From commit to cluster, with gates",
+        "nodes": [
+          {"id": "code", "label": "Pull request", "icon": "git", "x": 0, "y": 2},
+          {"id": "ci", "label": "CI build", "icon": "gear", "x": 2, "y": 2},
+          {"id": "scan", "label": "Trivy scan", "icon": "bug", "x": 4, "y": 2, "sub": "exit-code 1"},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 6, "y": 0, "sub": "signed image"},
+          {"id": "argo", "label": "Argo CD", "icon": "robot", "x": 6, "y": 4},
+          {"id": "k8s", "label": "Cluster", "icon": "k8s", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "code", "to": "ci"},
+          {"from": "ci", "to": "scan"},
+          {"from": "scan", "to": "reg"},
+          {"from": "reg", "to": "k8s", "dashed": true},
+          {"from": "argo", "to": "k8s"}
+        ],
+        "steps": [
+          {"say": "A pull request starts CI, which builds the image.", "flow": [["code", "ci"]], "glow": ["ci"]},
+          {"say": "Trivy scans the image. It finds a critical CVE, exits with 1, and the build fails.", "flow": [["ci", "scan"]], "badge": [{"node": "scan", "text": "CRITICAL found"}]},
+          {"say": "The team updates the base image and pushes again.", "flow": [["code", "ci"], ["ci", "scan"]], "badge": [{"node": "scan", "text": "clean"}]},
+          {"say": "The clean image is signed with cosign and pushed to the registry.", "flow": [["scan", "reg"]], "badge": [{"node": "reg", "text": "signed"}]},
+          {"say": "Argo CD pulls the approved manifests from Git and syncs the cluster.", "flow": [["argo", "k8s"]], "glow": ["argo"]},
+          {"say": "The cluster only runs what passed the gates, and Git is the audit trail.", "flow": [["reg", "k8s"]], "glow": ["k8s"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Trivy action check only the two worst severities. Remember: no space.",
+        "code": "severity: ___",
+        "answers": [["CRITICAL,HIGH"]],
+        "hint": "Two words in capitals, joined by a comma."
+      },
+      "activity": "Run trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.12-slim, then echo $?. A result of 1 means findings would fail your CI, and 0 means the image is clean."
+    },
+    {
+      "concept": "Hardening the control plane and nodes",
+      "title": "Control plane",
+      "body": "On a managed cluster such as EKS, AKS or GKE, the provider looks after most of the control plane. If you build the cluster yourself, you own every lock on the front desk, the vault and the caretaker's keys. It helps to walk through them one component at a time.\n\n| Component | Hardening control |\n|---|---|\n| API server | `--authorization-mode=Node,RBAC` and `--anonymous-auth=false` |\n| API endpoint | Private, or restricted to known IP ranges |\n| etcd | Reachable only by the API server, mutual TLS, encrypted at rest |\n| kubelet | Anonymous auth off, read-only port off |\n| Nodes | Minimal OS, patched regularly |\n| Version | Only supported Kubernetes releases |\n\nSupported versions matter because end-of-support releases receive no security fixes. A cluster that is a year behind is collecting known holes.\n\nHow do you know your cluster follows good practice? Benchmark it. The **CIS Kubernetes Benchmark** is a long checklist from the security community, and **kube-bench** runs it for you on a node. It prints PASS, WARN and FAIL lines, which gives you a to-do list in priority order.\n\nOn managed clusters, use the provider's own tools for the same job, and keep practice clusters on minikube so nothing is exposed to the internet.",
+      "examples": ["Benchmark a node with kube-bench and read the audit trail"],
+      "exercise": {
+        "q": "Turn off anonymous requests to the API server.",
+        "code": "--anonymous-auth=___",
+        "answers": [["false"]],
+        "hint": "You want the setting to be switched off."
+      },
+      "activity": "On minikube, run kubectl version and check your server version against the list of supported Kubernetes releases at kubernetes.io. Note how many minor versions old it is, if any."
+    },
+    {
+      "concept": "Detection: audit logs and runtime security",
+      "title": "Detection",
+      "body": "Locks do not make a building safe on their own. You also want cameras and an alarm, because prevention sometimes fails. In Kubernetes, the cameras are the **audit log** and the alarm is runtime security.\n\nThe audit log records who did what, when, and to which object. An audit policy chooses how much detail to keep. Ship those logs to a place like Loki or ELK, then alert on events that should be rare:\n\n- a new ClusterRoleBinding appears\n- someone runs `exec` into a pod\n- a Secret is read by an identity that never read it before\n\n**Falco**, a CNCF project, works inside the node. It watches system calls as they happen and flags a shell starting inside a container, or a write to a sensitive path. That catches problems that RBAC and admission could not see, because they only look at API calls.\n\nFor stronger isolation, sandboxed runtimes such as gVisor and Kata Containers add one more wall between the container and the host kernel.\n\nA good habit is to write a short incident runbook before you need one. Include who gets paged, how to rotate credentials fast, and where the audit logs live.",
+      "examples": [],
+      "motion": {
+        "title": "Detect what prevention missed",
+        "nodes": [
+          {"id": "user", "label": "Unusual action", "icon": "user", "x": 0, "y": 0},
+          {"id": "api", "label": "API server", "icon": "k8s", "x": 3, "y": 0},
+          {"id": "audit", "label": "Audit log", "icon": "doc", "x": 6, "y": 0},
+          {"id": "loki", "label": "Loki / ELK", "icon": "chart", "x": 8, "y": 2},
+          {"id": "pod", "label": "Pod", "icon": "pod", "x": 0, "y": 4},
+          {"id": "falco", "label": "Falco", "icon": "eye", "x": 4, "y": 4, "sub": "syscalls"},
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "user", "to": "api"},
+          {"from": "api", "to": "audit"},
+          {"from": "audit", "to": "loki"},
+          {"from": "pod", "to": "falco"},
+          {"from": "falco", "to": "alert"}
+        ],
+        "hide": [],
+        "steps": [
+          {"say": "Someone creates a new ClusterRoleBinding. The API server handles it as usual.", "flow": [["user", "api"]]},
+          {"say": "The audit log records who did what, and to which object.", "flow": [["api", "audit"]], "glow": ["audit"]},
+          {"say": "Logs ship to Loki, where a rule watches for new cluster-admin bindings.", "flow": [["audit", "loki"]], "badge": [{"node": "loki", "text": "rule matched"}]},
+          {"say": "Meanwhile Falco watches syscalls on the node and sees a shell start inside a pod.", "flow": [["pod", "falco"]], "glow": ["falco"]},
+          {"say": "Falco raises an alert, so a human can investigate and rotate credentials.", "flow": [["falco", "alert"]], "glow": ["alert"], "badge": [{"node": "alert", "text": "shell in container"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the CNCF tool that watches syscalls at runtime and flags shells in containers.",
+        "code": "tool: ___",
+        "answers": [["Falco", "falco"]],
+        "hint": "It is named after a bird of prey with sharp eyes."
+      },
+      "activity": "Run kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail. Read the newest warnings and decide which one you would want an alert for."
+    }
+  ]
+}

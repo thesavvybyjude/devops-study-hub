@@ -1,0 +1,1749 @@
+{
+  "module": "01-intro",
+  "pages": [
+    {
+      "concept": "The wall of confusion",
+      "title": "Wall of confusion",
+      "body": "Picture two drivers in a convoy who never agreed on the destination. One wants to go fast, the other wants to arrive without a scratch. Every time the front car speeds up, the back car worries. That is the wall of confusion.\n\nIt appears because the two teams are rewarded for opposite things. Developers are judged on **change**: new features, shipped quickly. Operations is judged on **stability**: no outages, no 3 a.m. phone calls. Every change is a risk to stability, so the teams push against each other without meaning to.\n\nYou can spot the wall by its symptoms:\n\n- \"It works on my laptop.\"\n- A config file nobody mentioned.\n- A firewall port nobody opened.\n- A ticket that sits for days waiting for another team.\n\nDevOps removes the wall by giving both sides one shared goal and the same tools. Developers and operators look at the same pipeline, the same dashboards and the same incidents.\n\nOne of the cheapest fixes is a container. When the app and its libraries travel together in one image, the laptop and the server stop disagreeing. You will use that idea again and again in this course, so the two examples on this page show a tiny Dockerfile and how to run it.",
+      "examples": [
+        "A minimal Dockerfile",
+        "Build and run a container locally"
+      ],
+      "motion": {
+        "title": "Code thrown over the wall, then shared ownership",
+        "nodes": [
+          {
+            "id": "dev",
+            "label": "Developer",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "wall",
+            "label": "The wall",
+            "icon": "cross",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "ops",
+            "label": "Operations",
+            "icon": "server",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "bug",
+            "label": "Prod breaks",
+            "icon": "bug",
+            "x": 6,
+            "y": 0
+          },
+          {
+            "id": "goal",
+            "label": "Shared goal",
+            "icon": "check",
+            "x": 3,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "dev",
+            "to": "wall"
+          },
+          {
+            "from": "wall",
+            "to": "ops"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A developer finishes a feature and throws the code over the wall to operations.",
+            "glow": [
+              "dev"
+            ],
+            "flow": [
+              [
+                "dev",
+                "wall"
+              ]
+            ]
+          },
+          {
+            "say": "Operations catches it, but the server is set up differently from the laptop.",
+            "flow": [
+              [
+                "wall",
+                "ops"
+              ]
+            ],
+            "glow": [
+              "ops"
+            ]
+          },
+          {
+            "say": "The feature breaks in production, and each side blames the other.",
+            "show": [
+              "bug"
+            ],
+            "badge": [
+              {
+                "node": "bug",
+                "text": "works on my laptop"
+              }
+            ]
+          },
+          {
+            "say": "DevOps gives both teams one shared goal and the same tools.",
+            "show": [
+              "goal"
+            ],
+            "glow": [
+              "goal"
+            ],
+            "flow": [
+              [
+                "goal",
+                "dev"
+              ],
+              [
+                "goal",
+                "ops"
+              ]
+            ]
+          },
+          {
+            "say": "The wall comes down, so changes flow to users and feedback flows back.",
+            "hide": [
+              "bug"
+            ],
+            "set": [
+              {
+                "node": "wall",
+                "label": "No wall"
+              }
+            ],
+            "badge": [
+              {
+                "node": "bug",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Copy only the app file into the image's working directory.",
+        "code": "___ app.py .",
+        "answers": [
+          [
+            "COPY"
+          ]
+        ],
+        "hint": "It is the Dockerfile instruction that copies files in."
+      },
+      "activity": "Say the wall of confusion out loud to a friend in two sentences, using the words change and stability. If they can repeat why the two teams fight, you explained it well."
+    },
+    {
+      "concept": "What DevOps is, and is not",
+      "title": "What it is",
+      "body": "Think of DevOps like being healthy. You cannot buy health in one box. It is food, sleep, exercise and habits working together. DevOps is the same: a **culture** plus **practices** plus **automation**.\n\nHere is what it is not:\n\n| Myth | Reality |\n|---|---|\n| A single tool | Tools help, habits matter more |\n| A job title you hire to \"do DevOps for us\" | A way of working shared by the whole team |\n| Having a Jenkins server | Jenkins is one tool among many |\n| Developers get root on production | Shared responsibility with guardrails |\n\nA separate \"DevOps team\" that sits between Dev and Ops is a well-known anti-pattern, because it simply adds a third silo. A healthier setup puts the skills inside each product team. Platform engineers then build shared tooling that those teams can use on their own.\n\nBefore you do anything else, check your own toolbox. On a fresh Ubuntu machine you want Git, Docker, Compose v2 and Python 3. The three examples on this page show how to check them, install what is missing and move around the Linux terminal, because almost every server and CI runner you meet will be Linux.",
+      "examples": [
+        "Check your Ubuntu toolbox",
+        "Install the basics on Ubuntu",
+        "Everyday Linux navigation for DevOps"
+      ],
+      "motion": {
+        "title": "Three myths, one reality",
+        "nodes": [
+          {
+            "id": "culture",
+            "label": "Culture",
+            "icon": "users",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "practice",
+            "label": "Practices",
+            "icon": "gear",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "auto",
+            "label": "Automation",
+            "icon": "robot",
+            "x": 6,
+            "y": 0
+          },
+          {
+            "id": "devops",
+            "label": "DevOps",
+            "icon": "check",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "silo",
+            "label": "DevOps team",
+            "icon": "box",
+            "x": 6,
+            "y": 4,
+            "sub": "third silo"
+          }
+        ],
+        "edges": [
+          {
+            "from": "culture",
+            "to": "devops"
+          },
+          {
+            "from": "practice",
+            "to": "devops"
+          },
+          {
+            "from": "auto",
+            "to": "devops"
+          }
+        ],
+        "steps": [
+          {
+            "say": "DevOps starts with culture: shared goals and shared ownership between Dev and Ops.",
+            "glow": [
+              "culture"
+            ],
+            "flow": [
+              [
+                "culture",
+                "devops"
+              ]
+            ]
+          },
+          {
+            "say": "Add practices such as small changes, code review and blameless reviews.",
+            "glow": [
+              "practice"
+            ],
+            "flow": [
+              [
+                "practice",
+                "devops"
+              ]
+            ]
+          },
+          {
+            "say": "Add automation so the repeated steps run themselves.",
+            "glow": [
+              "auto"
+            ],
+            "flow": [
+              [
+                "auto",
+                "devops"
+              ]
+            ]
+          },
+          {
+            "say": "All three together make DevOps. Any one alone is not enough.",
+            "glow": [
+              "devops"
+            ],
+            "badge": [
+              {
+                "node": "devops",
+                "text": "all three"
+              }
+            ]
+          },
+          {
+            "say": "A separate DevOps team in the middle only adds one more silo.",
+            "show": [
+              "silo"
+            ],
+            "badge": [
+              {
+                "node": "silo",
+                "text": "anti-pattern"
+              }
+            ],
+            "flow": [
+              [
+                "devops",
+                "silo"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Print the installed Git version.",
+        "code": "git ___",
+        "answers": [
+          [
+            "--version",
+            "version"
+          ]
+        ],
+        "hint": "It is a long flag with two dashes, and it asks for a number, not help."
+      },
+      "activity": "Run `git --version`, `docker --version` and `python3 --version` in a terminal. Each one should print a version number; any that print an error are what you still need to install."
+    },
+    {
+      "concept": "The lifecycle loop",
+      "title": "Lifecycle loop",
+      "body": "Think of a bakery. The baker plans a new loaf, bakes it, sells it, then listens to what customers say about it. Tomorrow's recipe changes because of that feedback. DevOps works the same way, and the shape is a loop, not a straight line.\n\nThe stages are:\n\n1. **Plan**: requirements and the backlog.\n2. **Code**: write, review and commit to Git.\n3. **Build**: package the code into an artifact, usually in CI.\n4. **Test**: unit, integration, security and performance checks.\n5. **Release**: a versioned artifact approved for use.\n6. **Deploy**: put it on an environment.\n7. **Operate**: run it, scale it, patch it.\n8. **Monitor**: metrics, logs, alerts and user feedback.\n\nThe last stage feeds the first. If an alert says checkout is slow, that alert becomes a ticket in the next sprint. That is why people say production teaches you what to plan next.\n\nThe Code stage is where you will spend your first hours. Git records each change, and a **branch** lets you work on a feature without touching the main line. The three examples on this page set your Git identity, run the commit loop and create a feature branch.",
+      "examples": [
+        "Configure Git identity",
+        "The commit loop",
+        "Work on a feature branch"
+      ],
+      "motion": {
+        "title": "The loop and its feedback",
+        "nodes": [
+          {
+            "id": "plan",
+            "label": "Plan",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "code",
+            "label": "Code",
+            "icon": "code",
+            "x": 2,
+            "y": 0
+          },
+          {
+            "id": "build",
+            "label": "Build",
+            "icon": "box",
+            "x": 4.5,
+            "y": 0
+          },
+          {
+            "id": "test",
+            "label": "Test",
+            "icon": "check",
+            "x": 7,
+            "y": 0
+          },
+          {
+            "id": "deploy",
+            "label": "Deploy",
+            "icon": "cloud",
+            "x": 7,
+            "y": 4
+          },
+          {
+            "id": "monitor",
+            "label": "Monitor",
+            "icon": "eye",
+            "x": 2,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "plan",
+            "to": "code"
+          },
+          {
+            "from": "code",
+            "to": "build"
+          },
+          {
+            "from": "build",
+            "to": "test"
+          },
+          {
+            "from": "test",
+            "to": "deploy"
+          },
+          {
+            "from": "deploy",
+            "to": "monitor"
+          },
+          {
+            "from": "monitor",
+            "to": "plan",
+            "dashed": true,
+            "label": "feedback"
+          }
+        ],
+        "steps": [
+          {
+            "say": "It begins with Plan: a ticket describes the change.",
+            "glow": [
+              "plan"
+            ]
+          },
+          {
+            "say": "A developer writes the Code and commits it to Git.",
+            "flow": [
+              [
+                "plan",
+                "code"
+              ]
+            ]
+          },
+          {
+            "say": "The pipeline builds an artifact and tests it automatically.",
+            "flow": [
+              [
+                "code",
+                "build"
+              ],
+              [
+                "build",
+                "test"
+              ]
+            ]
+          },
+          {
+            "say": "A passing change is released and deployed to users.",
+            "flow": [
+              [
+                "test",
+                "deploy"
+              ]
+            ],
+            "glow": [
+              "deploy"
+            ]
+          },
+          {
+            "say": "Monitoring watches the live system and spots a slow checkout.",
+            "flow": [
+              [
+                "deploy",
+                "monitor"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "monitor",
+                "text": "slow checkout"
+              }
+            ]
+          },
+          {
+            "say": "That feedback travels back and becomes the next ticket in Plan.",
+            "flow": [
+              [
+                "monitor",
+                "plan"
+              ]
+            ],
+            "glow": [
+              "plan"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Create a new branch called feature/greeting and move onto it.",
+        "code": "git ___ -c feature/greeting",
+        "answers": [
+          [
+            "switch"
+          ]
+        ],
+        "hint": "The newer Git command for moving between branches; the -c means create."
+      },
+      "activity": "Run the commit loop example in a new folder. When `git log --oneline` shows your commit message on one line, the Code stage worked."
+    },
+    {
+      "concept": "SDLC, Agile and where DevOps fits",
+      "title": "SDLC and Agile",
+      "body": "Imagine building a house. Waterfall draws the whole plan, builds the whole house, and only then asks the family if they like it. Agile builds one room at a time and asks after each. Both are ways of moving through the same phases.\n\nThe **Software Development Life Cycle (SDLC)** is that list of phases: requirements, design, build, test, deploy and maintain. Waterfall runs them once, in order. Agile repeats them in short cycles, such as Scrum sprints of two to four weeks or Kanban flow.\n\nAgile speeds up writing code, but it often stops at \"done in dev\". If a test server still takes three weeks to get, your two-week sprint is really a five-week sprint. People call this **water-Scrum-fall**.\n\nDevOps extends agile all the way to production and operation, so a finished story really reaches users.\n\nIt also helps to know the cast around you:\n\n| Role | Job |\n|---|---|\n| Product owner | Turns needs into stories |\n| Architect | Designs the system |\n| Developer and QA | Build and test it |\n| DevOps engineer | Builds pipelines and infrastructure |\n| SRE | Owns reliability after go-live |\n\nYour tasks usually arrive as tickets, such as \"we need a pipeline for this service\". Part of the craft is spotting gaps in the delivery path.",
+      "examples": [],
+      "motion": {
+        "title": "Water-Scrum-fall: agile that stops too early",
+        "nodes": [
+          {
+            "id": "sprint",
+            "label": "2-week sprint",
+            "icon": "clock",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "done",
+            "label": "Done in dev",
+            "icon": "check",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "wait",
+            "label": "Env request",
+            "icon": "queue",
+            "x": 5,
+            "y": 2,
+            "sub": "3 weeks"
+          },
+          {
+            "id": "users",
+            "label": "Real users",
+            "icon": "users",
+            "x": 7.5,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "sprint",
+            "to": "done"
+          },
+          {
+            "from": "done",
+            "to": "wait"
+          },
+          {
+            "from": "wait",
+            "to": "users"
+          }
+        ],
+        "steps": [
+          {
+            "say": "An agile team finishes its work in a two-week sprint.",
+            "glow": [
+              "sprint"
+            ],
+            "flow": [
+              [
+                "sprint",
+                "done"
+              ]
+            ]
+          },
+          {
+            "say": "The story is marked done in dev, but no user can see it yet.",
+            "badge": [
+              {
+                "node": "done",
+                "text": "done?"
+              }
+            ]
+          },
+          {
+            "say": "Now it waits three weeks for a test environment to appear.",
+            "flow": [
+              [
+                "done",
+                "wait"
+              ]
+            ],
+            "glow": [
+              "wait"
+            ]
+          },
+          {
+            "say": "The two-week sprint has quietly become a five-week delivery.",
+            "badge": [
+              {
+                "node": "wait",
+                "text": "2 + 3 = 5 weeks"
+              }
+            ]
+          },
+          {
+            "say": "DevOps removes that wait by creating environments from code, on demand.",
+            "set": [
+              {
+                "node": "wait",
+                "label": "Env from code"
+              }
+            ],
+            "badge": [
+              {
+                "node": "wait",
+                "text": "minutes"
+              }
+            ],
+            "flow": [
+              [
+                "wait",
+                "users"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Name the pattern where agile teams still wait weeks for environments.",
+        "code": "water-Scrum-___",
+        "answers": [
+          [
+            "fall"
+          ]
+        ],
+        "hint": "It completes a waterfall pun: water, Scrum, and then something that drops."
+      },
+      "activity": "Write down the last project you worked on and count how many days passed between \"code finished\" and \"users could use it\". If that number is larger than the coding time, you found your own water-Scrum-fall."
+    },
+    {
+      "concept": "Environments and promotion",
+      "title": "Environments",
+      "body": "Think of a theatre. The actors first practise in a rehearsal room, then in a dress rehearsal on the real stage, and only then perform for the paying audience. Code moves through environments the same way, each one safer and closer to the real thing.\n\n| Environment | Purpose |\n|---|---|\n| dev | Unstable is fine, fake data |\n| test or QA | Automated and manual testing |\n| staging | A production-like rehearsal |\n| prod | Real users |\n\nSome companies add a DR (disaster recovery) environment. Because several clusters are expensive, many teams run just two: a lower cluster for everything non-production, and a prod cluster.\n\nThe golden rule is to **build the artifact once and promote the same artifact** through every environment, changing only configuration. If you rebuild for each stage, you might ship something slightly different from what you tested.\n\nSecrets and settings live outside the code, in environment variables or a secret store. That is why the same container image can run in dev with `APP_ENV: dev` and in prod with `APP_ENV: prod`.\n\nA Compose file is a neat way to describe how a container runs, so the example on this page shows one with a port, a setting and a health check.",
+      "examples": [
+        "Compose for a multi-container setup"
+      ],
+      "motion": {
+        "title": "One artifact, promoted through environments",
+        "nodes": [
+          {
+            "id": "build",
+            "label": "Build once",
+            "icon": "box",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "dev",
+            "label": "Dev",
+            "icon": "terminal",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "qa",
+            "label": "Test / QA",
+            "icon": "bug",
+            "x": 4.5,
+            "y": 2
+          },
+          {
+            "id": "stage",
+            "label": "Staging",
+            "icon": "server",
+            "x": 6.5,
+            "y": 2
+          },
+          {
+            "id": "prod",
+            "label": "Prod",
+            "icon": "globe",
+            "x": 6.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "build",
+            "to": "dev"
+          },
+          {
+            "from": "dev",
+            "to": "qa"
+          },
+          {
+            "from": "qa",
+            "to": "stage"
+          },
+          {
+            "from": "stage",
+            "to": "prod"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The pipeline builds the artifact exactly once and gives it a version.",
+            "glow": [
+              "build"
+            ],
+            "badge": [
+              {
+                "node": "build",
+                "text": "v0.1"
+              }
+            ]
+          },
+          {
+            "say": "The same artifact lands in dev, where it can be unstable.",
+            "flow": [
+              [
+                "build",
+                "dev"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "dev",
+                "text": "v0.1"
+              }
+            ]
+          },
+          {
+            "say": "It moves to test, where automated and manual checks run.",
+            "flow": [
+              [
+                "dev",
+                "qa"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "qa",
+                "text": "v0.1"
+              }
+            ]
+          },
+          {
+            "say": "Staging rehearses production with the same security and similar data.",
+            "flow": [
+              [
+                "qa",
+                "stage"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "stage",
+                "text": "v0.1"
+              }
+            ]
+          },
+          {
+            "say": "Only configuration changes, so what you tested is what real users get.",
+            "flow": [
+              [
+                "stage",
+                "prod"
+              ]
+            ],
+            "glow": [
+              "prod"
+            ],
+            "badge": [
+              {
+                "node": "prod",
+                "text": "v0.1"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Under the api service, set the environment variables.",
+        "code": "services:\n  api:\n    ___:\n      APP_ENV: prod",
+        "answers": [
+          [
+            "environment"
+          ]
+        ],
+        "hint": "The key name is a longer word for the surroundings a program runs in."
+      },
+      "activity": "Save the compose.yaml example next to a Dockerfile and run `docker compose up -d`. If `docker compose ps` lists the api service as running, it worked."
+    },
+    {
+      "concept": "Continuous Integration",
+      "title": "CI and CD",
+      "body": "Imagine ten cooks adding ingredients to one pot. If they all add things for a week and taste at the end, the soup is ruined. If they taste after every spoonful, a mistake is caught while it is small. That is **Continuous Integration**.\n\nCI means developers merge small changes into the shared mainline many times a day, and every merge triggers an automated build and a self-testing suite. The goals are to find integration problems early and to always have a working version. When the build breaks, fixing it is the team's top priority. A CI run with no tests only proves the code compiles.\n\nTwo near-twins come next:\n\n| Term | Who presses the button? |\n|---|---|\n| Continuous Delivery | A human decides when to release |\n| Continuous Deployment | Every passing change goes live automatically |\n\nThe cheat phrase: delivery means you **can** deploy, deployment means you **will** deploy. Banks and trading systems often stay on delivery because of audits and separation of duties. Stateless web apps are good candidates for full deployment.\n\nIn GitHub Actions, a workflow file describes the CI job. The example on this page checks out your code, installs Python and runs the unit tests on every push and pull request.",
+      "examples": [
+        "A first CI workflow with GitHub Actions"
+      ],
+      "motion": {
+        "title": "What CI does on every push",
+        "nodes": [
+          {
+            "id": "dev",
+            "label": "Developer",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "repo",
+            "label": "Git repo",
+            "icon": "git",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "ci",
+            "label": "CI build + tests",
+            "icon": "gear",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "result",
+            "label": "Green check",
+            "icon": "check",
+            "x": 7.5,
+            "y": 0
+          },
+          {
+            "id": "gate",
+            "label": "Human approves",
+            "icon": "user",
+            "x": 7.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "dev",
+            "to": "repo"
+          },
+          {
+            "from": "repo",
+            "to": "ci"
+          },
+          {
+            "from": "ci",
+            "to": "result"
+          },
+          {
+            "from": "result",
+            "to": "gate",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "A developer pushes a small change to the shared repository.",
+            "flow": [
+              [
+                "dev",
+                "repo"
+              ]
+            ]
+          },
+          {
+            "say": "The push automatically triggers the CI job on a fresh runner.",
+            "flow": [
+              [
+                "repo",
+                "ci"
+              ]
+            ],
+            "glow": [
+              "ci"
+            ]
+          },
+          {
+            "say": "CI builds the code and runs the self-testing suite.",
+            "badge": [
+              {
+                "node": "ci",
+                "text": "tests running"
+              }
+            ],
+            "glow": [
+              "ci"
+            ]
+          },
+          {
+            "say": "The result appears on the pull request before any human reviews it.",
+            "flow": [
+              [
+                "ci",
+                "result"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "ci",
+                "text": ""
+              }
+            ],
+            "glow": [
+              "result"
+            ]
+          },
+          {
+            "say": "In Continuous Delivery a human presses release. In Deployment, it goes live by itself.",
+            "flow": [
+              [
+                "result",
+                "gate"
+              ]
+            ],
+            "glow": [
+              "gate"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Add the step that fetches your repository's code.",
+        "code": "- uses: actions/___@v4",
+        "answers": [
+          [
+            "checkout"
+          ]
+        ],
+        "hint": "It is the action that checks the repo out onto the runner."
+      },
+      "activity": "Push the workflow to a public GitHub repo and open the Actions tab. A green check next to your commit means CI ran your tests."
+    },
+    {
+      "concept": "Infrastructure as Code and configuration management",
+      "title": "Infrastructure as Code",
+      "body": "A pet has a name, gets special care, and you are sad when it is ill. Cattle are numbered and identical, and if one is faulty you replace it. Servers you configure by hand become pets, and nobody can ever rebuild them exactly. These are called snowflakes.\n\n**Infrastructure as Code (IaC)** describes servers, networks and clusters in text files kept in Git. You review them like application code, and a tool such as Terraform, Ansible or CloudFormation applies them. The same file always gives the same result.\n\nTwo related ideas:\n\n- **Configuration management** keeps existing machines in a consistent state.\n- **Immutable infrastructure** goes further: instead of patching a server in place, you build a new image or container, replace the old one and throw it away.\n\nThe benefits are repeatability, easy rollback and a built-in audit trail, because every change is a commit with an author and a date.\n\nYou do not need a big tool to take the first step. Any chore you repeat by hand can become a script. The example on this page is a small shell script that checks whether the tools you need exist, and it uses `set -euo pipefail` so it stops on the first problem instead of carrying on silently.",
+      "examples": [
+        "A tiny shell script that automates a chore"
+      ],
+      "motion": {
+        "title": "Replace the server instead of patching it",
+        "nodes": [
+          {
+            "id": "git",
+            "label": "Infra in Git",
+            "icon": "git",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "tool",
+            "label": "IaC tool",
+            "icon": "gear",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "old",
+            "label": "Server v1",
+            "icon": "server",
+            "x": 5.5,
+            "y": 0
+          },
+          {
+            "id": "new",
+            "label": "Server v2",
+            "icon": "server",
+            "x": 5.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "git",
+            "to": "tool"
+          },
+          {
+            "from": "tool",
+            "to": "old"
+          },
+          {
+            "from": "tool",
+            "to": "new",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "The servers are described in text files, reviewed and stored in Git.",
+            "glow": [
+              "git"
+            ]
+          },
+          {
+            "say": "An IaC tool reads the files and builds the server.",
+            "flow": [
+              [
+                "git",
+                "tool"
+              ],
+              [
+                "tool",
+                "old"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "old",
+                "text": "v1"
+              }
+            ]
+          },
+          {
+            "say": "A security fix arrives, so the file changes instead of the server.",
+            "badge": [
+              {
+                "node": "git",
+                "text": "v2"
+              }
+            ],
+            "glow": [
+              "git"
+            ]
+          },
+          {
+            "say": "The tool builds a brand-new server from the updated file.",
+            "show": [
+              "new"
+            ],
+            "flow": [
+              [
+                "git",
+                "tool"
+              ],
+              [
+                "tool",
+                "new"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "new",
+                "text": "v2"
+              }
+            ]
+          },
+          {
+            "say": "The old server is thrown away. Nobody patched anything by hand.",
+            "hide": [
+              "old"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Make the bash script stop on errors, unset variables and failed pipes.",
+        "code": "set -euo ___",
+        "answers": [
+          [
+            "pipefail"
+          ]
+        ],
+        "hint": "The last option name says what to do when a command inside a pipe fails."
+      },
+      "activity": "Save the script as check-tools.sh, run `chmod +x check-tools.sh && ./check-tools.sh`. You should see an OK line for each tool, or a MISSING line and a non-zero exit."
+    },
+    {
+      "concept": "Shift left and DevSecOps",
+      "title": "Shift left",
+      "body": "Imagine proofreading a letter before you post it, not after it reaches the reader. Fixing a typo on your desk costs nothing. Fixing it after thousands of copies are printed costs a lot. **Shifting left** means moving quality and security work earlier in the lifecycle, towards the left side of the loop, where problems are cheap to fix.\n\nThe well-known \"1x, 10x, 100x\" cost numbers are illustrations, not measurements, but the direction is right.\n\n**DevSecOps** is DevOps where security is a shared responsibility and not a final gate run by another team. In practice it looks like this:\n\n- Pre-commit hooks that block committed secrets.\n- Static analysis (SAST) on the code.\n- Dependency and container scans after the build.\n- Dynamic testing (DAST) against a running test copy.\n- Threat modelling at design time.\n\nA common misconception is that DevSecOps just means adding two or three scanner stages. The real work is culture, early design choices and fast, clear feedback to developers.\n\nThe easiest place to start is secrets. Keep real values in a local `.env` file, commit only a template called `.env.example`, and tell Git to ignore the real one. The example on this page does exactly that and proves it with `git check-ignore`.",
+      "examples": [
+        "Keep secrets out of Git"
+      ],
+      "motion": {
+        "title": "A secret is stopped before it reaches the repo",
+        "nodes": [
+          {
+            "id": "dev",
+            "label": "Developer",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "env",
+            "label": ".env secret",
+            "icon": "key",
+            "x": 2.5,
+            "y": 0
+          },
+          {
+            "id": "ignore",
+            "label": ".gitignore",
+            "icon": "shield",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "repo",
+            "label": "Public repo",
+            "icon": "git",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "scan",
+            "label": "Secret scan",
+            "icon": "eye",
+            "x": 6,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "dev",
+            "to": "ignore"
+          },
+          {
+            "from": "ignore",
+            "to": "repo"
+          },
+          {
+            "from": "repo",
+            "to": "scan",
+            "dashed": true
+          },
+          {
+            "from": "env",
+            "to": "dev",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "A developer keeps the real password only in a local .env file.",
+            "glow": [
+              "env"
+            ],
+            "flow": [
+              [
+                "env",
+                "dev"
+              ]
+            ]
+          },
+          {
+            "say": "The .gitignore entry makes Git skip that file.",
+            "glow": [
+              "ignore"
+            ],
+            "badge": [
+              {
+                "node": "ignore",
+                "text": ".env ignored"
+              }
+            ]
+          },
+          {
+            "say": "Only the safe template, .env.example, is committed to the repo.",
+            "flow": [
+              [
+                "dev",
+                "ignore"
+              ],
+              [
+                "ignore",
+                "repo"
+              ]
+            ]
+          },
+          {
+            "say": "A scanner checks every push as a second safety net.",
+            "flow": [
+              [
+                "repo",
+                "scan"
+              ]
+            ],
+            "glow": [
+              "scan"
+            ]
+          },
+          {
+            "say": "The secret never reaches the repo, so there is nothing to rotate.",
+            "badge": [
+              {
+                "node": "repo",
+                "text": "clean"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Tell Git to ignore the real .env file.",
+        "code": "echo \".env\" >> ___",
+        "answers": [
+          [
+            ".gitignore"
+          ]
+        ],
+        "hint": "It is a hidden file in the repository root whose name literally says what it does."
+      },
+      "activity": "Follow the example in a test repo, then run `git check-ignore -v .env`. If it prints the rule that matches .env, the secret is protected."
+    },
+    {
+      "concept": "The Three Ways, flow and feedback",
+      "title": "The Three Ways",
+      "body": "Think of a kitchen at lunch rush. Orders pile up on the pass, the grill is the slowest station, and one chef is the only person who knows the sauce. Improving the salad station does nothing for the wait. That story is the heart of *The Phoenix Project*, and its ideas are called the **Three Ways**.\n\n- **First Way, flow.** Make work move quickly from Dev to Ops to the customer. Make work visible on a board, limit work in progress and find the bottleneck.\n- **Second Way, feedback.** Build short, amplified feedback loops so quality is fixed at the source.\n- **Third Way, learning.** Build a culture of experimentation and of learning from failure.\n\nThe novel gives some practical rules of thumb:\n\n- Work is invisible until you put it on a board.\n- Too much work in progress slows everything.\n- Improving anywhere except the bottleneck is an illusion.\n- One hero engineer who is in every task is a single point of failure, so spread the knowledge.\n- Unplanned work, or firefighting, is the most destructive kind because it pushes out planned work.\n\nYou can use these ideas today, even alone: put your own tasks on a board and cap how many can be in progress.",
+      "examples": [],
+      "motion": {
+        "title": "Find the bottleneck, then improve there",
+        "nodes": [
+          {
+            "id": "dev",
+            "label": "Develop",
+            "icon": "code",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "test",
+            "label": "Test",
+            "icon": "check",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "env",
+            "label": "Environment",
+            "icon": "server",
+            "x": 5,
+            "y": 2,
+            "sub": "bottleneck"
+          },
+          {
+            "id": "cust",
+            "label": "Customer",
+            "icon": "users",
+            "x": 7.5,
+            "y": 2
+          },
+          {
+            "id": "board",
+            "label": "Visible board",
+            "icon": "chart",
+            "x": 4,
+            "y": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "dev",
+            "to": "test"
+          },
+          {
+            "from": "test",
+            "to": "env"
+          },
+          {
+            "from": "env",
+            "to": "cust"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Work flows from development towards the customer, one station at a time.",
+            "flow": [
+              [
+                "dev",
+                "test"
+              ]
+            ]
+          },
+          {
+            "say": "Putting the work on a visible board shows where it piles up.",
+            "glow": [
+              "board"
+            ],
+            "badge": [
+              {
+                "node": "env",
+                "text": "7 waiting"
+              }
+            ]
+          },
+          {
+            "say": "The environment step is the bottleneck, and everything queues behind it.",
+            "glow": [
+              "env"
+            ]
+          },
+          {
+            "say": "Speeding up development here would only make the queue longer.",
+            "badge": [
+              {
+                "node": "dev",
+                "text": "no help"
+              }
+            ]
+          },
+          {
+            "say": "Fix the bottleneck first, and work flows to the customer again.",
+            "badge": [
+              {
+                "node": "env",
+                "text": "0 waiting"
+              },
+              {
+                "node": "dev",
+                "text": ""
+              }
+            ],
+            "flow": [
+              [
+                "test",
+                "env"
+              ],
+              [
+                "env",
+                "cust"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the First Way.",
+        "code": "First Way: fast ___ of work from Dev to Ops to the customer",
+        "answers": [
+          [
+            "flow"
+          ]
+        ],
+        "hint": "It is the word for something moving steadily like a river."
+      },
+      "activity": "Draw three columns on paper (To do, Doing, Done) and put this week's tasks on it. Limit Doing to two cards; if you find yourself stuck, you just met a bottleneck."
+    },
+    {
+      "concept": "Blameless culture and post-incident reviews",
+      "title": "Blameless reviews",
+      "body": "When a plane has a serious incident, investigators do not ask who to fire first. They ask how the system allowed it, so that every pilot after them is safer. A **blameless review** works the same way.\n\nComplex systems fail through a chain of small events, rarely through one person's mistake. So the first question is \"how did our system let this happen?\" and not \"who did it?\".\n\nA good review records:\n\n1. The **timeline**, in UTC times: detected, mitigated, resolved.\n2. The **impact**: who was affected and for how long.\n3. The **contributing factors**, which are system and process causes.\n4. **What went well**.\n5. **Action items**, each with an owner and a due date.\n\nInclude near-misses too, because they are free lessons. Wait until the crisis is over before you hold the review, so people are calm.\n\nAvoid two traps: stopping at \"we rebooted and it went away\", and blame-driven reviews where people hide facts. Blameless does not mean consequence-free for repeat carelessness; it means the first question is about the system.\n\nThe example on this page creates a template file in your repository so a review is quick to start after every incident.",
+      "examples": [
+        "Write a blameless review template"
+      ],
+      "motion": {
+        "title": "From incident to learning",
+        "nodes": [
+          {
+            "id": "incident",
+            "label": "Incident",
+            "icon": "fire",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "fix",
+            "label": "Service restored",
+            "icon": "check",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "review",
+            "label": "Blameless review",
+            "icon": "users",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "doc",
+            "label": "Postmortem",
+            "icon": "doc",
+            "x": 7.5,
+            "y": 0
+          },
+          {
+            "id": "actions",
+            "label": "Action items",
+            "icon": "gear",
+            "x": 7.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "incident",
+            "to": "fix"
+          },
+          {
+            "from": "fix",
+            "to": "review"
+          },
+          {
+            "from": "review",
+            "to": "doc"
+          },
+          {
+            "from": "review",
+            "to": "actions"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Production breaks. The first job is to restore the service.",
+            "glow": [
+              "incident"
+            ],
+            "badge": [
+              {
+                "node": "incident",
+                "text": "outage"
+              }
+            ]
+          },
+          {
+            "say": "Only when the crisis is over does the team gather.",
+            "badge": [
+              {
+                "node": "incident",
+                "text": ""
+              }
+            ],
+            "flow": [
+              [
+                "incident",
+                "fix"
+              ]
+            ],
+            "glow": [
+              "fix"
+            ]
+          },
+          {
+            "say": "They ask how the system allowed this, not who made the mistake.",
+            "flow": [
+              [
+                "fix",
+                "review"
+              ]
+            ],
+            "glow": [
+              "review"
+            ]
+          },
+          {
+            "say": "They write the timeline, the contributing factors and what went well.",
+            "flow": [
+              [
+                "review",
+                "doc"
+              ]
+            ]
+          },
+          {
+            "say": "Each follow-up gets an owner and a due date, so the failure is not repeated.",
+            "flow": [
+              [
+                "review",
+                "actions"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "actions",
+                "text": "owner + date"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Create the folder that will hold your postmortem files.",
+        "code": "mkdir -p docs/___",
+        "answers": [
+          [
+            "postmortems"
+          ]
+        ],
+        "hint": "It is the name of the document you write after an incident, in the plural."
+      },
+      "activity": "Create the template file, then copy it to a new file and fill it in for any small thing that went wrong this week. If every heading has a sentence under it, you ran a mini review."
+    },
+    {
+      "concept": "Measuring DevOps: the four key metrics",
+      "title": "Four key metrics",
+      "body": "A car dashboard shows speed and also fuel, temperature and warning lights. You would not drive by looking at speed alone. The DORA research programme gives delivery teams four dials, and they are balanced on purpose.\n\n| Metric | Question it answers | Measures |\n|---|---|---|\n| Deployment frequency | How often do we ship? | Speed |\n| Lead time for changes | How long from commit to production? | Speed |\n| Change failure rate | What share of deployments cause a problem? | Stability |\n| Time to restore service | How fast do we recover? | Stability |\n\nNewer DORA reports call the last one failed deployment recovery time. You can also track MTTD, the mean time to detect a problem.\n\nThe finding that matters most: **elite teams are both faster and more stable**. Speed and safety are not a trade-off.\n\nBeware of turning metrics into targets. When a metric becomes a goal, people game it.\n\nBefore you automate anything, draw a **value stream map**. List each step of delivery with the working time inside it and the waiting time between steps. Efficiency is value-adding time divided by total lead time, and it is often only a few percent. Fix the biggest wait first.\n\nThe two examples on this page measure your own delivery from Git, and write a smoke test that decides whether to roll back.",
+      "examples": [
+        "Measure your own delivery speed",
+        "Simple health check for a rollback decision"
+      ],
+      "motion": {
+        "title": "Lead time and the four metrics",
+        "nodes": [
+          {
+            "id": "commit",
+            "label": "Commit",
+            "icon": "git",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "id": "pipe",
+            "label": "Pipeline",
+            "icon": "gear",
+            "x": 2.5,
+            "y": 1
+          },
+          {
+            "id": "prod",
+            "label": "In production",
+            "icon": "globe",
+            "x": 5,
+            "y": 1
+          },
+          {
+            "id": "fail",
+            "label": "Failure",
+            "icon": "bug",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "fixed",
+            "label": "Restored",
+            "icon": "check",
+            "x": 7.5,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "commit",
+            "to": "pipe"
+          },
+          {
+            "from": "pipe",
+            "to": "prod"
+          },
+          {
+            "from": "prod",
+            "to": "fail",
+            "dashed": true
+          },
+          {
+            "from": "fail",
+            "to": "fixed"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A change is committed. The clock for lead time starts here.",
+            "glow": [
+              "commit"
+            ],
+            "badge": [
+              {
+                "node": "commit",
+                "text": "clock starts"
+              }
+            ]
+          },
+          {
+            "say": "The pipeline builds, tests and ships it to production.",
+            "flow": [
+              [
+                "commit",
+                "pipe"
+              ],
+              [
+                "pipe",
+                "prod"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "commit",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "say": "It is live. Lead time ends, and deployment frequency goes up by one.",
+            "glow": [
+              "prod"
+            ],
+            "badge": [
+              {
+                "node": "prod",
+                "text": "lead time"
+              }
+            ]
+          },
+          {
+            "say": "This deployment causes a problem, which counts towards change failure rate.",
+            "show": [
+              "fail"
+            ],
+            "flow": [
+              [
+                "prod",
+                "fail"
+              ]
+            ]
+          },
+          {
+            "say": "The team recovers, and the time this takes is time to restore service.",
+            "show": [
+              "fixed"
+            ],
+            "flow": [
+              [
+                "fail",
+                "fixed"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "fixed",
+                "text": "restore time"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Count commits from the last 30 days, one per line.",
+        "code": "git log --since=\"30 days ago\" ___ | wc -l",
+        "answers": [
+          [
+            "--oneline"
+          ]
+        ],
+        "hint": "It is the flag that shortens each commit to a single line."
+      },
+      "activity": "Tag a release with `git tag -a v0.1.0 -m \"first release\"` and run the release dates command. If a date and v0.1.0 are printed, you have your first data point."
+    },
+    {
+      "concept": "Adopting DevOps in an organisation",
+      "title": "Adopting DevOps",
+      "body": "Drop a stone in a pond. The first splash is small, and then ripples spread outwards. Successful DevOps spreads the same way: one team gets real wins, and neighbouring teams copy it. Top-down \"DevOps initiatives\" with no team-level success usually fail.\n\nA sensible order is:\n\n1. **Start where Dev and Ops collide most.** That is usually application deployment.\n2. **Move earlier** into testing and then security.\n3. **Simplify and standardise before you automate.** Use one standard OS, one deployment entry point and one reusable pipeline that takes the app name as a parameter.\n4. **Find the enthusiast** in each team and give them public credit.\n5. **Keep the paperwork that matters**, such as ITIL change records and audit trails, but automate it. Low-risk changes can be approved automatically.\n\nAutomation tends to create capacity rather than remove jobs. Admins who used to provision servers by hand often move on to cloud and security work.\n\nOther names you will hear all rest on the same foundation of version control, CI/CD, IaC and monitoring:\n\n- **SRE**: engineering for reliability with SLOs and error budgets.\n- **Platform engineering**: self-service golden paths.\n- **MLOps and LLMOps**: DevOps for models.\n- **AIOps**: AI that summarises logs and alerts, with a human checking.",
+      "examples": [],
+      "motion": {
+        "title": "The ripple effect",
+        "nodes": [
+          {
+            "id": "team1",
+            "label": "Pilot team",
+            "icon": "users",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "win",
+            "label": "Visible win",
+            "icon": "chart",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "team2",
+            "label": "Team B",
+            "icon": "users",
+            "x": 5,
+            "y": 0
+          },
+          {
+            "id": "team3",
+            "label": "Team C",
+            "icon": "users",
+            "x": 5,
+            "y": 4
+          },
+          {
+            "id": "org",
+            "label": "Whole org",
+            "icon": "globe",
+            "x": 7.5,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "team1",
+            "to": "win"
+          },
+          {
+            "from": "win",
+            "to": "team2"
+          },
+          {
+            "from": "win",
+            "to": "team3"
+          },
+          {
+            "from": "team2",
+            "to": "org",
+            "dashed": true
+          },
+          {
+            "from": "team3",
+            "to": "org",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "One team picks the most painful problem, usually deployment, and works on it.",
+            "glow": [
+              "team1"
+            ],
+            "badge": [
+              {
+                "node": "team1",
+                "text": "deploy pain"
+              }
+            ]
+          },
+          {
+            "say": "They automate the biggest wait and measure the improvement.",
+            "flow": [
+              [
+                "team1",
+                "win"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "win",
+                "text": "lead time down"
+              }
+            ]
+          },
+          {
+            "say": "Other teams see the result and copy the approach.",
+            "flow": [
+              [
+                "win",
+                "team2"
+              ],
+              [
+                "win",
+                "team3"
+              ]
+            ],
+            "glow": [
+              "team2",
+              "team3"
+            ]
+          },
+          {
+            "say": "Each new team adds its own improvements and shares them back.",
+            "badge": [
+              {
+                "node": "team2",
+                "text": "adopted"
+              },
+              {
+                "node": "team3",
+                "text": "adopted"
+              }
+            ]
+          },
+          {
+            "say": "The practice spreads across the organisation like a ripple, not a mandate.",
+            "flow": [
+              [
+                "team2",
+                "org"
+              ],
+              [
+                "team3",
+                "org"
+              ]
+            ],
+            "glow": [
+              "org"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the standardise-first idea.",
+        "code": "one standard OS, one deployment entry point, one reusable ___ parameterised by app name",
+        "answers": [
+          [
+            "pipeline",
+            "CI pipeline"
+          ]
+        ],
+        "hint": "It is the automated path from commit to production."
+      },
+      "activity": "Pick one painful manual step in your own work and write one sentence on how you would measure it before and after fixing it. That sentence is your pilot plan."
+    }
+  ]
+}

@@ -1,0 +1,410 @@
+{
+  "pages": [
+    {
+      "concept": "Configuration management and idempotency",
+      "title": "Idempotency",
+      "body": "Think of a thermostat. You set it to 21 degrees and walk away. If the room is already warm, it does nothing. If the room is cold, it heats until it reaches 21. You never tell it how many minutes to run. You only describe the end state.\n\nConfiguration management (CM) works the same way for servers. You describe what should be true: nginx installed, a user present, a file with certain content. The tool looks at the machine and does only the steps still needed. That property is called **idempotency**: run the automation once or ten times and the end result is identical.\n\nA plain shell script that appends a line to a file is not idempotent, because the line is added again on every run. Ansible's `lineinfile` module checks first, so the line exists exactly once.\n\nWhen a task finds nothing to fix it reports `ok`. When it had to act it reports `changed`. This is how you read a run at a glance.\n\nThree words to know:\n\n| Term | Meaning |\n|---|---|\n| Drift | Servers slowly differ because of hand edits |\n| Snowflake | A unique server nobody can rebuild |\n| Convergence | Moving a system toward the declared state |\n\nUse CM whenever you have more than one server, or one server you might need to rebuild.",
+      "examples": ["Install Ansible on Ubuntu"],
+      "motion": {
+        "title": "Same playbook, run twice, then drift fixed",
+        "nodes": [
+          {"id": "pb", "label": "Playbook", "icon": "doc", "x": 0, "y": 2, "sub": "nginx present"},
+          {"id": "srv", "label": "Server", "icon": "server", "x": 3.5, "y": 2},
+          {"id": "rep", "label": "Recap", "icon": "chart", "x": 7, "y": 2},
+          {"id": "hand", "label": "Hand edit", "icon": "user", "x": 3.5, "y": 0}
+        ],
+        "edges": [
+          {"from": "pb", "to": "srv"},
+          {"from": "srv", "to": "rep"}
+        ],
+        "steps": [
+          {"say": "The playbook declares the goal: nginx must be present on the server.", "glow": ["pb"]},
+          {"say": "First run: nginx is missing, so Ansible installs it and reports changed.", "flow": [["pb", "srv"], ["srv", "rep"]], "badge": [{"node": "srv", "text": "changed"}]},
+          {"say": "Second run: nginx is already there, so every task reports ok and nothing changes.", "flow": [["pb", "srv"], ["srv", "rep"]], "badge": [{"node": "srv", "text": "ok"}]},
+          {"say": "Then someone edits the server by hand and the machine drifts.", "show": ["hand"], "flow": [["hand", "srv"]], "badge": [{"node": "srv", "text": "drift"}]},
+          {"say": "The next run converges it back to the declared state.", "hide": ["hand"], "flow": [["pb", "srv"]], "badge": [{"node": "srv", "text": "fixed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make sure nginx is installed, and report ok if it already is.",
+        "code": "ansible.builtin.apt: { name: nginx, state: ___ }",
+        "answers": [["present"]],
+        "hint": "It means: make sure it exists."
+      },
+      "activity": "Run `sudo apt update && sudo apt install -y ansible`, then `ansible --version`. If you see a version number and a config file line, Ansible is ready."
+    },
+    {
+      "concept": "Agentless push: control node and managed nodes",
+      "title": "Agentless push",
+      "body": "Imagine a building manager with a master key. She walks to each flat, does the job, and leaves. She does not live in every flat, and the flats need no staff of their own.\n\nAnsible works like that. The **control node** is the machine where Ansible is installed and your playbooks live: your Ubuntu laptop or a CI runner. The **managed nodes** are the servers you configure. Ansible connects over SSH, copies a small module to the target, runs it, reads the JSON answer, and cleans up. Nothing stays behind.\n\nThe target only needs three things: an SSH server, Python 3, and a user who can use `sudo` if you need admin tasks. That is why it is called **agentless**.\n\n| Style | Example tools | Trade-off |\n|---|---|---|\n| Agentless push | Ansible | Simple, small attack surface, you must push |\n| Agent pull | Puppet, Chef, Salt | Self-enforcing, but agents to install and update |\n\nUse agentless push when your fleet changes often and you want to start fast. Remember the weak spots: Windows support is less mature, and very large fleets need tuning of `forks`.\n\nAlways test plain SSH first. If `ssh` fails, Ansible will fail too.",
+      "examples": ["Set up passwordless SSH to a target"],
+      "motion": {
+        "title": "One control node, three managed nodes",
+        "nodes": [
+          {"id": "ctl", "label": "Control node", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "w1", "label": "web1", "icon": "server", "x": 5, "y": 0, "sub": "SSH + Python"},
+          {"id": "w2", "label": "web2", "icon": "server", "x": 5, "y": 2},
+          {"id": "db1", "label": "db1", "icon": "server", "x": 5, "y": 4},
+          {"id": "res", "label": "JSON result", "icon": "doc", "x": 8, "y": 2}
+        ],
+        "groups": [{"label": "Managed nodes", "nodes": ["w1", "w2", "db1"]}],
+        "edges": [
+          {"from": "ctl", "to": "w1"},
+          {"from": "ctl", "to": "w2"},
+          {"from": "ctl", "to": "db1"}
+        ],
+        "steps": [
+          {"say": "Your playbooks live on one machine, the control node.", "glow": ["ctl"]},
+          {"say": "Ansible opens an SSH connection to every managed node.", "flow": [["ctl", "w1"], ["ctl", "w2"], ["ctl", "db1"]]},
+          {"say": "It runs a small module on each target, then removes it again.", "glow": ["w1", "w2", "db1"]},
+          {"say": "Each node sends back a JSON result, so no agent has to stay installed.", "flow": [["w2", "res"]], "badge": [{"node": "res", "text": "ok"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Test plain SSH with your lab key before running Ansible.",
+        "code": "ssh ___ ~/.ssh/ansible_lab ubuntu@203.0.113.10 'echo ok'",
+        "answers": [["-i"]],
+        "hint": "The flag that names an identity file."
+      },
+      "activity": "Create a key with `ssh-keygen -t ed25519 -f ~/.ssh/ansible_lab`. Check that both `ansible_lab` and `ansible_lab.pub` exist with `ls ~/.ssh`."
+    },
+    {
+      "concept": "Inventory",
+      "title": "Inventory",
+      "body": "An inventory is your address book. You do not write a phone number inside every letter. You keep one book, group the people, and say who to write to.\n\nIn Ansible the inventory lists your servers and sorts them into groups such as `web` and `db`, or `prod` and `stage`. Playbooks then say `hosts: web` and never contain an IP address. When a server moves, you edit one line in the inventory and nothing else.\n\nTwo built-in groups always exist: `all` (every host) and `ungrouped`. A group can hold other groups. In an INI file you write that with the `:children` suffix, so `[prod:children]` means a group made of groups. Use `:vars` to attach variables to a group. Ranges save typing: `web[01:04]` expands to web01 through web04.\n\n| Format | Good for |\n|---|---|\n| INI file | Short, readable, great for learning |\n| YAML file | Nested groups and many variables |\n| Dynamic plugin | Cloud fleets that change, such as `amazon.aws.aws_ec2` |\n\nKeep an `inventory.ini` next to your playbooks and point `ansible.cfg` at it. Check your work with `ansible-inventory --graph`.",
+      "examples": ["Project layout and ansible.cfg", "INI and YAML inventory"],
+      "exercise": {
+        "q": "Turn the prod group into a group made of other groups.",
+        "code": "[prod___]\nweb\ndb",
+        "answers": [[":children"]],
+        "hint": "A suffix that starts with a colon and means sub-groups."
+      },
+      "activity": "Write a tiny `inventory.ini` with a `[web]` group holding `localhost ansible_connection=local`. Run `ansible-inventory -i inventory.ini --graph` and look for the tree showing web and localhost."
+    },
+    {
+      "concept": "Modules and ad hoc commands",
+      "title": "Modules, ad hoc",
+      "body": "A module is a power tool with one job. You would not rebuild a shelf with a pocket knife when a drill exists. Ansible ships thousands of these tools, grouped in collections such as `ansible.builtin`, `community.general` and `community.docker`.\n\nEach module does one packaged action: `apt` installs packages, `copy` places a file, `service` starts or stops a daemon, `user` manages accounts. Modules check the current state first, so they are idempotent and report `changed` honestly.\n\nAn **ad hoc command** calls one module straight from your terminal, with no playbook. The flags are short: `-m` for the module, `-a` for its arguments, `-b` to become root, `-i` for the inventory.\n\nUse ad hoc for throwaway jobs: check disk space, restart a service, test connectivity. Use a playbook for anything you will repeat. If you fix something ad hoc, also update the playbook, or the servers drift from your code.\n\nPrefer a real module over `command` or `shell`. They cannot tell whether work is needed, so they report `changed` every time. Note that `ansible.builtin.ping` is not ICMP. It proves SSH works and Python is present, and answers `pong`.",
+      "examples": ["Ad hoc commands"],
+      "motion": {
+        "title": "What happens on an ad hoc ping",
+        "nodes": [
+          {"id": "term", "label": "Terminal", "icon": "terminal", "x": 0, "y": 2, "sub": "ansible web"},
+          {"id": "mod", "label": "ping module", "icon": "gear", "x": 3, "y": 2},
+          {"id": "n1", "label": "node1", "icon": "server", "x": 6.5, "y": 1},
+          {"id": "n2", "label": "node2", "icon": "server", "x": 6.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "term", "to": "mod"},
+          {"from": "mod", "to": "n1"},
+          {"from": "mod", "to": "n2"}
+        ],
+        "steps": [
+          {"say": "You type one command with -m naming the module to run.", "glow": ["term"]},
+          {"say": "Ansible picks the ping module and prepares to send it to the web group.", "flow": [["term", "mod"]], "glow": ["mod"]},
+          {"say": "The module travels over SSH to both servers and runs with Python.", "flow": [["mod", "n1"], ["mod", "n2"]]},
+          {"say": "Both servers answer pong, which proves SSH and Python work.", "badge": [{"node": "n1", "text": "pong"}, {"node": "n2", "text": "pong"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run the ping module against the web group.",
+        "code": "ansible web ___ ansible.builtin.ping",
+        "answers": [["-m"]],
+        "hint": "The flag for module."
+      },
+      "activity": "With your localhost inventory, run `ansible all -i inventory.ini -m ansible.builtin.ping`. You should see SUCCESS and \"ping\": \"pong\"."
+    },
+    {
+      "concept": "Playbooks, plays and tasks",
+      "title": "Playbooks",
+      "body": "A playbook is a recipe card. It lists the dishes (plays), each dish has numbered steps (tasks), and the card says which kitchen to cook in (hosts).\n\nTechnically, a playbook is a YAML list of **plays**. A play maps a host group to a list of **tasks**. A task is one module call with a human name. Because it is YAML, indentation matters: use spaces, never tabs.\n\nWhen you run `ansible-playbook`, this happens in order: load the inventory, pick the hosts, gather facts, then run tasks top to bottom on each host. Different hosts run in parallel, five at a time by default (`forks`). At the end you get a recap.\n\nTask colours tell the story:\n\n| Colour | Word | Meaning |\n|---|---|---|\n| Green | ok | Already correct |\n| Yellow | changed | Ansible modified something |\n| Red | failed | Something went wrong |\n| Cyan | skipped | A `when` was false |\n\n`become: true` means use sudo. It is off by default, which is why `apt` fails with a permission error until you add it. Run a playbook twice. If the second recap shows `changed=0`, your play is idempotent.",
+      "examples": ["A first playbook: install and start nginx", "Bootstrap a server with Docker"],
+      "motion": {
+        "title": "A playbook runs, then runs again",
+        "nodes": [
+          {"id": "pb", "label": "first.yml", "icon": "doc", "x": 0, "y": 2},
+          {"id": "t1", "label": "Install nginx", "icon": "gear", "x": 3.5, "y": 0.5},
+          {"id": "t2", "label": "Start service", "icon": "gear", "x": 3.5, "y": 3.5},
+          {"id": "host", "label": "web1", "icon": "server", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "pb", "to": "t1"},
+          {"from": "pb", "to": "t2"},
+          {"from": "t1", "to": "host"},
+          {"from": "t2", "to": "host"}
+        ],
+        "steps": [
+          {"say": "The play selects the web hosts and lists its tasks in order.", "glow": ["pb"]},
+          {"say": "Task one installs nginx. It was missing, so the result is changed.", "flow": [["pb", "t1"], ["t1", "host"]], "badge": [{"node": "t1", "text": "changed"}]},
+          {"say": "Task two starts nginx and enables it at boot. That also changes.", "flow": [["pb", "t2"], ["t2", "host"]], "badge": [{"node": "t2", "text": "changed"}]},
+          {"say": "Run it again. Both tasks find the work already done.", "flow": [["pb", "t1"], ["pb", "t2"]], "badge": [{"node": "t1", "text": "ok"}, {"node": "t2", "text": "ok"}]},
+          {"say": "The recap shows changed equals zero, the sign of an idempotent playbook.", "glow": ["host"], "badge": [{"node": "host", "text": "changed=0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run this play with sudo so apt can install packages.",
+        "code": "hosts: web\n___: true",
+        "answers": [["become"]],
+        "hint": "The keyword for privilege escalation."
+      },
+      "activity": "Write `local.yml` with `hosts: localhost`, `become: true`, and an apt task for `tree`. Run it with `ansible-playbook -i inventory.ini local.yml -K` twice and compare the recap lines."
+    },
+    {
+      "concept": "Variables, facts and precedence",
+      "title": "Variables and facts",
+      "body": "A variable is a name tag on a box. The playbook says `{{ app_port }}`, and at run time Ansible opens the box and puts the value in. One playbook can then serve dev, stage and prod, because only the data changes.\n\nKeep data in `group_vars/<group>.yml` and `host_vars/<host>.yml`. Keep playbooks generic. **Facts** are variables Ansible discovers itself during the Gathering Facts step: `ansible_distribution`, `ansible_default_ipv4.address`, `ansible_memtotal_mb`. See them all with `ansible host -m ansible.builtin.setup`.\n\nWhen the same name is set in several places, the highest source wins. A simplified order, low to high:\n\n1. Role `defaults/main.yml`\n2. Inventory and `group_vars`\n3. `host_vars`\n4. Play `vars`\n5. `-e` extra vars on the command line (always wins)\n\nPut friendly defaults in a role's `defaults/` so users can override them easily. An undefined variable stops the task, so define it or give a fallback such as `{{ port | default(8080) }}`.\n\nWhen a value looks wrong, run `ansible-inventory --host web2` to see what Ansible actually knows about that host.",
+      "examples": ["Variables, group_vars and facts"],
+      "motion": {
+        "title": "Which app_port wins for web2",
+        "nodes": [
+          {"id": "gv", "label": "group_vars/web", "icon": "doc", "x": 0, "y": 0, "sub": "8080"},
+          {"id": "hv", "label": "host_vars/web2", "icon": "doc", "x": 0, "y": 2, "sub": "9090"},
+          {"id": "cli", "label": "-e on CLI", "icon": "terminal", "x": 0, "y": 4, "sub": "7777"},
+          {"id": "play", "label": "Playbook", "icon": "gear", "x": 4, "y": 2},
+          {"id": "web2", "label": "web2", "icon": "server", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "gv", "to": "play"},
+          {"from": "hv", "to": "play"},
+          {"from": "cli", "to": "play", "dashed": true},
+          {"from": "play", "to": "web2"}
+        ],
+        "steps": [
+          {"say": "The group file gives every web host the port 8080.", "flow": [["gv", "play"]], "badge": [{"node": "web2", "text": "8080"}]},
+          {"say": "The host file for web2 is more specific, so it overrides the group value.", "flow": [["hv", "play"]], "badge": [{"node": "web2", "text": "9090"}]},
+          {"say": "Now you add -e app_port equals 7777 on the command line.", "glow": ["cli"]},
+          {"say": "Extra vars beat every other source, so web2 now uses 7777.", "flow": [["cli", "play"], ["play", "web2"]], "badge": [{"node": "web2", "text": "7777"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Override app_port from the command line for one run.",
+        "code": "ansible-playbook vars-demo.yml ___ app_port=7777",
+        "answers": [["-e", "--extra-vars"]],
+        "hint": "Short flag for extra."
+      },
+      "activity": "Create `group_vars/all.yml` with `app_port: 8080`, then run a debug task that prints it. Re-run with `-e app_port=7777` and see the output change."
+    },
+    {
+      "concept": "Conditionals, loops and register",
+      "title": "When, loop, register",
+      "body": "Picture a checklist at a front desk. For each visitor on the list you do the same steps (a loop). You only hand out a parking pass if they came by car (a condition). And you write the car's plate on a sticky note so you can use it later (register).\n\nIn Ansible, `loop` repeats one task over a list, and the current item is `{{ item }}`. `when` runs a task only if an expression is true. It takes raw Jinja with no curly braces, for example `when: ansible_os_family == \"Debian\"`. `register` saves a task's result in a variable for later tasks.\n\nA classic pattern is to check first and act later:\n\n1. A `stat` task looks at a file and registers the result.\n2. A later task has `when: not app_file.stat.exists`.\n\nFor `command` tasks, tell Ansible the truth about what counts as success: `changed_when: false` for read-only commands, and `failed_when` for custom failure tests.\n\nOld syntax such as `result|failed` was removed. Write `result is failed` instead. Use these three tools together and one playbook can safely handle many different servers.",
+      "examples": ["Loops, conditions and register"],
+      "motion": {
+        "title": "Check, remember, decide",
+        "nodes": [
+          {"id": "stat", "label": "stat task", "icon": "gear", "x": 0, "y": 2},
+          {"id": "reg", "label": "app_file", "icon": "box", "x": 3, "y": 2, "sub": "registered"},
+          {"id": "cond", "label": "when: not exists", "icon": "eye", "x": 6, "y": 2},
+          {"id": "setup", "label": "First setup", "icon": "check", "x": 6, "y": 0},
+          {"id": "skip", "label": "Skipped", "icon": "cross", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "stat", "to": "reg"},
+          {"from": "reg", "to": "cond"},
+          {"from": "cond", "to": "setup", "dashed": true},
+          {"from": "cond", "to": "skip", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The stat task looks for compose.yml on the server.", "glow": ["stat"]},
+          {"say": "Register saves the answer in a variable called app_file.", "flow": [["stat", "reg"]], "badge": [{"node": "reg", "text": "exists: false"}]},
+          {"say": "The next task asks: is the file missing? The answer is yes.", "flow": [["reg", "cond"]], "glow": ["cond"]},
+          {"say": "So the first-time setup runs on this fresh server.", "flow": [["cond", "setup"]], "glow": ["setup"]},
+          {"say": "On an older server the file exists, so that task is skipped.", "set": [{"node": "reg", "label": "app_file"}], "badge": [{"node": "reg", "text": "exists: true"}, {"node": "skip", "text": "skipped"}], "flow": [["cond", "skip"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Run this task only when the registered file does not exist.",
+        "code": "when: not app_file.___.exists",
+        "answers": [["stat"]],
+        "hint": "The module that produced the result."
+      },
+      "activity": "Add a loop that installs `tree` and `htop` in one task with `loop: [tree, htop]`. Run it twice. The second run should report ok for both items."
+    },
+    {
+      "concept": "Templates (Jinja2)",
+      "title": "Templates",
+      "body": "A template is a form letter. The text is written once, with blanks such as Dear {{ name }}. For each person you fill in the blank and print a personal copy.\n\nIn Ansible, a template is a config file with placeholders, saved with a `.j2` ending. The `template` module renders it for each host and writes the result to the target path. This is the standard way to make nginx configs, systemd units and `.env` files from variables, with one source of truth.\n\nInside a template, `{{ app_port }}` prints a variable. Blocks such as `{% if %}` and `{% for %}` add logic, and filters like `| upper`, `| default(80)` and `| join(',')` change values. Facts work too, for example `{{ inventory_hostname }}`.\n\nGood habits:\n\n- Put `# Managed by Ansible` on the first line so people do not hand-edit the file.\n- Avoid timestamps, because they make the file different on every run and break idempotency.\n- Set `mode` on files that hold secrets, such as `\"0600\"`.\n\nBecause the module compares the rendered result with the file already on disk, it only reports `changed` when the content truly differs.",
+      "examples": ["Templates and handlers together"],
+      "motion": {
+        "title": "One template, many finished files",
+        "nodes": [
+          {"id": "vars", "label": "group_vars", "icon": "doc", "x": 0, "y": 0, "sub": "app_port"},
+          {"id": "j2", "label": "app.env.j2", "icon": "doc", "x": 0, "y": 3},
+          {"id": "tpl", "label": "template module", "icon": "gear", "x": 3.5, "y": 1.5},
+          {"id": "f1", "label": "web1 .env", "icon": "doc", "x": 7, "y": 0.5},
+          {"id": "f2", "label": "web2 .env", "icon": "doc", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "vars", "to": "tpl"},
+          {"from": "j2", "to": "tpl"},
+          {"from": "tpl", "to": "f1"},
+          {"from": "tpl", "to": "f2"}
+        ],
+        "steps": [
+          {"say": "The template holds placeholders instead of real values.", "glow": ["j2"]},
+          {"say": "The variables supply the values, such as the app port and the host name.", "flow": [["vars", "tpl"], ["j2", "tpl"]]},
+          {"say": "The template module renders one finished file for each host.", "glow": ["tpl"]},
+          {"say": "web1 and web2 each receive their own copy with the right values filled in.", "flow": [["tpl", "f1"], ["tpl", "f2"]], "badge": [{"node": "f1", "text": "changed"}, {"node": "f2", "text": "changed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Render a Jinja2 file to the target machine using the right module.",
+        "code": "ansible.builtin.___: { src: nginx.conf.j2, dest: /etc/nginx/nginx.conf }",
+        "answers": [["template"]],
+        "hint": "It is named after the file type you are rendering."
+      },
+      "activity": "Write `app.env.j2` with the line `APP_PORT={{ app_port }}`. Render it into `/tmp/app.env` with a template task, then run `cat /tmp/app.env` to see the real number."
+    },
+    {
+      "concept": "Handlers",
+      "title": "Handlers",
+      "body": "Think of a doorbell wired to a kettle. You do not boil water every five minutes. You boil it only when someone presses the bell, and ten presses at once still boil it once.\n\nA **handler** is a task that waits. It runs only if another task reports `changed` and names it with `notify`. It runs once, at the end of the play, no matter how many tasks notified it.\n\nThe classic use is a service. You rewrite the nginx config. If the file changed, nginx must reload. If it did not change, leave nginx alone and avoid needless restarts. That is what idempotent automation looks like.\n\nThe two pieces must match: the text after `notify:` must equal the handler's `name:` exactly.\n\nHandlers are not error handlers. For failures, use `block`, `rescue` and `always`. And if a play fails before the end, pending handlers are skipped. Use `meta: flush_handlers` to run them early, or `force_handlers: true` to run them anyway.\n\nIf a service restarts on every run, you probably restarted it with a normal task. Move it into a handler.",
+      "examples": ["Harden SSH safely"],
+      "motion": {
+        "title": "A handler fires only on change",
+        "nodes": [
+          {"id": "task", "label": "Write config", "icon": "gear", "x": 0, "y": 2},
+          {"id": "conf", "label": "nginx.conf", "icon": "doc", "x": 3, "y": 0.5},
+          {"id": "hand", "label": "Reload nginx", "icon": "bell", "x": 6, "y": 2},
+          {"id": "ng", "label": "nginx", "icon": "server", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "task", "to": "conf"},
+          {"from": "task", "to": "hand", "label": "notify", "dashed": true},
+          {"from": "hand", "to": "ng"}
+        ],
+        "steps": [
+          {"say": "A task writes the nginx config from a template.", "flow": [["task", "conf"]], "glow": ["task"]},
+          {"say": "The file content changed, so the task reports changed and rings the handler.", "badge": [{"node": "task", "text": "changed"}], "flow": [["task", "hand"]]},
+          {"say": "At the end of the play the handler runs once and reloads nginx.", "glow": ["hand"], "flow": [["hand", "ng"]]},
+          {"say": "On the next run the file is identical, so the task reports ok.", "badge": [{"node": "task", "text": "ok"}, {"node": "hand", "text": ""}]},
+          {"say": "No change means no notify, so nginx is left running untouched.", "set": [{"node": "hand", "label": "Not triggered"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Ring the handler named Restart nginx when this task changes something.",
+        "code": "___: Restart nginx",
+        "answers": [["notify"]],
+        "hint": "The task keyword that tells a handler to wake up."
+      },
+      "activity": "Add a handler that runs a debug message. Notify it from a template task, run the play twice, and check that the message appears only on the first run."
+    },
+    {
+      "concept": "Roles, collections and Galaxy",
+      "title": "Roles",
+      "body": "A role is a labelled moving box. Instead of one giant pile of kitchen items, you pack the plates, the cups and the pans in their own box with a fixed layout, so anyone can find things and reuse the box in a new home.\n\nWhen a playbook grows past a few dozen tasks, split it into roles. A role has a fixed folder layout that Ansible understands automatically. Create one with `ansible-galaxy role init webserver`. A top-level `site.yml` then only names hosts and roles.\n\n| Folder or file | Holds |\n|---|---|\n| `tasks/main.yml` | The steps |\n| `handlers/main.yml` | Notify targets |\n| `templates/` | Jinja2 files |\n| `files/` | Static files |\n| `defaults/main.yml` | Easy-to-override values |\n| `vars/main.yml` | Fixed internal values |\n| `meta/main.yml` | Metadata and dependencies |\n\n**Collections** are the packaging unit for modules, plugins and roles, such as `community.docker`. **Galaxy** is the public hub where you share and download them: `ansible-galaxy collection install community.docker`.\n\nPin third-party versions in a `requirements.yml`, and read a role before you run it as root.",
+      "examples": ["Create and use a role"],
+      "exercise": {
+        "q": "Create a skeleton for a role called webserver.",
+        "code": "ansible-galaxy role ___ roles/webserver",
+        "answers": [["init"]],
+        "hint": "A word for starting something new."
+      },
+      "activity": "Run `mkdir -p roles && ansible-galaxy role init roles/webserver`, then `ls roles/webserver`. You should see tasks, handlers, templates, defaults and meta."
+    },
+    {
+      "concept": "Ansible Vault and secrets",
+      "title": "Vault",
+      "body": "Vault is a safe bolted into your repository. You can leave the safe in a public hallway because only someone with the combination can read what is inside.\n\nAnsible Vault encrypts a variables file, or a single value, with AES256. The encrypted file begins with `$ANSIBLE_VAULT;1.1;AES256`, so it is safe to commit to Git. You give the password at run time with `--ask-vault-pass`, or point to a file with `--vault-password-file`. Keep that password file outside the repo, or store it as a CI secret.\n\nA tidy habit is to put the real secret in `vault.yml` under a name such as `vault_db_password`, then reference it from a plain `vars.yml`: `db_password: \"{{ vault_db_password }}\"`. You can still search for variable names, and only the values are hidden.\n\nVault protects secrets at rest. While a play runs, the control node still holds the plain text, so add `no_log: true` to tasks that touch secrets. Otherwise the value can leak into the console and CI logs.\n\nNever commit `.vault_pass`. Add it to `.gitignore`, and rotate any secret that was ever committed in plain text.",
+      "examples": ["Secrets with Ansible Vault"],
+      "motion": {
+        "title": "A secret from your keyboard to the server",
+        "nodes": [
+          {"id": "you", "label": "You", "icon": "user", "x": 0, "y": 2},
+          {"id": "vf", "label": "vault.yml", "icon": "lock", "x": 2.5, "y": 2, "sub": "encrypted"},
+          {"id": "git", "label": "Git repo", "icon": "git", "x": 2.5, "y": 0},
+          {"id": "ctl", "label": "ansible-playbook", "icon": "terminal", "x": 5.5, "y": 2},
+          {"id": "srv", "label": "prod .env", "icon": "server", "x": 8, "y": 2, "sub": "mode 0600"}
+        ],
+        "edges": [
+          {"from": "you", "to": "vf"},
+          {"from": "vf", "to": "git"},
+          {"from": "vf", "to": "ctl"},
+          {"from": "ctl", "to": "srv"}
+        ],
+        "steps": [
+          {"say": "You create vault.yml and Ansible encrypts it with your password.", "flow": [["you", "vf"]], "glow": ["vf"]},
+          {"say": "The encrypted file is safe to commit, because Git only sees scrambled text.", "flow": [["vf", "git"]]},
+          {"say": "At run time you supply the vault password to the playbook.", "flow": [["vf", "ctl"]], "badge": [{"node": "ctl", "text": "--ask-vault-pass"}]},
+          {"say": "Ansible decrypts in memory and writes the secret file with strict permissions.", "flow": [["ctl", "srv"]], "glow": ["srv"]},
+          {"say": "The no_log setting keeps the secret out of the console and CI logs.", "badge": [{"node": "ctl", "text": "no_log"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a new encrypted secrets file.",
+        "code": "ansible-vault ___ group_vars/prod/vault.yml",
+        "answers": [["create"]],
+        "hint": "The same verb you would use for a new file."
+      },
+      "activity": "Run `ansible-vault create vault-test.yml`, type a password, add `secret: hello`, and save. Run `head -1 vault-test.yml` and look for `$ANSIBLE_VAULT;1.1;AES256`."
+    },
+    {
+      "concept": "Provisioning versus configuration management (Terraform plus Ansible)",
+      "title": "Terraform + Ansible",
+      "body": "Building a house and furnishing it are two different jobs. A builder pours the foundation and puts up the walls. An interior team then brings the beds and hangs the curtains. Each is a specialist.\n\nTerraform is the builder. It answers: what should exist? A VPS, a network, DNS, a firewall. It calls cloud APIs and keeps a state file. Ansible is the interior team. It answers: how should the inside be set up? Packages, files, users and services, over SSH.\n\nThey connect through one value. Terraform creates the server and outputs its IP address. Ansible reads that IP as its inventory and configures the machine. Each can do a little of the other's job, but use the specialist.\n\n| Tool | Style | Agent needed |\n|---|---|---|\n| Terraform | Declarative | No |\n| Ansible | Declarative or imperative | No |\n| Puppet | Declarative | Yes |\n| Chef | Imperative | Yes |\n\nAnsible usually manages **mutable** servers that you update in place. **Immutable** setups replace the server from a fresh image instead. Stateless apps suit immutable; a database server is often mutable.",
+      "examples": ["Terraform output to Ansible inventory", "Deploy an app with Compose"],
+      "motion": {
+        "title": "Terraform builds, Ansible furnishes",
+        "nodes": [
+          {"id": "tf", "label": "Terraform", "icon": "cloud", "x": 0, "y": 2},
+          {"id": "vps", "label": "New VPS", "icon": "server", "x": 3.5, "y": 0, "sub": "blank"},
+          {"id": "inv", "label": "Inventory", "icon": "doc", "x": 3.5, "y": 4, "sub": "IP address"},
+          {"id": "ans", "label": "Ansible", "icon": "gear", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "tf", "to": "vps"},
+          {"from": "tf", "to": "inv", "label": "output"},
+          {"from": "inv", "to": "ans"},
+          {"from": "ans", "to": "vps", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Terraform calls the cloud API and creates a blank server.", "flow": [["tf", "vps"]], "glow": ["tf"]},
+          {"say": "It prints the new server's IP address as an output.", "flow": [["tf", "inv"]], "badge": [{"node": "inv", "text": "203.0.113.10"}]},
+          {"say": "That IP becomes the Ansible inventory, with no copy and paste.", "flow": [["inv", "ans"]], "glow": ["ans"]},
+          {"say": "Ansible connects over SSH and installs Docker, files and services.", "flow": [["ans", "vps"]], "badge": [{"node": "vps", "text": "configured"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Read the vps_ip Terraform output as plain text, without quotes.",
+        "code": "terraform -chdir=infra output ___ vps_ip",
+        "answers": [["-raw"]],
+        "hint": "A flag that prints the value with no formatting."
+      },
+      "activity": "Without any cloud account, write `inventory.ini` by hand with `[prod]` and one host line. Then run `ansible-inventory -i inventory.ini --graph` to confirm Ansible reads it."
+    },
+    {
+      "concept": "Push versus pull, and testing your automation",
+      "title": "Pull and testing",
+      "body": "Changing a bridge needs a careful routine: inspect the plans, test on a small section, then open it to everyone. Infrastructure code deserves the same care, because one bad playbook can reach every server.\n\nA safe rollout moves in stages. First `--syntax-check` and `ansible-lint` catch mistakes in the code. Then `--check --diff` is a dry run that shows what would change, including file differences. Next, run on one host with `--limit web1`, called a canary. Only then run on the rest. For big fleets add `serial` and `max_fail_percentage: 0` to go in batches and stop on trouble. Molecule tests a role in a throwaway container and runs it twice to prove idempotence.\n\nDry run has limits. A task that needs a package a previous task would install may fail in check mode, and that is expected on a blank host.\n\n**Push** (`ansible-playbook`) is instant and explicit, but forgotten hosts drift. **Pull** (`ansible-pull`, run from cron on each node) lets every node fetch playbooks from Git and fix itself. Add `--sleep` so a whole fleet does not act at once.\n\nUse push for deploys and pull for baseline config.",
+      "examples": ["Dry run, diff, limit and tags", "Rolling updates with serial and error handling", "Pull mode with ansible-pull", "Test a role with Molecule"],
+      "motion": {
+        "title": "Check first, canary next, then the rest",
+        "nodes": [
+          {"id": "chk", "label": "--check --diff", "icon": "eye", "x": 0, "y": 2},
+          {"id": "can", "label": "web1 canary", "icon": "server", "x": 3.5, "y": 2},
+          {"id": "w2", "label": "web2", "icon": "server", "x": 7, "y": 1},
+          {"id": "w3", "label": "web3", "icon": "server", "x": 7, "y": 3}
+        ],
+        "groups": [{"label": "Rest of the fleet", "nodes": ["w2", "w3"]}],
+        "edges": [
+          {"from": "chk", "to": "can"},
+          {"from": "can", "to": "w2"},
+          {"from": "can", "to": "w3"}
+        ],
+        "steps": [
+          {"say": "First a dry run with diff shows what would change, and applies nothing.", "glow": ["chk"], "badge": [{"node": "chk", "text": "no changes made"}]},
+          {"say": "Next, limit the real run to one canary host, web1.", "flow": [["chk", "can"]], "badge": [{"node": "can", "text": "changed"}]},
+          {"say": "Check that the canary is healthy before you go any further.", "glow": ["can"], "badge": [{"node": "can", "text": "healthy"}]},
+          {"say": "Only then roll out to the remaining servers.", "flow": [["can", "w2"], ["can", "w3"]], "badge": [{"node": "w2", "text": "ok"}, {"node": "w3", "text": "ok"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run the playbook on web1 only, as a canary.",
+        "code": "ansible-playbook site.yml ___ web1",
+        "answers": [["--limit", "-l"]],
+        "hint": "The flag that restricts which hosts run."
+      },
+      "activity": "Run `ansible-playbook local.yml --syntax-check`, then `ansible-playbook -i inventory.ini local.yml --check --diff -K`. You should see what would change, and nothing is actually modified."
+    }
+  ]
+}

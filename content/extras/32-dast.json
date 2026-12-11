@@ -1,0 +1,1437 @@
+{
+ "pages": [
+  {
+   "concept": "What DAST is and where it fits",
+   "title": "What is DAST",
+   "body": "Imagine a building inspector who walks around a finished house, rattles the doors, tries the windows and writes down what he sees. He never reads the architect's plans. That is DAST, Dynamic Application Security Testing: you test a running application from the outside, with no access to the source code. Reading the plans instead is SAST.\n\nHere is how it works. The tool opens your site like a visitor, follows links, sends requests and studies every response. It looks for problems that only exist at runtime: missing security headers, cookies without protective flags, server versions printed in a header, open directory listings, loose CORS rules and error pages that show stack traces. Because it only speaks HTTP, it works for any language or framework.\n\nKnow its limits. It can only test what it can reach, so pages behind a login stay hidden until you teach it to sign in. It cannot point to the line of code that is wrong. A deep scan is slow. And it is weak at flaws that need a specific story, such as one customer reading another customer's order.\n\nIn the pipeline, DAST sits after build and deploy to a test environment, near the \"test\" stage. Use it together with SAST, dependency scanning, code review and manual testing. Each one sees something the others miss.",
+   "examples": [
+    "Start a practice target on localhost"
+   ],
+   "motion": {
+    "title": "DAST looks at the running app from outside",
+    "nodes": [
+     {
+      "id": "scan",
+      "label": "DAST scanner",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "app",
+      "label": "Running app",
+      "icon": "server",
+      "x": 3.5,
+      "y": 2,
+      "sub": "your test copy"
+     },
+     {
+      "id": "src",
+      "label": "Source code",
+      "icon": "code",
+      "x": 3.5,
+      "y": 0.2
+     },
+     {
+      "id": "rep",
+      "label": "Findings",
+      "icon": "doc",
+      "x": 7,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "scan",
+      "to": "app"
+     },
+     {
+      "from": "app",
+      "to": "rep"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A DAST scanner sits outside your application, exactly where a stranger on the internet would stand.",
+      "glow": [
+       "scan"
+      ]
+     },
+     {
+      "say": "It sends ordinary requests to the running app and studies every response that comes back.",
+      "flow": [
+       [
+        "scan",
+        "app"
+       ],
+       [
+        "app",
+        "scan"
+       ]
+      ]
+     },
+     {
+      "say": "The source code stays out of reach. DAST is black box, so it only judges behaviour.",
+      "glow": [
+       "src"
+      ],
+      "badge": [
+       {
+        "node": "src",
+        "text": "not visible"
+       }
+      ]
+     },
+     {
+      "say": "Runtime problems appear as findings: missing headers, loose cookies, verbose errors.",
+      "flow": [
+       [
+        "app",
+        "rep"
+       ]
+      ],
+      "glow": [
+       "rep"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Bind the practice container to your own machine only on port 3000.",
+    "code": "docker run -d --name juice -p ___:3000:3000 bkimminich/juice-shop",
+    "answers": [
+     [
+      "127.0.0.1:3000",
+      "127.0.0.1"
+     ]
+    ],
+    "hint": "Put the loopback address in front of the host port."
+   },
+   "activity": "Start Juice Shop with the first example, then open http://127.0.0.1:3000 in your browser. If the shop page loads, you have a safe target running on your own laptop."
+  },
+  {
+   "concept": "Scan only what you own",
+   "title": "Scan only what you own",
+   "body": "Think of a locksmith. Testing the locks on your own front door is a skill. Testing your neighbour's door without being asked is a crime, even if you only meant to check. Scanners work the same way: the tool is neutral, but the permission is what makes it legal.\n\nThe rule is simple. Scan systems you own, or systems where you hold written permission that names the target, the accounts and the time window. Scanning other people's sites is illegal in most countries, Nigeria's Cybercrimes Act included, and it can get your address blocked.\n\nActive scans deserve extra care. They send many unusual requests, and that can create junk records, trigger emails, fill logs, slow the server and sometimes delete data. So you run them against a disposable copy with fake data, and you keep a way to reset it, such as a container you can recreate.\n\nBind practice targets to 127.0.0.1 so nobody on your Wi-Fi can reach an intentionally vulnerable app. Write the scope down before you start.\n\n| Target | Allowed? |\n|---|---|\n| Juice Shop in Docker on your laptop | Yes |\n| Your own staging copy with fake data | Yes |\n| Your production site | Only baseline, with owner approval |\n| A site you do not own | No |",
+   "examples": [],
+   "motion": {
+    "title": "Check permission before every scan",
+    "nodes": [
+     {
+      "id": "you",
+      "label": "You",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "own",
+      "label": "Your test app",
+      "icon": "server",
+      "x": 4,
+      "y": 0.5,
+      "sub": "you own it"
+     },
+     {
+      "id": "other",
+      "label": "Someone else's",
+      "icon": "globe",
+      "x": 4,
+      "y": 3.5,
+      "sub": "no permission"
+     },
+     {
+      "id": "scope",
+      "label": "Written scope",
+      "icon": "doc",
+      "x": 7,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "you",
+      "to": "own"
+     },
+     {
+      "from": "you",
+      "to": "other",
+      "dashed": true
+     },
+     {
+      "from": "scope",
+      "to": "own"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You hold a scanner, and the first question is always whether you may point it at this target.",
+      "glow": [
+       "you"
+      ]
+     },
+     {
+      "say": "Your own test app, bound to localhost with fake data, is a fair target.",
+      "flow": [
+       [
+        "you",
+        "own"
+       ]
+      ],
+      "glow": [
+       "own"
+      ]
+     },
+     {
+      "say": "A written scope lists the target, the accounts and the time window you agreed.",
+      "glow": [
+       "scope"
+      ],
+      "badge": [
+       {
+        "node": "scope",
+        "text": "signed off"
+       }
+      ]
+     },
+     {
+      "say": "A site you do not own stays off limits. The scanner never goes there.",
+      "glow": [
+       "other"
+      ],
+      "badge": [
+       {
+        "node": "other",
+        "text": "blocked"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Publish the practice app on the loopback address only, so your Wi-Fi cannot reach it.",
+    "code": "docker run -d -p ___:3000:3000 bkimminich/juice-shop",
+    "answers": [
+     [
+      "127.0.0.1:3000",
+      "127.0.0.1"
+     ]
+    ],
+    "hint": "It is the address that always means this machine."
+   },
+   "activity": "Write a three-line scope note in a text file: the target URL, the test accounts, and the hours you will scan. Run docker ps and confirm the port column starts with 127.0.0.1."
+  },
+  {
+   "concept": "How ZAP works",
+   "title": "How ZAP works",
+   "body": "Picture a school inspector who first walks every corridor to draw a map, then peeks into each classroom without disturbing anyone, and only later runs a drill. ZAP does the same in three moves.\n\nThe spider is the mapper. It follows links to find pages and parameters. A normal spider reads raw HTML, so it misses links that JavaScript builds. The AJAX spider drives a real headless browser, so single-page apps show their routes too.\n\nPassive scanning is the quiet peek. ZAP reads every response that flows through it and flags problems such as missing headers or risky cookies. It sends nothing extra, so it is safe.\n\nActive scanning is the drill. ZAP sends crafted requests to test for weaknesses. It is slower and more intrusive, so it belongs on a test copy.\n\nTwo settings keep scans sane. A context lists the URLs that belong to your app, so ZAP stays in scope. A scan policy chooses which test categories run, each with a threshold (how little evidence triggers an alert; lower means more noise) and a strength (how many variations to try). Switch off categories that cannot apply, such as database tests when the app has no database.",
+   "examples": [
+    "Add the AJAX spider and a longer crawl"
+   ],
+   "motion": {
+    "title": "Spider, passive checks, then active scan",
+    "nodes": [
+     {
+      "id": "zap",
+      "label": "ZAP",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "spider",
+      "label": "Spider",
+      "icon": "net",
+      "x": 2.5,
+      "y": 0.5
+     },
+     {
+      "id": "pass",
+      "label": "Passive checks",
+      "icon": "eye",
+      "x": 2.5,
+      "y": 3.5
+     },
+     {
+      "id": "app",
+      "label": "Your app",
+      "icon": "server",
+      "x": 5.5,
+      "y": 2
+     },
+     {
+      "id": "act",
+      "label": "Active scan",
+      "icon": "fire",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "zap",
+      "to": "spider"
+     },
+     {
+      "from": "zap",
+      "to": "pass"
+     },
+     {
+      "from": "spider",
+      "to": "app"
+     },
+     {
+      "from": "app",
+      "to": "act",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "ZAP starts by mapping your app. The spider follows links to find pages and parameters.",
+      "flow": [
+       [
+        "zap",
+        "spider"
+       ],
+       [
+        "spider",
+        "app"
+       ]
+      ]
+     },
+     {
+      "say": "Every response passes the passive checks, which only read and never send anything extra.",
+      "flow": [
+       [
+        "app",
+        "pass"
+       ]
+      ],
+      "glow": [
+       "pass"
+      ]
+     },
+     {
+      "say": "The AJAX spider adds a headless browser, so links built by JavaScript are found too.",
+      "badge": [
+       {
+        "node": "spider",
+        "text": "AJAX on"
+       }
+      ]
+     },
+     {
+      "say": "Active scanning sends crafted requests. It is slower, so it runs on a disposable test copy.",
+      "flow": [
+       [
+        "zap",
+        "app"
+       ],
+       [
+        "app",
+        "act"
+       ]
+      ],
+      "glow": [
+       "act"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Add the AJAX spider to a baseline scan.",
+    "code": "zap-baseline.py -t http://127.0.0.1:3000 ___",
+    "answers": [
+     [
+      "-j"
+     ]
+    ],
+    "hint": "A single short letter flag."
+   },
+   "activity": "Run a baseline scan twice against Juice Shop, once without the AJAX flag and once with it. Compare how many URLs the report lists in each run."
+  },
+  {
+   "concept": "Baseline, full and API scans",
+   "title": "Three scan types",
+   "body": "Think of three kinds of health check. A quick temperature check at the door takes seconds. A full medical exam takes hours. A specialist test needs the patient's file. ZAP's Docker image ships three scripts that match.\n\nzap-baseline.py spiders for about a minute and only checks passively. It sends nothing attack-like, so it is quick and safe for every pull request.\n\nzap-full-scan.py adds a long spider and an active scan. It is thorough and slow, often twenty minutes or more, so you run it on a disposable test copy on a schedule or before a release.\n\nzap-api-scan.py reads an API definition, OpenAPI, SOAP or GraphQL, because an API cannot be crawled: endpoints do not link to each other and their parameters are invisible without a spec. Add -S for safe mode, which skips the active attack rules.\n\n| Script | Depth | Use it |\n|---|---|---|\n| zap-baseline.py | Passive, about 1 min | Every pull request |\n| zap-full-scan.py | Active, slow | Nightly or weekly |\n| zap-api-scan.py | From the spec | Whenever the API changes |\n\nOld guides name the image owasp/zap2docker-stable. That name is deprecated. In 2026 use ghcr.io/zaproxy/zaproxy:stable.",
+   "examples": [
+    "Run a ZAP baseline scan",
+    "Run a time-limited full scan",
+    "Scan an API from its OpenAPI definition",
+    "A small API you own to practise on"
+   ],
+   "motion": {
+    "title": "Pick the scan by trigger",
+    "nodes": [
+     {
+      "id": "pr",
+      "label": "Pull request",
+      "icon": "branch",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "night",
+      "label": "Weekly timer",
+      "icon": "clock",
+      "x": 0,
+      "y": 3.5
+     },
+     {
+      "id": "base",
+      "label": "Baseline",
+      "icon": "eye",
+      "x": 3.5,
+      "y": 0.5,
+      "sub": "about 1 min"
+     },
+     {
+      "id": "full",
+      "label": "Full scan",
+      "icon": "fire",
+      "x": 3.5,
+      "y": 3.5,
+      "sub": "slow"
+     },
+     {
+      "id": "rep",
+      "label": "Report",
+      "icon": "doc",
+      "x": 7,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "pr",
+      "to": "base"
+     },
+     {
+      "from": "night",
+      "to": "full"
+     },
+     {
+      "from": "base",
+      "to": "rep"
+     },
+     {
+      "from": "full",
+      "to": "rep"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A pull request arrives. The pipeline wants an answer in minutes, not hours.",
+      "glow": [
+       "pr"
+      ]
+     },
+     {
+      "say": "The baseline scan runs. It spiders briefly and only reads responses, so it is safe and fast.",
+      "flow": [
+       [
+        "pr",
+        "base"
+       ]
+      ],
+      "glow": [
+       "base"
+      ]
+     },
+     {
+      "say": "On a weekly timer the full scan wakes up and runs spider plus active tests on a test copy.",
+      "flow": [
+       [
+        "night",
+        "full"
+       ]
+      ],
+      "glow": [
+       "full"
+      ]
+     },
+     {
+      "say": "Both scans write a report, so people see the same kind of evidence from either path.",
+      "flow": [
+       [
+        "base",
+        "rep"
+       ],
+       [
+        "full",
+        "rep"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Scan an API from its OpenAPI file in safe mode.",
+    "code": "zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f ___ ___",
+    "answers": [
+     [
+      "openapi"
+     ],
+     [
+      "-S"
+     ]
+    ],
+    "hint": "The format name, then the flag that skips active attacks."
+   },
+   "activity": "Run the API scan from the example against your Orders API with -S. A summary line starting with FAIL-NEW or WARN-NEW means it worked."
+  },
+  {
+   "concept": "Reading a ZAP report",
+   "title": "Reading a report",
+   "body": "A scan report is like a doctor's lab sheet. A number out of range is a clue, not a diagnosis, and you read the notes before you act.\n\nEvery alert carries two ratings. Risk says how bad the problem would be if it were true: High, Medium, Low or Informational. Confidence says how sure the tool is: High, Medium, Low, User Confirmed or False Positive. A High-risk alert with Low confidence is a lead to investigate, not a verdict.\n\nEach alert also shows a rule ID, such as 10038 for a missing Content Security Policy header, the URLs affected, the evidence (the piece of the response that triggered it) and a solution hint. Always read the evidence first.\n\nThe command-line scripts print a summary at the end, for example FAIL-NEW: 0 WARN-NEW: 8 PASS: 58. Your CI gate reads this summary through the exit code.\n\nAsk for the formats you need: HTML for people, JSON for scripts and Markdown for pull-request comments. With jq you can count alerts per risk level in one line and sort the work.\n\n| Field | Meaning |\n|---|---|\n| Risk | Impact if the alert is true |\n| Confidence | How sure ZAP is |\n| Evidence | The response text that triggered it |",
+   "examples": [
+    "Summarise findings from the JSON report"
+   ],
+   "motion": {
+    "title": "From raw scan to a triage list",
+    "nodes": [
+     {
+      "id": "scan",
+      "label": "ZAP scan",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "json",
+      "label": "report.json",
+      "icon": "doc",
+      "x": 2.8,
+      "y": 2
+     },
+     {
+      "id": "jq",
+      "label": "jq summary",
+      "icon": "terminal",
+      "x": 5.6,
+      "y": 2
+     },
+     {
+      "id": "todo",
+      "label": "Triage list",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "scan",
+      "to": "json"
+     },
+     {
+      "from": "json",
+      "to": "jq"
+     },
+     {
+      "from": "jq",
+      "to": "todo"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The scan finishes and writes its findings into a JSON report next to the HTML one.",
+      "flow": [
+       [
+        "scan",
+        "json"
+       ]
+      ]
+     },
+     {
+      "say": "Each alert has a risk, a confidence, a rule ID, the affected URLs and some evidence.",
+      "glow": [
+       "json"
+      ]
+     },
+     {
+      "say": "A jq one-liner counts alerts per risk level, so you see the shape of the work.",
+      "flow": [
+       [
+        "json",
+        "jq"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "jq",
+        "text": "2 med, 6 low"
+       }
+      ]
+     },
+     {
+      "say": "The summary becomes a triage list that you read evidence for, one alert at a time.",
+      "flow": [
+       [
+        "jq",
+        "todo"
+       ]
+      ],
+      "glow": [
+       "todo"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Print the rule ID and name of every alert from the JSON report.",
+    "code": "jq -r '.site[].alerts[] | [.___, .name] | @tsv' report.json",
+    "answers": [
+     [
+      "pluginid"
+     ]
+    ],
+    "hint": "It is the field that holds the numeric rule ID."
+   },
+   "activity": "Run the jq summary example on your report.json. If you see a table of rule IDs and names, you have turned a report into a to-do list."
+  },
+  {
+   "concept": "The OWASP Top 10 as a defence checklist",
+   "title": "OWASP Top 10",
+   "body": "A building code lists the faults that cause most fires so builders can design them out. The OWASP Top 10 plays that role for web applications. Treat it as a list of things to defend against.\n\nThe widely referenced 2021 list names Broken Access Control, Cryptographic Failures, Injection, Insecure Design, Security Misconfiguration, Vulnerable and Outdated Components, Identification and Authentication Failures, Software and Data Integrity Failures, Logging and Monitoring Failures and Server-Side Request Forgery. OWASP published a newer edition in late 2025 that reorders items and adds supply-chain failures and handling of exceptional conditions, so check owasp.org for the current text.\n\nThe useful skill is knowing what DAST can and cannot see. It handles configuration well and design poorly.\n\n| Area | DAST coverage | Better defence |\n|---|---|---|\n| Security Misconfiguration | Strong | Headers and CORS at the proxy |\n| Authentication Failures | Partial | Cookie flags, rate limits, short sessions |\n| Injection | Some classes | Parameterised queries, input validation |\n| Broken Access Control | Weak | Ownership checks and authorization tests |\n| Insecure Design | Very weak | Threat modelling before coding |\n\nA clean report therefore never means the app is secure. It means the things a scanner can see look fine.",
+   "examples": [],
+   "exercise": {
+    "q": "Name the OWASP Top 10 category that header and CORS mistakes fall under.",
+    "code": "Security ___",
+    "answers": [
+     [
+      "Misconfiguration",
+      "misconfiguration"
+     ]
+    ],
+    "hint": "It is about settings that were left wrong or too loose."
+   },
+   "activity": "Open owasp.org/www-project-top-ten in your browser and pick one category. Write one sentence on whether a scanner or a human test would catch it."
+  },
+  {
+   "concept": "API Security Top 10 and spec-driven scanning",
+   "title": "API security",
+   "body": "Think of a hotel where every guest key opens only one room. If the front desk forgets to check which room a key belongs to, any guest can wander into any room just by trying a different number. That is the most common API flaw, Broken Object Level Authorization, or BOLA.\n\nThe OWASP API Security Top 10 (2023) lists: Broken Object Level Authorization, Broken Authentication, Broken Object Property Level Authorization, Unrestricted Resource Consumption, Broken Function Level Authorization, Unrestricted Access to Sensitive Business Flows, Server-Side Request Forgery, Security Misconfiguration, Improper Inventory Management and Unsafe Consumption of APIs.\n\nDefences you can build: check ownership on every object lookup, check the caller's role on every function, return only the fields a client needs, rate-limit, keep an inventory of every version and endpoint, and validate data from third-party APIs.\n\nScanners are weak at ownership flaws because they hold one identity and cannot know whose object is whose. So you do two things. First, feed ZAP your OpenAPI file so every documented endpoint is covered. Second, write your own authorization test with two users, and run it on every build. Production APIs often hide their spec, so ask the developers for it.",
+   "examples": [
+    "Test authorization yourself with pytest"
+   ],
+   "motion": {
+    "title": "Ownership check stops user B",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "User A",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "b",
+      "label": "User B",
+      "icon": "user",
+      "x": 0,
+      "y": 3.5
+     },
+     {
+      "id": "api",
+      "label": "Orders API",
+      "icon": "server",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "chk",
+      "label": "Owner check",
+      "icon": "shield",
+      "x": 6.5,
+      "y": 0.5
+     },
+     {
+      "id": "db",
+      "label": "Order 7",
+      "icon": "db",
+      "x": 8,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "a",
+      "to": "api"
+     },
+     {
+      "from": "b",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "chk"
+     },
+     {
+      "from": "chk",
+      "to": "db"
+     }
+    ],
+    "steps": [
+     {
+      "say": "User A creates order seven. The API stores it with A as the owner.",
+      "flow": [
+       [
+        "a",
+        "api"
+       ],
+       [
+        "api",
+        "db"
+       ]
+      ]
+     },
+     {
+      "say": "User A asks for order seven again. The owner check matches and the order is returned.",
+      "flow": [
+       [
+        "a",
+        "api"
+       ],
+       [
+        "api",
+        "chk"
+       ]
+      ],
+      "glow": [
+       "chk"
+      ]
+     },
+     {
+      "say": "User B asks for the same order number. The owner check does not match.",
+      "flow": [
+       [
+        "b",
+        "api"
+       ],
+       [
+        "api",
+        "chk"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "chk",
+        "text": "owner differs"
+       }
+      ]
+     },
+     {
+      "say": "The API answers not found, and your pytest test keeps proving it on every build.",
+      "badge": [
+       {
+        "node": "b",
+        "text": "404"
+       }
+      ],
+      "glow": [
+       "b"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make the test accept only a refusal when Bob reads Alice's order.",
+    "code": "assert status in (___, 404)",
+    "answers": [
+     [
+      "403"
+     ]
+    ],
+    "hint": "The HTTP code for forbidden."
+   },
+   "activity": "Run pytest -q with the authorization test against your Orders API. Two passes means both the owner check and the no-token rule hold."
+  },
+  {
+   "concept": "Authenticated scans",
+   "title": "Authenticated scans",
+   "body": "A scanner starts as a stranger at the front desk with no ID. It sees the lobby and nothing more. An authenticated scan hands it a visitor badge for a test account so it can walk the upper floors, without giving it a master key.\n\nTo set one up you define a context, an authentication method and a scan user. Methods include form login, JSON login, browser-based login, a script, or simply a fixed Authorization header carrying a token. For an API, the header approach is often all you need.\n\nThen you add indicators. A logged-in indicator is a pattern only a signed-in page shows, such as a \"Log out\" link. A logged-out indicator is the opposite, such as a \"Sign in\" form. They let ZAP notice when its session has died and log in again.\n\nThree details trip people up. Exclude the logout URL, or the crawler visits it and ends its own session. Define at least one user, or ZAP silently skips authentication. And use a dedicated low-privilege test account, ideally two with different roles, never a real admin or customer. Keep the password in a CI secret, never in the repository.",
+   "examples": [
+    "Authenticated scan with a bearer token header",
+    "Authenticated scan with a context, user and indicators"
+   ],
+   "motion": {
+    "title": "Teach ZAP to log in and stay logged in",
+    "nodes": [
+     {
+      "id": "zap",
+      "label": "ZAP",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "login",
+      "label": "Login endpoint",
+      "icon": "lock",
+      "x": 3,
+      "y": 0.5
+     },
+     {
+      "id": "app",
+      "label": "Protected pages",
+      "icon": "server",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "out",
+      "label": "Logout URL",
+      "icon": "cross",
+      "x": 3,
+      "y": 3.5,
+      "sub": "excluded"
+     }
+    ],
+    "edges": [
+     {
+      "from": "zap",
+      "to": "login"
+     },
+     {
+      "from": "login",
+      "to": "app"
+     },
+     {
+      "from": "zap",
+      "to": "out",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "ZAP sends the test account's credentials to the login endpoint, taken from a CI secret.",
+      "flow": [
+       [
+        "zap",
+        "login"
+       ]
+      ],
+      "glow": [
+       "login"
+      ]
+     },
+     {
+      "say": "A token comes back, and ZAP sends it on every following request.",
+      "flow": [
+       [
+        "login",
+        "zap"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "zap",
+        "text": "token"
+       }
+      ]
+     },
+     {
+      "say": "Now the pages behind the login are reachable, so the scan covers far more of the app.",
+      "flow": [
+       [
+        "zap",
+        "app"
+       ]
+      ],
+      "glow": [
+       "app"
+      ]
+     },
+     {
+      "say": "The logout URL is excluded, so the crawler never ends its own session by accident.",
+      "glow": [
+       "out"
+      ],
+      "badge": [
+       {
+        "node": "out",
+        "text": "skipped"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the regular expression role that proves a response is from a signed-in session.",
+    "code": "loggedIn___: \"\\\\QLog out\\\\E\"",
+    "answers": [
+     [
+      "Regex"
+     ]
+    ],
+    "hint": "The key ends with the word for a text pattern."
+   },
+   "activity": "Run the bearer-token API scan example with a token for alice. Check the report lists the /orders paths, which an anonymous scan cannot reach."
+  },
+  {
+   "concept": "Triage and false positives",
+   "title": "Triage",
+   "body": "Think of a smoke alarm. Most of the time it is burnt toast, and once in a while it is a real fire. You do not remove the battery. You check, then decide. Triage is that checking step between a scan and a fix.\n\nFor each alert ask four questions. Is it real: reproduce it with curl and read the evidence. Is it reachable by an actual user. How much damage would follow. What is the cheapest correct fix.\n\nThen choose exactly one outcome.\n\n| Outcome | When |\n|---|---|\n| Fix | Real and worth the effort |\n| Accept | Real, low impact, with a written reason and expiry date |\n| False positive | Not real, with evidence |\n| Defer | Real, scheduled, with a ticket |\n\nTypical false positives are a path-traversal alert where the server returned HTTP 200 with an empty body, or a timestamp alert on a number that is not a time. Never suppress by severity alone and never delete a rule silently.\n\nRecord the decision in the rules config: rule ID, URL pattern and the reason in the name column. Rules marked IGNORE stay quiet, FAIL rules break the build, and the next engineer understands why. Triage once, store the decision, and the report stays quiet for the right reasons.",
+   "examples": [
+    "Generate and edit a rules config file"
+   ],
+   "motion": {
+    "title": "One alert, four possible outcomes",
+    "nodes": [
+     {
+      "id": "alert",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "check",
+      "label": "Reproduce",
+      "icon": "terminal",
+      "x": 2.8,
+      "y": 2
+     },
+     {
+      "id": "fix",
+      "label": "Fix",
+      "icon": "check",
+      "x": 6,
+      "y": 0.3
+     },
+     {
+      "id": "acc",
+      "label": "Accept",
+      "icon": "clock",
+      "x": 6,
+      "y": 2,
+      "sub": "with expiry"
+     },
+     {
+      "id": "fp",
+      "label": "False positive",
+      "icon": "cross",
+      "x": 6,
+      "y": 3.7
+     }
+    ],
+    "edges": [
+     {
+      "from": "alert",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "fix"
+     },
+     {
+      "from": "check",
+      "to": "acc"
+     },
+     {
+      "from": "check",
+      "to": "fp"
+     }
+    ],
+    "steps": [
+     {
+      "say": "An alert arrives with a risk label, but the label alone proves nothing.",
+      "glow": [
+       "alert"
+      ]
+     },
+     {
+      "say": "You reproduce it with curl and read the evidence, because evidence beats severity.",
+      "flow": [
+       [
+        "alert",
+        "check"
+       ]
+      ],
+      "glow": [
+       "check"
+      ]
+     },
+     {
+      "say": "If it is real and worth it, you fix it and the next scan proves the fix.",
+      "flow": [
+       [
+        "check",
+        "fix"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "fix",
+        "text": "ticket"
+       }
+      ]
+     },
+     {
+      "say": "If it is real but low impact, you accept it with a written reason and an expiry date.",
+      "flow": [
+       [
+        "check",
+        "acc"
+       ]
+      ]
+     },
+     {
+      "say": "If the evidence is empty, you mark a false positive and store the reason in the config.",
+      "flow": [
+       [
+        "check",
+        "fp"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "fp",
+        "text": "reason saved"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Write the rules-file action that makes a rule break the build.",
+    "code": "10038\t___\tContent Security Policy Header Not Set",
+    "answers": [
+     [
+      "FAIL"
+     ]
+    ],
+    "hint": "Not IGNORE and not WARN."
+   },
+   "activity": "Generate a config with -g, then change rule 10038 to FAIL and 10096 to IGNORE with a reason in its name. Rerun the baseline with -c and check that the summary changes."
+  },
+  {
+   "concept": "Fixing headers, cookies, CORS and authentication",
+   "title": "Fixing findings",
+   "body": "Fixing scanner findings is like fixing a leaky roof at the one place where water enters, not patching every room. Set security headers once, in the reverse proxy or framework middleware, and every route behind it benefits.\n\nHeaders first. Content-Security-Policy limits where scripts and frames may load from. X-Content-Type-Options: nosniff stops browsers guessing file types. frame-ancestors, or X-Frame-Options, blocks clickjacking. Strict-Transport-Security forces HTTPS and belongs only on sites really served over HTTPS. Referrer-Policy limits leaked URLs.\n\nCookies need three flags: HttpOnly, Secure and SameSite.\n\nCORS should allow a named list of origins. Never combine a wildcard with credentials and never echo back whatever Origin arrives.\n\nHide banners such as Server and X-Powered-By. For authentication, make tokens expire, hash passwords, rate-limit logins and check the caller on every route.\n\nCSP is the hardest header. Start with Content-Security-Policy-Report-Only, read the violations, then enforce.\n\nAlways prove the fix: first with curl -sI against the exact URL the scanner used, then with a re-scan. In nginx use add_header with the always keyword, otherwise error responses go out without your headers.",
+   "examples": [
+    "Add security headers and hide the banner in nginx",
+    "Add helmet, a CORS allowlist and safe cookies in Express",
+    "Verify the fixes with curl"
+   ],
+   "motion": {
+    "title": "One proxy fix covers every route",
+    "nodes": [
+     {
+      "id": "user",
+      "label": "Browser",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "proxy",
+      "label": "nginx proxy",
+      "icon": "shield",
+      "x": 3,
+      "y": 2,
+      "sub": "adds headers"
+     },
+     {
+      "id": "app1",
+      "label": "App route A",
+      "icon": "server",
+      "x": 6.3,
+      "y": 0.5
+     },
+     {
+      "id": "app2",
+      "label": "App route B",
+      "icon": "server",
+      "x": 6.3,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "user",
+      "to": "proxy"
+     },
+     {
+      "from": "proxy",
+      "to": "app1"
+     },
+     {
+      "from": "proxy",
+      "to": "app2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Before the fix, responses leave the app with no protective headers at all.",
+      "glow": [
+       "app1",
+       "app2"
+      ],
+      "badge": [
+       {
+        "node": "proxy",
+        "text": "no headers"
+       }
+      ]
+     },
+     {
+      "say": "You add the security headers once, at the nginx proxy in front of the app.",
+      "glow": [
+       "proxy"
+      ],
+      "badge": [
+       {
+        "node": "proxy",
+        "text": "CSP nosniff"
+       }
+      ]
+     },
+     {
+      "say": "Requests to route A now return with the headers attached.",
+      "flow": [
+       [
+        "user",
+        "proxy"
+       ],
+       [
+        "proxy",
+        "app1"
+       ],
+       [
+        "app1",
+        "user"
+       ]
+      ]
+     },
+     {
+      "say": "Route B gets the same protection for free, and curl -sI proves it.",
+      "flow": [
+       [
+        "user",
+        "proxy"
+       ],
+       [
+        "proxy",
+        "app2"
+       ],
+       [
+        "app2",
+        "user"
+       ]
+      ],
+      "glow": [
+       "user"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Add a header in nginx so it is also sent on error responses.",
+    "code": "add_header X-Content-Type-Options \"nosniff\" ___;",
+    "answers": [
+     [
+      "always"
+     ]
+    ],
+    "hint": "One word that means every response, errors included."
+   },
+   "activity": "Put the nginx config from the example in front of Juice Shop. Run curl -sI against port 8080 and check your Content-Security-Policy line appears."
+  },
+  {
+   "concept": "DAST in CI as a gate",
+   "title": "DAST in CI",
+   "body": "A gate at a car park lets cars in or keeps them out based on a rule. A CI gate is a check whose failure stops the pipeline. ZAP supports this with exit codes: 0 means nothing to report, 1 means at least one FAIL rule fired, 2 means warnings only, 3 means the scan itself broke.\n\nBy default every rule only warns. A rules config file, tab-separated with rule ID, action and name, turns the rules you have decided are must-fix into FAIL. The flag -I stops warnings alone from failing the job, and exit code 3 should always be treated as a failure, because a broken scan proves nothing.\n\nChoose the trigger by cost. Baseline on every pull request. The API scan whenever the spec changes. A full scan on a schedule. The Automation Framework lets you keep the whole plan as a YAML file in Git.\n\nOrder matters. Start the app, wait for a health check, then scan. A half-started app returns error pages, and the report looks clean while testing nothing. Upload the report as an artifact even when the gate fails, using if: always() in GitHub Actions, and give the job least-privilege permissions.",
+   "examples": [
+    "Turn the exit code into a gate in a shell script",
+    "Run a scan plan with the Automation Framework",
+    "Run app and scan together with Docker Compose",
+    "GitHub Actions workflow with a DAST gate"
+   ],
+   "motion": {
+    "title": "The pipeline stops on a must-fix finding",
+    "nodes": [
+     {
+      "id": "push",
+      "label": "Pull request",
+      "icon": "branch",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "dep",
+      "label": "Test deploy",
+      "icon": "server",
+      "x": 2,
+      "y": 0.5
+     },
+     {
+      "id": "zap",
+      "label": "ZAP scan",
+      "icon": "bug",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Gate",
+      "icon": "shield",
+      "x": 6,
+      "y": 0.5
+     },
+     {
+      "id": "art",
+      "label": "Report artifact",
+      "icon": "doc",
+      "x": 6,
+      "y": 3.5
+     },
+     {
+      "id": "stop",
+      "label": "Build fails",
+      "icon": "cross",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "push",
+      "to": "dep"
+     },
+     {
+      "from": "dep",
+      "to": "zap"
+     },
+     {
+      "from": "zap",
+      "to": "gate"
+     },
+     {
+      "from": "zap",
+      "to": "art"
+     },
+     {
+      "from": "gate",
+      "to": "stop",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A pull request triggers a deploy to a throwaway test environment.",
+      "flow": [
+       [
+        "push",
+        "dep"
+       ]
+      ]
+     },
+     {
+      "say": "The pipeline waits for the health check, then starts the ZAP baseline scan.",
+      "flow": [
+       [
+        "dep",
+        "zap"
+       ]
+      ],
+      "glow": [
+       "zap"
+      ]
+     },
+     {
+      "say": "The report is uploaded as an artifact every time, even when the build is about to fail.",
+      "flow": [
+       [
+        "zap",
+        "art"
+       ]
+      ]
+     },
+     {
+      "say": "A rule marked FAIL fired, so ZAP exits with code one and the gate closes.",
+      "flow": [
+       [
+        "zap",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "exit 1"
+       }
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "The build turns red, and the developer reads the report, fixes the issue and pushes again.",
+      "flow": [
+       [
+        "gate",
+        "stop"
+       ]
+      ],
+      "glow": [
+       "stop"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Keep the report even when the scan step fails.",
+    "code": "- uses: actions/upload-artifact@v4\n  if: ___()",
+    "answers": [
+     [
+      "always"
+     ]
+    ],
+    "hint": "A status function that is true no matter what happened."
+   },
+   "activity": "Add the workflow from the example to a repo with a tiny app and a zap-rules.conf. Open a pull request with a missing header and watch the job go red, then fix it and see it go green."
+  },
+  {
+   "concept": "AI-native DAST: triage and remediation with a human in the loop",
+   "title": "AI-native DAST",
+   "body": "Think of a junior assistant who reads the whole scan report overnight and leaves sorted notes on your desk. You still decide. An AI-native DevSecOps engineer uses AI where it saves time and keeps a person where judgement matters.\n\nGood uses: grouping a long report into root causes (forty alerts that are really one missing header in one proxy), explaining an unfamiliar rule, drafting a fix with the test that proves it, and writing the triage note.\n\nBad uses: letting an agent merge fixes or edit suppression files by itself, and pasting reports full of tokens, cookies or customer data into an external service.\n\nA safe pattern has four steps. Export the JSON report. Strip secrets such as cookies, Authorization values and personal data, then grep the result to check. Ask the model to label each alert likely real, likely false positive or needs a human, and to propose the smallest patch as a pull request. A person reviews the patch, and the re-scan plus your tests decide whether it worked.\n\nTreat every model answer as a suggestion that must be proven by evidence. Also remember that LLM apps and agents have prompt-level risks that an HTTP scanner cannot see, so they need their own tests.",
+   "examples": [
+    "Prepare a report for AI triage without leaking secrets"
+   ],
+   "motion": {
+    "title": "AI suggests, a human approves, the scan proves",
+    "nodes": [
+     {
+      "id": "rep",
+      "label": "JSON report",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "redact",
+      "label": "Redact secrets",
+      "icon": "lock",
+      "x": 2.3,
+      "y": 2
+     },
+     {
+      "id": "ai",
+      "label": "AI triage",
+      "icon": "robot",
+      "x": 4.6,
+      "y": 2
+     },
+     {
+      "id": "human",
+      "label": "You review",
+      "icon": "user",
+      "x": 6.8,
+      "y": 0.5
+     },
+     {
+      "id": "scan",
+      "label": "Re-scan",
+      "icon": "bug",
+      "x": 6.8,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "rep",
+      "to": "redact"
+     },
+     {
+      "from": "redact",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "human"
+     },
+     {
+      "from": "human",
+      "to": "scan"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The ZAP report is exported as JSON, and it may contain cookies and tokens.",
+      "glow": [
+       "rep"
+      ]
+     },
+     {
+      "say": "Secrets are stripped first, and a grep check confirms nothing sensitive is left.",
+      "flow": [
+       [
+        "rep",
+        "redact"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "redact",
+        "text": "cleaned"
+       }
+      ]
+     },
+     {
+      "say": "The model groups alerts by root cause and drafts the smallest fix plus its test.",
+      "flow": [
+       [
+        "redact",
+        "ai"
+       ]
+      ],
+      "glow": [
+       "ai"
+      ]
+     },
+     {
+      "say": "A person reviews the patch. The AI never merges or suppresses anything on its own.",
+      "flow": [
+       [
+        "ai",
+        "human"
+       ]
+      ],
+      "glow": [
+       "human"
+      ]
+     },
+     {
+      "say": "The re-scan decides whether the fix really worked, not the model's confidence.",
+      "flow": [
+       [
+        "human",
+        "scan"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "scan",
+        "text": "proof"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Drop the sensitive fields: keep only the rule ID, name and risk from each alert.",
+    "code": "jq '[.site[].alerts[] | {___, name, riskdesc}]' report.json",
+    "answers": [
+     [
+      "pluginid"
+     ]
+    ],
+    "hint": "The numeric rule ID field."
+   },
+   "activity": "Run the redaction example on your report, then grep for the words token and cookie in the output. If nothing prints, the file is safe to discuss with an AI tool."
+  }
+ ]
+}

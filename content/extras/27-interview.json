@@ -1,0 +1,484 @@
+{
+  "module": "interview",
+  "pages": [
+    {
+      "concept": "The interview loop and what each round tests",
+      "title": "The loop",
+      "body": "Think of a driving test. One part checks that you know the highway code. Another checks that you can park. A third checks that you stay calm when the examiner speaks. Passing one part tells nobody that you will pass the others, and a DevOps interview works the same way.\n\nA typical loop for an early-career DevOps, SRE or DevSecOps role has five parts, and each one rewards a different habit. The recruiter screen is a 20-minute filter on communication, location, time zone and salary range. The technical screen tests breadth: can you explain Linux, Git, Docker, CI/CD and cloud basics in plain words. The scenario round tests how you work under pressure when something is broken. The design round tests trade-off thinking. The behavioural round tests ownership, teamwork and what you learn from failure.\n\nSo you do not prepare one way for all five. You prepare five habits. Before the recruiter call, write a one-line answer about time-zone overlap and your internet and power backup, such as mobile data and a power bank. It removes a doubt the recruiter would otherwise quietly keep.\n\nUse this page as a map. The next pages give you one habit for each stop on it.",
+      "examples": [],
+      "motion": {
+        "title": "Five rounds, five different tests",
+        "nodes": [
+          {"id": "rec", "label": "Recruiter", "icon": "user", "x": 0, "y": 2, "sub": "fit"},
+          {"id": "tech", "label": "Technical screen", "icon": "terminal", "x": 1.7, "y": 2, "sub": "breadth"},
+          {"id": "scen", "label": "Scenario", "icon": "bug", "x": 3.4, "y": 2, "sub": "process"},
+          {"id": "des", "label": "Design", "icon": "server", "x": 5.1, "y": 2, "sub": "trade-offs"},
+          {"id": "beh", "label": "Behavioural", "icon": "users", "x": 6.8, "y": 2, "sub": "ownership"},
+          {"id": "off", "label": "Offer", "icon": "check", "x": 8, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "rec", "to": "tech"},
+          {"from": "tech", "to": "scen"},
+          {"from": "scen", "to": "des"},
+          {"from": "des", "to": "beh"},
+          {"from": "beh", "to": "off", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The recruiter screen is a short filter on communication, location and time-zone fit.", "glow": ["rec"]},
+          {"say": "The technical screen checks breadth: Linux, Git, Docker, CI/CD and cloud in plain words.", "flow": [["rec", "tech"]], "glow": ["tech"]},
+          {"say": "The scenario round grades how you work when something is broken.", "flow": [["tech", "scen"]], "glow": ["scen"]},
+          {"say": "The design round asks you to deploy an app so it is reliable and secure.", "flow": [["scen", "des"]], "glow": ["des"]},
+          {"say": "The behavioural round tests ownership, teamwork and what you learned from failure.", "flow": [["des", "beh"]], "glow": ["beh"]},
+          {"say": "Each stop rewards a different habit, so you prepare five habits, not one.", "flow": [["beh", "off"]], "glow": ["off"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the round that tests ownership and learning from failure.",
+        "code": "The ___ round tests ownership.",
+        "answers": [["behavioural", "behavioral"]],
+        "hint": "It is usually with the hiring manager."
+      },
+      "activity": "Write the five round names on a sheet of paper and next to each write one sentence about what it tests. Then write your one-line answer about time zone, internet and power backup."
+    },
+    {
+      "concept": "The answer shape: claim, example, trade-off",
+      "title": "Answer shape",
+      "body": "Imagine a news headline. It states the fact in one line, adds one detail that proves it, and ends. It does not read you the whole newspaper. A good spoken answer works the same way.\n\nUse three beats and keep the whole answer to 45 to 90 seconds.\n\n1. **Claim:** one sentence that directly answers the question.\n2. **Example:** one concrete thing you did or saw, ideally from your own project.\n3. **Trade-off or next step:** when the idea does not apply, or what you would improve.\n\nThen stop. If the interviewer wants more, they will pull for it, and that is a good sign because they are now steering toward what you know.\n\nTake the question \"What is a multi-stage build?\". The weak answer is a five-minute tour of Docker. The strong answer is: several FROM stages keep build tools in the first stage and copy only the output into a small final image; in your status-board project that cut the image from about 1 GB to about 150 MB; the trade-off is that a distroless final image has no shell, so you debug with an ephemeral debug container.\n\n| Beat | Length | Example for multi-stage builds |\n|---|---|---|\n| Claim | 1 sentence | Build tools stay in stage one |\n| Example | 1 to 2 sentences | 1 GB down to 150 MB |\n| Trade-off | 1 sentence | No shell in distroless |",
+      "examples": [],
+      "motion": {
+        "title": "One answer in three beats",
+        "nodes": [
+          {"id": "int", "label": "Interviewer", "icon": "user", "x": 0, "y": 2},
+          {"id": "claim", "label": "Claim", "icon": "check", "x": 2, "y": 2, "sub": "1 sentence"},
+          {"id": "ex", "label": "Example", "icon": "doc", "x": 4, "y": 2, "sub": "your project"},
+          {"id": "trade", "label": "Trade-off", "icon": "gear", "x": 6, "y": 2, "sub": "limits"},
+          {"id": "stop", "label": "Stop", "icon": "clock", "x": 8, "y": 2, "sub": "90 seconds"}
+        ],
+        "edges": [
+          {"from": "int", "to": "claim"},
+          {"from": "claim", "to": "ex"},
+          {"from": "ex", "to": "trade"},
+          {"from": "trade", "to": "stop", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The interviewer asks what a multi-stage build is.", "glow": ["int"]},
+          {"say": "You open with the claim: build tools stay in stage one, only the output ships.", "flow": [["int", "claim"]], "badge": [{"node": "claim", "text": "answer first"}]},
+          {"say": "Then one real example: the image shrank from about 1 GB to 150 MB.", "flow": [["claim", "ex"]], "badge": [{"node": "ex", "text": "1 GB to 150 MB"}]},
+          {"say": "Then the trade-off: distroless has no shell, so you debug with a debug container.", "flow": [["ex", "trade"]], "glow": ["trade"]},
+          {"say": "Then you stop around ninety seconds and let them ask for more.", "flow": [["trade", "stop"]], "glow": ["stop"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the three beats of a good spoken answer.",
+        "code": "claim, example, ___",
+        "answers": [["trade-off", "tradeoff", "trade off", "next step"]],
+        "hint": "It says when the idea does not fit, or what you would improve."
+      },
+      "activity": "Pick any tool you know, such as Docker or Git, and answer 'what is it?' out loud using the three beats. Time yourself on your phone; you succeeded if you finished in under 90 seconds."
+    },
+    {
+      "concept": "Telling the pipeline story (the question you will always get)",
+      "title": "Pipeline story",
+      "body": "A tour guide walks the same route every day and has one short story for each stop. That is how you should tell your CI/CD pipeline. \"Walk me through a pipeline you built\" appears in almost every loop, so prepare a two-minute version with fixed stages.\n\nThe stages, in order: trigger on a push or pull request, build, unit test, lint, secret scan, dependency scan, image build and scan, push to a registry tagged with the commit SHA, deploy with Compose, Argo CD or kubectl, smoke test, and monitor. Give each stop one number or one fact, and say what fails the pipeline and what that failure blocks.\n\nBe honest about where it ran. If it only lived on a local cluster, say \"I ran it on kind, not on a paid cloud\". That sentence is true and still impressive, while a bluff will be found by the next question.\n\nA tiny version you can say aloud: \"On every pull request GitHub Actions runs the tests and a Trivy scan that fails on HIGH or CRITICAL. Merging to main builds an image tagged with the commit SHA and updates the manifest in Git, and Argo CD syncs it to the cluster.\"\n\nKeep a small workflow in your portfolio that matches what you say. The workflow file is your proof.",
+      "examples": ["A two-minute pipeline you can defend (GitHub Actions)"],
+      "motion": {
+        "title": "The route your pipeline always walks",
+        "nodes": [
+          {"id": "push", "label": "Push or PR", "icon": "git", "x": 0, "y": 1},
+          {"id": "test", "label": "Build and test", "icon": "check", "x": 2.5, "y": 1},
+          {"id": "scan", "label": "Trivy scan", "icon": "shield", "x": 5, "y": 1},
+          {"id": "img", "label": "Image :sha", "icon": "image", "x": 7.5, "y": 1},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 7.5, "y": 3},
+          {"id": "dep", "label": "Deploy", "icon": "server", "x": 5, "y": 3},
+          {"id": "mon", "label": "Monitor", "icon": "chart", "x": 2.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "push", "to": "test"},
+          {"from": "test", "to": "scan"},
+          {"from": "scan", "to": "img"},
+          {"from": "img", "to": "reg"},
+          {"from": "reg", "to": "dep"},
+          {"from": "dep", "to": "mon"}
+        ],
+        "steps": [
+          {"say": "A pull request or push to main triggers the workflow.", "glow": ["push"]},
+          {"say": "It installs from the lockfile and runs the tests. Failing tests stop everything here.", "flow": [["push", "test"]], "glow": ["test"]},
+          {"say": "The image is built and scanned. HIGH or CRITICAL findings fail the pipeline.", "flow": [["test", "scan"]], "badge": [{"node": "scan", "text": "exit-code 1"}]},
+          {"say": "The image is tagged with the commit SHA, never latest.", "flow": [["scan", "img"]], "badge": [{"node": "img", "text": "commit SHA"}]},
+          {"say": "It is pushed to the registry, then deployed by Compose, Argo CD or kubectl.", "flow": [["img", "reg"], ["reg", "dep"]]},
+          {"say": "Monitoring closes the loop, so you can say what happens after release.", "flow": [["dep", "mon"]], "glow": ["mon"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Trivy step fail the pipeline when it finds issues.",
+        "code": "exit-code: \"___\"",
+        "answers": [["1"]],
+        "hint": "Zero means success; use the smallest non-zero number."
+      },
+      "activity": "Write your own pipeline as twelve short lines, one stage per line with one fact each. Read it aloud with a timer; it worked if you finish in about two minutes."
+    },
+    {
+      "concept": "The troubleshooting method (symptoms to verified fix)",
+      "title": "Troubleshooting",
+      "body": "A doctor does not prescribe the moment you walk in. She asks questions, runs tests, and only then treats. Scenario rounds are graded the same way: your method counts for more than your final answer, so say the method out loud.\n\nUse the same ladder every time.\n\n1. **Clarify and scope:** what is broken, for whom, since when, and what changed? Recent changes are the first suspect.\n2. **Stabilise or roll back** if users are hurt and a safe rollback exists.\n3. **Gather evidence before touching anything:** logs, metrics, events, describe, status. A reboot destroys evidence.\n4. **Divide the problem:** choose tests that rule out a whole class of causes at once, like a binary search. Is it the client, the network, the proxy, the service or the database?\n5. **Form one hypothesis, test it, and change one thing at a time.**\n6. **Fix and verify** with the same check that showed the symptom.\n7. **Write it down:** a short blameless postmortem and one prevention action.\n\nFor a slow site, check the golden signals first: latency, traffic, errors and saturation. Then look at CPU, memory, disk and network on the host, then the dependencies.\n\nThe read-only triage script keeps your hands busy collecting facts while you talk, which is exactly what interviewers want to see.",
+      "examples": ["First five minutes on a sick Linux server"],
+      "motion": {
+        "title": "The ladder from alert to postmortem",
+        "nodes": [
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 0, "y": 1},
+          {"id": "scope", "label": "Scope", "icon": "eye", "x": 2, "y": 1, "sub": "what changed?"},
+          {"id": "evid", "label": "Evidence", "icon": "doc", "x": 4, "y": 1, "sub": "logs, metrics"},
+          {"id": "div", "label": "Divide", "icon": "branch", "x": 6, "y": 1, "sub": "rule out"},
+          {"id": "fix", "label": "Fix", "icon": "gear", "x": 8, "y": 1, "sub": "one change"},
+          {"id": "ver", "label": "Verify", "icon": "check", "x": 8, "y": 3},
+          {"id": "pm", "label": "Postmortem", "icon": "doc", "x": 5.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "alert", "to": "scope"},
+          {"from": "scope", "to": "evid"},
+          {"from": "evid", "to": "div"},
+          {"from": "div", "to": "fix"},
+          {"from": "fix", "to": "ver"},
+          {"from": "ver", "to": "pm"}
+        ],
+        "steps": [
+          {"say": "An alert fires. You do not touch anything yet.", "glow": ["alert"]},
+          {"say": "First ask what is broken, for whom, and what changed recently.", "flow": [["alert", "scope"]], "glow": ["scope"]},
+          {"say": "Collect logs, metrics and events before any change, because a reboot destroys evidence.", "flow": [["scope", "evid"]], "glow": ["evid"]},
+          {"say": "Pick tests that rule out whole classes of causes, like a binary search.", "flow": [["evid", "div"]], "glow": ["div"]},
+          {"say": "Test one hypothesis and change one thing at a time.", "flow": [["div", "fix"]], "glow": ["fix"]},
+          {"say": "Verify with the same check that showed the symptom, then write a blameless postmortem.", "flow": [["fix", "ver"], ["ver", "pm"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Show inode usage on every filesystem.",
+        "code": "df ___",
+        "answers": [["-i", "--inodes"]],
+        "hint": "The flag is the first letter of 'inodes'."
+      },
+      "activity": "Save the triage script from the example as triage.sh and run it with bash triage.sh on your own machine. It worked if you get uptime, memory, disk and listening ports without any change to the system."
+    },
+    {
+      "concept": "Scenario round: a small catalogue of shapes",
+      "title": "Scenario shapes",
+      "body": "Chess players do not invent every opening; they learn a handful of lines and recognise them. Scenario questions work the same way. Most are variations of a few shapes, and each has a short ordered path. Memorise the path, not a script.\n\nThe lesson lists seven shapes: a pod that is Running but returns 503, a CrashLoopBackOff, SSH that stopped working, a disk at 100% where du does not add up, a pipeline that works locally but fails on the agent, an image that grew from 200 MB to 2 GB, and a certificate that expired overnight.\n\nTake the 503. Running does not mean ready, so you follow the request path: Ingress, Service, EndpointSlices, then the pod. An empty endpoints list means the Service selector does not match, or the readiness probe is failing. Only after that do you read pod logs and check targetPort and NetworkPolicy.\n\nFor CrashLoopBackOff, exit code 137 means SIGKILL, commonly the out-of-memory killer, so prove it with describe before raising limits. For the expired certificate, the fix is automatic renewal such as Caddy or cert-manager, plus an expiry alert.\n\nPractise saying each path in one breath.",
+      "examples": ["Trace a 503 through Kubernetes", "Debug CrashLoopBackOff and exit code 137", "Find what is eating the disk (including deleted-but-open files)", "Check certificate expiry (a classic \"overnight outage\" prevention)"],
+      "motion": {
+        "title": "Pod Running but users get 503",
+        "nodes": [
+          {"id": "user", "label": "User", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "ing", "label": "Ingress", "icon": "lb", "x": 2, "y": 2},
+          {"id": "svc", "label": "Service", "icon": "net", "x": 4, "y": 2, "sub": "selector"},
+          {"id": "eps", "label": "Endpoints", "icon": "queue", "x": 6, "y": 2},
+          {"id": "pod", "label": "Pod", "icon": "pod", "x": 8, "y": 2, "sub": "Running"}
+        ],
+        "edges": [
+          {"from": "user", "to": "ing"},
+          {"from": "ing", "to": "svc"},
+          {"from": "svc", "to": "eps"},
+          {"from": "eps", "to": "pod", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The user gets a 503 even though the pod shows Running.", "badge": [{"node": "user", "text": "503"}], "flow": [["user", "ing"]]},
+          {"say": "Running is not ready, so follow the request path instead of restarting.", "glow": ["ing", "svc"]},
+          {"say": "Check the Ingress host and backend, then the Service selector and targetPort.", "flow": [["ing", "svc"]], "glow": ["svc"]},
+          {"say": "The endpoints list is empty, so the Service has no ready pod behind it.", "badge": [{"node": "eps", "text": "empty"}], "glow": ["eps"]},
+          {"say": "The cause is a readiness probe failing or labels that do not match the selector.", "set": [{"node": "pod", "label": "Pod (not ready)"}], "glow": ["pod"]}
+        ]
+      },
+      "exercise": {
+        "q": "List the endpoint slices for the Service named api.",
+        "code": "kubectl get ___ -n demo -l kubernetes.io/service-name=api",
+        "answers": [["endpointslices", "endpointslice", "endpointslices.discovery.k8s.io"]],
+        "hint": "It is the object that lists the pod addresses behind a Service."
+      },
+      "activity": "Run the Lab 2 container: docker run -d --name sick --memory 20m --restart no python:3.12-slim python -c \"a=bytearray(200_000_000)\". Then run docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' sick and look for true 137."
+    },
+    {
+      "concept": "Incident-flavoured scenarios and security under pressure",
+      "title": "Security under pressure",
+      "body": "Fire exits get propped open during a busy shift. Nobody plans to be unsafe; they just want the work to move. Interviewers like scenarios where speed tempts you to cut a security corner, because controls tend to break during outages.\n\nThe classic case: a production deploy fails with little output, so an engineer adds a verbose debug step that prints the bearer token and uploads the log as a pipeline artifact. The pipeline turns green, but anyone with repo access can now download a production token.\n\nA strong answer follows contain, investigate, fix, prevent:\n\n1. **Revoke and rotate** the token immediately.\n2. **Delete the artifact.**\n3. **Review the provider audit logs** for any use of that token.\n4. **Replace the debug step** with quiet, fail-fast output and restrict artifact access.\n5. **Move to short-lived credentials**, such as OIDC instead of stored keys.\n\nThe second family is a leaked secret or an over-privileged service account. The order is the same: contain by revoking, investigate what it touched, remove it from history and rotate, recover, then add a preventive control such as a pre-commit secret scan or narrower RBAC.\n\nThe takeaway you say out loud: rehearse a safe break-glass path before you need it.",
+      "examples": [],
+      "motion": {
+        "title": "A debug step leaks a token, then you contain it",
+        "nodes": [
+          {"id": "eng", "label": "Engineer", "icon": "user", "x": 0, "y": 2},
+          {"id": "dbg", "label": "Debug step", "icon": "terminal", "x": 2, "y": 2},
+          {"id": "tok", "label": "Prod token", "icon": "key", "x": 2, "y": 0.5},
+          {"id": "log", "label": "Log artifact", "icon": "doc", "x": 4.5, "y": 2},
+          {"id": "read", "label": "Repo readers", "icon": "users", "x": 7, "y": 2},
+          {"id": "aud", "label": "Audit logs", "icon": "eye", "x": 7, "y": 0.5}
+        ],
+        "groups": [{"label": "Pipeline", "nodes": ["dbg", "log"]}],
+        "edges": [
+          {"from": "eng", "to": "dbg"},
+          {"from": "tok", "to": "dbg"},
+          {"from": "dbg", "to": "log"},
+          {"from": "log", "to": "read", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A deploy fails quietly, so an engineer adds a verbose debug step.", "flow": [["eng", "dbg"]]},
+          {"say": "The step prints the bearer token and uploads the log as an artifact.", "flow": [["tok", "dbg"], ["dbg", "log"]], "badge": [{"node": "log", "text": "token inside"}]},
+          {"say": "Anyone with repo access can now download a production credential.", "flow": [["log", "read"]], "glow": ["read"]},
+          {"say": "Contain first: revoke and rotate the token immediately.", "set": [{"node": "tok", "label": "Token revoked"}], "glow": ["tok"]},
+          {"say": "Delete the artifact, then review the audit logs for any use of that token.", "hide": ["log"], "flow": [["read", "aud"]], "glow": ["aud"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the first response to a leaked credential.",
+        "code": "___ and rotate the token first",
+        "answers": [["revoke", "Revoke"]],
+        "hint": "Make the old token stop working."
+      },
+      "activity": "Open a recent pipeline of yours, or write a pretend one, and look for any step that prints an environment variable or an Authorization header. You succeeded if you can name one place a secret could leak and how you would silence it."
+    },
+    {
+      "concept": "The system design round (small, DevOps flavour)",
+      "title": "Design round",
+      "body": "Before building a house you ask who will live in it and how many rooms they need. You do not start by pouring concrete. A DevOps design round is the same: it rarely means a global chat app. It means \"deploy this web app so it is reliable, secure and observable\", and you answer with a fixed worksheet in a fixed order.\n\n1. **Requirements** (5 min): users, traffic, availability target, data sensitivity, budget, team size. Say your assumptions aloud.\n2. **Sizing** (3 min): requests per second, storage, replicas. Round aggressively and show the arithmetic.\n3. **Architecture** (10 min): clients, edge, compute, data, queue, and the pipeline.\n4. **Failure modes** (5 min): the single point of failure, recovery, RTO and RPO.\n5. **Security** (3 min), 6. **Observability** (3 min), 7. **Cost and evolution** (2 min).\n\nThe mark of seniority is restraint. At 1 million requests per day you average about 11.6 requests per second, which one well-tuned box handles. Saying \"one box, Compose, Caddy and backups, and Kubernetes when we have a second team or real autoscaling needs\" scores better than drawing twelve services.\n\nThe Python sizing script keeps your numbers consistent while you practise.",
+      "examples": ["Back-of-envelope sizing in Python", "Design-round worksheet (copy into your notes)", "A small architecture to sketch in Mermaid"],
+      "motion": {
+        "title": "One app, done right, on one box",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "caddy", "label": "Caddy TLS", "icon": "lock", "x": 2, "y": 2, "sub": "80 and 443"},
+          {"id": "api", "label": "API x2", "icon": "server", "x": 4, "y": 2},
+          {"id": "db", "label": "Postgres", "icon": "db", "x": 6.5, "y": 0.5},
+          {"id": "redis", "label": "Redis", "icon": "queue", "x": 6.5, "y": 2},
+          {"id": "bak", "label": "Nightly backup", "icon": "cloud", "x": 8, "y": 3.7},
+          {"id": "mon", "label": "Prometheus", "icon": "chart", "x": 4, "y": 3.7}
+        ],
+        "edges": [
+          {"from": "users", "to": "caddy"},
+          {"from": "caddy", "to": "api"},
+          {"from": "api", "to": "db"},
+          {"from": "api", "to": "redis"},
+          {"from": "db", "to": "bak", "dashed": true},
+          {"from": "mon", "to": "api", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Start with requirements and sizing: 50,000 users a day is well under one request per second.", "badge": [{"node": "users", "text": "50k/day"}]},
+          {"say": "Users reach Caddy, which terminates TLS and proxies to the API.", "flow": [["users", "caddy"], ["caddy", "api"]]},
+          {"say": "Two API replicas talk to Postgres and Redis, so one replica can fail.", "flow": [["api", "db"], ["api", "redis"]]},
+          {"say": "Name the failure mode: one database host. Add a nightly off-site backup and state your RTO and RPO.", "flow": [["db", "bak"]], "glow": ["bak"]},
+          {"say": "Prometheus scrapes the API so you can show SLIs, alerts and a runbook.", "flow": [["mon", "api"]], "glow": ["mon"]}
+        ]
+      },
+      "exercise": {
+        "q": "Convert daily requests to average requests per second.",
+        "code": "avg_rps = requests_per_day / ___",
+        "answers": [["86400", "86_400"]],
+        "hint": "It is the number of seconds in one day."
+      },
+      "activity": "Run python3 sizing.py 50000 3 with the script from the example. It worked if it prints an average well under 1 request per second and a peak plan below 10."
+    },
+    {
+      "concept": "Behavioural answers with STAR (and what to do without a job history)",
+      "title": "STAR stories",
+      "body": "A good story has a beginning, a middle where the hero acts, and an ending with a lesson. STAR gives your work the same shape: **Situation, Task, Action, Result.** Add a fifth beat, **Reflection**, for what you would change.\n\nSpend about 10 percent of your time on situation and task, about 60 percent on action, and about 30 percent on result. Action is the longest part because behavioural questions test ownership. Use \"I\" for what you did and keep \"we\" for team results. Never blame people.\n\nYou do not need a job to have stories. Use a university project, a team project where you were the DevOps person, a volunteer or church tech role, a side business or a homelab. A team project where you owned deployment is a legitimate ownership story.\n\nPrepare five stories that bend to many questions:\n\n| Story | Bends to |\n|---|---|\n| A failure you owned | Failure, learning |\n| A conflict with a teammate | Teamwork |\n| Something you learned fast | Growth |\n| A manual step you automated | Process improvement |\n| A deadline or outage | Pressure |\n\nGive every result a number, such as release time falling from 40 minutes to 6 minutes, and keep each story under two minutes spoken.",
+      "examples": ["STAR story template"],
+      "motion": {
+        "title": "Where the time goes in a STAR story",
+        "nodes": [
+          {"id": "sit", "label": "Situation", "icon": "doc", "x": 0, "y": 2, "sub": "10% with task"},
+          {"id": "task", "label": "Task", "icon": "check", "x": 2, "y": 2},
+          {"id": "act", "label": "Action", "icon": "gear", "x": 4, "y": 2, "sub": "60%, say I"},
+          {"id": "res", "label": "Result", "icon": "chart", "x": 6, "y": 2, "sub": "30%"},
+          {"id": "ref", "label": "Reflection", "icon": "eye", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "sit", "to": "task"},
+          {"from": "task", "to": "act"},
+          {"from": "act", "to": "res"},
+          {"from": "res", "to": "ref"}
+        ],
+        "steps": [
+          {"say": "Situation: one sentence, such as our deploys were manual SSH copies.", "glow": ["sit"]},
+          {"say": "Task: one sentence on what you owned, like making releases repeatable.", "flow": [["sit", "task"]], "glow": ["task"]},
+          {"say": "Action gets the most time. Say what I did, step by step.", "flow": [["task", "act"]], "badge": [{"node": "act", "text": "I built it"}]},
+          {"say": "Result needs a number: release time fell from 40 minutes to 6.", "flow": [["act", "res"]], "badge": [{"node": "res", "text": "40 min to 6"}]},
+          {"say": "Reflection: one honest thing you would change, like adding a smoke test earlier.", "flow": [["res", "ref"]], "glow": ["ref"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the fourth part of STAR, the one that needs a number.",
+        "code": "Situation, Task, Action, ___",
+        "answers": [["Result", "result"]],
+        "hint": "It is the outcome of what you did."
+      },
+      "activity": "Copy the STAR template into stories.md and fill in one story about something you built, even a class project. It worked if the Result line contains a number and the story takes under two minutes when read aloud."
+    },
+    {
+      "concept": "Blameless postmortems as interview material",
+      "title": "Postmortems",
+      "body": "After a match, a good coach watches the video to find what the plan missed, not to shout at one player. A blameless postmortem is the same video review for an outage, and telling one in an interview shows maturity.\n\nThe structure to tell, in order:\n\n1. **Impact:** who was affected and for how long.\n2. **Timeline:** what happened, minute by minute.\n3. **Root cause:** a system cause, not a person. For example: no smoke test before release, or no alert on certificate expiry.\n4. **What went well** and **what went badly.**\n5. **Action items with owners.**\n\nSay the phrase \"we fixed the system, not the person\". It signals that you look for weak process and weak guardrails, which is how reliable teams think.\n\nTwo anti-patterns will hurt you. The first is stopping at \"I rebooted and it went away\", because that hides a cause that will return. The second is blaming individuals, because it signals low ownership.\n\nYou do not need a job to have this story. In the capstone lab you stop the API on purpose, watch the 502, restore it and write postmortem-001.md. That is a true, first-hand incident you can describe in two minutes.",
+      "examples": [],
+      "motion": {
+        "title": "Blame the system, not the person",
+        "nodes": [
+          {"id": "inc", "label": "Incident", "icon": "fire", "x": 0, "y": 2},
+          {"id": "imp", "label": "Impact", "icon": "users", "x": 2, "y": 2},
+          {"id": "time", "label": "Timeline", "icon": "clock", "x": 4, "y": 2},
+          {"id": "cause", "label": "System cause", "icon": "gear", "x": 6, "y": 2},
+          {"id": "act", "label": "Action items", "icon": "check", "x": 8, "y": 2},
+          {"id": "who", "label": "A person", "icon": "user", "x": 6, "y": 0.3}
+        ],
+        "edges": [
+          {"from": "inc", "to": "imp"},
+          {"from": "imp", "to": "time"},
+          {"from": "time", "to": "cause"},
+          {"from": "cause", "to": "act"}
+        ],
+        "steps": [
+          {"say": "An incident happens, and you start by stating who was affected and for how long.", "show": ["who"], "flow": [["inc", "imp"]], "badge": [{"node": "imp", "text": "who, how long"}]},
+          {"say": "Next comes a plain timeline of what happened and when.", "flow": [["imp", "time"]], "glow": ["time"]},
+          {"say": "Pointing at a person ends the learning, so that road is closed.", "badge": [{"node": "who", "text": "no blame"}], "glow": ["who"]},
+          {"say": "Instead you name a system cause, like a missing smoke test or missing alert.", "hide": ["who"], "flow": [["time", "cause"]], "glow": ["cause"]},
+          {"say": "Finish with action items that have owners, so the same failure cannot repeat.", "flow": [["cause", "act"]], "glow": ["act"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the key phrase of a blameless postmortem.",
+        "code": "We fixed the system, not the ___.",
+        "answers": [["person"]],
+        "hint": "It is who you do not blame."
+      },
+      "activity": "Think of any time something you built broke. Write four lines: impact, root cause as a system cause, one thing that went well, and one action item. You succeeded if no line names a person as the cause."
+    },
+    {
+      "concept": "Honesty, gaps and \"I do not know\"",
+      "title": "Honest gaps",
+      "body": "When you ask a stranger for directions and they do not know the way, the best reply is \"I am not sure, but the map is over there\". The worst reply is a confident wrong turn. Interviewers feel the same way.\n\nThey detect bluffing quickly, and one bluff poisons your other answers. The recoverable pattern has three parts: state what you know, mark the boundary, and describe how you would find out.\n\nFor example: \"I have not run Istio in production. I understand it adds a sidecar for mutual TLS and traffic policy, and I tested strict mTLS on minikube. For a real rollout I would read the upgrade notes and start in one namespace.\" That answer turns a gap into evidence that you learn well.\n\nThe rule you must never break is this: do not claim a tool you have not touched. Interviewers love to ask \"what was the hardest bug you hit with it\", and a bluff has no answer to that.\n\nThe same honesty applies to your scale. Saying that your project ran locally on kind is better than hinting at production experience you do not have. Background checks and follow-up questions verify claims, and your reputation outlasts any single job offer.",
+      "examples": [],
+      "motion": {
+        "title": "Turn a gap into evidence of learning",
+        "nodes": [
+          {"id": "int", "label": "Interviewer", "icon": "user", "x": 0, "y": 2},
+          {"id": "know", "label": "What I know", "icon": "check", "x": 2.5, "y": 2},
+          {"id": "edge", "label": "The boundary", "icon": "shield", "x": 5, "y": 2},
+          {"id": "plan", "label": "How I'd learn", "icon": "doc", "x": 7.5, "y": 2},
+          {"id": "bluff", "label": "A bluff", "icon": "cross", "x": 5, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "int", "to": "know"},
+          {"from": "know", "to": "edge"},
+          {"from": "edge", "to": "plan"}
+        ],
+        "steps": [
+          {"say": "The interviewer asks about Istio, and you have never run it in production.", "badge": [{"node": "int", "text": "Istio?"}], "show": ["bluff"], "glow": ["int"]},
+          {"say": "Bluffing is tempting, but the next follow-up question exposes it.", "badge": [{"node": "bluff", "text": "exposed"}], "glow": ["bluff"]},
+          {"say": "So you say what you do know: a sidecar for mutual TLS and traffic policy.", "hide": ["bluff"], "flow": [["int", "know"]], "glow": ["know"]},
+          {"say": "Then you mark the boundary honestly: tested on minikube, never in production.", "flow": [["know", "edge"]], "glow": ["edge"]},
+          {"say": "Then you describe how you would learn: read the upgrade notes, start in one namespace.", "flow": [["edge", "plan"]], "glow": ["plan"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the honest-answer pattern.",
+        "code": "State what you know, mark the ___, say how you would find out.",
+        "answers": [["boundary", "limit", "gap", "limits"]],
+        "hint": "It is the line where your experience stops."
+      },
+      "activity": "Pick one tool from your CV that you know least well. Write three sentences: what you know, where your experience stops, and how you would learn the rest. Read them aloud once."
+    },
+    {
+      "concept": "Evidence over claims: your portfolio as work experience",
+      "title": "Portfolio",
+      "body": "A chef without a restaurant job cooks a tasting plate. The plate does the talking. For an early-career candidate, your public projects are that plate, and one finished dish beats ten half-cooked ones.\n\nThe strongest asset is one app taken through the whole pipeline: containerised, built by CI with scans, deployed, monitored, with a runbook and a postmortem. Ten half-finished tutorial repos say much less.\n\nEach repo needs four things. First, a README whose first screen has an architecture diagram, because recruiters read only the first screen. Second, a one-command run, such as docker compose up -d. Third, a \"what I would do next\" list. Fourth, no secrets in the git history.\n\nAlso keep a short decisions note that says why you chose Caddy, why Compose and not Kubernetes, and why SHA tags instead of latest. The interviewer will ask \"why\", and your note is the answer you already thought through.\n\nBefore any repo goes public, scan its full history with gitleaks and check whether an .env file was ever committed. If something is found, rotate the secret first, then clean the history. Deleting a file does not remove it from history.",
+      "examples": ["Portfolio README skeleton", "Scan your repo history for secrets before an interviewer does"],
+      "motion": {
+        "title": "What a recruiter finds in one good repo",
+        "nodes": [
+          {"id": "scan", "label": "gitleaks", "icon": "shield", "x": 0, "y": 0.5, "sub": "history clean"},
+          {"id": "repo", "label": "Repo", "icon": "git", "x": 0, "y": 2.5},
+          {"id": "read", "label": "README", "icon": "doc", "x": 2.5, "y": 2.5, "sub": "diagram"},
+          {"id": "run", "label": "Compose up", "icon": "container", "x": 5, "y": 2.5},
+          {"id": "ci", "label": "CI and scan", "icon": "gear", "x": 7.5, "y": 1},
+          {"id": "docs", "label": "Runbook", "icon": "doc", "x": 7.5, "y": 3.5, "sub": "postmortem"}
+        ],
+        "edges": [
+          {"from": "scan", "to": "repo", "dashed": true},
+          {"from": "repo", "to": "read"},
+          {"from": "read", "to": "run"},
+          {"from": "run", "to": "ci"},
+          {"from": "run", "to": "docs"}
+        ],
+        "steps": [
+          {"say": "Before going public, gitleaks scans the whole history for committed secrets.", "flow": [["scan", "repo"]], "glow": ["scan"]},
+          {"say": "The recruiter opens the repo and reads only the first screen of the README.", "flow": [["repo", "read"]], "glow": ["read"]},
+          {"say": "One command, docker compose up -d, starts the whole app.", "flow": [["read", "run"]], "badge": [{"node": "run", "text": "one command"}]},
+          {"say": "CI runs tests and an image scan, which proves the pipeline is real.", "flow": [["run", "ci"]], "glow": ["ci"]},
+          {"say": "A runbook and a postmortem prove you have debugged a real failure.", "flow": [["run", "docs"]], "glow": ["docs"]}
+        ]
+      },
+      "exercise": {
+        "q": "Start the whole project in the background with Docker Compose.",
+        "code": "docker compose ___ -d",
+        "answers": [["up"]],
+        "hint": "It is the opposite of down."
+      },
+      "activity": "Pick one of your repos and open its README as a stranger would. Write down whether the first screen shows a diagram, a run command and a next-steps list; you succeeded if you can name the one thing to add."
+    },
+    {
+      "concept": "Questions you ask and negotiation basics",
+      "title": "Your questions",
+      "body": "At the end of a driving lesson, the best learners ask the instructor how to improve, not what time the lesson finishes. The last five minutes of an interview are scored the same way: your questions show how you think.\n\nGood questions are about the work, not the perks. Ask how incidents are handled and whether there is on-call, what a deploy looks like today, what the biggest reliability problem is right now, how juniors get mentored, and how success is measured in the first 90 days. Do not ask something the careers page already answers, because it suggests you did not read it.\n\nOn offers, stay calm and specific. Ask for the full range, compare total compensation and growth rather than one number, and be polite. Do not accept or decline on the call. Thank them and ask for a day to think.\n\n| Ask this | Not this |\n|---|---|\n| How are incidents and on-call handled? | How soon can I leave early? |\n| What does a deploy look like today? | Do you have free snacks? |\n| What is the biggest reliability pain now? | What does the company do? |\n| How are juniors mentored? | Can I skip the first review? |\n\nPrepare five questions in advance and choose the three that fit the conversation.",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the rule for good questions at the end.",
+        "code": "Ask about the work, not the ___.",
+        "answers": [["perks", "perk"]],
+        "hint": "Think snacks and holidays."
+      },
+      "activity": "Write five questions for a company you like, about on-call, deploys, reliability, mentoring and the first 90 days. Cross out any that its careers page already answers."
+    },
+    {
+      "concept": "Preparing without burning out: drill, do not cram",
+      "title": "Drill, not cram",
+      "body": "A gym works the same way: a few sessions each week beat one huge session on Sunday. Memory is built by retrieval, not by rereading. Rereading feels productive, but it fades quickly.\n\nTurn the question banks into flashcards and answer them out loud with a timer. When you miss a card, review it again on a spaced schedule: 1 day, 3 days, 7 days, then 21 days. Cards you get right climb to a longer gap, and cards you miss drop back to the start.\n\nMix topics instead of blocking one tool at a time. Interviews are mixed, and shuffling Linux, Git, Kubernetes and security in one session trains you to switch quickly. Two weeks of 45 minutes a day beats one all-night session.\n\nPractise out loud. Answers that feel perfect in your head often fall apart when spoken, and only speaking shows you that.\n\nThe lesson gives you three tools: a script that builds cards.json from the Q and A pairs in the lessons, drill.py that serves 15 due cards per session, and a 90-second timer that enforces the answer limit. A cron line can remind you daily.",
+      "examples": ["Flashcard drill runner with spaced review", "Extract Q and A pairs from the lessons into cards", "Schedule a daily 20-minute drill and a mock-interview timer"],
+      "motion": {
+        "title": "Wrong cards come back sooner",
+        "nodes": [
+          {"id": "cards", "label": "cards.json", "icon": "doc", "x": 0, "y": 2},
+          {"id": "you", "label": "You, out loud", "icon": "user", "x": 2.5, "y": 2},
+          {"id": "ok", "label": "Got it?", "icon": "check", "x": 5, "y": 2},
+          {"id": "later", "label": "Next box", "icon": "clock", "x": 7.5, "y": 0.8, "sub": "1, 3, 7, 21 d"},
+          {"id": "again", "label": "Box 0", "icon": "bell", "x": 7.5, "y": 3.2, "sub": "back in 1 day"}
+        ],
+        "edges": [
+          {"from": "cards", "to": "you"},
+          {"from": "you", "to": "ok"},
+          {"from": "ok", "to": "later"},
+          {"from": "ok", "to": "again"}
+        ],
+        "steps": [
+          {"say": "drill.py shuffles the due cards, so topics are mixed, not blocked.", "flow": [["cards", "you"]], "glow": ["cards"]},
+          {"say": "You answer each question out loud before you look at the answer.", "glow": ["you"]},
+          {"say": "You mark honestly whether you got it, even when you hesitated.", "flow": [["you", "ok"]], "glow": ["ok"]},
+          {"say": "A right answer moves the card to a longer gap, up to 21 days.", "flow": [["ok", "later"]], "glow": ["later"]},
+          {"say": "A wrong answer drops the card back to box zero and returns in one day.", "flow": [["ok", "again"]], "glow": ["again"]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the missing review gap, in days, for the spaced schedule.",
+        "code": "gaps = [1, 3, ___, 21]",
+        "answers": [["7"]],
+        "hint": "It is one week."
+      },
+      "activity": "Create a cards.json with three cards by hand, then run python3 drill.py cards.json. It worked if only due cards appear, and running it again at once shows fewer cards."
+    },
+    {
+      "concept": "Rapid-fire bank: one-line prompts by area",
+      "title": "Rapid-fire bank",
+      "body": "Think of a pilot's checklist before take-off. Each line is short, each line is a cue, and any line you hesitate on gets extra attention. The rapid-fire bank works the same way as a cross-topic warm-up.\n\nEach prompt is a cue to answer in one sentence. The full answers sit in the lessons named in brackets, so you do not need to learn everything again here. Treat any prompt you hesitate on as a flashcard and put it in your drill file.\n\nTry them aloud before looking anything up. For Git, say the difference between merge and rebase, then show the recovery move for a lost commit. The reflog lists where HEAD has been even after a reset, so you can create a rescue branch at the lost entry. On a shared branch you add an undo commit with git revert instead of rewriting history.\n\nUse the table as a map of areas, and open the matching lesson when a cue stumps you.\n\n| Area | Sample cue | Lesson |\n|---|---|---|\n| Linux | Why not chmod 777? | Linux, Scripting |\n| Networking | Refused vs timed out? | Networking |\n| Git | Merge vs rebase? | Git |\n| Docker | CMD vs ENTRYPOINT? | Docker |\n| Kubernetes | Liveness vs readiness? | Kubernetes |\n| Observability | SLI vs SLO? | Observability, SRE |",
+      "examples": ["Recover from a Git mistake out loud"],
+      "exercise": {
+        "q": "List where HEAD has been, even after a reset.",
+        "code": "git ___",
+        "answers": [["reflog"]],
+        "hint": "It is a log of reference changes."
+      },
+      "activity": "Pick six prompts from the table and answer each in one sentence out loud. Add any you hesitated on to your cards.json file."
+    }
+  ]
+}

@@ -1,0 +1,1293 @@
+{
+ "pages": [
+  {
+   "concept": "Secure coding starts with untrusted input",
+   "title": "Untrusted input",
+   "body": "Think of a restaurant kitchen. The chef checks every delivery at the back door, because one bad ingredient spoils the whole dish. Your program has a back door too, and everything that walks through it is a delivery you have not checked yet.\n\nUntrusted input is any data that comes from outside your process: a query string, a JSON body, a header, a cookie, an uploaded file, even a value from your database that a user typed last week. You do not know who sent it or what it contains.\n\nFour habits keep the kitchen safe:\n\n- **Validate.** Decide what good input looks like (a number, at most 10 characters, one of three words) and reject the rest.\n- **Parameterize.** When data goes into an interpreter such as SQL or a shell, pass it as a separate value so it can never be read as a command.\n- **Encode.** Escape output for the place it lands, such as HTML.\n- **Fail closed.** Return a short, generic error and log the details privately.\n\nYou use these habits on every route, every form and every function that receives outside data. Scanners later catch the places where a habit was forgotten, but the habit is yours to build. A good rule of thumb: validate at the border, parameterize at the interpreter, and never trust a value just because it came from \"your own\" database.",
+   "examples": [],
+   "motion": {
+    "title": "Checking a delivery at the door",
+    "nodes": [
+     {
+      "id": "req",
+      "label": "Request",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "val",
+      "label": "Validate",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 2,
+      "sub": "type, length"
+     },
+     {
+      "id": "code",
+      "label": "Your code",
+      "icon": "code",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "sql",
+      "label": "Database",
+      "icon": "db",
+      "x": 7.5,
+      "y": 2,
+      "sub": "placeholder ?"
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "val"
+     },
+     {
+      "from": "val",
+      "to": "code"
+     },
+     {
+      "from": "code",
+      "to": "sql"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A request arrives from outside. Nothing in it is trusted yet.",
+      "glow": [
+       "req"
+      ]
+     },
+     {
+      "say": "Validation checks the type and length and rejects anything unexpected.",
+      "glow": [
+       "val"
+      ],
+      "flow": [
+       [
+        "req",
+        "val"
+       ]
+      ]
+     },
+     {
+      "say": "Only clean data reaches your code, which stays in charge of what happens next.",
+      "flow": [
+       [
+        "val",
+        "code"
+       ]
+      ]
+     },
+     {
+      "say": "The database receives the value through a placeholder, separate from the SQL text.",
+      "flow": [
+       [
+        "code",
+        "sql"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "sql",
+        "text": "data only"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Fill the SQL placeholder so the value is passed separately.",
+    "code": "db.execute(\"SELECT * FROM users WHERE id = ___\", (uid,))",
+    "answers": [
+     [
+      "?",
+      "%s"
+     ]
+    ],
+    "hint": "It is a single character that stands in for the value."
+   },
+   "activity": "Open any small script of yours that takes input and add one check that rejects a bad value with a 400 response. Send a good and a bad value and see that only the bad one is refused."
+  },
+  {
+   "concept": "SAST vs DAST vs SCA",
+   "title": "SAST, DAST, SCA",
+   "body": "Imagine publishing a book. A proofreader reads the manuscript for mistakes, a fact checker looks up every source you quoted, and a test reader tries the finished book and tells you where it confuses people. Each one finds problems the others cannot.\n\n**SAST** (static application security testing) is the proofreader. It reads your source code without running it and flags dangerous patterns, such as SQL built from strings, a hardcoded key or a weak hash.\n\n**SCA** (software composition analysis) is the fact checker. It reads your dependency files and checks every library and version against public vulnerability databases, including libraries pulled in indirectly.\n\n**DAST** (dynamic application security testing) is the test reader. It sends requests to a running app from outside, with no access to the code, and notes how it behaves. OWASP ZAP is the well-known free tool.\n\nYou rarely pick just one. SAST and SCA run early and fast, on every pull request. DAST needs a deployed test copy, so it runs later against staging. Together they cover your code, your libraries and your running system.\n\n| Scanner | Needs | Finds | Misses |\n|---|---|---|---|\n| SAST | Source code | Risky code patterns, hardcoded secrets | Runtime and config problems |\n| SCA | Manifest or lock file | Known CVEs in libraries | Bugs in your own code |\n| DAST | A running app | Behaviour seen from outside | The exact line of code |",
+   "examples": [],
+   "exercise": {
+    "q": "Name the scanner that checks your libraries against known CVEs.",
+    "code": "The ___ scanner matches dependencies to public vulnerabilities.",
+    "answers": [
+     [
+      "SCA",
+      "sca",
+      "software composition analysis"
+     ]
+    ],
+    "hint": "Its name starts with software composition."
+   },
+   "activity": "Write three lines on a note: SAST, SCA and DAST, each with the one thing it needs to run. Then check your note against the table on this page."
+  },
+  {
+   "concept": "Feedback in the editor with SonarLint and Snyk",
+   "title": "Editor feedback",
+   "body": "A spell checker underlines a typo the moment you type it, long before anyone reads your essay. SonarLint and the Snyk extension do the same for security problems.\n\n**SonarLint** is a free plugin for VS Code and JetBrains editors. It analyses the file you are working on and underlines risky lines, with a short explanation and a hint for the fix. In **connected mode** it downloads the rules and quality profile of your team's SonarQube server, so the editor and the pipeline agree about what counts as a problem.\n\nThe **Snyk** extension focuses on dependencies and code. It marks a vulnerable package in `package.json` or `requirements.txt` and can suggest a safe version. Snyk has a free tier with monthly test limits.\n\nWhy bother, when the pipeline will catch it anyway? Because the cheapest fix is the one made while you still remember what the line was for. A flaw caught in the editor costs a few seconds. The same flaw caught in review costs a round trip, and in production costs far more.\n\nEditor tools only advise. A developer can ignore a squiggle, so keep the pipeline gate as the final decision.",
+   "examples": [
+    "Install SonarLint and Snyk in VS Code"
+   ],
+   "motion": {
+    "title": "A warning before the commit",
+    "nodes": [
+     {
+      "id": "dev",
+      "label": "You",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ide",
+      "label": "Editor",
+      "icon": "code",
+      "x": 2.5,
+      "y": 2,
+      "sub": "SonarLint"
+     },
+     {
+      "id": "sq",
+      "label": "SonarQube",
+      "icon": "server",
+      "x": 5.5,
+      "y": 0.5,
+      "sub": "team rules"
+     },
+     {
+      "id": "snyk",
+      "label": "Snyk",
+      "icon": "bug",
+      "x": 5.5,
+      "y": 3.5,
+      "sub": "packages"
+     },
+     {
+      "id": "fix",
+      "label": "Fixed line",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "dev",
+      "to": "ide"
+     },
+     {
+      "from": "sq",
+      "to": "ide",
+      "dashed": true
+     },
+     {
+      "from": "snyk",
+      "to": "ide",
+      "dashed": true
+     },
+     {
+      "from": "ide",
+      "to": "fix"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You type a line that builds an SQL query from a string.",
+      "glow": [
+       "dev"
+      ]
+     },
+     {
+      "say": "SonarLint reads the file as you type and underlines the risky line.",
+      "glow": [
+       "ide"
+      ],
+      "badge": [
+       {
+        "node": "ide",
+        "text": "issue found"
+       }
+      ]
+     },
+     {
+      "say": "In connected mode the editor uses the same rules as your SonarQube server.",
+      "flow": [
+       [
+        "sq",
+        "ide"
+       ]
+      ]
+     },
+     {
+      "say": "Snyk adds a warning when a package you listed has a known vulnerability.",
+      "flow": [
+       [
+        "snyk",
+        "ide"
+       ]
+      ]
+     },
+     {
+      "say": "You fix it in seconds, before the code ever reaches a commit.",
+      "flow": [
+       [
+        "ide",
+        "fix"
+       ]
+      ],
+      "glow": [
+       "fix"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Install the SonarLint extension from the command line.",
+    "code": "code ___ SonarSource.sonarlint-vscode",
+    "answers": [
+     [
+      "--install-extension"
+     ]
+    ],
+    "hint": "A VS Code flag that starts with install."
+   },
+   "activity": "Install SonarLint in VS Code, open a file with a hardcoded password variable and look for the underline. Hover it to read the explanation."
+  },
+  {
+   "concept": "Reading a finding: bug, vulnerability, hotspot, smell",
+   "title": "Reading findings",
+   "body": "A doctor sorts symptoms: some are emergencies, some need a second look, and some are only discomfort. Scanners sort findings the same way, and the labels matter.\n\nIn SonarQube a **bug** is code that probably behaves wrongly. A **vulnerability** is code an attacker can probably abuse. A **security hotspot** is security-sensitive code that needs a human decision. A **code smell** makes the code harder to maintain but is not a security issue.\n\nHotspots confuse beginners most. Using `random.random()` for a playlist shuffle is harmless, but using it to create a session token is not. The scanner cannot tell your intent, so it asks a person. The reviewer opens the hotspot, reads the explanation and either fixes it or marks it **Safe** with a comment.\n\nEvery finding carries a rule id, a severity, a file and line, and a page that explains why it is a problem. Read that page before you change anything.\n\nA **false positive** is a finding that is not real in your context. Mark it with a written reason so nobody has to argue about it twice. Never suppress a finding just to turn the gate green, because the flaw stays.\n\n| Label | Meaning | Who decides |\n|---|---|---|\n| Bug | Likely wrong behaviour | Developer |\n| Vulnerability | Likely abusable | Developer |\n| Hotspot | Sensitive, needs review | Human reviewer |\n| Smell | Hard to maintain | Developer |",
+   "examples": [
+    "A deliberately vulnerable Flask API"
+   ],
+   "exercise": {
+    "q": "Which SonarQube label means security-sensitive code that a human must review?",
+    "code": "A security ___ is reviewed and marked Safe or fixed.",
+    "answers": [
+     [
+      "hotspot",
+      "Hotspot"
+     ]
+    ],
+    "hint": "It sounds like a place on a map that gets hot."
+   },
+   "activity": "Open the vulnerable API on this page and list which flaws a scanner would call vulnerabilities and which a human would need to review. Compare your list with a real scan later."
+  },
+  {
+   "concept": "Semgrep: rules that look like your code",
+   "title": "Semgrep",
+   "body": "Ordinary search finds exact text. Semgrep finds code with a certain shape. It is like asking a friend who knows grammar to find every sentence that starts with a question word, even when the words differ.\n\nA Semgrep rule is a small YAML file. Its pattern looks like the code it hunts, with `$X` standing for any value. The pattern `$DB.execute($Q + ...)` matches any database call whose query is joined from strings, whatever the variables are called and however the lines are broken.\n\nSemgrep needs no server, runs in seconds and ships with community rule packs. `p/ci` is a sensible default for pipelines, `p/owasp-top-ten` groups rules by well-known risk, and there are packs for Python, Flask, Node and more.\n\nIn CI you run a pack with `--error`, so any finding makes the command exit with code 1 and the job fail. When your team repeats a mistake, such as calling a banned helper, you write one custom rule and every future pull request is checked for it.\n\nTreat rules like code. Review them, add a test file that should match and one that should not, and pin rule pack versions so local and CI runs agree.",
+   "examples": [
+    "Scan code with Semgrep",
+    "Write a custom Semgrep rule"
+   ],
+   "motion": {
+    "title": "Semgrep reads shapes, not text",
+    "nodes": [
+     {
+      "id": "code",
+      "label": "app_bad.py",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "rule",
+      "label": "Rule YAML",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 0.5,
+      "sub": "pattern"
+     },
+     {
+      "id": "sem",
+      "label": "Semgrep",
+      "icon": "bug",
+      "x": 4.5,
+      "y": 2,
+      "sub": "no server"
+     },
+     {
+      "id": "rep",
+      "label": "Findings",
+      "icon": "chart",
+      "x": 7,
+      "y": 2
+     },
+     {
+      "id": "ci",
+      "label": "CI job",
+      "icon": "check",
+      "x": 7,
+      "y": 4,
+      "sub": "exit 1"
+     }
+    ],
+    "edges": [
+     {
+      "from": "code",
+      "to": "sem"
+     },
+     {
+      "from": "rule",
+      "to": "sem"
+     },
+     {
+      "from": "sem",
+      "to": "rep"
+     },
+     {
+      "from": "rep",
+      "to": "ci"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your source file is the input. Semgrep needs no server and no build.",
+      "glow": [
+       "code"
+      ]
+     },
+     {
+      "say": "A rule describes the shape of risky code, with wildcards for names.",
+      "glow": [
+       "rule"
+      ],
+      "flow": [
+       [
+        "rule",
+        "sem"
+       ]
+      ]
+     },
+     {
+      "say": "Semgrep matches that shape across the file, even with renamed variables.",
+      "flow": [
+       [
+        "code",
+        "sem"
+       ]
+      ],
+      "glow": [
+       "sem"
+      ]
+     },
+     {
+      "say": "Each match becomes a finding with a rule id, file and line.",
+      "flow": [
+       [
+        "sem",
+        "rep"
+       ]
+      ]
+     },
+     {
+      "say": "With the error flag, any finding makes the exit code one, and the CI job fails.",
+      "flow": [
+       [
+        "rep",
+        "ci"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ci",
+        "text": "failed"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make Semgrep exit with code 1 when it finds anything.",
+    "code": "semgrep scan --config p/ci ___ .",
+    "answers": [
+     [
+      "--error"
+     ]
+    ],
+    "hint": "The flag is named after what the job should do on a finding."
+   },
+   "activity": "Run semgrep scan --config p/ci on your vulnerable app and count the findings. Then run it again with --error and print the exit code with echo $?."
+  },
+  {
+   "concept": "SCA, CVEs and transitive dependencies",
+   "title": "SCA and CVEs",
+   "body": "Building an app is like cooking with packaged ingredients. You list the packets you chose, but each packet has its own ingredients inside, and a recall on any of them affects your dish.\n\nYour **direct dependencies** are the libraries you list. **Transitive dependencies** are the ones those libraries bring along. A flaw can sit three levels down in a package you never picked. SCA tools build the whole tree and compare each name and version with vulnerability databases.\n\nThree terms appear in every report. A **CVE** is the public id of a known flaw. **CVSS** is a score from 0 to 10 for how severe it is. The **NVD** is the national database with the details. OSV and the GitHub Advisory Database cover open-source packages.\n\nA long list is not a to-do list. Ask four questions for each item: how severe is it, does a fixed version exist, is the vulnerable function actually used in your code, and is the service reachable from the internet? Fix the critical, reachable, fixable items first.\n\nCommit your lock files so every scan and build sees the same versions, and let Dependabot or Renovate open upgrade pull requests so fixes arrive steadily instead of in a panic.",
+   "examples": [
+    "Check dependencies with Snyk, pip-audit and OSV"
+   ],
+   "motion": {
+    "title": "A flaw three levels down",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Your app",
+      "icon": "box",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "lib",
+      "label": "Direct lib",
+      "icon": "box",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "sub",
+      "label": "Hidden lib",
+      "icon": "bug",
+      "x": 5,
+      "y": 2,
+      "sub": "has a CVE"
+     },
+     {
+      "id": "sca",
+      "label": "SCA tool",
+      "icon": "shield",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "db",
+      "label": "CVE database",
+      "icon": "db",
+      "x": 8,
+      "y": 0.5
+     },
+     {
+      "id": "pr",
+      "label": "Upgrade PR",
+      "icon": "branch",
+      "x": 7.5,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "lib"
+     },
+     {
+      "from": "lib",
+      "to": "sub"
+     },
+     {
+      "from": "sca",
+      "to": "db"
+     },
+     {
+      "from": "sca",
+      "to": "pr",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your app lists one library. That library pulls in another, and that one in a third.",
+      "glow": [
+       "lib"
+      ],
+      "flow": [
+       [
+        "app",
+        "lib"
+       ],
+       [
+        "lib",
+        "sub"
+       ]
+      ]
+     },
+     {
+      "say": "The deepest package has a known vulnerability that you never chose.",
+      "glow": [
+       "sub"
+      ],
+      "badge": [
+       {
+        "node": "sub",
+        "text": "CVE"
+       }
+      ]
+     },
+     {
+      "say": "An SCA tool walks the whole tree, not just the top level.",
+      "glow": [
+       "sca"
+      ]
+     },
+     {
+      "say": "It checks each name and version against the vulnerability database.",
+      "flow": [
+       [
+        "sca",
+        "db"
+       ]
+      ]
+     },
+     {
+      "say": "It reports the fixed version, and an upgrade pull request is opened.",
+      "flow": [
+       [
+        "sca",
+        "pr"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "sub",
+        "text": ""
+       }
+      ],
+      "glow": [
+       "pr"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Check a Python requirements file for known vulnerabilities.",
+    "code": "pip-audit ___ requirements.txt",
+    "answers": [
+     [
+      "-r",
+      "--requirement"
+     ]
+    ],
+    "hint": "A one-letter flag meaning requirement file."
+   },
+   "activity": "Create a requirements.txt with an old pinned version of a popular library, then run pip-audit on it. Note the CVE ids and the fixed version it suggests."
+  },
+  {
+   "concept": "SonarQube and quality gates",
+   "title": "SonarQube gates",
+   "body": "A school report card turns a pile of marks into a few grades and a pass or fail. SonarQube does the same for code quality. It stores every analysis for a project, then rates security, reliability and maintainability from A (best) to E, along with coverage and duplication.\n\nThe Community Build is free and runs in Docker on your laptop, which makes it perfect for learning. Scanners such as `sonar-scanner` send results to it, and it keeps the history.\n\nA **quality gate** is a short list of pass or fail conditions checked after each analysis. Examples: security rating on new code is A, all new security hotspots are reviewed, coverage on new code is at least 80%. If any condition fails, the gate status is **ERROR**.\n\nThe default gate, \"Sonar way\", judges **new code** only. That idea is called **clean as you code**: old problems do not block today's work, but nothing new is allowed to make things worse. For a security-focused team, create a stricter custom gate and assign it to the project.\n\nA gate is only a decision. It protects you when a pipeline reads the result and acts on it, which is the next page.",
+   "examples": [
+    "Run SonarQube locally in Docker",
+    "Scan a project with SonarQube"
+   ],
+   "motion": {
+    "title": "From scan to gate status",
+    "nodes": [
+     {
+      "id": "scan",
+      "label": "Scanner",
+      "icon": "terminal",
+      "x": 0,
+      "y": 2,
+      "sub": "sonar-scanner"
+     },
+     {
+      "id": "srv",
+      "label": "SonarQube",
+      "icon": "server",
+      "x": 3,
+      "y": 2,
+      "sub": "port 9000"
+     },
+     {
+      "id": "rate",
+      "label": "Ratings",
+      "icon": "chart",
+      "x": 6,
+      "y": 0.5,
+      "sub": "A to E"
+     },
+     {
+      "id": "gate",
+      "label": "Quality gate",
+      "icon": "shield",
+      "x": 6,
+      "y": 3.5
+     },
+     {
+      "id": "res",
+      "label": "Status",
+      "icon": "check",
+      "x": 8,
+      "y": 2,
+      "sub": "OK or ERROR"
+     }
+    ],
+    "edges": [
+     {
+      "from": "scan",
+      "to": "srv"
+     },
+     {
+      "from": "srv",
+      "to": "rate"
+     },
+     {
+      "from": "srv",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "res"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The scanner reads your project and sends the results to the SonarQube server.",
+      "flow": [
+       [
+        "scan",
+        "srv"
+       ]
+      ]
+     },
+     {
+      "say": "The server stores the analysis and works out ratings for security and reliability.",
+      "flow": [
+       [
+        "srv",
+        "rate"
+       ]
+      ],
+      "glow": [
+       "rate"
+      ]
+     },
+     {
+      "say": "The quality gate then compares those numbers with the conditions you set.",
+      "flow": [
+       [
+        "srv",
+        "gate"
+       ]
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "If a condition fails, such as an open hotspot, the gate status becomes error.",
+      "flow": [
+       [
+        "gate",
+        "res"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "res",
+        "text": "ERROR"
+       }
+      ]
+     },
+     {
+      "say": "Fix the code, rescan, and the same gate turns to OK.",
+      "set": [
+       {
+        "node": "res",
+        "label": "Status OK"
+       }
+      ],
+      "badge": [
+       {
+        "node": "res",
+        "text": "OK"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Publish SonarQube's web port 9000 to the host.",
+    "code": "docker run -d --name sonarqube ___ 9000:9000 sonarqube:community",
+    "answers": [
+     [
+      "-p",
+      "--publish"
+     ]
+    ],
+    "hint": "The same flag you use to publish any container port."
+   },
+   "activity": "Start SonarQube with Docker and wait until the status check returns UP. Then open localhost:9000 in your browser and log in."
+  },
+  {
+   "concept": "Enforcement: the gate must be able to say no",
+   "title": "Enforcement",
+   "body": "A smoke alarm that only blinks quietly in an empty hallway protects nobody. A scanner whose result no one reads is the same: a dashboard, not a defence.\n\nA known failure looks like this. SonarQube finds a hardcoded secret and an unsafe shell call. The pipeline is green and the app deploys anyway, because no step ever asked what the gate decided.\n\nEnforcement has three parts. First, the CI job must **wait** for the gate and fail when it is not OK. With the scanner you can do this by setting `sonar.qualitygate.wait=true`. Second, the branch must require that job as a **required status check**, so the merge button stays locked while it is red. Third, there is a written way out: an exception with an owner and an expiry date, never a quiet `continue-on-error: true`.\n\nA pre-commit hook adds a fast local layer. It runs Semgrep and a secret scanner before the commit exists, so most mistakes never leave your laptop.\n\nSet thresholds to be strict on new code and realistic on old code. A gate that is red every day teaches people to ignore it, and then it stops protecting anything.",
+   "examples": [
+    "Gate the pipeline: SonarQube and Semgrep in GitHub Actions",
+    "Read the quality gate result from the API",
+    "Block bad code before the commit"
+   ],
+   "motion": {
+    "title": "A green scan that still deploys, then fixed",
+    "nodes": [
+     {
+      "id": "pr",
+      "label": "Pull request",
+      "icon": "branch",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "scan",
+      "label": "Scan job",
+      "icon": "bug",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Gate check",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "dep",
+      "label": "Deploy",
+      "icon": "cloud",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "main",
+      "label": "Branch rule",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5,
+      "sub": "required check"
+     }
+    ],
+    "edges": [
+     {
+      "from": "pr",
+      "to": "scan"
+     },
+     {
+      "from": "scan",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "dep"
+     },
+     {
+      "from": "main",
+      "to": "gate",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A pull request starts the scan job, and it finds a hardcoded secret.",
+      "flow": [
+       [
+        "pr",
+        "scan"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "scan",
+        "text": "1 issue"
+       }
+      ]
+     },
+     {
+      "say": "Without a gate check, the pipeline stays green and the deploy runs anyway.",
+      "flow": [
+       [
+        "scan",
+        "dep"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "dep",
+        "text": "shipped"
+       }
+      ]
+     },
+     {
+      "say": "Now the job waits for the quality gate result and fails if it is not OK.",
+      "badge": [
+       {
+        "node": "dep",
+        "text": ""
+       }
+      ],
+      "glow": [
+       "gate"
+      ],
+      "flow": [
+       [
+        "scan",
+        "gate"
+       ]
+      ]
+     },
+     {
+      "say": "The branch rule makes that check required, so the merge button stays locked.",
+      "glow": [
+       "main"
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "ERROR"
+       }
+      ]
+     },
+     {
+      "say": "Deploy is skipped. Fix the code, rerun, and only a passing gate lets it through.",
+      "set": [
+       {
+        "node": "dep",
+        "label": "Deploy skipped"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make the Sonar scan wait for the gate and fail if it fails.",
+    "code": "-Dsonar.qualitygate.___=true",
+    "answers": [
+     [
+      "wait"
+     ]
+    ],
+    "hint": "The scanner should hold on until the result is ready."
+   },
+   "activity": "In a test repo, add a required check and open a pull request that adds a fake hardcoded token. Confirm the merge button is blocked, then remove the token and see it unlock."
+  },
+  {
+   "concept": "Fixing a vulnerable API step by step",
+   "title": "Fixing the API",
+   "body": "Finding bugs is half the skill. Fixing them without breaking the app is the other half, and the method is the same as tidying a messy room: one corner at a time.\n\nOur practice target is a small Flask API with six classic flaws: SQL built from strings, user text sent to a shell, a secret key written in the source, passwords stored as plain text, debug mode left on, and an endpoint that returns anyone's record to any caller.\n\nFix one flaw per commit, in this order:\n\n1. Use a parameterized query for the SQL.\n2. Replace the shell call with a list-form call after validating the input.\n3. Read the secret from an environment variable.\n4. Hash passwords with a salted, slow algorithm.\n5. Turn debug off and return generic errors.\n6. Check that the caller owns the record they ask for.\n\nWrite a small test first, watch it fail, apply the fix and watch it pass. Then rescan with Semgrep and SonarQube to confirm the finding has cleared.\n\nSmall commits make the review easy, show which change cleared which finding, and give you a clean undo if a fix breaks something.",
+   "examples": [
+    "Fix 1 and 2: parameterize SQL and drop the shell",
+    "Fix 3 and 4: secrets from the environment, passwords hashed",
+    "Fix 5 and 6: safe defaults and an ownership check",
+    "Prove each fix with tests"
+   ],
+   "motion": {
+    "title": "One flaw, one fix, one test",
+    "nodes": [
+     {
+      "id": "bad",
+      "label": "Flaw",
+      "icon": "bug",
+      "x": 0,
+      "y": 2,
+      "sub": "scanner finding"
+     },
+     {
+      "id": "test",
+      "label": "Failing test",
+      "icon": "cross",
+      "x": 2.5,
+      "y": 0.5
+     },
+     {
+      "id": "fix",
+      "label": "Small fix",
+      "icon": "code",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "pass",
+      "label": "Passing test",
+      "icon": "check",
+      "x": 7.5,
+      "y": 0.5
+     },
+     {
+      "id": "scan",
+      "label": "Rescan",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 3.5,
+      "sub": "finding gone"
+     }
+    ],
+    "edges": [
+     {
+      "from": "bad",
+      "to": "test"
+     },
+     {
+      "from": "test",
+      "to": "fix"
+     },
+     {
+      "from": "fix",
+      "to": "pass"
+     },
+     {
+      "from": "pass",
+      "to": "scan"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The scanner points at one flaw, for example SQL built from a string.",
+      "glow": [
+       "bad"
+      ]
+     },
+     {
+      "say": "First you write a small test that fails because the flaw is still there.",
+      "flow": [
+       [
+        "bad",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "red"
+       }
+      ]
+     },
+     {
+      "say": "Then you make the smallest fix, such as a parameterized query, in one commit.",
+      "flow": [
+       [
+        "test",
+        "fix"
+       ]
+      ],
+      "glow": [
+       "fix"
+      ]
+     },
+     {
+      "say": "The same test now passes, which proves the behaviour is safe and still works.",
+      "flow": [
+       [
+        "fix",
+        "pass"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": ""
+       },
+       {
+        "node": "pass",
+        "text": "green"
+       }
+      ]
+     },
+     {
+      "say": "Rescan, and the finding is gone. Then repeat for the next flaw.",
+      "flow": [
+       [
+        "pass",
+        "scan"
+       ]
+      ],
+      "glow": [
+       "scan"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Pass the id as a separate value instead of joining it to the SQL.",
+    "code": "db().execute(\"SELECT id FROM users WHERE id = ?\", ___)",
+    "answers": [
+     [
+      "(int(uid),)",
+      "(uid,)"
+     ]
+    ],
+    "hint": "A tuple with one item, which is the user id."
+   },
+   "activity": "Copy the vulnerable app to a new file, write one pytest test that sends id=abc and expects a 400, and watch it fail. Apply the first fix and run the test again."
+  },
+  {
+   "concept": "Supply chain traps in dependency names",
+   "title": "Supply chain",
+   "body": "Imagine you ask a courier for a package from Shop A, and a fake shop with almost the same name sends a box of junk. The courier did exactly what you said. The mistake was in the name.\n\nTwo attacks play on names. **Typosquatting** publishes a package whose name is one letter away from a popular one, hoping someone mistypes the install command. **Dependency confusion** happens when a build can see both a private package index and the public one. If a public package has the same name as your internal one but a higher version number, the installer may pick the public copy.\n\nThe defences are cheap and boring, which is why they work:\n\n- Install from one trusted index or proxy. Avoid `--extra-index-url` for private package names.\n- Reserve your internal package names on public registries so nobody else can claim them.\n- Pin exact versions and hashes with `pip install --require-hashes`, and use lock files and `npm ci`.\n- Disable install scripts where you can, for example `npm ci --ignore-scripts`.\n- Review a new dependency like new code: who maintains it, how old is it, and does it do more than its name says?\n\nRun builds in an isolated container with limited network access, so even a surprise cannot reach far.",
+   "examples": [
+    "Keep dependency installs safe"
+   ],
+   "motion": {
+    "title": "Two indexes, one trusted path",
+    "nodes": [
+     {
+      "id": "build",
+      "label": "Build job",
+      "icon": "gear",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "priv",
+      "label": "Private index",
+      "icon": "server",
+      "x": 3,
+      "y": 0.5,
+      "sub": "your package"
+     },
+     {
+      "id": "pub",
+      "label": "Public index",
+      "icon": "globe",
+      "x": 3,
+      "y": 3.5,
+      "sub": "same name"
+     },
+     {
+      "id": "lock",
+      "label": "Hash pin",
+      "icon": "lock",
+      "x": 5.5,
+      "y": 2
+     },
+     {
+      "id": "ok",
+      "label": "Safe install",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "build",
+      "to": "priv"
+     },
+     {
+      "from": "build",
+      "to": "pub",
+      "dashed": true
+     },
+     {
+      "from": "lock",
+      "to": "ok"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A build can see a private index and the public one at the same time.",
+      "glow": [
+       "priv",
+       "pub"
+      ]
+     },
+     {
+      "say": "A public package copies your internal name and claims a much higher version.",
+      "badge": [
+       {
+        "node": "pub",
+        "text": "v9000"
+       }
+      ],
+      "glow": [
+       "pub"
+      ]
+     },
+     {
+      "say": "With two sources, the installer may prefer the higher version and take the wrong package.",
+      "flow": [
+       [
+        "pub",
+        "build"
+       ]
+      ]
+     },
+     {
+      "say": "The fix is one trusted index, so the public path is simply not used.",
+      "hide": [
+       "pub"
+      ],
+      "flow": [
+       [
+        "build",
+        "priv"
+       ]
+      ]
+     },
+     {
+      "say": "Hash pins check every file, so only the package you approved installs.",
+      "flow": [
+       [
+        "build",
+        "lock"
+       ],
+       [
+        "lock",
+        "ok"
+       ]
+      ],
+      "glow": [
+       "lock"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Install only packages whose hashes are listed in the file.",
+    "code": "pip install ___ -r requirements.txt",
+    "answers": [
+     [
+      "--require-hashes"
+     ]
+    ],
+    "hint": "The flag says that hashes are required."
+   },
+   "activity": "Run pip-compile --generate-hashes on a small requirements.in, then install with --require-hashes. Edit one hash in the file and confirm the install is refused."
+  },
+  {
+   "concept": "Where AI helps, and where it needs a human",
+   "title": "AI with review",
+   "body": "A new junior colleague who works at lightning speed is a good picture of AI in a security workflow. Fast and helpful, but not allowed to push to production without review.\n\nAI helps in four places. It can **explain** a finding in plain words, **triage** a long list by context and likely impact, **draft** a patch and a regression test, and **write** a custom Semgrep rule from an example. Several tools build this in: SonarQube AI CodeFix, Snyk's AI fix suggestions, GitHub Copilot Autofix and Semgrep Assistant. All of them propose a change that a person approves.\n\nAI also has limits you must plan for. AI-written code often copies insecure snippets from public repositories or picks outdated libraries, so it needs the same scanning as any other code. A patch can silence the scanner without removing the risk. A model may invent a package name that does not exist, which is exactly what typosquatters wait for.\n\nThe working rule: the model proposes, the scanner rechecks, the tests prove behaviour and a human approves. Share code only with tools your organisation allows, and never paste secrets or customer data into a prompt.",
+   "examples": [
+    "AI-assisted triage with a human decision"
+   ],
+   "motion": {
+    "title": "The model proposes, people decide",
+    "nodes": [
+     {
+      "id": "scan",
+      "label": "Scanner",
+      "icon": "bug",
+      "x": 0,
+      "y": 2,
+      "sub": "findings"
+     },
+     {
+      "id": "ai",
+      "label": "AI helper",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 0.5,
+      "sub": "explain, rank"
+     },
+     {
+      "id": "patch",
+      "label": "Draft patch",
+      "icon": "doc",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "check",
+      "label": "Rescan + tests",
+      "icon": "shield",
+      "x": 5.5,
+      "y": 4
+     },
+     {
+      "id": "human",
+      "label": "Reviewer",
+      "icon": "user",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "scan",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "patch"
+     },
+     {
+      "from": "patch",
+      "to": "check"
+     },
+     {
+      "from": "check",
+      "to": "human"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The scanner produces a long list of findings, some real and some noise.",
+      "glow": [
+       "scan"
+      ]
+     },
+     {
+      "say": "An approved AI helper explains each one and ranks them by likely impact.",
+      "flow": [
+       [
+        "scan",
+        "ai"
+       ]
+      ],
+      "glow": [
+       "ai"
+      ]
+     },
+     {
+      "say": "It drafts a patch and a test, but that is only a proposal.",
+      "flow": [
+       [
+        "ai",
+        "patch"
+       ]
+      ]
+     },
+     {
+      "say": "The scanner and the tests run again, because a patch can hide a warning without removing the risk.",
+      "flow": [
+       [
+        "patch",
+        "check"
+       ]
+      ],
+      "glow": [
+       "check"
+      ]
+     },
+     {
+      "say": "A human reads the diff and approves. The model never merges its own work.",
+      "flow": [
+       [
+        "check",
+        "human"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "human",
+        "text": "approves"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the step that must happen after an AI proposes a patch, before merge.",
+    "code": "The AI proposes, the scanner and tests recheck, and a ___ approves.",
+    "answers": [
+     [
+      "human",
+      "person",
+      "reviewer"
+     ]
+    ],
+    "hint": "It is not a machine."
+   },
+   "activity": "Take one Semgrep finding, ask an approved assistant to explain it, and write down one claim you verified yourself in the rule text. Then run the tests on any suggested fix."
+  }
+ ]
+}

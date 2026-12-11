@@ -1,0 +1,382 @@
+{
+  "module": "22-security-foundations",
+  "pages": [
+    {
+      "concept": "Risk vocabulary and the four treatments",
+      "title": "Risk and treatments",
+      "body": "Think of a village shop. The cash box is the **asset**. A thief is the **threat**. A rusty padlock is the **vulnerability**. The thief's bolt cutters are the **exploit**. Risk lives only where a threat and a weakness meet, so a strong padlock in a quiet village is low risk.\n\nYou can rarely stop threats, but you can fix weaknesses. Score each risk as likelihood times impact, then work on the biggest score first.\n\nYou can never reach zero risk, so for each risk you pick one of four treatments:\n\n| Treatment | Meaning | Example |\n|---|---|---|\n| Mitigate | Add a control | Block public access on a bucket |\n| Transfer | Pay someone to carry the cost | Insurance |\n| Avoid | Stop the activity | Drop a risky feature |\n| Accept | Live with it, in writing | Cheap laptop, no insurance |\n\nFor money maths, **SLE** is asset value times exposure factor. **ALE** is SLE times **ARO**, the number of times per year it is expected. If the ALE is smaller than the yearly cost of the control, accepting the risk can be sensible.\n\nKeep every decision in a **risk register**: one row per risk with an owner, a score, a treatment and a review date. That way nothing is forgotten and nobody is guessing.",
+      "examples": ["Quantify a risk with ALE"],
+      "motion": {
+        "title": "Where risk comes from, and one treatment",
+        "nodes": [
+          {"id": "threat", "label": "Threat", "icon": "bug", "x": 0, "y": 2},
+          {"id": "weak", "label": "Open weakness", "icon": "cross", "x": 3, "y": 2},
+          {"id": "asset", "label": "Customer data", "icon": "db", "x": 6, "y": 2, "sub": "asset"},
+          {"id": "ctl", "label": "Control", "icon": "shield", "x": 3, "y": 0},
+          {"id": "reg", "label": "Risk register", "icon": "doc", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "threat", "to": "weak"},
+          {"from": "weak", "to": "asset"},
+          {"from": "ctl", "to": "weak", "dashed": true},
+          {"from": "ctl", "to": "reg", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A threat exists, but a threat on its own does no harm.", "glow": ["threat"], "hide": ["weak", "ctl", "reg"]},
+          {"say": "A weakness in front of the data creates real risk.", "show": ["weak"], "flow": [["threat", "weak"]]},
+          {"say": "Risk is likelihood times impact, so the team scores it and sees it is high.", "badge": [{"node": "asset", "text": "Risk 20"}], "glow": ["asset"]},
+          {"say": "Mitigate: a control closes the weakness, and the risk score drops.", "show": ["ctl"], "set": [{"node": "weak", "label": "Weakness fixed"}], "badge": [{"node": "asset", "text": "Risk 4"}]},
+          {"say": "The decision, its owner and a review date go into the risk register.", "show": ["reg"], "flow": [["ctl", "reg"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the formula for annualised loss expectancy.",
+        "code": "ALE = SLE x ___",
+        "answers": [["ARO"]],
+        "hint": "It counts how often the loss is expected each year."
+      },
+      "activity": "Copy the ALE function from the example into ale.py and run it with a $1,000 laptop and an ARO of 10. It worked if it prints SLE $1,000 and ALE $10,000."
+    },
+    {
+      "concept": "CIA triad, non-repudiation and AAA",
+      "title": "CIA and AAA",
+      "body": "Picture a sealed envelope with a wax stamp. Only the addressee should read it (confidentiality). If the seal is broken you know someone changed it (integrity). And the post office must actually deliver it (availability). Those three goals are the **CIA triad**.\n\nNo organisation maximises all three. A hospital leans towards availability, a secret archive leans towards confidentiality. Too much security also gets bypassed by tired users, so the skill is balance.\n\nTwo more ideas sit beside the triad. **Non-repudiation** means you cannot credibly deny what you did. Signed commits and audit logs give it, and a shared admin account destroys it. **AAA** is the chain every access request follows:\n\n| Step | Question | DevOps example |\n|---|---|---|\n| Identification | Who do you claim to be? | Your username or SSH key |\n| Authentication | Can you prove it? | Password plus MFA |\n| Authorisation | What may you do? | sudoers, IAM policy |\n| Accounting | What did you do? | auth.log, CloudTrail |\n\nA hash is the everyday tool for integrity. Change one byte of a file and its SHA-256 digest changes completely, which is why you check a download against the vendor's published value before you trust it.",
+      "examples": ["Verify a download with a hash"],
+      "motion": {
+        "title": "Integrity check on a download",
+        "nodes": [
+          {"id": "vendor", "label": "Vendor site", "icon": "globe", "x": 0, "y": 1},
+          {"id": "pub", "label": "Published hash", "icon": "doc", "x": 0, "y": 3},
+          {"id": "file", "label": "ISO file", "icon": "disk", "x": 3.5, "y": 2},
+          {"id": "chk", "label": "sha256sum -c", "icon": "terminal", "x": 6.5, "y": 2},
+          {"id": "ok", "label": "Result", "icon": "check", "x": 8, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "vendor", "to": "file"},
+          {"from": "pub", "to": "chk", "dashed": true},
+          {"from": "file", "to": "chk"},
+          {"from": "chk", "to": "ok"}
+        ],
+        "steps": [
+          {"say": "The vendor publishes the file and its fingerprint, the SHA-256 hash, side by side.", "glow": ["vendor", "pub"], "hide": ["ok"]},
+          {"say": "You download the file. It might change on the way, by accident or on purpose.", "flow": [["vendor", "file"]]},
+          {"say": "You hash your copy and compare it with the published value.", "flow": [["file", "chk"], ["pub", "chk"]]},
+          {"say": "A match prints OK, and integrity is confirmed, so you can use the file.", "show": ["ok"], "set": [{"node": "ok", "label": "OK"}], "glow": ["ok"]},
+          {"say": "One changed byte prints FAILED. A mismatch means you delete the file.", "set": [{"node": "ok", "label": "FAILED"}], "badge": [{"node": "file", "text": "1 byte off"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Print the SHA-256 fingerprint of file.iso.",
+        "code": "___ file.iso",
+        "answers": [["sha256sum"]],
+        "hint": "The command name is the algorithm followed by sum."
+      },
+      "activity": "Run printf 'hello' | sha256sum and then printf 'hellp' | sha256sum. It worked if the two digests look completely unrelated even though one letter differs."
+    },
+    {
+      "concept": "Core principles: defence in depth, least privilege and zero trust",
+      "title": "Core principles",
+      "body": "Think of an office building. There is a gate, a locked door, a lift that needs a keycard and a safe inside. Each layer is independent, so if a thief beats one, the next still stands. That is **defence in depth**.\n\n**Least privilege** gives every person, service and pipeline only the access its job needs. A CI job that pushes one image should not be an admin of the whole cloud account. If its token leaks, the damage is small. Pair it with **separation of duties**: the author of a change is not the only approver, which is exactly what branch protection with a required reviewer does.\n\n**Zero trust** says never trust, always verify. Sitting inside the network earns nothing. Every request is checked using identity, device health and context, and the network is cut into small segments so every path is explicit.\n\n| Principle | One-line rule | Where you meet it |\n|---|---|---|\n| Defence in depth | Layer controls | WAF, non-root container, backups |\n| Least privilege | Minimum access | RBAC, IAM policy |\n| Zero trust | Verify every request | Default-deny NetworkPolicy |\n\nAlso learn the control labels: category (technical, managerial, operational, physical) and type (preventive, deterrent, detective, corrective, compensating, directive).",
+      "examples": ["Least-privilege container and Kubernetes settings"],
+      "motion": {
+        "title": "Default deny with one allowed path",
+        "nodes": [
+          {"id": "front", "label": "frontend pod", "icon": "pod", "x": 0, "y": 1},
+          {"id": "other", "label": "Other pod", "icon": "bug", "x": 0, "y": 3},
+          {"id": "pol", "label": "NetworkPolicy", "icon": "shield", "x": 3, "y": 2},
+          {"id": "api", "label": "api :8080", "icon": "pod", "x": 6, "y": 2},
+          {"id": "db", "label": "Database", "icon": "db", "x": 8, "y": 0.5}
+        ],
+        "groups": [{"label": "namespace shop", "nodes": ["pol", "api", "db"]}],
+        "edges": [
+          {"from": "front", "to": "pol"},
+          {"from": "other", "to": "pol"},
+          {"from": "pol", "to": "api"},
+          {"from": "api", "to": "db"}
+        ],
+        "steps": [
+          {"say": "The namespace starts with a default-deny policy, so nothing may reach the API.", "glow": ["pol"], "badge": [{"node": "api", "text": "deny all"}]},
+          {"say": "A second policy allows only frontend pods to reach port 8080.", "badge": [{"node": "api", "text": "frontend only"}]},
+          {"say": "The frontend sends a request and the policy lets it through.", "flow": [["front", "pol"], ["pol", "api"]]},
+          {"say": "Another pod tries the same path, and the policy blocks it.", "flow": [["other", "pol"]], "set": [{"node": "other", "label": "Other (blocked)"}], "glow": ["pol"]},
+          {"say": "The API reaches the database only because a rule names that exact path.", "flow": [["api", "db"]], "glow": ["db"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the policy select every pod in the namespace so that default deny covers them all.",
+        "code": "spec:\n  podSelector: ___\n  policyTypes: [Ingress]",
+        "answers": [["{}"]],
+        "hint": "An empty selector matches everything."
+      },
+      "activity": "In your compose file or a test one, add cap_drop: [ALL] and a non-root user to one service, then start it. It worked if the container still runs and id inside it does not show uid 0."
+    },
+    {
+      "concept": "Cryptography essentials",
+      "title": "Cryptography",
+      "body": "Imagine a padlock that anyone can snap shut, while only you own the key that opens it. That is **asymmetric** encryption: a public key to lock or verify, a private key to unlock or sign. It is slower, so it is used for key exchange and signatures. **Symmetric** encryption (AES) is one shared key. It is fast, so it carries the bulk data.\n\nTLS joins them: asymmetric maths agree a fresh **session key**, then AES encrypts the traffic.\n\n| Tool | Keys | Use it for |\n|---|---|---|\n| Symmetric (AES) | One shared | Disks, bulk data |\n| Asymmetric (RSA, ECC) | Public and private | Key exchange, signatures |\n| Hash (SHA-256) | None | Integrity, password storage |\n\nA **hash** is a one-way fingerprint. For passwords add a random **salt** and a deliberately slow function such as scrypt, bcrypt or Argon2, so stolen hashes are expensive to crack. A **digital signature** is a hash signed with a private key. It proves who sent it, that it was not changed, and that the sender cannot deny it.\n\n**PKI** is how you trust a public key: a CA signs a certificate, and browsers follow the chain from root to leaf. Read the issuer, the dates and the SAN names. Never invent your own cipher, and protect the key, not the algorithm.",
+      "examples": ["Sign a file and verify the signature", "Generate an SSH key pair (asymmetric crypto in daily use)", "Inspect a TLS certificate and its chain", "Store a password the right way (salt plus key stretching)"],
+      "motion": {
+        "title": "How a TLS connection is trusted",
+        "nodes": [
+          {"id": "browser", "label": "Browser", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "server", "label": "Web server", "icon": "server", "x": 6, "y": 2, "sub": "certificate"},
+          {"id": "ca", "label": "Trusted CA", "icon": "shield", "x": 3, "y": 0},
+          {"id": "key", "label": "Session key", "icon": "key", "x": 3, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "browser", "to": "server"},
+          {"from": "ca", "to": "server", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The server sends its certificate, which was signed by a CA the browser trusts.", "flow": [["server", "browser"]], "glow": ["ca"], "hide": ["key"]},
+          {"say": "The browser checks the chain, the dates and the hostname in the SAN.", "badge": [{"node": "browser", "text": "chain OK"}], "glow": ["browser"]},
+          {"say": "Both sides use asymmetric maths to agree a fresh session key.", "show": ["key"], "flow": [["browser", "key"], ["server", "key"]]},
+          {"say": "From here on, AES encrypts the data quickly with that session key.", "flow": [["browser", "server"], ["server", "browser"]], "badge": [{"node": "server", "text": "AES"}]},
+          {"say": "The key lives for one session only, so old traffic stays safe if a long-term key leaks later.", "hide": ["key"], "badge": [{"node": "server", "text": "forward secrecy"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Generate a modern Ed25519 SSH key pair.",
+        "code": "ssh-keygen -t ___ -f ~/.ssh/id_lab",
+        "answers": [["ed25519"]],
+        "hint": "It is named after the Edwards curve, followed by 25519."
+      },
+      "activity": "Run openssl s_client against any HTTPS site you use and read its issuer and expiry date. It worked if you can name the CA and say how many days remain."
+    },
+    {
+      "concept": "Identity and access management",
+      "title": "Identity and access",
+      "body": "Think of entering an office. The guard checks your ID card (something you have), asks for a PIN (something you know), and maybe scans a fingerprint (something you are). Using two or more different kinds is **multifactor authentication**. A password plus a security question is still one kind.\n\nPrefer authenticator codes (TOTP) or FIDO2 passkeys to SMS. Today's password advice is long passphrases, a password manager, no forced rotation without a breach, and a block on breached passwords.\n\n**SSO** lets one login open many apps. A **federation** extends trust between organisations through an identity provider. **SAML** is XML single sign-on for enterprises. **OAuth 2.0** decides what an app may access for you, and **OpenID Connect** sits on top of it to prove who you are, using a **JWT**.\n\n| Model | Who decides | Example |\n|---|---|---|\n| DAC | The owner | Linux file permissions |\n| MAC | Central labels | SELinux |\n| RBAC | Job role | Kubernetes Roles |\n| ABAC | Attributes and context | Zero trust policy |\n\nIn DevOps, OIDC removes stored cloud keys. The job proves its identity, receives credentials that expire in minutes, and nothing long-lived is left to steal.",
+      "examples": ["Generate and check a TOTP code", "Short-lived cloud credentials with GitHub OIDC"],
+      "motion": {
+        "title": "A CI job gets short-lived cloud access",
+        "nodes": [
+          {"id": "job", "label": "CI job", "icon": "robot", "x": 0, "y": 2},
+          {"id": "idp", "label": "GitHub OIDC", "icon": "key", "x": 3, "y": 0},
+          {"id": "aws", "label": "Cloud role", "icon": "cloud", "x": 6, "y": 2},
+          {"id": "res", "label": "Deploy target", "icon": "server", "x": 8, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "job", "to": "idp"},
+          {"from": "job", "to": "aws"},
+          {"from": "aws", "to": "res", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The workflow job needs to deploy, but it holds no stored cloud key.", "glow": ["job"]},
+          {"say": "It asks GitHub for a signed identity token, a JWT, naming the repo and branch.", "flow": [["job", "idp"], ["idp", "job"]]},
+          {"say": "It presents the token to the cloud, which trusts only that repo and branch.", "flow": [["job", "aws"]], "glow": ["aws"]},
+          {"say": "The cloud returns temporary credentials that expire in minutes.", "flow": [["aws", "job"]], "badge": [{"node": "aws", "text": "15 min"}]},
+          {"say": "The job deploys, the credentials expire, and nothing long-lived is left to steal.", "flow": [["job", "res"]], "badge": [{"node": "aws", "text": ""}], "set": [{"node": "aws", "label": "Expired"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Let the workflow job request an OIDC token.",
+        "code": "permissions:\n  ___: write",
+        "answers": [["id-token"]],
+        "hint": "The permission is named after the token it allows."
+      },
+      "activity": "Generate a TOTP secret with oathtool and print a code twice, 31 seconds apart. It worked if the two six-digit codes differ."
+    },
+    {
+      "concept": "Threat actors, attack vectors and social engineering",
+      "title": "Threats and people",
+      "body": "Picture a burglar walking down a street. They do not pick the strongest house. They try the one with an open window, an unlocked gate or a delivery driver who will hold the door. A **threat actor** is that burglar, described by motive, skill and resources. Most are after money. Others want secrets, disruption or a cause, and some are insiders who simply make an honest mistake.\n\nThe **attack surface** is every door and window you have: open ports, unused services, forgotten accounts, extra packages. The **attack vector** is the path actually used, such as email, a vulnerable service or a poisoned software update. You shrink the surface by deleting what you do not need.\n\nAbout three quarters of breaches involve a person, so know the social engineering names:\n\n| Name | Plain meaning |\n|---|---|\n| Phishing | Broad fake email |\n| Spear phishing | Fake email for one person |\n| Whaling | Aimed at executives |\n| Vishing / smishing | Voice call / text message |\n| Typosquatting | Look-alike domain or package name |\n| Tailgating | Following someone through a door |\n\nDefence is layered: awareness training, mail filtering with SPF, DKIM and DMARC, MFA, least privilege, and a culture where people report mistakes quickly. The Kill Chain and MITRE ATT&CK describe attacker behaviour so you can break a link early.",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the term for a fake email aimed at one chosen person.",
+        "code": "___ phishing",
+        "answers": [["spear", "Spear"]],
+        "hint": "It is a fishing tool aimed at one fish."
+      },
+      "activity": "Run ss -tlnp on your machine and list every listening port. It worked if you can say for each one whether you truly need it, which is your attack surface."
+    },
+    {
+      "concept": "Application vulnerabilities and their defences",
+      "title": "App vulnerabilities",
+      "body": "Imagine a waiter who copies a customer's note straight onto the kitchen order. If the note says \"and give me everything free\", a careless kitchen may treat it as part of the order. Most web attacks share this root: the program treats **untrusted input as instructions**.\n\nThe pairs to remember are attack and fix. **Injection** mixes data into a query, so use parameterised queries. **XSS** runs script in someone's browser, so encode output and set a Content Security Policy. **CSRF** forges a request from a logged-in browser, so use anti-CSRF tokens and SameSite cookies. **Broken access control** lets a user change an ID and read another's record, so check authorisation on the server for every request.\n\nA parameterised query sends the SQL and the value separately. The database never confuses the value for syntax, even when it looks hostile.\n\nBuild layers: validate on the server, encode output, give the database account minimum rights, set secure cookie flags, and add security headers. Test with **SAST** (source), **SCA** (dependencies), **DAST** (running app) and fuzzing, and keep a **WAF** as an extra layer, never the only fix.\n\nShift these checks left with a pre-commit secret scan and a pipeline gate, so mistakes are blocked before production.",
+      "examples": ["Query data safely (parameterised SQL)", "Stop secrets reaching Git with a pre-commit hook", "A security gate in GitHub Actions"],
+      "motion": {
+        "title": "Why a parameterised query is safe",
+        "nodes": [
+          {"id": "user", "label": "User input", "icon": "user", "x": 0, "y": 2},
+          {"id": "waf", "label": "WAF (extra)", "icon": "shield", "x": 2.5, "y": 2},
+          {"id": "app", "label": "App code", "icon": "code", "x": 5, "y": 2},
+          {"id": "db", "label": "Database", "icon": "db", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "user", "to": "waf"},
+          {"from": "waf", "to": "app"},
+          {"from": "app", "to": "db"}
+        ],
+        "steps": [
+          {"say": "A user types a name into a search box, and the text is untrusted.", "glow": ["user"]},
+          {"say": "A WAF at the edge filters obvious junk, but it is only one extra layer.", "flow": [["user", "waf"]], "glow": ["waf"]},
+          {"say": "The app puts the text into a question mark placeholder, never into the SQL string.", "flow": [["waf", "app"]], "badge": [{"node": "app", "text": "WHERE name = ?"}]},
+          {"say": "The database receives the query shape and the value as two separate things.", "flow": [["app", "db"]]},
+          {"say": "Hostile-looking text is just a name that matches nothing, so zero rows come back.", "badge": [{"node": "db", "text": "0 rows"}], "glow": ["db"]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the placeholder that keeps user data out of the SQL text in SQLite.",
+        "code": "SELECT name FROM users WHERE name = ___",
+        "answers": [["?"]],
+        "hint": "It is a single punctuation mark that asks a question."
+      },
+      "activity": "Run the parameterised SQL example with the input ada' OR '1'='1. It worked if it prints an empty list, not both users."
+    },
+    {
+      "concept": "Network security architecture",
+      "title": "Network security",
+      "body": "Think of a ship built with watertight compartments. If one fills with water, the others stay dry. **Segmentation** does the same for a network: an intruder who reaches one machine cannot walk to every other. Tools are VLANs on a switch, subnets by IP range, and a **DMZ** (screened subnet) that holds public-facing servers between the internet and the inside.\n\nA **firewall** applies rules with **implicit deny**: anything not allowed is dropped. A stateful firewall tracks connections and lets replies back in. A WAF understands web traffic. A reverse proxy such as Caddy or Nginx stands in front of your app. An **IDS** only alerts, while an **IPS** sits inline and can block.\n\nUse encrypted protocols: SSH on 22 not Telnet, SFTP not FTP, HTTPS not HTTP, LDAPS not LDAP. A VPN builds an encrypted tunnel across untrusted networks.\n\n| Attack | Matching defence |\n|---|---|\n| DDoS | Rate limits, CDN, autoscaling |\n| On-path (spoofing) | TLS, VPN, SSH |\n| Session replay | Expiry, HTTPS, secure cookies |\n| Evil twin Wi-Fi | WPA3 with 802.1X |\n\nOn a server, the baseline is simple: default deny incoming, open only what you serve, key-only SSH, and only the app port behind the proxy.",
+      "examples": ["Baseline-harden an Ubuntu server (firewall and SSH)", "Security headers and HTTPS in Caddy"],
+      "motion": {
+        "title": "Default deny with a screened subnet",
+        "nodes": [
+          {"id": "net", "label": "Internet", "icon": "globe", "x": 0, "y": 2},
+          {"id": "fw", "label": "Firewall", "icon": "shield", "x": 2.5, "y": 2, "sub": "default deny"},
+          {"id": "web", "label": "Web server", "icon": "server", "x": 5, "y": 2, "sub": "DMZ"},
+          {"id": "db", "label": "Database", "icon": "db", "x": 7.5, "y": 2}
+        ],
+        "groups": [{"label": "Your network", "nodes": ["fw", "web", "db"]}],
+        "edges": [
+          {"from": "net", "to": "fw"},
+          {"from": "fw", "to": "web"},
+          {"from": "web", "to": "db"}
+        ],
+        "steps": [
+          {"say": "Internet traffic reaches the firewall first, which denies everything by default.", "flow": [["net", "fw"]], "glow": ["fw"]},
+          {"say": "Only ports 80 and 443 are allowed through to the web server.", "flow": [["fw", "web"]], "badge": [{"node": "fw", "text": "80, 443"}]},
+          {"say": "The web server sits in a screened subnet, apart from the internal network.", "glow": ["web"]},
+          {"say": "A request aimed straight at the database port is dropped at the firewall.", "flow": [["net", "fw"]], "badge": [{"node": "fw", "text": "DROP"}]},
+          {"say": "Only the web server may reach the database, and only on one port.", "flow": [["web", "db"]], "badge": [{"node": "db", "text": "web only"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Set ufw so that incoming traffic is blocked unless a rule allows it.",
+        "code": "sudo ufw default ___ incoming",
+        "answers": [["deny"]],
+        "hint": "The opposite of allow."
+      },
+      "activity": "On a test VM, enable ufw with default deny and allow only 22 and 443, then run sudo ufw status verbose. It worked if the output shows Default: deny (incoming)."
+    },
+    {
+      "concept": "Cloud, virtualisation, containers and IaC",
+      "title": "Cloud and IaC",
+      "body": "Think of renting a flat. The landlord looks after the building, the roof and the main door. You look after your own door lock and who you give keys to. If your door is open, the news names you, not the landlord. That is the **shared responsibility model**: the provider secures the cloud itself, and you secure what you put in it.\n\nThe split moves with the service model:\n\n| Model | Provider runs | You own |\n|---|---|---|\n| IaaS (VMs) | Hardware, hypervisor | OS patches, apps, data, IAM |\n| PaaS | OS and runtime | App, data, IAM |\n| SaaS | The whole app | Data, user access, sharing settings |\n\nSecurity tools have confusable names. CSPM finds misconfigurations such as a public bucket. CWPP protects workloads. CASB sits between users and SaaS apps.\n\nContainers share the host kernel, so they are lighter than VMs but separated less strongly. VMs add risks of their own: **VM escape** and **VM sprawl**.\n\n**Infrastructure as code** builds the same reviewed, hardened environment every time and lets you detect drift. Its danger is that one bad setting gets copied everywhere, and secrets sometimes end up in code. So scan templates with Checkov, tfsec or Trivy config before apply, and keep state files private. Embedded, IoT and legacy devices get isolated, with changed defaults and extra monitoring.",
+      "examples": ["Scan Terraform for misconfigurations"],
+      "motion": {
+        "title": "Scan Terraform before it builds anything",
+        "nodes": [
+          {"id": "tf", "label": "bad.tf", "icon": "code", "x": 0, "y": 2},
+          {"id": "chk", "label": "Checkov", "icon": "shield", "x": 3, "y": 2},
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 3, "y": 0},
+          {"id": "cloud", "label": "Private bucket", "icon": "cloud", "x": 6.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "tf", "to": "chk"},
+          {"from": "chk", "to": "cloud", "dashed": true},
+          {"from": "dev", "to": "tf", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A developer writes Terraform with the public access block flags set to false.", "glow": ["tf"], "hide": ["cloud"]},
+          {"say": "Checkov scans the file before anything is created in the cloud.", "flow": [["tf", "chk"]]},
+          {"say": "It reports four failed checks, and the pipeline stops right here.", "badge": [{"node": "chk", "text": "Failed 4"}], "glow": ["chk"]},
+          {"say": "The developer sets the four flags to true and scans again.", "flow": [["dev", "tf"]], "set": [{"node": "tf", "label": "good.tf"}]},
+          {"say": "Now every check passes, and the plan may go on to build a private bucket.", "badge": [{"node": "chk", "text": "Failed 0"}], "show": ["cloud"], "flow": [["chk", "cloud"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn on one of the four public access block settings.",
+        "code": "block_public_acls = ___",
+        "answers": [["true"]],
+        "hint": "The setting blocks something, so it is switched on."
+      },
+      "activity": "Install checkov with pip, save the bad.tf example and run checkov -d . --compact. It worked if it lists failed checks, then ends with Failed checks: 0 after you set the four flags to true."
+    },
+    {
+      "concept": "Vulnerability management and testing",
+      "title": "Vulnerability loop",
+      "body": "Think of a regular health check at a clinic. Nobody waits for a collapse. They measure, rank what is worrying, treat it and measure again. **Vulnerability management** is that loop for your systems: inventory, identify, analyse, prioritise, remediate, validate with a rescan, report, and repeat. You cannot protect what you do not know you have, so inventory comes first.\n\nA **CVE** is the unique ID of a publicly known flaw. **CVSS** gives severity from 0 to 10, and **9.0 and up is critical**. But severity is not priority. A medium finding on an internet-facing server with customer data can outrank a critical on an isolated test box. Add exploit evidence (EPSS, the CISA KEV list), exposure and asset value.\n\n| Response | When |\n|---|---|\n| Patch | Best answer for known flaws |\n| Compensating control | Cannot patch yet |\n| Accept | Documented exception |\n| Transfer | Contract or insurance |\n\nUseful tools are Trivy, Grype and npm audit in pipelines, plus OpenVAS or Nessus for hosts. Credentialed scans are far more accurate than unauthenticated ones.\n\nA **penetration test** is an authorised simulated attack with written scope and a report of fixes. Only ever test systems you own or have written permission to test.",
+      "examples": ["Scan an image and the filesystem with Trivy", "Audit your own host: open ports and a hardening score"],
+      "motion": {
+        "title": "The vulnerability management loop",
+        "nodes": [
+          {"id": "inv", "label": "Inventory", "icon": "doc", "x": 0, "y": 1},
+          {"id": "scan", "label": "Scan", "icon": "eye", "x": 3, "y": 1},
+          {"id": "pri", "label": "Prioritise", "icon": "chart", "x": 6, "y": 1},
+          {"id": "fix", "label": "Patch", "icon": "gear", "x": 6, "y": 3},
+          {"id": "ver", "label": "Rescan", "icon": "check", "x": 3, "y": 3}
+        ],
+        "edges": [
+          {"from": "inv", "to": "scan"},
+          {"from": "scan", "to": "pri"},
+          {"from": "pri", "to": "fix"},
+          {"from": "fix", "to": "ver"},
+          {"from": "ver", "to": "scan", "dashed": true}
+        ],
+        "steps": [
+          {"say": "First you list what you own, because you cannot protect unknown assets.", "glow": ["inv"]},
+          {"say": "A scanner such as Trivy finds known flaws in images and packages.", "flow": [["inv", "scan"]], "badge": [{"node": "scan", "text": "12 findings"}]},
+          {"say": "You rank findings by severity, exploit evidence, exposure and the value of the asset.", "flow": [["scan", "pri"]], "glow": ["pri"]},
+          {"say": "The top items get patched, or covered by a compensating control.", "flow": [["pri", "fix"]], "badge": [{"node": "fix", "text": "top 3"}]},
+          {"say": "A rescan proves the fix worked, then the loop starts again.", "flow": [["fix", "ver"], ["ver", "scan"]], "badge": [{"node": "scan", "text": "9 left"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Trivy scan return a failing exit code when it finds anything.",
+        "code": "trivy image --severity HIGH,CRITICAL --exit-code ___ python:3.12-slim",
+        "answers": [["1"]],
+        "hint": "Exit code zero means success, so use the smallest non-zero number."
+      },
+      "activity": "Run trivy image --severity HIGH,CRITICAL --ignore-unfixed python:3.8-slim and read the table. It worked if you can name one package, its CVE ID and its severity."
+    },
+    {
+      "concept": "Resilience, monitoring and incident response",
+      "title": "Detect and recover",
+      "body": "Think of a fire drill in a school. There are smoke alarms to notice the fire, a plan so everyone knows their job, and a spare building if the main one burns. Resilience and incident response are the same three things for IT: notice quickly, act in order, and recover fast.\n\nA **SIEM** collects logs from hosts, network and apps into one place and raises alerts. Keep clocks in sync with NTP so timelines line up. Tune rules, because too many alerts cause fatigue.\n\nIncident response has seven steps: **preparation, detection, analysis, containment, eradication, recovery and lessons learned**. Contain first by isolating the host or disabling the account. Do not just pull the plug, because memory is lost.\n\nFor backups follow **3-2-1**: three copies, two media types, one off-site, ideally one immutable. RAID is not a backup. A backup you have never restored is a hope, not a control.\n\n| Term | Question it answers |\n|---|---|\n| RTO | How long can we be down? |\n| RPO | How much data can we lose? |\n| Full backup | Everything, simplest restore |\n| Incremental | Changes since last backup, smallest |\n\nIn forensics, hash the original and the copy with SHA-256, analyse only the copy, and keep a chain of custody.",
+      "examples": ["Read failed logins from the logs (a tiny detective control)", "3-2-1 backups with restic, and a timed restore", "Hash evidence before and after copying"],
+      "motion": {
+        "title": "From alert to recovery",
+        "nodes": [
+          {"id": "host", "label": "Web host", "icon": "server", "x": 0, "y": 2},
+          {"id": "siem", "label": "SIEM", "icon": "eye", "x": 3, "y": 2},
+          {"id": "team", "label": "Responder", "icon": "users", "x": 3, "y": 0},
+          {"id": "bak", "label": "Tested backup", "icon": "disk", "x": 6.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "host", "to": "siem"},
+          {"from": "siem", "to": "team"},
+          {"from": "bak", "to": "host", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Logs from the host flow into the SIEM, which watches for odd patterns.", "flow": [["host", "siem"]]},
+          {"say": "A spike in failed logins fires an alert to the responder.", "badge": [{"node": "siem", "text": "ALERT"}], "flow": [["siem", "team"]]},
+          {"say": "Containment comes first: the responder isolates the host from the network.", "badge": [{"node": "host", "text": "isolated"}], "glow": ["team"]},
+          {"say": "Eradication removes the root cause, then the host is rebuilt from clean code.", "set": [{"node": "host", "label": "Rebuilt host"}]},
+          {"say": "Recovery restores data from the last tested backup, within the RTO.", "flow": [["bak", "host"]], "badge": [{"node": "host", "text": ""}]},
+          {"say": "Lessons learned update the runbook, so the next response is faster.", "glow": ["team"], "badge": [{"node": "siem", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the backup rule: three copies, two media types and how many off-site?",
+        "code": "3 copies, 2 media types, ___ off-site",
+        "answers": [["1", "one"]],
+        "hint": "The last digit in 3-2-1."
+      },
+      "activity": "Run the restic example on a small folder, then restore it with time restic restore and diff the result. It worked if diff prints nothing and you know your restore time in seconds."
+    },
+    {
+      "concept": "Governance, risk and compliance",
+      "title": "Governance",
+      "body": "Think of a school. The headteacher issues a rule (be safe), the staff handbook gives exact numbers (fire exits stay clear), a checklist says how to run a drill, and a leaflet gives optional tips. That ladder is how security governance documents work, from firm direction to friendly advice.\n\n| Document | Mandatory? | Example |\n|---|---|---|\n| Policy | Yes, high level | Acceptable use policy |\n| Standard | Yes, specific | Passwords at least 14 characters |\n| Baseline | Yes, minimum config | CIS hardened image |\n| Procedure | Yes, step by step | How to onboard a user |\n| Guideline | No, advice | Tips for strong passphrases |\n\nRoles matter too. The **owner** is accountable for the data. The **controller** decides why personal data is processed, and the **processor** handles it on the controller's behalf.\n\n**Third-party risk** covers vendors: assess them first, add a right-to-audit clause, and use the right agreement (SLA, MOU, MSA, NDA). **Compliance** means meeting external rules, such as GDPR, HIPAA, PCI DSS or Nigeria's NDPA 2023, and it is not the same as being secure. Classify data first: public, internal, confidential, restricted.\n\n**Change management** is your pull requests, CI checks, staged rollouts and rollback plans. That is why DevOps and security help each other.",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the GDPR rule for reporting a personal data breach.",
+        "code": "Notify the regulator within ___ hours.",
+        "answers": [["72"]],
+        "hint": "It is three days, written in hours."
+      },
+      "activity": "List five files or data sets in one of your projects and label each public, internal, confidential or restricted. It worked if every label comes with one sentence saying why."
+    }
+  ]
+}

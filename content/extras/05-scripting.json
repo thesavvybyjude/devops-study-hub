@@ -1,0 +1,428 @@
+{
+  "module": "scripting",
+  "pages": [
+    {
+      "concept": "The shell, the script and the shebang",
+      "title": "The shebang",
+      "body": "Think of a letter with a note at the top that says: please read this aloud in French. Whoever picks it up knows which language to use before reading a single word. A shebang is that note. It is the first line of a script, it starts with the two characters `#!`, and it names the program that must run the file, for example `#!/bin/bash`.\n\nHere is how it works. The shell is the program that reads what you type and starts other programs. A script is just those commands saved in a text file. When you run `./hello.sh`, the kernel opens the file, reads the first line and starts the interpreter named there, handing it the file. Without a shebang your current shell guesses, and the guess can be wrong.\n\nBe explicit about bash. On Ubuntu and Debian, `/bin/sh` is a link to dash, a smaller shell with no `[[ ]]`, no arrays and no `{1..10}`. A script that works under bash on your laptop can fail when something runs it with `sh`. Use `#!/bin/bash`, or `#!/usr/bin/env bash` when bash may live elsewhere, such as on macOS or NixOS.\n\nPut a shebang in every script you write. It costs one line and removes a whole family of works-on-my-machine surprises.",
+      "examples": [
+        "Your first script, step by step",
+        "Script template with safe defaults"
+      ],
+      "motion": {
+        "title": "How the shebang picks the interpreter",
+        "nodes": [
+          {"id": "file", "label": "hello.sh", "icon": "doc", "x": 0, "y": 2},
+          {"id": "kernel", "label": "Kernel", "icon": "gear", "x": 3, "y": 2},
+          {"id": "bash", "label": "/bin/bash", "icon": "terminal", "x": 6, "y": 2},
+          {"id": "out", "label": "Output", "icon": "check", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "file", "to": "kernel"},
+          {"from": "kernel", "to": "bash"},
+          {"from": "bash", "to": "out", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You run ./hello.sh. The kernel opens the file and reads the very first line.", "flow": [["file", "kernel"]], "glow": ["file"]},
+          {"say": "The shebang names the interpreter that must run this file, here /bin/bash.", "badge": [{"node": "file", "text": "#!/bin/bash"}], "glow": ["kernel"]},
+          {"say": "The kernel starts bash and hands it the rest of the file.", "flow": [["kernel", "bash"]], "glow": ["bash"]},
+          {"say": "Bash runs each command in order and prints the greeting on your screen.", "flow": [["bash", "out"]], "glow": ["out"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the first line so the kernel runs the file with bash.",
+        "code": "#!___",
+        "answers": [["/bin/bash", "/usr/bin/env bash"]],
+        "hint": "It is the full path to the bash program."
+      },
+      "activity": "Create hello.sh containing a shebang line and `echo \"Hello from $(hostname)\"`, then run it with `bash hello.sh`. You should see your computer's name in the greeting."
+    },
+    {
+      "concept": "Running a script and file permissions",
+      "title": "Permissions",
+      "body": "A new door at a school has a lock, and you must be given a key before you can walk through. A new file on Linux is the same: it starts without the execute bit, so the system refuses to run it. That is by design, so a text file you downloaded cannot start running by itself.\n\nGive the key with `chmod u+x script.sh`, then run `./script.sh`. Or skip the key and call the interpreter yourself with `bash script.sh`; this needs no execute bit, and the shebang is ignored.\n\nPermissions are three digits: owner, group, others. Each digit adds read (4), write (2) and execute (1).\n\n| Digit | Sum | Meaning |\n|---|---|---|\n| 7 | 4+2+1 | read, write, run |\n| 5 | 4+1 | read and run |\n| 4 | 4 | read only |\n| 0 | nothing | no access |\n\nSo `chmod 750` means the owner can do everything, the group can read and run, and others get nothing. Many tutorials use `chmod 777`. Avoid it: everybody can then edit your script, and if root runs that script, you have handed out a way to take over the machine. Choose 750 for shared scripts and 700 for private ones.\n\nA related idea: a hard link (`ln`) is a second name for the same data, while a soft link (`ln -s`) is only a pointer to a path.",
+      "examples": [
+        "Hard links and soft links"
+      ],
+      "exercise": {
+        "q": "Give the owner full rights, the group read and run, and others nothing.",
+        "code": "chmod ___ deploy.sh",
+        "answers": [["750"]],
+        "hint": "Add 4, 2 and 1 for the owner, then 4 and 1 for the group."
+      },
+      "activity": "Make a file with `touch t.sh` and try `./t.sh`; you get Permission denied. Run `chmod u+x t.sh`, check `ls -l t.sh` for an x in the first group of letters, and try again."
+    },
+    {
+      "concept": "Variables, quoting and command substitution",
+      "title": "Variables and quotes",
+      "body": "A variable is a labelled jar. You write a name on the jar, put a value inside, and later ask for whatever the jar holds. In Bash you fill the jar with `name=\"Jude\"`, with no spaces around the equals sign, and read it with `$name` or `${name}`.\n\nTo store the output of a command, wrap the command in `$(...)`. The line `today=$(date +%F)` runs `date`, then keeps its text in `today`. The node health report uses this trick: `echo \"cores: $(nproc)\"` drops the CPU count into a sentence.\n\nNow the rule that saves servers: always quote your expansions, as in `\"$file\"`. Unquoted, a value with spaces splits into several words, and an empty value vanishes. That is how `rm -rf $dir/` quietly becomes `rm -rf /` when `dir` is empty. Single quotes switch all expansion off. Double quotes still expand `$`.\n\nVariables stay private to the script unless you `export` them, and only exported ones reach child programs. For settings, read with a default, `\"${PORT:-8080}\"`, or insist that they exist, `\"${TOKEN:?TOKEN is not set}\"`. Pair that with `set -u` and a typo can no longer slip through as an empty string.",
+      "examples": [
+        "Node health report"
+      ],
+      "motion": {
+        "title": "An empty variable, and the guard that stops it",
+        "nodes": [
+          {"id": "var", "label": "$dir (empty)", "icon": "box", "x": 0, "y": 2},
+          {"id": "shell", "label": "Shell expands", "icon": "gear", "x": 3, "y": 2},
+          {"id": "bad", "label": "rm -rf /", "icon": "fire", "x": 6, "y": 0},
+          {"id": "guard", "label": "set -u", "icon": "shield", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "var", "to": "shell"},
+          {"from": "shell", "to": "bad", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The variable dir is empty, perhaps because of a typo earlier in the script.", "glow": ["var"]},
+          {"say": "Unquoted, the shell expands dir to nothing, so the command turns into a dangerous one.", "flow": [["var", "shell"]], "show": ["bad"], "badge": [{"node": "bad", "text": "danger"}]},
+          {"say": "Now add set -u. The shell sees an unset variable and refuses to go on.", "show": ["guard"], "glow": ["guard"], "flow": [["var", "guard"]], "hide": ["bad"]},
+          {"say": "The script stops with a clear error before anything is deleted.", "badge": [{"node": "guard", "text": "stopped"}], "glow": ["guard"]}
+        ]
+      },
+      "exercise": {
+        "q": "Use the value of PORT, or 8080 when PORT is not set.",
+        "code": "echo \"${PORT___8080}\"",
+        "answers": [[":-"]],
+        "hint": "A colon followed by a dash gives a default value."
+      },
+      "activity": "Run `today=$(date +%F); echo \"Today is $today\"` in your terminal. It prints today's date in year-month-day form."
+    },
+    {
+      "concept": "Arguments and exit codes",
+      "title": "Arguments, exit codes",
+      "body": "When you order at a counter, you say what you want, and afterwards the cashier says done or sorry, we are out. Scripts work the same way. The words after the script name are its arguments, and the last thing the script does is give back an exit code.\n\nInside the script, `$1` is the first argument, `$2` the second, `$#` is how many arrived, `\"$@\"` is all of them (quoted), and `$0` is the script's own name. Check the count first and fail fast with a helpful message, as in `[[ $# -eq 2 ]] || usage`.\n\nEvery command ends with an exit code, stored in `$?`. Zero means success. Any other number means failure. `exit 1` ends your script with failure, and that is exactly how CI knows that a step went wrong. You can use different codes for different problems, for example 1 for wrong usage and 2 for a bad value.\n\nPut messages meant for people on stderr with `>&2`, so that stdout stays clean for data that another command may read. Exit codes are the contract between your script and everything that calls it: a script that prints errors but still exits 0 will pass a broken build straight through.",
+      "examples": [
+        "Arguments, validation and usage"
+      ],
+      "motion": {
+        "title": "A missing argument becomes a failed CI step",
+        "nodes": [
+          {"id": "you", "label": "Terminal", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "script", "label": "deploy.sh", "icon": "doc", "x": 3, "y": 2},
+          {"id": "ci", "label": "CI job", "icon": "robot", "x": 6, "y": 2},
+          {"id": "err", "label": "stderr", "icon": "bell", "x": 3, "y": 4}
+        ],
+        "edges": [
+          {"from": "you", "to": "script"},
+          {"from": "script", "to": "ci", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You run deploy.sh with only one argument, but the script needs two.", "flow": [["you", "script"]], "badge": [{"node": "script", "text": "$# = 1"}]},
+          {"say": "The script compares the count to two and finds a mismatch.", "glow": ["script"]},
+          {"say": "It prints a usage line to stderr, so standard output stays clean.", "show": ["err"], "flow": [["script", "err"]]},
+          {"say": "Then exit 1 hands a non-zero code back to whoever called the script.", "badge": [{"node": "script", "text": "exit 1"}], "flow": [["script", "ci"]]},
+          {"say": "The CI job reads that code and marks the step as failed.", "set": [{"node": "ci", "label": "CI: failed"}], "glow": ["ci"]}
+        ]
+      },
+      "exercise": {
+        "q": "Print how many arguments the script received.",
+        "code": "echo \"got ___ arguments\"",
+        "answers": [["$#"]],
+        "hint": "It is a dollar sign followed by a hash."
+      },
+      "activity": "Save `echo \"first: $1, count: $#\"; exit 3` as args.sh, run `bash args.sh a b`, then type `echo $?`. You see the count 2 and then the number 3."
+    },
+    {
+      "concept": "Conditions: test, [ ] and [[ ]]",
+      "title": "Conditions",
+      "body": "Think of a door guard who asks a question and lets you in only if the answer is yes. An `if` in Bash does the same: it runs a command and looks at its exit code. Zero means yes, anything else means no.\n\nThe usual command is a test. `[ ... ]` is the old `test` program, so it needs a space after `[` and before `]`; writing `[$n -gt 5]` fails with command not found. `[[ ... ]]` is the Bash upgrade: it copes with empty values, allows `&&` and `||` inside, and understands patterns and regex. In Bash scripts, prefer `[[ ]]`.\n\nPick the operator by what you compare:\n\n| Compare | Operators | Example |\n|---|---|---|\n| Numbers | `-eq -ne -gt -lt -ge -le` | `[[ $n -gt 5 ]]` |\n| Strings | `= != -z -n` | `[[ -z \"$name\" ]]` |\n| Files | `-f -d -r -x` | `[[ -d /etc ]]` |\n\nHere `-z` is true for an empty string, `-n` for a non-empty one, `-f` for a regular file and `-d` for a directory.\n\nWhen there are many branches, such as dev, stage and prod, a `case` block reads better than a long chain of `elif`. Always quote variables inside single brackets, because an empty value can otherwise break the test.",
+      "examples": [],
+      "exercise": {
+        "q": "Test that notes.txt exists as a regular file.",
+        "code": "if [[ ___ notes.txt ]]; then echo yes; fi",
+        "answers": [["-f", "-e"]],
+        "hint": "Think f for file."
+      },
+      "activity": "Type `if [[ -d /etc ]]; then echo found; fi` and then the same with `/nope`. The first prints found, the second prints nothing."
+    },
+    {
+      "concept": "Loops: for, while, until",
+      "title": "Loops",
+      "body": "Imagine a cashier scanning a basket: pick up one item, handle it, pick up the next, and stop when the basket is empty. A loop does that for commands. `for` walks through a list. `while` repeats as long as a command succeeds. `until` repeats until a command succeeds. Bash has no do-while.\n\nInside any loop, `break` leaves it early and `continue` jumps to the next round. The lesson's example uses `for i in {1..100}` and prints numbers divisible by 3 or 5 but not by 15.\n\nTo read a file line by line, use `while IFS= read -r line; do ...; done < file`. The `IFS=` and `-r` keep spaces and backslashes exactly as they are. To work on many files, use a glob such as `for f in *.log`. Never write `for f in $(ls)`, because a file called `my notes.log` would be cut into two words.\n\nChoose `for` when you know the list, `while` when you wait for a condition or read input, and `until` when you are waiting for success, such as a service coming up. Quote `\"$i\"` and `\"$f\"` inside the loop, just as everywhere else.",
+      "examples": [
+        "Loops and counting idioms"
+      ],
+      "motion": {
+        "title": "A for loop filters numbers one at a time",
+        "nodes": [
+          {"id": "list", "label": "{1..100}", "icon": "doc", "x": 0, "y": 2},
+          {"id": "loop", "label": "for i", "icon": "gear", "x": 3, "y": 2},
+          {"id": "test", "label": "3 or 5, not 15", "icon": "check", "x": 6, "y": 2},
+          {"id": "out", "label": "echo i", "icon": "terminal", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "list", "to": "loop"},
+          {"from": "loop", "to": "test"},
+          {"from": "test", "to": "out"}
+        ],
+        "steps": [
+          {"say": "The for loop takes the list one number at a time.", "flow": [["list", "loop"]], "glow": ["loop"]},
+          {"say": "Number 3 reaches the test. It divides by 3, so it passes.", "flow": [["loop", "test"]], "badge": [{"node": "test", "text": "3 passes"}]},
+          {"say": "Number 15 divides by both, so the not-15 rule rejects it and the loop moves on.", "badge": [{"node": "test", "text": "15 skipped"}], "glow": ["test"]},
+          {"say": "Passing numbers are printed, and the loop keeps going until the list ends.", "flow": [["test", "out"]], "glow": ["out"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the loop variable i walk from 1 to 5.",
+        "code": "for i in ___; do echo \"$i\"; done",
+        "answers": [["{1..5}", "1 2 3 4 5"]],
+        "hint": "Use braces with two dots between the first and last number."
+      },
+      "activity": "Run `for f in /etc/*.conf; do echo \"$f\"; done`. It prints one configuration file path per line."
+    },
+    {
+      "concept": "Functions",
+      "title": "Functions",
+      "body": "A function is a recipe card you write once and use many times. Instead of repeating the same lines to print a timestamped message, you name them `log` and call `log \"starting\"` whenever you need it.\n\nDefine one as `name() { ...; }`. Inside, the arguments arrive as `$1`, `$2` and `$*`, exactly like script arguments. Use `local` for the variables you create, so they stay inside the function and do not overwrite a variable of the same name elsewhere in the script.\n\nA function does not return text. It returns an exit code: 0 for success, other values for failure. To pass data back, `echo` it and capture it with `$(...)`, as in `day=$(today)`.\n\nGood uses: `usage` to print help and exit, `log` and `die` for tidy messages, and `retry` to repeat a flaky command with a growing pause. The template in this lesson puts the work into a `main` function and ends with `main \"$@\"`, which keeps the file readable from top to bottom.\n\nDefine a function before the line that calls it, because Bash reads the file in order. Small functions with one job are easier to read, test and reuse.",
+      "examples": [
+        "Retry a flaky command"
+      ],
+      "motion": {
+        "title": "Calling a function and capturing its result",
+        "nodes": [
+          {"id": "caller", "label": "Caller", "icon": "code", "x": 0, "y": 2},
+          {"id": "fn", "label": "log()", "icon": "gear", "x": 3, "y": 2},
+          {"id": "loc", "label": "local msg", "icon": "box", "x": 3, "y": 4},
+          {"id": "out", "label": "$(...) result", "icon": "terminal", "x": 6, "y": 2}
+        ],
+        "edges": [
+          {"from": "caller", "to": "fn"},
+          {"from": "fn", "to": "out", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The caller invokes log and passes it the words starting backup.", "flow": [["caller", "fn"]], "badge": [{"node": "fn", "text": "args in"}]},
+          {"say": "Inside the function those words arrive as dollar one, dollar two, and so on.", "glow": ["fn"]},
+          {"say": "A local variable lives only inside the function and never leaks out.", "show": ["loc"], "glow": ["loc"]},
+          {"say": "The function echoes its answer, and the caller captures it with dollar parenthesis.", "flow": [["fn", "out"], ["out", "caller"]], "badge": [{"node": "fn", "text": "echo"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Declare name so it exists only inside the function.",
+        "code": "greet() { ___ name=$1; echo \"hi $name\"; }",
+        "answers": [["local"]],
+        "hint": "It is the keyword for function-private variables."
+      },
+      "activity": "Type `shout() { echo \"${1^^}\"; }` and then `shout hello`. The terminal prints HELLO."
+    },
+    {
+      "concept": "Pipes, redirection and filters",
+      "title": "Pipes and filters",
+      "body": "A pipe is a conveyor belt in a factory. Each station does one small job and passes the result to the next. In the shell the stations are commands, and the belt is `|`, which sends the output (stdout) of one command into the input (stdin) of the next.\n\nOnly commands that read stdin can take part: `grep`, `awk`, `sed`, `sort`, `wc`, `jq` and `cat`. `echo` ignores stdin, so `date | echo now` prints only `now`.\n\nRedirection sends data to or from files:\n\n| Symbol | Meaning |\n|---|---|\n| `>` | overwrite a file |\n| `>>` | append to a file |\n| `2>` | send errors (stderr) to a file |\n| `2>&1` | send stderr to the same place as stdout |\n| `< file` | read a file as input |\n\nThe filter toolkit is small. `grep` picks lines, `awk '{print $2}'` picks a column, `cut` splits on a character, `sort | uniq -c` counts repeats, `wc -l` counts lines, `tr` swaps characters and `sed 's/a/b/'` substitutes.\n\nPut errors and usage messages on stderr with `>&2`, so a pipe downstream receives only real data. Build pipelines one stage at a time and check the output after each addition.",
+      "examples": [
+        "Process and log filtering"
+      ],
+      "motion": {
+        "title": "Top client IPs: one small job per station",
+        "nodes": [
+          {"id": "log", "label": "access.log", "icon": "doc", "x": 0, "y": 2},
+          {"id": "awk", "label": "awk $1", "icon": "terminal", "x": 2, "y": 2},
+          {"id": "sort", "label": "sort", "icon": "gear", "x": 4, "y": 2},
+          {"id": "uniq", "label": "uniq -c", "icon": "gear", "x": 6, "y": 2},
+          {"id": "head", "label": "sort -rn | head", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "log", "to": "awk"},
+          {"from": "awk", "to": "sort"},
+          {"from": "sort", "to": "uniq"},
+          {"from": "uniq", "to": "head"}
+        ],
+        "steps": [
+          {"say": "The access log starts as thousands of lines sitting on disk.", "glow": ["log"]},
+          {"say": "awk keeps only the first column, which is the client IP address.", "flow": [["log", "awk"]]},
+          {"say": "sort puts identical addresses next to each other.", "flow": [["awk", "sort"]]},
+          {"say": "uniq -c collapses each run into one line with a count.", "flow": [["sort", "uniq"]]},
+          {"say": "A last sort and head show the ten busiest clients.", "flow": [["uniq", "head"]], "glow": ["head"]}
+        ]
+      },
+      "exercise": {
+        "q": "Print only the PID column (column 2) of ps -ef.",
+        "code": "ps -ef | ___ '{print $2}'",
+        "answers": [["awk"]],
+        "hint": "It is the column-picking tool named after three authors."
+      },
+      "activity": "Run `ps -ef | awk '{print $2}' | head -5`. You see the word PID and then four process numbers."
+    },
+    {
+      "concept": "Safe mode: set -euo pipefail",
+      "title": "Safe mode",
+      "body": "Picture an assembly line with no emergency stop. A machine breaks, but the belt keeps rolling and the next machine builds on bad parts. By default Bash behaves like that: after an error it simply carries on, and you can end up with a half-built server.\n\nThe standard opening line fixes it: `set -euo pipefail`. Each part is a safety switch.\n\n| Switch | What it does |\n|---|---|\n| `-e` | exit when a simple command fails |\n| `-u` | treat an unset variable as an error |\n| `-o pipefail` | a pipeline fails if any stage fails |\n| `-x` | print each command before it runs (debug only) |\n\nWithout `pipefail`, `bad_cmd | sort` succeeds, because `sort`, the last stage, succeeded. With `-u`, a typo such as `$DIRR` stops the script instead of becoming an empty string.\n\n`set -e` is not a perfect net. It is ignored inside `if`, `&&` and `||`, so handle expected failures yourself with `if ! cmd; then ...` or `cmd || true`. Keep `set -x` for debugging, and never leave it on around secrets, because it prints expanded values into logs.\n\nWrite each option on its own line if you want to comment one out while testing.",
+      "examples": [],
+      "motion": {
+        "title": "Why pipefail matters",
+        "nodes": [
+          {"id": "bad", "label": "bad_cmd", "icon": "bug", "x": 0, "y": 2},
+          {"id": "sort", "label": "sort", "icon": "gear", "x": 3, "y": 2},
+          {"id": "script", "label": "Script", "icon": "terminal", "x": 6, "y": 2},
+          {"id": "guard", "label": "pipefail", "icon": "shield", "x": 3, "y": 0}
+        ],
+        "edges": [
+          {"from": "bad", "to": "sort"},
+          {"from": "sort", "to": "script"},
+          {"from": "guard", "to": "sort", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Without pipefail, bad_cmd fails, but its output still flows on into sort.", "badge": [{"node": "bad", "text": "exit 1"}], "flow": [["bad", "sort"]]},
+          {"say": "Sort succeeds, so the whole pipeline reports success.", "badge": [{"node": "sort", "text": "exit 0"}], "flow": [["sort", "script"]]},
+          {"say": "The script carries on as if nothing went wrong, leaving a half-built state.", "badge": [{"node": "script", "text": "keeps going"}]},
+          {"say": "Turn on set -o pipefail and the pipeline reports a failure from any stage.", "show": ["guard"], "glow": ["guard"], "badge": [{"node": "script", "text": ""}]},
+          {"say": "With set -e also on, the script now stops at once and exits loudly.", "set": [{"node": "script", "label": "Script stopped"}], "badge": [{"node": "guard", "text": "on"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make a pipeline fail when any stage fails.",
+        "code": "set -o ___",
+        "answers": [["pipefail"]],
+        "hint": "It is the option whose name mentions pipes and failure."
+      },
+      "activity": "Run `false | sort; echo $?`, then `set -o pipefail; false | sort; echo $?`. The first prints 0 and the second prints 1."
+    },
+    {
+      "concept": "JSON and APIs with curl and jq",
+      "title": "curl and jq",
+      "body": "Think of an API as a restaurant counter for programs. You do not walk into the kitchen. You ask at the counter in a fixed format, and you get back a tidy tray of data. `curl` is how your script asks, and `jq` is the tool that picks the right items off the tray.\n\nMost web APIs reply in JSON. For GitHub the host is `api.github.com`, not `github.com`. Read the API reference to find the endpoint and the method.\n\nUseful curl flags:\n\n| Flag | Purpose |\n|---|---|\n| `-s` | silent, no progress bar |\n| `-S` | still show errors |\n| `-f` | fail on HTTP 4xx and 5xx |\n| `-H` | add a header |\n| `-L` | follow redirects |\n\nWith `jq`, `.[] | .name` walks a list and picks a field, `select(...)` filters, and `-r` prints raw strings without quotes. Always use `curl -f` first. Otherwise a 404 error body reaches jq as an object, and you meet the confusing message `cannot index string with string`.\n\nAPI permissions mirror the web interface: if you cannot see something there, the API refuses too. Send tokens from environment variables, never from text inside the script.",
+      "examples": [
+        "jq: parse JSON",
+        "Call a REST API with curl and jq",
+        "Authenticated API calls without leaking the token"
+      ],
+      "motion": {
+        "title": "From script to clean lines with curl and jq",
+        "nodes": [
+          {"id": "script", "label": "script.sh", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "curl", "label": "curl -fsS", "icon": "gear", "x": 3, "y": 2},
+          {"id": "api", "label": "api.github.com", "icon": "cloud", "x": 3, "y": 0},
+          {"id": "jq", "label": "jq -r", "icon": "gear", "x": 6, "y": 2},
+          {"id": "out", "label": "Report", "icon": "doc", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "script", "to": "curl"},
+          {"from": "curl", "to": "api"},
+          {"from": "curl", "to": "jq"},
+          {"from": "jq", "to": "out"}
+        ],
+        "steps": [
+          {"say": "Your script asks curl for the open pull requests of a repository.", "flow": [["script", "curl"]]},
+          {"say": "curl sends an HTTPS request with an Accept header to the GitHub API.", "flow": [["curl", "api"]], "glow": ["api"]},
+          {"say": "The API answers with JSON. The f flag turns any HTTP error into a failing exit code.", "flow": [["api", "curl"]], "badge": [{"node": "curl", "text": "JSON"}]},
+          {"say": "The pipe hands that JSON to jq, which picks the number, title and author.", "flow": [["curl", "jq"]], "glow": ["jq"]},
+          {"say": "Clean lines such as number, title and author land in your report.", "flow": [["jq", "out"]], "glow": ["out"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make curl fail on HTTP errors (the quiet flags are already there).",
+        "code": "curl ___ -sS https://api.github.com/zen",
+        "answers": [["-f", "--fail"]],
+        "hint": "It is the single letter for fail."
+      },
+      "activity": "Run `curl -fsS https://api.github.com/zen`. GitHub replies with one short sentence of design wisdom."
+    },
+    {
+      "concept": "trap: cleanup and signals",
+      "title": "trap and cleanup",
+      "body": "A hotel guest is asked to leave the room tidy no matter what: whether the stay ends on schedule, early, or in a hurry. `trap` is that rule for scripts. It says: when this event happens, run my handler.\n\nThe events are signals, which are notifications from the kernel. `SIGINT` is Ctrl+C, `SIGTERM` is a polite request to stop, and `SIGKILL` (`kill -9`) cannot be caught at all. Bash adds a special name, `EXIT`, which fires however the script ends: success, failure under `set -e`, or Ctrl+C.\n\nThe classic use is a temp directory. Create it with `mktemp -d`, which gives a unique private path, define `cleanup() { rm -rf -- \"$tmp\"; }`, and register it straight away with `trap cleanup EXIT`. Now no failure leaves clutter behind.\n\nTwo cautions. First, clean up only what you created: remove the `mktemp` path, never `*` or a path built from a variable that might be empty. A trap that runs `rm -rf *` is dangerous. Second, the handler runs in a hurry, so keep it short and simple.\n\nUse `mktemp`, never a fixed name like `/tmp/file`, which others can predict.",
+      "examples": [
+        "Safe temp files and trap cleanup"
+      ],
+      "motion": {
+        "title": "trap runs cleanup however the script ends",
+        "nodes": [
+          {"id": "script", "label": "script.sh", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "tmp", "label": "mktemp dir", "icon": "disk", "x": 3, "y": 0},
+          {"id": "sig", "label": "Ctrl+C / error", "icon": "bell", "x": 3, "y": 4},
+          {"id": "trap", "label": "trap EXIT", "icon": "shield", "x": 6, "y": 2}
+        ],
+        "edges": [
+          {"from": "script", "to": "tmp", "dashed": true},
+          {"from": "script", "to": "trap"}
+        ],
+        "steps": [
+          {"say": "The script calls mktemp, which creates a private directory only it will use.", "show": ["tmp"], "flow": [["script", "tmp"]]},
+          {"say": "It registers trap cleanup EXIT early, before any real work starts.", "glow": ["trap"], "badge": [{"node": "trap", "text": "armed"}]},
+          {"say": "Midway, the script fails or you press Ctrl+C.", "show": ["sig"], "flow": [["sig", "script"]]},
+          {"say": "Bash runs the EXIT handler, however the script ended.", "flow": [["script", "trap"]], "glow": ["trap"]},
+          {"say": "The handler removes only the temp directory it created, and nothing else.", "flow": [["trap", "tmp"]], "hide": ["tmp"]}
+        ]
+      },
+      "exercise": {
+        "q": "Run the cleanup function whenever the script ends, however it ends.",
+        "code": "trap cleanup ___",
+        "answers": [["EXIT"]],
+        "hint": "It is a special name, not a numbered signal."
+      },
+      "activity": "Save `trap 'echo bye' EXIT; echo working` as t.sh and run `bash t.sh`. You see working, then bye. Run it again and press Ctrl+C during a `sleep 5` to see bye still print."
+    },
+    {
+      "concept": "Scheduling: cron and systemd timers",
+      "title": "Cron scheduling",
+      "body": "Cron is an alarm clock that starts programs. You tell it when, and it wakes up on time even while you sleep. A crontab line has five time fields, then the command: minute, hour, day of month, month, day of week.\n\n`0 18 * * *` means minute 0 of hour 18 every day, so 18:00 daily. `*/5 * * * *` means every five minutes. Edit your table with `crontab -e` and list it with `crontab -l`.\n\nThe common trap is that cron starts jobs with a minimal environment and a short PATH, and it does not read your profile. So write absolute paths for the script and every tool, and send output to a log with `>> /home/jude/health.log 2>&1`. A percent sign in a crontab line means newline, so escape it as `\\%`. Check that jobs ran with `grep CRON /var/log/syslog`.\n\nTwo companions belong here. A backup script that stamps its archive with the date and deletes old ones with `find -mtime +14 -delete` keeps the disk from filling. And `logrotate` rotates, compresses and expires logs; test its config with `logrotate -d`.\n\nOn modern Ubuntu, a systemd timer adds journalctl logs and catch-up after downtime; cron stays the simplest choice.",
+      "examples": [
+        "Schedule with cron",
+        "Backup with timestamp and retention",
+        "Rotate logs with logrotate"
+      ],
+      "motion": {
+        "title": "What cron does at 18:00",
+        "nodes": [
+          {"id": "clock", "label": "Clock 18:00", "icon": "clock", "x": 0, "y": 2},
+          {"id": "cron", "label": "cron", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "script", "label": "node-health.sh", "icon": "terminal", "x": 5, "y": 2},
+          {"id": "log", "label": "health.log", "icon": "doc", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "clock", "to": "cron"},
+          {"from": "cron", "to": "script"},
+          {"from": "script", "to": "log"}
+        ],
+        "steps": [
+          {"say": "Cron wakes every minute and reads the crontab lines you saved.", "glow": ["cron"]},
+          {"say": "At 18:00 the clock matches the fields zero, eighteen, star, star, star.", "flow": [["clock", "cron"]], "badge": [{"node": "cron", "text": "0 18 * * *"}]},
+          {"say": "Cron starts your script with a tiny PATH, so you use full paths.", "flow": [["cron", "script"]], "badge": [{"node": "script", "text": "short PATH"}]},
+          {"say": "The redirect on the line appends both output and errors to the log file.", "flow": [["script", "log"]], "glow": ["log"]},
+          {"say": "Next morning you read the log to confirm that the job ran.", "glow": ["log"], "badge": [{"node": "log", "text": "checked"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the five time fields that run a job every day at 18:00.",
+        "code": "___ /home/jude/bin/node-health.sh",
+        "answers": [["0 18 * * *"]],
+        "hint": "Minute first, then hour, then three stars."
+      },
+      "activity": "Run `crontab -e`, add `*/2 * * * * date >> /tmp/cron-test.txt`, save, and wait five minutes. Then `cat /tmp/cron-test.txt` shows two or three timestamps; remove the line afterwards."
+    },
+    {
+      "concept": "Quality: ShellCheck, idempotence and when to stop",
+      "title": "Quality and linting",
+      "body": "A spell-checker for code: you do not need to run the text to find the typos. ShellCheck is that for Bash. `shellcheck script.sh` reads your file and reports missing quotes, bad tests and portability traps, each with an SC code and a line number that you can look up in the ShellCheck wiki. Run it on your machine and in CI, so a bad script blocks the merge.\n\n`bash -n script.sh` is a different, cheaper check: it only tests the syntax and runs nothing.\n\nNext idea: idempotence. An idempotent script gives the same result when run twice as when run once. Use `mkdir -p` instead of `mkdir`, `ln -sf` instead of `ln -s`, and check before you create. This matters because cron, CI and tired humans all rerun scripts.\n\nFinally, know when to stop. Bash is excellent glue between tools but weak at data structures, tests, retries and scale. When a script passes roughly 100 to 150 lines, needs nested data or unit tests, move it to Python and keep Bash for the small wrapper.\n\nA useful habit: lint, then run, then commit. Store scripts in Git so every change is reviewed and auditable.",
+      "examples": [
+        "Lint with ShellCheck"
+      ],
+      "motion": {
+        "title": "ShellCheck finds a bug before it runs",
+        "nodes": [
+          {"id": "script", "label": "script.sh", "icon": "doc", "x": 0, "y": 2},
+          {"id": "sc", "label": "ShellCheck", "icon": "eye", "x": 3, "y": 2},
+          {"id": "warn", "label": "Warning", "icon": "bug", "x": 6, "y": 0},
+          {"id": "ci", "label": "CI merge gate", "icon": "robot", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "script", "to": "sc"},
+          {"from": "sc", "to": "warn", "dashed": true},
+          {"from": "sc", "to": "ci", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You save a script and run shellcheck on it before anything else.", "flow": [["script", "sc"]]},
+          {"say": "ShellCheck reads the code without running it and spots an unquoted variable.", "show": ["warn"], "flow": [["sc", "warn"]], "glow": ["sc"]},
+          {"say": "The warning gives an SC code and a line number, so the fix is quick.", "badge": [{"node": "warn", "text": "SC2086"}]},
+          {"say": "You add the quotes. The next run prints nothing, which means clean.", "hide": ["warn"], "badge": [{"node": "script", "text": "clean"}]},
+          {"say": "The same check runs in CI, so a bad script cannot be merged.", "show": ["ci"], "flow": [["sc", "ci"]], "glow": ["ci"]}
+        ]
+      },
+      "exercise": {
+        "q": "Check hello.sh for syntax errors without running it.",
+        "code": "bash ___ hello.sh",
+        "answers": [["-n"]],
+        "hint": "Think n for no execution."
+      },
+      "activity": "Install it with `sudo apt install -y shellcheck`, then run `shellcheck hello.sh`. A clean script prints nothing; add an unquoted `$1` in an `echo` to see a warning appear."
+    }
+  ]
+}

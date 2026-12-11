@@ -1,0 +1,468 @@
+{
+  "module": "terraform",
+  "pages": [
+    {
+      "concept": "Declarative IaC and idempotency",
+      "title": "Declarative and idempotent",
+      "body": "Think of a GPS. You type in where you want to end up, and it works out the route from wherever you happen to be. A paper list of turn-by-turn directions only works if you start at exactly the right corner. That is the difference between declarative and imperative.\n\nWith a declarative tool such as Terraform you write down the **end result**: \"three containers exist\". Terraform looks at what is already there and does only the missing work. Run it again with nothing changed and it does nothing at all. That safe-to-repeat property is called **idempotency**.\n\nAn imperative script lists steps: \"create a container, then create another\". Run it twice and you get duplicates, or an error halfway through.\n\n| Style | You write | Run it twice |\n|---|---|---|\n| Declarative (Terraform) | The end state | Nothing changes |\n| Imperative (shell script) | The steps | Duplicates or errors |\n\nTwo more words you will hear: **provisioning** tools create infrastructure (Terraform, Pulumi, CloudFormation), while **configuration management** tools configure what already exists (Ansible, Puppet). And infrastructure is **mutable** if you patch it in place, **immutable** if you replace it with a fresh version. Terraform nudges you toward replacing. Use declarative IaC whenever you want environments you can rebuild, review and repeat without fear.",
+      "examples": [
+        "Install Terraform on Ubuntu (HashiCorp apt repo)",
+        "Let your user talk to Docker (for the free local labs)"
+      ],
+      "motion": {
+        "title": "Declarative: say the end state, run it again safely",
+        "nodes": [
+          {"id": "code", "label": "main.tf", "icon": "code", "x": 0, "y": 2, "sub": "3 containers"},
+          {"id": "tf", "label": "Terraform", "icon": "gear", "x": 3, "y": 2},
+          {"id": "world", "label": "Docker host", "icon": "container", "x": 6, "y": 2, "sub": "0 running"}
+        ],
+        "edges": [
+          {"from": "code", "to": "tf"},
+          {"from": "tf", "to": "world"}
+        ],
+        "steps": [
+          {"say": "You write the end result: three containers should exist. You do not write the steps.", "glow": ["code"]},
+          {"say": "On the first run Terraform sees zero containers and creates three.", "flow": [["code", "tf"], ["tf", "world"]], "set": [{"node": "world", "label": "Docker host"}], "badge": [{"node": "world", "text": "3 running"}]},
+          {"say": "You run it again. Three already exist, so Terraform changes nothing. That is idempotent.", "flow": [["code", "tf"]], "badge": [{"node": "tf", "text": "No changes"}]},
+          {"say": "Someone removes one container by hand. Only two are left.", "badge": [{"node": "world", "text": "2 running"}, {"node": "tf", "text": ""}]},
+          {"say": "Next run, Terraform adds just the missing one and stops.", "flow": [["tf", "world"]], "badge": [{"node": "world", "text": "3 running"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the word for a tool where you state the end result and it works out the steps.",
+        "code": "Terraform is a ___ tool.",
+        "answers": [["declarative"]],
+        "hint": "The opposite of imperative."
+      },
+      "activity": "After installing Terraform with the apt commands, run `terraform version` in your terminal. It prints a version such as `Terraform v1.x.x`, which proves the install worked."
+    },
+    {
+      "concept": "Providers",
+      "title": "Providers",
+      "body": "A provider is like a travel adapter. Your laptop plug (HCL) stays the same, and the adapter turns it into whatever socket the country uses. In the same way, a provider turns your HCL into the API calls of one platform, such as AWS, Docker, Cloudflare or Kubernetes.\n\nTerraform itself knows nothing about clouds. When you run `terraform init`, it reads the `required_providers` block, downloads each plugin from the registry, and writes the exact versions and checksums into `.terraform.lock.hcl`. Commit that lock file, just as you would commit `package-lock.json`, so your laptop and your CI job use the identical provider build.\n\nAlways pin versions. Providers change between releases, and an unpinned upgrade can quietly change your plan.\n\n| Part | Example | Meaning |\n|---|---|---|\n| source | `kreuzwerker/docker` | Who publishes the plugin |\n| version | `~> 3.0` | Any 3.x release, never 4.0 |\n| required_version | `>= 1.6.0, < 2.0.0` | Allowed Terraform CLI range |\n\nUse a provider whenever you want Terraform to manage something on a new platform. Search the registry, copy the usage example, and adapt it. You do not need to memorise arguments.",
+      "examples": [
+        "Provider example from the course: Hostinger VPS",
+        "AWS provider with a safe starter (free-tier aware)"
+      ],
+      "exercise": {
+        "q": "Name the Docker provider's source address in the required_providers block.",
+        "code": "docker = { source = \"___\", version = \"~> 3.0\" }",
+        "answers": [["kreuzwerker/docker"]],
+        "hint": "Publisher name, a slash, then the provider name."
+      },
+      "activity": "Open registry.terraform.io, search for `kreuzwerker/docker` and find its Usage Example. You will see the same `required_providers` block that this lesson uses."
+    },
+    {
+      "concept": "Resources and references",
+      "title": "Resources",
+      "body": "A resource block is a single order on a shopping list: \"one container, please\". You write `resource \"TYPE\" \"NAME\" { ... }`. The type, such as `docker_container`, is fixed by the provider. The name is just a label that only Terraform sees.\n\nTo use something from another resource you write a reference without quotes: `docker_network.app.name`, which reads TYPE.NAME.ATTRIBUTE. A reference does a second job too. It tells Terraform that B depends on A. So A is created first and destroyed last, and you never write the order yourself.\n\nArguments go one per line using `=`, with no commas. Common value types are string, number, bool, list such as `[80, 443]`, and map such as `{ env = \"prod\" }`.\n\nWhen should you use a resource? Whenever you want Terraform to create and manage a real object. Do not try to memorise every argument. Open the provider's registry page, copy the example, and adapt it.\n\nWhen the plan runs, independent resources are built in parallel, and anything with a reference waits for what it needs. That dependency graph is what makes Terraform fast and safe at the same time.",
+      "examples": [
+        "Minimal project: a container with the Docker provider"
+      ],
+      "motion": {
+        "title": "A reference creates a dependency",
+        "nodes": [
+          {"id": "img", "label": "docker_image", "icon": "image", "x": 0, "y": 0, "sub": "nginx"},
+          {"id": "net", "label": "docker_network", "icon": "net", "x": 0, "y": 4},
+          {"id": "ctr", "label": "docker_container", "icon": "container", "x": 5, "y": 2, "sub": "web"}
+        ],
+        "edges": [
+          {"from": "img", "to": "ctr"},
+          {"from": "net", "to": "ctr"}
+        ],
+        "steps": [
+          {"say": "The container block says image equals docker_image.nginx.image_id. That reference is a dependency.", "glow": ["ctr"]},
+          {"say": "Terraform builds the image and the network first. They do not depend on each other, so they run in parallel.", "glow": ["img", "net"]},
+          {"say": "Now the container can start, because everything it needs exists.", "show": ["ctr"], "flow": [["img", "ctr"], ["net", "ctr"]]},
+          {"say": "On destroy the order reverses. The container goes first, then the image and network.", "hide": ["ctr"], "glow": ["img", "net"]}
+        ]
+      },
+      "exercise": {
+        "q": "Reference the image resource named nginx by its type, then the name and attribute.",
+        "code": "image = ___.nginx.image_id",
+        "answers": [["docker_image"]],
+        "hint": "A reference is TYPE.NAME.ATTRIBUTE, and the type is the first part."
+      },
+      "activity": "In a new folder, save the minimal project as `main.tf` and run `terraform init` then `terraform plan`. The plan lists the image and the container, with the image first."
+    },
+    {
+      "concept": "Data sources",
+      "title": "Data sources",
+      "body": "A data source is like looking up a phone number in a directory. You read the number, and you do not create a new person. A `data` block asks for information about things that already exist, and it never changes anything.\n\nTypical uses are the latest Ubuntu image ID, the list of availability zones, or the digest of a Docker image. Instead of pasting an ID that differs per region and goes stale, you ask for it each time.\n\nYou reference a data source with the `data.` prefix: `data.aws_ami.ubuntu.id`. The prefix is the only visible difference from a resource reference, and it is easy to forget.\n\n| Block | Creates something? | Reference looks like |\n|---|---|---|\n| resource | Yes | `docker_image.nginx.id` |\n| data | No, read only | `data.aws_ami.ubuntu.id` |\n\nWhen should you reach for one? When the thing you need was made by someone else, or by another Terraform project, or by the platform itself, and you want its attributes. If you find yourself copying an ID out of a console into your code, that is a sign to write a data block instead.\n\nBecause data sources only read, they are safe to run in a plan at any time.",
+      "examples": [
+        "Data sources and templatefile"
+      ],
+      "motion": {
+        "title": "A data source reads, never creates",
+        "nodes": [
+          {"id": "tf", "label": "Terraform", "icon": "gear", "x": 0, "y": 2},
+          {"id": "data", "label": "data block", "icon": "eye", "x": 3, "y": 2},
+          {"id": "api", "label": "Registry / API", "icon": "cloud", "x": 6, "y": 2},
+          {"id": "res", "label": "resource", "icon": "server", "x": 3, "y": 0}
+        ],
+        "edges": [
+          {"from": "tf", "to": "data"},
+          {"from": "data", "to": "api"},
+          {"from": "data", "to": "res", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Your code has a data block asking for the newest Ubuntu image.", "glow": ["data"]},
+          {"say": "Terraform sends a read-only question to the provider API.", "flow": [["data", "api"]]},
+          {"say": "The API answers with the current image ID. Nothing is created and nothing changes.", "flow": [["api", "data"]], "badge": [{"node": "data", "text": "read only"}]},
+          {"say": "A resource uses that ID through data dot aws ami dot ubuntu dot id, so it is never out of date.", "flow": [["data", "res"]], "glow": ["res"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the reference so the resource reads the AMI ID from a data source.",
+        "code": "ami = ___.aws_ami.ubuntu.id",
+        "answers": [["data"]],
+        "hint": "It is the prefix that marks a read-only lookup."
+      },
+      "activity": "Run `terraform console` in a folder that has the Docker data block, then type `data.docker_registry_image.nginx.sha256_digest`. A long digest string prints after `terraform apply` has read the data source."
+    },
+    {
+      "concept": "Variables, locals and outputs",
+      "title": "Variables and outputs",
+      "body": "Picture a kitchen. Variables are the dials on the oven, locals are your own labelled jars, and outputs are the plated dish you hand to the guest.\n\n**Input variables** are the knobs you can turn: they have a type, a default, a description, and optional `validation` rules. Add `sensitive = true` to hide a value in plan output, but remember it is still saved in state. A variable with no default is required, and Terraform will stop and ask for it, which breaks automation. So supply it with a file, an environment variable or a flag.\n\n**Locals** are named expressions inside one module, for example a shared tag map.\n\n**Outputs** publish results after apply: an IP, a URL, an ID. They are how you pass values to people, CI jobs, other modules or Ansible.\n\nWhen several sources set the same variable, the strongest wins. From weakest to strongest: defaults, `TF_VAR_name`, `terraform.tfvars`, `*.auto.tfvars`, and finally `-var` and `-var-file` on the command line.\n\nUse variables for anything that changes between environments, locals to avoid repeating yourself, and outputs for anything another step needs.",
+      "examples": [
+        "Variables, validation, locals and outputs",
+        "Supplying variable values"
+      ],
+      "motion": {
+        "title": "Which value wins for host_port",
+        "nodes": [
+          {"id": "def", "label": "default 8080", "icon": "doc", "x": 0, "y": 0},
+          {"id": "env", "label": "TF_VAR_ env", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "cli", "label": "-var flag", "icon": "terminal", "x": 0, "y": 4},
+          {"id": "var", "label": "var.host_port", "icon": "gear", "x": 4, "y": 2},
+          {"id": "out", "label": "output url", "icon": "globe", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "def", "to": "var"},
+          {"from": "env", "to": "var"},
+          {"from": "cli", "to": "var"},
+          {"from": "var", "to": "out"}
+        ],
+        "steps": [
+          {"say": "With nothing else set, the default value of 8080 is used.", "flow": [["def", "var"]], "badge": [{"node": "var", "text": "8080"}]},
+          {"say": "An environment variable called TF underscore VAR underscore host port overrides the default.", "flow": [["env", "var"]], "badge": [{"node": "var", "text": "9000"}]},
+          {"say": "A dash var flag on the command line beats everything else.", "flow": [["cli", "var"]], "badge": [{"node": "var", "text": "9090"}], "glow": ["cli"]},
+          {"say": "After apply, the output publishes the final URL for people and scripts to use.", "flow": [["var", "out"]], "badge": [{"node": "out", "text": ":9090"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Set host_port to 9090 on the command line.",
+        "code": "terraform plan ___ 'host_port=9090'",
+        "answers": [["-var"]],
+        "hint": "A short flag, one dash, three letters."
+      },
+      "activity": "Run `terraform plan -var='host_port=80'` in your lab. The validation block rejects it with the message `Use an unprivileged port between 1024 and 65535.`"
+    },
+    {
+      "concept": "The workflow: init, plan, apply, destroy",
+      "title": "Init, plan, apply",
+      "body": "Building with Terraform is like ordering furniture. First you gather the tools (`init`), then you read the assembly preview (`plan`), then you build (`apply`), and finally, if you must, you take it all apart (`destroy`).\n\n`terraform init` prepares the folder: it downloads providers and modules and sets up the backend. `terraform plan` compares your code, the state and the real world, then prints what would change. It **executes nothing**. `terraform apply` carries out the plan through the provider APIs and updates the state. `terraform destroy` deletes everything in the state.\n\nRead the plan symbols carefully:\n\n| Symbol | Meaning |\n|---|---|\n| `+` | create |\n| `-` | destroy |\n| `~` | change in place |\n| `-/+` | replace: destroy, then create |\n\nThe replace line is the one that surprises people, so always look for it.\n\nGood habit: save the plan with `-out=tfplan` and apply that exact file. Then what you reviewed is precisely what runs, even if someone changes the code in between.\n\nUse this loop for every change. Terraform builds a dependency graph and creates independent resources in parallel, and `terraform graph` prints it if you are curious.",
+      "examples": [
+        "Core workflow"
+      ],
+      "motion": {
+        "title": "plan previews, apply executes",
+        "nodes": [
+          {"id": "code", "label": "Your .tf code", "icon": "code", "x": 0, "y": 2},
+          {"id": "plan", "label": "terraform plan", "icon": "doc", "x": 2.5, "y": 2},
+          {"id": "apply", "label": "terraform apply", "icon": "gear", "x": 5, "y": 2},
+          {"id": "world", "label": "Real world", "icon": "cloud", "x": 7.5, "y": 2},
+          {"id": "state", "label": "State file", "icon": "disk", "x": 5, "y": 0}
+        ],
+        "edges": [
+          {"from": "code", "to": "plan"},
+          {"from": "plan", "to": "apply"},
+          {"from": "apply", "to": "world"},
+          {"from": "apply", "to": "state"}
+        ],
+        "steps": [
+          {"say": "Plan reads your code, the state and the real world, and works out the difference.", "flow": [["code", "plan"], ["state", "plan"]], "glow": ["plan"]},
+          {"say": "It prints plus, minus and tilde lines, and changes nothing. The saved file is tfplan.", "badge": [{"node": "plan", "text": "+ 2 to add"}]},
+          {"say": "Apply runs exactly that saved plan through the provider APIs.", "flow": [["plan", "apply"], ["apply", "world"]], "glow": ["apply"]},
+          {"say": "When it finishes, Terraform writes what it built into the state file.", "flow": [["apply", "state"]], "badge": [{"node": "state", "text": "updated"}]},
+          {"say": "Destroy would remove everything the state lists, and it asks you to confirm first.", "badge": [{"node": "world", "text": "destroy?"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Save the plan to a file called tfplan.",
+        "code": "terraform plan ___=tfplan",
+        "answers": [["-out"]],
+        "hint": "The flag means send the plan out to a file."
+      },
+      "activity": "In your lab folder run `terraform init`, then `terraform plan -out=tfplan`. The last lines say `Plan: 2 to add, 0 to change, 0 to destroy` and nothing is created yet."
+    },
+    {
+      "concept": "State",
+      "title": "State",
+      "body": "State is Terraform's address book. It lists every resource block in your code next to the real object it created: the ID, the IP, the attributes. Without it Terraform has no idea which things belong to it.\n\nWhen you plan, Terraform compares three things: your code, the state, and what actually exists. Lose the state and Terraform forgets what it owns, so it tries to create duplicates.\n\nThe state file `terraform.tfstate` is plain JSON, and that makes it sensitive. Follow these rules:\n\n- Never commit it to Git. It often holds secrets and infrastructure detail. Put `*.tfstate*` and `.terraform/` in `.gitignore`.\n- Never hand-edit it. Use the `terraform state` subcommands.\n- Do not share one by copying files. Two local copies drift apart and cannot be merged, so teams use a remote backend.\n- Give humans read-only access, and let only the pipeline write.\n\nUse `terraform state list` to see what Terraform manages and `terraform state show ADDRESS` to read one resource. Use `state mv` to rename an address and `state rm` to forget something without deleting it.\n\nTreat state like a password file, because in practice it is close to one.",
+      "examples": [
+        "Inspect and query state",
+        "Keep secrets and state out of Git"
+      ],
+      "motion": {
+        "title": "State maps code to real objects",
+        "nodes": [
+          {"id": "code", "label": "Your .tf code", "icon": "code", "x": 0, "y": 3},
+          {"id": "tf", "label": "Terraform", "icon": "gear", "x": 3, "y": 3},
+          {"id": "state", "label": "terraform.tfstate", "icon": "disk", "x": 3, "y": 1, "sub": "IDs, secrets"},
+          {"id": "real", "label": "tf-web", "icon": "container", "x": 6, "y": 3, "sub": "real object"},
+          {"id": "git", "label": "Git repo", "icon": "git", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "code", "to": "tf"},
+          {"from": "tf", "to": "state"},
+          {"from": "tf", "to": "real"}
+        ],
+        "steps": [
+          {"say": "Terraform reads your code and asks the state which real objects it already owns.", "flow": [["tf", "state"], ["state", "tf"]], "glow": ["state"]},
+          {"say": "It matches docker container web to a real container and sees nothing to do.", "flow": [["tf", "real"]], "badge": [{"node": "tf", "text": "match"}]},
+          {"say": "The state holds IDs and sometimes secrets, so it must stay out of Git.", "badge": [{"node": "state", "text": "sensitive"}], "glow": ["state"]},
+          {"say": "A gitignore rule keeps the state file from ever reaching the repository.", "badge": [{"node": "git", "text": "no tfstate"}], "glow": ["git"]}
+        ]
+      },
+      "exercise": {
+        "q": "Add a line to .gitignore that ignores every state file.",
+        "code": "echo '___' >> .gitignore",
+        "answers": [["*.tfstate", "*.tfstate*"]],
+        "hint": "A wildcard, then the file extension."
+      },
+      "activity": "After an apply in your lab, run `terraform state list`. It prints `docker_container.web` and `docker_image.nginx`, the two things Terraform owns."
+    },
+    {
+      "concept": "Backends, locking and environments",
+      "title": "Backends and locking",
+      "body": "Imagine a shared document that only one person may edit at a time. A backend is where the document lives, and the lock is the sign that says \"someone is editing\".\n\nA backend decides where state is stored. Local is fine for learning. Teams use a remote backend such as S3, Azure Storage, GCS or HCP Terraform, which gives sharing, encryption, versioning and **locking**, so two applies cannot run at once. For S3 with Terraform 1.10 or newer, turn on native locking with `use_lockfile = true`. The older DynamoDB lock table still works but is deprecated.\n\nBackend blocks cannot read variables. Pass values at init time with `terraform init -backend-config=...`.\n\nKeep state small and separate: one per environment and per component, such as dev, stage, prod, network and app. A smaller blast radius means one mistake cannot take everything down.\n\nYou have two ways to separate environments. Separate folders or backend keys are explicit and recommended. **Workspaces** share one config with separate state files, which is handy but easy to misuse because you can forget which workspace is selected.",
+      "examples": [
+        "Remote backend on AWS S3 with native locking"
+      ],
+      "motion": {
+        "title": "The lock stops two applies colliding",
+        "nodes": [
+          {"id": "ana", "label": "Ana", "icon": "user", "x": 0, "y": 0, "sub": "apply"},
+          {"id": "ben", "label": "Ben", "icon": "user", "x": 0, "y": 4, "sub": "apply"},
+          {"id": "lock", "label": "State lock", "icon": "lock", "x": 3.5, "y": 2},
+          {"id": "s3", "label": "S3 state", "icon": "disk", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "ana", "to": "lock"},
+          {"from": "ben", "to": "lock"},
+          {"from": "lock", "to": "s3"}
+        ],
+        "steps": [
+          {"say": "Ana starts an apply. Terraform takes the lock in the backend before touching state.", "flow": [["ana", "lock"]], "badge": [{"node": "lock", "text": "held by Ana"}]},
+          {"say": "Ben starts an apply at the same moment and is told the state is locked.", "flow": [["ben", "lock"]], "badge": [{"node": "ben", "text": "blocked"}], "glow": ["lock"]},
+          {"say": "Ana's apply finishes. The new state is written to the bucket.", "flow": [["lock", "s3"]], "badge": [{"node": "s3", "text": "updated"}]},
+          {"say": "The lock is released, and Ben can now run safely on top of Ana's result.", "badge": [{"node": "lock", "text": ""}, {"node": "ben", "text": "go"}], "flow": [["ben", "lock"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn on S3 native state locking (Terraform 1.10+).",
+        "code": "use_lockfile = ___",
+        "answers": [["true"]],
+        "hint": "A boolean, not a table name."
+      },
+      "activity": "After an apply in your local lab, run `ls`. You will see `terraform.tfstate` in the folder, which proves you are using the local backend."
+    },
+    {
+      "concept": "Modules",
+      "title": "Modules",
+      "body": "A module is a recipe card. You write the recipe once, and then cook it for dev, for stage and for prod, changing only the quantities.\n\nTechnically, a module is a folder of `.tf` files that you call like a function: `module \"app\" { source = \"./modules/app\" env = \"dev\" }`. It takes variables as inputs and returns outputs. The folder you run Terraform in is the **root module**, and everything it calls is a child module.\n\nThe `source` must always point at a **directory**: a local path, a registry address such as `terraform-aws-modules/vpc/aws`, or a Git URL. Never point it at a single `.tf` file. Whenever you add a module, run `terraform init` again so Terraform can load it.\n\nGood habits:\n\n- Keep modules small, with clear inputs and outputs, doing one job.\n- Pin the version of registry modules.\n- Prefer well-known modules, such as the official `terraform-aws-modules` family, over random ones. A module runs with your credentials, so trust matters.\n\nUse a module when you copy the same block twice. If you find yourself pasting a stack between environments, wrap it once and call it with different inputs.",
+      "examples": [
+        "A reusable module"
+      ],
+      "motion": {
+        "title": "One module, two environments",
+        "nodes": [
+          {"id": "root", "label": "Root main.tf", "icon": "code", "x": 0, "y": 2},
+          {"id": "mod", "label": "modules/app", "icon": "box", "x": 3.5, "y": 2, "sub": "env, port"},
+          {"id": "dev", "label": "app-dev :8081", "icon": "container", "x": 7, "y": 0.5},
+          {"id": "stage", "label": "app-stage :8082", "icon": "container", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "root", "to": "mod"},
+          {"from": "mod", "to": "dev"},
+          {"from": "mod", "to": "stage"}
+        ],
+        "steps": [
+          {"say": "The root file calls the module and passes env equals dev and port 8081.", "flow": [["root", "mod"]], "glow": ["mod"]},
+          {"say": "The module's code runs with those inputs and builds the dev container.", "show": ["dev"], "flow": [["mod", "dev"]]},
+          {"say": "A second module block passes stage and 8082. Same code, different inputs.", "flow": [["root", "mod"]]},
+          {"say": "Now the stage container exists too, and both came from one recipe.", "show": ["stage"], "flow": [["mod", "stage"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the module argument that tells Terraform where the module's folder is.",
+        "code": "module \"dev\" { ___ = \"./modules/app\" }",
+        "answers": [["source"]],
+        "hint": "Where the code comes from."
+      },
+      "activity": "Call your module twice (dev on 8081, stage on 8082), run `terraform init` and `terraform apply`. Then `terraform state list` shows `module.dev.docker_container.app` and `module.stage.docker_container.app`."
+    },
+    {
+      "concept": "count, for_each, dynamic blocks and expressions",
+      "title": "count and for_each",
+      "body": "Think of seats in a cinema. With `count`, seats are numbered 0, 1, 2. If person 1 leaves, everyone behind slides down a seat, and Terraform thinks all of them changed. With `for_each`, seats have names, such as \"blog\" and \"docs\". If one leaves, only that seat is affected.\n\n`count = 3` creates three copies indexed by number. Remove the middle item from your list and every later index shifts, which can destroy the wrong things. **Prefer `for_each`**. It loops over a map or a set, and each instance is keyed by a string, like `docker_container.site[\"blog\"]`. Inside the block you use `each.key` and `each.value`.\n\nTwo related tools:\n\n- **`dynamic` blocks** generate repeated nested blocks, for example several `ingress` rules, from a list.\n- **Expressions and functions** shape values: `file()`, `templatefile()`, `join()`, `merge()`, `lookup()`, `cidrsubnet()`, and the conditional `condition ? a : b`.\n\nTry every expression in `terraform console` before you put it in code. It is a safe playground that never changes infrastructure.\n\nUse `for_each` whenever the list of items can change over time.",
+      "examples": [
+        "for_each: several similar resources"
+      ],
+      "motion": {
+        "title": "for_each touches only the changed key",
+        "nodes": [
+          {"id": "sites", "label": "var.sites", "icon": "doc", "x": 0, "y": 2, "sub": "map"},
+          {"id": "blog", "label": "blog :8081", "icon": "container", "x": 4.5, "y": 0},
+          {"id": "docs", "label": "docs :8082", "icon": "container", "x": 4.5, "y": 2},
+          {"id": "wiki", "label": "wiki :8083", "icon": "container", "x": 4.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "sites", "to": "blog"},
+          {"from": "sites", "to": "docs"},
+          {"from": "sites", "to": "wiki", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The map has two keys, blog and docs, so for each makes two containers.", "flow": [["sites", "blog"], ["sites", "docs"]]},
+          {"say": "You add a wiki key to the map and run apply.", "badge": [{"node": "sites", "text": "+ wiki"}]},
+          {"say": "Only the new wiki container is created. Blog and docs are left alone.", "show": ["wiki"], "flow": [["sites", "wiki"]]},
+          {"say": "Now you remove the docs key. Terraform destroys only that one instance.", "hide": ["docs"], "badge": [{"node": "sites", "text": "- docs"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Use the current map key to name each container.",
+        "code": "name = \"site-${___.key}\"",
+        "answers": [["each"]],
+        "hint": "The object that for_each gives you inside the block."
+      },
+      "activity": "Use the `for_each` example with `blog = 8081` and `docs = 8082`, then run `terraform output site_ports`. It prints both names with their ports."
+    },
+    {
+      "concept": "Lifecycle, drift and changing existing infrastructure",
+      "title": "Drift and lifecycle",
+      "body": "Imagine you tidy a shelf and write down where every item sits. Later someone moves a book. Your list is now out of date. That gap is **drift**: real infrastructure no longer matches the state, usually because someone clicked in the console.\n\n`terraform plan` refreshes first and finds drift. It then proposes to put things back, so your code stays the source of truth. Terraform never rewrites your code to match reality.\n\nTools for changing existing infrastructure:\n\n| Tool | Use it to |\n|---|---|\n| `lifecycle` | `prevent_destroy`, `create_before_destroy`, `ignore_changes` |\n| `import` block (1.5+) | Adopt an existing resource |\n| `moved` block (1.1+) | Rename code without destroying |\n| `removed` block (1.7+) | Stop managing without deleting |\n| `apply -replace=ADDR` | Force a rebuild of one resource |\n| `apply -refresh-only` | Record real values into state only |\n\n`terraform refresh` is deprecated, and `taint` has been replaced by `-replace`.\n\nUse `prevent_destroy` on anything precious, like a data volume. If the console change was right, update your code and then apply. If it was wrong, apply to revert it, and restrict console write access so it does not keep happening.",
+      "examples": [
+        "Detect and fix drift",
+        "Import existing resources and move code safely"
+      ],
+      "motion": {
+        "title": "Plan spots drift and repairs it",
+        "nodes": [
+          {"id": "code", "label": "Your .tf code", "icon": "code", "x": 0, "y": 2, "sub": "1 container"},
+          {"id": "tf", "label": "terraform plan", "icon": "gear", "x": 3, "y": 2},
+          {"id": "real", "label": "tf-web", "icon": "container", "x": 6, "y": 2, "sub": "running"},
+          {"id": "you", "label": "Someone", "icon": "user", "x": 6, "y": 0, "sub": "docker rm -f"}
+        ],
+        "edges": [
+          {"from": "code", "to": "tf"},
+          {"from": "tf", "to": "real"},
+          {"from": "you", "to": "real", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Code, state and the real container all agree, so a plan shows no changes.", "glow": ["real"], "badge": [{"node": "tf", "text": "No changes"}]},
+          {"say": "Someone removes the container by hand. That is drift.", "flow": [["you", "real"]], "set": [{"node": "real", "label": "tf-web (gone)"}], "badge": [{"node": "tf", "text": ""}]},
+          {"say": "The next plan refreshes, notices the container is missing, and wants it back.", "flow": [["tf", "real"]], "badge": [{"node": "tf", "text": "1 to add"}], "glow": ["tf"]},
+          {"say": "Apply recreates it, and reality matches the code again.", "set": [{"node": "real", "label": "tf-web"}], "flow": [["tf", "real"]], "badge": [{"node": "tf", "text": "No changes"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Record real-world values into state without changing any infrastructure.",
+        "code": "terraform apply -___-only",
+        "answers": [["refresh"]],
+        "hint": "It replaces the deprecated terraform refresh command."
+      },
+      "activity": "With your lab running, run `docker rm -f tf-web`, then `terraform plan`. It says `Plan: 1 to add, 0 to change, 0 to destroy`, which is Terraform noticing the drift."
+    },
+    {
+      "concept": "Provisioners are a last resort",
+      "title": "Provisioners",
+      "body": "A provisioner is like a sticky note you leave for the builder: \"also run this script\". Nobody checks the note later, and there is no record of whether it worked.\n\n`local-exec` runs a command on your machine and `remote-exec` runs one on the new server. The trouble is that Terraform does not track the result in state. It cannot roll the script back, and because the resource did not change, a plan says \"no changes\", so the script never runs again.\n\nPrefer these safer options for in-machine setup:\n\n- **cloud-init or user data**, which the platform runs at first boot.\n- **Prebuilt images**, made with Packer, so the machine starts ready.\n- **Ansible**, which is built for configuring what is inside a server.\n\nA `local-exec` that writes a small local file is a low-risk use. If you do need a provisioner, re-run it on purpose with `terraform apply -replace=ADDRESS`, or attach it to a `terraform_data` resource with `triggers_replace`.\n\nTwo small spelling traps: provisioner types use a hyphen (`local-exec`), while resource types use underscores. Reach for a provisioner only after the cleaner options really do not fit your case.",
+      "examples": [
+        "lifecycle and provisioner example"
+      ],
+      "motion": {
+        "title": "Why provisioners hide work",
+        "nodes": [
+          {"id": "res", "label": "terraform_data", "icon": "box", "x": 0, "y": 2},
+          {"id": "prov", "label": "local-exec", "icon": "terminal", "x": 3, "y": 2, "sub": "echo script"},
+          {"id": "state", "label": "State file", "icon": "disk", "x": 6.5, "y": 0.5},
+          {"id": "plan", "label": "Next plan", "icon": "doc", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "res", "to": "prov"},
+          {"from": "res", "to": "state"},
+          {"from": "state", "to": "plan"}
+        ],
+        "steps": [
+          {"say": "On the first apply, the resource is created and the provisioner script runs once.", "flow": [["res", "prov"]], "glow": ["prov"]},
+          {"say": "State remembers the resource, but not what the script did or whether it worked.", "flow": [["res", "state"]], "badge": [{"node": "state", "text": "no script result"}]},
+          {"say": "The next plan sees no difference and reports no changes, so the script never re-runs.", "flow": [["state", "plan"]], "badge": [{"node": "plan", "text": "No changes"}]},
+          {"say": "To run it again on purpose, you force it with apply dash replace.", "flow": [["res", "prov"]], "badge": [{"node": "res", "text": "-replace"}], "glow": ["prov"]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the provisioner type that runs a command on your own machine.",
+        "code": "provisioner \"___\" {",
+        "answers": [["local-exec"]],
+        "hint": "It uses a hyphen, not an underscore."
+      },
+      "activity": "Add the `terraform_data` example to a lab folder and run `terraform apply`. Then `cat deploy.log` shows `deployed on port 8080`, and a second apply does not add another line."
+    },
+    {
+      "concept": "Testing and scanning IaC",
+      "title": "Testing and scanning",
+      "body": "Think of airport security. There is a quick bag check at the door, a ticket check, and a deeper scan before you board. Each layer is cheap, and together they catch a lot.\n\nTest your Terraform in layers, cheapest first:\n\n| Layer | Command | Catches |\n|---|---|---|\n| Style | `terraform fmt -check` | Messy formatting |\n| Syntax | `terraform validate` | Bad syntax and references |\n| Lint | `tflint` | Provider-specific mistakes |\n| Tests | `terraform test` | Your own rules (1.6+, `.tftest.hcl`) |\n| Security | Checkov or `trivy config` | Insecure settings |\n| Real run | A plan in a throwaway environment | Surprises |\n\nThe key lesson: **a plan that succeeds is not a plan that is safe**. An SSH rule open to `0.0.0.0/0` is perfectly valid code. Terraform checks that code is correct, and scanners check that it is safe. You need both.\n\nPut the scanner in CI, not only in a local pre-commit hook. A hook can be skipped with one flag, but a failing CI job blocks the merge. Tfsec has been merged into Trivy, so `trivy config .` is the current free choice, alongside Checkov.",
+      "examples": [
+        "terraform test (built-in tests)",
+        "Scan for security problems before applying",
+        "GitHub Actions pipeline: plan on PR, apply on merge"
+      ],
+      "motion": {
+        "title": "Layers of checks before apply",
+        "nodes": [
+          {"id": "fmt", "label": "fmt -check", "icon": "check", "x": 0, "y": 2},
+          {"id": "val", "label": "validate", "icon": "check", "x": 2, "y": 2},
+          {"id": "scan", "label": "Checkov scan", "icon": "shield", "x": 4, "y": 2},
+          {"id": "plan", "label": "plan", "icon": "doc", "x": 6, "y": 2},
+          {"id": "apply", "label": "apply", "icon": "gear", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "fmt", "to": "val"},
+          {"from": "val", "to": "scan"},
+          {"from": "scan", "to": "plan"},
+          {"from": "plan", "to": "apply"}
+        ],
+        "steps": [
+          {"say": "A pull request starts the pipeline. Format and validate pass, because the code is valid.", "flow": [["fmt", "val"]], "glow": ["fmt", "val"]},
+          {"say": "The scanner finds SSH open to the whole internet and fails the build.", "flow": [["val", "scan"]], "badge": [{"node": "scan", "text": "FAILED"}], "glow": ["scan"]},
+          {"say": "You change the rule to a small trusted address range and push again.", "badge": [{"node": "scan", "text": "fixed"}]},
+          {"say": "The scan passes, so the plan runs and attaches the exact file for review.", "flow": [["scan", "plan"]], "badge": [{"node": "scan", "text": "PASSED"}], "glow": ["plan"]},
+          {"say": "After approval on merge, apply runs that same reviewed plan.", "flow": [["plan", "apply"]], "glow": ["apply"]}
+        ]
+      },
+      "exercise": {
+        "q": "Scan the current directory with Checkov.",
+        "code": "checkov -d ___",
+        "answers": [[".", "./"]],
+        "hint": "The single character that means this folder."
+      },
+      "activity": "Run `pip install --user checkov`, then `checkov -d .` in a lab folder. It prints a summary with `Passed checks` and `Failed checks`, which shows the scanner reading your code."
+    },
+    {
+      "concept": "Terraform vs Ansible vs Pulumi vs CloudFormation vs CDK",
+      "title": "Terraform vs others",
+      "body": "Think of a building project. Terraform is the crew that builds the rooms and the wiring. Ansible is the crew that moves in the furniture and sets up the equipment. They work well in that order, and should not fight over the same job.\n\nTerraform (or OpenTofu) is declarative, agentless, multi-cloud, written in HCL, and keeps state. It talks to cloud APIs. Ansible connects over SSH and configures things inside machines. The output of Terraform, such as the server IP, feeds Ansible's inventory.\n\n| Tool | Language | Best for |\n|---|---|---|\n| Terraform / OpenTofu | HCL | Multi-cloud provisioning |\n| Ansible | YAML playbooks | Configuring inside servers |\n| Pulumi | Python, TypeScript, Go | Provisioning with real code |\n| CloudFormation | JSON or YAML | AWS only, state kept by AWS |\n| AWS CDK | Real languages | Generates CloudFormation |\n\nBicep and ARM templates are the Azure equivalents.\n\nKnown Terraform weaknesses are worth knowing too: state is a single point of failure, drift is not auto-corrected, it is not natively GitOps, large stacks get complex, and provider upgrades can break things. Since 2023 Terraform uses the Business Source License, and OpenTofu is the open-source fork with almost the same commands.",
+      "examples": [
+        "Hand Terraform outputs to Ansible"
+      ],
+      "exercise": {
+        "q": "Print only the IP output with no quotes, ready for a script.",
+        "code": "terraform output ___ vps_ip",
+        "answers": [["-raw"]],
+        "hint": "It prints the plain value, not quoted JSON."
+      },
+      "activity": "Run `printf '[prod]\\nstatusboard ansible_host=%s\\n' 127.0.0.1 > inventory.ini` and then `cat inventory.ini`. You see a `[prod]` group with one host line, the shape Ansible reads."
+    }
+  ]
+}

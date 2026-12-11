@@ -1,0 +1,66 @@
+# DevOps Study Hub
+
+**Learn DevOps, DevSecOps and AI-native security the W3Schools way: short pages, animated diagrams, a task at the end of every page.**
+
+Free, open source, no sign-up, no tracking. Your progress is saved in your own browser.
+
+**Live site:** https://thesavvybyjude.github.io/devops-study-hub/
+
+## What you get
+
+- **38 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security
+- **481 short pages**, one idea each, in the W3Schools style
+- **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
+- **A fill-in-the-blank exercise on every page**, checked instantly
+- **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
+- **A toolbox installer** (`setup/`) that installs the free tools you need, and a verify script that checks them
+- **A local monitoring playground** (Prometheus, Grafana) in `setup/playground/`
+- **A video script for every module**, written for short animated explainers
+- **Share your progress**: a daily tracker with streaks, post drafts for X and LinkedIn, and a checker that flags AI-sounding filler and leaked secrets before you post
+
+## The curriculum
+
+| Group | Modules |
+|---|---|
+| Start here | DevOps Introduction & Culture, Roadmap & Career Path |
+| Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub |
+| Containers | Docker & Compose, Container Security |
+| CI/CD | CI/CD & GitHub Actions, Jenkins, GitLab CI & Other Pipelines, Release Strategies & GitOps |
+| Cloud & IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management |
+| Kubernetes | Kubernetes, Kubernetes Security |
+| Operate | Monitoring, Logging & Observability, SRE, Incidents & Troubleshooting |
+| Security | DevSecOps Pipeline, Security Foundations (Security+) |
+| DevSecOps Track | Threat Modeling & Security Requirements, Secure Coding, SAST & SCA, Secrets Management & Zero Trust, Software Supply Chain Security, DAST & API Security, IaC Security & Policy as Code, Runtime Security, Detection & SOC, Incident Response & Compliance as Code, "Capstone: Secure Pipeline to Kubernetes" |
+| AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
+| Scale | Enterprise DevOps, ITIL & Metrics, Microservices, APIs & Edge |
+| Practice | Projects & Capstones, Interview Prep |
+
+## Run it locally
+
+```bash
+git clone https://github.com/thesavvybyjude/devops-study-hub.git
+cd devops-study-hub
+python3 -m http.server 8000
+```
+Open http://localhost:8000. It must be served; opening `index.html` as a file will not work.
+
+Install the tools used in the labs:
+```bash
+bash setup/install-devops-toolbox.sh --help
+bash setup/verify-toolbox.sh
+```
+
+## Be honest about what this is
+
+- It is a **study hub compiled with AI** from books and YouTube course transcripts, then rewritten as original lessons. It is not a replacement for official docs.
+- **The commands have not all been run.** Tool versions, flags and action pins change. Where a lesson is unsure it says "check the docs". If something is wrong, please open an issue.
+- Some source videos had no captions, so they could not be read. The DevSecOps track was built from the course syllabus, the other notes and general knowledge, not from those videos.
+- Security content is **defensive only**. Scan only what you own.
+
+## Contribute
+
+Fixes to lessons are the most useful thing you can send. See [CONTRIBUTING.md](CONTRIBUTING.md). If this helps you, a star helps other learners find it.
+
+## Licence
+
+Code: MIT. Course content: CC BY 4.0. See [LICENSE](LICENSE).

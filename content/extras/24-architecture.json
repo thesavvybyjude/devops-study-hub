@@ -1,0 +1,1516 @@
+{
+  "pages": [
+    {
+      "concept": "Monolith vs microservices",
+      "title": "Monolith or micro",
+      "body": "Think of a food court and one giant kitchen. In the giant kitchen, one grease fire stops every dish. In the food court, each stall cooks one thing and runs on its own, so a fire at the noodle stall leaves the rice stall serving customers.\n\nA **monolith** is one program that is built, released and scaled as a single unit. **Microservices** are many small programs, each doing one business job, each with its own data store, and each reached through an API. The word \"micro\" describes the scope of the job, not the number of lines of code.\n\nThe benefit is independence. A team can release the orders service five times a day without waiting for anyone. Only the busy service needs more copies. A crash stays inside one service.\n\nThe price is also real. Function calls become network calls, you have many deployments to run, and finding a bug means following a request across several services. That is why microservices are an operations topic as much as a coding one.\n\n| Question | Monolith | Microservices |\n|---|---|---|\n| Release | Everything together | Each service alone |\n| Scale | Copy the whole app | Copy the busy service |\n| Failure | One bug can stop all | A bug stays in one service |\n| Operations | Simple | Heavy: many parts |\n\nUse microservices when independent releases, independent scaling or team freedom clearly outweigh the extra operations. With three developers and one product, start with a tidy monolith and split later. A good start is a pilot: one small team takes one service through the whole lifecycle, then teaches the others.",
+      "examples": [],
+      "motion": {
+        "title": "One service fails, the shop keeps going",
+        "nodes": [
+          {
+            "id": "user",
+            "label": "Shopper",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cat",
+            "label": "Catalogue",
+            "icon": "container",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "ord",
+            "label": "Orders",
+            "icon": "container",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "pay",
+            "label": "Payments",
+            "icon": "container",
+            "x": 4,
+            "y": 4
+          }
+        ],
+        "groups": [
+          {
+            "label": "Small services",
+            "nodes": [
+              "cat",
+              "ord",
+              "pay"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "cat"
+          },
+          {
+            "from": "user",
+            "to": "ord"
+          },
+          {
+            "from": "user",
+            "to": "pay"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A shop is split into three small services, each with one job.",
+            "glow": [
+              "cat",
+              "ord",
+              "pay"
+            ]
+          },
+          {
+            "say": "Each service owns its own data and ships on its own schedule.",
+            "badge": [
+              {
+                "node": "cat",
+                "text": "own data"
+              },
+              {
+                "node": "ord",
+                "text": "own data"
+              },
+              {
+                "node": "pay",
+                "text": "own data"
+              }
+            ]
+          },
+          {
+            "say": "A bad release breaks Payments.",
+            "set": [
+              {
+                "node": "pay",
+                "label": "Payments (down)"
+              }
+            ],
+            "badge": [
+              {
+                "node": "pay",
+                "text": "crashed"
+              }
+            ]
+          },
+          {
+            "say": "Catalogue and Orders keep answering, so shoppers can still browse.",
+            "flow": [
+              [
+                "user",
+                "cat"
+              ],
+              [
+                "user",
+                "ord"
+              ]
+            ],
+            "glow": [
+              "cat",
+              "ord"
+            ]
+          },
+          {
+            "say": "In a monolith the same bug would have taken the whole shop down.",
+            "badge": [
+              {
+                "node": "cat",
+                "text": ""
+              },
+              {
+                "node": "ord",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the golden rule that keeps microservices independent.",
+        "code": "Never share one ___ between two services.",
+        "answers": [
+          [
+            "database",
+            "db",
+            "data store"
+          ]
+        ],
+        "hint": "Shared tables tie releases together and create a distributed monolith."
+      },
+      "activity": "Pick any app you use, such as an online shop, and list three jobs it does. Write which job you would split out first and why. It worked if you can name one job that changes fast or hurts most."
+    },
+    {
+      "concept": "Finding service boundaries",
+      "title": "Service boundaries",
+      "body": "Imagine cutting a cake. You can slice it flat across the layers, or you can cut vertical wedges so each guest gets a bit of every layer. Microservices use wedges.\n\nA **layered** app is sliced horizontally: one team owns the UI, another the logic, another the database. A **microservice** app is sliced vertically: each service has its own API, its own logic and its own data store, all owned by one team.\n\nTo find where to cut, use domain-driven design. A **bounded context** is an area where every word has one meaning. The word \"order\" means a payment request to the billing team but a parcel to pick for the warehouse team. Where the vocabulary changes, you have found a seam. Cut there.\n\n| Slice | Cuts along | Result |\n|---|---|---|\n| Layered | UI / logic / database | Every feature touches every team |\n| Vertical | Business capability | One team ships one feature end to end |\n\nGood first candidates are areas that change very fast, areas that are stable and reusable, or areas that cause the most pain today. Move them out gradually, one at a time, and leave the rest of the old app running.\n\nOne rule has no exceptions. Never let two services read the same database. If they do, a schema change in one breaks the other, you must release them together, and you have built a distributed monolith, which has the costs of both worlds and the benefits of neither.",
+      "examples": [],
+      "exercise": {
+        "q": "Name the DDD area where every word has exactly one meaning.",
+        "code": "A ___ context marks a natural service boundary.",
+        "answers": [
+          [
+            "bounded"
+          ]
+        ],
+        "hint": "It describes something with edges around it."
+      },
+      "activity": "Write the words 'order', 'customer' and 'product' and note what each means to billing and to a warehouse. If any word means something different in the two places, you just found a bounded context seam."
+    },
+    {
+      "concept": "APIs and contracts",
+      "title": "APIs and contracts",
+      "body": "An API is like a restaurant menu. It tells you what you may ask for, how to ask, and what arrives at the table. The kitchen can change completely as long as the menu stays true.\n\nIn practice an API is a promise: a URL, a method, and the shape of the request and response. REST uses ordinary HTTP calls that do not remember you between requests. GET reads, POST creates, PUT replaces and DELETE removes. For example, `GET /v1/users/42` returns `{\"id\":42,\"name\":\"Ada\"}`.\n\nWrite the promise down first, in an **OpenAPI** (Swagger) file. That single file can then generate documentation, a mock server, client code, contract tests and security scans. Teams no longer wait for each other: the front-end team builds against the mock while the back-end team builds the real thing.\n\nPut the version in the path, such as `/v1/orders`, so v1 and v2 can run side by side while clients move over.\n\n| Method | Meaning | Example |\n|---|---|---|\n| GET | Read | GET /v1/users/42 |\n| POST | Create | POST /v1/orders |\n| PUT | Replace | PUT /v1/users/42 |\n| DELETE | Remove | DELETE /v1/orders/7 |\n\nUse OpenAPI for every service you expose. When you scan an API with a tool such as OWASP ZAP, hand it the spec, because endpoints in an API do not link to each other and a crawler cannot discover them. Scan only systems you own or have permission to test, preferably staging.",
+      "examples": [
+        "Scan an API with OWASP ZAP in Docker",
+        "Mock an API before the backend exists"
+      ],
+      "exercise": {
+        "q": "Fill in the version segment so the first release of the orders API lives at /v1/orders.",
+        "code": "GET /___/orders",
+        "answers": [
+          [
+            "v1"
+          ]
+        ],
+        "hint": "The letter v followed by the number one."
+      },
+      "activity": "Run `npx @stoplight/prism-cli mock openapi.yaml` with a small spec, then `curl -s http://127.0.0.1:4010/v1/users/42`. It worked if you get an example user back without any backend running."
+    },
+    {
+      "concept": "Synchronous calls vs events",
+      "title": "Calls vs events",
+      "body": "A phone call needs both people on the line at once. A letter in a postbox does not: the sender drops it and walks away, and the reader collects it later.\n\nA **synchronous** call is the phone call. Orders asks users a question over HTTP and waits. It is simple, but now orders is only as available as users. If users is down, orders calls fail.\n\nAn **asynchronous** message is the letter. Orders publishes an \"order placed\" event to a queue and carries on. A notify worker reads it when it is ready. If the worker is down for an hour, the event simply waits.\n\nTwo shapes exist. A **queue** is one-to-one: many workers share the jobs, and each job is handled once. A **topic** or **event log** is one-to-many: several consumers each read the same stream. Systems such as Kafka and Azure Event Hubs split a log into ordered partitions, and consumer groups read independently.\n\nWhen to use which:\n\n- Use HTTP when you need an answer right now, such as \"is this user allowed?\".\n- Use a queue for anything slow or retryable: emails, thumbnails, billing.\n\nA small rule helps: if the user is waiting on the screen for the result, call. If the work can finish a little later, publish an event. Mixing both in one app is normal and healthy.",
+      "examples": [],
+      "motion": {
+        "title": "Why a queue survives an outage",
+        "nodes": [
+          {
+            "id": "ord",
+            "label": "Orders",
+            "icon": "code",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "usr",
+            "label": "Users",
+            "icon": "server",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "q",
+            "label": "Message queue",
+            "icon": "queue",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "nw",
+            "label": "Notify worker",
+            "icon": "robot",
+            "x": 6,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "ord",
+            "to": "usr"
+          },
+          {
+            "from": "ord",
+            "to": "q"
+          },
+          {
+            "from": "q",
+            "to": "nw",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "Orders publishes an order placed event to the queue and moves on.",
+            "flow": [
+              [
+                "ord",
+                "q"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "q",
+                "text": "1 waiting"
+              }
+            ]
+          },
+          {
+            "say": "It also asks Users a question over HTTP and waits for the answer.",
+            "flow": [
+              [
+                "ord",
+                "usr"
+              ],
+              [
+                "usr",
+                "ord"
+              ]
+            ]
+          },
+          {
+            "say": "Users goes down, and the waiting call from Orders fails.",
+            "hide": [
+              "usr"
+            ]
+          },
+          {
+            "say": "The queue still holds the event. The worker is offline and nobody is blocked.",
+            "glow": [
+              "q"
+            ]
+          },
+          {
+            "say": "The worker comes back, reads the event and sends the notification.",
+            "show": [
+              "nw"
+            ],
+            "flow": [
+              [
+                "q",
+                "nw"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "q",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the sentence so orders keep working when users is down.",
+        "code": "Use ___ messaging through a queue to decouple the two services.",
+        "answers": [
+          [
+            "asynchronous",
+            "async"
+          ]
+        ],
+        "hint": "It is the opposite of synchronous."
+      },
+      "activity": "On paper, list four things an online shop does after payment, such as email, invoice, stock update and thank-you page. Mark each one 'call now' or 'queue it'. It worked if the slow, retryable jobs are on the queue side."
+    },
+    {
+      "concept": "Service discovery and DNS",
+      "title": "Service discovery",
+      "body": "When you want to phone a friend, you search their name in your contacts. You never memorise their number, because the number can change but the name stays.\n\nServices work the same way. Container IP addresses change every time a container is replaced, so hardcoding one is an anti-pattern. Instead, services find each other by name.\n\nIn Docker Compose, services on a user-defined network get DNS for free: the service name becomes a host name. If your API service is called `api` and listens on 5000, the frontend calls `http://api:5000`. The default bridge network has no name DNS, which is why Compose always creates its own network.\n\nThere is one classic trap. Inside a container, `localhost` means that container itself. A frontend that calls `localhost:5000` is calling its own port 5000, not the API. Use the service name, or go through the reverse proxy with a relative `/api` URL.\n\nIn Kubernetes, a Service gives pods a stable virtual IP and a DNS name such as `users.default.svc`. It finds its pods through label selectors, not IP addresses.\n\nRank your options: hardcoded URLs are the worst, config injected by automation is acceptable, and a registry or cluster DNS is best. Use the name `db` in `DB_HOST: db` and let the network resolve it.",
+      "examples": [
+        "Run a multi-service app with Compose",
+        "Everyday Compose commands"
+      ],
+      "motion": {
+        "title": "Finding a service by name",
+        "nodes": [
+          {
+            "id": "web",
+            "label": "web",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "dns",
+            "label": "Network DNS",
+            "icon": "net",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "api",
+            "label": "api :5000",
+            "icon": "container",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "db",
+            "label": "db",
+            "icon": "db",
+            "x": 6,
+            "y": 4
+          }
+        ],
+        "groups": [
+          {
+            "label": "appnet",
+            "nodes": [
+              "dns",
+              "api",
+              "db"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The web service needs the API, so it asks the network for the name api.",
+            "flow": [
+              [
+                "web",
+                "dns"
+              ]
+            ],
+            "glow": [
+              "dns"
+            ]
+          },
+          {
+            "say": "Compose DNS answers with the container's current address.",
+            "flow": [
+              [
+                "dns",
+                "web"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "dns",
+                "text": "api found"
+              }
+            ]
+          },
+          {
+            "say": "The request goes to http://api:5000, with no IP address written anywhere.",
+            "flow": [
+              [
+                "web",
+                "api"
+              ]
+            ],
+            "glow": [
+              "api"
+            ]
+          },
+          {
+            "say": "The API reaches its database the same way, using DB_HOST set to db.",
+            "flow": [
+              [
+                "api",
+                "db"
+              ]
+            ]
+          },
+          {
+            "say": "If web called localhost instead, it would only reach itself.",
+            "badge": [
+              {
+                "node": "web",
+                "text": "localhost = me"
+              }
+            ],
+            "set": [
+              {
+                "node": "web",
+                "label": "web (wrong)"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Point the API at the database service by its Compose service name.",
+        "code": "DB_HOST: ___",
+        "answers": [
+          [
+            "db"
+          ]
+        ],
+        "hint": "Use the name of the service in compose.yaml, not an IP."
+      },
+      "activity": "Create a small compose.yaml with two services, then run `docker compose up -d` and `docker compose exec web ping -c 1 api`. It worked if the name api resolves to an address."
+    },
+    {
+      "concept": "Reverse proxy and the edge",
+      "title": "Reverse proxy",
+      "body": "A hotel reception desk is a good picture. Guests talk to one desk and never wander into the kitchen or the manager's office. The desk knows which room or department handles each request.\n\nA **forward proxy** protects clients: it hides users from the internet, like a company proxy or a VPN. A **reverse proxy** protects servers: the internet sees one address, and the proxy forwards to private services. That one entry point is called the **edge**.\n\nAt the edge the proxy terminates TLS (it handles HTTPS so backends do not have to), compresses responses, and routes by host and path. For example, `/api/*` goes to the API and everything else goes to the frontend. It also passes headers such as `X-Real-IP` and `X-Forwarded-Proto` so the backend still learns the real client address and whether the request was HTTPS.\n\n| Proxy | Sits in front of | Typical use |\n|---|---|---|\n| Forward | Clients | Office proxy, VPN |\n| Reverse | Servers | One public door, TLS, routing |\n\nChoose Caddy when you want automatic HTTPS: it requests and renews Let's Encrypt certificates itself, with a short config. Choose Nginx when you already run it, accepting more manual TLS work with certbot.\n\nThe security rule is simple: only the proxy publishes ports 80 and 443. Databases and internal services have no `ports:` entry at all. Test the edge with `curl --resolve` so you need no DNS changes.",
+      "examples": [
+        "Caddy as the edge with automatic HTTPS",
+        "Add Caddy to Compose",
+        "Nginx reverse proxy",
+        "Check routing with curl"
+      ],
+      "motion": {
+        "title": "One front door for private services",
+        "nodes": [
+          {
+            "id": "you",
+            "label": "Browser",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "edge",
+            "label": "Caddy :443",
+            "icon": "lock",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "web",
+            "label": "web :5173",
+            "icon": "container",
+            "x": 6.5,
+            "y": 1
+          },
+          {
+            "id": "api",
+            "label": "api :5000",
+            "icon": "container",
+            "x": 6.5,
+            "y": 3
+          }
+        ],
+        "groups": [
+          {
+            "label": "Private network",
+            "nodes": [
+              "web",
+              "api"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "you",
+            "to": "edge"
+          },
+          {
+            "from": "edge",
+            "to": "web"
+          },
+          {
+            "from": "edge",
+            "to": "api"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The browser connects to the one public address on port 443.",
+            "flow": [
+              [
+                "you",
+                "edge"
+              ]
+            ],
+            "glow": [
+              "edge"
+            ]
+          },
+          {
+            "say": "Caddy ends the HTTPS connection, so the backends only deal with plain requests.",
+            "badge": [
+              {
+                "node": "edge",
+                "text": "TLS ends"
+              }
+            ]
+          },
+          {
+            "say": "A request for slash api goes to the API container.",
+            "flow": [
+              [
+                "edge",
+                "api"
+              ]
+            ],
+            "glow": [
+              "api"
+            ]
+          },
+          {
+            "say": "Everything else goes to the frontend container.",
+            "flow": [
+              [
+                "edge",
+                "web"
+              ]
+            ],
+            "glow": [
+              "web"
+            ]
+          },
+          {
+            "say": "The backends publish no ports, so nobody can reach them directly.",
+            "badge": [
+              {
+                "node": "api",
+                "text": "no ports"
+              },
+              {
+                "node": "web",
+                "text": "no ports"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "In the Caddyfile, forward the /api/* requests to the api service on port 5000.",
+        "code": "reverse_proxy ___",
+        "answers": [
+          [
+            "api:5000"
+          ]
+        ],
+        "hint": "Service name, a colon, then the port."
+      },
+      "activity": "Run the lab: three services in Compose with only Caddy publishing 8080:80. Then run `curl localhost:8080/api/x` and `curl -m 3 localhost:5000`. It worked if the first shows the api reply and the second fails."
+    },
+    {
+      "concept": "Kubernetes Services and Ingress",
+      "title": "Service and Ingress",
+      "body": "Pods in Kubernetes are like taxis: any one of them can be replaced at any moment, and each new one has a new number plate. You do not call a particular taxi; you call the taxi company, whose phone number never changes.\n\nA **Service** is that phone number. It gives a set of pods one stable name and IP, finds them by label selector, and load-balances between them. The selector must match the pod labels, and `targetPort` must match the container's port, or the Service ends up with no endpoints.\n\nThere are three common types:\n\n- **ClusterIP** (the default): reachable only inside the cluster.\n- **NodePort**: also opens a port on every node.\n- **LoadBalancer**: asks the cloud for a public load balancer, and stays Pending on local clusters.\n\nBuying one LoadBalancer per app gets expensive. An **Ingress** adds a single entry point that routes by host and path to many Services. But an Ingress object is only a rulebook: it does nothing until an **Ingress controller** such as ingress-nginx or Traefik runs in the cluster and acts on it.\n\nAlways write `networking.k8s.io/v1` with `pathType` and `ingressClassName`. The older `extensions/v1beta1` form is gone.\n\nWhen traffic fails, walk the chain inward: Ingress, Service, Endpoints, Pod. Use `kubectl get endpoints` and `kubectl port-forward` to find the broken link.",
+      "examples": [
+        "Kubernetes Deployment and Service",
+        "Ingress with host and path routing",
+        "Test Ingress locally",
+        "Inspect Kubernetes networking"
+      ],
+      "motion": {
+        "title": "Ingress to Service to pods",
+        "nodes": [
+          {
+            "id": "you",
+            "label": "Browser",
+            "icon": "laptop",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "ing",
+            "label": "Ingress",
+            "icon": "lb",
+            "x": 2.5,
+            "y": 2,
+            "sub": "controller"
+          },
+          {
+            "id": "so",
+            "label": "Service orders",
+            "icon": "net",
+            "x": 5,
+            "y": 1
+          },
+          {
+            "id": "su",
+            "label": "Service users",
+            "icon": "net",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "po",
+            "label": "orders pods",
+            "icon": "pod",
+            "x": 7.5,
+            "y": 1
+          },
+          {
+            "id": "pu",
+            "label": "users pods",
+            "icon": "pod",
+            "x": 7.5,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "you",
+            "to": "ing"
+          },
+          {
+            "from": "ing",
+            "to": "so"
+          },
+          {
+            "from": "ing",
+            "to": "su"
+          },
+          {
+            "from": "so",
+            "to": "po"
+          },
+          {
+            "from": "su",
+            "to": "pu"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A request for shop.local slash orders reaches the Ingress controller.",
+            "flow": [
+              [
+                "you",
+                "ing"
+              ]
+            ],
+            "glow": [
+              "ing"
+            ]
+          },
+          {
+            "say": "It matches the host and path, and picks the orders Service.",
+            "flow": [
+              [
+                "ing",
+                "so"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "ing",
+                "text": "/orders"
+              }
+            ]
+          },
+          {
+            "say": "The Service finds its pods by label and shares the load between them.",
+            "flow": [
+              [
+                "so",
+                "po"
+              ]
+            ],
+            "glow": [
+              "po"
+            ]
+          },
+          {
+            "say": "A pod is replaced and gets a new IP, but the Service name never changes.",
+            "badge": [
+              {
+                "node": "po",
+                "text": "new IP"
+              }
+            ],
+            "glow": [
+              "so"
+            ]
+          },
+          {
+            "say": "A request for slash users takes the other branch to the users Service.",
+            "flow": [
+              [
+                "ing",
+                "su"
+              ],
+              [
+                "su",
+                "pu"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "ing",
+                "text": "/users"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "The container listens on port 80. Set the Service so it forwards traffic there.",
+        "code": "targetPort: ___",
+        "answers": [
+          [
+            "80"
+          ]
+        ],
+        "hint": "It must equal the containerPort."
+      },
+      "activity": "On minikube run `minikube addons enable ingress`, apply the lesson's Ingress, then `kubectl get ingress`. It worked if the ADDRESS column fills in, and `curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders` replies."
+    },
+    {
+      "concept": "Gateway API",
+      "title": "Gateway API",
+      "body": "Picture an airport. The airport authority decides which kind of runways exist, the terminal operator opens gates on them, and each airline chooses which flights use which gate. Three groups, three jobs, no one stepping on another.\n\nIngress mixed all of that into one object and left advanced features to vendor-specific annotations that differ from controller to controller. **Gateway API** splits the work into three roles:\n\n| Object | Owned by | Says |\n|---|---|---|\n| GatewayClass | Platform team | Which controller to use |\n| Gateway | Infrastructure | Which listeners, such as port 80 |\n| HTTPRoute | App teams | Hosts, paths, rewrites and weights |\n\nAn HTTPRoute attaches to a Gateway with `parentRefs`. Because weights are a normal field, traffic splitting needs no annotation: weights 8 and 2 send roughly 80 percent of requests to one backend and 20 percent to the other. That is exactly how you run a **canary**, a small trial of a new version.\n\nWatch the canary's error rate and latency. If they stay healthy, raise the new version's weight. If they climb, set it back to 0 for an instant rollback.\n\nGateway API is the direction of travel. The ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller, and check current status before you choose.\n\nYou can also canary with two Deployments sharing one pod label: replica counts set the share.",
+      "examples": [
+        "Gateway API with a weighted split",
+        "Canary with shared labels"
+      ],
+      "motion": {
+        "title": "Weighted canary with an HTTPRoute",
+        "nodes": [
+          {
+            "id": "you",
+            "label": "Visitors",
+            "icon": "users",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "gc",
+            "label": "GatewayClass",
+            "icon": "gear",
+            "x": 3,
+            "y": 0
+          },
+          {
+            "id": "gw",
+            "label": "Gateway :80",
+            "icon": "lb",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "rt",
+            "label": "HTTPRoute",
+            "icon": "doc",
+            "x": 3,
+            "y": 4
+          },
+          {
+            "id": "v1",
+            "label": "orders v1",
+            "icon": "pod",
+            "x": 6.5,
+            "y": 1
+          },
+          {
+            "id": "v2",
+            "label": "orders v2",
+            "icon": "pod",
+            "x": 6.5,
+            "y": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "you",
+            "to": "gw"
+          },
+          {
+            "from": "gc",
+            "to": "gw",
+            "dashed": true
+          },
+          {
+            "from": "rt",
+            "to": "gw",
+            "dashed": true
+          },
+          {
+            "from": "gw",
+            "to": "v1"
+          },
+          {
+            "from": "gw",
+            "to": "v2"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The platform team picks the controller in the GatewayClass.",
+            "glow": [
+              "gc"
+            ]
+          },
+          {
+            "say": "Infrastructure opens a listener on port 80 with a Gateway.",
+            "flow": [
+              [
+                "gc",
+                "gw"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "gw",
+                "text": "listener 80"
+              }
+            ]
+          },
+          {
+            "say": "An app team attaches an HTTPRoute with weights 8 and 2.",
+            "flow": [
+              [
+                "rt",
+                "gw"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "v1",
+                "text": "weight 8"
+              },
+              {
+                "node": "v2",
+                "text": "weight 2"
+              }
+            ]
+          },
+          {
+            "say": "About eight in ten requests reach v1, and two in ten reach the canary.",
+            "flow": [
+              [
+                "you",
+                "gw"
+              ],
+              [
+                "gw",
+                "v1"
+              ],
+              [
+                "gw",
+                "v2"
+              ]
+            ]
+          },
+          {
+            "say": "If errors rise, set the canary weight to zero and traffic returns to v1.",
+            "badge": [
+              {
+                "node": "v2",
+                "text": "weight 0"
+              }
+            ],
+            "glow": [
+              "v1"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Name the HTTPRoute backend field that decides the traffic share.",
+        "code": "{ name: orders-v2, port: 8080, ___: 2 }",
+        "answers": [
+          [
+            "weight"
+          ]
+        ],
+        "hint": "A heavier one gets more traffic."
+      },
+      "activity": "On a test cluster run `kubectl scale deploy orders-canary --replicas=1` and `kubectl scale deploy orders --replicas=3`, then curl the Service several times. It worked if about one reply in four comes from the canary."
+    },
+    {
+      "concept": "API gateway",
+      "title": "API gateway",
+      "body": "A club bouncer does more than open a door. They check your name on the list, count how many people enter, and stop anyone who is causing trouble. An **API gateway** is the bouncer for your APIs.\n\nA plain reverse proxy only forwards traffic. A gateway sits in front of your APIs and adds policies:\n\n- **Authentication**: API keys or token validation before a request goes any further.\n- **Rate limits and quotas**: a caller who sends too many requests gets HTTP 429 (Too Many Requests).\n- **Transforms**: rewrite headers or reshape requests and responses.\n- **Analytics**: who called what, and how often.\n- **Versioned routes** and a **developer portal** where partners read the docs and get keys.\n\nCloud examples are Azure API Management and AWS API Gateway. Open-source examples are Kong and Envoy Gateway.\n\nIt is common to expose the public API and the admin API through different gateways or products, because their audiences and traffic differ. A smaller admin surface that is separately protected is a safer design.\n\nOne warning: the gateway is not a home for business logic. Keep rules such as pricing or order validation in the services. The gateway should answer questions like \"may this caller come in, and how often?\", and nothing deeper.\n\nUse a gateway when you give APIs to other teams or to outside partners, and a simple reverse proxy when you only need routing and HTTPS.",
+      "examples": [],
+      "motion": {
+        "title": "What a gateway checks at the door",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "App client",
+            "icon": "laptop",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "id": "bad",
+            "label": "No-key caller",
+            "icon": "user",
+            "x": 0,
+            "y": 3.5
+          },
+          {
+            "id": "gw",
+            "label": "API gateway",
+            "icon": "shield",
+            "x": 3.5,
+            "y": 2
+          },
+          {
+            "id": "api",
+            "label": "Orders API",
+            "icon": "server",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "app",
+            "to": "gw"
+          },
+          {
+            "from": "bad",
+            "to": "gw"
+          },
+          {
+            "from": "gw",
+            "to": "api"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A client sends a request with its API key to the gateway.",
+            "flow": [
+              [
+                "app",
+                "gw"
+              ]
+            ]
+          },
+          {
+            "say": "The gateway checks the key and the caller's quota.",
+            "glow": [
+              "gw"
+            ],
+            "badge": [
+              {
+                "node": "gw",
+                "text": "key ok"
+              }
+            ]
+          },
+          {
+            "say": "The request is within its limit, so the gateway passes it to the API.",
+            "flow": [
+              [
+                "gw",
+                "api"
+              ]
+            ],
+            "glow": [
+              "api"
+            ]
+          },
+          {
+            "say": "A caller without a key is stopped at the gateway with a 401.",
+            "flow": [
+              [
+                "bad",
+                "gw"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "gw",
+                "text": "401"
+              }
+            ]
+          },
+          {
+            "say": "A caller that sends too many requests gets a 429, and the API never sees them.",
+            "badge": [
+              {
+                "node": "gw",
+                "text": "429"
+              }
+            ],
+            "glow": [
+              "gw"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which HTTP status code does a gateway return when a caller exceeds its rate limit?",
+        "code": "HTTP ___ Too Many Requests",
+        "answers": [
+          [
+            "429"
+          ]
+        ],
+        "hint": "It is a 4xx code that starts with the number four."
+      },
+      "activity": "Open the free docs of Kong or Envoy Gateway and find where rate limiting is configured. It worked if you can point to the one setting that limits requests per minute per caller."
+    },
+    {
+      "concept": "Resilience patterns",
+      "title": "Resilience",
+      "body": "A good electrician fits a circuit breaker so a faulty kettle trips one switch instead of burning the house. Networks need the same idea, because every call between services can fail, hang or slow down.\n\nThe patterns work as a team:\n\n- **Timeout**: every call gets a time limit, so a stuck service cannot hold your thread forever.\n- **Retry with backoff**: try again after a growing pause, and only for safe, idempotent calls, such as reads. Retrying a payment blindly could charge twice.\n- **Circuit breaker**: after repeated failures, stop calling for a while and fail fast. This protects the broken service while it recovers.\n- **Health endpoints**: `/health` tells a checker the service is alive (liveness). A readiness check says it is ready to take traffic.\n- **Cache-aside**: read the cache first; on a miss, read the database and fill the cache. On a write, update the database and then invalidate or refresh the cache. Give each object a time-to-live (TTL).\n\nA breaker has three states: closed (calls pass), open (calls fail immediately), and half-open (a few test calls check whether the service is back).\n\nUse all of these together on calls between services. Then test them: stop a service on purpose in a safe environment and watch what the others do. A pattern you have never exercised is a hope, not a design.",
+      "examples": [],
+      "motion": {
+        "title": "Timeout, retry, breaker, fallback",
+        "nodes": [
+          {
+            "id": "ord",
+            "label": "Orders",
+            "icon": "code",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cb",
+            "label": "Circuit breaker",
+            "icon": "shield",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "usr",
+            "label": "Users",
+            "icon": "server",
+            "x": 6.5,
+            "y": 2
+          },
+          {
+            "id": "cache",
+            "label": "Cache",
+            "icon": "disk",
+            "x": 3,
+            "y": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "ord",
+            "to": "cb"
+          },
+          {
+            "from": "cb",
+            "to": "usr"
+          },
+          {
+            "from": "ord",
+            "to": "cache",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "Orders calls Users through a breaker, and every call has a timeout.",
+            "flow": [
+              [
+                "ord",
+                "cb"
+              ],
+              [
+                "cb",
+                "usr"
+              ]
+            ]
+          },
+          {
+            "say": "Users becomes slow, and the call times out.",
+            "set": [
+              {
+                "node": "usr",
+                "label": "Users (slow)"
+              }
+            ],
+            "badge": [
+              {
+                "node": "cb",
+                "text": "timeout"
+              }
+            ]
+          },
+          {
+            "say": "Orders retries after a short pause, which grows each time.",
+            "badge": [
+              {
+                "node": "ord",
+                "text": "retry 2"
+              }
+            ]
+          },
+          {
+            "say": "Failures keep coming, so the breaker opens and calls fail fast.",
+            "badge": [
+              {
+                "node": "cb",
+                "text": "open"
+              }
+            ],
+            "glow": [
+              "cb"
+            ]
+          },
+          {
+            "say": "Orders falls back to cached data instead of waiting.",
+            "flow": [
+              [
+                "ord",
+                "cache"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "ord",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "say": "Users recovers, and the breaker closes again.",
+            "set": [
+              {
+                "node": "usr",
+                "label": "Users"
+              }
+            ],
+            "badge": [
+              {
+                "node": "cb",
+                "text": "closed"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Name the pattern that stops calling a failing service for a while and fails fast.",
+        "code": "A ___ breaker opens after repeated failures.",
+        "answers": [
+          [
+            "circuit"
+          ]
+        ],
+        "hint": "Think of the switch in your fuse box."
+      },
+      "activity": "Add a `/health` route to any small app and run `curl -i localhost:8080/health`. It worked if you see HTTP 200. Then stop the app and see the request fail."
+    },
+    {
+      "concept": "Service mesh and mTLS",
+      "title": "Mesh and mTLS",
+      "body": "In many clusters, traffic is HTTPS from the user to the edge, then plain HTTP between pods, like a locked front door and an open-plan office behind it. One compromised pod could listen in on, or call, its neighbours.\n\n**Mutual TLS (mTLS)** fixes this. With ordinary TLS only the server shows a certificate. With mTLS both sides present one, so each service proves who it is and the traffic is encrypted.\n\nWriting certificates, retries, metrics and tracing into every service makes each one heavy. A **service mesh** moves that work into a **sidecar proxy**, a helper container in each pod, like the side compartment on a motorbike. In Istio the Envoy sidecars are the **data plane** that carries traffic, and `istiod` is the **control plane** that handles discovery, configuration and certificates. Linkerd and Consul are alternatives.\n\n| PeerAuthentication mode | Accepts |\n|---|---|\n| PERMISSIVE | Plain traffic and mTLS (for migration) |\n| STRICT | Only mTLS |\n\nInjection happens when a pod is created, so after labelling a namespace you restart the workloads. A pod showing `2/2` ready containers has its sidecar.\n\nMove from PERMISSIVE to STRICT service by service. Pair the mesh with a default-deny NetworkPolicy, which only works if your network plugin enforces it, and with Pod Security labels rolled out using dry-run first. Zero trust means network location alone grants nothing.",
+      "examples": [
+        "Default-deny NetworkPolicy",
+        "Pod Security Admission, safely",
+        "Istio sidecars and strict mTLS"
+      ],
+      "motion": {
+        "title": "Sidecars, certificates and STRICT mTLS",
+        "nodes": [
+          {
+            "id": "oapp",
+            "label": "orders app",
+            "icon": "container",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "id": "oside",
+            "label": "Sidecar",
+            "icon": "shield",
+            "x": 2.5,
+            "y": 1
+          },
+          {
+            "id": "uside",
+            "label": "Sidecar",
+            "icon": "shield",
+            "x": 5.5,
+            "y": 1
+          },
+          {
+            "id": "uapp",
+            "label": "users app",
+            "icon": "container",
+            "x": 8,
+            "y": 1
+          },
+          {
+            "id": "istiod",
+            "label": "istiod",
+            "icon": "gear",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "legacy",
+            "label": "Legacy pod",
+            "icon": "pod",
+            "x": 0,
+            "y": 4
+          }
+        ],
+        "groups": [
+          {
+            "label": "Pod orders",
+            "nodes": [
+              "oapp",
+              "oside"
+            ]
+          },
+          {
+            "label": "Pod users",
+            "nodes": [
+              "uside",
+              "uapp"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "oapp",
+            "to": "oside"
+          },
+          {
+            "from": "oside",
+            "to": "uside"
+          },
+          {
+            "from": "uside",
+            "to": "uapp"
+          },
+          {
+            "from": "istiod",
+            "to": "oside",
+            "dashed": true
+          },
+          {
+            "from": "istiod",
+            "to": "uside",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "The control plane, istiod, hands a certificate to each sidecar.",
+            "flow": [
+              [
+                "istiod",
+                "oside"
+              ],
+              [
+                "istiod",
+                "uside"
+              ]
+            ],
+            "glow": [
+              "istiod"
+            ]
+          },
+          {
+            "say": "The orders app sends plain HTTP, but only as far as its own sidecar.",
+            "flow": [
+              [
+                "oapp",
+                "oside"
+              ]
+            ]
+          },
+          {
+            "say": "The sidecars encrypt the hop and check each other's certificates.",
+            "flow": [
+              [
+                "oside",
+                "uside"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "oside",
+                "text": "mTLS"
+              },
+              {
+                "node": "uside",
+                "text": "mTLS"
+              }
+            ]
+          },
+          {
+            "say": "The receiving sidecar passes the request to the users app.",
+            "flow": [
+              [
+                "uside",
+                "uapp"
+              ]
+            ]
+          },
+          {
+            "say": "A pod without a sidecar sends plain traffic, and STRICT mode rejects it.",
+            "show": [
+              "legacy"
+            ],
+            "flow": [
+              [
+                "legacy",
+                "uside"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "uside",
+                "text": "STRICT: reject"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Set the Istio policy so only mTLS traffic is accepted.",
+        "code": "mode: ___",
+        "answers": [
+          [
+            "STRICT",
+            "strict"
+          ]
+        ],
+        "hint": "The opposite of PERMISSIVE."
+      },
+      "activity": "On a test cluster with Istio, label the default namespace, run `kubectl rollout restart deploy -n default`, then `kubectl get pods`. It worked if READY shows 2/2 for each pod."
+    },
+    {
+      "concept": "Observability for many services",
+      "title": "Observability",
+      "body": "A car has a warning light and a full dashboard. The light tells you something is wrong; the dashboard tells you what: speed, temperature, fuel. With many services you need both.\n\nTwo different questions come up. \"Is it up?\" is answered from outside. **Uptime Kuma** probes your public address, records up or down and response time, and sends alerts. \"Why is it slow?\" is answered from inside. **Prometheus** pulls numbers from each target's `/metrics` page every `scrape_interval`, and **Grafana** draws them as charts.\n\nExporters expose those numbers:\n\n- `node_exporter` for the host machine.\n- **cAdvisor** for each container's CPU and memory.\n- `blackbox_exporter` for outside-in probes of DNS, proxy and TLS failures.\n\nChecks from inside are **whitebox** and checks from outside are **blackbox**. They catch different failures, so run both. A service can look healthy from inside while the proxy in front of it is broken.\n\nAdd logs (Loki) and traces (Tempo or Jaeger) and you have the three pillars: metrics, logs and traces.\n\nFinally, learn how the system behaves under crowds with **k6**, a scriptable load test that uses virtual users and pass or fail thresholds. It tells you that latency rose, and Grafana helps you see why. In PromQL, `up` returns 1 when a scrape worked and `probe_success` returns 1 when a target is reachable from outside.",
+      "examples": [
+        "Prometheus scrape config and PromQL",
+        "Load test with k6"
+      ],
+      "motion": {
+        "title": "Outside-in and inside-out checks",
+        "nodes": [
+          {
+            "id": "kuma",
+            "label": "Uptime Kuma",
+            "icon": "bell",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "k6",
+            "label": "k6 load test",
+            "icon": "robot",
+            "x": 0,
+            "y": 2.5
+          },
+          {
+            "id": "app",
+            "label": "App /health",
+            "icon": "globe",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "id": "cad",
+            "label": "cAdvisor",
+            "icon": "eye",
+            "x": 6.5,
+            "y": 1
+          },
+          {
+            "id": "prom",
+            "label": "Prometheus",
+            "icon": "db",
+            "x": 6.5,
+            "y": 3
+          },
+          {
+            "id": "graf",
+            "label": "Grafana",
+            "icon": "chart",
+            "x": 3,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "kuma",
+            "to": "app",
+            "dashed": true
+          },
+          {
+            "from": "k6",
+            "to": "app"
+          },
+          {
+            "from": "cad",
+            "to": "prom",
+            "dashed": true
+          },
+          {
+            "from": "prom",
+            "to": "graf"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Uptime Kuma probes the health address from outside and records that it is up.",
+            "flow": [
+              [
+                "kuma",
+                "app"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "app",
+                "text": "up"
+              }
+            ]
+          },
+          {
+            "say": "Prometheus scrapes container numbers from cAdvisor every fifteen seconds.",
+            "flow": [
+              [
+                "prom",
+                "cad"
+              ]
+            ]
+          },
+          {
+            "say": "k6 sends a crowd of virtual users to the app.",
+            "flow": [
+              [
+                "k6",
+                "app"
+              ]
+            ],
+            "glow": [
+              "app"
+            ]
+          },
+          {
+            "say": "CPU climbs and latency rises, and Prometheus stores every sample.",
+            "badge": [
+              {
+                "node": "cad",
+                "text": "CPU 90%"
+              }
+            ],
+            "glow": [
+              "prom"
+            ]
+          },
+          {
+            "say": "Grafana draws the numbers, so you can see why it got slow.",
+            "flow": [
+              [
+                "prom",
+                "graf"
+              ]
+            ],
+            "glow": [
+              "graf"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Write the PromQL name that returns 1 when a scrape worked.",
+        "code": "___",
+        "answers": [
+          [
+            "up"
+          ]
+        ],
+        "hint": "It is two letters and means the target is alive."
+      },
+      "activity": "Run Prometheus in Docker with the lesson's scrape config, open http://localhost:9090 and type `up` in the query box. It worked if each target shows a value of 1."
+    }
+  ]
+}

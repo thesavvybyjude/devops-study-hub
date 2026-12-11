@@ -1,0 +1,378 @@
+{
+  "module": "26-projects",
+  "pages": [
+    {
+      "concept": "The running project: Statusboard",
+      "title": "Statusboard app",
+      "body": "Imagine a driving school that teaches every student on the same small car. Nobody wastes a week learning a new dashboard, so the lesson is always about driving. Statusboard is that car for DevOps.\n\nIt has three tiers. A static web page is served by Nginx. A small API, written in Node and Express (Python or Go works too), answers requests. A database, Postgres or Mongo, stores the data. The API offers two things: `GET /api/health`, which returns 200 and also checks the database, and `GET` and `POST` on `/api/services`, which list and add the services you track.\n\nKeep the app tiny on purpose. About 200 lines of code is enough. Every hour you spend polishing the app is an hour you do not spend on the pipeline, and the pipeline is what you are here to learn.\n\nYou reuse the same app for all ten projects. First you run it by hand, then in containers, then through CI, then on a server, then in a cluster. Because the code never changes, any new failure points at the layer you just added. That makes debugging far easier.\n\nUse it any time you need a realistic target: building an image, scanning it, deploying it, monitoring it or load testing it.\n\n| Tier | Job | Example |\n|---|---|---|\n| Web | Shows the page | Nginx |\n| API | Health and services | Node and Express |\n| Storage | Keeps the data | Postgres |",
+      "examples": [
+        "Scaffold the repository",
+        "Project 1: Compose stack with healthchecks",
+        "Multi-stage, non-root Dockerfile"
+      ],
+      "motion": {
+        "title": "How a request moves through Statusboard",
+        "nodes": [
+          {"id": "user", "label": "Browser", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "web", "label": "Nginx page", "icon": "globe", "x": 2.5, "y": 2, "sub": "web tier"},
+          {"id": "api", "label": "API", "icon": "server", "x": 5, "y": 2, "sub": "Express"},
+          {"id": "db", "label": "Postgres", "icon": "db", "x": 7.5, "y": 2, "sub": "storage"}
+        ],
+        "groups": [{"label": "Statusboard", "nodes": ["web", "api", "db"]}],
+        "edges": [
+          {"from": "user", "to": "web"},
+          {"from": "web", "to": "api"},
+          {"from": "api", "to": "db"}
+        ],
+        "steps": [
+          {"say": "Statusboard is three small tiers: a web page, an API and a database.", "glow": ["web", "api", "db"]},
+          {"say": "Your browser asks Nginx for the page, and Nginx returns the static files.", "flow": [["user", "web"]]},
+          {"say": "The page calls the API at slash api slash services to list the tracked services.", "flow": [["web", "api"]]},
+          {"say": "The API reads the rows from Postgres and sends them back up the chain.", "flow": [["api", "db"], ["db", "api"]]},
+          {"say": "The health endpoint also checks the database, so one call proves the whole stack.", "badge": [{"node": "api", "text": "GET /api/health"}], "glow": ["api"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the command that checks the Statusboard health endpoint and fails on errors.",
+        "code": "curl -fsS localhost:8080/___",
+        "answers": [["api/health", "/api/health"]],
+        "hint": "It is the path the API uses to report that it and the database are alive."
+      },
+      "activity": "Write a tiny API with just a health route, run it with `node server.js` and open `http://localhost:5000/api/health` in your browser. You should see a JSON reply with status ok."
+    },
+    {
+      "concept": "Definition of done and the proof line",
+      "title": "Proof line",
+      "body": "Think of a building inspector. A builder saying 'the wiring is done' counts for nothing until the inspector flips a switch and the light comes on. A proof line is your flipped switch.\n\nBefore you start any project, write two things. The first is a goal in one sentence. The second is a proof: a command and the output you expect. 'Dockerize the app' is vague, because nobody can tell when it is finished. 'Running `docker compose up --build` starts three containers, and `curl localhost:8080/api/health` returns `{\"status\":\"ok\"}`' is testable, because anyone can run it and see a pass or a fail.\n\nIf you cannot write the proof, that is useful information. It means you do not yet understand the goal well enough to build it, so go and read first.\n\nOver time you collect all your proofs into one script, `verify.sh`, that prints PASS or FAIL for each. You run it after every change. A project only counts as finished when its proof passes.\n\nAvoid fuzzy proofs such as 'the pipeline looks green' or 'I saved a screenshot'. Both can hide a broken or insecure result.\n\n| Weak goal | Proof line |\n|---|---|\n| Dockerize the app | `curl localhost:8080/api/health` prints ok |\n| Secure the pipeline | A fake key makes the build fail |\n| Back up the database | Restore test prints the expected row count |",
+      "examples": [
+        "A single verify script for every proof line"
+      ],
+      "motion": {
+        "title": "From a vague goal to a proof",
+        "nodes": [
+          {"id": "goal", "label": "Goal", "icon": "doc", "x": 0, "y": 2, "sub": "one sentence"},
+          {"id": "proof", "label": "Proof line", "icon": "terminal", "x": 2.5, "y": 2, "sub": "cmd + output"},
+          {"id": "build", "label": "Build", "icon": "gear", "x": 5, "y": 2},
+          {"id": "pass", "label": "PASS", "icon": "check", "x": 7.5, "y": 1},
+          {"id": "fail", "label": "FAIL", "icon": "cross", "x": 7.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "goal", "to": "proof"},
+          {"from": "proof", "to": "build"},
+          {"from": "build", "to": "pass"},
+          {"from": "build", "to": "fail"}
+        ],
+        "steps": [
+          {"say": "You write a goal in one plain sentence before touching any code.", "glow": ["goal"]},
+          {"say": "Next you write the proof: a command and the output you expect to see.", "flow": [["goal", "proof"]], "badge": [{"node": "proof", "text": "curl -fsS /api/health"}]},
+          {"say": "Now you build, knowing exactly what finished will look like.", "flow": [["proof", "build"]], "glow": ["build"]},
+          {"say": "Run the proof. If the output matches, the project is done and you tag it.", "flow": [["build", "pass"]], "glow": ["pass"]},
+          {"say": "If it does not match, the project is not done, however good the screenshot looks.", "flow": [["build", "fail"]], "glow": ["fail"]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the shell function line so the script exits with a non-zero code when any check fails.",
+        "code": "exit $___",
+        "answers": [["fail"]],
+        "hint": "It is the variable that the check function sets to 1 on failure."
+      },
+      "activity": "Pick one small thing you did this week and write its goal and proof line in a notes file. Run the proof command and see whether it prints what you expected."
+    },
+    {
+      "concept": "The staged ladder",
+      "title": "Staged ladder",
+      "body": "Learning to swim goes in stages: shallow end, deep end, open water. Nobody starts in the sea. The staged ladder works the same way for DevOps, and each rung assumes the one below it holds your weight.\n\nThe order is: 1) run the app by hand, 2) containerize it, 3) add CI, 4) deploy to a server, 5) describe the infrastructure as code, 6) orchestrate with Kubernetes, 7) add observability, 8) harden security, 9) practise operations such as backups and a runbook, and 10) join everything in a capstone.\n\nRunning it by hand comes first because you learn its ports, config and build steps. Automating something you do not understand only hides the failure inside a pipeline.\n\nThe classic beginner mistake is skipping rungs. Kubernetes on top of an app that does not run cleanly in Docker Compose gives you the same bug in a much harder place, with more logs to read.\n\nUse the ladder as a checklist. Only climb when the proof line for the current rung passes. If a later project breaks something, you can step back to the last tag and look again.\n\n| Rung | Layer | Proof idea |\n|---|---|---|\n| 1-2 | Run and containerize | health returns ok |\n| 3-4 | CI and CD | push reaches the server |\n| 5-6 | IaC and Kubernetes | plan clean, pods Running |\n| 7-10 | Observe, secure, operate | alert fires, restore works |",
+      "examples": [
+        "Project 4: Deploy over SSH with a restricted key",
+        "Project 4b: A Jenkinsfile with the same stages",
+        "Project 5: Terraform with the Docker provider (free) or a VPS",
+        "Project 6: Kubernetes with config split out and a default-deny policy",
+        "Project 6b: Argo CD application (GitOps pull model)"
+      ],
+      "motion": {
+        "title": "Climbing the ladder in order",
+        "nodes": [
+          {"id": "hand", "label": "Run by hand", "icon": "terminal", "x": 0, "y": 3.5},
+          {"id": "ctr", "label": "Containers", "icon": "container", "x": 2, "y": 2.5},
+          {"id": "ci", "label": "CI and CD", "icon": "gear", "x": 4, "y": 1.5},
+          {"id": "k8s", "label": "Kubernetes", "icon": "k8s", "x": 6, "y": 0.5},
+          {"id": "cap", "label": "Capstone", "icon": "check", "x": 8, "y": 0}
+        ],
+        "edges": [
+          {"from": "hand", "to": "ctr"},
+          {"from": "ctr", "to": "ci"},
+          {"from": "ci", "to": "k8s"},
+          {"from": "k8s", "to": "cap"}
+        ],
+        "steps": [
+          {"say": "Start at the bottom by running Statusboard by hand and learning its ports.", "glow": ["hand"]},
+          {"say": "Once it runs, you put it in containers with Docker Compose.", "flow": [["hand", "ctr"]], "badge": [{"node": "ctr", "text": "proof passes"}]},
+          {"say": "Only then do you add CI and a deploy step on top.", "flow": [["ctr", "ci"]], "glow": ["ci"]},
+          {"say": "Kubernetes comes later, when the simpler layers are already solid.", "flow": [["ci", "k8s"]], "glow": ["k8s"]},
+          {"say": "The capstone joins every rung into one pipeline you can demo.", "flow": [["k8s", "cap"]], "glow": ["cap"]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the Compose key that makes a service wait until its dependency is healthy.",
+        "code": "depends_on:\n  db: { condition: ___ }",
+        "answers": [["service_healthy"]],
+        "hint": "It names the state a container reaches after its healthcheck passes."
+      },
+      "activity": "Write the ten rungs on a sheet and mark which ones you have already done by hand. Circle the next one and write its proof line."
+    },
+    {
+      "concept": "Tag every working state",
+      "title": "Git tags",
+      "body": "In a video game you save before the boss fight. If it goes wrong, you reload and try again instead of starting over. A Git tag is your save point.\n\nAfter a project passes its proof, run `git tag project-NN-name` and push the tag. The tag is a permanent, readable name for one exact commit. Branches move as you commit, but a tag stays where you put it.\n\nSuppose project 7 breaks the app and you cannot see why. Run `git switch --detach project-06-k8s` and you are back in a known good state in a second. Look around, compare, then run `git switch main` to return.\n\nUse annotated tags with `-a` and a message, such as `git tag -a project-03-ci -m \"CI green, secret scan blocks\"`. The message becomes a one-line summary of what that save point proves.\n\nTags also help a reviewer. When someone opens your repository, a clean list of tags works like a timeline they can click through, one project at a time. Pair this with `git log --oneline --decorate --graph` to show the tags along the history.\n\nThe habit is small: finish, prove, tag, push. Do it every time and you never lose a working version.",
+      "examples": [
+        "Tag, push, and view the timeline"
+      ],
+      "motion": {
+        "title": "Tag, break, then time travel back",
+        "nodes": [
+          {"id": "c1", "label": "Project 5", "icon": "git", "x": 0, "y": 2, "sub": "working"},
+          {"id": "c2", "label": "Project 6", "icon": "git", "x": 2.5, "y": 2, "sub": "working"},
+          {"id": "c3", "label": "Project 7", "icon": "git", "x": 5, "y": 2, "sub": "broken"},
+          {"id": "tag", "label": "project-06-k8s", "icon": "key", "x": 2.5, "y": 0.5, "sub": "tag"},
+          {"id": "now", "label": "Detached HEAD", "icon": "eye", "x": 5, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "c1", "to": "c2"},
+          {"from": "c2", "to": "c3"},
+          {"from": "tag", "to": "c2", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Project six passes its proof, so you run git tag on that commit.", "glow": ["c2", "tag"]},
+          {"say": "You push the tag, and it becomes a permanent, named save point.", "badge": [{"node": "tag", "text": "pushed"}]},
+          {"say": "Project seven goes wrong and the app stops working.", "glow": ["c3"], "badge": [{"node": "c3", "text": "broken"}]},
+          {"say": "git switch with detach and the tag name takes you straight back to the good state.", "flow": [["tag", "now"]], "glow": ["now"]},
+          {"say": "You inspect it, then git switch main returns you to your branch.", "flow": [["now", "c3"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Create an annotated tag named project-03-ci with a message.",
+        "code": "git tag ___ project-03-ci -m \"CI green\"",
+        "answers": [["-a", "--annotate"]],
+        "hint": "It is the one-letter flag for annotated tags."
+      },
+      "activity": "In any Git repo, run `git tag project-00-test`, then `git tag` to list it. Run `git log --oneline --decorate -3` and see the tag name next to your latest commit."
+    },
+    {
+      "concept": "The README is the deliverable",
+      "title": "README",
+      "body": "A restaurant can have the best kitchen in town, but if the menu is missing nobody can order. Your README is the menu. Code that nobody can run is not a portfolio piece, however clever it is.\n\nA good README answers a stranger's questions in order. What is this? One paragraph of purpose. How does it fit together? An architecture diagram (Mermaid renders right on GitHub). What do I need? Prerequisites. How do I start it? The exact commands. How do I know it works? Your proof commands. What went wrong? A 'what broke' section. What does it cost and how do I remove it? Cost and teardown steps. And what is missing? A list of known gaps, written honestly.\n\nFill it in as you build, not at the end. Write the 'what broke' section while the failure is fresh, because in a month you will have forgotten the details. Those entries later become your interview stories.\n\nA simple test: clone the repo into a clean folder, or ask a friend, and follow only the README. Wherever they get stuck, the README has a hole. Add `.env.example` and a verify script so nothing relies on guesswork.\n\n| Section | Why it is there |\n|---|---|\n| Architecture | Shows you understand the design |\n| Proof it works | Lets anyone check your claim |\n| What broke | Becomes your interview stories |\n| Cost and teardown | Shows you control spend |",
+      "examples": [
+        "README skeleton with a proof section"
+      ],
+      "motion": null,
+      "exercise": {
+        "q": "Complete the opening line of a fenced code block that GitHub renders as a diagram.",
+        "code": "```___\nflowchart LR",
+        "answers": [["mermaid"]],
+        "hint": "It is the name of the diagram language GitHub supports in markdown."
+      },
+      "activity": "Create a README with five headings: Run it, Proof it works, What broke, Cost and teardown, Known gaps. Ask someone, or a fresh clone, to follow only that file and note where it fails."
+    },
+    {
+      "concept": "Decision records instead of memory",
+      "title": "ADRs",
+      "body": "Think of a ship's logbook. The captain does not trust memory for why the course changed at midnight. A short entry records the reason, the weather and the choice. An Architecture Decision Record, or ADR, is a logbook entry for a technical choice.\n\nEach ADR is two to five lines kept in `docs/adr/`. It says the date and status, the context, the decision and the consequences. For example: 'Compose, not Kubernetes, for production on one VPS, because 12 requests per second does not need it.' Keep one decision per file and number them, such as `ADR-003`.\n\nWhy bother? Six months later you will not remember why you chose Caddy or skipped Kubernetes. A teammate, or an interviewer, will ask. With the record you answer with the real reasons and the trade-offs you accepted instead of guessing.\n\nWrite an ADR when a choice is hard to undo or when reasonable people could pick differently: the database, the way you deploy, how you manage secrets. You do not need one for every small tool.\n\nIf a decision changes, do not delete the old file. Mark it superseded and add a new record. The history of your thinking is part of the value, and it shows judgment, which is the senior skill.",
+      "examples": [
+        "An ADR in five lines"
+      ],
+      "motion": {
+        "title": "A decision becomes a record",
+        "nodes": [
+          {"id": "q", "label": "Hard choice", "icon": "user", "x": 0, "y": 2, "sub": "Compose or k8s"},
+          {"id": "think", "label": "Weigh trade-offs", "icon": "chart", "x": 2.5, "y": 2},
+          {"id": "adr", "label": "ADR-003", "icon": "doc", "x": 5, "y": 2, "sub": "docs/adr"},
+          {"id": "repo", "label": "Git repo", "icon": "git", "x": 7.5, "y": 2},
+          {"id": "later", "label": "Future you", "icon": "eye", "x": 5, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "q", "to": "think"},
+          {"from": "think", "to": "adr"},
+          {"from": "adr", "to": "repo"}
+        ],
+        "steps": [
+          {"say": "You face a choice that is hard to undo, such as Compose or Kubernetes.", "glow": ["q"]},
+          {"say": "You weigh the traffic, the team size and the budget, and pick one.", "flow": [["q", "think"]]},
+          {"say": "You write the context, decision and consequences in five short lines.", "flow": [["think", "adr"]], "badge": [{"node": "adr", "text": "accepted"}]},
+          {"say": "The record is committed beside the code, so it travels with the project.", "flow": [["adr", "repo"]]},
+          {"say": "Months later, you or a reviewer reads it and sees exactly why.", "flow": [["repo", "later"]], "glow": ["later"]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the folder where this course keeps decision records.",
+        "code": "mkdir -p docs/___",
+        "answers": [["adr"]],
+        "hint": "It is the three-letter abbreviation of Architecture Decision Record."
+      },
+      "activity": "Create `docs/adr/ADR-001.md` with Date, Status, Context, Decision and Consequences for one choice you made recently. Reread it tomorrow and check that it still makes sense."
+    },
+    {
+      "concept": "Cost and teardown discipline",
+      "title": "Cost control",
+      "body": "A hotel room costs money every night, even when you are out. Cloud resources are the same: they bill while they exist, whether you use them or not. Teardown discipline is checking out before you leave.\n\nThe habit has four parts. First, set a billing alarm before you create anything. Second, tag every resource with `project=statusboard` so you can find it later. Third, write the teardown command in your README before you apply, such as `terraform destroy`. Fourth, run it the same day.\n\nKnow the usual surprises. A NAT gateway bills by the hour. An Application Load Balancer bills while it exists. An RDS database keeps charging. EBS volumes can stay behind after the instance is deleted. A Kubernetes control plane such as EKS costs money even when idle.\n\nAfter destroying, check for leftovers. Search by tag, and list volumes with status `available`, because those are orphaned disks that still bill.\n\nWhen money is tight, use free options: Oracle Cloud Always Free or a cheap VPS, DuckDNS for a free domain name, and run everything else on your own machine.\n\n| Surprise | Why it bills |\n|---|---|\n| NAT gateway | Hourly charge plus data |\n| Load balancer | Billed while it exists |\n| Orphaned EBS volume | Disk outlives the server |\n| EKS control plane | Charged even when idle |",
+      "examples": [
+        "Cost control and teardown on AWS"
+      ],
+      "motion": {
+        "title": "Spend, tear down, then check for leftovers",
+        "nodes": [
+          {"id": "alarm", "label": "Budget alarm", "icon": "bell", "x": 0, "y": 2},
+          {"id": "apply", "label": "terraform apply", "icon": "cloud", "x": 2.5, "y": 2, "sub": "tagged"},
+          {"id": "bill", "label": "Bill ticking", "icon": "dollar", "x": 5, "y": 2},
+          {"id": "destroy", "label": "terraform destroy", "icon": "gear", "x": 5, "y": 0.5},
+          {"id": "clean", "label": "Leftover check", "icon": "check", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "alarm", "to": "apply"},
+          {"from": "apply", "to": "bill"},
+          {"from": "destroy", "to": "clean"}
+        ],
+        "steps": [
+          {"say": "First you set a budget alarm, before a single resource exists.", "glow": ["alarm"]},
+          {"say": "Then you apply, with every resource tagged project equals statusboard.", "flow": [["alarm", "apply"]], "badge": [{"node": "apply", "text": "project=statusboard"}]},
+          {"say": "While the resources exist, the meter keeps running, even when you sleep.", "flow": [["apply", "bill"]], "glow": ["bill"]},
+          {"say": "The same day, you run the teardown command you wrote in the README.", "show": [], "glow": ["destroy"]},
+          {"say": "Finally you search by tag and list available volumes. Empty output means clean.", "flow": [["destroy", "clean"]], "badge": [{"node": "bill", "text": "$0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the tag filter that finds every resource belonging to this project.",
+        "code": "aws resourcegroupstaggingapi get-resources --tag-filters Key=___,Values=statusboard",
+        "answers": [["project"]],
+        "hint": "It is the tag key the lesson says to put on every resource."
+      },
+      "activity": "Run `terraform destroy` on any practice project you still have, or write the teardown command in its README. Then list your cloud resources and confirm nothing is left running."
+    },
+    {
+      "concept": "Security is built in, not added at the end",
+      "title": "Built-in security",
+      "body": "A house is much cheaper to wire safely while the walls are open. Adding locks and alarms after the plaster is on means tearing things apart. Security works the same way in a project.\n\nEach project in the ladder has a security task attached. Project 2 adds secret scanning. Project 3 adds an image scan. Project 4 uses a restricted deploy key. Project 5b locks down SSH and the firewall. Project 6 adds a default-deny NetworkPolicy. By project 8 you are mostly reviewing what already exists instead of retrofitting.\n\nRemember that 'it works' and 'it is secure' are two separate claims, and each needs its own proof. A pipeline can be green, pods can be Running and monitoring can be healthy while a flaw sits quietly: SSH open to the world, a scanner that always exits 0, or a service account with cluster-admin.\n\nSo write a security proof next to each functional proof, for example `ssh root@<ip>` is refused, or `kubectl auth can-i get secrets` prints `no`.\n\nThe Ansible task shown here is one such step. It turns off password logins and root login, and it validates the config before writing it. Copy your public key first, or you lock yourself out.",
+      "examples": [
+        "Project 5b: Ansible bootstrap that is safe to re-run"
+      ],
+      "motion": {
+        "title": "Healthy does not mean secure",
+        "nodes": [
+          {"id": "ci", "label": "Pipeline", "icon": "gear", "x": 0, "y": 1, "sub": "green"},
+          {"id": "pods", "label": "Pods", "icon": "pod", "x": 3, "y": 1, "sub": "Running"},
+          {"id": "mon", "label": "Monitoring", "icon": "chart", "x": 6, "y": 1, "sub": "healthy"},
+          {"id": "flaw", "label": "Hidden flaw", "icon": "bug", "x": 3, "y": 3},
+          {"id": "check", "label": "Security proof", "icon": "shield", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "ci", "to": "pods"},
+          {"from": "pods", "to": "mon"},
+          {"from": "check", "to": "flaw", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The pipeline is green, the pods are running and the dashboards look healthy.", "glow": ["ci", "pods", "mon"]},
+          {"say": "None of that tells you about an open port or an over-powered account.", "glow": ["flaw"], "badge": [{"node": "flaw", "text": "SSH open"}]},
+          {"say": "So each project gets its own security proof, separate from the works proof.", "glow": ["check"]},
+          {"say": "The security check inspects the flaw directly, for example a refused root login.", "flow": [["check", "flaw"]]},
+          {"say": "After the fix, the proof passes and the flaw is gone.", "badge": [{"node": "flaw", "text": ""}], "set": [{"node": "flaw", "label": "Fixed"}], "glow": ["check"]}
+        ]
+      },
+      "exercise": {
+        "q": "Set the SSH option that blocks logging in as the root user.",
+        "code": "PermitRootLogin ___",
+        "answers": [["no"]],
+        "hint": "A two-letter word, the opposite of yes."
+      },
+      "activity": "On a VM you own, open a second SSH session, then check `sudo sshd -T | grep -i permitrootlogin`. Compare the output with what you want it to be."
+    },
+    {
+      "concept": "Gates that block, not reports that nobody reads",
+      "title": "Blocking gates",
+      "body": "A smoke detector that never makes a sound is just a plastic disc on the ceiling. A security scanner that always exits 0 is the same: it reports, but it does not protect. A gate is a check that can say no.\n\nIn CI, every security step must fail the build at a threshold you chose. For example: fail on HIGH and CRITICAL image vulnerabilities, fail on any detected secret, fail on a failed quality gate. In the Trivy step this is the line `exit-code: \"1\"`. Setting it to `\"0\"` quietly turns the control back into a report.\n\nThen prove it once. Commit the AWS documentation example key, add an old vulnerable base image such as `node:14`, and watch the build go red. Fix it and watch it go green. Now you know the gate really works, and so does anyone reading your repository.\n\nTwo supporting settings help. Make the checks required under branch protection so a red pull request shows 'Merging is blocked'. And set `permissions: contents: read` so the workflow token has only the access it needs.\n\nWatch out for `continue-on-error: true` left over from a demo. It makes a failing step look like a pass.",
+      "examples": [
+        "Project 2: A CI workflow that gates the merge",
+        "Project 3: Build, scan and push an image with a real gate"
+      ],
+      "motion": {
+        "title": "A gate that blocks a bad push",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "pr", "label": "Pull request", "icon": "branch", "x": 2, "y": 2},
+          {"id": "scan", "label": "Scan gate", "icon": "shield", "x": 4.5, "y": 2, "sub": "exit-code 1"},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 7, "y": 1},
+          {"id": "red", "label": "Build red", "icon": "cross", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "dev", "to": "pr"},
+          {"from": "pr", "to": "scan"},
+          {"from": "scan", "to": "reg", "dashed": true},
+          {"from": "scan", "to": "red"}
+        ],
+        "steps": [
+          {"say": "A developer opens a pull request that adds a vulnerable base image.", "flow": [["dev", "pr"]]},
+          {"say": "CI runs the scan, and the gate is set to fail on high and critical findings.", "flow": [["pr", "scan"]], "glow": ["scan"]},
+          {"say": "The scanner finds a critical issue and exits with code one.", "badge": [{"node": "scan", "text": "CRITICAL found"}]},
+          {"say": "The build goes red, and the image never reaches the registry.", "flow": [["scan", "red"]], "glow": ["red"]},
+          {"say": "With exit code zero, the same finding would have slipped through to the registry.", "flow": [["scan", "reg"]], "set": [{"node": "scan", "label": "Report only"}], "badge": [{"node": "scan", "text": "exit-code 0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the Trivy step fail the build when it finds vulnerabilities.",
+        "code": "exit-code: \"___\"",
+        "answers": [["1"]],
+        "hint": "Zero means success in CI, so you need the next number up."
+      },
+      "activity": "In a test repo, add a workflow step that runs `gitleaks detect --source . --exit-code 1`, then commit the AWS example key `AKIAIOSFODNN7EXAMPLE`. The job should fail and show the finding."
+    },
+    {
+      "concept": "Break it on purpose",
+      "title": "Break it",
+      "body": "A fire drill teaches more than a fire safety poster. You only truly know your system once you have watched it fail and recovered it yourself. Breaking things on purpose is how you learn that.\n\nAt the end of each project add one controlled failure. Stop the backend. Delete a pod. Fill a disk. Push a bad release. Then watch what your monitoring shows, and recover. If nothing alerts you, that is a finding too: your monitoring has a gap.\n\nThe Prometheus alert shown here fires when `probe_success` is 0 for two minutes. The `for: 2m` part avoids paging you on a single blip. The k6 script ramps virtual users up and back down, and its thresholds make the test fail when the error rate or the p95 latency is too high.\n\nThe backup script is the same idea applied to data. A backup you have never restored is a hope, not a backup, so the script restores into a throwaway container and counts rows. Write down your RPO, the data you can afford to lose, and your RTO, the time recovery may take.\n\nKeep notes of each failure. They are your incident stories for interviews. Only break systems you own, and only test load against your own lab.",
+      "examples": [
+        "Project 7: Prometheus alert and a k6 load test",
+        "Project 8: Backup and a real restore test"
+      ],
+      "motion": {
+        "title": "Stop the API and watch the alert",
+        "nodes": [
+          {"id": "probe", "label": "Blackbox probe", "icon": "eye", "x": 0, "y": 2},
+          {"id": "api", "label": "API", "icon": "server", "x": 2.5, "y": 2},
+          {"id": "prom", "label": "Prometheus", "icon": "chart", "x": 5, "y": 2, "sub": "ApiDown rule"},
+          {"id": "bell", "label": "Alert", "icon": "bell", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "probe", "to": "api"},
+          {"from": "probe", "to": "prom"},
+          {"from": "prom", "to": "bell"}
+        ],
+        "steps": [
+          {"say": "Normally the probe checks the API and Prometheus records probe success of one.", "flow": [["probe", "api"], ["probe", "prom"]]},
+          {"say": "You stop the API on purpose with docker compose stop api.", "hide": ["api"]},
+          {"say": "The probe now fails, and probe success drops to zero.", "flow": [["probe", "prom"]], "badge": [{"node": "prom", "text": "probe_success 0"}]},
+          {"say": "After two minutes of zero, the rule fires and the alert goes out.", "flow": [["prom", "bell"]], "glow": ["bell"]},
+          {"say": "You start the API again, and the alert resolves. Now you have seen the whole loop.", "show": ["api"], "badge": [{"node": "prom", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the alert rule so it fires only after two minutes of failure.",
+        "code": "for: ___",
+        "answers": [["2m"]],
+        "hint": "The lesson calls it two minutes; write it in Prometheus duration style."
+      },
+      "activity": "Run your Compose stack, then `docker compose stop api` and reload `localhost:8080/api/health`. Start it again with `docker compose start api` and check that the health call returns ok."
+    },
+    {
+      "concept": "Telling the story",
+      "title": "Project story",
+      "body": "A good project is told like a good short film: a problem, a struggle, a fix and a result. Interviewers do not remember a list of tools. They remember a story with a shape.\n\nThe shape has six beats. The problem: what you were trying to solve. The design: what you chose and the trade-offs. One thing that broke: pick a real failure. The fix: what you changed and how you found it. The result in numbers. And what you would do next.\n\nNumbers beat adjectives. 'The image shrank from 1.1 GB to 140 MB' lands harder than 'it got much smaller'. 'Deploy went from 20 minutes by hand to 4 minutes unattended' is better than 'faster'. 'Thresholds held at 15 virtual users with p95 under 300 ms' shows you measured.\n\nPrepare two versions. A two-minute one for a quick question, and a ten-minute one for a deep dive where you can walk from `git push` to the live HTTPS URL.\n\nYour README's 'what broke' section and your ADRs are the raw material, so you are never starting from a blank page.\n\n| Beat | Example |\n|---|---|\n| Problem | Manual deploys took 20 minutes |\n| Design | Compose on one VPS, per ADR-003 |\n| Broke | API started before the database |\n| Result | 4-minute unattended deploy |",
+      "examples": [],
+      "motion": null,
+      "exercise": {
+        "q": "Name the section of your README that holds the raw material for interview stories about failures.",
+        "code": "## What ___ and how I fixed it",
+        "answers": [["broke"]],
+        "hint": "It is the past tense of break."
+      },
+      "activity": "Write your best project as six one-line beats, with at least one real number. Say it aloud in two minutes and time yourself."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Contributing
+
+Found a wrong command, an outdated flag, a typo, or a missing idea? Open an issue or a pull request. Corrections to lessons are the most useful thing you can send.
+
+## How the content is organised
+- `content/lessons/NN-id.md` is one module (12 fixed `##` sections).
+- `content/extras/NN-id.json` holds the per-concept pages, animated diagrams, exercises and activities.
+- `content/scripts/NN-id.md` is the module's video script.
+- `data/` is generated. Do not edit it by hand: run `python3 tools/build.py`.
+
+## Rules for lessons
+- Defensive security only. No exploit payloads, no attack walkthroughs against real targets.
+- Scan and test only systems you own. Use lab targets.
+- Never include real secrets, tokens, private IPs of real systems, or employer details.
+- If you are not sure a flag or version is current, say "check the docs" in the lesson rather than guessing.
+- Keep pages short. One idea per page.
+
+## Run locally
+```
+python3 tools/build.py
+python3 -m http.server 8000
+```
+Open http://localhost:8000 (the site must be served, not opened as a file).

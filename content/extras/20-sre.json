@@ -1,0 +1,574 @@
+{
+  "pages": [
+    {
+      "concept": "Reliability is a feature with a number",
+      "title": "Reliability target",
+      "body": "Think of a hospital emergency room and a student cafeteria. Both should be open when people need them, but the emergency room is built to a much higher standard, and it costs far more to run. Reliability works the same way. It is a feature of your service, and like any feature it has a price.\n\nSRE starts by asking one plain question: how reliable is reliable enough? You pick a number, and then you build exactly that much. Chasing 100 percent is a trap. Every extra nine costs about ten times more than the one before it, and your users often cannot tell the difference. If their own phone network drops for a minute a day, your extra nines are invisible to them.\n\nThe number also makes arguments shorter. Instead of 'the site must never go down', the team agrees on something it can measure, such as 99.9 percent of requests succeeding over 30 days. From that one choice come your alerts, your release pace and your on-call load.\n\nUse this page whenever someone asks for 'maximum uptime'. Answer with a number and a price.\n\n| Target | Downtime allowed per 30 days | Feels like |\n|---|---|---|\n| 99% | about 7.2 hours | a hobby project |\n| 99.9% | about 43 minutes | a normal business app |\n| 99.99% | about 4.3 minutes | a payment system |\n| 99.999% | about 26 seconds | an emergency service |",
+      "examples": [],
+      "exercise": {
+        "q": "Write the SLO target that allows about 43 minutes of downtime in 30 days.",
+        "code": "SLO = ___ percent of requests succeed over 30 days",
+        "answers": [["99.9", "99.9%"]],
+        "hint": "Look at the table: one nine after the 99."
+      },
+      "activity": "Pick one app you run, even a hobby site, and write down the reliability number you would honestly be happy with. Check it with the table: you can say how many minutes of downtime per month that number allows."
+    },
+    {
+      "concept": "SLI, SLO, SLA",
+      "title": "SLI, SLO, SLA",
+      "body": "Imagine a school. The SLI is your actual exam mark. The SLO is the mark you promised yourself you would reach. The SLA is the pass mark written in the school contract, where missing it has real consequences.\n\nAn SLI (service level indicator) is a measured ratio: good events divided by all events. A good example is the number of requests that returned a status below 500 in under 300 milliseconds, divided by all requests. It must come from real data, not a feeling.\n\nAn SLO (service level objective) is the internal target for that SLI over a window of time, for example 99.9 percent over 30 days. Your team owns it and watches it.\n\nAn SLA (service level agreement) is the promise made to customers, usually with refunds if you miss it. Keep the SLA looser than the SLO. If your SLO is 99.9 percent and your SLA is 99.5 percent, you notice trouble long before you owe anyone money.\n\nAn OLA (operational level agreement) is the same idea between internal teams, such as the platform team promising CI availability to developers.\n\nIn Prometheus you write the SLI as a PromQL query: requests that are not 5xx, divided by all requests, over a short window.",
+      "examples": [
+        "Define an SLI and SLO in PromQL"
+      ],
+      "motion": {
+        "title": "From requests to SLI, SLO and SLA",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "svc", "label": "API service", "icon": "server", "x": 2.5, "y": 2},
+          {"id": "sli", "label": "SLI", "icon": "chart", "x": 5, "y": 2, "sub": "measured"},
+          {"id": "slo", "label": "SLO target", "icon": "check", "x": 7.5, "y": 0.5},
+          {"id": "sla", "label": "SLA contract", "icon": "doc", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "users", "to": "svc"},
+          {"from": "svc", "to": "sli"},
+          {"from": "sli", "to": "slo"},
+          {"from": "sli", "to": "sla", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Users send requests to the API service, and most of them succeed.", "flow": [["users", "svc"]]},
+          {"say": "The SLI counts good requests over all requests. Right now it reads 99.95 percent.", "flow": [["svc", "sli"]], "badge": [{"node": "sli", "text": "99.95%"}]},
+          {"say": "The SLO is the internal target for that number, 99.9 percent over 30 days.", "badge": [{"node": "slo", "text": "99.9%"}], "glow": ["slo"], "flow": [["sli", "slo"]]},
+          {"say": "The SLA is the customer promise, kept looser at 99.5 percent so you get a warning first.", "badge": [{"node": "sla", "text": "99.5%"}], "glow": ["sla"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the PromQL so the SLI counts only requests that are NOT 5xx errors.",
+        "code": "sum(rate(http_requests_total{job=\"api\", code___\"5..\"}[5m]))",
+        "answers": [["!~"]],
+        "hint": "It is the regex operator that means 'does not match'."
+      },
+      "activity": "Open Prometheus on localhost:9090 if you have it and paste the SLI query from the example into the Graph tab. If it returns a number close to 1, the SLI works."
+    },
+    {
+      "concept": "Error budget",
+      "title": "Error budget",
+      "body": "Think of a monthly phone data plan. You are allowed to use it, and you plan your month around it. When the data runs out, you slow down. An error budget is a data plan for failures.\n\nThe budget is 100 percent minus the SLO. With a 99.9 percent SLO over 30 days, there are 43,200 minutes in the window and 0.1 percent of them, about 43 minutes, may be bad. That is your allowance for unavailability.\n\nWhile budget remains, ship freely. Releases, experiments and risky migrations are exactly what the budget is for. When the budget is spent, the team changes gears: freeze risky releases and put effort into reliability until the window recovers.\n\nThis turns an old fight into arithmetic. Developers want change, operators want stability. The budget says how much risk is affordable, both sides agreed to it in advance, and nobody has to argue from feelings.\n\nYou can also see the cost of one incident. A 25-minute outage uses about 58 percent of a 43-minute budget. That is a number people understand in a postmortem.\n\nUse the error budget every time you are asked 'can we ship this today?' Check how much is left first.",
+      "examples": [
+        "Error budget arithmetic"
+      ],
+      "motion": {
+        "title": "Spending an error budget",
+        "nodes": [
+          {"id": "slo", "label": "SLO 99.9%", "icon": "check", "x": 0, "y": 2},
+          {"id": "budget", "label": "Budget 43 min", "icon": "clock", "x": 2.5, "y": 2},
+          {"id": "out", "label": "Outage 25 min", "icon": "fire", "x": 5, "y": 0.5},
+          {"id": "ship", "label": "Ship features", "icon": "code", "x": 7.5, "y": 0.5},
+          {"id": "freeze", "label": "Freeze releases", "icon": "lock", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "slo", "to": "budget"},
+          {"from": "out", "to": "budget", "dashed": true},
+          {"from": "budget", "to": "ship"},
+          {"from": "budget", "to": "freeze", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A 99.9 percent SLO over 30 days leaves a budget of about 43 minutes.", "glow": ["slo", "budget"], "flow": [["slo", "budget"]]},
+          {"say": "While budget remains, the team ships features freely.", "glow": ["ship"], "flow": [["budget", "ship"]]},
+          {"say": "Then a 25 minute outage hits. It burns about 58 percent of the budget.", "show": ["out"], "flow": [["out", "budget"]], "set": [{"node": "budget", "label": "Budget 18 min"}], "badge": [{"node": "budget", "text": "58% used"}]},
+          {"say": "Another outage empties the budget completely.", "set": [{"node": "budget", "label": "Budget 0 min"}], "badge": [{"node": "budget", "text": "spent"}]},
+          {"say": "Now risky releases pause, and effort goes into reliability until the window recovers.", "glow": ["freeze"], "flow": [["budget", "freeze"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the SLO so the function returns the budget for a 99.9 percent target.",
+        "code": "budget = (1 - ___) * 30 * 24 * 60",
+        "answers": [["0.999", ".999"]],
+        "hint": "Write 99.9 percent as a decimal fraction of one."
+      },
+      "activity": "Run the budget.py script from the example with python3 budget.py. You should see 43.2 minutes for 99.9 percent and 4.3 minutes for 99.99 percent."
+    },
+    {
+      "concept": "Golden signals and what to alert on",
+      "title": "Golden signals",
+      "body": "Picture the dashboard of a car. You do not need fifty dials. Speed, fuel, engine temperature and warning lights tell you almost everything. Four signals do the same job for a service.\n\n**Latency** is how long requests take. Measure successful and failed requests separately, because a fast error is still an error. **Traffic** is how much demand the service gets. **Errors** are requests that fail. **Saturation** is how full the most constrained resource is: CPU, memory, disk or a connection pool.\n\nNow the golden rule of alerting: alert on symptoms users feel, not on causes. 'The error rate is high' is a symptom. 'One pod restarted' is a cause, and the service may be perfectly fine.\n\nPage a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer, because the load balancer already routes around it.\n\nToo many alerts cause alert fatigue. People mute the channel, and then the one real alert is ignored. Fewer, better alerts are a reliability feature.\n\nUse the four signals as a checklist when you design a dashboard or review an alert list.",
+      "examples": [
+        "Alert rules: symptom, burn rate, saturation"
+      ],
+      "motion": {
+        "title": "Four signals, two kinds of alert",
+        "nodes": [
+          {"id": "svc", "label": "Service", "icon": "server", "x": 0.5, "y": 2},
+          {"id": "lat", "label": "Latency", "icon": "clock", "x": 3.5, "y": 0},
+          {"id": "trf", "label": "Traffic", "icon": "chart", "x": 3.5, "y": 1.2},
+          {"id": "err", "label": "Errors", "icon": "bug", "x": 3.5, "y": 2.4},
+          {"id": "sat", "label": "Saturation", "icon": "disk", "x": 3.5, "y": 3.6},
+          {"id": "pager", "label": "Page a human", "icon": "bell", "x": 7, "y": 1.2},
+          {"id": "ticket", "label": "Ticket", "icon": "doc", "x": 7, "y": 3.2}
+        ],
+        "edges": [
+          {"from": "svc", "to": "lat"},
+          {"from": "svc", "to": "trf"},
+          {"from": "svc", "to": "err"},
+          {"from": "svc", "to": "sat"}
+        ],
+        "steps": [
+          {"say": "A service is described by four golden signals: latency, traffic, errors and saturation.", "glow": ["lat", "trf", "err", "sat"]},
+          {"say": "Errors spike and users feel it. That is a symptom, so it is urgent.", "badge": [{"node": "err", "text": "5xx 4%"}], "glow": ["err"]},
+          {"say": "Because the alert is urgent and actionable, it pages the on-call person.", "flow": [["err", "pager"]], "glow": ["pager"]},
+          {"say": "Disk at 75 percent is not urgent. It becomes a ticket for working hours.", "badge": [{"node": "sat", "text": "disk 75%"}], "flow": [["sat", "ticket"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the fast-burn alert page a human.",
+        "code": "labels: { severity: ___ }",
+        "answers": [["page"]],
+        "hint": "It is the same word as the receiver's job: to page someone."
+      },
+      "activity": "Look at any alert you already have and ask: does a user feel this? Move one cause-based alert to a ticket and note it. You are done when each alert on your list is either a page or a ticket."
+    },
+    {
+      "concept": "Monitoring versus event management",
+      "title": "Events and alerts",
+      "body": "A smoke detector senses smoke. A fire station decides whether it is burnt toast or a real fire. Monitoring is the detector. Event management is the decision.\n\nMonitoring watches state: CPU is at 80 percent, disk is at 75 percent, the API returned 5xx. Event management decides what each of those facts means and what should happen next. Without that second step, every number becomes noise.\n\nA useful way to sort events has three levels. **Informational** means no action is needed, so it is logged and nobody is bothered. **Warning** means someone should look soon, so it becomes a ticket. Disk at 75 percent is a warning. **Exception** means act now, so it pages a person. The API returning 5xx for five minutes is an exception.\n\nIn Prometheus the sorting happens through alert labels and Alertmanager routes. The label `severity: page` goes to the pager, and `severity: ticket` goes to a quieter chat channel. Grouping stops one outage from sending fifty messages.\n\nTreat every alert as a draft. After it fires, review it: was it useful, was it urgent, did it need a better threshold? Tuning is part of the job, not a sign of failure.",
+      "examples": [
+        "Alertmanager routing: page versus ticket"
+      ],
+      "motion": {
+        "title": "Sorting events into three levels",
+        "nodes": [
+          {"id": "mon", "label": "Monitoring", "icon": "eye", "x": 0, "y": 2},
+          {"id": "rules", "label": "Event rules", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "info", "label": "Info: log it", "icon": "doc", "x": 5.5, "y": 0.5},
+          {"id": "warn", "label": "Warning: ticket", "icon": "clock", "x": 5.5, "y": 2},
+          {"id": "exc", "label": "Exception: page", "icon": "bell", "x": 5.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "mon", "to": "rules"},
+          {"from": "rules", "to": "info", "dashed": true},
+          {"from": "rules", "to": "warn", "dashed": true},
+          {"from": "rules", "to": "exc", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Monitoring sees a fact and passes it on. It does not decide what the fact means.", "flow": [["mon", "rules"]], "badge": [{"node": "mon", "text": "event"}]},
+          {"say": "A deploy finished. That is informational, so it is just logged.", "flow": [["rules", "info"]], "glow": ["info"]},
+          {"say": "Disk reaches 75 percent. That is a warning, so it becomes a ticket.", "flow": [["rules", "warn"]], "glow": ["warn"]},
+          {"say": "The API returns 5xx for five minutes. That is an exception, so it pages someone.", "flow": [["rules", "exc"]], "glow": ["exc"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Alertmanager repeat a page every 15 minutes until someone acknowledges it.",
+        "code": "repeat_interval: ___",
+        "answers": [["15m"]],
+        "hint": "Number followed by the Prometheus unit letter for minutes."
+      },
+      "activity": "Take five recent alerts or log lines and label each informational, warning or exception. Check your work by asking whether each exception really needed a person awake."
+    },
+    {
+      "concept": "Incident, problem, and the severity ladder",
+      "title": "Incident vs problem",
+      "body": "A pipe bursts in your kitchen. You turn off the water and put down towels: that is the incident response. Then you find out why the pipe burst and replace the old section: that is problem management. One is about stopping the damage, the other is about stopping the next pipe.\n\nAn **incident** is any unplanned interruption or drop in quality of a service. The goal is to restore service fast, and a workaround counts. A **problem** is the underlying cause of one or more incidents, and the goal is prevention. A **known error** is a problem whose cause and workaround are known, but the permanent fix is not done yet.\n\nSeverity is usually impact multiplied by urgency. Sev 1 is a major outage that users feel right now. Sev 3 is a minor degradation with a workaround. Agree the ladder in advance, so nobody argues about it at 2 a.m.\n\nEven your own tools count. A broken CI server or test environment is an incident for your internal customers, and it deserves the same discipline.\n\nWhen you restore service with a rollback, close the incident, but keep the problem open until the cause is understood and fixed.\n\n| Term | Goal | Example |\n|---|---|---|\n| Incident | Restore service fast | API returns 503, roll back the release |\n| Problem | Remove the cause | Missing readiness probe on the API |\n| Known error | Document the workaround | Restart the worker until the leak is fixed |",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the definition.",
+        "code": "A ___ is the underlying cause of one or more incidents.",
+        "answers": [["problem"]],
+        "hint": "It is the other half of the pair 'incident and ...'."
+      },
+      "activity": "Write one real or imagined outage as two lines: the incident (what users saw, how you restored it) and the problem (the underlying cause). You are done when the problem line would stop it happening again."
+    },
+    {
+      "concept": "Incident roles and communication",
+      "title": "Incident roles",
+      "body": "Think of an operating theatre. The surgeon operates, a nurse passes instruments, and someone else talks to the family. If the surgeon also had to phone relatives, the patient would suffer. An incident needs the same split.\n\nIn a serious incident, separate three jobs. The **incident commander** decides, keeps the timeline, and does not type commands. The **investigators** run diagnostics and report what they find. The **communicator** sends updates to stakeholders on a schedule, for example every 30 minutes, so nobody has to interrupt the people working.\n\nRun the incident in a chat room instead of a conference call. Chat lets people work in parallel, it is logged for the postmortem, and it is easy to paste commands and output into. Host it somewhere you control, because incident chat contains sensitive data. Keep a backup channel too, in case chat is the thing that is down.\n\nThe commander opens by writing down the timeline of recent changes: deploys, config edits, certificate renewals. Every action is announced before it is taken, so two people never 'fix' the same thing at once.\n\nIf you are alone, you still wear all three hats, one at a time. Say which hat you are wearing in your notes.",
+      "examples": [],
+      "motion": {
+        "title": "Who does what in an incident",
+        "nodes": [
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 0, "y": 2},
+          {"id": "ic", "label": "Commander", "icon": "user", "x": 2.5, "y": 2, "sub": "decides"},
+          {"id": "inv", "label": "Investigator", "icon": "terminal", "x": 5.5, "y": 0.5},
+          {"id": "chat", "label": "Incident chat", "icon": "doc", "x": 5.5, "y": 2},
+          {"id": "com", "label": "Communicator", "icon": "users", "x": 5.5, "y": 3.5},
+          {"id": "stake", "label": "Stakeholders", "icon": "globe", "x": 8, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "alert", "to": "ic"},
+          {"from": "ic", "to": "chat"},
+          {"from": "inv", "to": "chat"},
+          {"from": "chat", "to": "com"},
+          {"from": "com", "to": "stake"}
+        ],
+        "steps": [
+          {"say": "An alert fires and one person takes the incident commander role.", "flow": [["alert", "ic"]], "glow": ["ic"]},
+          {"say": "The commander opens a chat room and writes the timeline of recent changes.", "flow": [["ic", "chat"]], "glow": ["chat"]},
+          {"say": "The investigator runs diagnostics and posts findings in the chat.", "flow": [["inv", "chat"]], "glow": ["inv"]},
+          {"say": "The communicator reads the chat and updates stakeholders on a fixed schedule.", "flow": [["chat", "com"], ["com", "stake"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the role that decides, keeps the timeline, and does not type commands.",
+        "code": "The incident ___ decides and keeps the timeline.",
+        "answers": [["commander"]],
+        "hint": "Like the person in charge on a ship or a mission."
+      },
+      "activity": "Run a five-minute mock incident with one friend, or alone with three sticky notes: commander, investigator, communicator. It worked if you ended with a short timeline written by the commander."
+    },
+    {
+      "concept": "The troubleshooting method",
+      "title": "Troubleshooting method",
+      "body": "A doctor does not start with surgery. They ask what hurts, since when, and what changed. Troubleshooting is the same discipline applied to servers.\n\nStart by defining the symptom precisely: what is wrong, since when, who is affected, and what 'fixed' looks like. Then ask what changed. Deploys, config edits, expired certificates, traffic spikes and dependency updates are the usual suspects. On a stable system the latest change is the first suspect.\n\nNext, divide the problem space like a binary search. Pick tests that rule out half the possibilities at once: does it fail for everyone or only one region, from another client, on another host? Prefer quick, cheap tests first, and start slow tests early if they can run unattended.\n\nForm a hypothesis, test it, write the result down and say what you ruled out. Change one thing at a time and make sure you can undo it. When users are hurting, mitigate first with a rollback, a failover or more capacity, but capture evidence before you do.\n\nFinish by checking recovery with the same measurement that showed the failure. If a timed `curl` showed 5 seconds before, run it again and compare.\n\nUse this method every time, even when you are sure you already know the answer.",
+      "examples": [
+        "Timed HTTP probe with curl",
+        "Services and logs with systemd"
+      ],
+      "motion": {
+        "title": "The troubleshooting loop",
+        "nodes": [
+          {"id": "sym", "label": "Symptom", "icon": "bug", "x": 0, "y": 2},
+          {"id": "chg", "label": "What changed?", "icon": "git", "x": 2, "y": 2},
+          {"id": "half", "label": "Split in half", "icon": "branch", "x": 4, "y": 2},
+          {"id": "fix", "label": "Mitigate", "icon": "gear", "x": 6, "y": 2},
+          {"id": "ver", "label": "Verify", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "sym", "to": "chg"},
+          {"from": "chg", "to": "half"},
+          {"from": "half", "to": "fix"},
+          {"from": "fix", "to": "ver"}
+        ],
+        "steps": [
+          {"say": "Define the symptom exactly: what fails, since when, and for whom.", "glow": ["sym"], "badge": [{"node": "sym", "text": "503 since 09:07"}]},
+          {"say": "Ask what changed. A deploy at 09:02 is the first suspect.", "flow": [["sym", "chg"]], "glow": ["chg"]},
+          {"say": "Split the problem in half. Does it fail for everyone, or for one region?", "flow": [["chg", "half"]], "glow": ["half"]},
+          {"say": "Change one thing that you can undo, like a rollback.", "flow": [["half", "fix"]], "glow": ["fix"]},
+          {"say": "Verify with the same measurement that showed the failure. The probe is green again.", "flow": [["fix", "ver"]], "glow": ["ver"], "badge": [{"node": "ver", "text": "200 OK"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the curl format so it prints the HTTP status code.",
+        "code": "curl -s -o /dev/null -w \"code=%{___}\\n\" https://example.com/",
+        "answers": [["http_code"]],
+        "hint": "It is the curl variable whose name says what it holds."
+      },
+      "activity": "Run the timed curl probe from the example against any website and note the total time. It worked if you see one line with code=200 and the timing fields."
+    },
+    {
+      "concept": "Resist the reboot",
+      "title": "Resist the reboot",
+      "body": "When a car makes a strange noise, a mechanic wants to hear it before it goes away. If you switch the engine off and on again, the noise may vanish, and so does the clue. A reboot does the same to a server.\n\nA reboot wipes running processes, memory state, open connections and many logs that live only in memory. The problem often disappears for a while, and it comes back next month because nobody learned what caused it. Teams that reboot first have the same outage again and again.\n\nSo capture first. It costs a minute. Save the output of `top`, `ps`, `dmesg`, `ss`, the service logs, `docker logs` or `kubectl describe`. Pipe each one to a file with `tee`, for example `top -b -n 1 | tee top.txt`.\n\nReboot only as a last resort, or when restoring service matters more than learning. When you do, write it down: 'rebooted at 03:14, evidence saved in /tmp/incident'. That keeps the choice honest and tells the next engineer what exists.\n\nUse the ten commands in the first-sixty-seconds example as your standard opening. They are read-only, they cost nothing, and they give you a record to work from.",
+      "examples": [
+        "First 60 seconds on an unknown Linux box"
+      ],
+      "motion": {
+        "title": "Capture first, reboot last",
+        "nodes": [
+          {"id": "srv", "label": "Sick server", "icon": "server", "x": 0, "y": 2},
+          {"id": "cap", "label": "Capture first", "icon": "terminal", "x": 3, "y": 3.5},
+          {"id": "ev", "label": "Evidence", "icon": "doc", "x": 3, "y": 0.5, "sub": "top dmesg logs"},
+          {"id": "diag", "label": "Find the cause", "icon": "eye", "x": 6.5, "y": 0.5},
+          {"id": "boot", "label": "Reboot", "icon": "gear", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "srv", "to": "cap"},
+          {"from": "cap", "to": "ev"},
+          {"from": "ev", "to": "diag"},
+          {"from": "srv", "to": "boot", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A server is slow and everyone wants to reboot it right away.", "glow": ["srv"], "badge": [{"node": "srv", "text": "slow"}]},
+          {"say": "Instead, run the capture commands first: top, ps, dmesg, ss and the logs.", "flow": [["srv", "cap"]], "glow": ["cap"]},
+          {"say": "The output is saved to files, so the evidence now survives.", "flow": [["cap", "ev"]], "badge": [{"node": "ev", "text": "saved"}]},
+          {"say": "With evidence in hand, you can find the real cause.", "flow": [["ev", "diag"]], "glow": ["diag"]},
+          {"say": "A reboot is the last resort, and you write down that you chose it.", "flow": [["srv", "boot"]], "glow": ["boot"]}
+        ]
+      },
+      "exercise": {
+        "q": "Show only the last 30 kernel messages with readable timestamps.",
+        "code": "sudo dmesg -T | ___ -30",
+        "answers": [["tail"]],
+        "hint": "The opposite of head."
+      },
+      "activity": "Run the ten commands from 'First 60 seconds' on your own Ubuntu machine and save them with `| tee first60.txt`. It worked if you can open the file and see uptime, free and df output."
+    },
+    {
+      "concept": "Reading Linux resource pressure",
+      "title": "Resource pressure",
+      "body": "A kitchen can be slow for four reasons: not enough cooks, no counter space, a slow oven, or a blocked door. You cannot fix it until you know which. A Linux server is the same: CPU, memory, disk or network.\n\n**Load average** counts processes that are running, waiting for CPU, or stuck in disk wait, averaged over 1, 5 and 15 minutes. It is not divided by cores. Load 4 on 4 cores is full; load 4 on 1 core means three jobs are waiting.\n\nIn `top`, check `wa` first. High `wa` means I/O (also check swap). Low `wa` with high idle means the CPU is not the problem, so look at the network or slow queries. Low `wa` and low idle with high `us` means find the top CPU process. `st` is time stolen by the hypervisor on a VM.\n\nFor memory, a low 'free' number is normal, because Linux uses spare RAM as cache. Read `available` in `free -h`. A real shortage is low available memory plus heavy swap, and then the OOM killer may end a process.\n\nFor disk, a full `df -h` is not the only trap. Check inodes with `df -i`, deleted-but-open files with `lsof +L1`, and container data with `docker system df`.",
+      "examples": [
+        "CPU, memory and I/O triage with top, vmstat, iostat",
+        "Look back in time with sar",
+        "Disk full: find the culprit",
+        "Prove an OOM kill"
+      ],
+      "motion": {
+        "title": "Reading top in the right order",
+        "nodes": [
+          {"id": "top", "label": "top", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "wa", "label": "wa high", "icon": "disk", "x": 3.5, "y": 0.5},
+          {"id": "idle", "label": "idle high", "icon": "net", "x": 3.5, "y": 2},
+          {"id": "us", "label": "us high", "icon": "chart", "x": 3.5, "y": 3.5},
+          {"id": "iot", "label": "iotop, swap", "icon": "eye", "x": 7, "y": 0.5},
+          {"id": "net", "label": "network, queries", "icon": "globe", "x": 7, "y": 2},
+          {"id": "ps", "label": "ps by CPU", "icon": "code", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "top", "to": "wa"},
+          {"from": "top", "to": "idle"},
+          {"from": "top", "to": "us"}
+        ],
+        "steps": [
+          {"say": "Open top and read the CPU line from left to right, starting with wa.", "glow": ["top"]},
+          {"say": "High wa means the machine waits on disk. Check iotop and swap next.", "flow": [["top", "wa"], ["wa", "iot"]], "glow": ["wa"]},
+          {"say": "Low wa but lots of idle means the CPU is fine. Look at the network or slow queries.", "flow": [["top", "idle"], ["idle", "net"]], "glow": ["idle"]},
+          {"say": "Low idle with high us means a busy process. Sort ps by CPU to find it.", "flow": [["top", "us"], ["us", "ps"]], "glow": ["us"]}
+        ]
+      },
+      "exercise": {
+        "q": "Show inode usage instead of block usage.",
+        "code": "df ___",
+        "answers": [["-i"]],
+        "hint": "One dash and the first letter of 'inodes'."
+      },
+      "activity": "Run `uptime` and `nproc`, then compare the load average with the core count. It worked if you can say, in one sentence, whether your machine is idle, busy or overloaded."
+    },
+    {
+      "concept": "The network isolation ladder",
+      "title": "Network ladder",
+      "body": "When a parcel does not arrive, you check each step: was it posted, did it reach the depot, was it put on the van, is anyone home? You stop at the first step that fails. Network troubleshooting works the same way.\n\nWhen A cannot reach B, first test from another client. That tells you whether the problem is the client or the server. Then climb the ladder: is the link up, does the interface have an address, can you reach the gateway, does DNS resolve the name, is there a route, is the remote port open? On the remote host, check that the service is listening on the right address and that no firewall rule blocks it.\n\nTwo words matter when you test a port. **Closed** means the host answered with a reset, so nothing is listening. **Filtered** means there was no answer at all, so a firewall is probably dropping packets.\n\nA service bound to 127.0.0.1 works on its own host and fails from anywhere else. Look at the address column of `ss -tlnp`.\n\nUse `-n` on network tools so a broken DNS does not stall your diagnostics. Do not trust ping alone, since ICMP is often blocked. Test the real TCP port instead.",
+      "examples": [
+        "Network ladder: A cannot reach B",
+        "Capture packets safely"
+      ],
+      "motion": {
+        "title": "Climbing the network ladder",
+        "nodes": [
+          {"id": "a", "label": "Client A", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "gw", "label": "Gateway", "icon": "net", "x": 2, "y": 2},
+          {"id": "dns", "label": "DNS", "icon": "globe", "x": 4, "y": 0.5},
+          {"id": "fw", "label": "Firewall", "icon": "shield", "x": 4.5, "y": 3.5},
+          {"id": "b", "label": "Server B :443", "icon": "server", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "a", "to": "gw"},
+          {"from": "gw", "to": "b"},
+          {"from": "a", "to": "dns", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Start at client A. Check the interface is up and has an address.", "glow": ["a"], "badge": [{"node": "a", "text": "ip -br addr"}]},
+          {"say": "Next, reach the gateway. If this works, the local network is fine.", "flow": [["a", "gw"]]},
+          {"say": "Then resolve the name with dig. A wrong answer here means a DNS problem, not a network one.", "flow": [["a", "dns"]], "glow": ["dns"]},
+          {"say": "Now test the real port with nc. A timeout means a firewall is likely dropping it.", "flow": [["gw", "b"]], "glow": ["fw"], "badge": [{"node": "fw", "text": "filtered"}]},
+          {"say": "On B, ss shows the service listens only on 127.0.0.1, so remote clients fail.", "set": [{"node": "b", "label": "Bound 127.0.0.1"}], "glow": ["b"]}
+        ]
+      },
+      "exercise": {
+        "q": "Test TCP port 443 with a 3 second timeout.",
+        "code": "nc -vz -w 3 example.com ___",
+        "answers": [["443"]],
+        "hint": "The default port for HTTPS."
+      },
+      "activity": "Run `ip -br addr`, `ip route` and `dig +short example.com` in order. It worked if each command returns something and you can name the first rung you would check if one came back empty."
+    },
+    {
+      "concept": "Containers and Kubernetes failure signatures",
+      "title": "Failure signatures",
+      "body": "A doctor recognises a rash by its look. Pod failures also have recognisable looks, and each points to a short list of causes. Learn the faces and you save hours.\n\n**Running is not Ready.** A pod can be Running while its readiness probe fails. Then the Service has no endpoints and the Ingress returns 503. **CrashLoopBackOff** means the container keeps exiting. The live container has no useful log yet, but the previous one does, so run `kubectl logs --previous`. Common causes are a missing environment variable, a bad config, a bad image or a liveness probe that is too strict.\n\n**OOMKilled** means the container hit its memory limit. `kubectl describe pod` shows `Reason: OOMKilled` and exit code 137. **ImagePullBackOff** means a wrong image name or tag, missing registry credentials, or a local image the cluster cannot see. **Pending** means the scheduler cannot place the pod, perhaps because of resource requests, taints or an unbound volume.\n\nThe habit that ties it together: always read the Events section of `kubectl describe` first, then the logs. For plain Docker, `docker logs` and `docker inspect` play the same roles.\n\nPractise on minikube so the first time you see these is not during a real outage.",
+      "examples": [
+        "Docker triage",
+        "Kubernetes triage in the right order",
+        "Reproduce three classic incidents on minikube"
+      ],
+      "motion": {
+        "title": "Why logs look empty in CrashLoopBackOff",
+        "nodes": [
+          {"id": "pod", "label": "web pod", "icon": "pod", "x": 0, "y": 2},
+          {"id": "ctr", "label": "Container", "icon": "container", "x": 3, "y": 2},
+          {"id": "prev", "label": "logs --previous", "icon": "doc", "x": 6.5, "y": 0.5},
+          {"id": "ev", "label": "describe Events", "icon": "eye", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "pod", "to": "ctr"}
+        ],
+        "steps": [
+          {"say": "The pod starts a container, and it exits at once with an error.", "flow": [["pod", "ctr"]], "badge": [{"node": "ctr", "text": "exit 1"}]},
+          {"say": "Kubernetes restarts it again and again, and the pod shows CrashLoopBackOff.", "badge": [{"node": "pod", "text": "CrashLoopBackOff"}], "glow": ["pod"]},
+          {"say": "Plain kubectl logs reads the new container, which has barely started, so it looks empty.", "set": [{"node": "ctr", "label": "New container"}]},
+          {"say": "Add --previous to read the crashed instance. The real error message is there.", "flow": [["ctr", "prev"]], "glow": ["prev"]},
+          {"say": "Then read describe Events for the reason, such as OOMKilled with exit code 137.", "flow": [["ctr", "ev"]], "glow": ["ev"], "badge": [{"node": "ev", "text": "OOMKilled 137"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Read the logs of the crashed container instance, not the new one.",
+        "code": "kubectl logs mypod -n prod ___",
+        "answers": [["--previous", "-p"]],
+        "hint": "A flag that names the instance that came before."
+      },
+      "activity": "On minikube, apply crash.yaml from the examples and run `kubectl logs crash-demo --previous`. It worked if you see the 'missing DB_URL' message."
+    },
+    {
+      "concept": "Restart layers and graceful recovery",
+      "title": "Restart layers",
+      "body": "Think of a shop with two safety nets. If one employee faints, a colleague steps in. If the power goes out, the manager reopens the whole shop in the right order. A single-host Compose stack needs both nets.\n\nThe first layer is the Docker restart policy. With `restart: unless-stopped`, a crashed container is brought back automatically. The second layer is a systemd unit that runs `docker compose up -d` at boot, so the whole stack returns after a VM reboot. Using only systemd would restart everything for a single crash; using only Docker would not guarantee a clean return after a reboot.\n\nStart-up order matters too. Plain `depends_on` only waits for a container to start, not to be ready, so the API can start before the database accepts connections. Add a healthcheck to the database and use `depends_on` with `condition: service_healthy`.\n\nA safety component, such as a watchdog or kill-switch, should use `restart: always` and no dependency on the things it watches. Its job is to notice when they are down.\n\nFinally, prove it with the reboot test: reboot, touch nothing, and check that everything comes back healthy.",
+      "examples": [
+        "Docker Compose that recovers by itself",
+        "systemd unit to bring the stack back after reboot"
+      ],
+      "motion": {
+        "title": "How a stack recovers after a reboot",
+        "nodes": [
+          {"id": "sd", "label": "systemd unit", "icon": "gear", "x": 0, "y": 2},
+          {"id": "dk", "label": "Docker", "icon": "container", "x": 2.5, "y": 2},
+          {"id": "db", "label": "db", "icon": "db", "x": 5.5, "y": 0.5, "sub": "healthcheck"},
+          {"id": "api", "label": "api", "icon": "server", "x": 5.5, "y": 3.5},
+          {"id": "ok", "label": "Stack healthy", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "sd", "to": "dk"},
+          {"from": "dk", "to": "db"},
+          {"from": "db", "to": "api", "dashed": true},
+          {"from": "api", "to": "ok"}
+        ],
+        "steps": [
+          {"say": "The VM reboots, and systemd runs docker compose up for the whole stack.", "flow": [["sd", "dk"]], "glow": ["sd"]},
+          {"say": "Docker starts the database first and runs its healthcheck.", "flow": [["dk", "db"]], "badge": [{"node": "db", "text": "starting"}]},
+          {"say": "Only when the database reports healthy does the API start.", "show": ["api"], "badge": [{"node": "db", "text": "healthy"}], "flow": [["db", "api"]]},
+          {"say": "Later the API crashes. The restart policy brings it straight back.", "hide": ["api"]},
+          {"say": "The API is back, the stack is healthy, and nobody touched a keyboard.", "show": ["api"], "flow": [["api", "ok"]], "glow": ["ok"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the API wait until the database healthcheck passes.",
+        "code": "db: { condition: ___ }",
+        "answers": [["service_healthy"]],
+        "hint": "Two words joined by an underscore: the service is in a healthy state."
+      },
+      "activity": "Add `restart: unless-stopped` and a healthcheck to one service in a Compose file, then run `docker compose ps`. It worked if the health column shows healthy."
+    },
+    {
+      "concept": "Postmortems and problem management",
+      "title": "Postmortems",
+      "body": "After a football match, a good coach watches the video together with the team. Nobody is shouted at. The question is how the team can play better next time. A blameless postmortem works like that video session.\n\nA postmortem records what happened, the timeline, the impact, the root cause and contributing factors, what went well, what went badly, and action items with owners and dates. Build the timeline from logs and chat, not from memory, and write it in UTC so nobody is confused by time zones.\n\nBlameless means you ask how the system allowed the mistake, not who made it. If a person typed the wrong command, the real question is why the system let that command do damage. When people fear punishment they hide facts, and then you can no longer learn.\n\nHold the review after people have cooled down, not in the middle of the crisis. Share it widely so other teams learn too.\n\nTwo techniques help find causes. **5 Whys** asks why repeatedly, though it stalls if nobody knows the answer. **Fishbone** diagrams group causes by people, process, tools, environment and measurement. Real outages usually have several contributing causes, not one.\n\nAvoid ending with 'we rebooted and it went away'. That is not a root cause.",
+      "examples": [
+        "Postmortem template"
+      ],
+      "motion": {
+        "title": "From incident to owned actions",
+        "nodes": [
+          {"id": "inc", "label": "Incident", "icon": "fire", "x": 0, "y": 2},
+          {"id": "tl", "label": "Timeline (UTC)", "icon": "clock", "x": 2, "y": 2},
+          {"id": "rca", "label": "Causes", "icon": "eye", "x": 4, "y": 2},
+          {"id": "act", "label": "Action items", "icon": "check", "x": 6, "y": 2},
+          {"id": "own", "label": "Owner + date", "icon": "user", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "inc", "to": "tl"},
+          {"from": "tl", "to": "rca"},
+          {"from": "rca", "to": "act"},
+          {"from": "act", "to": "own"}
+        ],
+        "steps": [
+          {"say": "The incident is over and people have cooled down, so the review can start.", "glow": ["inc"]},
+          {"say": "Build the timeline from logs and chat, not from memory.", "flow": [["inc", "tl"]], "glow": ["tl"]},
+          {"say": "Ask how the system allowed this, and list every contributing cause without names.", "flow": [["tl", "rca"]], "glow": ["rca"]},
+          {"say": "Turn each cause into an action item, like adding a readiness probe.", "flow": [["rca", "act"]], "glow": ["act"]},
+          {"say": "Every action gets an owner and a due date, or it will not happen.", "flow": [["act", "own"]], "badge": [{"node": "own", "text": "due Friday"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the template heading so the timeline uses one shared time zone.",
+        "code": "**Timeline (___, from logs and chat, not memory)**",
+        "answers": [["UTC"]],
+        "hint": "The time zone engineers use so nobody has to convert."
+      },
+      "activity": "Copy the postmortem template into a file and fill it in for the last thing that broke in your project, even something small. You are done when it has a timeline, a cause and two owned actions."
+    },
+    {
+      "concept": "Reducing toil and unplanned work",
+      "title": "Toil and unplanned work",
+      "body": "Imagine bailing water out of a boat every day instead of fixing the leak. You are busy and tired, and the boat is no better. Toil is bailing; reliability work is fixing the leak.\n\n**Toil** is manual, repetitive work that grows with the service and leaves nothing lasting behind. Restarting the same job every night, or clearing the same disk by hand, are classic cases. **Unplanned work**, or firefighting, pushes aside the work you planned, and it is the most destructive kind of work in IT. The Phoenix Project calls it anti-work.\n\nThree habits help. Make work visible on a board. Limit work in progress, so things get finished. Find the bottleneck, because improving anything else does not raise throughput.\n\nReserve a share of capacity for reliability and technical debt. About 20 percent is a classic rule of thumb. Beware hero culture: when one person fixes things nobody else can reproduce, the whole system becomes more fragile.\n\nThe cure has three steps: document the fix, turn it into a runbook, then automate it.\n\n| Kind of work | Example | What to do |\n|---|---|---|\n| Toil | Clear the same log folder by hand | Automate it, add logrotate |\n| Unplanned work | A midnight outage | Postmortem, then fix the cause |\n| Planned work | Add a readiness probe | Protect time for it |",
+      "examples": [],
+      "exercise": {
+        "q": "Fill in the classic share of capacity to reserve for reliability and technical debt.",
+        "code": "Reserve about ___ percent of team capacity for reliability work.",
+        "answers": [["20", "twenty"]],
+        "hint": "One fifth."
+      },
+      "activity": "List the three manual tasks you repeat most often. Pick the one that takes the longest, and write its steps as a numbered runbook. It worked if someone else could follow the steps without asking you."
+    },
+    {
+      "concept": "Chaos engineering and game days",
+      "title": "Chaos and game days",
+      "body": "A fire drill at school is not a real fire. We run it so that everyone knows the exits when a real alarm sounds. Chaos engineering is a fire drill for your system.\n\nThe idea is to prove resilience before an outage proves the opposite. You break something small on purpose, in a safe place, and watch what happens. Does the alert fire? Does the system recover on its own? How long does it take? Was there a runbook, and did it work?\n\nStart small. Pick a non-critical service and kill one container on a schedule. Time how long recovery takes, check that the alert appeared, and write down what you learned as a runbook. Increase the size of the experiment only after the small ones are boring.\n\nA game day is a mock incident drill. The team practises the roles, the chat and the timeline when nobody is stressed, so the process feels natural during a real outage.\n\nTwo rules keep it safe. Always have a defined way to stop the experiment, such as a stop button or a clear time limit. And never run chaos against something that has no monitoring, because then you learn nothing.",
+      "examples": [],
+      "motion": {
+        "title": "A small chaos experiment",
+        "nodes": [
+          {"id": "tool", "label": "Chaos script", "icon": "robot", "x": 0, "y": 2},
+          {"id": "svc", "label": "Test service", "icon": "container", "x": 3, "y": 2},
+          {"id": "mon", "label": "Monitoring", "icon": "eye", "x": 5.5, "y": 0.5},
+          {"id": "pager", "label": "Alert", "icon": "bell", "x": 5.5, "y": 3.5},
+          {"id": "rb", "label": "Runbook", "icon": "doc", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "tool", "to": "svc", "dashed": true},
+          {"from": "svc", "to": "mon"},
+          {"from": "mon", "to": "pager"}
+        ],
+        "steps": [
+          {"say": "On a non-critical service, a script is allowed to kill one container.", "flow": [["tool", "svc"]], "badge": [{"node": "tool", "text": "stop = 5 min"}]},
+          {"say": "The container disappears from the service.", "hide": ["svc"]},
+          {"say": "Monitoring notices and the alert fires. That proves the alert works.", "flow": [["mon", "pager"]], "glow": ["mon", "pager"]},
+          {"say": "The restart policy brings the container back, and we time the recovery.", "show": ["svc"], "badge": [{"node": "svc", "text": "back in 12s"}]},
+          {"say": "We write what we learned into a runbook for the next real failure.", "flow": [["svc", "rb"]], "glow": ["rb"]}
+        ]
+      },
+      "exercise": {
+        "q": "Kill the container named myapp, as a small chaos experiment.",
+        "code": "docker ___ myapp",
+        "answers": [["kill", "stop"]],
+        "hint": "A Docker verb that ends a running container."
+      },
+      "activity": "On a throwaway container with a restart policy, run docker kill and watch with docker ps. It worked if the container is back within seconds and you noted how long that took."
+    },
+    {
+      "concept": "Change, release and rollback discipline",
+      "title": "Change and rollback",
+      "body": "When a recipe goes wrong, the easiest question is: what did I add last? Most incidents have the same answer. Something changed, and the change was usually small and recent.\n\nSo make changes small and frequent. Small changes are easy to understand, review and undo. Label and version every release artifact, and deploy by tag from a registry. Never build on the production server, because you cannot be sure what you built. Keep a one-command rollback ready.\n\nThe rule is: roll back first, fix forward second. If a release is clearly hurting users, go back to the last good version, then investigate calmly. Fixing forward under pressure adds a second untested change on top of the first.\n\nUse a risk-tiered process. **Standard** changes are routine and pre-approved. **Medium** changes need review by the affected teams. **High-risk** changes touch fragile systems and need explicit approval with experts on standby. Keep a change calendar and level it, so two risky changes do not land on the same day.\n\nWhen you debug a failing pipeline, do it quietly. Avoid `curl -v` with tokens and never upload raw debug logs as artifacts.",
+      "examples": [
+        "Mitigate fast: roll back and scale",
+        "Debug a failing pipeline without leaking secrets"
+      ],
+      "motion": {
+        "title": "Deploy by tag, roll back by tag",
+        "nodes": [
+          {"id": "ci", "label": "CI build", "icon": "robot", "x": 0, "y": 2},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 2.5, "y": 2, "sub": "tags"},
+          {"id": "prod", "label": "Prod web 1.4.2", "icon": "server", "x": 5.5, "y": 2},
+          {"id": "mon", "label": "Monitoring", "icon": "eye", "x": 5.5, "y": 0.5},
+          {"id": "users", "label": "Users", "icon": "users", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "ci", "to": "reg"},
+          {"from": "reg", "to": "prod"},
+          {"from": "prod", "to": "users"},
+          {"from": "prod", "to": "mon", "dashed": true}
+        ],
+        "steps": [
+          {"say": "CI builds the release and pushes it to the registry with the tag 1.4.3.", "flow": [["ci", "reg"]], "badge": [{"node": "reg", "text": "1.4.3"}]},
+          {"say": "Production pulls that exact tag. Nothing is built on the server.", "flow": [["reg", "prod"]], "set": [{"node": "prod", "label": "Prod web 1.4.3"}]},
+          {"say": "Users start seeing errors, and monitoring catches it within minutes.", "flow": [["prod", "mon"]], "badge": [{"node": "mon", "text": "5xx up"}], "glow": ["mon"]},
+          {"say": "Roll back first. One command returns production to the last good tag.", "flow": [["reg", "prod"]], "set": [{"node": "prod", "label": "Prod web 1.4.2"}]},
+          {"say": "Users are happy again, and the team investigates version 1.4.3 calmly.", "flow": [["prod", "users"]], "badge": [{"node": "mon", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Roll the deployment back to the previous revision.",
+        "code": "kubectl rollout ___ deployment/web -n prod",
+        "answers": [["undo"]],
+        "hint": "It is the opposite of do."
+      },
+      "activity": "On minikube, create a deployment, set a bad image tag with `kubectl set image`, then run `kubectl rollout undo`. It worked if `kubectl rollout status` reports the deployment is successfully rolled out."
+    }
+  ]
+}

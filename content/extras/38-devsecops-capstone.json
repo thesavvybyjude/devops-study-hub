@@ -1,0 +1,319 @@
+{
+  "pages": [
+    {
+      "concept": "Scope the capstone app",
+      "title": "Scope the app",
+      "body": "Imagine building a scale model of a house before building the real one. You want walls, a door and a roof, but you do not need plumbing for fifty rooms. The capstone app works the same way. It is small on purpose, so that you can hold the whole thing in your head and spend your energy on the pipeline around it.\n\nThe app is a Flask API called `notes-api`. It has three routes: `GET /health`, `POST /notes` and `GET /notes`. It stores text in one SQLite file, and it reads its API key from an environment variable named `NOTES_API_KEY`. If the variable is missing the app refuses to start, so there is no default key that could ever be committed by accident.\n\nBefore you write any code, write a finish line in your README. A good finish line is a list of checks that must all be green. A project with no finish line never ends, and one with a vague finish line ends too early.\n\n| Check | Tool | Pass means |\n|---|---|---|\n| Tests | pytest | all pass |\n| Secrets | Gitleaks | no leaks found |\n| Code and libraries | Semgrep, pip-audit | exit code 0 |\n| Image | Syft, Grype | no high findings |\n| Running app | ZAP baseline | no failures |\n| Config | Conftest | 0 failures |\n| Origin | Cosign | signature verifies |",
+      "examples": ["Create the project skeleton", "A small Flask notes API"],
+      "exercise": {
+        "q": "Make the shell variable the app reads its API key from, filled with a random value.",
+        "code": "export ___=\"$(openssl rand -hex 16)\"",
+        "answers": [["NOTES_API_KEY"]],
+        "hint": "It is named after the app and the thing it holds."
+      },
+      "activity": "Create the project folders and write your finish-line table in README.md. You know it worked when `ls` shows app, tests, policy, k8s, tools and docs, and the README lists every check."
+    },
+    {
+      "concept": "Threat model first",
+      "title": "Threat model",
+      "body": "A threat model is like walking around a house plan with a marker, asking at every door and window, \"who could get in here, and what would stop them?\" You do it before you build, because the answers tell every later tool why it exists.\n\nFor the capstone, sketch one data flow: a client calls the API container, the container writes to an SQLite file, and a pipeline pushes the image to a registry and on to a cluster. Then walk the six STRIDE letters over each box and arrow: spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege.\n\nWrite one table row per threat, and give each row three things: the control, the stage that checks it, and an ID such as T4. For example, \"a tampered image in the registry\" becomes \"Cosign signature, checked by cosign verify\". A row with no control is not a failure. It is an honest backlog item.\n\nKeep the file in `docs/THREAT_MODEL.md` and update it when the app changes. An AI assistant can suggest extra threats from your table, which is a good brainstorming use, but you decide which ones are real. Aim for one page, not a book.",
+      "examples": ["Write a STRIDE threat model file"],
+      "motion": {
+        "title": "From a threat to a gate",
+        "nodes": [
+          {"id": "flow", "label": "Data flow", "icon": "net", "x": 0, "y": 2},
+          {"id": "stride", "label": "STRIDE", "icon": "bug", "x": 2.5, "y": 2, "sub": "six letters"},
+          {"id": "table", "label": "Threat table", "icon": "doc", "x": 5, "y": 2},
+          {"id": "ctl", "label": "Control", "icon": "shield", "x": 7.5, "y": 0.5},
+          {"id": "gate", "label": "Pipeline gate", "icon": "check", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "flow", "to": "stride"},
+          {"from": "stride", "to": "table"},
+          {"from": "table", "to": "ctl"},
+          {"from": "ctl", "to": "gate"}
+        ],
+        "steps": [
+          {"say": "First you draw the data flow: who talks to what, and where data is stored.", "glow": ["flow"]},
+          {"say": "Then you walk the six STRIDE letters over every box and arrow.", "flow": [["flow", "stride"]], "glow": ["stride"]},
+          {"say": "Each threat becomes one row in a table with an ID like T7.", "flow": [["stride", "table"]], "badge": [{"node": "table", "text": "T1 to T9"}]},
+          {"say": "Every row names a control, for example a non-root user in the container.", "flow": [["table", "ctl"]], "glow": ["ctl"]},
+          {"say": "And every control is checked by a gate, so the threat model is enforced.", "flow": [["ctl", "gate"]], "glow": ["gate"], "badge": [{"node": "gate", "text": "fails if missing"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the STRIDE category for a secret key that leaks through a public Git commit.",
+        "code": "| T4 | ___ | Key committed to Git |",
+        "answers": [["Information disclosure", "Info disclosure", "Information Disclosure"]],
+        "hint": "Think about who gets to read data they should not see."
+      },
+      "activity": "Write five rows of your own threat table, each with a control and a checking tool. You know it worked when every row names one gate from the pipeline."
+    },
+    {
+      "concept": "Secrets gate on commit",
+      "title": "Secrets gate",
+      "body": "A secret in Git is like a house key taped to a photo that gets posted on the notice board. Even if you take the photo down, everybody who saw it may have copied the key. Git works the same way: deleting a file in the next commit does not remove it from history.\n\nThe capstone stops this twice. First, a **pre-commit hook** runs Gitleaks on your laptop and refuses the commit if it sees something shaped like a token. Second, a CI job scans the **whole history** with a full checkout, so a teammate who skipped the hook is still caught.\n\nYour app still needs a key to run, so it reads `NOTES_API_KEY` from the environment. Locally you make a random one with `openssl rand -hex 16`. In Kubernetes the same name comes from a Secret that is created by a command, not by a file in Git. Nothing real ever sits in the repository.\n\nAlso keep `.env`, `*.key` and `cosign.key` in `.gitignore`.\n\nAnd practise the leak response in your head: revoke first, rotate second, clean history last. If you do it in the opposite order, the key stays alive while you tidy.",
+      "examples": ["Block secrets with a Gitleaks pre-commit hook"],
+      "motion": {
+        "title": "A fake token tries to enter Git",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "hook", "label": "Pre-commit hook", "icon": "shield", "x": 2.5, "y": 2, "sub": "Gitleaks"},
+          {"id": "repo", "label": "Git repo", "icon": "git", "x": 5, "y": 2},
+          {"id": "ci", "label": "CI scan", "icon": "eye", "x": 7.5, "y": 2, "sub": "full history"},
+          {"id": "tok", "label": "Fake token", "icon": "key", "x": 0, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "hook"},
+          {"from": "hook", "to": "repo"},
+          {"from": "repo", "to": "ci"},
+          {"from": "tok", "to": "dev", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A developer pastes a made-up token into a file by mistake.", "glow": ["tok"], "flow": [["tok", "dev"]]},
+          {"say": "They run git commit, and the hook scans the staged files.", "flow": [["dev", "hook"]], "glow": ["hook"]},
+          {"say": "Gitleaks sees the token shape and the commit is refused.", "badge": [{"node": "hook", "text": "blocked"}]},
+          {"say": "The developer removes the token and commits again. The hook is quiet.", "badge": [{"node": "hook", "text": ""}], "flow": [["hook", "repo"]]},
+          {"say": "CI scans the whole history again, in case anyone skipped the hook.", "flow": [["repo", "ci"]], "glow": ["ci"], "badge": [{"node": "ci", "text": "no leaks"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Activate the pre-commit hooks in your repository.",
+        "code": "pre-commit ___",
+        "answers": [["install"]],
+        "hint": "The command writes a file into .git/hooks."
+      },
+      "activity": "Create a file with the fake token from the lesson and try to commit it. You know it worked when the commit fails and `git log` shows no new commit."
+    },
+    {
+      "concept": "SAST and SCA gates",
+      "title": "SAST and SCA",
+      "body": "Think of two proofreaders. One reads your own writing for dangerous sentences. The other checks every book you quoted against a recall list. That is SAST and SCA.\n\n**SAST** reads your source code without running it. In the capstone, Semgrep does this with a curated rule pack such as `p/ci`. It flags patterns like SQL built from strings or a shell command built from input. **SCA** reads your dependency list and compares each name and version with public vulnerability data. In the capstone, `pip-audit` does that for Python packages.\n\nA scanner is only a gate when its exit code can fail the job. `semgrep scan --error` exits non-zero on any finding, and `pip-audit` exits non-zero when a vulnerable package is found. If you add `|| true`, you have turned a gate back into a report.\n\nA finding is a question, not a verdict. Read the rule explanation, decide if it is real, and then fix it or record an exception with an owner, a reason and an expiry date.\n\nRun both tools on your laptop for fast feedback, and again in CI where nobody can skip them.",
+      "examples": ["Run Semgrep and pip-audit locally"],
+      "motion": {
+        "title": "Two scanners, one gate",
+        "nodes": [
+          {"id": "pr", "label": "Pull request", "icon": "branch", "x": 0, "y": 2},
+          {"id": "sast", "label": "Semgrep", "icon": "code", "x": 3, "y": 0.5, "sub": "your code"},
+          {"id": "sca", "label": "pip-audit", "icon": "box", "x": 3, "y": 3.5, "sub": "libraries"},
+          {"id": "gate", "label": "Exit code", "icon": "check", "x": 6, "y": 2},
+          {"id": "merge", "label": "Merge", "icon": "git", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "pr", "to": "sast"},
+          {"from": "pr", "to": "sca"},
+          {"from": "sast", "to": "gate"},
+          {"from": "sca", "to": "gate"},
+          {"from": "gate", "to": "merge"}
+        ],
+        "steps": [
+          {"say": "A pull request starts two scanners at the same time.", "flow": [["pr", "sast"], ["pr", "sca"]]},
+          {"say": "Semgrep reads your source and finds a SQL string built with an f-string.", "glow": ["sast"], "badge": [{"node": "sast", "text": "1 finding"}]},
+          {"say": "pip-audit checks the pinned libraries and finds nothing known.", "glow": ["sca"], "badge": [{"node": "sca", "text": "clean"}]},
+          {"say": "Both results reach the gate. One non-zero exit code fails the job.", "flow": [["sast", "gate"], ["sca", "gate"]], "badge": [{"node": "gate", "text": "exit 1"}]},
+          {"say": "The merge is blocked until the query uses a placeholder and the scan passes.", "set": [{"node": "merge", "label": "Blocked"}], "badge": [{"node": "gate", "text": "exit 0"}]},
+          {"say": "After the fix both scans exit zero and the merge button unlocks.", "set": [{"node": "merge", "label": "Merge"}], "flow": [["gate", "merge"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Semgrep return a non-zero exit code when it finds something.",
+        "code": "semgrep scan --config p/ci ___ app/",
+        "answers": [["--error"]],
+        "hint": "The flag name is the word for what a failing run should produce."
+      },
+      "activity": "On a scratch branch, build one SQL string with an f-string and run Semgrep. You know it worked when `echo $?` prints 1; revert the change and it prints 0."
+    },
+    {
+      "concept": "Build once, then SBOM and scan",
+      "title": "Build and SBOM",
+      "body": "Picture a sealed jar of jam with a label listing every ingredient. The jar is the image. The label is the **SBOM**. You do not open and re-cook the jar each time you check the label; you inspect the same sealed jar everywhere.\n\nThat is why you build the image **once**. If scanning builds one image and deployment builds another, the scan told you nothing about what shipped. After the build, refer to the image by its **digest**, a `sha256:` fingerprint of its exact content, instead of a tag that can be moved.\n\nSyft reads the image and writes the SBOM in CycloneDX or SPDX format. Grype reads the SBOM and lists known vulnerabilities. With `--fail-on high` it exits non-zero when it finds anything at high severity or above, and that is your gate. Add `--only-fixed` when you want to see what you can actually patch today.\n\nThe cheapest fix is a better Dockerfile. A slim pinned base, a multi-stage build and no build tools in the final image remove many findings before a scanner runs. Keep the SBOM as evidence for the write-up.",
+      "examples": ["A hardened multi-stage Dockerfile", "Build, make an SBOM and gate on vulnerabilities"],
+      "motion": {
+        "title": "Build once, describe it, scan it",
+        "nodes": [
+          {"id": "src", "label": "Source", "icon": "code", "x": 0, "y": 2},
+          {"id": "img", "label": "Image", "icon": "image", "x": 2.5, "y": 2, "sub": "built once"},
+          {"id": "sbom", "label": "SBOM", "icon": "doc", "x": 5, "y": 0.5, "sub": "Syft"},
+          {"id": "grype", "label": "Grype", "icon": "bug", "x": 5, "y": 3.5, "sub": "--fail-on high"},
+          {"id": "res", "label": "Gate result", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "src", "to": "img"},
+          {"from": "img", "to": "sbom"},
+          {"from": "sbom", "to": "grype"},
+          {"from": "grype", "to": "res"}
+        ],
+        "steps": [
+          {"say": "The pipeline builds the image from your source. This happens one time only.", "flow": [["src", "img"]], "badge": [{"node": "img", "text": "sha256"}]},
+          {"say": "Syft lists every package inside the image into a CycloneDX file.", "flow": [["img", "sbom"]], "glow": ["sbom"]},
+          {"say": "Grype reads that list and matches each version against known vulnerabilities.", "flow": [["sbom", "grype"]], "glow": ["grype"]},
+          {"say": "It finds one high severity library, so the gate fails with a non-zero code.", "flow": [["grype", "res"]], "badge": [{"node": "res", "text": "FAIL high"}]},
+          {"say": "You update the base image or the package, rebuild, and run it again.", "glow": ["img"], "badge": [{"node": "res", "text": "PASS"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Grype exit non-zero for high or critical findings.",
+        "code": "grype sbom:evidence/sbom.cdx.json ___ high",
+        "answers": [["--fail-on"]],
+        "hint": "The option says when to fail, and what level."
+      },
+      "activity": "Build the image, write the SBOM and run Grype with the gate. You know it worked when the SBOM file exists and `echo $?` after Grype prints 0 or 1 as expected."
+    },
+    {
+      "concept": "Sign and verify by digest",
+      "title": "Sign and verify",
+      "body": "A scan tells you what is inside the jar. A signature tells you who sealed it and that nobody has opened it since. It is like a wax seal with a stamp: useful only if somebody checks the stamp before using the contents.\n\n**Cosign** signs the image **digest**. A digest cannot silently point to different content, but a tag like `:latest` can. In CI you use **keyless** signing: the job asks GitHub for a short-lived identity token, receives a short-lived certificate for that identity, and signs. There is no long-lived private key to steal. On your laptop, a local key pair is enough to learn the flow.\n\nSigning protects nothing by itself. **Verification** is the point. `cosign verify` checks the signature and, in keyless mode, who signed it and which identity provider vouched for them. Run it in the pipeline, and later at the cluster door with an admission policy.\n\nRemember what a signature cannot say. It proves origin and integrity, not safety. A signed image can still hold a vulnerable library, so the signature and the vulnerability gate are partners, not substitutes.",
+      "examples": ["Sign and verify with a local key pair"],
+      "motion": {
+        "title": "Seal the digest, check the seal",
+        "nodes": [
+          {"id": "img", "label": "Image digest", "icon": "image", "x": 0, "y": 2, "sub": "sha256"},
+          {"id": "sign", "label": "Cosign sign", "icon": "key", "x": 2.5, "y": 2},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 5, "y": 2, "sub": "image + sig"},
+          {"id": "ver", "label": "Cosign verify", "icon": "shield", "x": 7.5, "y": 0.5},
+          {"id": "run", "label": "Deploy", "icon": "k8s", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "img", "to": "sign"},
+          {"from": "sign", "to": "reg"},
+          {"from": "reg", "to": "ver"},
+          {"from": "ver", "to": "run"}
+        ],
+        "steps": [
+          {"say": "The pipeline has the exact digest of the image it just built and tested.", "glow": ["img"]},
+          {"say": "Cosign signs that digest, using the short-lived identity of the CI job.", "flow": [["img", "sign"]], "glow": ["sign"]},
+          {"say": "The image and its signature both land in the registry.", "flow": [["sign", "reg"]], "badge": [{"node": "reg", "text": "signed"}]},
+          {"say": "Before deploying, a check verifies the signature and who made it.", "flow": [["reg", "ver"]], "glow": ["ver"]},
+          {"say": "Only a verified digest moves on to run in the cluster.", "flow": [["ver", "run"]], "badge": [{"node": "run", "text": "verified"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Sign the image digest with your local key.",
+        "code": "cosign ___ --yes --key cosign.key \"$DIGEST\"",
+        "answers": [["sign"]],
+        "hint": "It is the opposite action of verify."
+      },
+      "activity": "Sign your digest with a local key, then verify it with the matching public key and with a different one. You know it worked when only the right key prints JSON and exits 0."
+    },
+    {
+      "concept": "DAST on your own running app",
+      "title": "DAST on your app",
+      "body": "SAST reads the recipe; DAST tastes the finished dish. It sends requests to a running app and watches how it answers, the way a visitor would.\n\n**OWASP ZAP** has a baseline mode that spiders the target and applies passive rules only. That means it reads responses and does not send attack payloads. It catches things like missing security headers, risky cookies and leaky error pages, which is exactly why the capstone app sets headers and returns generic errors.\n\nThe golden rule is simple: **scan only what you own**. In the capstone the target is your own container on `localhost`, started for a few minutes by the pipeline and then thrown away. Never point ZAP at someone else's site, and never at a shared environment without written permission.\n\nZAP exits with 0 for clean, 1 for failures and 2 for warnings. Decide which of those fail your build, and write it down. The `-I` flag stops warnings alone from failing the run.\n\nTreat the report as a to-do list. For every item decide: fix it, accept it with a written reason, or mark it a false positive. Keep the HTML report in `evidence/` for the write-up.",
+      "examples": ["Run a ZAP baseline against your own container"],
+      "motion": {
+        "title": "Passive scan of a container you own",
+        "nodes": [
+          {"id": "ci", "label": "CI runner", "icon": "gear", "x": 0, "y": 2},
+          {"id": "app", "label": "notes-api", "icon": "container", "x": 3, "y": 2, "sub": "localhost 8000"},
+          {"id": "zap", "label": "ZAP baseline", "icon": "bug", "x": 6, "y": 2, "sub": "passive only"},
+          {"id": "rep", "label": "Report", "icon": "doc", "x": 8, "y": 0.5}
+        ],
+        "groups": [{"label": "Your own machine", "nodes": ["ci", "app", "zap"]}],
+        "edges": [
+          {"from": "ci", "to": "app"},
+          {"from": "zap", "to": "app"},
+          {"from": "zap", "to": "rep"}
+        ],
+        "steps": [
+          {"say": "The pipeline starts your own container on localhost with a random API key.", "flow": [["ci", "app"]], "glow": ["app"]},
+          {"say": "ZAP crawls the pages it can reach and only observes the responses.", "flow": [["zap", "app"]], "glow": ["zap"]},
+          {"say": "It checks headers, cookies and error messages, and sends no attack payloads.", "badge": [{"node": "zap", "text": "passive"}]},
+          {"say": "The findings land in an HTML report that you keep as evidence.", "flow": [["zap", "rep"]], "badge": [{"node": "rep", "text": "exit 0"}]},
+          {"say": "Then the container is removed. Nothing outside your machine was touched.", "hide": ["app"]}
+        ]
+      },
+      "exercise": {
+        "q": "Tell the ZAP baseline script which target to scan.",
+        "code": "zap-baseline.py ___ http://localhost:8000 -r zap.html",
+        "answers": [["-t"]],
+        "hint": "A single letter for target."
+      },
+      "activity": "Start your container and run the baseline scan. You know it worked when `evidence/zap.html` exists and the summary shows how many checks passed."
+    },
+    {
+      "concept": "Policy as code gates",
+      "title": "Policy as code",
+      "body": "A checklist on a wall relies on a person remembering it. A policy file is like a security guard who never gets tired: the rule is written once and checked on every change.\n\n**Conftest** reads structured files and tests them against **Rego** policies, the language of Open Policy Agent. In the capstone, one policy file checks the Dockerfile and another checks the Kubernetes manifest. Rules include: the Dockerfile must have a `USER` line, `FROM` must not use `:latest`, every container must set `runAsNonRoot` and a memory limit.\n\nA good policy failure message says what is wrong and how to fix it. `Dockerfile has no USER instruction; add a non-root USER` is better than `denied`.\n\nTest every policy with one input that must pass and one that must fail. If you never see it fail, you do not know it works.\n\nIn CI, Conftest is a gate like the others. In a real cluster, the same idea runs at admission time through Kyverno or Gatekeeper, so a bad Deployment is refused even if someone applies it by hand. The capstone also deploys the hardened manifest to a local kind cluster so you can see the settings working.",
+      "examples": ["Write Rego policies for the Dockerfile and manifest", "A Kubernetes manifest that passes the policies", "Test the policies with Conftest", "Deploy to a local kind cluster and verify hardening"],
+      "motion": {
+        "title": "A bad Dockerfile meets a policy",
+        "nodes": [
+          {"id": "df", "label": "Dockerfile", "icon": "doc", "x": 0, "y": 2, "sub": "no USER line"},
+          {"id": "conf", "label": "Conftest", "icon": "gear", "x": 3, "y": 2},
+          {"id": "rego", "label": "Rego rules", "icon": "shield", "x": 3, "y": 0.5},
+          {"id": "res", "label": "Result", "icon": "cross", "x": 6, "y": 2},
+          {"id": "kind", "label": "kind cluster", "icon": "k8s", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "df", "to": "conf"},
+          {"from": "rego", "to": "conf"},
+          {"from": "conf", "to": "res"},
+          {"from": "res", "to": "kind", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A Dockerfile arrives in the pipeline without a USER instruction.", "glow": ["df"]},
+          {"say": "Conftest loads the Rego rules and reads the Dockerfile as data.", "flow": [["df", "conf"], ["rego", "conf"]], "glow": ["conf"]},
+          {"say": "One rule fails with a message that tells you to add a non-root user.", "flow": [["conf", "res"]], "badge": [{"node": "res", "text": "exit 1"}]},
+          {"say": "You add USER 10001 and run the same check again.", "set": [{"node": "df", "label": "USER added"}], "flow": [["df", "conf"]]},
+          {"say": "Zero failures. Now the hardened manifest may be applied to the cluster.", "badge": [{"node": "res", "text": "0 failures"}], "flow": [["res", "kind"]], "glow": ["kind"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the container refuse to run as root.",
+        "code": "runAsNonRoot: ___",
+        "answers": [["true"]],
+        "hint": "It is a yes or no switch, and you want yes."
+      },
+      "activity": "Run Conftest on your Dockerfile, then on a copy with the USER line removed. You know it worked when the first prints 0 failures and the second exits 1 with your message."
+    },
+    {
+      "concept": "AI-assisted review with a human decision",
+      "title": "AI review",
+      "body": "Think of an AI assistant as a quick junior colleague who reads a huge pile of scan output in seconds. It is helpful and sometimes confidently wrong, so someone senior still signs the decision.\n\nGood uses sit at the end of the pipeline, where there is a lot of text: group duplicate findings, rank them by likely risk, say which look like false positives, and draft a small patch with a test. Weak spots are just as real. A model can invent a package name that does not exist, copy an insecure snippet, or propose a change that quiets the scanner without removing the risk.\n\nSo the capstone keeps the step **advisory**. A script collects the Grype and ZAP output, replaces anything shaped like a secret with `[REDACTED]`, and builds a prompt. A local model, such as one served by Ollama, keeps your code on your own machine. The answer is saved as a build artifact. It never approves a merge.\n\nThe working rule is a loop of four verbs: the model proposes, the scanners re-check, the tests prove behaviour, and a human approves.",
+      "examples": ["An AI review helper that stays advisory"],
+      "motion": {
+        "title": "The model proposes, a human decides",
+        "nodes": [
+          {"id": "scan", "label": "Scan results", "icon": "chart", "x": 0, "y": 2},
+          {"id": "scrub", "label": "Scrub secrets", "icon": "lock", "x": 2.5, "y": 2},
+          {"id": "ai", "label": "Local model", "icon": "robot", "x": 5, "y": 2, "sub": "advisory"},
+          {"id": "chk", "label": "Re-scan, test", "icon": "check", "x": 7.5, "y": 0.5},
+          {"id": "human", "label": "Human", "icon": "user", "x": 7.5, "y": 3.5, "sub": "approves"}
+        ],
+        "edges": [
+          {"from": "scan", "to": "scrub"},
+          {"from": "scrub", "to": "ai"},
+          {"from": "ai", "to": "chk"},
+          {"from": "chk", "to": "human"}
+        ],
+        "steps": [
+          {"say": "The pipeline gathers findings from Grype and the ZAP report.", "glow": ["scan"]},
+          {"say": "A script hides anything that looks like a secret before the model sees it.", "flow": [["scan", "scrub"]], "glow": ["scrub"]},
+          {"say": "A local model summarises, ranks and drafts a patch. Nothing leaves your laptop.", "flow": [["scrub", "ai"]], "badge": [{"node": "ai", "text": "advice only"}]},
+          {"say": "Scanners and tests re-check the suggested change. Trust is earned by evidence.", "flow": [["ai", "chk"]], "glow": ["chk"]},
+          {"say": "Only then does a person read the diff and approve or reject it.", "flow": [["chk", "human"]], "badge": [{"node": "human", "text": "decides"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the working rule for AI in the pipeline.",
+        "code": "the model proposes, the scanners ___, the tests prove behaviour, a human ___",
+        "answers": [["re-check", "recheck", "re-checks"], ["approves", "approve", "decides"]],
+        "hint": "The first blank is done by tools again, the second by a person."
+      },
+      "activity": "Run the helper script on your Grype and ZAP output and read the prompt file. You know it worked when no token-shaped text remains and the file lists your findings."
+    },
+    {
+      "concept": "Evidence and the portfolio write-up",
+      "title": "Portfolio write-up",
+      "body": "A hiring manager cannot look inside your head. They can only look inside your repository. Evidence turns \"I know DevSecOps\" into \"here is the red run, the fix commit and the green run\". It is the difference between telling someone you can cook and handing them a plate.\n\nFor every gate, keep one record of it failing on purpose and one of it passing after the fix. Gather the files the pipeline already makes into an `evidence/` folder: the SBOM, the Grype report, the ZAP report, signature verification output, policy results and the AI review note. A short script can copy them together, and `sha256sum` gives each file a fingerprint.\n\nThen tell the story in about two pages, in a fixed order.\n\n| Section | What goes in it |\n|---|---|\n| Goal | One sentence on what you built |\n| Architecture | The pipeline diagram |\n| Threat model | Four or five rows mapped to gates |\n| A failure | Red run, cause, fix |\n| Supply chain | SBOM, scan, signature digest |\n| AI | One good suggestion, one rejected |\n| Limits | Honest list and next steps |\n\nBe honest about limits. \"I only ran passive DAST\" is a strength when you say it plainly. Also protect `main` so the gates cannot be skipped.",
+      "examples": ["The full GitHub Actions pipeline", "Require the checks with branch protection", "Collect evidence into one folder", "Portfolio write-up template"],
+      "exercise": {
+        "q": "Complete the GitHub API path that sets the protection rules for the main branch.",
+        "code": "gh api -X PUT repos/OWNER/notes-secure/branches/main/___ --input protection.json",
+        "answers": [["protection"]],
+        "hint": "It is the word for what the rules give the branch."
+      },
+      "activity": "Create the evidence folder and fill the first three sections of the write-up. You know it worked when each section points to a real file or log in your repository."
+    }
+  ]
+}

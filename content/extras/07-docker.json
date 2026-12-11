@@ -1,0 +1,312 @@
+{
+  "pages": [
+    {
+      "concept": "Containers, images and the Docker architecture",
+      "title": "Images & containers",
+      "body": "Think of an image as a cake recipe card that is frozen solid, and a container as one cake baked from it. You can bake many cakes from one card, and throwing a cake away never changes the card.\n\nAn **image** is a read-only package holding your code, its runtime and its start command. A **container** is a normal Linux process that the kernel fences off so it sees only its own files, processes and network. It shares the host's kernel, which is why it starts in about a second and weighs megabytes instead of the gigabytes of a virtual machine. The price is weaker isolation than a VM.\n\nThe `docker` command is only a remote control. It sends requests to the `dockerd` daemon, which hands the real work to `containerd`, which asks `runc` to create the isolated process. Images live in a **registry** such as Docker Hub, and a name looks like `account/repository:tag`.\n\nA tag is a movable label. `latest` is just a default name, not a promise of newest, so pin versions like `nginx:1.27` when you want builds you can repeat. A container lives only as long as its main process, so `docker run ubuntu` ends at once: bash had nothing to do.\n\n| | Virtual machine | Container |\n|---|---|---|\n| Kernel | Its own | Shared with host |\n| Size | Gigabytes | Megabytes |\n| Start time | About a minute | About a second |",
+      "examples": [
+        "Install Docker Engine on Ubuntu (official apt repo)",
+        "Run, inspect and clean up containers",
+        "Pull, list and remove images",
+        "Registry: tag, push and pull"
+      ],
+      "motion": {
+        "title": "How one docker run travels through the engine",
+        "nodes": [
+          {"id": "cli", "label": "docker CLI", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "dockerd", "label": "dockerd", "icon": "server", "x": 2, "y": 2, "sub": "daemon"},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 2, "y": 0},
+          {"id": "cd", "label": "containerd", "icon": "gear", "x": 4.5, "y": 2},
+          {"id": "runc", "label": "runc", "icon": "gear", "x": 6.5, "y": 2},
+          {"id": "ctr", "label": "Container", "icon": "container", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "cli", "to": "dockerd", "label": "REST"},
+          {"from": "dockerd", "to": "cd"},
+          {"from": "cd", "to": "runc"},
+          {"from": "reg", "to": "dockerd", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You type docker run. The CLI is only a client, so it sends a request.", "flow": [["cli", "dockerd"]], "glow": ["cli"]},
+          {"say": "The daemon checks for the image locally and pulls it from the registry if it is missing.", "flow": [["reg", "dockerd"]], "glow": ["reg"]},
+          {"say": "The daemon hands the job to containerd, which manages the container lifecycle.", "flow": [["dockerd", "cd"]]},
+          {"say": "containerd asks runc to create the isolated process using kernel features.", "flow": [["cd", "runc"]], "glow": ["runc"]},
+          {"say": "A container now exists, a normal process sharing the host kernel.", "show": ["ctr"], "flow": [["runc", "ctr"]], "badge": [{"node": "ctr", "text": "up in ~1s"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Start nginx in the background and name the container web.",
+        "code": "docker run -d ___ web nginx:1.27",
+        "answers": [["--name"]],
+        "hint": "It is a long flag with two dashes, and it labels the container."
+      },
+      "activity": "Run `docker run hello-world` and read the message it prints. It lists the exact steps the engine just took (client, daemon, pull, run), which matches the diagram above."
+    },
+    {
+      "concept": "Layers, the build cache and the build context",
+      "title": "Layers & cache",
+      "body": "Imagine a stack of transparent sheets. Each sheet adds a few lines to the picture, and you can reuse the bottom sheets for a different picture. If you change sheet three, you must redraw every sheet above it, but the ones below stay.\n\nEvery `RUN`, `COPY` and `ADD` instruction in a Dockerfile makes one read-only **layer** that stores only the file changes. Docker caches layers and shares them between images, which is why a push can say \"Layer already exists\". The rule to remember: when one layer changes, every layer after it is rebuilt.\n\nThat is why a Node Dockerfile copies `package*.json` first, runs the install, and only then copies the source. Dependencies change rarely, so the slow install layer stays cached while you edit code all day. When a container runs, Docker adds one thin writable layer on top. It disappears with the container.\n\nThe final `.` in `docker build -t app .` is the **build context**: the folder sent to the daemon. `COPY` can only see inside it. A `.dockerignore` file keeps `node_modules`, `.git` and `.env` out, so builds are quicker and secrets never get baked into a layer.\n\nUse `docker history IMAGE` to see how large each layer is.",
+      "examples": [
+        "A Dockerfile for a Node API (cached, non-root)",
+        ".dockerignore",
+        "Healthcheck in a Dockerfile and a build with BuildKit cache"
+      ],
+      "motion": {
+        "title": "Why copy package.json before your code",
+        "nodes": [
+          {"id": "dev", "label": "You edit code", "icon": "user", "x": 5.5, "y": 0},
+          {"id": "l1", "label": "FROM node", "icon": "box", "x": 0, "y": 2},
+          {"id": "l2", "label": "npm ci layer", "icon": "box", "x": 2.5, "y": 2},
+          {"id": "l3", "label": "COPY . . layer", "icon": "box", "x": 5.5, "y": 2},
+          {"id": "img", "label": "New image", "icon": "image", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "l1", "to": "l2"},
+          {"from": "l2", "to": "l3"},
+          {"from": "l3", "to": "img"},
+          {"from": "dev", "to": "l3", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The first build creates every layer in order, from the base image up to your source.", "flow": [["l1", "l2"], ["l2", "l3"], ["l3", "img"]]},
+          {"say": "Later you change one line of source code and run docker build again.", "glow": ["dev"], "flow": [["dev", "l3"]]},
+          {"say": "The base layer and the dependency layer have not changed, so Docker reuses them from cache.", "badge": [{"node": "l1", "text": "cached"}, {"node": "l2", "text": "cached"}], "glow": ["l1", "l2"]},
+          {"say": "Only the source layer is rebuilt, because it is the first one that changed.", "badge": [{"node": "l3", "text": "rebuilt"}], "glow": ["l3"]},
+          {"say": "The new image is ready in seconds, with no second slow install.", "flow": [["l3", "img"]], "glow": ["img"]}
+        ]
+      },
+      "exercise": {
+        "q": "Copy only the dependency manifests first so the install layer can be cached.",
+        "code": "COPY ___ ./",
+        "answers": [["package*.json", "package.json"]],
+        "hint": "Which file lists the dependencies of a Node app?"
+      },
+      "activity": "Build any small Dockerfile twice with `docker build -t demo .`. The second run should print `CACHED` beside the steps that did not change."
+    },
+    {
+      "concept": "Dockerfile instructions, CMD and ENTRYPOINT",
+      "title": "CMD & ENTRYPOINT",
+      "body": "Picture a coffee machine. The machine is fixed (that is ENTRYPOINT), and the default button is a medium cup (that is CMD). Press a different button and you change the cup size, but you never swap the machine.\n\nA Dockerfile is read top to bottom. `FROM` chooses the base, `WORKDIR` sets the folder, `COPY` brings files in, and `RUN` executes at **build time**. `CMD` and `ENTRYPOINT` describe what runs at **container start**. `ENV` stays available while the app runs, but `ARG` exists only while building. `EXPOSE` is only a note and publishes nothing. `USER` drops root privileges.\n\nWords you type after the image name in `docker run` **replace CMD** but are **added to the end of ENTRYPOINT**. With `ENTRYPOINT [\"sleep\"]` and `CMD [\"5\"]`, running the image sleeps 5 seconds, and running it with `10` sleeps 10.\n\nWrite both in JSON (exec) form, like `[\"node\", \"server.js\"]`. Then your program is PID 1 and receives stop signals directly. Never put a password in `ARG` or `ENV`, because both remain in the image history. A BuildKit secret mount is the safe way to hand a build step a secret.\n\n| | Fixed or default? | `docker run img 10` does |\n|---|---|---|\n| ENTRYPOINT | Fixed program | Appends `10` |\n| CMD | Default arguments | Replaces them with `10` |",
+      "examples": [
+        "Pass a secret at build time without leaving it in the image"
+      ],
+      "motion": {
+        "title": "docker run img 10 with ENTRYPOINT plus CMD",
+        "nodes": [
+          {"id": "run", "label": "docker run img", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "ep", "label": "ENTRYPOINT", "icon": "gear", "x": 3, "y": 2, "sub": "sleep"},
+          {"id": "cmd", "label": "CMD", "icon": "doc", "x": 3, "y": 0, "sub": "5"},
+          {"id": "proc", "label": "Process", "icon": "container", "x": 6.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "run", "to": "ep"},
+          {"from": "cmd", "to": "ep", "dashed": true},
+          {"from": "ep", "to": "proc"}
+        ],
+        "steps": [
+          {"say": "The image fixes the program with ENTRYPOINT and offers a default argument with CMD.", "glow": ["ep", "cmd"]},
+          {"say": "Run it with no extra words and the default 5 is added after sleep.", "flow": [["cmd", "ep"], ["ep", "proc"]], "badge": [{"node": "proc", "text": "sleep 5"}]},
+          {"say": "Now run it again, but type 10 after the image name.", "badge": [{"node": "proc", "text": ""}], "flow": [["run", "ep"]]},
+          {"say": "The typed 10 replaces CMD, so the default 5 is ignored.", "badge": [{"node": "cmd", "text": "replaced"}], "set": [{"node": "cmd", "label": "CMD (unused)"}]},
+          {"say": "The program stays sleep, and the process runs sleep 10.", "flow": [["ep", "proc"]], "badge": [{"node": "proc", "text": "sleep 10"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the instruction that fixes the program, so run-time words are appended to it.",
+        "code": "___ [\"sleep\"]",
+        "answers": [["ENTRYPOINT"]],
+        "hint": "It is the fixed half of the pair. CMD is the other half."
+      },
+      "activity": "Build a tiny image with `ENTRYPOINT [\"echo\"]` and `CMD [\"hello\"]`. Run it plain, then with `docker run img goodbye`: the output changes from hello to goodbye."
+    },
+    {
+      "concept": "Volumes and bind mounts",
+      "title": "Volumes",
+      "body": "A container is like a hotel room: when the guest leaves, the room is cleaned and everything left behind is gone. A volume is a storage locker down the hall. Guests come and go, and the locker keeps its contents.\n\nWithout a mount, anything a container writes sits in its thin writable layer and is deleted with it. That is fine for stateless apps and fatal for a database. A **named volume** is storage managed by Docker, kept under `/var/lib/docker/volumes`. You attach it with `-v name:/path`. Remove the container and the volume survives, ready to attach to the next one.\n\nA **bind mount** instead maps a folder from your host, such as `-v \"$(pwd)\":/app`. Edits on your laptop appear instantly inside the container, which is perfect for live-reload during development. The container can also write back into your source folder, so add `:ro` to make the mount read-only.\n\nA good rule: volumes for data you must keep, such as databases, and bind mounts for code you are editing. The longer `--mount type=volume,source=data,target=/data` form is easier to read than `-v`. Use `docker volume ls` and `docker volume inspect` to see what exists.",
+      "examples": [
+        "Volumes: prove data survives a container",
+        "Bind mount for live development"
+      ],
+      "motion": {
+        "title": "A volume outlives the container that used it",
+        "nodes": [
+          {"id": "c1", "label": "db1", "icon": "container", "x": 0, "y": 2},
+          {"id": "vol", "label": "demo-data", "icon": "disk", "x": 3.5, "y": 2, "sub": "named volume"},
+          {"id": "c2", "label": "db2", "icon": "container", "x": 7, "y": 2},
+          {"id": "host", "label": "Host disk", "icon": "server", "x": 3.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "c1", "to": "vol"},
+          {"from": "c2", "to": "vol"},
+          {"from": "vol", "to": "host", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The first database container, db1, mounts the named volume demo-data.", "glow": ["c1", "vol"]},
+          {"say": "It writes its tables to the volume, which Docker stores on the host disk.", "flow": [["c1", "vol"], ["vol", "host"]]},
+          {"say": "You run docker rm -f db1, and the container disappears completely.", "hide": ["c1"]},
+          {"say": "The volume is still there with all its data, untouched.", "glow": ["vol"], "badge": [{"node": "vol", "text": "data kept"}]},
+          {"say": "A new container, db2, mounts the same volume and finds the data waiting.", "show": ["c2"], "flow": [["vol", "c2"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Bind-mount the current folder into /app as read-only.",
+        "code": "docker run --rm -v \"$(pwd)\":/app:___ alpine ls /app",
+        "answers": [["ro"]],
+        "hint": "It is a two-letter suffix meaning the same as read-only."
+      },
+      "activity": "Run `docker volume create demo-data`, then `docker volume ls`. The name `demo-data` appears in the list, so you know Docker created storage that exists apart from any container."
+    },
+    {
+      "concept": "Networking, DNS and published ports",
+      "title": "Networks & ports",
+      "body": "A container is like a flat inside a locked building. Residents can phone out, but visitors cannot walk in until the building manager opens a door. Publishing a port is opening that door.\n\nBy default a container can reach the internet, but nothing outside can reach it. The flag `-p HOST:CONTAINER` publishes a port: the left number is on your host, the right number is inside the container. The app must listen on `0.0.0.0`, not `127.0.0.1`, or the forwarded traffic never reaches it. On a cloud server, the provider's firewall must allow the port too.\n\nThe default `bridge` network has no name lookup. A **user-defined bridge**, and every Compose project network, has built-in DNS, so a container can call `http://api:3000` by name. Inside a container, `localhost` means that very container, which is why a front end calling `localhost:5000` fails.\n\nContainers on different user-defined networks cannot talk, which is a simple way to keep a database private: put it on a network only the API shares, and publish no port for it.\n\n| Driver | Use it for |\n|---|---|\n| bridge | Default, one host |\n| host | Shares host network, no isolation |\n| overlay | Several hosts (Swarm) |\n| none | No networking at all |",
+      "examples": [
+        "Networks: DNS by name and isolation",
+        "Nginx reverse proxy in front of the app"
+      ],
+      "motion": {
+        "title": "Names, ports and a private database",
+        "nodes": [
+          {"id": "you", "label": "Browser", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "proxy", "label": "Nginx :80", "icon": "lb", "x": 2.5, "y": 2, "sub": "published"},
+          {"id": "dns", "label": "Docker DNS", "icon": "net", "x": 5, "y": 0},
+          {"id": "api", "label": "api :3000", "icon": "container", "x": 5, "y": 2},
+          {"id": "db", "label": "db :5432", "icon": "db", "x": 8, "y": 2}
+        ],
+        "groups": [{"label": "appnet (user-defined)", "nodes": ["proxy", "dns", "api", "db"]}],
+        "edges": [
+          {"from": "you", "to": "proxy"},
+          {"from": "proxy", "to": "api"},
+          {"from": "api", "to": "db"},
+          {"from": "proxy", "to": "dns", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Only the proxy publishes a port, so your browser can reach port 80 and nothing else.", "badge": [{"node": "proxy", "text": "-p 80:80"}], "flow": [["you", "proxy"]]},
+          {"say": "The proxy needs the api, so it asks Docker DNS to resolve the name api.", "flow": [["proxy", "dns"]], "glow": ["dns"]},
+          {"say": "DNS answers with the api container's private address on the shared network.", "flow": [["dns", "proxy"]]},
+          {"say": "The request reaches the api, which then calls the database by the name db.", "flow": [["proxy", "api"], ["api", "db"]]},
+          {"say": "The database has no published port, so nothing outside the network can touch it.", "badge": [{"node": "db", "text": "no -p"}], "glow": ["db"]}
+        ]
+      },
+      "exercise": {
+        "q": "Publish container port 80 on host port 8080.",
+        "code": "docker run -d ___ 8080:80 nginx:1.27",
+        "answers": [["-p", "--publish"]],
+        "hint": "Host number first, container number second. The flag is a single letter."
+      },
+      "activity": "Run `docker run -d --name web -p 8080:80 nginx:1.27-alpine`, then `curl -s localhost:8080 | head -n 4`. You see the Nginx welcome page HTML, so the door is open. Remove it with `docker rm -f web`."
+    },
+    {
+      "concept": "Multi-stage builds and slim or distroless images",
+      "title": "Multi-stage builds",
+      "body": "Building a house needs scaffolding, cement mixers and a skip full of waste. Nobody ships those to the buyer. A multi-stage build works the same way: use the heavy tools to build, then hand over only the finished house.\n\nA single-stage image keeps compilers, package managers and source code that you needed only while building. A **multi-stage** Dockerfile has several `FROM` lines. Early stages compile or bundle your app. The last stage starts from a small base and uses `COPY --from=build` to take just the output. Only that final stage becomes the image, and the earlier stages are thrown away.\n\nThe savings are real: a Node front end can drop from about 400 MB to about 80 MB, and a Go program can shrink to about 2 MB on `scratch`, an empty image. Smaller images pull faster and contain fewer packages that can carry known vulnerabilities (CVEs).\n\n**Distroless** images keep the language runtime but remove the shell and package manager, so there is little for an intruder to use. The trade-off is that debugging is harder. Go on `scratch` needs `CGO_ENABLED=0` for a static binary, and a build that copies the whole previous stage gains nothing.\n\n| Final image | Has a shell? | Best for |\n|---|---|---|\n| alpine / slim | Yes | General apps |\n| distroless | No | Runtimes like Node, Java |\n| scratch | No | Static Go binaries |",
+      "examples": [
+        "Multi-stage build for a React/Vite front end served by Nginx",
+        "Multi-stage Go on scratch (smallest possible)",
+        "Distroless runtime stage"
+      ],
+      "motion": {
+        "title": "Build in one stage, ship from another",
+        "nodes": [
+          {"id": "src", "label": "Source code", "icon": "code", "x": 0, "y": 2},
+          {"id": "build", "label": "Build stage", "icon": "gear", "x": 2.5, "y": 2, "sub": "compilers"},
+          {"id": "out", "label": "dist / binary", "icon": "doc", "x": 5, "y": 2},
+          {"id": "final", "label": "Final stage", "icon": "container", "x": 7.5, "y": 2, "sub": "tiny base"}
+        ],
+        "edges": [
+          {"from": "src", "to": "build"},
+          {"from": "build", "to": "out"},
+          {"from": "out", "to": "final", "label": "COPY --from"}
+        ],
+        "steps": [
+          {"say": "The first stage has all the heavy tools, and it builds your code.", "flow": [["src", "build"]], "badge": [{"node": "build", "text": "400 MB"}]},
+          {"say": "The build produces the output you actually need, such as a dist folder or a binary.", "flow": [["build", "out"]], "glow": ["out"]},
+          {"say": "COPY --from=build copies only that output into the fresh, tiny final stage.", "flow": [["out", "final"]]},
+          {"say": "The build stage is discarded, and its compilers never reach production.", "hide": ["build"]},
+          {"say": "The shipped image is small, quick to pull and has fewer packages to patch.", "badge": [{"node": "final", "text": "~80 MB"}], "glow": ["final"]}
+        ]
+      },
+      "exercise": {
+        "q": "Copy the built files from the earlier stage named build.",
+        "code": "COPY ___=build /app/dist /usr/share/nginx/html",
+        "answers": [["--from"]],
+        "hint": "It is a COPY flag that names where the files come from."
+      },
+      "activity": "Build the Go-on-scratch example from the lesson as `hello:multi`, then run `docker images hello`. The size column shows a few megabytes, far below a normal golang image."
+    },
+    {
+      "concept": "Docker Compose, startup order and where it stops",
+      "title": "Compose",
+      "body": "Compose is a stage manager with a script. Instead of telling each actor when to walk on, you hand over one script (`compose.yaml`) and say \"begin\". It lists your services, networks and volumes, and one command starts them all.\n\nCompose does not replace Dockerfiles. A service uses `build:` to point at a Dockerfile, or `image:` to name a ready-made image. It also creates a project network automatically, so services reach each other by service name, such as `db`.\n\nCurrent practice uses Compose v2: type `docker compose` with a space, name the file `compose.yaml`, and skip the old `version:` key, which is ignored.\n\nThere is one famous trap. `depends_on` only orders container **start**, not readiness. A database container can be \"started\" while still preparing its files, and your API then crashes. The fix is a `healthcheck` on the database plus `depends_on` with `condition: service_healthy`, and an app that retries its connection.\n\nCompose runs on a single host. It has no multi-machine scheduling, no self-healing across servers and no rolling updates. When you need those, move to Docker Swarm or Kubernetes. Everything you learned here still applies there.\n\nBe careful with `docker compose down -v`: the `-v` also deletes your volumes, and the data with them.",
+      "examples": [
+        "Compose file: API + Postgres + Redis with healthchecks",
+        "Compose daily commands",
+        "Dev and prod overrides with multiple files"
+      ],
+      "motion": {
+        "title": "depends_on with a healthcheck",
+        "nodes": [
+          {"id": "file", "label": "compose.yaml", "icon": "doc", "x": 0, "y": 2},
+          {"id": "db", "label": "db", "icon": "db", "x": 3.5, "y": 0, "sub": "postgres"},
+          {"id": "cache", "label": "cache", "icon": "container", "x": 3.5, "y": 4, "sub": "redis"},
+          {"id": "api", "label": "api", "icon": "container", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "file", "to": "db"},
+          {"from": "file", "to": "cache"},
+          {"from": "api", "to": "db", "dashed": true},
+          {"from": "api", "to": "cache", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You run docker compose up, and Compose reads the one file that describes the whole app.", "glow": ["file"]},
+          {"say": "It starts the database and the cache first, because the api depends on them.", "flow": [["file", "db"], ["file", "cache"]]},
+          {"say": "The database container has started, but it is still preparing and not ready.", "badge": [{"node": "db", "text": "starting"}]},
+          {"say": "The api waits, because depends_on uses condition service_healthy for the database.", "badge": [{"node": "api", "text": "waiting"}]},
+          {"say": "The healthcheck passes, so Compose finally starts the api.", "badge": [{"node": "db", "text": "healthy"}], "show": ["api"], "flow": [["db", "api"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the api wait until the database healthcheck passes.",
+        "code": "condition: ___",
+        "answers": [["service_healthy"]],
+        "hint": "It starts with service and ends with the word describing a passing healthcheck."
+      },
+      "activity": "Save any small `compose.yaml` and run `docker compose config`. If it prints the merged file with no error, the YAML is valid. Then `docker compose up -d` and `docker compose ps` show each service's state."
+    },
+    {
+      "concept": "Resource limits and runtime isolation",
+      "title": "Limits & isolation",
+      "body": "Imagine a shared flat where the electricity has no cap. One tenant running a heater, a kiln and a server farm could black out the building. A cap on each flat keeps everyone safe.\n\nBy default a container has no CPU, memory or process limits, so one runaway container can starve the whole host. Docker builds isolation from Linux features. **Namespaces** decide what a process can see: its own process list, network and mounts. **cgroups** decide how much it can use. You set them with `--memory`, `--cpus` and `--pids-limit`.\n\nWhen a container goes over its memory cap, the kernel kills it and it exits with code 137. That is 128 plus signal 9 (SIGKILL), and it is the usual sign of an out-of-memory kill.\n\nThree more layers add safety. **Capabilities** split root's power into small pieces, so you can drop what you do not need with `--cap-drop=ALL`. **seccomp** filters which system calls the process may make, and **AppArmor** limits which files it may touch. Docker ships sensible default profiles for both.\n\nThe flag `--privileged` switches most of this off, so avoid it. Pair limits with a non-root user and a read-only filesystem, and scan your images so known flaws in them are found before they ship.",
+      "examples": [
+        "Hardened docker run",
+        "Scan an image for vulnerabilities"
+      ],
+      "motion": {
+        "title": "A memory limit stops one container hurting the host",
+        "nodes": [
+          {"id": "app", "label": "App container", "icon": "container", "x": 0, "y": 2},
+          {"id": "cg", "label": "cgroup limit", "icon": "shield", "x": 3.5, "y": 2, "sub": "--memory"},
+          {"id": "kern", "label": "Linux kernel", "icon": "gear", "x": 7, "y": 2},
+          {"id": "others", "label": "Other apps", "icon": "server", "x": 3.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "app", "to": "cg"},
+          {"from": "cg", "to": "kern"}
+        ],
+        "steps": [
+          {"say": "You start the container with a memory cap of 256 megabytes.", "badge": [{"node": "cg", "text": "256m"}], "glow": ["cg"]},
+          {"say": "A bug makes the app ask for more and more memory.", "flow": [["app", "cg"]], "badge": [{"node": "app", "text": "growing"}]},
+          {"say": "The app crosses the limit, and the cgroup refuses to give it more.", "glow": ["cg"], "badge": [{"node": "app", "text": "over limit"}]},
+          {"say": "The kernel kills only that container, and it exits with code 137.", "flow": [["cg", "kern"]], "hide": ["app"]},
+          {"say": "Everything else on the host keeps running, because the damage stayed inside the limit.", "glow": ["others"], "badge": [{"node": "others", "text": "unharmed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Cap the container at 256 megabytes of memory.",
+        "code": "docker run -d ___=256m myapi:1.0.0",
+        "answers": [["--memory", "-m"]],
+        "hint": "It names the resource you are limiting. A short one-letter form also works."
+      },
+      "activity": "Run `docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo \"exit=$?\"`. Seeing `exit=137` proves the limit worked and the kernel killed the greedy process."
+    }
+  ]
+}

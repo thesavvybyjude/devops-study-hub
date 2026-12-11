@@ -1,0 +1,439 @@
+{
+  "module": "releases-gitops",
+  "pages": [
+    {
+      "concept": "Deploy versus release",
+      "title": "Deploy vs release",
+      "body": "Think of a restaurant kitchen. The chefs can cook a new dish all afternoon, taste it, and fix the salt, and no customer ever sees it. At seven o'clock the waiter adds it to the menu. Cooking is the **deploy**. Putting it on the menu is the **release**.\n\nIn software, *deploying* means the new version is running on your production servers. *Releasing* means real users can reach it. Most teams glue these two moments together, so every deploy is a gamble. Strong teams pull them apart.\n\nHow do you pull them apart? You deploy the new version somewhere users cannot see it: a second environment, a canary with zero percent of traffic, or code hidden behind a feature flag. Then you release by flipping a switch, such as a Service selector, a traffic weight or a flag value. If something looks wrong, you flip the switch back. Nothing needs to be rebuilt or redeployed.\n\nWhy does this matter to you? Deploying becomes routine and boring, because it has no visible effect. The risky moment, the release, becomes small, watched and reversible. Every strategy in this module (rolling, blue-green, canary, flags) is a different way of making that release moment safer.\n\nUse this idea whenever a change is risky, or when the business wants to choose the launch time instead of the engineers.",
+      "examples": [],
+      "motion": {
+        "title": "Deploy first, release later",
+        "nodes": [
+          {"id": "team", "label": "Your team", "icon": "users", "x": 0, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 3, "y": 2, "sub": "runs v2"},
+          {"id": "flag", "label": "Release switch", "icon": "gear", "x": 6, "y": 0},
+          {"id": "users", "label": "Users", "icon": "users", "x": 6, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "team", "to": "prod"},
+          {"from": "flag", "to": "prod", "dashed": true},
+          {"from": "prod", "to": "users"}
+        ],
+        "steps": [
+          {"say": "Your team deploys version 2 onto production servers.", "flow": [["team", "prod"]], "glow": ["prod"]},
+          {"say": "Version 2 is running, but the release switch is off, so it stays hidden.", "badge": [{"node": "flag", "text": "OFF"}, {"node": "prod", "text": "dark"}]},
+          {"say": "Users keep seeing version 1. Nothing about their day has changed.", "flow": [["prod", "users"]], "badge": [{"node": "users", "text": "sees v1"}]},
+          {"say": "When you are ready, you flip the switch. That is the release.", "glow": ["flag"], "badge": [{"node": "flag", "text": "ON"}, {"node": "prod", "text": ""}]},
+          {"say": "Now users reach version 2. If it goes wrong, flip the switch back.", "flow": [["prod", "users"]], "badge": [{"node": "users", "text": "sees v2"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Deploy the new checkout dark: set the rollout percentage so nobody sees it yet.",
+        "code": "NEW_CHECKOUT_PERCENT=___ python app.py",
+        "answers": [["0"]],
+        "hint": "A dark launch means zero users."
+      },
+      "activity": "Write one sentence about an app you use that clearly deployed something before you could see it. Then run `git log --oneline -5` in any project and pick a commit you would want to deploy dark."
+    },
+    {
+      "concept": "Build once, promote and version the same artifact",
+      "title": "Build once",
+      "body": "Imagine baking one cake and carrying the very same cake to three tables. You would never bake a fresh cake at each table and then claim they are identical. Software works the same way. You **build the container image once**, then promote that exact image from dev to staging to production.\n\nWhy not rebuild for each environment? A rebuild can quietly pull a newer dependency, so what you tested is not what you ship. Anything that differs between environments, such as replica counts, URLs and secrets, belongs in configuration outside the image.\n\nGive every build a name you can trust. Use **Semantic Versioning**: `MAJOR.MINOR.PATCH`. A patch fixes a bug, a minor adds a backward-compatible feature, and a major breaks something. A release is a Git tag like `v1.4.2` on one commit, and CI builds the image from that tag. Annotated tags (`git tag -a`) record who tagged and why.\n\nFor production, pin the image by digest, written `image@sha256:...`, because a digest can never change under you. Never deploy `latest`: you cannot tell what is running, and a rollback has no target. Treat published tags as permanent. If v1.4.0 is wrong, ship v1.4.1.\n\nThe rule to remember: every running version maps to exactly one commit.",
+      "examples": [
+        "Tag a release",
+        "Build and push an image from a tag (GitHub Actions)"
+      ],
+      "motion": {
+        "title": "One image, three environments",
+        "nodes": [
+          {"id": "ci", "label": "CI build", "icon": "gear", "x": 0, "y": 2},
+          {"id": "img", "label": "Image v1.4.0", "icon": "image", "x": 2.5, "y": 2},
+          {"id": "dev", "label": "Dev", "icon": "server", "x": 6, "y": 0},
+          {"id": "stg", "label": "Staging", "icon": "server", "x": 6, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "ci", "to": "img"},
+          {"from": "img", "to": "dev"},
+          {"from": "img", "to": "stg"},
+          {"from": "img", "to": "prod"}
+        ],
+        "steps": [
+          {"say": "A git tag v1.4.0 starts CI, and CI builds the image one time.", "glow": ["ci"]},
+          {"say": "The image gets a version tag and a unique digest that never changes.", "show": ["img"], "flow": [["ci", "img"]], "badge": [{"node": "img", "text": "sha256:ab12"}]},
+          {"say": "The same image goes to dev first, where it is tested.", "flow": [["img", "dev"]], "glow": ["dev"]},
+          {"say": "Then the very same image moves to staging.", "flow": [["img", "stg"]], "glow": ["stg"]},
+          {"say": "Finally production runs it too. Only the configuration differs, never the image.", "flow": [["img", "prod"]], "badge": [{"node": "prod", "text": "same digest"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create an annotated release tag v1.4.0 with a message.",
+        "code": "git tag ___ v1.4.0 -m \"Release 1.4.0\"",
+        "answers": [["-a"]],
+        "hint": "The flag is short for annotated."
+      },
+      "activity": "In any Git repo, run `git tag -a v0.1.0 -m \"first tag\"` and then `git show v0.1.0 --stat`. You should see the tagger name, your message and the commit it points at."
+    },
+    {
+      "concept": "Environments, gates and the two meanings of CD",
+      "title": "Environments and gates",
+      "body": "Picture an airport. You pass check-in, then security, then the boarding gate, and only then the plane. Each stop is a **gate**: a check that must pass before you move on. Software releases travel through environments in the same way.\n\nA typical path is **dev**, then **staging** (a production-like copy), then **production**. Between stages sit gates such as automated tests, security scans, a manual approval or a change window. Keep gates automated where you can. Manual approvals slow things down and rarely catch what a good test would.\n\nThe letters CD hide two different ideas. **Continuous delivery** means every change is proven ready to ship, and a human approves the last step to production. **Continuous deployment** removes that human step, so every green commit ships by itself. Most teams start with delivery. Move to deployment only when your tests, monitoring and rollback are strong enough to trust.\n\n| Stage | Purpose | Typical gate |\n|---|---|---|\n| Dev | Quick feedback | Unit tests |\n| Staging | Production-like rehearsal | Integration tests, scans |\n| Production | Real users | Approval (delivery) or none (deployment) |\n\nIn GitHub Actions, an `environment` with required reviewers is how you add the approval gate.",
+      "examples": [
+        "Gate production with an environment and serialise deploys"
+      ],
+      "exercise": {
+        "q": "Make the deploy job use the GitHub environment named production so reviewers can approve it.",
+        "code": "environment: ___",
+        "answers": [["production"]],
+        "hint": "Use the same name you gave the environment in repository settings."
+      },
+      "activity": "Draw your own path on paper: list the environments your project has, and write one automated gate between each pair. Mark the one place you would add a human approval, if any."
+    },
+    {
+      "concept": "Recreate and rolling updates",
+      "title": "Rolling updates",
+      "body": "Think of replacing the tyres on a bus while it keeps driving, one wheel at a time. The bus never stops. That is a **rolling update**. The older option, **Recreate**, is like stopping the bus, changing every tyre and starting again. It is simple, but passengers wait.\n\nRecreate stops all old instances, then starts new ones. It needs no spare capacity but causes downtime, so use it for batch jobs or when two versions truly cannot run together.\n\nA rolling update, the Kubernetes Deployment default, replaces pods a few at a time, so old and new serve traffic together for a while. Two settings control the pace:\n\n| Setting | Meaning |\n|---|---|\n| `maxSurge` | Extra pods allowed above the desired count |\n| `maxUnavailable` | Pods allowed to be missing |\n\nWith `maxSurge: 1` and `maxUnavailable: 0`, Kubernetes starts one new pod first, waits for it to be ready, and only then removes an old one, so capacity never drops.\n\nThe safety net is the **readiness probe**. A pod joins the Service only when its probe passes. If new pods never become ready, the rollout stalls and the old pods keep serving users. Old and new versions must also work side by side, including with the same database.",
+      "examples": [
+        "Create a local cluster with kind",
+        "Rolling update strategy in a Deployment",
+        "Update, watch, inspect history and roll back"
+      ],
+      "motion": {
+        "title": "A rolling update, one pod at a time",
+        "nodes": [
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 0, "y": 2},
+          {"id": "o1", "label": "pod v1", "icon": "pod", "x": 3.5, "y": 0.5},
+          {"id": "o2", "label": "pod v1", "icon": "pod", "x": 3.5, "y": 2},
+          {"id": "o3", "label": "pod v1", "icon": "pod", "x": 3.5, "y": 3.5},
+          {"id": "n1", "label": "pod v2", "icon": "pod", "x": 6.5, "y": 0.5},
+          {"id": "n2", "label": "pod v2", "icon": "pod", "x": 6.5, "y": 2},
+          {"id": "n3", "label": "pod v2", "icon": "pod", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "svc", "to": "o1"},
+          {"from": "svc", "to": "o2"},
+          {"from": "svc", "to": "o3"}
+        ],
+        "steps": [
+          {"say": "Three pods run version 1 behind the Service, all ready.", "flow": [["svc", "o1"], ["svc", "o2"], ["svc", "o3"]]},
+          {"say": "maxSurge lets Kubernetes start one extra pod with version 2 first.", "show": ["n1"], "badge": [{"node": "n1", "text": "starting"}]},
+          {"say": "The readiness probe passes, so the new pod joins and one old pod leaves.", "badge": [{"node": "n1", "text": "ready"}], "flow": [["svc", "n1"]], "hide": ["o1"]},
+          {"say": "The same swap repeats. Capacity stays at three ready pods the whole time.", "show": ["n2"], "hide": ["o2"], "flow": [["svc", "n2"]]},
+          {"say": "The last old pod goes, and every user is now on version 2.", "show": ["n3"], "hide": ["o3"], "flow": [["svc", "n3"]], "badge": [{"node": "n1", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Keep full capacity during a rolling update by allowing no missing pods.",
+        "code": "maxUnavailable: ___",
+        "answers": [["0"]],
+        "hint": "Zero pods may be missing."
+      },
+      "activity": "Create a kind cluster and apply the web Deployment, then run `kubectl set image deployment/web web=nginx:1.27` while `kubectl get pods -l app=web -w` runs in another terminal. You should see pods replaced one at a time and never fewer than 4 ready."
+    },
+    {
+      "concept": "Blue-green",
+      "title": "Blue-green",
+      "body": "Imagine a theatre with two identical stages. The audience watches stage one while the crew sets up the new show on stage two. When everything is ready, the lights switch and the audience looks at stage two. If the show is a flop, the lights switch back instantly. That is **blue-green**.\n\nYou keep two identical production environments. **Blue** serves users now. You deploy the new version to **green** and test it privately on real infrastructure. Then you move traffic in one step. The switch can be a load balancer rule, a DNS change or, in Kubernetes, a change to a Service selector. Blue stays running, so rollback means switching back.\n\n| Good | Costly |\n|---|---|\n| Near-zero downtime | About double the capacity while both run |\n| Full test before users arrive | Shared database must suit both versions |\n| Fastest possible rollback | Long sessions need care at the switch |\n\nBoth stacks are full production-grade copies, not development environments. Use blue-green when downtime is unacceptable and you can afford the extra capacity for a short time.\n\nIn Kubernetes the recipe is two Deployments with a `version` label and one Service whose selector names `blue` or `green`. One `kubectl patch` flips every request at once.",
+      "examples": [
+        "Blue-green with a Service selector"
+      ],
+      "motion": {
+        "title": "Blue-green: flip the Service selector",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 3, "y": 2},
+          {"id": "blue", "label": "Blue v1", "icon": "container", "x": 6.5, "y": 0.5},
+          {"id": "green", "label": "Green v2", "icon": "container", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "users", "to": "svc"},
+          {"from": "svc", "to": "blue"},
+          {"from": "svc", "to": "green", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The Service selector points at blue, so every request lands on version 1.", "flow": [["users", "svc"], ["svc", "blue"]], "badge": [{"node": "svc", "text": "version=blue"}]},
+          {"say": "Green runs version 2 beside it. You test it privately while users stay on blue.", "glow": ["green"]},
+          {"say": "One kubectl patch changes the selector to green.", "badge": [{"node": "svc", "text": "version=green"}], "glow": ["svc"]},
+          {"say": "All traffic moves at once. Users now see version 2.", "flow": [["users", "svc"], ["svc", "green"]]},
+          {"say": "Blue is still running, so rolling back is just patching the selector to blue.", "glow": ["blue"], "badge": [{"node": "svc", "text": "version=blue"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Cut traffic over to the new version by pointing the selector at green.",
+        "code": "kubectl patch service web -p '{\"spec\":{\"selector\":{\"app\":\"web\",\"version\":\"___\"}}}'",
+        "answers": [["green"]],
+        "hint": "It is the colour of the new stack."
+      },
+      "activity": "Apply the blue-green manifest on kind, then run ten requests from a probe pod before and after the patch. The lines should change from `BLUE v1` to `GREEN v2` all at once."
+    },
+    {
+      "concept": "Canary",
+      "title": "Canary",
+      "body": "Long ago, miners carried a canary into the coal mine. If the bird got sick, the miners knew the air was bad and left before they were hurt. A **canary release** works the same way: a small group of users breathes the new version first, and you watch for trouble.\n\nYou send a small share of real traffic, such as 5 percent, to the new version. You watch error rate and latency. If the numbers stay healthy, you grow it to 25, 50 and then 100 percent. If they turn bad, you abort, and only a small slice of users ever saw the problem.\n\nWith plain Kubernetes you can approximate it. Run a second Deployment whose pods carry the same label the Service selects. Traffic splits roughly by pod count, so 1 canary pod beside 9 stable pods gives about 10 percent. Be careful: 1 canary beside 2 stable pods sends about 33 percent of users to the new code.\n\nFor exact percentages you need weighted routing from an ingress controller, a service mesh or Argo Rollouts. On a single VM, Nginx `weight=` does the same job.\n\nA canary is only as good as the metrics you watch. Without alerts, it is just a slow rollout.",
+      "examples": [
+        "Canary with two Deployments and one label",
+        "Weighted canary with Nginx (no Kubernetes)"
+      ],
+      "motion": {
+        "title": "A canary takes a small share first",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 2.5, "y": 2},
+          {"id": "stable", "label": "9 stable pods", "icon": "pod", "x": 6, "y": 0.5},
+          {"id": "canary", "label": "1 canary pod", "icon": "pod", "x": 6, "y": 3.5},
+          {"id": "mon", "label": "Metrics", "icon": "chart", "x": 2.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "users", "to": "svc"},
+          {"from": "svc", "to": "stable"},
+          {"from": "svc", "to": "canary"},
+          {"from": "canary", "to": "mon", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Users reach one Service that selects both stable and canary pods.", "flow": [["users", "svc"]]},
+          {"say": "Nine stable pods and one canary pod share the traffic by count.", "flow": [["svc", "stable"], ["svc", "canary"]], "badge": [{"node": "canary", "text": "about 10%"}]},
+          {"say": "You watch error rate and latency from the canary on your dashboard.", "glow": ["mon"], "flow": [["canary", "mon"]]},
+          {"say": "The numbers look healthy, so you scale the canary up and the stable pods down.", "set": [{"node": "stable", "label": "7 stable pods"}, {"node": "canary", "label": "3 canary pods"}], "badge": [{"node": "canary", "text": "about 30%"}]},
+          {"say": "Had errors climbed, you would scale the canary to zero and few users would notice.", "glow": ["canary"]}
+        ]
+      },
+      "exercise": {
+        "q": "With 9 stable pods and 1 canary pod behind one Service, about what percent of requests hit the canary?",
+        "code": "canary share is about ___ percent",
+        "answers": [["10"]],
+        "hint": "One pod out of ten."
+      },
+      "activity": "Apply the canary manifest, then run `kubectl exec probe -- sh -c 'for i in $(seq 50); do curl -s web; done' | sort | uniq -c`. Expect roughly 5 `canary v2` lines against 45 `stable v1`."
+    },
+    {
+      "concept": "Feature flags and dark launches",
+      "title": "Feature flags",
+      "body": "A feature flag is like a light switch on the wall for one lamp in your house. The wiring is already installed, and you decide when the lamp turns on. In code it looks like `if flags.enabled(\"new_checkout\", user)`.\n\nWith flags you can merge unfinished work into `main` every day, which supports trunk-based development. You deploy it switched off (a **dark launch**), turn it on for staff, then for 5 percent of users, then for everyone. If it misbehaves, you switch it off instantly without a redeploy.\n\nThe value can come from an environment variable, a config file, a database row or a flag service. Unleash and Flagsmith are open-source services, and OpenFeature is a vendor-neutral API.\n\nA good percentage rollout is *sticky*: hash the user id so the same person always gets the same answer. Otherwise a user would see the new checkout on one click and the old one on the next.\n\nFlags are also debt. Every flag doubles the paths you must test. Give each flag an owner and an expiry date, and delete it after full rollout. Never reuse an old flag name for a new meaning. That mistake woke up dead code at Knight Capital in 2012 and helped cost the firm about 440 million US dollars in 45 minutes.",
+      "examples": [
+        "A simple feature flag"
+      ],
+      "motion": {
+        "title": "A percentage rollout behind a flag",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "app", "label": "App v2", "icon": "code", "x": 3, "y": 2},
+          {"id": "flag", "label": "Flag", "icon": "gear", "x": 3, "y": 0},
+          {"id": "old", "label": "Old checkout", "icon": "doc", "x": 6.5, "y": 0.5},
+          {"id": "new", "label": "New checkout", "icon": "doc", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "users", "to": "app"},
+          {"from": "app", "to": "flag", "dashed": true},
+          {"from": "app", "to": "old"},
+          {"from": "app", "to": "new"}
+        ],
+        "steps": [
+          {"say": "Version 2 is deployed with the new checkout hidden behind a flag.", "flow": [["users", "app"]], "badge": [{"node": "flag", "text": "0%"}]},
+          {"say": "On each request the app asks the flag. At zero percent everyone gets the old path.", "flow": [["app", "flag"], ["app", "old"]]},
+          {"say": "You raise the flag to 5 percent. A few sticky users get the new checkout.", "badge": [{"node": "flag", "text": "5%"}], "flow": [["app", "new"]], "glow": ["new"]},
+          {"say": "Metrics look good, so you raise it to 100 percent, with no redeploy.", "badge": [{"node": "flag", "text": "100%"}], "flow": [["app", "new"]]},
+          {"say": "Something breaks? Set it back to zero and users return to the old path at once.", "badge": [{"node": "flag", "text": "0%"}], "flow": [["app", "old"]], "glow": ["old"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the comparison so a user is in the rollout when their bucket is below the percentage.",
+        "code": "return bucket ___ flag_percent",
+        "answers": [["<"]],
+        "hint": "Bucket numbers 0 up to the percentage minus one are in."
+      },
+      "activity": "Save the flag example as `flag.py`, run it with `NEW_CHECKOUT_PERCENT=0` and then `NEW_CHECKOUT_PERCENT=100` after adding a `print(checkout(\"amina\"))` line. It should print the old checkout first and the new checkout second."
+    },
+    {
+      "concept": "Rollback, roll forward and the database",
+      "title": "Rollback and database",
+      "body": "A rollback is like pressing the undo key. It works great for a typed sentence. It does not work if, in between, you shredded the page. In releases, the shredded page is usually the **database**.\n\n**Rollback** means going back to the previous version. In Kubernetes, `kubectl rollout undo` points the Deployment back at its previous ReplicaSet within seconds. **Roll forward** means shipping a fix as a new release instead. Rollback is quick, but it is only safe if the old code still works with the current data.\n\nA migration that drops a column cannot be undone by redeploying old code, because the data is gone. The cure is **expand/contract**, also called parallel change:\n\n1. **Expand:** add the new column or table and keep the old one. Both code versions work.\n2. **Migrate:** copy data in small batches, then switch the code to the new column.\n3. **Contract:** in a later release, once rollback is no longer needed, drop the old column.\n\nThe rule is that every release must be rollback-compatible with the one before it. Practise the rollback in staging, because an untested rollback is only a hope.\n\nChoose rollback when the bug is new and the data is compatible. Choose roll forward when the fix is tiny and obvious.",
+      "examples": [
+        "Expand/contract database change"
+      ],
+      "motion": {
+        "title": "Rolling back with a safe database",
+        "nodes": [
+          {"id": "dep", "label": "Deployment", "icon": "gear", "x": 0, "y": 2},
+          {"id": "rs1", "label": "ReplicaSet v1", "icon": "box", "x": 3.5, "y": 0.5},
+          {"id": "rs2", "label": "ReplicaSet v2", "icon": "box", "x": 3.5, "y": 3.5},
+          {"id": "db", "label": "Database", "icon": "db", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "dep", "to": "rs1"},
+          {"from": "dep", "to": "rs2"},
+          {"from": "rs1", "to": "db"},
+          {"from": "rs2", "to": "db"}
+        ],
+        "steps": [
+          {"say": "Version 1 is serving users from its ReplicaSet.", "glow": ["rs1"], "flow": [["rs1", "db"]]},
+          {"say": "You release version 2. The Deployment creates a second ReplicaSet and shifts pods to it.", "show": ["rs2"], "flow": [["dep", "rs2"]], "badge": [{"node": "rs1", "text": "kept"}]},
+          {"say": "Version 2 has a bug. Error rates climb, so you decide to go back.", "badge": [{"node": "rs2", "text": "errors"}], "glow": ["rs2"]},
+          {"say": "kubectl rollout undo points the Deployment back at the old ReplicaSet.", "flow": [["dep", "rs1"]], "badge": [{"node": "rs2", "text": ""}]},
+          {"say": "It works because expand/contract left the old column in the database.", "glow": ["db"], "badge": [{"node": "db", "text": "old + new"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Roll the web Deployment back to its previous revision.",
+        "code": "kubectl rollout ___ deployment/web",
+        "answers": [["undo"]],
+        "hint": "It is the verb you use for an undo key."
+      },
+      "activity": "On your kind cluster run `kubectl set image deployment/web web=nginx:9.99.99`, watch the new pod fail, then run `kubectl rollout undo deployment/web`. `kubectl get deploy web` should show 4/4 ready again."
+    },
+    {
+      "concept": "GitOps principles and pull versus push delivery",
+      "title": "GitOps principles",
+      "body": "Think of a thermostat. You set the temperature you want, and the thermostat keeps checking the room and turning the heating on or off until the room matches. You never walk around adjusting radiators yourself. **GitOps** treats your cluster like that room, and a Git repository is the thermostat setting.\n\nGitOps rests on four ideas. The desired state is **declarative** (YAML, Helm, Kustomize). It is **versioned and immutable** in Git. An agent **pulls** it automatically. And the agent **continuously reconciles**, which means it corrects drift.\n\n| | Push delivery | Pull delivery |\n|---|---|---|\n| Who applies changes | CI runs `kubectl apply` | An agent inside the cluster |\n| Credentials | CI holds cluster admin keys | CI needs none |\n| Manual edits | Nobody notices | Detected and reverted |\n\nIn push delivery, your CI server becomes a high-value target. In pull delivery, the cluster opens no inbound access for deployers, Git is the audit trail (who, what, when, who approved), and a rollback is simply `git revert`.\n\nThe catch is that the guarantees only hold if people cannot bypass Git. Restrict direct `kubectl` write access and protect the config branch. Never commit plaintext secrets either: encrypt them with SOPS or Sealed Secrets first.",
+      "examples": [
+        "Roll back in GitOps",
+        "Keep secrets out of Git (SOPS with age)"
+      ],
+      "motion": {
+        "title": "GitOps: Git decides, the agent obeys",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 0.5},
+          {"id": "git", "label": "Config repo", "icon": "git", "x": 0, "y": 3},
+          {"id": "agent", "label": "GitOps agent", "icon": "robot", "x": 3.5, "y": 3},
+          {"id": "k8s", "label": "Cluster", "icon": "k8s", "x": 7, "y": 3}
+        ],
+        "groups": [{"label": "Inside the cluster", "nodes": ["agent", "k8s"]}],
+        "edges": [
+          {"from": "dev", "to": "git"},
+          {"from": "agent", "to": "git", "dashed": true},
+          {"from": "agent", "to": "k8s"}
+        ],
+        "steps": [
+          {"say": "A developer proposes a change as a pull request, and a reviewer approves it.", "flow": [["dev", "git"]], "badge": [{"node": "git", "text": "merged"}]},
+          {"say": "The agent inside the cluster pulls the repo. Nothing pushes into the cluster.", "flow": [["agent", "git"]], "glow": ["agent"]},
+          {"say": "It compares what Git declares with what the cluster is running.", "badge": [{"node": "agent", "text": "differs"}]},
+          {"say": "It applies the difference, and the cluster now matches Git.", "flow": [["agent", "k8s"]], "badge": [{"node": "agent", "text": "synced"}]},
+          {"say": "A bad release? A git revert is a new commit, and the agent applies the old state.", "flow": [["dev", "git"], ["agent", "k8s"]], "glow": ["git"]}
+        ]
+      },
+      "exercise": {
+        "q": "Roll back a bad config commit by creating a new commit that undoes it.",
+        "code": "git ___ --no-edit <bad-commit>",
+        "answers": [["revert"]],
+        "hint": "It does not rewrite history, it adds to it."
+      },
+      "activity": "In a scratch repo make two commits, then run `git revert --no-edit HEAD`. `git log --oneline` should show three commits, with the last one named Revert."
+    },
+    {
+      "concept": "Two repositories: app code and config",
+      "title": "Two repos",
+      "body": "A restaurant keeps its recipes in one book and its daily orders on another sheet. The cook edits recipes rarely and carefully. The orders change every hour. Mixing them would be messy. Releases are the same: **application code** and **deployment configuration** belong in separate places.\n\nThe **app repo** holds source code, the Dockerfile and CI. The **config repo** holds Kubernetes manifests, a Helm chart or Kustomize overlays, with one folder or branch per environment. The last job in CI writes the new image tag into the config repo.\n\nThere are four reasons to separate them:\n\n- A config change, such as scaling to 5 replicas or rolling back, should not need a code build.\n- The config history reads as a clean deployment log.\n- Permissions differ: developers merge code, but a smaller group approves production config.\n- When CI commits a tag, it does not trigger itself in an endless loop.\n\nKustomize helps here. One `base/` folder holds the shared manifests, and small `overlays/dev` and `overlays/prod` folders patch only what differs, such as the image tag and replica count. CI rewrites only the `newTag` line.\n\nGive CI a fine-grained token that can write to the config repo only, nothing else.",
+      "examples": [
+        "Kustomize overlays for environments",
+        "CI bumps the image tag in the config repo"
+      ],
+      "motion": {
+        "title": "CI hands over through the config repo",
+        "nodes": [
+          {"id": "app", "label": "App repo", "icon": "git", "x": 0, "y": 0.5},
+          {"id": "ci", "label": "CI pipeline", "icon": "gear", "x": 3, "y": 0.5},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 6.5, "y": 0.5},
+          {"id": "cfg", "label": "Config repo", "icon": "git", "x": 3, "y": 3.5},
+          {"id": "argo", "label": "Argo CD", "icon": "robot", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "app", "to": "ci"},
+          {"from": "ci", "to": "reg"},
+          {"from": "ci", "to": "cfg"},
+          {"from": "argo", "to": "cfg", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A merge to the app repo starts the CI pipeline.", "flow": [["app", "ci"]], "glow": ["ci"]},
+          {"say": "CI builds, tests and pushes the image to the registry.", "flow": [["ci", "reg"]], "badge": [{"node": "reg", "text": "image:sha"}]},
+          {"say": "Then CI commits only the new image tag into the separate config repo.", "flow": [["ci", "cfg"]], "badge": [{"node": "cfg", "text": "newTag"}]},
+          {"say": "That commit does not retrigger CI, so there is no endless loop.", "glow": ["cfg"]},
+          {"say": "Argo CD sees the new tag in config and deploys it. CI never touched the cluster.", "flow": [["argo", "cfg"]], "glow": ["argo"]}
+        ]
+      },
+      "exercise": {
+        "q": "In a Kustomize overlay, set the image tag that CI rewrites on every release.",
+        "code": "images:\n  - name: ghcr.io/me/hello\n    ___: \"1.0.0\"",
+        "answers": [["newTag"]],
+        "hint": "It is the key right after name, written in camelCase."
+      },
+      "activity": "Create the folders `base` and `overlays/dev` with a `kustomization.yaml` and run `kubectl kustomize overlays/dev | head -40`. You should see your Deployment printed with the overlay's tag and replica count."
+    },
+    {
+      "concept": "Argo CD and Flux",
+      "title": "Argo CD and Flux",
+      "body": "Picture a building caretaker with a blueprint. Every few minutes the caretaker walks the building, compares each room to the blueprint and puts anything out of place back. **Argo CD** and **Flux** are two popular caretakers for Kubernetes, and both are CNCF graduated projects.\n\n**Argo CD** is a controller with a web UI. You write an `Application` that names a Git repo, path and revision, plus the cluster and namespace to deploy to. Argo CD compares the Git-rendered manifests with the live cluster and reports **Synced** or **OutOfSync**, plus health: Healthy, Progressing, Degraded or Missing. With automated sync it applies changes itself. **Prune** deletes resources removed from Git, and **self-heal** reverts manual edits. It checks Git about every 3 minutes, and a webhook makes it immediate.\n\n**Flux** is more command-line and Git-native, built from small controllers. `flux bootstrap` installs it and commits its own manifests into Git.\n\n| | Argo CD | Flux |\n|---|---|---|\n| Style | UI and app view | CLI and CRDs |\n| Strength | Easy multi-team RBAC | Lean, native SOPS |\n\nChoose Argo CD if you want a UI, and Flux if you prefer a lean setup. Both do the same core job.",
+      "examples": [
+        "Install Argo CD and log in",
+        "Declare an Argo CD Application",
+        "Use the argocd CLI",
+        "Install Flux and bootstrap from Git"
+      ],
+      "motion": {
+        "title": "Two controllers, one job",
+        "nodes": [
+          {"id": "git", "label": "Git repo", "icon": "git", "x": 0, "y": 2},
+          {"id": "argo", "label": "Argo CD", "icon": "eye", "x": 3.5, "y": 0.5, "sub": "UI + app view"},
+          {"id": "flux", "label": "Flux", "icon": "terminal", "x": 3.5, "y": 3.5, "sub": "CLI + CRDs"},
+          {"id": "cl", "label": "Cluster", "icon": "k8s", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "argo", "to": "git", "dashed": true},
+          {"from": "flux", "to": "git", "dashed": true},
+          {"from": "argo", "to": "cl"},
+          {"from": "flux", "to": "cl"}
+        ],
+        "steps": [
+          {"say": "Argo CD pulls the Git repo and compares it with the live cluster.", "flow": [["argo", "git"]], "glow": ["argo"]},
+          {"say": "It finds a difference and marks the application OutOfSync.", "badge": [{"node": "argo", "text": "OutOfSync"}]},
+          {"say": "Automated sync applies the change, and the app turns Synced and Healthy.", "flow": [["argo", "cl"]], "badge": [{"node": "argo", "text": "Synced"}]},
+          {"say": "Flux does the same job with small controllers, driven from the command line.", "flow": [["flux", "git"], ["flux", "cl"]], "glow": ["flux"]},
+          {"say": "Either way, Git is the source of truth and the cluster follows it.", "badge": [{"node": "flux", "text": "Ready"}], "glow": ["git"]}
+        ]
+      },
+      "exercise": {
+        "q": "In the Application's automated sync policy, turn on reverting of manual changes to the live cluster.",
+        "code": "automated:\n  prune: true\n  ___: true",
+        "answers": [["selfHeal"]],
+        "hint": "The cluster heals itself."
+      },
+      "activity": "Install Argo CD on kind with the commands from this module and open `https://localhost:8080`. You should see the login page, and after signing in as admin, an empty Applications screen."
+    },
+    {
+      "concept": "Progressive delivery with Argo Rollouts",
+      "title": "Argo Rollouts",
+      "body": "Think of a careful chef who adds salt a pinch at a time, tasting after each pinch, and stops the moment it is too much. A plain Deployment pours in the whole spoon. **Argo Rollouts** adds the pinch-and-taste routine to Kubernetes, and this is called **progressive delivery**: release gradually, measure, then decide automatically.\n\nA `Rollout` is a drop-in replacement for a Deployment. Its `strategy` holds declarative canary or blue-green steps, such as `setWeight: 20`, then `pause`, then `setWeight: 60`. A pause with a duration waits for a timer, and an empty `pause: {}` waits until a human runs `promote`.\n\nWith a supported traffic router, such as NGINX Ingress, Istio or the Gateway API plugin, the weights are exact. Without one, Rollouts approximates them using replica counts.\n\nAn `AnalysisTemplate` queries metrics, for example the error rate from Prometheus. If the numbers cross your threshold, the rollout aborts and traffic returns to the stable version with no human involved.\n\nIt pairs well with GitOps. Argo CD syncs the `Rollout` object from Git, and Argo Rollouts carries out the careful traffic shift. Use it when a bad release would be expensive and you already have trustworthy metrics.",
+      "examples": [
+        "Canary with Argo Rollouts"
+      ],
+      "motion": {
+        "title": "A canary with automatic abort",
+        "nodes": [
+          {"id": "users", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "router", "label": "Traffic router", "icon": "lb", "x": 2.5, "y": 2},
+          {"id": "stable", "label": "Stable v1", "icon": "pod", "x": 5.5, "y": 0.5},
+          {"id": "canary", "label": "Canary v2", "icon": "pod", "x": 5.5, "y": 3.5},
+          {"id": "prom", "label": "Prometheus", "icon": "chart", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "users", "to": "router"},
+          {"from": "router", "to": "stable"},
+          {"from": "router", "to": "canary"},
+          {"from": "canary", "to": "prom", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The Rollout's first step sets the canary weight to twenty percent.", "badge": [{"node": "canary", "text": "20%"}, {"node": "stable", "text": "80%"}], "flow": [["users", "router"], ["router", "canary"]]},
+          {"say": "It pauses, and an analysis queries Prometheus for the canary's error rate.", "flow": [["canary", "prom"]], "glow": ["prom"]},
+          {"say": "The error rate is low, so the Rollout moves on to sixty percent.", "badge": [{"node": "canary", "text": "60%"}, {"node": "stable", "text": "40%"}], "flow": [["router", "canary"]]},
+          {"say": "Suppose errors spike past the threshold. The analysis fails.", "badge": [{"node": "prom", "text": "errors high"}], "glow": ["prom"]},
+          {"say": "Rollouts aborts by itself and sends all traffic back to stable.", "hide": ["canary"], "badge": [{"node": "stable", "text": "100%"}, {"node": "canary", "text": ""}], "flow": [["router", "stable"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Send twenty percent of traffic to the canary in the first Rollout step.",
+        "code": "- ___: 20",
+        "answers": [["setWeight"]],
+        "hint": "It is camelCase: set, then the noun."
+      },
+      "activity": "Install Argo Rollouts on kind, apply the example `rollout.yaml`, then run `kubectl argo rollouts get rollout hello --watch` and change the image. You should see the tree pause at step 2 until you run `promote`."
+    }
+  ]
+}

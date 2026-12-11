@@ -1,0 +1,1532 @@
+{
+ "pages": [
+  {
+   "concept": "Valid is not safe",
+   "title": "Valid vs safe",
+   "body": "Think of a spell checker. It will accept a perfectly spelled sentence that says something dangerous, because it checks spelling, not meaning. Terraform behaves the same way.\n\n`terraform validate` checks that your files are well formed. `terraform plan` checks that the pieces fit together and shows what would change. Neither one asks whether a change is wise. A security group that allows SSH from `0.0.0.0/0` is valid, it plans cleanly, and a tired reviewer can easily read past it because the code \"works\".\n\nThat is the whole reason policy tools exist. They read your configuration for meaning and compare it with rules such as \"no administration ports open to the internet\" or \"every bucket blocks public access\". The result is a plain pass or fail, produced in seconds, with the rule id and the line that broke it.\n\nKeep the normal Terraform order in mind: write, `init`, `plan`, `apply`. A policy check fits between plan and apply, and it can also run earlier on the source files. If the check says fail, the pipeline stops and nothing is created.\n\nWhy the urgency? Internet-wide scanners probe new public addresses for open SSH within minutes. A mistake that sits in Git for a day is a mistake that was live for a day. The risky file in the example below is deliberately built this way, so you can watch two scanners catch what `plan` cannot.",
+   "examples": [
+    "A deliberately risky Terraform file"
+   ],
+   "motion": {
+    "title": "A clean plan, an open door",
+    "nodes": [
+     {
+      "id": "dev",
+      "label": "Terraform file",
+      "icon": "code",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "val",
+      "label": "Validate and plan",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "scan",
+      "label": "Policy scan",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "cloud",
+      "label": "Cloud account",
+      "icon": "cloud",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "bots",
+      "label": "Internet scanners",
+      "icon": "bug",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "dev",
+      "to": "val"
+     },
+     {
+      "from": "val",
+      "to": "cloud"
+     },
+     {
+      "from": "val",
+      "to": "scan",
+      "dashed": true
+     },
+     {
+      "from": "bots",
+      "to": "cloud",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A Terraform file allows SSH from the whole internet. It is valid code, so nothing looks wrong.",
+      "glow": [
+       "dev"
+      ],
+      "badge": [
+       {
+        "node": "dev",
+        "text": "0.0.0.0/0 on port 22"
+       }
+      ]
+     },
+     {
+      "say": "Validate and plan both pass. They check syntax and ordering, not whether the setting is safe.",
+      "flow": [
+       [
+        "dev",
+        "val"
+       ]
+      ],
+      "glow": [
+       "val"
+      ],
+      "badge": [
+       {
+        "node": "val",
+        "text": "all green"
+       }
+      ]
+     },
+     {
+      "say": "Without a policy check, the change goes straight into the cloud account and port 22 opens.",
+      "flow": [
+       [
+        "val",
+        "cloud"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cloud",
+        "text": "port 22 open"
+       }
+      ]
+     },
+     {
+      "say": "Internet scanners probe new addresses, so an open SSH port is found within minutes.",
+      "flow": [
+       [
+        "bots",
+        "cloud"
+       ]
+      ],
+      "glow": [
+       "bots"
+      ]
+     },
+     {
+      "say": "Add a policy scan between plan and apply, and the same file is stopped with a clear message.",
+      "show": [
+       "scan"
+      ],
+      "hide": [
+       "cloud"
+      ],
+      "badge": [
+       {
+        "node": "scan",
+        "text": "BLOCKED"
+       },
+       {
+        "node": "cloud",
+        "text": ""
+       }
+      ],
+      "glow": [
+       "scan"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Fill in the CIDR that means the whole internet.",
+    "code": "cidr_blocks = [\"___\"]",
+    "answers": [
+     [
+      "0.0.0.0/0"
+     ]
+    ],
+    "hint": "It is the address with the shortest possible prefix, zero bits fixed."
+   },
+   "activity": "Create a scratch folder, save the risky main.tf, and run terraform init then terraform plan. You know it worked when plan finishes with resources to add and no complaint about security."
+  },
+  {
+   "concept": "Layers of policy enforcement",
+   "title": "Four layers",
+   "body": "Imagine a building with four checks: a guard at the car park, a receptionist at the lobby, a badge reader at each door, and a night patrol. No single one is perfect, but together very little gets through. Policy as code works the same way, with each layer catching what the layer before it missed.\n\nThe earliest layer is the editor or pre-commit hook. It is fast and cheap, but it only sees text files. The next is the pull request, where scanners read the source and the plan, and the pipeline can block the merge. The third is admission control: the Kubernetes API server asks a policy engine about every create or update, so even a manual `kubectl apply` is judged. The last is runtime audit, where a tool looks at what really exists in the cloud and compares it with the rules.\n\nWhy not just pick the best layer? Early layers are cheap but blind to anything created outside Git. Late layers see reality but fire after the damage may already exist. Use all of them, and make sure the same rule ids and wording appear at every layer so developers see one consistent message.\n\n| Layer | Example tool | What it sees |\n|---|---|---|\n| Pre-commit | Checkov, Trivy | Source files |\n| Pull request | Checkov, Conftest | Source and plan |\n| Admission | Kyverno | Live API requests |\n| Runtime audit | Cloud Custodian | Real cloud state |\n\nThe toolbox example installs everything you need for all four layers.",
+   "examples": [
+    "Install the toolbox on Ubuntu"
+   ],
+   "exercise": {
+    "q": "Name the layer that rejects a bad Pod even when someone runs kubectl apply by hand.",
+    "code": "___ controller",
+    "answers": [
+     [
+      "admission"
+     ]
+    ],
+    "hint": "It lets the API server ask a policy engine for permission."
+   },
+   "activity": "Install the toolbox, then run checkov --version, trivy --version, conftest --version and kyverno version. You know it worked when each command prints a version number instead of command not found."
+  },
+  {
+   "concept": "Static IaC scanning with Checkov and Trivy",
+   "title": "Checkov and Trivy",
+   "body": "A scanner is like a proofreader with a long rulebook. It reads your Terraform, Kubernetes YAML or Dockerfile, checks every setting against hundreds of known-bad patterns, and reports each failure with a rule id and a line range. Nothing is deployed and no cloud credentials are needed, because the scanner only reads files.\n\nCheckov is a Python tool with ids such as `CKV_AWS_24` (SSH open to the world). Trivy, the same tool you use for container images, also scans configuration with `trivy config`, using ids such as `AVD-AWS-0107`. The older tfsec scanner has been merged into Trivy, so new work should use `trivy config`.\n\nFor a pipeline, the key fact is the exit code. Both tools return a non-zero code when something fails, and that is what stops a pull request. With Trivy you add `--exit-code 1`, and you can limit the noise with `--severity HIGH,CRITICAL`. With Checkov you narrow the run with `--check` or `--skip-check`, and you avoid `--soft-fail` except during a short trial.\n\nFix the root cause rather than the symptom. Allowing the whole network range is only a half fix, while a single admin address is a real one.\n\n| | Checkov | Trivy config |\n|---|---|---|\n| Rule ids | CKV_AWS_24 | AVD-AWS-0107 |\n| Fail the job | exits 1 by default | needs --exit-code 1 |\n| Also scans | many IaC formats | images, packages, secrets |\n\nThe examples run both on the same folder.",
+   "examples": [
+    "Scan Terraform with Checkov",
+    "Scan Terraform with Trivy config",
+    "The fixed Terraform"
+   ],
+   "exercise": {
+    "q": "Make Trivy exit with code 1 when it finds a high or critical problem.",
+    "code": "trivy config --severity HIGH,CRITICAL ___ 1 .",
+    "answers": [
+     [
+      "--exit-code"
+     ]
+    ],
+    "hint": "A flag whose name says what the process should do when it ends."
+   },
+   "activity": "Run both scanners on the risky folder and write down one finding that only one of them reported. Then apply the fixed file and rerun, and you know it worked when the SSH and public-access findings disappear."
+  },
+  {
+   "concept": "Scanning the plan, not just the source",
+   "title": "Scan the plan",
+   "body": "Reading a recipe is not the same as tasting the dish. A recipe says \"add the spice from the jar labelled X\", but only the finished dish tells you which spice really went in. Terraform source is the recipe, and the plan is the dish.\n\nReal Terraform uses variables, modules, `for_each` and `count`. The ingress rules of a security group might be built from a list that comes from three files away. A scanner reading the source may not see the final value, but the plan has every value fully resolved, such as the exact CIDR list or the real bucket name.\n\nThe workflow is short. Run `terraform plan -out=tfplan`, then `terraform show -json tfplan > plan.json`. The JSON has a `resource_changes` list, and each entry has an `address`, a `type` and a `change.after` object that holds the final settings. Checkov can scan it with `--framework terraform_plan`, and Conftest can judge it with your own Rego rules.\n\nTwo cautions. First, a plan can contain secret values in plain text, so never commit `tfplan` or `plan.json`; add them to `.gitignore` and keep CI artifacts short-lived. Second, a plan only exists after Terraform has run, so keep the earlier source scan as well. Fast source checks plus a precise plan check give you the best coverage.\n\nThe example below produces a plan JSON on your laptop with fake credentials, so no cloud account is touched.",
+   "examples": [
+    "Produce a plan JSON without a cloud account"
+   ],
+   "motion": {
+    "title": "From source to plan JSON to verdict",
+    "nodes": [
+     {
+      "id": "src",
+      "label": "main.tf and vars",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "plan",
+      "label": "terraform plan",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "json",
+      "label": "plan.json",
+      "icon": "doc",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "pol",
+      "label": "Policy check",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "mod",
+      "label": "Module list",
+      "icon": "box",
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "mod",
+      "to": "src",
+      "dashed": true
+     },
+     {
+      "from": "src",
+      "to": "plan"
+     },
+     {
+      "from": "plan",
+      "to": "json"
+     },
+     {
+      "from": "json",
+      "to": "pol"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The source builds its rules from variables and modules, so the final values are hidden.",
+      "glow": [
+       "src",
+       "mod"
+      ]
+     },
+     {
+      "say": "Terraform plan resolves everything and computes the real settings for every resource.",
+      "flow": [
+       [
+        "src",
+        "plan"
+       ]
+      ],
+      "glow": [
+       "plan"
+      ]
+     },
+     {
+      "say": "The command terraform show with the json flag writes the full plan to a JSON file.",
+      "flow": [
+       [
+        "plan",
+        "json"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "json",
+        "text": "resolved values"
+       }
+      ]
+     },
+     {
+      "say": "A policy tool reads the JSON and sees the exact CIDR that would be created.",
+      "flow": [
+       [
+        "json",
+        "pol"
+       ]
+      ],
+      "glow": [
+       "pol"
+      ]
+     },
+     {
+      "say": "The file holds secrets sometimes, so it stays out of Git and expires quickly in CI.",
+      "badge": [
+       {
+        "node": "json",
+        "text": "never commit"
+       }
+      ],
+      "glow": [
+       "json"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Export the saved plan as JSON.",
+    "code": "terraform show ___ tfplan > plan.json",
+    "answers": [
+     [
+      "-json"
+     ]
+    ],
+    "hint": "The format name you want, as a single-dash flag."
+   },
+   "activity": "Run the plan and export steps, then use jq to list each resource address and type from plan.json. You know it worked when you see aws_security_group and aws_s3_bucket in the output."
+  },
+  {
+   "concept": "Rego and Conftest",
+   "title": "Rego and Conftest",
+   "body": "Think of a Rego rule as a sentence that starts with \"this is a problem if...\". Everything after the \"if\" is a list of facts. When every fact is true, the rule produces a message. If no message is produced, the file passes.\n\nOpen Policy Agent (OPA) is the policy engine and Rego is its language. Conftest is a small command-line tool that runs Rego over any structured file: Terraform plan JSON, Kubernetes YAML, Dockerfiles or CI configs. By default it looks in the package `main` for rules named `deny` (fail), `warn` (message only) and `violation`.\n\nA rule reads like this: `deny contains msg if { ... }`. Inside the braces, `some rc in input.resource_changes` loops over resources, `rc.type == \"aws_security_group\"` filters them, and `msg := sprintf(...)` builds the message. All lines must hold for the rule to fire. The word `input` is the file under test.\n\nSince OPA 1.0 this `if` and `contains` style is the standard. Adding `import rego.v1` at the top makes the same file work on older engines too, so keep it.\n\nYou run it with `conftest test --policy policy plan.json`. A non-empty `deny` set gives exit code 1, which stops the pipeline. The same file can also hold dated exceptions, which you will see on the exceptions page.\n\nStart small: one rule, one bad input, one clear message. Add rules only when a real mistake has shown you what to catch.",
+   "examples": [
+    "A Rego policy for Conftest"
+   ],
+   "motion": {
+    "title": "How Conftest judges a plan",
+    "nodes": [
+     {
+      "id": "json",
+      "label": "plan.json",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "rego",
+      "label": "Rego rules",
+      "icon": "code",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "conf",
+      "label": "Conftest",
+      "icon": "terminal",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "set",
+      "label": "deny messages",
+      "icon": "bell",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "exit",
+      "label": "Exit code",
+      "icon": "check",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "json",
+      "to": "conf"
+     },
+     {
+      "from": "rego",
+      "to": "conf"
+     },
+     {
+      "from": "conf",
+      "to": "set"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Conftest loads the plan JSON as the input and your Rego files as the rules.",
+      "flow": [
+       [
+        "json",
+        "conf"
+       ],
+       [
+        "rego",
+        "conf"
+       ]
+      ],
+      "glow": [
+       "conf"
+      ]
+     },
+     {
+      "say": "Each deny rule loops over the resources and keeps only the ones that match its facts.",
+      "glow": [
+       "rego"
+      ]
+     },
+     {
+      "say": "A security group with SSH open to the world matches every fact in the first rule.",
+      "badge": [
+       {
+        "node": "json",
+        "text": "SSH 0.0.0.0/0"
+       }
+      ],
+      "glow": [
+       "json"
+      ]
+     },
+     {
+      "say": "The rule builds a message that names the exact resource, and it lands in the deny set.",
+      "flow": [
+       [
+        "conf",
+        "set"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "set",
+        "text": "1 message"
+       }
+      ]
+     },
+     {
+      "say": "A non-empty deny set means exit code one, so the pipeline stops before apply.",
+      "flow": [
+       [
+        "set",
+        "exit"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "exit",
+        "text": "1 = fail"
+       }
+      ],
+      "glow": [
+       "exit"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the Rego rule head so it builds a set of failure messages.",
+    "code": "deny ___ msg if {",
+    "answers": [
+     [
+      "contains"
+     ]
+    ],
+    "hint": "A keyword meaning the set includes this message."
+   },
+   "activity": "Save the Rego file in a policy folder and run conftest against your risky plan.json. You know it worked when the output shows FAIL with a message that names aws_security_group.web."
+  },
+  {
+   "concept": "Testing your policies",
+   "title": "Test policies",
+   "body": "A smoke alarm that never goes off is worse than no alarm, because people trust it. You test an alarm by pressing the button. You test a policy the same way: give it a bad input and check that it fires, then give it a good input and check that it stays quiet.\n\nRego has unit tests built in. Any rule whose name starts with `test_`, in a file ending `_test.rego`, is a test. Inside it you use `with input as bad_sg` to feed made-up data to the real rules, and then assert on the result, such as `count(msgs) == 1`. You run them with `conftest verify --policy policy` or `opa test`.\n\nWrite two kinds of test for every rule. A must-fail test proves the rule catches the mistake. A must-pass test proves it does not complain about a correct file. The second kind matters because a rule that always fails gets switched off by an annoyed team.\n\nOne trap: if a rule compares today's date, as an expiry rule does, a test can start failing on a certain day with no code change. Filter the test on the message text, or pass the date in as test data.\n\nKyverno has the same habit with `kyverno test`, and your CI should run both. Treat policy tests as part of the policy, and reject a policy change that arrives without one. This is also how you check a policy that an AI assistant drafted for you.",
+   "examples": [
+    "Run Conftest and unit-test the policy"
+   ],
+   "motion": {
+    "title": "Good input, bad input, one rule",
+    "nodes": [
+     {
+      "id": "bad",
+      "label": "Bad input",
+      "icon": "bug",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "good",
+      "label": "Good input",
+      "icon": "check",
+      "x": 0,
+      "y": 4
+     },
+     {
+      "id": "rule",
+      "label": "Rego rule",
+      "icon": "code",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "test",
+      "label": "conftest verify",
+      "icon": "robot",
+      "x": 6,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "bad",
+      "to": "rule"
+     },
+     {
+      "from": "good",
+      "to": "rule"
+     },
+     {
+      "from": "rule",
+      "to": "test"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A test feeds a made-up bad security group into the real rule with the with keyword.",
+      "flow": [
+       [
+        "bad",
+        "rule"
+       ]
+      ],
+      "glow": [
+       "bad"
+      ]
+     },
+     {
+      "say": "The rule must fire, and the test asserts that exactly one SSH message came back.",
+      "flow": [
+       [
+        "rule",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "bad: denied"
+       }
+      ]
+     },
+     {
+      "say": "A second test feeds a correct group with one admin address and expects silence.",
+      "flow": [
+       [
+        "good",
+        "rule"
+       ]
+      ],
+      "glow": [
+       "good"
+      ]
+     },
+     {
+      "say": "The rule stays quiet, so the must-pass test is green as well.",
+      "flow": [
+       [
+        "rule",
+        "test"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "good: clean"
+       }
+      ]
+     },
+     {
+      "say": "Someone breaks the rule by mistake, and the must-fail test turns red immediately.",
+      "set": [
+       {
+        "node": "rule",
+        "label": "Rule broken"
+       }
+      ],
+      "badge": [
+       {
+        "node": "test",
+        "text": "FAILED"
+       }
+      ],
+      "glow": [
+       "test"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Run the unit tests that live next to your policy.",
+    "code": "conftest ___ --policy policy",
+    "answers": [
+     [
+      "verify"
+     ]
+    ],
+    "hint": "It is the word for proving that something is correct."
+   },
+   "activity": "Run conftest verify, then temporarily change 22 to 23 in the rule and run it again. You know it worked when the test fails after your change and passes again once you revert it."
+  },
+  {
+   "concept": "Admission control and Kyverno",
+   "title": "Admission control",
+   "body": "Picture the security desk at a building entrance. It does not care how you travelled to the door or who sent you. It checks you at the door, every time. A Kubernetes admission controller is that desk, standing in front of the API server.\n\nEvery create or update request passes through it. The API server only checks that an object is well formed, so a Pod with `privileged: true` or an image tagged `latest` is accepted happily. The admission controller can allow the request, change it, or reject it with a message. Because it sits at the API, it also stops manual `kubectl apply` commands that skipped your pipeline.\n\nKyverno is an admission controller built for Kubernetes. Its policies are ordinary YAML objects of kind `ClusterPolicy`, so there is no new language. A rule has a `match` section (which kinds to look at) and a `validate` section with a `message` and a `pattern`. In a pattern, `=(securityContext)` means \"if this field exists, it must match\", and `\"!*:latest\"` means \"anything except images ending in latest\".\n\nAlternatives exist. OPA Gatekeeper uses Rego, the built-in ValidatingAdmissionPolicy uses CEL expressions, and Pod Security Admission works by labelling namespaces. Newer Kyverno releases also add CEL-based policy kinds, so check the Kyverno docs for the recommended kind today.\n\nThe examples create a kind cluster, install Kyverno and apply a three-rule baseline for Pods.",
+   "examples": [
+    "Create a kind cluster and install Kyverno",
+    "A Kyverno policy that blocks insecure Pods"
+   ],
+   "motion": {
+    "title": "The desk in front of the API server",
+    "nodes": [
+     {
+      "id": "user",
+      "label": "kubectl apply",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "API server",
+      "icon": "k8s",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "kyv",
+      "label": "Kyverno",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "pod",
+      "label": "Pod",
+      "icon": "pod",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "pol",
+      "label": "ClusterPolicy",
+      "icon": "doc",
+      "x": 5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "user",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "kyv"
+     },
+     {
+      "from": "pol",
+      "to": "kyv",
+      "dashed": true
+     },
+     {
+      "from": "api",
+      "to": "pod",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Someone applies a Pod that asks for privileged mode, straight from a terminal.",
+      "flow": [
+       [
+        "user",
+        "api"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "user",
+        "text": "privileged: true"
+       }
+      ]
+     },
+     {
+      "say": "The API server pauses the request and asks Kyverno whether it may continue.",
+      "flow": [
+       [
+        "api",
+        "kyv"
+       ]
+      ],
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "Kyverno loads its cluster policy and compares the Pod with the no-privileged rule.",
+      "flow": [
+       [
+        "pol",
+        "kyv"
+       ]
+      ],
+      "glow": [
+       "kyv",
+       "pol"
+      ]
+     },
+     {
+      "say": "The rule fails, so Kyverno rejects the request and the message goes back to the user.",
+      "flow": [
+       [
+        "kyv",
+        "user"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "kyv",
+        "text": "DENIED"
+       }
+      ]
+     },
+     {
+      "say": "No Pod is ever created, so the insecure setting never runs in the cluster.",
+      "hide": [
+       "pod"
+      ],
+      "glow": [
+       "kyv"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the Kubernetes kind that Kyverno uses for cluster-wide policy.",
+    "code": "kind: ___",
+    "answers": [
+     [
+      "ClusterPolicy"
+     ]
+    ],
+    "hint": "Two words joined together: the scope, then the object type."
+   },
+   "activity": "Start the kind cluster, install Kyverno and apply the policy, then try to apply a privileged Pod. You know it worked when the apply fails with an error that names the policy."
+  },
+  {
+   "concept": "Audit first, then enforce",
+   "title": "Audit then enforce",
+   "body": "Think of a new road rule. A sensible city first counts how many drivers would be affected, tells them the date, and only then starts issuing fines. Switching on blocking with no warning would jam the whole town on day one. Policy rollout works the same way.\n\nEach Kyverno rule has a `failureAction`. In `Audit` mode the request is allowed, but the violation is written to a policy report that you read with `kubectl get policyreport -A`. In `Enforce` mode the request is rejected. (Per-rule `failureAction` is the current form in Kyverno 1.13 and later; older releases used `spec.validationFailureAction`.)\n\nThe safe order has four steps. Write the policy in Audit. Read the reports to find what would break. Fix the workloads, or grant narrow, dated exceptions for the legitimate cases. Then change the action to Enforce on an announced date.\n\nThe same idea exists elsewhere. Conftest has `warn` rules that print a message without failing, before they become `deny` rules. Scanners have `--soft-fail`. In every case audit mode is a measurement, not a control, so put the switch date in a calendar, or the policy quietly stays in audit forever.\n\nThe Kyverno CLI adds another safety net: `kyverno apply` and `kyverno test` check your policy against sample Pods in CI, with no cluster at all. That lets you prove a policy blocks the bad Pod and allows the good one before it ever reaches production.",
+   "examples": [
+    "Prove the policy works: audit, then enforce",
+    "Test Kyverno policies in CI without a cluster"
+   ],
+   "motion": {
+    "title": "From measuring to blocking",
+    "nodes": [
+     {
+      "id": "pol",
+      "label": "New policy",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "mode",
+      "label": "Audit mode",
+      "icon": "eye",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "rep",
+      "label": "Policy report",
+      "icon": "chart",
+      "x": 6,
+      "y": 0
+     },
+     {
+      "id": "pod",
+      "label": "Bad Pod",
+      "icon": "pod",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "pol",
+      "to": "mode"
+     },
+     {
+      "from": "mode",
+      "to": "rep",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A new policy starts in audit mode, so nothing is blocked while the team learns the impact.",
+      "glow": [
+       "pol",
+       "mode"
+      ]
+     },
+     {
+      "say": "A Pod with the latest tag arrives and is admitted, because audit never rejects.",
+      "flow": [
+       [
+        "pod",
+        "mode"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pod",
+        "text": "latest tag"
+       }
+      ]
+     },
+     {
+      "say": "The violation lands in the policy report, so the team can see exactly what would break.",
+      "flow": [
+       [
+        "mode",
+        "rep"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "rep",
+        "text": "1 violation"
+       }
+      ]
+     },
+     {
+      "say": "The team fixes the workload and pins the image to a version.",
+      "set": [
+       {
+        "node": "pod",
+        "label": "Fixed Pod"
+       }
+      ],
+      "badge": [
+       {
+        "node": "pod",
+        "text": "nginx 1.27"
+       },
+       {
+        "node": "rep",
+        "text": ""
+       }
+      ]
+     },
+     {
+      "say": "On the announced date the rule switches to enforce, and bad Pods are now rejected.",
+      "set": [
+       {
+        "node": "mode",
+        "label": "Enforce mode"
+       }
+      ],
+      "glow": [
+       "mode"
+      ]
+     },
+     {
+      "say": "A new Pod with the latest tag is refused at the door, with a clear message.",
+      "set": [
+       {
+        "node": "pod",
+        "label": "New bad Pod"
+       }
+      ],
+      "badge": [
+       {
+        "node": "pod",
+        "text": "REJECTED"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Set the Kyverno rule to report violations without blocking.",
+    "code": "failureAction: ___",
+    "answers": [
+     [
+      "Audit"
+     ]
+    ],
+    "hint": "It is the word for a quiet review, with a capital letter."
+   },
+   "activity": "Apply the policy in Audit, apply the bad Pod, then run kubectl get policyreport -A. You know it worked when the report lists a failure for your Pod, and a second apply after switching to Enforce is rejected."
+  },
+  {
+   "concept": "Auditing a live cloud with Cloud Custodian",
+   "title": "Cloud Custodian",
+   "body": "A building inspector does not read the architect's plans. They walk through the real building with a clipboard. Cloud Custodian is that inspector for your cloud account.\n\nScanners judge code, but a real account also holds things made by hand in the console, by old scripts, or by other teams. Custodian queries the live account, so it finds what no Terraform file ever described.\n\nA policy is a small YAML file. It names a `resource` such as `aws.s3`, a list of `filters` that select the offenders, and optional `actions`. The `check-public-block` filter, with no keys, returns buckets that do not have all four public-access blocks switched on. Another filter, `bucket-encryption` with `state: false`, finds buckets without default encryption. A tag filter finds buckets without an `owner`.\n\nBegin with filters only. `custodian validate` checks the file offline, and `custodian run --dryrun -s out` writes the list of offenders to `out/<policy>/resources.json` without touching anything. Use a read-only profile such as the AWS-managed `SecurityAudit` policy. Reading bucket settings costs almost nothing, but use a sandbox account to be safe.\n\nActions that tag, notify or close buckets can come later, and only with a human approval path. A wrong automatic fix on production data is its own incident. Custodian can also run on a schedule or react to CloudTrail events.",
+   "examples": [
+    "Audit S3 buckets with Cloud Custodian"
+   ],
+   "motion": {
+    "title": "A read-only audit of S3",
+    "nodes": [
+     {
+      "id": "pol",
+      "label": "Custodian policy",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "run",
+      "label": "custodian run",
+      "icon": "robot",
+      "x": 3,
+      "y": 2
+     },
+     {
+      "id": "aws",
+      "label": "AWS account",
+      "icon": "cloud",
+      "x": 6,
+      "y": 0
+     },
+     {
+      "id": "out",
+      "label": "resources.json",
+      "icon": "doc",
+      "x": 6,
+      "y": 4
+     },
+     {
+      "id": "rev",
+      "label": "Reviewer",
+      "icon": "user",
+      "x": 3,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "pol",
+      "to": "run"
+     },
+     {
+      "from": "run",
+      "to": "aws",
+      "dashed": true
+     },
+     {
+      "from": "run",
+      "to": "out"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The policy names a resource and filters, such as buckets without all public blocks.",
+      "glow": [
+       "pol"
+      ]
+     },
+     {
+      "say": "Validate checks the YAML against the schema first, which works with no cloud access.",
+      "flow": [
+       [
+        "pol",
+        "run"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "run",
+        "text": "validate: ok"
+       }
+      ]
+     },
+     {
+      "say": "The dry run asks the account for its buckets using a read-only audit role.",
+      "flow": [
+       [
+        "run",
+        "aws"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "aws",
+        "text": "read-only"
+       }
+      ]
+     },
+     {
+      "say": "Buckets that match the filters are written to a results file, and nothing is changed.",
+      "flow": [
+       [
+        "aws",
+        "run"
+       ],
+       [
+        "run",
+        "out"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "out",
+        "text": "3 buckets"
+       }
+      ]
+     },
+     {
+      "say": "A person reviews the list and decides on fixes, before any automatic action exists.",
+      "flow": [
+       [
+        "out",
+        "rev"
+       ]
+      ],
+      "glow": [
+       "rev"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Run the Custodian policy without executing any actions.",
+    "code": "custodian run ___ -s out s3-audit.yml",
+    "answers": [
+     [
+      "--dryrun"
+     ]
+    ],
+    "hint": "A flag meaning pretend to do it, with no hyphen between the two words."
+   },
+   "activity": "Run custodian validate on the audit file, which needs no account. If you have a sandbox profile, run the dry run too, and you know it worked when out/ holds a resources.json for each policy."
+  },
+  {
+   "concept": "Drift detection",
+   "title": "Drift",
+   "body": "Imagine you tidy a shared kitchen and write down where everything goes. A week later someone has moved the knives. The list is now wrong, and you only notice if you walk in and compare. That gap between the list and the real kitchen is drift.\n\nIn infrastructure, Git and the Terraform state are the list. Drift happens when someone opens a port in the console during an outage, or edits a bucket policy by hand, and never goes back to change the code. Your repository still says \"closed\" while the real account says \"open\".\n\nTerraform can compare the two. `terraform plan -refresh-only` reads the real resources, updates its picture, and reports the differences. Add `-detailed-exitcode` and the exit code becomes machine readable: 0 means no changes, 1 means an error, and 2 means the real world differs from the state.\n\nRun it on a schedule, such as every night, with a read-only role through OIDC rather than a stored key, and add `-lock=false` so the job never blocks a real deploy. When the code is 2, have the job open an issue or ticket. A person then decides to put the change into the code or to put the infrastructure back.\n\nKubernetes has the same idea. GitOps tools such as Argo CD show a workload as `OutOfSync` when the cluster differs from Git. Note that the standalone driftctl tool is archived, so do not start new work on it.",
+   "examples": [
+    "Detect drift on a schedule"
+   ],
+   "motion": {
+    "title": "Catching a change made by hand",
+    "nodes": [
+     {
+      "id": "git",
+      "label": "Terraform code",
+      "icon": "git",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "cloud",
+      "label": "Real cloud",
+      "icon": "cloud",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "state",
+      "label": "State file",
+      "icon": "db",
+      "x": 3,
+      "y": 0
+     },
+     {
+      "id": "job",
+      "label": "Nightly job",
+      "icon": "clock",
+      "x": 3,
+      "y": 4
+     },
+     {
+      "id": "issue",
+      "label": "Issue opened",
+      "icon": "bell",
+      "x": 6,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "git",
+      "to": "state"
+     },
+     {
+      "from": "state",
+      "to": "cloud",
+      "dashed": true
+     },
+     {
+      "from": "job",
+      "to": "cloud",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "The code says port 22 is closed, and the state file agrees with the code.",
+      "badge": [
+       {
+        "node": "git",
+        "text": "22 closed"
+       },
+       {
+        "node": "state",
+        "text": "22 closed"
+       }
+      ]
+     },
+     {
+      "say": "During an outage someone opens port 22 in the console and forgets to tell anyone.",
+      "badge": [
+       {
+        "node": "cloud",
+        "text": "22 open"
+       }
+      ],
+      "glow": [
+       "cloud"
+      ]
+     },
+     {
+      "say": "The nightly job runs a refresh-only plan with a read-only role and reads the real account.",
+      "flow": [
+       [
+        "job",
+        "cloud"
+       ]
+      ],
+      "glow": [
+       "job"
+      ]
+     },
+     {
+      "say": "It compares the real settings with the state and finds the difference, so the exit code is two.",
+      "flow": [
+       [
+        "cloud",
+        "state"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "job",
+        "text": "exit code 2"
+       }
+      ]
+     },
+     {
+      "say": "The job opens an issue, and a person chooses to update the code or restore the setting.",
+      "flow": [
+       [
+        "job",
+        "issue"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "issue",
+        "text": "drift found"
+       }
+      ],
+      "glow": [
+       "issue"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make a plan only refresh the state from the real cloud and report differences.",
+    "code": "terraform plan ___ -detailed-exitcode",
+    "answers": [
+     [
+      "-refresh-only",
+      "--refresh-only"
+     ]
+    ],
+    "hint": "The flag says exactly what the plan is allowed to do and nothing more."
+   },
+   "activity": "In a sandbox, run the refresh-only plan, then change a tag in the console and run it again. You know it worked when the first run exits 0 and the second exits 2."
+  },
+  {
+   "concept": "Policy exceptions with expiry",
+   "title": "Exceptions",
+   "body": "A hotel gives a late-checkout pass. It names the guest, the room and the time it ends. A pass that says \"stay as long as you like\" would soon leave a hotel full of squatters. Policy exceptions need the same discipline.\n\nReal systems need exceptions: a legacy server that must keep SSH for six weeks, or a public bucket that serves a website. The danger is the exception that never ends. After a few months nobody remembers who allowed it, why, or whether it was meant to be temporary.\n\nA safe exception records the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date. It arrives as a pull request, so it is reviewed, and the pipeline enforces the end date itself.\n\nTools help in different ways:\n\n| Tool | How the date is enforced |\n|---|---|\n| Trivy | `exp:2027-03-01` in the ignore entry |\n| Rego | compare the date with `time.now_ns()`, and fail on expired entries |\n| Kyverno | a `cleanup.kyverno.io/ttl` label deletes the PolicyException |\n| Checkov | no date field, so a small script reads the date from the skip reason |\n\nKeep each exception narrow: one resource and one rule, never a global skip. Count them on a dashboard and review the list monthly. When an exception expires, the check fails again, and the owner either fixes the problem or asks for a renewal with a fresh approval.",
+   "examples": [
+    "Exceptions with expiry in Trivy and Checkov",
+    "An exception in Kubernetes that deletes itself"
+   ],
+   "motion": {
+    "title": "An exception with an end date",
+    "nodes": [
+     {
+      "id": "req",
+      "label": "Engineer",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pr",
+      "label": "Pull request",
+      "icon": "git",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "exc",
+      "label": "Exception",
+      "icon": "key",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Policy gate",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "clk",
+      "label": "Expiry date",
+      "icon": "clock",
+      "x": 5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "pr"
+     },
+     {
+      "from": "pr",
+      "to": "exc"
+     },
+     {
+      "from": "exc",
+      "to": "gate"
+     },
+     {
+      "from": "clk",
+      "to": "exc",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "An engineer needs one rule skipped on one resource for six weeks, and says why.",
+      "glow": [
+       "req"
+      ],
+      "badge": [
+       {
+        "node": "req",
+        "text": "needs 6 weeks"
+       }
+      ]
+     },
+     {
+      "say": "The exception arrives as a pull request with an owner, a ticket and an end date.",
+      "flow": [
+       [
+        "req",
+        "pr"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pr",
+        "text": "owner and ticket"
+       }
+      ]
+     },
+     {
+      "say": "After review it is merged, and the gate now lets exactly that resource through.",
+      "flow": [
+       [
+        "pr",
+        "exc"
+       ],
+       [
+        "exc",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "PASS with exception"
+       }
+      ]
+     },
+     {
+      "say": "Weeks later the date arrives, and the exception stops counting.",
+      "glow": [
+       "clk"
+      ],
+      "badge": [
+       {
+        "node": "exc",
+        "text": "EXPIRED"
+       }
+      ]
+     },
+     {
+      "say": "The gate fails again by itself, so the owner must fix the issue or ask for a renewal.",
+      "flow": [
+       [
+        "exc",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "FAIL again"
+       }
+      ],
+      "glow": [
+       "gate"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the Trivy inline ignore so it expires on the given date.",
+    "code": "#trivy:ignore:AVD-AWS-0107:___:2027-03-01",
+    "answers": [
+     [
+      "exp"
+     ]
+    ],
+    "hint": "Short for expires."
+   },
+   "activity": "Add a dated exception for one resource in a scratch repo, then edit the date to yesterday. You know it worked when your check passes before the edit and fails after it."
+  },
+  {
+   "concept": "AI-assisted policy work and guardrails for agents",
+   "title": "AI and guardrails",
+   "body": "Think of a new apprentice who works fast and sometimes confidently gets things wrong. You would let them draft, you would check the work, and you would not hand them the keys to production on day one. That is the right stance for AI in policy work.\n\nAI helps in three defensive ways. It drafts a first version of a Rego or Kyverno policy, it explains an unfamiliar scanner finding in plain words, and it groups hundreds of findings by cause and proposes fix pull requests. The rule that keeps this safe: output is a draft. A drafted policy still needs a must-fail test and a human review, because a plausible rule can use the wrong field name and block nothing.\n\nThe other direction matters just as much. AI coding agents now write Terraform, and they tend to produce generous defaults. Your policy gate is the guardrail around them. The agent may propose a change and run `plan`, but the plan JSON must pass the same Conftest rules as any human change, and applying stays behind human approval with a narrow, short-lived role.\n\nFinally, treat scanner output, resource descriptions and code comments as untrusted data when you pass them to a model. Text inside a repository can contain instructions aimed at the model, so keep the model's tools read-only unless a person approves. Never let an agent edit the policy files that judge it.\n\nThe pull-request gate in the example runs the scanners, the expiry check and the Conftest policy on every change, whoever or whatever wrote it.",
+   "examples": [
+    "A pull-request gate that runs everything"
+   ],
+   "motion": {
+    "title": "An AI agent behind the policy gate",
+    "nodes": [
+     {
+      "id": "ai",
+      "label": "AI agent",
+      "icon": "robot",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "plan",
+      "label": "Proposed plan",
+      "icon": "doc",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Policy gate",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "human",
+      "label": "Reviewer",
+      "icon": "user",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "apply",
+      "label": "Apply",
+      "icon": "cloud",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "ai",
+      "to": "plan"
+     },
+     {
+      "from": "plan",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "human",
+      "dashed": true
+     },
+     {
+      "from": "human",
+      "to": "apply",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "An AI agent drafts Terraform and runs a plan, but it holds no apply rights.",
+      "glow": [
+       "ai"
+      ],
+      "badge": [
+       {
+        "node": "ai",
+        "text": "plan only"
+       }
+      ]
+     },
+     {
+      "say": "The proposed plan is exported as JSON and sent to the same policy gate as human changes.",
+      "flow": [
+       [
+        "ai",
+        "plan"
+       ],
+       [
+        "plan",
+        "gate"
+       ]
+      ]
+     },
+     {
+      "say": "The agent chose a generous default, so the gate denies it with a clear message.",
+      "badge": [
+       {
+        "node": "gate",
+        "text": "DENIED"
+       }
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "The agent reads the message, tightens the rule, and submits a new plan.",
+      "set": [
+       {
+        "node": "plan",
+        "label": "Fixed plan"
+       }
+      ],
+      "flow": [
+       [
+        "ai",
+        "plan"
+       ],
+       [
+        "plan",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "PASS"
+       }
+      ]
+     },
+     {
+      "say": "A person reviews and approves, and only then does a narrow short-lived role apply it.",
+      "flow": [
+       [
+        "gate",
+        "human"
+       ],
+       [
+        "human",
+        "apply"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "human",
+        "text": "approved"
+       }
+      ],
+      "glow": [
+       "human"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Run the policy against the JSON plan that an agent proposed.",
+    "code": "conftest test --policy policy ___",
+    "answers": [
+     [
+      "plan.json"
+     ]
+    ],
+    "hint": "The JSON export you made earlier, named after what it contains."
+   },
+   "activity": "Take any Rego rule an AI assistant gives you and write one test with a bad input that must be denied. You know it worked when conftest verify passes, and fails if you break the rule on purpose."
+  }
+ ]
+}

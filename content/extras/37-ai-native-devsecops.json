@@ -1,0 +1,1652 @@
+{
+ "module": "37-ai-native-devsecops",
+ "pages": [
+  {
+   "concept": "AI-native versus \"uses ChatGPT sometimes\"",
+   "title": "AI-native",
+   "body": "Think of a casual cook and a professional kitchen. Both use a food processor, but the kitchen has a written recipe, a checked temperature and a log for every dish. That difference is what \"AI-native\" means. It is not about using AI more. It is about using AI as a designed step that you can repeat, test and explain.\n\nA casual user pastes an error into a chat window, copies the answer and moves on. Nobody can say later what was asked, which model replied or whether the answer was right. An AI-native engineer builds a small workflow instead. The input is defined, the prompt lives in Git, the answer must follow a schema, a human checks anything important, and a log records what happened.\n\nFive markers tell the two apart:\n\n| Marker | What it looks like |\n|---|---|\n| Defined input | scanner JSON, not a pasted screenshot |\n| Versioned prompt | a file with a changelog |\n| Structured output | JSON that code can validate |\n| Human checkpoint | a person approves risky actions |\n| Evidence | audit log and an evaluation score |\n\nYou use this idea whenever you add AI to a pipeline. If your step is missing even one marker, treat it as an experiment and keep it away from the release gate.",
+   "examples": [
+    "Check the lab machine",
+    "Install Ollama and pull a small model",
+    "Call the local model with a forced JSON shape"
+   ],
+   "motion": {
+    "title": "Casual use becomes a workflow",
+    "nodes": [
+     {
+      "id": "chat",
+      "label": "Chat window",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2,
+      "sub": "casual"
+     },
+     {
+      "id": "prompt",
+      "label": "Prompt in Git",
+      "icon": "doc",
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "id": "model",
+      "label": "Local model",
+      "icon": "robot",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "schema",
+      "label": "JSON schema",
+      "icon": "check",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "human",
+      "label": "Human review",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "log",
+      "label": "Audit log",
+      "icon": "disk",
+      "x": 7.5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "chat",
+      "to": "model",
+      "dashed": true
+     },
+     {
+      "from": "prompt",
+      "to": "model"
+     },
+     {
+      "from": "schema",
+      "to": "model"
+     },
+     {
+      "from": "model",
+      "to": "human"
+     },
+     {
+      "from": "human",
+      "to": "log"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A casual user pastes text into a chat window and trusts whatever comes back.",
+      "glow": [
+       "chat"
+      ],
+      "flow": [
+       [
+        "chat",
+        "model"
+       ]
+      ]
+     },
+     {
+      "say": "The native engineer keeps the prompt in Git so every change is reviewed and versioned.",
+      "glow": [
+       "prompt"
+      ],
+      "flow": [
+       [
+        "prompt",
+        "model"
+       ]
+      ]
+     },
+     {
+      "say": "A schema forces the answer into a shape that code can check.",
+      "glow": [
+       "schema"
+      ],
+      "flow": [
+       [
+        "schema",
+        "model"
+       ]
+      ]
+     },
+     {
+      "say": "A person looks at the result before anything risky happens.",
+      "flow": [
+       [
+        "model",
+        "human"
+       ]
+      ],
+      "glow": [
+       "human"
+      ]
+     },
+     {
+      "say": "Every step lands in a log, so next week you can prove what the AI did.",
+      "flow": [
+       [
+        "human",
+        "log"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "log",
+        "text": "evidence"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Pull the model named llama3.2:3b onto your machine.",
+    "code": "ollama ___ llama3.2:3b",
+    "answers": [
+     [
+      "pull"
+     ]
+    ],
+    "hint": "The verb is the same one used for container images."
+   },
+   "activity": "Run `ollama list` after the pull. If the model name appears in the table, your local lab model is ready."
+  },
+  {
+   "concept": "AI at each pipeline stage",
+   "title": "Pipeline stages",
+   "body": "Picture a new junior teammate who reads very fast, writes tidy drafts and sometimes says wrong things with total confidence. You would happily ask them to prepare things, and you would never let them sign off a release alone. AI at each pipeline stage works the same way.\n\nAt the plan stage it drafts threats. In code it comments on pull requests and suggests fixes. After a scan it explains and groups findings. For deployment it drafts infrastructure and policy files. In operations it summarises alerts and suggests log queries. Afterward it writes the first draft of an incident report.\n\nThe rule that never changes is simple. AI drafts and explains. Deterministic rules and humans decide. A pass or fail gate is plain code that reads scanner output. A merge is a person pressing a button after reading a diff. A containment action is an analyst's call.\n\nYou apply this rule when you design any new AI step. Ask two questions: what is the model allowed to produce, and who or what checks it before it matters? If the answer to the second question is \"nobody\", move that decision out of the model.\n\nRemember that an AI code review bot is a second pair of eyes, not a replacement for static analysis. Its comments need checking like any other reviewer's comments.",
+   "examples": [],
+   "motion": {
+    "title": "AI drafts, rules and humans decide",
+    "nodes": [
+     {
+      "id": "code",
+      "label": "Code change",
+      "icon": "code",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "scan",
+      "label": "Scanners",
+      "icon": "bug",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "ai",
+      "label": "AI helper",
+      "icon": "robot",
+      "x": 5,
+      "y": 0,
+      "sub": "drafts only"
+     },
+     {
+      "id": "gate",
+      "label": "Gate",
+      "icon": "shield",
+      "x": 5,
+      "y": 4,
+      "sub": "plain code"
+     },
+     {
+      "id": "human",
+      "label": "Human",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "code",
+      "to": "scan"
+     },
+     {
+      "from": "scan",
+      "to": "ai"
+     },
+     {
+      "from": "scan",
+      "to": "gate"
+     },
+     {
+      "from": "ai",
+      "to": "human"
+     },
+     {
+      "from": "gate",
+      "to": "human"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A code change enters the pipeline and the scanners run on it.",
+      "flow": [
+       [
+        "code",
+        "scan"
+       ]
+      ],
+      "glow": [
+       "scan"
+      ]
+     },
+     {
+      "say": "The AI helper reads the findings and writes explanations and a ranked list.",
+      "flow": [
+       [
+        "scan",
+        "ai"
+       ]
+      ],
+      "glow": [
+       "ai"
+      ]
+     },
+     {
+      "say": "At the same time a plain gate reads the raw scanner output and applies fixed rules.",
+      "flow": [
+       [
+        "scan",
+        "gate"
+       ]
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "The human sees the AI's draft and the gate's verdict side by side.",
+      "flow": [
+       [
+        "ai",
+        "human"
+       ],
+       [
+        "gate",
+        "human"
+       ]
+      ]
+     },
+     {
+      "say": "Only the gate and the human decide. The AI never holds the final say.",
+      "badge": [
+       {
+        "node": "ai",
+        "text": "advisory"
+       },
+       {
+        "node": "human",
+        "text": "decides"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Fill the rule: the model drafts, and a deterministic ___ decides pass or fail.",
+    "code": "The model drafts; a deterministic ___ decides pass or fail.",
+    "answers": [
+     [
+      "gate",
+      "pipeline gate",
+      "quality gate"
+     ]
+    ],
+    "hint": "It is the step that exits non-zero."
+   },
+   "activity": "List your own pipeline stages on paper. Next to each one write one thing AI could draft and one thing only a rule or a person may decide."
+  },
+  {
+   "concept": "AI-assisted threat modeling",
+   "title": "Threat modeling",
+   "body": "Imagine walking through a house before you move in, checking every door and window for weak spots. A threat model does that for software. STRIDE gives you six questions to ask at each door: could someone pretend to be another user (Spoofing), change data (Tampering), deny an action (Repudiation), see data they should not (Information disclosure), knock the service over (Denial of service), or gain more power than they should have (Elevation of privilege)?\n\nA language model is good at the tedious part. Give it a short description of your components, data flows and trust boundaries, and it lists candidate threats for each element in seconds. You ask for JSON with fixed fields so each row can be reviewed one by one.\n\nThe review is your real work. Mark each row accept, reject or rewrite, and keep that file as evidence. Models tend to write generic threats, invent components and miss business logic, such as a money transfer submitted twice. Add the threats you know about that the model did not.\n\nUse a local model when the design is confidential. Never ask for exploit steps. You only need the threat and the defence, for example \"replayed transfer request, mitigated by idempotency keys\".",
+   "examples": [
+    "Threat-model prompt kept in Git"
+   ],
+   "motion": {
+    "title": "Draft threats, then review each one",
+    "nodes": [
+     {
+      "id": "desc",
+      "label": "System notes",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "model",
+      "label": "Local model",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "rows",
+      "label": "Threat rows",
+      "icon": "chart",
+      "x": 5,
+      "y": 2,
+      "sub": "JSON"
+     },
+     {
+      "id": "you",
+      "label": "You",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "keep",
+      "label": "Review file",
+      "icon": "check",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "desc",
+      "to": "model"
+     },
+     {
+      "from": "model",
+      "to": "rows"
+     },
+     {
+      "from": "rows",
+      "to": "you"
+     },
+     {
+      "from": "you",
+      "to": "keep"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You describe components, data flows and trust boundaries in plain words.",
+      "glow": [
+       "desc"
+      ]
+     },
+     {
+      "say": "The model reads the description and applies the six STRIDE questions to each part.",
+      "flow": [
+       [
+        "desc",
+        "model"
+       ]
+      ],
+      "glow": [
+       "model"
+      ]
+     },
+     {
+      "say": "It returns candidate threats as JSON rows, each with a threat and a defence.",
+      "flow": [
+       [
+        "model",
+        "rows"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "rows",
+        "text": "draft"
+       }
+      ]
+     },
+     {
+      "say": "You read every row and mark it accept, reject or rewrite.",
+      "flow": [
+       [
+        "rows",
+        "you"
+       ]
+      ],
+      "glow": [
+       "you"
+      ]
+     },
+     {
+      "say": "The reviewed file is saved as your evidence, with the threats you added yourself.",
+      "flow": [
+       [
+        "you",
+        "keep"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "rows",
+        "text": "reviewed"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the STRIDE letter for a threat about someone pretending to be another user.",
+    "code": "STRIDE letter: ___",
+    "answers": [
+     [
+      "S",
+      "Spoofing"
+     ]
+    ],
+    "hint": "It is the first letter of the word."
+   },
+   "activity": "Open `prompts/stride-v1.txt`, add one more component to the description, and rerun the model. You are done when new rows mention that component."
+  },
+  {
+   "concept": "LLM triage and de-duplication of findings",
+   "title": "Scanner triage",
+   "body": "A scanner that prints 200 lines is like a smoke alarm that goes off every time you cook. After a while everyone ignores it. Triage means choosing which findings deserve a person's time.\n\nThe first step needs no AI at all: de-duplication. If two layers or two tools report the same CVE in the same package and version, that is one finding. Group by id, package and installed version in a few lines of Python.\n\nThe second step is where a local model helps. For each unique finding it returns a verdict (likely_real, likely_noise or needs_human), a confidence and a short reason. The answer is forced into a JSON schema, and your code validates every field. A bad or missing answer becomes needs_human.\n\nTwo rules make this safe. First, the output is advisory. The release gate reads only scanner output, never the model's verdict. Second, a deterministic guard blocks the model from calling a HIGH, CRITICAL or fixable finding noise. Scanner text comes from third parties, so you redact secrets and shorten it before it goes to the model.\n\nUse this pattern when your reports are long and your team's time is short. The model saves reading time, and the rules keep it honest.",
+   "examples": [
+    "Create the lab folder and a sample scan",
+    "Scan a real image to JSON with Trivy",
+    "The triage script (advisory AI step)",
+    "The deterministic gate (no AI inside)",
+    "Run both and read the evidence"
+   ],
+   "motion": {
+    "title": "Dedupe, triage, then a separate gate",
+    "nodes": [
+     {
+      "id": "raw",
+      "label": "Raw findings",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "dedupe",
+      "label": "Dedupe",
+      "icon": "gear",
+      "x": 2,
+      "y": 2
+     },
+     {
+      "id": "llm",
+      "label": "Local model",
+      "icon": "robot",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "guard",
+      "label": "Guard",
+      "icon": "shield",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "human",
+      "label": "Human",
+      "icon": "user",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Gate",
+      "icon": "lock",
+      "x": 4,
+      "y": 4,
+      "sub": "no AI"
+     }
+    ],
+    "edges": [
+     {
+      "from": "raw",
+      "to": "dedupe"
+     },
+     {
+      "from": "dedupe",
+      "to": "llm"
+     },
+     {
+      "from": "llm",
+      "to": "guard"
+     },
+     {
+      "from": "guard",
+      "to": "human"
+     },
+     {
+      "from": "raw",
+      "to": "gate",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "The scanner produces raw findings, many of them repeated across layers.",
+      "glow": [
+       "raw"
+      ],
+      "badge": [
+       {
+        "node": "raw",
+        "text": "4 rows"
+       }
+      ]
+     },
+     {
+      "say": "Plain code merges duplicates by id, package and version.",
+      "flow": [
+       [
+        "raw",
+        "dedupe"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "raw",
+        "text": ""
+       },
+       {
+        "node": "dedupe",
+        "text": "3 unique"
+       }
+      ]
+     },
+     {
+      "say": "The local model returns a schema-bound verdict for each unique finding.",
+      "flow": [
+       [
+        "dedupe",
+        "llm"
+       ]
+      ],
+      "glow": [
+       "llm"
+      ]
+     },
+     {
+      "say": "The guard overrides any attempt to call a serious or fixable finding noise.",
+      "flow": [
+       [
+        "llm",
+        "guard"
+       ]
+      ],
+      "glow": [
+       "guard"
+      ],
+      "badge": [
+       {
+        "node": "guard",
+        "text": "needs_human"
+       }
+      ]
+     },
+     {
+      "say": "A person reads the ranked list. Meanwhile the gate reads raw output and ignores the model.",
+      "flow": [
+       [
+        "guard",
+        "human"
+       ],
+       [
+        "raw",
+        "gate"
+       ]
+      ],
+      "glow": [
+       "gate"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which Python call writes the triage table to a file as formatted JSON?",
+    "code": "json.___(rows, open(\"triage.json\", \"w\"), indent=2)",
+    "answers": [
+     [
+      "dump"
+     ]
+    ],
+    "hint": "Not dumps, which returns a string."
+   },
+   "activity": "Run `python3 triage.py sample-trivy.json`. It worked if the last line says 3 unique findings triaged."
+  },
+  {
+   "concept": "AI-written policy with human review",
+   "title": "Policy drafts",
+   "body": "Policy-as-code languages are like legal writing: the idea is simple, but the wording is fiddly. \"Do not run images tagged latest\" is one sentence, yet the Kyverno or Rego file that enforces it needs exact syntax. A model can produce a first draft in seconds, which is a good use of its time.\n\nThe danger is a policy that looks right and does the wrong thing. A draft might block nothing, or block every pod in the cluster. That is why review matters more than writing.\n\nUse a short checklist. Does the policy match your intent in both directions, blocking the bad sample and allowing the good one? Does it start in audit mode so it only reports at first? Do you have test resources that should pass and should fail? Is it stored in Git and merged through a pull request? Does every exception have an owner and an expiry date?\n\nTools help you check. `kubectl apply --dry-run=server` validates the file against the cluster's schema, and `kyverno test` runs your sample resources through the policy.\n\nOnly after audit mode shows the results you expect do you switch to enforce. A policy that silently allows everything is the \"scanning is not enforcement\" mistake again.",
+   "examples": [
+    "Draft a policy, then test it before trusting it"
+   ],
+   "motion": {
+    "title": "From AI draft to enforced policy",
+    "nodes": [
+     {
+      "id": "draft",
+      "label": "AI draft",
+      "icon": "robot",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "tests",
+      "label": "Sample tests",
+      "icon": "check",
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "id": "audit",
+      "label": "Audit mode",
+      "icon": "eye",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "pr",
+      "label": "Pull request",
+      "icon": "git",
+      "x": 2.5,
+      "y": 4
+     },
+     {
+      "id": "enforce",
+      "label": "Enforce",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "draft",
+      "to": "tests"
+     },
+     {
+      "from": "draft",
+      "to": "pr"
+     },
+     {
+      "from": "tests",
+      "to": "audit"
+     },
+     {
+      "from": "pr",
+      "to": "audit"
+     },
+     {
+      "from": "audit",
+      "to": "enforce"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model writes a first draft of the policy file.",
+      "glow": [
+       "draft"
+      ]
+     },
+     {
+      "say": "You write sample resources that should pass and others that should fail.",
+      "flow": [
+       [
+        "draft",
+        "tests"
+       ]
+      ],
+      "glow": [
+       "tests"
+      ]
+     },
+     {
+      "say": "The policy goes through a pull request so another person reads it.",
+      "flow": [
+       [
+        "draft",
+        "pr"
+       ]
+      ],
+      "glow": [
+       "pr"
+      ]
+     },
+     {
+      "say": "It starts in audit mode, reporting violations without blocking anything.",
+      "flow": [
+       [
+        "tests",
+        "audit"
+       ],
+       [
+        "pr",
+        "audit"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "audit",
+        "text": "report only"
+       }
+      ]
+     },
+     {
+      "say": "Once the results match your intent, you switch the policy to enforce.",
+      "flow": [
+       [
+        "audit",
+        "enforce"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "enforce",
+        "text": "blocking"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Set the Kyverno policy to report violations without blocking.",
+    "code": "validationFailureAction: ___",
+    "answers": [
+     [
+      "Audit"
+     ]
+    ],
+    "hint": "The opposite value is Enforce."
+   },
+   "activity": "Apply the draft policy in Audit mode on a test cluster, then run a pod with the latest tag. You are done when the policy report lists the violation and the pod still starts."
+  },
+  {
+   "concept": "Agentic remediation: open a PR and wait",
+   "title": "Agent fixes",
+   "body": "Imagine a new mechanic who is allowed to prepare repairs on a separate workbench but cannot hand the keys back to the customer. A person inspects the work and signs it off. That is agentic remediation done safely.\n\nAn agent can read a finding, edit a dependency file, run the tests and open a pull request. That is useful because bumping a vulnerable package is routine work. The risk is that the agent has the same permissions as its token, so you choose the token carefully.\n\nGive the agent an identity that can push to its own branch and open a draft pull request. It cannot merge, cannot push to the main branch and cannot read production secrets. The pipeline then runs the full tests and scans on the pull request, exactly as it would for a human's change.\n\nBranch protection enforces the rest. Require at least one human review and require passing status checks. These rules live in the platform, so they hold even if the agent misbehaves.\n\nNever auto-merge a security fix. A change can pass tests and still break login, hide a finding or add a new weakness. A person reads the diff, checks the evidence and approves.",
+   "examples": [
+    "Let an agent propose a fix, never merge it"
+   ],
+   "motion": {
+    "title": "Agent proposes, human approves",
+    "nodes": [
+     {
+      "id": "find",
+      "label": "Finding",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "agent",
+      "label": "Agent",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 2,
+      "sub": "limited token"
+     },
+     {
+      "id": "branch",
+      "label": "Fix branch",
+      "icon": "branch",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "ci",
+      "label": "CI checks",
+      "icon": "gear",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "human",
+      "label": "Reviewer",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "find",
+      "to": "agent"
+     },
+     {
+      "from": "agent",
+      "to": "branch"
+     },
+     {
+      "from": "branch",
+      "to": "ci"
+     },
+     {
+      "from": "ci",
+      "to": "human"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A scanner finding reaches the agent, which has only a narrow token.",
+      "flow": [
+       [
+        "find",
+        "agent"
+       ]
+      ],
+      "glow": [
+       "agent"
+      ]
+     },
+     {
+      "say": "The agent edits a dependency on its own branch and opens a draft pull request.",
+      "flow": [
+       [
+        "agent",
+        "branch"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "branch",
+        "text": "draft PR"
+       }
+      ]
+     },
+     {
+      "say": "The pipeline runs the same tests and scans it would run for any human's change.",
+      "flow": [
+       [
+        "branch",
+        "ci"
+       ]
+      ],
+      "glow": [
+       "ci"
+      ]
+     },
+     {
+      "say": "A human reads the diff and the test results before deciding.",
+      "flow": [
+       [
+        "ci",
+        "human"
+       ]
+      ],
+      "glow": [
+       "human"
+      ]
+     },
+     {
+      "say": "Branch protection means nothing merges without that approval, whatever the agent does.",
+      "badge": [
+       {
+        "node": "human",
+        "text": "approves"
+       },
+       {
+        "node": "agent",
+        "text": "cannot merge"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Open a pull request that is marked as not ready to merge.",
+    "code": "gh pr create ___ --title \"Security: bump libexample\"",
+    "answers": [
+     [
+      "--draft",
+      "-d"
+     ]
+    ],
+    "hint": "It is a one-word flag meaning work in progress."
+   },
+   "activity": "Create a branch, change one line, and open a draft pull request with the gh CLI. It worked if the PR shows the Draft label and cannot be merged."
+  },
+  {
+   "concept": "AI SOC copilots",
+   "title": "SOC copilots",
+   "body": "A security operations centre, or SOC, is like an air traffic control room for alerts. Analysts watch hundreds of signals and must decide which matter. A copilot is an assistant sitting beside them that reads fast.\n\nGood jobs for a copilot include turning a forty-line alert into three plain sentences, pulling related logs from Loki or Elasticsearch, suggesting a search query in the right syntax, and drafting the incident timeline. These all save reading and typing time.\n\nA copilot should not close alerts or run containment actions on its own. A confident but wrong summary could dismiss a real attack. So keep three habits. Show the evidence next to every summary so the analyst can check it. Redact personal data and secrets before sending logs to any model, especially a hosted one. Track how often summaries turn out wrong and review that number.\n\nThe analyst keeps the authority to close an alert, and the audit trail shows who decided. What improves is the time to understand an incident. The responsibility for the decision stays with a person.\n\nYou will meet this tool at the end of the pipeline, in the detect and respond loop.",
+   "examples": [],
+   "motion": {
+    "title": "Copilot summarises, analyst decides",
+    "nodes": [
+     {
+      "id": "alert",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "logs",
+      "label": "Related logs",
+      "icon": "db",
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "id": "copilot",
+      "label": "Copilot",
+      "icon": "robot",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "analyst",
+      "label": "Analyst",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "case",
+      "label": "Case record",
+      "icon": "doc",
+      "x": 7.5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "alert",
+      "to": "copilot"
+     },
+     {
+      "from": "logs",
+      "to": "copilot"
+     },
+     {
+      "from": "copilot",
+      "to": "analyst"
+     },
+     {
+      "from": "analyst",
+      "to": "case"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A noisy alert fires and the copilot receives it.",
+      "flow": [
+       [
+        "alert",
+        "copilot"
+       ]
+      ],
+      "glow": [
+       "alert"
+      ]
+     },
+     {
+      "say": "It pulls the related log lines, with personal data and secrets already redacted.",
+      "flow": [
+       [
+        "logs",
+        "copilot"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "logs",
+        "text": "redacted"
+       }
+      ]
+     },
+     {
+      "say": "The copilot writes a three-sentence summary and suggests a search query.",
+      "glow": [
+       "copilot"
+      ],
+      "flow": [
+       [
+        "copilot",
+        "analyst"
+       ]
+      ]
+     },
+     {
+      "say": "The analyst checks the evidence beside the summary before believing it.",
+      "glow": [
+       "analyst"
+      ]
+     },
+     {
+      "say": "The analyst alone decides, and the decision is written to the case record.",
+      "flow": [
+       [
+        "analyst",
+        "case"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "analyst",
+        "text": "decides"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which log store query tool is named Loki's query language?",
+    "code": "Loki queries use ___",
+    "answers": [
+     [
+      "LogQL",
+      "logql"
+     ]
+    ],
+    "hint": "It sounds like SQL for logs."
+   },
+   "activity": "Take one old alert from your lab, redact any secret in it, and ask a local model for a three-sentence summary. You are done when you have checked each sentence against the raw log."
+  },
+  {
+   "concept": "The trust model: verify, never auto-merge, log, evaluate",
+   "title": "Trust model",
+   "body": "Think of hiring an outside contractor. You inspect their work, you do not give them the master key, you keep a record of what they did, and you test whether they still meet your standard after a while. Model output deserves the same treatment as work from an untrusted contractor.\n\nFour habits make the trust model real.\n\n1. Verify. Every claim that matters is checked by a tool: run the tests, rescan the image, read the diff.\n2. Never auto-merge security fixes. A person approves, and branch protection enforces it.\n3. Log everything. Record the model name, prompt version, input hash, raw output, final decision and approver.\n4. Evaluate. Keep a golden set of twenty to fifty findings you labelled yourself, and rerun it whenever the prompt or model changes.\n\nThe evaluation should count dangerous misses, meaning real issues the model called noise. One dangerous miss fails the check, even if the average score looks good.\n\nHosted models can change quietly when a provider updates them. That is a reason to pin a model name, prefer a local model in labs, and run the golden set often. The test of your trust model is one question: what did the AI do last Tuesday, and who approved it?",
+   "examples": [
+    "Evaluate the triage step against a golden set",
+    "Run the triage in CI with least privilege"
+   ],
+   "motion": {
+    "title": "Evaluate before you trust",
+    "nodes": [
+     {
+      "id": "change",
+      "label": "Prompt change",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "triage",
+      "label": "Triage step",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gold",
+      "label": "Golden set",
+      "icon": "check",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "score",
+      "label": "Score",
+      "icon": "chart",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "ship",
+      "label": "Ship it",
+      "icon": "git",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "change",
+      "to": "triage"
+     },
+     {
+      "from": "triage",
+      "to": "gold"
+     },
+     {
+      "from": "gold",
+      "to": "score"
+     },
+     {
+      "from": "score",
+      "to": "ship"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Someone edits the prompt or switches to a new model.",
+      "glow": [
+       "change"
+      ]
+     },
+     {
+      "say": "The triage step runs again, this time on your labelled examples.",
+      "flow": [
+       [
+        "change",
+        "triage"
+       ],
+       [
+        "triage",
+        "gold"
+       ]
+      ]
+     },
+     {
+      "say": "The evaluation compares each verdict with your label and counts dangerous misses.",
+      "flow": [
+       [
+        "gold",
+        "score"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "score",
+        "text": "1 miss"
+       }
+      ]
+     },
+     {
+      "say": "One dangerous miss fails the check, so the change cannot ship.",
+      "glow": [
+       "score"
+      ],
+      "set": [
+       {
+        "node": "ship",
+        "label": "Blocked"
+       }
+      ]
+     },
+     {
+      "say": "After the prompt is fixed, the score passes and the change is allowed through.",
+      "set": [
+       {
+        "node": "ship",
+        "label": "Ship it"
+       }
+      ],
+      "badge": [
+       {
+        "node": "score",
+        "text": "0 misses"
+       }
+      ],
+      "flow": [
+       [
+        "score",
+        "ship"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Write the key for a verdict the model must never give to a serious finding.",
+    "code": "verdict: ___",
+    "answers": [
+     [
+      "likely_noise"
+     ]
+    ],
+    "hint": "It means the finding can be ignored."
+   },
+   "activity": "Make a golden.json with eight findings you labelled and run `python3 eval_triage.py`. It worked if you see an accuracy line and a dangerous-miss count."
+  },
+  {
+   "concept": "Securing the AI tools you use",
+   "title": "Securing AI tools",
+   "body": "Your coding assistant and your agents are like new staff with a master key ring. If they are given too many keys, one mistake or one trick can open too many doors. They belong inside your threat model.\n\nStart with least privilege. Give each tool read-only access first and add write access only when you can name the task that needs it. Use allow and deny lists for shell commands and file paths. Deny reads of `.env`, `~/.ssh` and cloud credential folders, and deny network and delete commands unless needed.\n\nMCP servers expose tools and data to a model. Treat each one as a dependency that can run code. Read the source, pin a commit or version, and review its tool descriptions, because the model reads those descriptions as text.\n\nKeep secrets out of context. Run Gitleaks on a folder before an agent reads it. If a token does reach a prompt, rotate it. Run agents in a container or throwaway virtual machine when you can.\n\nOWASP calls the underlying risk excessive agency: more tools, permissions or freedom than the task requires. The cure is always the same, which is fewer powers and more approvals.",
+   "examples": [
+    "Limit an agent's permissions",
+    "Review an MCP server before you add it",
+    "Keep secrets out of what an agent reads"
+   ],
+   "motion": {
+    "title": "Permissions decide what a tool can reach",
+    "nodes": [
+     {
+      "id": "agent",
+      "label": "AI agent",
+      "icon": "robot",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "perms",
+      "label": "Allow and deny",
+      "icon": "lock",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "src",
+      "label": "Project code",
+      "icon": "code",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "env",
+      "label": "Secrets .env",
+      "icon": "key",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "shell",
+      "label": "Shell",
+      "icon": "terminal",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "agent",
+      "to": "perms"
+     },
+     {
+      "from": "perms",
+      "to": "src"
+     },
+     {
+      "from": "perms",
+      "to": "env",
+      "dashed": true
+     },
+     {
+      "from": "perms",
+      "to": "shell",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "An agent wants to read files and run commands on your machine.",
+      "glow": [
+       "agent"
+      ]
+     },
+     {
+      "say": "Every request passes through an allow and deny list first.",
+      "flow": [
+       [
+        "agent",
+        "perms"
+       ]
+      ],
+      "glow": [
+       "perms"
+      ]
+     },
+     {
+      "say": "Reading the project source is on the allow list, so it goes through.",
+      "flow": [
+       [
+        "perms",
+        "src"
+       ]
+      ],
+      "glow": [
+       "src"
+      ]
+     },
+     {
+      "say": "Reading the secrets file is denied, so nothing reaches it.",
+      "badge": [
+       {
+        "node": "env",
+        "text": "denied"
+       }
+      ],
+      "glow": [
+       "perms"
+      ]
+     },
+     {
+      "say": "Shell commands like curl and rm are denied too, which limits the damage of a trick.",
+      "badge": [
+       {
+        "node": "shell",
+        "text": "denied"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which permission list in the settings file blocks reading your .env file?",
+    "code": "\"___\": [\"Read(./.env)\"]",
+    "answers": [
+     [
+      "deny"
+     ]
+    ],
+    "hint": "The opposite list is allow."
+   },
+   "activity": "Write a small permissions file that denies reading `.env` and `~/.ssh`. Ask your tool to read `.env`; it worked if the request is refused."
+  },
+  {
+   "concept": "Prompt injection: defence only",
+   "title": "Prompt injection",
+   "body": "Imagine a clerk who reads every letter on the desk aloud and obeys any instruction inside, even one buried in a letter from a stranger. A language model behaves a little like that clerk. It cannot reliably tell your instructions from the data it reads, so you design around the weakness.\n\nPrompt injection happens when text the model reads, such as an issue, a README, a web page, a log line or a CVE description, contains instructions the model follows. The text may be written by anyone, so treat all of it as data.\n\nUse layers of defence. Label the data as untrusted and keep it apart from your instructions. If the model only needs to classify, give it no tools at all. Force a JSON schema and validate the answer. Keep dangerous actions outside the model, in a deterministic program or with a person. Limit what the model can see so there is little to leak. Log the inputs so you can investigate later.\n\nA tripwire that flags phrases such as \"ignore previous instructions\" is useful as a signal for a human, but attackers can rephrase, so it is not a fix.\n\nThe summary rule is to assume an injection will sometimes succeed, and make sure success changes nothing important.",
+   "examples": [
+    "A tripwire for instruction-like text"
+   ],
+   "motion": {
+    "title": "Injected text is boxed in",
+    "nodes": [
+     {
+      "id": "text",
+      "label": "Issue or log",
+      "icon": "doc",
+      "x": 0,
+      "y": 2,
+      "sub": "untrusted"
+     },
+     {
+      "id": "wrap",
+      "label": "Label as data",
+      "icon": "lock",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "model",
+      "label": "Model",
+      "icon": "robot",
+      "x": 5,
+      "y": 2,
+      "sub": "no tools"
+     },
+     {
+      "id": "valid",
+      "label": "Validator",
+      "icon": "check",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "human",
+      "label": "Human",
+      "icon": "user",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "text",
+      "to": "wrap"
+     },
+     {
+      "from": "wrap",
+      "to": "model"
+     },
+     {
+      "from": "model",
+      "to": "valid"
+     },
+     {
+      "from": "valid",
+      "to": "human",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Untrusted text arrives, and it may contain instructions meant for the model.",
+      "glow": [
+       "text"
+      ],
+      "badge": [
+       {
+        "node": "text",
+        "text": "hidden orders"
+       }
+      ]
+     },
+     {
+      "say": "It is wrapped and labelled as data, kept apart from your own instructions.",
+      "flow": [
+       [
+        "text",
+        "wrap"
+       ]
+      ],
+      "glow": [
+       "wrap"
+      ]
+     },
+     {
+      "say": "The model has no tools, so even a fooled model has nothing to misuse.",
+      "flow": [
+       [
+        "wrap",
+        "model"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "model",
+        "text": "fooled?"
+       }
+      ]
+     },
+     {
+      "say": "The validator rejects any answer that is outside the allowed schema and values.",
+      "flow": [
+       [
+        "model",
+        "valid"
+       ]
+      ],
+      "glow": [
+       "valid"
+      ]
+     },
+     {
+      "say": "Odd results go to a human, so a successful trick changes nothing important.",
+      "flow": [
+       [
+        "valid",
+        "human"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "human",
+        "text": "decides"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the rule: treat all scanner text as untrusted ___.",
+    "code": "Treat issue text, logs and CVE descriptions as untrusted ___.",
+    "answers": [
+     [
+      "data",
+      "input"
+     ]
+    ],
+    "hint": "It is the opposite of instructions."
+   },
+   "activity": "Add the tripwire function to your triage script and rerun on the sample file. It worked if the CVE-2023-1111 row now shows needs_human."
+  },
+  {
+   "concept": "Governance basics: NIST AI RMF, ISO/IEC 42001, EU AI Act",
+   "title": "AI governance",
+   "body": "Governance answers two plain questions: who is accountable, and what is our evidence? Think of it as the safety paperwork a restaurant keeps for its kitchen. Three names appear again and again.\n\n| Name | What it is | Key idea |\n|---|---|---|\n| NIST AI RMF | Voluntary US risk framework | Govern, Map, Measure, Manage |\n| ISO/IEC 42001 | Certifiable AI management system standard | Policies, roles, monitoring, improvement |\n| EU AI Act | European law | Risk tiers: unacceptable, high, limited, minimal |\n\nApply the NIST functions to your triage tool. Govern means it has an owner and a policy. Map means you state what it does and where it can fail. Measure means you report golden-set accuracy and dangerous misses. Manage means you have override rules and a plan for incidents.\n\nISO/IEC 42001 is to AI what ISO 27001 is to information security: an organisation can be audited and certified against it. The EU AI Act phases in obligations from 2025 onward, so check the current timetable before quoting a date. If you handle personal data of people in Nigeria, the NDPA 2023 applies to anything you send to a model.\n\nYou do not need to be a lawyer. Keep one short record per AI tool covering purpose, data seen, owner, risks and controls.",
+   "examples": [
+    "Record every AI tool you use"
+   ],
+   "motion": {
+    "title": "One record per AI tool",
+    "nodes": [
+     {
+      "id": "tool",
+      "label": "AI tool",
+      "icon": "robot",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "record",
+      "label": "Use record",
+      "icon": "doc",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "map",
+      "label": "Map risks",
+      "icon": "eye",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "measure",
+      "label": "Measure",
+      "icon": "chart",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "owner",
+      "label": "Owner",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "tool",
+      "to": "record"
+     },
+     {
+      "from": "record",
+      "to": "map"
+     },
+     {
+      "from": "record",
+      "to": "measure"
+     },
+     {
+      "from": "map",
+      "to": "owner"
+     },
+     {
+      "from": "measure",
+      "to": "owner"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every AI tool you use gets a short record in the repository.",
+      "flow": [
+       [
+        "tool",
+        "record"
+       ]
+      ],
+      "glow": [
+       "record"
+      ]
+     },
+     {
+      "say": "Map: the record states what the tool does, what data it sees and where it can fail.",
+      "flow": [
+       [
+        "record",
+        "map"
+       ]
+      ],
+      "glow": [
+       "map"
+      ]
+     },
+     {
+      "say": "Measure: the record links to evaluation numbers such as accuracy and dangerous misses.",
+      "flow": [
+       [
+        "record",
+        "measure"
+       ]
+      ],
+      "glow": [
+       "measure"
+      ]
+     },
+     {
+      "say": "Govern: a named owner is accountable and reviews the record on a schedule.",
+      "flow": [
+       [
+        "map",
+        "owner"
+       ],
+       [
+        "measure",
+        "owner"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "owner",
+        "text": "accountable"
+       }
+      ]
+     },
+     {
+      "say": "Manage: if something goes wrong, the owner uses the override rules and incident plan.",
+      "glow": [
+       "owner"
+      ],
+      "badge": [
+       {
+        "node": "tool",
+        "text": "controls"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the four NIST AI RMF functions after Govern, Map and Measure. Write the last one.",
+    "code": "Govern, Map, Measure, ___",
+    "answers": [
+     [
+      "Manage"
+     ]
+    ],
+    "hint": "It covers responding to and improving risks."
+   },
+   "activity": "Fill in the `ai-use-log.json` example for your own triage tool. You are done when it names an owner, the data it sees and the controls you built."
+  },
+  {
+   "concept": "The 2026 roadmap and your portfolio",
+   "title": "Roadmap and portfolio",
+   "body": "Think of a climbing route marked with ledges. You do not jump to the top, and every ledge needs a clear foothold. This roadmap is ordered so that each step supports the next one, and the portfolio proves each foothold.\n\n| Step | Learn | Proof |\n|---|---|---|\n| 1 | Linux, Git, Docker, CI basics | A repo with a working pipeline |\n| 2 | Scanners and gates | Failing build on a seeded flaw |\n| 3 | Kubernetes and IaC security | A blocked insecure manifest |\n| 4 | Local LLMs with Ollama | A first valid JSON answer |\n| 5 | AI triage lab | triage.py, gate.py, audit log |\n| 6 | Securing agents and MCP | A permissions file and review notes |\n| 7 | Governance paperwork | An AI use log and RMF note |\n\nThe lab setup is Ubuntu, Docker, Git, VS Code and a local model through Ollama. All of it is free and runs on a 16 GB laptop.\n\nA strong portfolio shows evidence rather than claims. One repository can hold a small app, the pipeline, the triage tool, its evaluation results, a threat model with your review notes, an agent permission policy and a short write-up of what failed. A README that says \"3 wrong verdicts out of 30, and the guard caught 2\" is more convincing than \"AI-powered security\".",
+   "examples": [],
+   "motion": null,
+   "exercise": {
+    "q": "Write the command that lists the models stored locally by Ollama.",
+    "code": "ollama ___",
+    "answers": [
+     [
+      "list",
+      "ls"
+     ]
+    ],
+    "hint": "It shows a table of local model names and sizes."
+   },
+   "activity": "Write the seven roadmap steps in a notes file and tick the ones you already have proof for. Pick the next step and create its empty repository folder today."
+  }
+ ]
+}

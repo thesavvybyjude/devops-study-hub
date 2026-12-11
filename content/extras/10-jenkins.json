@@ -1,0 +1,445 @@
+{
+  "module": "jenkins",
+  "pages": [
+    {
+      "concept": "Controller, agents and executors",
+      "title": "Controller and agents",
+      "body": "Think of a restaurant. The manager sits at the front desk, takes the orders, keeps the keys to the safe and writes everything in a logbook. The cooks stand in the kitchen and actually make the food. In Jenkins the manager is the **controller** and the cooks are the **agents**.\n\nThe controller holds the web page you click on, the job settings, the plugins, the credentials and the history of every build. On Ubuntu packages all of that lives in `JENKINS_HOME`, which is `/var/lib/jenkins`. Agents are machines or containers that run the steps of a build.\n\nEach machine has **executors**. One executor is one build slot, so a node with 2 executors can run 2 builds at the same time.\n\nYou keep the controller light and set the built-in node to **0 executors**. That way no build code ever runs on the machine that holds your secrets. You use separate agents when two tools clash (Java 11 and Java 21, for instance), when you need more capacity, or when you want isolation.\n\n**Labels** tell Jenkins which agent suits which job. Tag a node `docker`, and a pipeline that says `agent { label 'docker' }` will land on it. Think of a label as a sticker on the kitchen door: pizza orders go to the pizza kitchen.",
+      "examples": [
+        "Install Jenkins LTS on Ubuntu",
+        "Run Jenkins in Docker (the easiest local lab)",
+        "Add an agent and route jobs by label"
+      ],
+      "motion": {
+        "title": "Controller schedules, agent builds",
+        "nodes": [
+          {"id": "queue", "label": "Build queue", "icon": "queue", "x": 0, "y": 2},
+          {"id": "ctrl", "label": "Controller", "icon": "server", "x": 3, "y": 2, "sub": "the brain"},
+          {"id": "cred", "label": "Credentials", "icon": "key", "x": 3, "y": 0},
+          {"id": "ag1", "label": "Agent linux", "icon": "box", "x": 6.5, "y": 1},
+          {"id": "ag2", "label": "Agent docker", "icon": "container", "x": 6.5, "y": 3}
+        ],
+        "groups": [{"label": "Hands that build", "nodes": ["ag1", "ag2"]}],
+        "edges": [
+          {"from": "queue", "to": "ctrl"},
+          {"from": "ctrl", "to": "ag1"},
+          {"from": "ctrl", "to": "ag2"},
+          {"from": "cred", "to": "ctrl", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The controller is the brain. It keeps configuration, credentials and build history.", "glow": ["ctrl", "cred"]},
+          {"say": "Set the built-in node to zero executors, so no build ever runs on the controller.", "badge": [{"node": "ctrl", "text": "0 executors"}]},
+          {"say": "A new build waits in the queue until a suitable agent is free.", "flow": [["queue", "ctrl"]]},
+          {"say": "The job asks for the label docker, so the controller picks that agent.", "flow": [["ctrl", "ag2"]], "badge": [{"node": "ag2", "text": "label: docker"}], "glow": ["ag2"]},
+          {"say": "The agent runs the steps and reports the result and logs back to the controller.", "flow": [["ag2", "ctrl"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Send this pipeline to a node that carries the label docker.",
+        "code": "agent { ___ 'docker' }",
+        "answers": [["label"]],
+        "hint": "The keyword is the same word as the sticker on the door."
+      },
+      "activity": "Start Jenkins in Docker with the command from the examples, then open Manage Jenkins > Nodes. You should see the Built-In Node listed with its executor count."
+    },
+    {
+      "concept": "Jobs: Freestyle versus Pipeline",
+      "title": "Freestyle vs Pipeline",
+      "body": "A Freestyle job is like cooking from memory while someone clicks buttons for you. A Pipeline job is like cooking from a written recipe that everyone can read, correct and improve.\n\nA **Freestyle** job is built by ticking boxes in the web page. That is quick for a five-minute experiment. The trouble is that the settings live inside Jenkins, not in your code. Nobody can review them in a pull request, and checking 100 jobs by hand is painful.\n\nA **Pipeline** job is described by a `Jenkinsfile` stored in Git. It is versioned, you can diff two versions, and teammates review changes like any other code.\n\nYou will meet a few other job types:\n\n| Job type | What it does |\n|---|---|\n| Freestyle | Click-configured steps, fine for quick tests |\n| Pipeline | One pipeline defined by a Jenkinsfile |\n| Multibranch Pipeline | One pipeline per branch and pull request, found automatically |\n| Organization Folder | Scans a whole GitHub or GitLab organisation |\n\nThe rule of thumb is simple. Start with Pipeline. Move to Multibranch as soon as your project has more than one branch, so every branch gets its own build without any extra clicking.",
+      "examples": [
+        "Drive Jenkins from the command line and lint a Jenkinsfile"
+      ],
+      "exercise": {
+        "q": "Name the job type that builds every branch and pull request automatically.",
+        "code": "___ Pipeline",
+        "answers": [["Multibranch", "multibranch"]],
+        "hint": "Many branches, one job type."
+      },
+      "activity": "In Jenkins click New Item and look at the list of job types. Find Freestyle project, Pipeline and Multibranch Pipeline, and say which one you would pick for a project with three branches."
+    },
+    {
+      "concept": "Declarative pipeline skeleton",
+      "title": "Pipeline skeleton",
+      "body": "A declarative pipeline is like a form with labelled boxes. You do not invent the layout, you just fill in the boxes. That is why Jenkins can check the whole thing before it runs.\n\nThe outer box is `pipeline`. Inside it you can place `agent` (where to run), `environment` (variables), `options` (retention, timeouts), `triggers`, `parameters`, `stages` and `post`. Only `agent` and `stages` are required.\n\nInside `stages` sit one or more `stage` blocks. Each stage has a name and a `steps` block with the real work, such as `echo` or `sh`. The skeleton looks the same with one stage or with ten, so a pipeline is easy to read even when it grows.\n\n```groovy\npipeline {\n  agent any\n  stages {\n    stage('Hello') { steps { echo 'hello' } }\n  }\n}\n```\n\nThere is a second style called **scripted**, which begins with `node { ... }`. It is plain Groovy and gives you more freedom, but with less structure and fewer safety checks. Default to declarative. If you need a loop or an `if` that declarative cannot express, open a `script { }` block inside a step and keep the clever code small.",
+      "examples": [
+        "Minimal declarative pipeline with options and post"
+      ],
+      "motion": {
+        "title": "Boxes inside boxes",
+        "nodes": [
+          {"id": "pipe", "label": "pipeline", "icon": "doc", "x": 0, "y": 2},
+          {"id": "agent", "label": "agent any", "icon": "server", "x": 2.5, "y": 0},
+          {"id": "stages", "label": "stages", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "s1", "label": "stage Build", "icon": "box", "x": 5, "y": 2},
+          {"id": "s2", "label": "stage Test", "icon": "check", "x": 7.5, "y": 2},
+          {"id": "post", "label": "post", "icon": "bell", "x": 5, "y": 4}
+        ],
+        "edges": [
+          {"from": "pipe", "to": "agent"},
+          {"from": "pipe", "to": "stages"},
+          {"from": "stages", "to": "s1"},
+          {"from": "s1", "to": "s2"},
+          {"from": "s2", "to": "post", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Everything lives inside one pipeline block. It is the outer box of the form.", "glow": ["pipe"]},
+          {"say": "The agent line says where the pipeline runs. Here, on any available agent.", "glow": ["agent"], "flow": [["pipe", "agent"]]},
+          {"say": "The stages block holds your steps in order, like numbered items on a checklist.", "show": ["s1", "s2"], "glow": ["stages"]},
+          {"say": "Stages run one after another. Build finishes, then Test starts.", "flow": [["s1", "s2"]]},
+          {"say": "The post block runs at the end, whether the build passed or failed.", "show": ["post"], "flow": [["s2", "post"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the block that contains the list of stage blocks.",
+        "code": "pipeline {\n  agent any\n  ___ {\n    stage('Hello') { steps { echo 'hello' } }\n  }\n}",
+        "answers": [["stages"]],
+        "hint": "It is the plural of the word stage."
+      },
+      "activity": "Create a Pipeline job named hello, paste the skeleton from this page into the script box and click Build Now. The build turns green and Console Output prints hello."
+    },
+    {
+      "concept": "Jenkinsfile, \"Pipeline script from SCM\" and Script Path",
+      "title": "Jenkinsfile and SCM",
+      "body": "Imagine a recipe card taped inside the cookbook instead of on the fridge. When the cookbook changes, the card changes with it. A `Jenkinsfile` kept in your repository works the same way: the pipeline and the code travel together, and a bad change rolls back with Git.\n\nTo use it, create a Pipeline job and choose **Pipeline script from SCM**. Then fill in four things:\n\n1. The Git URL of the repository.\n2. Credentials, only if the repository is private.\n3. The branch to read. A mismatch between `main` and `master` is a classic reason for the error that says the Jenkinsfile cannot be found.\n4. The **Script Path**, which is the location of the file inside the repo.\n\nThe file may have any name and sit in any folder. That helps in a monorepo, where you can point one job at `services/api/Jenkinsfile` and another at `services/web/Jenkinsfile`.\n\nJenkins has already cloned the repository to read the file, so declarative pipelines do an implicit `checkout scm` for you. An explicit checkout stage is only needed when you paste the script directly into the Jenkins page.",
+      "examples": [],
+      "motion": {
+        "title": "How Jenkins finds the Jenkinsfile",
+        "nodes": [
+          {"id": "repo", "label": "Git repo", "icon": "git", "x": 0, "y": 2},
+          {"id": "file", "label": "Jenkinsfile", "icon": "doc", "x": 3, "y": 0, "sub": "Script Path"},
+          {"id": "job", "label": "Pipeline job", "icon": "gear", "x": 3, "y": 2},
+          {"id": "agent", "label": "Agent", "icon": "server", "x": 6, "y": 2},
+          {"id": "res", "label": "Green build", "icon": "check", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "repo", "to": "job"},
+          {"from": "file", "to": "job", "dashed": true},
+          {"from": "job", "to": "agent"},
+          {"from": "agent", "to": "res"}
+        ],
+        "steps": [
+          {"say": "The job is set to Pipeline script from SCM, with a repo URL and a branch.", "glow": ["job"], "badge": [{"node": "job", "text": "branch: main"}]},
+          {"say": "Jenkins clones the repository from Git onto the agent.", "flow": [["repo", "job"]]},
+          {"say": "It opens the file at the Script Path inside the clone.", "glow": ["file"], "flow": [["file", "job"]]},
+          {"say": "The stages in that file now run on an agent, the same way every time.", "flow": [["job", "agent"]]},
+          {"say": "Edit the Jenkinsfile in Git and the pipeline changes with it. Roll back with Git too.", "flow": [["agent", "res"]], "glow": ["res"]}
+        ]
+      },
+      "exercise": {
+        "q": "Pick the job definition that reads the pipeline from your repository.",
+        "code": "Pipeline script from ___",
+        "answers": [["SCM", "scm"]],
+        "hint": "Three letters, short for source control management."
+      },
+      "activity": "Create a GitHub repo with a one-stage Jenkinsfile, then point a new Pipeline job at it using Pipeline script from SCM. Build Now should show your echo text, which proves Jenkins read the file from Git."
+    },
+    {
+      "concept": "Triggers: webhook versus polling",
+      "title": "Triggers",
+      "body": "Waiting for a parcel can go two ways. You can walk to the gate every five minutes to check, or the courier can ring your bell the moment they arrive. **Polling** is the walk to the gate. A **webhook** is the doorbell.\n\n**Poll SCM** uses a cron-style schedule such as `H/5 * * * *`. Jenkins asks Git every few minutes whether anything changed. It works anywhere, but it wastes API calls and delays builds by up to five minutes.\n\nA **webhook** reverses the flow. Git calls Jenkins the moment a push or pull request happens, so builds start at once and nobody asks pointless questions. The price is that Jenkins must be reachable from the Git host. In a real setup use a reverse proxy or a VPN. On a lab laptop a tunnel such as `cloudflared` can work.\n\nThe `H` in a cron line means hash. Jenkins picks a stable minute for each job, so 50 jobs do not all start at :00.\n\n| Style | Who starts it | Best for |\n|---|---|---|\n| Webhook | Git, instantly | Real setups |\n| Poll SCM | Jenkins, on a timer | Labs with no public URL |\n| cron | The clock | Nightly slow jobs |",
+      "examples": [
+        "Triggers: webhook, polling and schedule"
+      ],
+      "motion": {
+        "title": "Polling versus webhook",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "git", "label": "Git host", "icon": "git", "x": 2.5, "y": 2},
+          {"id": "jk", "label": "Jenkins", "icon": "server", "x": 5.5, "y": 2},
+          {"id": "clk", "label": "Every 5 min", "icon": "clock", "x": 5.5, "y": 0},
+          {"id": "build", "label": "Build starts", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "dev", "to": "git"},
+          {"from": "git", "to": "jk"},
+          {"from": "clk", "to": "jk", "dashed": true},
+          {"from": "jk", "to": "build"}
+        ],
+        "steps": [
+          {"say": "With polling, Jenkins wakes up on a timer and asks Git if anything changed.", "glow": ["clk"], "flow": [["jk", "git"]]},
+          {"say": "Most of the time the answer is no, so those requests are wasted.", "badge": [{"node": "git", "text": "no change"}]},
+          {"say": "The developer pushes a commit. Under polling, Jenkins will not notice until the next check.", "badge": [{"node": "git", "text": ""}], "flow": [["dev", "git"]]},
+          {"say": "With a webhook, Git calls Jenkins the instant the push arrives.", "flow": [["git", "jk"]], "glow": ["jk"]},
+          {"say": "The build starts within seconds, with no waiting and no wasted requests.", "flow": [["jk", "build"]], "badge": [{"node": "jk", "text": "webhook"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Start a build on every GitHub push using the webhook trigger.",
+        "code": "triggers { ___() }",
+        "answers": [["githubPush"]],
+        "hint": "It is the word github followed by the word push, in camelCase."
+      },
+      "activity": "In a lab job, tick Poll SCM with `H/2 * * * *`, push a small change to your repo and wait. Build 2 should start on its own without you clicking anything."
+    },
+    {
+      "concept": "Environment, parameters and built-in variables",
+      "title": "Variables and parameters",
+      "body": "A restaurant order slip has fixed printed parts, such as the date, and blanks the waiter fills in, such as the table. Jenkins variables work like that too: some are filled in for you, and some are blanks you design.\n\n`environment { }` sets variables that every step can use. `parameters { }` adds a **Build with Parameters** form, so the person who clicks Build chooses values such as `ENV` or whether to run scans. Inside the pipeline you read them as `params.ENV`.\n\nJenkins also injects built-in variables: `BUILD_NUMBER`, `JOB_NAME`, `BUILD_URL`, `WORKSPACE`, `GIT_COMMIT` and, in multibranch jobs, `BRANCH_NAME`. A popular image tag is `myapp:${BUILD_NUMBER}` or the short Git SHA, because each build gets a unique, traceable label.\n\nAn `input` step pauses the pipeline until a person approves. That is how **continuous delivery** (a human approves the release) differs from **continuous deployment** (everything passing goes live automatically).\n\nOne trap matters a lot: in a `sh` step, double quotes let Groovy replace `${VAR}` before the shell runs, while single quotes hand `$VAR` to the shell untouched. For secrets, always choose single quotes.",
+      "examples": [
+        "Parameters and a manual approval gate"
+      ],
+      "motion": {
+        "title": "Parameters, then an approval gate",
+        "nodes": [
+          {"id": "user", "label": "Engineer", "icon": "user", "x": 0, "y": 2},
+          {"id": "form", "label": "Build with Params", "icon": "doc", "x": 2.5, "y": 2},
+          {"id": "gate", "label": "Approve prod", "icon": "lock", "x": 5, "y": 2, "sub": "input step"},
+          {"id": "admin", "label": "Admin", "icon": "users", "x": 5, "y": 4},
+          {"id": "dep", "label": "Deploy", "icon": "server", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "user", "to": "form"},
+          {"from": "form", "to": "gate"},
+          {"from": "gate", "to": "dep"},
+          {"from": "admin", "to": "gate", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The engineer opens the form and picks ENV equals prod.", "glow": ["form"], "badge": [{"node": "form", "text": "ENV=prod"}]},
+          {"say": "The pipeline reads that choice as params.ENV and decides which stages to run.", "flow": [["user", "form"], ["form", "gate"]]},
+          {"say": "For prod, an input step pauses the build and waits for a human.", "glow": ["gate"], "badge": [{"node": "gate", "text": "waiting"}]},
+          {"say": "An admin from the allowed list clicks Deploy to approve.", "flow": [["admin", "gate"]], "badge": [{"node": "gate", "text": "approved"}]},
+          {"say": "Only now does the deploy stage run. A human approval makes this continuous delivery.", "flow": [["gate", "dep"]], "glow": ["dep"]}
+        ]
+      },
+      "exercise": {
+        "q": "Read the pipeline parameter named ENV inside a double-quoted string.",
+        "code": "echo \"deploying to ${___.ENV}\"",
+        "answers": [["params"]],
+        "hint": "It is the plural of the word parameter, shortened."
+      },
+      "activity": "Add a choice parameter ENV with dev, staging and prod, then run Build with Parameters and pick staging. The console should print deploying to staging."
+    },
+    {
+      "concept": "Docker agents (ephemeral build environments)",
+      "title": "Docker agents",
+      "body": "Picture a paper cup at a water dispenser. You use it once and bin it, so you never wash up and the next person gets a clean cup. A Docker agent is a clean cup for your build.\n\nWith the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:22-alpine' } }`. Jenkins pulls the image, starts a container, runs your steps and deletes the container afterwards. There is nothing to patch, no idle virtual machine, and upgrading Node is a one-word change in the tag.\n\nPut `agent none` at the top of the pipeline when stages need different toolchains, then give each stage its own agent: Maven for the API and Node for the UI. Writing `agent any` at the top and a Docker agent per stage can make Jenkins behave oddly.\n\nAlways pin the tag, as in `maven:3.9-eclipse-temurin-21`. The word `latest` changes over time, and your builds stop being reproducible.\n\nDocker agents suit builds and tests. They are not ideal for heavy, stateful workloads such as a production database. Afterwards, run `docker ps -a` to confirm the build containers are gone.",
+      "examples": [
+        "Docker agent per stage (agent none)",
+        "Jenkins image that can run Docker commands",
+        "Give a package-installed Jenkins access to Docker"
+      ],
+      "motion": {
+        "title": "A container that lives for one stage",
+        "nodes": [
+          {"id": "jk", "label": "Jenkins", "icon": "server", "x": 0, "y": 2},
+          {"id": "img", "label": "node:22-alpine", "icon": "image", "x": 3, "y": 0, "sub": "pinned tag"},
+          {"id": "ctr", "label": "Agent container", "icon": "container", "x": 3, "y": 2},
+          {"id": "out", "label": "Build output", "icon": "box", "x": 6.5, "y": 2},
+          {"id": "log", "label": "docker ps -a", "icon": "terminal", "x": 6.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "img", "to": "ctr", "dashed": true},
+          {"from": "jk", "to": "ctr"},
+          {"from": "ctr", "to": "out"}
+        ],
+        "steps": [
+          {"say": "The stage asks for the image node 22 alpine, a pinned tag.", "glow": ["img"], "hide": ["ctr"]},
+          {"say": "Jenkins starts a fresh container from that image to act as the agent.", "show": ["ctr"], "flow": [["img", "ctr"]]},
+          {"say": "The steps, such as npm ci and npm run build, run inside the container.", "flow": [["jk", "ctr"]], "glow": ["ctr"]},
+          {"say": "The result lands in the workspace as build output.", "flow": [["ctr", "out"]]},
+          {"say": "The container is deleted. A docker ps dash a shows nothing left behind.", "hide": ["ctr"], "badge": [{"node": "log", "text": "empty"}], "glow": ["log"]}
+        ]
+      },
+      "exercise": {
+        "q": "Run this stage inside the node:22-alpine container.",
+        "code": "agent { docker { ___ 'node:22-alpine' } }",
+        "answers": [["image"]],
+        "hint": "Docker calls the packaged filesystem an ... ."
+      },
+      "activity": "Build a pipeline whose agent is `docker { image 'node:22-alpine' }` and whose step runs `node --version`. The console shows a version like v22.x.x, and `docker ps -a --filter ancestor=node:22-alpine` lists nothing afterwards."
+    },
+    {
+      "concept": "Credentials store",
+      "title": "Credentials",
+      "body": "Think of a hotel safe. Guests do not carry the master key. They ask the front desk, use the safe for a moment and put the key back. The Jenkins credentials store is that safe, and the **ID** is the room number you quote to get something out.\n\nJenkins keeps secrets encrypted and masks them as `****` in logs. Common kinds are Username with password (Docker Hub, Git over HTTPS), Secret text (a Sonar token or webhook URL), SSH username with private key, Secret file (such as a kubeconfig) and Certificate. Scope each one to a folder or job where you can, rather than Global.\n\nIn the Jenkinsfile you refer to a secret by its ID with `withCredentials([...])`, so the value exists only inside that block. The ID must match the one in Jenkins exactly. A mismatch makes the step fail to find the credential.\n\nFor a Docker login, use single quotes around the shell script and pipe the password in with `--password-stdin`. That keeps it out of Groovy interpolation and out of the process list.\n\nMasking helps, but it is not a licence to print secrets. Encoded or sliced copies of a secret are not masked.",
+      "examples": [
+        "Secrets with withCredentials and docker login"
+      ],
+      "motion": {
+        "title": "A secret that exists for one block",
+        "nodes": [
+          {"id": "store", "label": "Credentials", "icon": "key", "x": 0, "y": 2, "sub": "ID: dockerhub"},
+          {"id": "blk", "label": "withCredentials", "icon": "lock", "x": 2.5, "y": 2},
+          {"id": "sh", "label": "sh single quotes", "icon": "terminal", "x": 5.5, "y": 2},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 5.5, "y": 0},
+          {"id": "log", "label": "Console log", "icon": "doc", "x": 5.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "store", "to": "blk"},
+          {"from": "blk", "to": "sh"},
+          {"from": "sh", "to": "reg"},
+          {"from": "sh", "to": "log", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The secret sits encrypted in the store, labelled with the ID dockerhub.", "glow": ["store"]},
+          {"say": "withCredentials asks for that exact ID and opens a short-lived block.", "flow": [["store", "blk"]], "glow": ["blk"]},
+          {"say": "Inside the block, the shell reads the password from an environment variable.", "flow": [["blk", "sh"]]},
+          {"say": "The password goes to the registry through standard input, not the command line.", "flow": [["sh", "reg"]], "badge": [{"node": "reg", "text": "logged in"}]},
+          {"say": "The console log shows only stars where the secret would be.", "flow": [["sh", "log"]], "badge": [{"node": "log", "text": "****"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the stored secret available only inside a block.",
+        "code": "___([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) { }",
+        "answers": [["withCredentials"]],
+        "hint": "It starts with with and ends with the name of this page."
+      },
+      "activity": "Add a Secret text credential with ID demo-token, then run a stage that prints the length of the token. The console should show the length but print the value itself as ****."
+    },
+    {
+      "concept": "Plugins and their cost",
+      "title": "Plugins",
+      "body": "Plugins are like phone apps. They make the phone far more useful, but every app takes storage, needs updates, and some are made by people who stop maintaining them. Install the ones you need and nothing more.\n\nJenkins plugins add Git, Docker Pipeline, SonarQube Scanner, Slack, Kubernetes agents and much more. That is the strength of Jenkins. It is also its main upkeep, because each plugin is a separate project with its own release rhythm, and each one adds attack surface.\n\nA sensible starter set is Git, Pipeline, Credentials Binding and Docker Pipeline, plus whatever one feature needs. After an install, Jenkins may ask for a restart. A plugin that is installed but inactive usually needs one. Use `/safeRestart`, which waits for running builds to finish, rather than `/restart`.\n\nTest plugin upgrades on a copy of Jenkins first, and pin versions with `jenkins-plugin-cli` so a rebuilt server gets exactly the same set.\n\n**Blue Ocean** is in maintenance mode. You will see it in older tutorials, but write the Jenkinsfile by hand and use the classic Stage View or Pipeline Graph View.",
+      "examples": [],
+      "motion": {
+        "title": "Install, restart, then it works",
+        "nodes": [
+          {"id": "admin", "label": "Admin", "icon": "user", "x": 0, "y": 2},
+          {"id": "plug", "label": "Sonar plugin", "icon": "box", "x": 3, "y": 2},
+          {"id": "jk", "label": "Jenkins", "icon": "server", "x": 6, "y": 2},
+          {"id": "step", "label": "withSonarQubeEnv", "icon": "code", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "admin", "to": "plug"},
+          {"from": "plug", "to": "jk"},
+          {"from": "step", "to": "jk", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The admin installs a plugin from Manage Jenkins, then Plugins.", "flow": [["admin", "plug"]]},
+          {"say": "The plugin is installed, but it is not active until Jenkins restarts.", "badge": [{"node": "plug", "text": "restart needed"}], "flow": [["plug", "jk"]]},
+          {"say": "Run the pipeline now and the new step is missing. The build fails.", "badge": [{"node": "jk", "text": "step not found"}]},
+          {"say": "The admin opens safeRestart, which waits for running builds to finish.", "glow": ["jk"], "badge": [{"node": "jk", "text": ""}]},
+          {"say": "After the restart the step appears and the pipeline runs.", "show": ["step"], "badge": [{"node": "plug", "text": "active"}], "flow": [["step", "jk"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Restart Jenkins once running builds have finished by visiting this path.",
+        "code": "http://host:8080/___",
+        "answers": [["safeRestart", "/safeRestart"]],
+        "hint": "Safe comes first, then the word for starting again."
+      },
+      "activity": "Open Manage Jenkins > Plugins > Installed plugins and count them. Then look for any that say a restart is pending, which is the first thing to check when a step is missing."
+    },
+    {
+      "concept": "Post actions, quality gates and approvals",
+      "title": "Post and gates",
+      "body": "Think of closing time at a shop. Whatever kind of day it was, someone locks up and sweeps. If sales were great, someone also tells the owner. If something broke, someone writes a report. The `post` block is closing time for your pipeline.\n\n`post { always | success | failure | unstable | aborted | changed | cleanup }` runs after the stages, depending on the result. Put notifications, test report publishing and workspace cleanup here. For tests, `junit 'junit.xml'` publishes results so Jenkins can show trends, and running independent checks in a `parallel` block shortens the whole pipeline.\n\nA **quality gate** is a pass or fail check that can stop the pipeline. SonarQube's verdict is the typical one. The verdict reaches Jenkins through a webhook from the Sonar server to `http://<jenkins>:8080/sonarqube-webhook/`. Without that webhook, `waitForQualityGate` waits forever, so wrap it in `timeout`.\n\nPlace Gitleaks before Sonar and Trivy in the line. Gitleaks finds committed secrets, Sonar studies your source code, and Trivy checks dependencies and images. Slack alerts go in `post`, with the webhook URL stored as a secret.",
+      "examples": [
+        "Notifications with post and a Slack webhook",
+        "Parallel stages and test reports",
+        "Secret scanning and SonarQube quality gate"
+      ],
+      "motion": {
+        "title": "A failing gate stops the line",
+        "nodes": [
+          {"id": "git", "label": "Gitleaks", "icon": "key", "x": 0, "y": 2},
+          {"id": "sonar", "label": "Sonar gate", "icon": "shield", "x": 2.5, "y": 2},
+          {"id": "push", "label": "Push image", "icon": "box", "x": 5, "y": 2},
+          {"id": "post", "label": "post failure", "icon": "bell", "x": 5, "y": 4},
+          {"id": "slack", "label": "Slack alert", "icon": "chart", "x": 7.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "git", "to": "sonar"},
+          {"from": "sonar", "to": "push"},
+          {"from": "sonar", "to": "post", "dashed": true},
+          {"from": "post", "to": "slack"}
+        ],
+        "steps": [
+          {"say": "The pipeline starts with Gitleaks, which looks for secrets committed to the repo.", "glow": ["git"]},
+          {"say": "Clean code moves on to the SonarQube quality gate.", "flow": [["git", "sonar"]], "glow": ["sonar"]},
+          {"say": "Sonar reports new vulnerabilities, so the gate fails and the line stops here.", "badge": [{"node": "sonar", "text": "FAILED"}], "hide": ["push"]},
+          {"say": "The post failure block still runs, even though the stages stopped.", "flow": [["sonar", "post"]], "glow": ["post"]},
+          {"say": "It sends a Slack message with the job name and the build link.", "flow": [["post", "slack"]], "glow": ["slack"]}
+        ]
+      },
+      "exercise": {
+        "q": "Run this block only when the build fails.",
+        "code": "post { ___ { echo 'red' } }",
+        "answers": [["failure"]],
+        "hint": "It is the opposite of success."
+      },
+      "activity": "Add a post block with success and failure messages to your hello pipeline, then change a step to `sh 'exit 1'` and build. The console should print red and the build should end in FAILURE."
+    },
+    {
+      "concept": "Push versus pull delivery (GitOps hand-off)",
+      "title": "Push vs pull",
+      "body": "Imagine two ways to restock a shop. In the push way, a delivery driver holds a key to every shop and loads the shelves himself. In the pull way, each shop has its own manager who checks the order sheet and restocks from the warehouse. If the driver loses his keys, every shop is at risk.\n\nIn the old **push** model, Jenkins ran Ansible or `kubectl apply` against servers. That means Jenkins holds production credentials and cannot tell when someone has changed the cluster by hand.\n\nIn the **GitOps pull** model, Jenkins finishes CI by pushing an image to the registry and committing the new tag into a manifest repository. A controller inside the cluster, such as Argo CD or Flux, pulls from Git and makes the cluster match, even reverting hand edits.\n\n| | Push | Pull (GitOps) |\n|---|---|---|\n| Who deploys | Jenkins | Argo CD or Flux in the cluster |\n| Cluster credentials in Jenkins | Yes | No |\n| Audit trail | Scattered logs | Git history |\n| Rollback | Re-run a job | `git revert` |\n\nA typical layout uses repo A for app code, Dockerfile and Jenkinsfile, and repo B for the Kubernetes manifests or Helm chart.",
+      "examples": [
+        "Build, scan and push an image with a local registry",
+        "GitOps hand-off: bump the image tag in a manifest repo"
+      ],
+      "motion": {
+        "title": "Jenkins hands off, Argo CD pulls",
+        "nodes": [
+          {"id": "jk", "label": "Jenkins", "icon": "server", "x": 0, "y": 2, "sub": "CI only"},
+          {"id": "reg", "label": "Registry", "icon": "box", "x": 2.5, "y": 0},
+          {"id": "repob", "label": "Manifest repo", "icon": "git", "x": 2.5, "y": 4},
+          {"id": "argo", "label": "Argo CD", "icon": "robot", "x": 5.5, "y": 2},
+          {"id": "k8s", "label": "Cluster", "icon": "k8s", "x": 8, "y": 2, "sub": "tag 41"}
+        ],
+        "groups": [{"label": "Inside the cluster side", "nodes": ["argo", "k8s"]}],
+        "edges": [
+          {"from": "jk", "to": "reg"},
+          {"from": "jk", "to": "repob"},
+          {"from": "argo", "to": "repob", "dashed": true},
+          {"from": "argo", "to": "k8s"}
+        ],
+        "steps": [
+          {"say": "Jenkins builds, scans and pushes the new image to the registry.", "flow": [["jk", "reg"]], "badge": [{"node": "reg", "text": "tag 42"}]},
+          {"say": "Then it commits the new tag to the manifest repo. That is all Jenkins does.", "flow": [["jk", "repob"]], "badge": [{"node": "jk", "text": "no cluster keys"}]},
+          {"say": "Argo CD, running beside the cluster, notices that Git has changed.", "flow": [["repob", "argo"]], "glow": ["argo"]},
+          {"say": "It pulls the manifest and makes the cluster match, so the pods move to tag 42.", "flow": [["argo", "k8s"]], "set": [{"node": "k8s", "label": "Cluster"}], "badge": [{"node": "k8s", "text": "tag 42"}]},
+          {"say": "A bad release is undone with git revert, and Argo CD syncs the cluster back.", "glow": ["repob"], "badge": [{"node": "repob", "text": "git revert"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Undo a bad deploy by reversing the commit in the manifest repo.",
+        "code": "git ___ <commit>",
+        "answers": [["revert"]],
+        "hint": "It makes a new commit that cancels an old one."
+      },
+      "activity": "Start a local registry with `docker run -d --name registry -p 5000:5000 registry:2`, push an image tagged localhost:5000/myapp:1, and run `curl -s http://localhost:5000/v2/myapp/tags/list`. The reply lists tag 1."
+    },
+    {
+      "concept": "Shared libraries, JCasC and scaling",
+      "title": "Libraries and JCasC",
+      "body": "If ten classrooms all photocopy the same 80-line rule sheet, one typo gets copied ten times. Pin the sheet on a shared notice board and everyone reads the same, up-to-date version. A **shared library** is that notice board for pipeline code.\n\nIt is a Git repository with a `vars/` folder. You load it in a Jenkinsfile with `@Library('name') _` and call its functions like built-in steps. Fix a bug once and every repo gets the fix.\n\n**Jenkins Configuration as Code (JCasC)** does the same for the server itself. A `jenkins.yaml` file describes the security realm, credentials and tools, for example `numExecutors: 0` and `allowAnonymousRead: false`. Set `CASC_JENKINS_CONFIG` to its path and pass secrets as environment variables. With `jenkins-plugin-cli` installing a pinned plugin list, a rebuilt server comes up identical and already hardened.\n\nAs the queue grows, swap static agents for on-demand ones: Docker agents, or pods through the Kubernetes plugin. Keep Jenkins healthy by backing up `JENKINS_HOME` (jobs, credentials and secrets) and watching disk space, queue length and executor use. A full disk is a classic cause of odd failures.",
+      "examples": [
+        "Configuration as Code (JCasC) starter",
+        "Back up and troubleshoot a Jenkins server",
+        "Put Jenkins behind HTTPS with Caddy"
+      ],
+      "motion": {
+        "title": "One library, many pipelines",
+        "nodes": [
+          {"id": "lib", "label": "Shared library", "icon": "git", "x": 0, "y": 2, "sub": "vars/"},
+          {"id": "a1", "label": "Repo A", "icon": "code", "x": 3.5, "y": 0},
+          {"id": "a2", "label": "Repo B", "icon": "code", "x": 3.5, "y": 2},
+          {"id": "a3", "label": "Repo C", "icon": "code", "x": 3.5, "y": 4},
+          {"id": "yaml", "label": "jenkins.yaml", "icon": "doc", "x": 7, "y": 0},
+          {"id": "ctrl", "label": "Controller", "icon": "server", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "lib", "to": "a1"},
+          {"from": "lib", "to": "a2"},
+          {"from": "lib", "to": "a3"},
+          {"from": "yaml", "to": "ctrl"}
+        ],
+        "steps": [
+          {"say": "Three repos each hold a copy of the same pipeline code. A bug lives in all three.", "badge": [{"node": "a1", "text": "copy"}, {"node": "a2", "text": "copy"}, {"node": "a3", "text": "copy"}]},
+          {"say": "Move that code into one shared library and load it with at Library.", "glow": ["lib"], "badge": [{"node": "a1", "text": ""}, {"node": "a2", "text": ""}, {"node": "a3", "text": ""}]},
+          {"say": "Every repo now calls the same function. Fix it once and all three benefit.", "flow": [["lib", "a1"], ["lib", "a2"], ["lib", "a3"]]},
+          {"say": "For the server itself, a jenkins.yaml file describes users, security and executors.", "glow": ["yaml"]},
+          {"say": "JCasC applies it at start-up, so a rebuilt controller is identical and hardened.", "flow": [["yaml", "ctrl"]], "badge": [{"node": "ctrl", "text": "0 executors"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Set the number of build slots on the controller so nothing builds there.",
+        "code": "numExecutors: ___",
+        "answers": [["0"]],
+        "hint": "A number that means none at all."
+      },
+      "activity": "Run `docker exec jenkins ls /var/jenkins_home` and note the jobs, secrets and plugins folders. Those are what a backup of JENKINS_HOME must protect."
+    }
+  ]
+}

@@ -1,0 +1,559 @@
+{
+  "pages": [
+    {
+      "concept": "Monitoring vs observability",
+      "title": "Monitor vs observe",
+      "body": "Think of a car. The dashboard warning lights are monitoring: someone decided in advance that oil pressure, engine temperature and fuel matter, and a light comes on when one goes wrong. The diagnostic port under the steering wheel is observability: a mechanic plugs in and asks questions nobody planned for, like why the engine stutters only on cold mornings.\n\nMonitoring checks things you chose ahead of time, such as \"is the site up\" or \"is CPU under 80%\". It is fast and simple, and it tells you that something is wrong. Observability is how well you can work out what is happening inside a system by looking at the data it emits: metrics, logs and traces. It helps most when a failure is new and surprising, because you can keep asking questions until you find the cause.\n\nYou need both. The warning light wakes you up at 2 a.m. The rich data lets you find out why without guessing. When a server feels slow and you have no tooling yet, the classic first-five-minutes commands (`uptime`, `free -h`, `df -h`, `top`) are the simplest form of looking inside. Later in this module you will build a full stack that does the same thing continuously and keeps history, so you can answer \"what changed at 3 a.m.?\" long after it happened.",
+      "examples": [
+        "Quick host health check before any tooling",
+        "Look back in time with sysstat"
+      ],
+      "motion": {
+        "title": "A warning light versus a diagnostic port",
+        "nodes": [
+          {"id": "app", "label": "Your app", "icon": "server", "x": 0, "y": 2},
+          {"id": "mon", "label": "Monitoring", "icon": "bell", "x": 3.5, "y": 0.5, "sub": "known checks"},
+          {"id": "obs", "label": "Observability", "icon": "eye", "x": 3.5, "y": 3.5, "sub": "any question"},
+          {"id": "you", "label": "You", "icon": "user", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "app", "to": "mon"},
+          {"from": "app", "to": "obs"},
+          {"from": "mon", "to": "you"},
+          {"from": "obs", "to": "you"}
+        ],
+        "steps": [
+          {"say": "Your app runs in production and emits signals all day long.", "glow": ["app"]},
+          {"say": "Monitoring watches the checks you chose in advance, like site up or CPU under eighty percent.", "glow": ["mon"], "badge": [{"node": "mon", "text": "CPU < 80%"}]},
+          {"say": "When a check fails, a warning light reaches you. You know something is wrong.", "flow": [["app", "mon"], ["mon", "you"]]},
+          {"say": "Observability keeps rich data, so you can ask questions nobody planned for.", "glow": ["obs"], "badge": [{"node": "obs", "text": "why?"}]},
+          {"say": "The data flows to you and you find the cause. You need both halves.", "flow": [["app", "obs"], ["obs", "you"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Show memory and swap in human-readable units.",
+        "code": "free ___",
+        "answers": [["-h", "--human"]],
+        "hint": "The same letter you use with df to get gigabytes instead of blocks."
+      },
+      "activity": "Run `uptime`, `free -h` and `df -h` in a terminal and write down the three load averages, the free memory and the fullest filesystem. You succeeded if you can describe your machine's health in one sentence using those numbers."
+    },
+    {
+      "concept": "The three pillars: metrics, logs, traces",
+      "title": "Three pillars",
+      "body": "Imagine a hospital. Metrics are the vital signs on the monitor: pulse, temperature, blood pressure, small numbers over time. Logs are the doctor's notes, a detailed record of each event. Traces are the patient's journey from the front desk to the X-ray room to the pharmacy, showing where the waiting happened.\n\nIn software the three pillars map the same way.\n\n| Pillar | What it is | Best for | Typical tools |\n|---|---|---|---|\n| Metrics | Numbers over time | Dashboards and alerts | Prometheus |\n| Logs | Timestamped events | Finding the exact error | Loki, ELK, journalctl |\n| Traces | One request across services | Finding where time went | Tempo, Jaeger, OpenTelemetry |\n\nMetrics are cheap to store but cannot explain one odd request. Logs carry rich detail but get expensive at volume. Traces matter once you have more than one service.\n\nDuring an incident you use them in order. An alert, which is a metric, says something is wrong. A dashboard or trace narrows down which service. The logs show the exact error message. Start with the cheap, broad signal and move toward the detailed, narrow one. On Ubuntu, `journalctl` and `docker logs` are your first log tools, with nothing extra to install.",
+      "examples": [
+        "Read system and service logs with journalctl",
+        "Docker container logs and live resource use"
+      ],
+      "motion": {
+        "title": "Using the pillars during an incident",
+        "nodes": [
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 0, "y": 2, "sub": "metric"},
+          {"id": "metrics", "label": "Metrics", "icon": "chart", "x": 2.5, "y": 0.5},
+          {"id": "traces", "label": "Traces", "icon": "branch", "x": 2.5, "y": 2},
+          {"id": "logs", "label": "Logs", "icon": "doc", "x": 2.5, "y": 3.5},
+          {"id": "svc", "label": "Slow service", "icon": "server", "x": 5.5, "y": 2},
+          {"id": "err", "label": "Exact error", "icon": "bug", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "alert", "to": "metrics"},
+          {"from": "metrics", "to": "traces"},
+          {"from": "traces", "to": "svc"},
+          {"from": "svc", "to": "logs"},
+          {"from": "logs", "to": "err"}
+        ],
+        "steps": [
+          {"say": "An alert fires. It comes from a metric, so you know something is wrong.", "glow": ["alert"], "badge": [{"node": "alert", "text": "errors up"}]},
+          {"say": "The metrics dashboard shows when it began and how big it is.", "flow": [["alert", "metrics"]], "glow": ["metrics"]},
+          {"say": "A trace follows one slow request and points at the guilty service.", "flow": [["metrics", "traces"], ["traces", "svc"]], "glow": ["svc"]},
+          {"say": "Logs from that service hold the exact line explaining the failure.", "flow": [["svc", "logs"], ["logs", "err"]], "glow": ["err"]}
+        ]
+      },
+      "exercise": {
+        "q": "Show logs of the docker service from the last hour.",
+        "code": "sudo journalctl ___ docker --since \"1 hour ago\"",
+        "answers": [["-u", "--unit"]],
+        "hint": "The flag selects one systemd unit by name."
+      },
+      "activity": "Run `sudo journalctl -p err -b | tail -n 20` and then `docker logs --tail 20 <any container name>` if you have Docker running. You succeeded if you can point at one line from each and say what happened."
+    },
+    {
+      "concept": "Black-box vs white-box monitoring",
+      "title": "Black vs white box",
+      "body": "A restaurant owner can check the kitchen thermometers and the gas pressure, which is the inside view. Or the owner can walk in through the front door like a customer and see whether anyone serves them. A kitchen with perfect temperatures is no use if the front door is locked.\n\nBlack-box monitoring is the customer's walk through the front door. It tests from the outside: can I load the page over HTTPS, is the status 200, how long did it take? It catches DNS, routing, proxy and certificate failures that internal numbers cannot see. Tools: Uptime Kuma and blackbox_exporter.\n\nWhite-box monitoring is the kitchen view. It looks inside at CPU, memory, queue depth and error counters, and it explains causes. Tools: node_exporter, cAdvisor and your app's own `/metrics`.\n\n| | Black-box | White-box |\n|---|---|---|\n| Viewpoint | Outside, like a user | Inside the system |\n| Answers | Is it broken? | Why is it broken? |\n| Tools | Uptime Kuma, blackbox_exporter | node_exporter, cAdvisor, /metrics |\n\nRun both. A health endpoint such as `/health` gives both sides something cheap to check, and Compose can use it to mark a container healthy or unhealthy. Place at least one black-box check outside the system it watches.",
+      "examples": [
+        "Blackbox exporter module",
+        "Healthcheck endpoint and Compose healthcheck"
+      ],
+      "motion": {
+        "title": "DNS breaks while inside metrics look fine",
+        "nodes": [
+          {"id": "user", "label": "Outside probe", "icon": "globe", "x": 0, "y": 2},
+          {"id": "dns", "label": "DNS / proxy", "icon": "net", "x": 3, "y": 2},
+          {"id": "app", "label": "App", "icon": "server", "x": 6, "y": 2},
+          {"id": "white", "label": "Internal metrics", "icon": "chart", "x": 6, "y": 0.2, "sub": "white-box"},
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 0, "y": 4}
+        ],
+        "edges": [
+          {"from": "user", "to": "dns"},
+          {"from": "dns", "to": "app"},
+          {"from": "app", "to": "white", "dashed": true},
+          {"from": "user", "to": "alert", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The app is healthy inside. CPU and memory look perfect.", "glow": ["app", "white"], "badge": [{"node": "white", "text": "all green"}]},
+          {"say": "An outside probe requests the page the way a real user would.", "flow": [["user", "dns"]]},
+          {"say": "The DNS or proxy layer is broken, so the request never reaches the app.", "glow": ["dns"], "badge": [{"node": "dns", "text": "failing"}]},
+          {"say": "The black-box probe sees the failure that internal metrics could not.", "badge": [{"node": "user", "text": "probe_success 0"}], "glow": ["user"]},
+          {"say": "An alert goes out. Black-box finds the symptom, white-box then finds the cause.", "flow": [["user", "alert"]], "glow": ["alert"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Compose fail a health check if the endpoint gives no answer in 3 seconds.",
+        "code": "___: 3s",
+        "answers": [["timeout"]],
+        "hint": "It is the healthcheck key that sets how long to wait for a reply."
+      },
+      "activity": "Run any container with a health endpoint, or `curl -f http://localhost:8000/health` against your own app, then stop the app and run the same curl again. You succeeded if the second run fails while your other host metrics still look normal."
+    },
+    {
+      "concept": "Metric types and labels",
+      "title": "Metric types",
+      "body": "Picture a car. The odometer only counts upward: that is a counter. The fuel gauge rises and falls: that is a gauge. A trip log that tallies how many journeys took under 10 minutes, under 30, under 60 is a histogram. Labels are the sticky notes on each record, such as which car and which road.\n\nA Prometheus time series is a stream of (timestamp, value) samples identified by a name plus labels, for example `http_requests_total{method=\"GET\",status=\"500\"}`.\n\n| Type | Behaviour | Example |\n|---|---|---|\n| Counter | Only goes up, resets on restart | requests served |\n| Gauge | Goes up and down | memory in use |\n| Histogram | Counts into buckets | request latency |\n| Summary | Client-side percentiles | rarely preferred |\n\nAlways query a counter with `rate()`, because the raw total is just a staircase. Use histograms when you want p95 latency computed on the server, since summaries cannot be combined across instances.\n\nLabels slice your data, but every unique combination is a separate series. A user ID or full URL as a label creates millions of series and can crash Prometheus. That is a cardinality explosion. Keep labels to small, known sets such as method and status code, and put high-variety identifiers in logs or traces.",
+      "examples": [
+        "Instrument a Python app with a metrics endpoint"
+      ],
+      "motion": {
+        "title": "Bad label versus good label",
+        "nodes": [
+          {"id": "app", "label": "App", "icon": "code", "x": 0, "y": 2},
+          {"id": "good", "label": "status label", "icon": "check", "x": 3.5, "y": 0.5, "sub": "few values"},
+          {"id": "bad", "label": "user_id label", "icon": "cross", "x": 3.5, "y": 3.5, "sub": "endless values"},
+          {"id": "prom", "label": "Prometheus", "icon": "db", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "app", "to": "good"},
+          {"from": "app", "to": "bad"},
+          {"from": "good", "to": "prom"},
+          {"from": "bad", "to": "prom", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The app counts requests and tags each count with labels.", "glow": ["app"]},
+          {"say": "A status label has a handful of values, so it creates only a handful of series.", "flow": [["app", "good"], ["good", "prom"]], "badge": [{"node": "prom", "text": "5 series"}]},
+          {"say": "A user ID label has a new value for every visitor, so every visitor makes a new series.", "flow": [["app", "bad"]], "glow": ["bad"]},
+          {"say": "Millions of series pile up and Prometheus runs out of memory.", "flow": [["bad", "prom"]], "badge": [{"node": "prom", "text": "1,000,000 series"}], "set": [{"node": "prom", "label": "Prometheus (full)"}]},
+          {"say": "Keep identifiers in logs or traces and keep labels small.", "hide": ["bad"], "glow": ["good"]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn the counter into a per-second average over 5 minutes.",
+        "code": "___(http_requests_total[5m])",
+        "answers": [["rate"]],
+        "hint": "It is the function that makes a staircase graph readable."
+      },
+      "activity": "Save the Flask example as `app.py`, run it, then call `curl localhost:8000/work` a few times and open `curl localhost:8000/metrics`. You succeeded if you see `app_requests_total` lines with route and status labels going up."
+    },
+    {
+      "concept": "Pull model, scraping and exporters",
+      "title": "Scraping",
+      "body": "Think of a teacher taking attendance. In a push system every student shouts their name when they feel like it, and the teacher cannot tell who is silent because they are absent or because they forgot. In a pull system the teacher walks the room at fixed times and asks each student. A missing answer is itself information.\n\nPrometheus pulls. Every `scrape_interval`, commonly 15s, it fetches the `/metrics` page of each target. This makes debugging easy, because you can open the URL in a browser. It lets Prometheus notice dead targets, since the built-in `up` metric becomes 0. And it keeps control of frequency in one place. For short batch jobs that finish before a scrape, use the Pushgateway.\n\nWhen a system has no `/metrics` page, an exporter translates its stats into Prometheus format.\n\n| Exporter | Port | Reports |\n|---|---|---|\n| node_exporter | 9100 | host CPU, memory, disk |\n| cAdvisor | 8080 | per-container usage |\n| blackbox_exporter | 9115 | HTTP, TCP, DNS probes |\n| kube-state-metrics | n/a | Kubernetes object state |\n\nInside Docker Compose, targets are reached by service name such as `node-exporter:9100`, not `localhost`. Each new target needs its own `job_name` in `prometheus.yml`.",
+      "examples": [
+        "Prometheus scrape configuration"
+      ],
+      "motion": {
+        "title": "Prometheus scrapes its targets",
+        "nodes": [
+          {"id": "prom", "label": "Prometheus", "icon": "db", "x": 0, "y": 2},
+          {"id": "app", "label": "App /metrics", "icon": "code", "x": 5, "y": 0.2},
+          {"id": "node", "label": "node_exporter", "icon": "server", "x": 5, "y": 2},
+          {"id": "cad", "label": "cAdvisor", "icon": "container", "x": 5, "y": 3.8}
+        ],
+        "edges": [
+          {"from": "prom", "to": "app"},
+          {"from": "prom", "to": "node"},
+          {"from": "prom", "to": "cad"}
+        ],
+        "steps": [
+          {"say": "Every fifteen seconds Prometheus wakes up and visits each target.", "glow": ["prom"], "badge": [{"node": "prom", "text": "every 15s"}]},
+          {"say": "It fetches the metrics page of your app.", "flow": [["prom", "app"], ["app", "prom"]]},
+          {"say": "Exporters translate host and container stats into the same format.", "flow": [["prom", "node"], ["node", "prom"], ["prom", "cad"], ["cad", "prom"]]},
+          {"say": "If a target stops answering, the up metric for it becomes zero.", "hide": ["cad"], "badge": [{"node": "prom", "text": "up = 0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Prometheus scrape targets every 15 seconds.",
+        "code": "scrape_interval: ___",
+        "answers": [["15s"]],
+        "hint": "A number followed by the letter for seconds."
+      },
+      "activity": "Open `http://localhost:9090/targets` once Prometheus is running, or run `curl -s localhost:8000/metrics | head`. You succeeded if each target shows UP, or you can read raw metric lines from your app."
+    },
+    {
+      "concept": "Prometheus and Grafana: who does what",
+      "title": "Prometheus + Grafana",
+      "body": "A warehouse and a shop window. Prometheus is the warehouse: it collects the goods, stores them in a local time-series database, checks alert rules and answers queries. Grafana is the shop window: it stores nothing and only displays what the warehouse hands over.\n\nThis split explains a lot of confusion. If a graph is empty, ask which half is at fault. Does Prometheus have the data (check its Targets page)? Or does Grafana point at the wrong data source URL? Inside the Grafana container `localhost` means Grafana itself, so the data source URL must be `http://prometheus:9090`.\n\nEvery Grafana panel is driven by a query against a data source. Prometheus, Loki and PostgreSQL are common ones, and one dashboard can mix them. Instead of drawing everything by hand, import a community dashboard by its ID, for example 1860 for Node Exporter Full, and trim it down to what your team actually reads.\n\nKeep your setup reproducible. Provision data sources from a YAML file mounted into Grafana, and keep your Compose file in Git. Then a fresh laptop or server rebuilds the same monitoring in minutes. Bind both services to `127.0.0.1` so the lab is not open to the internet.",
+      "examples": [
+        "Full local stack with Docker Compose",
+        "Provision Grafana data sources as code"
+      ],
+      "motion": {
+        "title": "Collect and store, then display",
+        "nodes": [
+          {"id": "targets", "label": "Targets", "icon": "server", "x": 0, "y": 2},
+          {"id": "prom", "label": "Prometheus", "icon": "db", "x": 3, "y": 2, "sub": "stores"},
+          {"id": "graf", "label": "Grafana", "icon": "chart", "x": 6, "y": 2, "sub": "displays"},
+          {"id": "you", "label": "You", "icon": "user", "x": 8, "y": 0.5}
+        ],
+        "groups": [{"label": "Your lab", "nodes": ["prom", "graf"]}],
+        "edges": [
+          {"from": "targets", "to": "prom"},
+          {"from": "graf", "to": "prom", "dashed": true},
+          {"from": "graf", "to": "you"}
+        ],
+        "steps": [
+          {"say": "Prometheus scrapes the targets and keeps every sample in its own database.", "flow": [["targets", "prom"]], "glow": ["prom"]},
+          {"say": "Grafana holds no metrics. It only knows where the data source is.", "badge": [{"node": "graf", "text": "no data stored"}]},
+          {"say": "When you open a dashboard, each panel sends its query to Prometheus.", "flow": [["graf", "prom"]]},
+          {"say": "Prometheus answers and Grafana draws the graph for you.", "flow": [["prom", "graf"], ["graf", "you"]], "glow": ["graf"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the Grafana data source URL for Prometheus inside Docker Compose.",
+        "code": "url: http://___:9090",
+        "answers": [["prometheus"]],
+        "hint": "Use the Compose service name, not localhost."
+      },
+      "activity": "Start the stack with `docker compose up -d`, open `http://localhost:3000`, add the Prometheus data source and press Save and test. You succeeded if Grafana says the data source is working."
+    },
+    {
+      "concept": "PromQL essentials",
+      "title": "PromQL",
+      "body": "PromQL is like a spreadsheet formula for time. You pick a column (a metric), filter the rows (labels), choose a time window, and then add, average or divide the results.\n\nThe pieces you will use every day:\n\n- `up` is an instant selector. It returns the latest value for every matching series.\n- `http_requests_total{status=~\"5..\"}` filters by label. The `=~` means regex match, so this matches every 5xx code.\n- `rate(http_requests_total[5m])` turns a counter into a per-second average over the last five minutes. The `[5m]` part is the range.\n- `sum by (job) (...)` and `avg by (instance) (...)` group the results.\n- `histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))` computes p95 latency from histogram buckets.\n- `predict_linear(node_filesystem_avail_bytes[6h], 4*3600) < 0` looks at six hours of trend and warns if the disk will be full in four hours.\n\nA good habit is to build a query in steps. Start with the bare metric, wrap it in `rate()`, then aggregate, then divide to get a ratio like the error rate. Try each step in the Prometheus web page at port 9090 and read the result before adding the next. Paste the final query into a Grafana panel or an alert rule.",
+      "examples": [
+        "Everyday PromQL queries"
+      ],
+      "motion": {
+        "title": "Building an error-ratio query step by step",
+        "nodes": [
+          {"id": "raw", "label": "Raw counter", "icon": "chart", "x": 0, "y": 2, "sub": "staircase"},
+          {"id": "rate", "label": "rate [5m]", "icon": "clock", "x": 2.5, "y": 2, "sub": "per second"},
+          {"id": "sum", "label": "sum", "icon": "gear", "x": 5, "y": 2},
+          {"id": "ratio", "label": "Error ratio", "icon": "bell", "x": 7.5, "y": 2, "sub": "5xx / all"}
+        ],
+        "edges": [
+          {"from": "raw", "to": "rate"},
+          {"from": "rate", "to": "sum"},
+          {"from": "sum", "to": "ratio"}
+        ],
+        "steps": [
+          {"say": "Start with the raw counter. It only climbs, so the graph is a staircase.", "glow": ["raw"]},
+          {"say": "Wrap it in rate over five minutes to get requests per second.", "flow": [["raw", "rate"]], "glow": ["rate"]},
+          {"say": "Sum the result across all instances into one number.", "flow": [["rate", "sum"]], "glow": ["sum"]},
+          {"say": "Divide errors by all requests and you have an error ratio you can alert on.", "flow": [["sum", "ratio"]], "badge": [{"node": "ratio", "text": "0.10"}], "glow": ["ratio"]}
+        ]
+      },
+      "exercise": {
+        "q": "Compute the 95th percentile latency from the histogram buckets.",
+        "code": "histogram_quantile(___, sum by (le) (rate(app_request_seconds_bucket[5m])))",
+        "answers": [["0.95", ".95"]],
+        "hint": "The quantile is a fraction between 0 and 1."
+      },
+      "activity": "In the Prometheus page at `http://localhost:9090` run `up`, then `rate(app_requests_total[5m])`, then the error-ratio query. You succeeded if each returns data and the ratio hovers near 0.1 while you send traffic."
+    },
+    {
+      "concept": "Logging that helps",
+      "title": "Good logging",
+      "body": "A good log is like a ship's logbook: every entry has the exact time, who wrote it and what happened, in a format any officer can read. A bad log is a pile of loose napkin notes in different handwriting and time zones.\n\nHelpful logs are structured: JSON, one event per line. They carry a timestamp in UTC (RFC 3339 format) and useful fields such as service, host, level and a request or trace ID. Free text that you must parse with fragile regex breaks the day someone rewords a message. Write logs to stdout and let the platform (Docker, Kubernetes, systemd) collect them. Never log passwords, tokens or full card numbers.\n\nA logging pipeline has five layers: collection (an agent), transport or buffering, processing, storage, and access through authenticated dashboards.\n\nOne trap for beginners: Docker's default `json-file` driver has no size limit. A chatty container will slowly fill your disk. Set `max-size` and `max-file`, either for the whole daemon in `/etc/docker/daemon.json` or per container with `--log-opt`. Then restart Docker for the daemon setting; it applies to new containers only.\n\nThe result: logs stay searchable, bounded in size and safe to share with your team.",
+      "examples": [
+        "Cap Docker log size so logs cannot fill the disk"
+      ],
+      "motion": {
+        "title": "Uncapped logs fill the disk, capped logs rotate",
+        "nodes": [
+          {"id": "ctr", "label": "Chatty container", "icon": "container", "x": 0, "y": 2},
+          {"id": "log", "label": "json-file log", "icon": "doc", "x": 3.5, "y": 2},
+          {"id": "disk", "label": "Host disk", "icon": "disk", "x": 7, "y": 2},
+          {"id": "cap", "label": "max-size 20m", "icon": "shield", "x": 3.5, "y": 0}
+        ],
+        "edges": [
+          {"from": "ctr", "to": "log"},
+          {"from": "log", "to": "disk"}
+        ],
+        "steps": [
+          {"say": "A chatty container writes log lines all day.", "flow": [["ctr", "log"]]},
+          {"say": "With no cap the log file keeps growing on the host disk.", "flow": [["log", "disk"]], "badge": [{"node": "disk", "text": "95% full"}]},
+          {"say": "Eventually the disk fills and other services start failing.", "set": [{"node": "disk", "label": "Disk FULL"}], "glow": ["disk"]},
+          {"say": "Now set max-size and max-file in daemon dot json.", "glow": ["cap"], "set": [{"node": "disk", "label": "Host disk"}], "badge": [{"node": "disk", "text": ""}]},
+          {"say": "Docker rotates old files. The log stays bounded and the disk stays safe.", "flow": [["ctr", "log"], ["log", "disk"]], "badge": [{"node": "log", "text": "5 x 20 MB"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run nginx with a 10 MB cap on its log file.",
+        "code": "docker run -d --log-opt ___=10m nginx",
+        "answers": [["max-size"]],
+        "hint": "The option name says how big a log file may get."
+      },
+      "activity": "Run `docker run -d --name test --log-opt max-size=10m nginx` and then `docker inspect test --format '{{.HostConfig.LogConfig}}'`. You succeeded if the output shows max-size 10m."
+    },
+    {
+      "concept": "Loki, Alloy and the ELK alternative",
+      "title": "Loki and Alloy",
+      "body": "Compare two libraries. One writes every word of every book in a giant index, so you can find any phrase in seconds, but the index needs a huge building. The other only indexes the shelf labels (which section, which author) and then scans the pages on that shelf. It needs a much smaller building and is still quick enough for most questions.\n\nElasticsearch with Kibana (ELK/EFK) is the first library: full-text indexing, very powerful for search and analytics, but it needs several GB of RAM. Loki is the second: it indexes only labels such as container, job and level, and stores the log text compressed. That makes it cheap on a small VM and a good first choice on a 16 GB laptop that is also running everything else. Loki is often called Prometheus for logs.\n\nAn agent has to ship the logs. Promtail was the classic agent but is end-of-life. Grafana Alloy is its replacement and also collects metrics and traces. Alloy discovers containers through the Docker socket, adds labels, and pushes their stdout to Loki.\n\nYou then query in Grafana Explore with LogQL. Start with a label selector, then filter the text, then parse JSON fields as needed.",
+      "examples": [
+        "Ship Docker logs to Loki with Grafana Alloy",
+        "LogQL queries in Grafana Explore"
+      ],
+      "motion": {
+        "title": "From container stdout to a Grafana search",
+        "nodes": [
+          {"id": "app", "label": "App container", "icon": "container", "x": 0, "y": 2},
+          {"id": "alloy", "label": "Alloy agent", "icon": "robot", "x": 2.5, "y": 2},
+          {"id": "loki", "label": "Loki", "icon": "disk", "x": 5, "y": 2, "sub": "labels indexed"},
+          {"id": "graf", "label": "Grafana", "icon": "chart", "x": 7.5, "y": 2, "sub": "LogQL"}
+        ],
+        "edges": [
+          {"from": "app", "to": "alloy", "label": "stdout"},
+          {"from": "alloy", "to": "loki"},
+          {"from": "graf", "to": "loki", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Your app writes JSON log lines to stdout.", "glow": ["app"]},
+          {"say": "Alloy reads the container logs and attaches labels like container equals app.", "flow": [["app", "alloy"]], "badge": [{"node": "alloy", "text": "container=app"}]},
+          {"say": "It pushes the lines to Loki, which indexes labels and stores compressed text.", "flow": [["alloy", "loki"]], "glow": ["loki"]},
+          {"say": "In Grafana you run a LogQL query and Loki returns the matching lines.", "flow": [["graf", "loki"], ["loki", "graf"]], "badge": [{"node": "graf", "text": "|= error"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Show only lines from the app container that contain the word error.",
+        "code": "{container=\"app\"} ___ \"error\"",
+        "answers": [["|="]],
+        "hint": "It is a two-character line filter operator, a pipe then another symbol."
+      },
+      "activity": "Run `docker compose up -d loki alloy grafana`, add the Loki data source `http://loki:3100` and run `{container=\"app\"}` in Explore. You succeeded if your app's log lines appear."
+    },
+    {
+      "concept": "Alerting that people do not hate",
+      "title": "Good alerts",
+      "body": "A smoke alarm that goes off every time you make toast gets its battery removed. Then it is useless on the day a real fire starts. Alerts work the same way. An alert should mean \"a human must act now\". If it fires and nobody needs to do anything, it is noise, and noise trains your team to ignore the pager.\n\nRules of thumb:\n\n- Alert on symptoms users feel (error rate, latency, site down) more than on causes such as CPU at 85%.\n- Add a `for:` duration so a 10-second spike does not wake anyone.\n- Link a runbook: what it means, how to check, how to fix.\n- Let Alertmanager group, deduplicate and route. Critical goes to on-call chat or phone, warnings to a channel or ticket queue.\n- Review regularly. For two weeks, log each alert as actionable or not, then delete or tune the useless ones.\n\nA minimal set for one server: instance down, site down (blackbox), disk almost full, memory almost full, high error rate, high p95 latency.\n\nThe flow is: Prometheus evaluates the rule, the condition holds for the `for:` time, the alert goes to Alertmanager, and Alertmanager waits `group_wait`, then notifies your chat. Keep the Slack webhook URL in a secret file, never in Git.",
+      "examples": [
+        "Alert rules",
+        "Alertmanager routing to Slack"
+      ],
+      "motion": {
+        "title": "How an alert reaches a human",
+        "nodes": [
+          {"id": "prom", "label": "Prometheus", "icon": "db", "x": 0, "y": 2, "sub": "rule check"},
+          {"id": "rule", "label": "for: 5m", "icon": "clock", "x": 2.5, "y": 2},
+          {"id": "am", "label": "Alertmanager", "icon": "bell", "x": 5, "y": 2, "sub": "group, route"},
+          {"id": "chat", "label": "Team chat", "icon": "users", "x": 7.5, "y": 0.5},
+          {"id": "human", "label": "On-call", "icon": "user", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "prom", "to": "rule"},
+          {"from": "rule", "to": "am"},
+          {"from": "am", "to": "chat"},
+          {"from": "chat", "to": "human"}
+        ],
+        "steps": [
+          {"say": "Prometheus checks the error-rate rule every fifteen seconds.", "glow": ["prom"], "badge": [{"node": "prom", "text": "errors > 5%"}]},
+          {"say": "A brief spike is ignored. The condition must hold for five minutes.", "flow": [["prom", "rule"]], "glow": ["rule"]},
+          {"say": "Still true, so the alert fires and goes to Alertmanager.", "flow": [["rule", "am"]], "glow": ["am"]},
+          {"say": "Alertmanager groups related alerts and posts one message to chat.", "flow": [["am", "chat"]]},
+          {"say": "The on-call person reads the runbook link and acts.", "flow": [["chat", "human"]], "glow": ["human"]}
+        ]
+      },
+      "exercise": {
+        "q": "Require the alert condition to hold for five minutes before firing.",
+        "code": "___: 5m",
+        "answers": [["for"]],
+        "hint": "A three-letter word that also means 'during'."
+      },
+      "activity": "Stop your app with `docker compose stop app` and wait 2 to 3 minutes. You succeeded if `InstanceDown` shows as firing at `http://localhost:9090/alerts` and appears at `http://localhost:9093`."
+    },
+    {
+      "concept": "Golden signals, RED and USE",
+      "title": "Golden signals",
+      "body": "A pilot does not stare at a hundred dials. Before takeoff they run a short checklist. Observability has its own short checklists, so you never face a blank dashboard wondering what to chart.\n\nThe four golden signals from Google SRE work for any user-facing system: latency (how long requests take), traffic (how many requests), errors (how many fail) and saturation (how full the system is).\n\nRED applies the idea to services: Rate (requests per second), Errors (failed requests) and Duration (latency).\n\nUSE applies it to resources such as CPU, disk and network: Utilisation (how busy), Saturation (how much work is waiting) and Errors.\n\n| Checklist | Use it for | Letters |\n|---|---|---|\n| Golden signals | Any user-facing system | latency, traffic, errors, saturation |\n| RED | A service | rate, errors, duration |\n| USE | A resource | utilisation, saturation, errors |\n\nBuild one dashboard per service with RED on top and the USE panels of its host underneath. When someone says the site is slow, you read top to bottom: did rate change, are errors up, did duration grow, and is the host saturated? A load test with k6 is a safe way to see these panels move while you watch.",
+      "examples": [
+        "Load test with k6 and watch the dashboards"
+      ],
+      "motion": {
+        "title": "Load grows and the signals react",
+        "nodes": [
+          {"id": "k6", "label": "k6 users", "icon": "users", "x": 0, "y": 2},
+          {"id": "app", "label": "App", "icon": "server", "x": 3, "y": 2},
+          {"id": "red", "label": "RED panels", "icon": "chart", "x": 6.5, "y": 0.5, "sub": "service"},
+          {"id": "use", "label": "USE panels", "icon": "gear", "x": 6.5, "y": 3.5, "sub": "host"}
+        ],
+        "edges": [
+          {"from": "k6", "to": "app"},
+          {"from": "app", "to": "red"},
+          {"from": "app", "to": "use"}
+        ],
+        "steps": [
+          {"say": "k6 ramps up from five to fifteen virtual users.", "flow": [["k6", "app"]], "badge": [{"node": "k6", "text": "15 users"}]},
+          {"say": "Traffic and rate rise on the RED panel.", "flow": [["app", "red"]], "badge": [{"node": "red", "text": "rate up"}]},
+          {"say": "Duration climbs too. The p95 latency crosses its threshold.", "glow": ["red"], "badge": [{"node": "red", "text": "p95 slow"}]},
+          {"say": "The USE panel shows the host CPU nearing saturation.", "flow": [["app", "use"]], "badge": [{"node": "use", "text": "CPU 90%"}], "glow": ["use"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the fourth golden signal, which measures how full the system is.",
+        "code": "latency, traffic, errors, ___",
+        "answers": [["saturation"]],
+        "hint": "It describes a sponge that cannot hold any more water."
+      },
+      "activity": "Run the k6 test from the example with `docker run --rm -i --network host grafana/k6 run - < load.js` while watching Grafana. You succeeded if request rate and latency panels visibly move during the 60 seconds."
+    },
+    {
+      "concept": "SLIs, SLOs and error budgets",
+      "title": "SLI, SLO, budget",
+      "body": "Imagine a school that promises 95% attendance. Attendance this term is the measurement. 95% is the target. The five percent of missed days that is still acceptable is the allowance, and once it is used up, the school has to act.\n\nIn operations those three ideas are the SLI, the SLO and the error budget.\n\nAn SLI (service level indicator) is a measured number, for example \"the percentage of requests that return non-5xx in under 500 ms\".\n\nAn SLO (service level objective) is the target for that number, such as 99.5% over 30 days.\n\nThe error budget is the failure you are allowed. For 99.5% over 30 days, the 0.5% left over is about 3.6 hours. A 99.9% target leaves roughly 43 minutes.\n\nThis turns the argument between \"ship fast\" and \"stay stable\" into one shared number. While budget remains, the team can release quickly. When the budget is spent, the team slows down and fixes reliability.\n\nAlert on how fast you are burning the budget rather than on every tiny blip. A short spike that costs a few seconds is fine. A steady leak that would drain the month's budget in a day deserves a page. Small numbers, agreed in advance, stop most arguments.",
+      "examples": [],
+      "motion": {
+        "title": "Spending an error budget",
+        "nodes": [
+          {"id": "sli", "label": "SLI measured", "icon": "chart", "x": 0, "y": 2, "sub": "99.7% good"},
+          {"id": "slo", "label": "SLO 99.5%", "icon": "check", "x": 3, "y": 2, "sub": "30 days"},
+          {"id": "bud", "label": "Budget 3.6 h", "icon": "clock", "x": 6, "y": 2},
+          {"id": "team", "label": "Team", "icon": "users", "x": 8, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "sli", "to": "slo"},
+          {"from": "slo", "to": "bud"},
+          {"from": "bud", "to": "team"}
+        ],
+        "steps": [
+          {"say": "The SLI measures the share of good requests, here 99.7 percent.", "glow": ["sli"]},
+          {"say": "The SLO is the promise: 99.5 percent good over thirty days.", "flow": [["sli", "slo"]], "glow": ["slo"]},
+          {"say": "The gap leaves an error budget of about three point six hours.", "flow": [["slo", "bud"]], "badge": [{"node": "bud", "text": "3.6 h left"}]},
+          {"say": "While budget remains, the team ships quickly.", "flow": [["bud", "team"]], "badge": [{"node": "team", "text": "ship"}]},
+          {"say": "An outage burns the budget. Spent budget means slow down and fix reliability.", "set": [{"node": "bud", "label": "Budget 0 h"}], "badge": [{"node": "bud", "text": "spent"}, {"node": "team", "text": "fix first"}]}
+        ]
+      },
+      "exercise": {
+        "q": "A 99.5% SLO over 30 days leaves how many hours of allowed failure?",
+        "code": "error budget is about ___ hours",
+        "answers": [["3.6"]],
+        "hint": "0.5% of 720 hours."
+      },
+      "activity": "Pick a 30-day SLO such as 99.9% and compute the allowed downtime in minutes with `python3 -c \"print(0.001*30*24*60)\"`. You succeeded if you get about 43.2 minutes and can say what the team does when that is used up."
+    },
+    {
+      "concept": "Distributed tracing and OpenTelemetry",
+      "title": "Tracing and OTel",
+      "body": "Think of a parcel with a tracking number. At every depot it is scanned, and the scans share one number, so you can see the whole journey and where it sat for two days. A distributed trace does that for a request.\n\nA trace is a tree of spans. Each span is one step: the HTTP handler, a database call, an outbound API call. Every span has a duration, and they all share a trace ID. The ID travels between services in HTTP headers. If you also write the trace ID into your log lines, you can jump from a slow trace straight to the logs of the slow step.\n\nYou need traces once a request touches more than one service. Metrics tell you that latency is high. A trace tells you that 800 ms of the 900 ms went into one database query.\n\nOpenTelemetry (OTel) is the vendor-neutral standard for generating and shipping metrics, logs and traces. Your code uses the OTel SDK. The OTel Collector receives the data and forwards it to a backend such as Tempo, Jaeger or Prometheus. Because you instrument once, you can change backends later without rewriting your code.\n\nThis is the pillar most beginners add last. Get metrics, logs and alerts working first.",
+      "examples": [],
+      "motion": {
+        "title": "One request, one trace ID, many spans",
+        "nodes": [
+          {"id": "user", "label": "User", "icon": "user", "x": 0, "y": 2},
+          {"id": "api", "label": "API", "icon": "server", "x": 2.5, "y": 2, "sub": "span 1"},
+          {"id": "db", "label": "Database", "icon": "db", "x": 5.5, "y": 0.5, "sub": "span 2"},
+          {"id": "pay", "label": "Payment API", "icon": "cloud", "x": 5.5, "y": 3.5, "sub": "span 3"},
+          {"id": "col", "label": "OTel Collector", "icon": "robot", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "user", "to": "api"},
+          {"from": "api", "to": "db"},
+          {"from": "api", "to": "pay"},
+          {"from": "db", "to": "col", "dashed": true},
+          {"from": "pay", "to": "col", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A request arrives and gets a trace ID.", "flow": [["user", "api"]], "badge": [{"node": "api", "text": "trace abc123"}]},
+          {"say": "The API calls the database. That call is a span with its own duration.", "flow": [["api", "db"]], "badge": [{"node": "db", "text": "800 ms"}]},
+          {"say": "It also calls a payment service. The same trace ID travels in the headers.", "flow": [["api", "pay"]], "badge": [{"node": "pay", "text": "60 ms"}]},
+          {"say": "Each service sends its spans to the OpenTelemetry Collector.", "flow": [["db", "col"], ["pay", "col"]], "glow": ["col"]},
+          {"say": "The trace shows the database query ate most of the time.", "glow": ["db"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name one step inside a trace, such as a database call.",
+        "code": "A trace is a tree of ___",
+        "answers": [["spans", "span"]],
+        "hint": "Each step of the journey has a start, an end and a duration, like a bridge between two points."
+      },
+      "activity": "Look at the Flask example and write down which three steps of `/work` would become spans in a trace. You succeeded if you list the handler, the pretend work and the response, and can say what the trace ID would be used for."
+    },
+    {
+      "concept": "Observability on Kubernetes",
+      "title": "On Kubernetes",
+      "body": "Setting up monitoring by hand on Kubernetes is like building a kitchen from loose bricks. The kube-prometheus-stack Helm chart is the pre-built kitchen: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and a set of ready dashboards arrive in one install.\n\nThe key differences from the Compose lab:\n\n- Apps are discovered with `ServiceMonitor` resources, not hand-edited scrape configs. You describe which Service to scrape and the operator updates Prometheus.\n- kube-state-metrics reports object state, such as how many replicas a Deployment wants versus has available. node-exporter still reports the machine.\n- Logs are collected by an agent (Alloy or Fluent Bit) run as a DaemonSet, so each node has one agent reading container stdout.\n- `kubectl top` needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.\n\nWhen you try this on minikube or kind, use `helm upgrade --install`, which works for the first install and for later upgrades, and run `helm repo update` first so you do not install an old chart. Reach Grafana with `kubectl port-forward` instead of exposing it publicly, and read the admin password from its Secret.",
+      "examples": [
+        "Install the full stack on Kubernetes with Helm"
+      ],
+      "motion": {
+        "title": "kube-prometheus-stack discovers your app",
+        "nodes": [
+          {"id": "helm", "label": "Helm install", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "op", "label": "Prom Operator", "icon": "k8s", "x": 2.5, "y": 2},
+          {"id": "sm", "label": "ServiceMonitor", "icon": "doc", "x": 2.5, "y": 0.2},
+          {"id": "prom", "label": "Prometheus", "icon": "db", "x": 5.5, "y": 2},
+          {"id": "pod", "label": "Your pods", "icon": "pod", "x": 8, "y": 2},
+          {"id": "graf", "label": "Grafana", "icon": "chart", "x": 5.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "helm", "to": "op"},
+          {"from": "sm", "to": "op"},
+          {"from": "op", "to": "prom"},
+          {"from": "prom", "to": "pod"},
+          {"from": "prom", "to": "graf"}
+        ],
+        "steps": [
+          {"say": "One helm command installs the whole monitoring stack into the monitoring namespace.", "flow": [["helm", "op"]], "glow": ["op"]},
+          {"say": "You apply a ServiceMonitor that says which service to scrape.", "flow": [["sm", "op"]]},
+          {"say": "The operator reads it and configures Prometheus for you.", "flow": [["op", "prom"]], "glow": ["prom"]},
+          {"say": "Prometheus now scrapes your pods without any hand-edited scrape config.", "flow": [["prom", "pod"], ["pod", "prom"]]},
+          {"say": "Grafana already has prebuilt dashboards reading from Prometheus.", "flow": [["prom", "graf"]], "glow": ["graf"]}
+        ]
+      },
+      "exercise": {
+        "q": "Install or upgrade the chart with one command that works either way.",
+        "code": "helm ___ --install monitoring prometheus-community/kube-prometheus-stack",
+        "answers": [["upgrade"]],
+        "hint": "The subcommand name says what you do to an existing release, but --install makes it work for new ones too."
+      },
+      "activity": "On a minikube or kind cluster run the Helm commands from the example, then `kubectl get pods -n monitoring`. You succeeded if all pods reach Running and `kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80` opens Grafana."
+    },
+    {
+      "concept": "Monitoring the pipeline and the business",
+      "title": "Pipeline and business",
+      "body": "A bakery tracks the temperature of its ovens, but the owner also counts loaves sold and checks whether the delivery van left on time. Your software has the same wider picture: the app, the delivery process and the business results.\n\nMonitor the delivery pipeline. Send a chat message from CI when a build succeeds or fails (a Jenkins `post` block, or a GitHub Actions step that posts to Slack). Add deploy markers to graphs so you can see whether a release changed latency or errors. Plot the DORA metrics, such as deployment frequency and time to restore, in Grafana.\n\nAdd application-level tools to complete the picture. Sentry captures errors and performance with stack traces. PostHog shows product analytics: which features people use.\n\nTwo rules keep this safe. First, the Slack webhook URL is a secret. Inject it from a CI credential store or a secret variable, never commit it to the repo. Second, black-box monitoring should live outside the system it watches, or it will go down together with it. A cheap second VPS or an external uptime service is enough.\n\nSend a test message after every change to the webhook or credential ID, because a silent notification path looks exactly like a quiet, healthy system.",
+      "examples": [
+        "Notify Slack from a Jenkins or shell step"
+      ],
+      "motion": {
+        "title": "A failed deploy tells the team within seconds",
+        "nodes": [
+          {"id": "git", "label": "Git push", "icon": "git", "x": 0, "y": 2},
+          {"id": "ci", "label": "CI pipeline", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "sec", "label": "Webhook secret", "icon": "key", "x": 2.5, "y": 0.2},
+          {"id": "chat", "label": "Team chat", "icon": "bell", "x": 5.5, "y": 2},
+          {"id": "graf", "label": "Grafana marker", "icon": "chart", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "git", "to": "ci"},
+          {"from": "sec", "to": "ci", "dashed": true},
+          {"from": "ci", "to": "chat"},
+          {"from": "ci", "to": "graf", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A push starts the CI pipeline.", "flow": [["git", "ci"]], "glow": ["ci"]},
+          {"say": "The webhook URL comes from a secret store, never from the repo.", "flow": [["sec", "ci"]], "glow": ["sec"]},
+          {"say": "A stage fails, and the post step runs anyway.", "badge": [{"node": "ci", "text": "FAILED"}]},
+          {"say": "A message lands in team chat with the job name and link.", "flow": [["ci", "chat"]], "glow": ["chat"]},
+          {"say": "A deploy marker on the graph lines releases up with any change in the curves.", "flow": [["ci", "graf"]], "badge": [{"node": "graf", "text": "deploy v42"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run this Jenkinsfile block only when the pipeline fails.",
+        "code": "post { ___ { sh 'notify.sh' } }",
+        "answers": [["failure"]],
+        "hint": "The opposite of success."
+      },
+      "activity": "Create a free Slack or Discord test webhook, export it as `SLACK_WEBHOOK_URL` in your shell and run the curl command from the example. You succeeded if the message appears in the test channel and the URL is not saved in any file in Git."
+    }
+  ]
+}

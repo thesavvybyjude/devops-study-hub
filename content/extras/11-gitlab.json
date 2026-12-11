@@ -1,0 +1,490 @@
+{
+  "pages": [
+    {
+      "concept": "Pipeline, stages and jobs",
+      "title": "Pipelines and stages",
+      "body": "Picture a laptop factory. The case, the mainboard and the keyboard are fitted at the same time by different workers. Only when all three are done does the laptop move to quality checking, and only after that does it get boxed and shipped. A GitLab pipeline works the same way.\n\nA **pipeline** is one whole run, started by an event such as a push or a merge request. Inside it, the work is split into **jobs**, and jobs are grouped into **stages**. GitLab runs the stages in the order you list them. Jobs that share a stage run at the same moment, as long as runners are free. The next stage starts only when every job in the current stage has passed.\n\nThis gives you a safety net. If a test job fails, the deploy stage never starts, so broken code cannot ship. It also gives you speed: lint and unit tests can run side by side instead of one after the other.\n\nOne trap catches almost everyone. A job with no `stage:` key is placed in the `test` stage by default. If you forget the key on a build job, it may run next to your tests instead of before them.\n\nUse stages whenever one piece of work truly depends on the finished result of another, such as build before test and test before deploy.",
+      "examples": ["Minimal first pipeline (assembly line)"],
+      "motion": {
+        "title": "Stages run in order, jobs in a stage run together",
+        "nodes": [
+          {"id": "push", "label": "Push", "icon": "git", "x": 0, "y": 2},
+          {"id": "build", "label": "Build", "icon": "gear", "x": 2.5, "y": 2, "sub": "stage 1"},
+          {"id": "lint", "label": "Lint", "icon": "check", "x": 5, "y": 1, "sub": "stage 2"},
+          {"id": "unit", "label": "Unit tests", "icon": "check", "x": 5, "y": 3, "sub": "stage 2"},
+          {"id": "deploy", "label": "Deploy", "icon": "cloud", "x": 7.5, "y": 2, "sub": "stage 3"}
+        ],
+        "edges": [
+          {"from": "push", "to": "build"},
+          {"from": "build", "to": "lint"},
+          {"from": "build", "to": "unit"},
+          {"from": "lint", "to": "deploy"},
+          {"from": "unit", "to": "deploy"}
+        ],
+        "steps": [
+          {"say": "A push to the repository starts a new pipeline.", "glow": ["push"]},
+          {"say": "The build job in stage one runs first, on its own.", "flow": [["push", "build"]], "glow": ["build"]},
+          {"say": "Stage two begins. Lint and unit tests start at the same time, side by side.", "flow": [["build", "lint"], ["build", "unit"]]},
+          {"say": "One test job fails with a non-zero exit code.", "badge": [{"node": "unit", "text": "failed"}], "glow": ["unit"]},
+          {"say": "Because stage two is red, the deploy stage never starts and nothing broken ships.", "set": [{"node": "deploy", "label": "Skipped"}], "badge": [{"node": "deploy", "text": "not run"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the middle stage. GitLab also uses it as the default stage for jobs without a stage key.",
+        "code": "stages: [build, ___, deploy]",
+        "answers": [["test"]],
+        "hint": "It is where checks usually happen."
+      },
+      "activity": "Create a new folder, add a `.gitlab-ci.yml` with `stages: [build, test]` and one job in each stage, and push it to a private GitLab project. Open Build > Pipelines and check that you see two stages with a green tick on each."
+    },
+    {
+      "concept": "The `.gitlab-ci.yml` file and YAML basics",
+      "title": "The CI file and YAML",
+      "body": "Think of `.gitlab-ci.yml` as the recipe card pinned to the kitchen door. The cooks (runners) do not decide anything. They read the card and follow it line by line. If the card has the wrong name or hangs in the wrong room, nobody sees it.\n\nGitLab looks for exactly one file name, `.gitlab-ci.yml`, in the root folder of your repository. A different spelling, or a copy inside a sub-folder, creates no pipeline at all. That is the first thing to check when nothing happens after a push.\n\nThe file is written in YAML. YAML uses **indentation** to show structure, so spaces matter and tabs are not allowed. A `key: value` pair is a mapping. A line that starts with a dash and a space is a list item. Because YAML is a superset of JSON, short lists such as `[build, test]` work too.\n\nYou choose job names freely, but words like `stage`, `script`, `image` and `rules` are reserved keywords that GitLab understands.\n\n| Piece of YAML | What it means |\n|---|---|\n| `key: value` | one setting |\n| `- item` | one entry in a list |\n| two spaces deeper | belongs to the line above |\n| `[a, b]` | a short list on one line |\n\nBefore you commit, open CI/CD > Editor and press Validate, so mistakes show up in seconds instead of after a failed push.",
+      "examples": ["Validate and debug a pipeline locally"],
+      "motion": null,
+      "exercise": {
+        "q": "Create the pipeline file with the exact name GitLab looks for in the repository root.",
+        "code": "touch ___",
+        "answers": [[".gitlab-ci.yml"]],
+        "hint": "It starts with a dot and ends with yml."
+      },
+      "activity": "In a terminal, run `pip install --user yamllint` and then `yamllint .gitlab-ci.yml` in your project. A clean run prints nothing, and a mistake such as a missing space after a dash is reported with a line number."
+    },
+    {
+      "concept": "Jobs are shell commands and exit codes",
+      "title": "Exit codes",
+      "body": "Imagine a security guard at a door who only accepts two answers: a thumbs-up or anything else. Every command you run in a job gives the guard one of those answers. The thumbs-up is exit code 0, and any number from 1 to 255 is a failure.\n\nA job's `script:` is a list of shell commands. GitLab runs them top to bottom. The moment one command returns a non-zero exit code, the job stops, the remaining commands are skipped, and the job turns red. That is the whole secret behind CI testing.\n\nSo a test is simply a command that fails when something is wrong. `test -f build/app.txt` fails if the file is missing. `grep \"Mainboard\" file` fails if the word is not found. `npm test` fails when a test fails. You do not need a special testing tool to get started.\n\nTwo habits keep you honest. First, break a test on purpose once and watch it go red, because a test that can never fail proves nothing. Second, when a job fails, read its log from the top and find the last command that ran. The error is almost always right there.\n\nRemember that `allow_failure: true` lets a job fail without stopping the pipeline, so use it only when you really mean it.",
+      "examples": ["Smoke test a built site with a background server"],
+      "motion": {
+        "title": "The first failing command stops the job",
+        "nodes": [
+          {"id": "c1", "label": "mkdir build", "icon": "terminal", "x": 0.5, "y": 2},
+          {"id": "c2", "label": "test -f file", "icon": "terminal", "x": 3.5, "y": 2},
+          {"id": "c3", "label": "echo done", "icon": "terminal", "x": 6.5, "y": 2},
+          {"id": "res", "label": "Job result", "icon": "bell", "x": 3.5, "y": 0}
+        ],
+        "edges": [
+          {"from": "c1", "to": "c2"},
+          {"from": "c2", "to": "c3"}
+        ],
+        "steps": [
+          {"say": "The job runs its script commands one at a time, from the top.", "glow": ["c1"]},
+          {"say": "The first command succeeds and returns exit code zero.", "badge": [{"node": "c1", "text": "exit 0"}], "flow": [["c1", "c2"]]},
+          {"say": "The second command checks for a file that is missing, so it returns exit code one.", "badge": [{"node": "c2", "text": "exit 1"}], "glow": ["c2"]},
+          {"say": "GitLab stops right here. The third command never runs.", "hide": ["c3"]},
+          {"say": "The job turns red, and you read the log to find this last command.", "flow": [["c2", "res"]], "set": [{"node": "res", "label": "Job failed"}], "badge": [{"node": "res", "text": "red"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the test that fails when the file build/laptop.txt does not exist.",
+        "code": "test ___ build/laptop.txt",
+        "answers": [["-f"]],
+        "hint": "The flag means 'is a regular file'."
+      },
+      "activity": "In your terminal run `test -f nothere.txt; echo $?` and then `touch here.txt; test -f here.txt; echo $?`. You should see 1 for the missing file and 0 for the real one."
+    },
+    {
+      "concept": "Runners and executors",
+      "title": "Runners",
+      "body": "A restaurant has a manager who takes orders and kitchen staff who cook them. The GitLab server is the manager: it reads your pipeline file and queues the jobs. The **runner** is the cook who picks up an order and actually does the work.\n\nWhen a runner takes a job, its **executor** decides how the work is done. With the `docker` executor, the runner starts a brand-new container from your `image:`, checks out the code, runs your script, reports back and throws the container away. That is the usual choice because every job starts clean. The `shell` executor runs commands directly on the machine, which is faster to set up but risky, because jobs can touch the host. Others include `kubernetes` and `docker-autoscaler`.\n\nOn gitlab.com you get shared runners with a monthly allowance of free minutes, and new accounts may be asked to verify their identity. You can also install your own runner on an Ubuntu laptop or server and attach it to a project. Today you create the runner in the GitLab page first, copy the authentication token that starts with `glrt-`, and pass it to `gitlab-runner register`.\n\nUse your own runner when you need special hardware, a private network, or no minute limits.",
+      "examples": ["Install and register your own runner on Ubuntu (authentication token)"],
+      "motion": {
+        "title": "How a runner takes and runs a job",
+        "nodes": [
+          {"id": "gl", "label": "GitLab server", "icon": "server", "x": 0, "y": 2},
+          {"id": "queue", "label": "Job queue", "icon": "queue", "x": 2.5, "y": 2},
+          {"id": "run", "label": "Runner", "icon": "robot", "x": 5, "y": 2, "sub": "docker"},
+          {"id": "ctr", "label": "Fresh container", "icon": "container", "x": 7.5, "y": 2},
+          {"id": "logs", "label": "Job log", "icon": "doc", "x": 5, "y": 0}
+        ],
+        "groups": [{"label": "Your Ubuntu machine", "nodes": ["run", "ctr"]}],
+        "edges": [
+          {"from": "gl", "to": "queue"},
+          {"from": "queue", "to": "run"},
+          {"from": "run", "to": "ctr"}
+        ],
+        "steps": [
+          {"say": "GitLab reads the pipeline file and puts each job in a queue.", "glow": ["gl"], "flow": [["gl", "queue"]]},
+          {"say": "Your runner, authenticated with a glrt token, asks the queue for work.", "flow": [["queue", "run"]], "glow": ["run"]},
+          {"say": "The docker executor starts a fresh container from the job's image.", "show": ["ctr"], "flow": [["run", "ctr"]]},
+          {"say": "The script runs inside the container, and the output streams back as a log.", "show": ["logs"], "flow": [["ctr", "logs"], ["logs", "gl"]]},
+          {"say": "The container is thrown away. The next job starts clean again.", "hide": ["ctr"]}
+        ]
+      },
+      "exercise": {
+        "q": "Attach your machine to a GitLab project using the runner command that registers it.",
+        "code": "sudo gitlab-runner ___ --url https://gitlab.com --token glrt-XXXX --executor docker",
+        "answers": [["register"]],
+        "hint": "You are signing the runner up with GitLab."
+      },
+      "activity": "If you have Ubuntu, install the runner and register it, then run `sudo gitlab-runner status`. It should print that the service is running, and the runner appears as online in Settings > CI/CD > Runners."
+    },
+    {
+      "concept": "Images, services and pinned versions",
+      "title": "Images and services",
+      "body": "Think of renting a fully furnished workshop. The `image:` is the workshop you walk into: it already has the tools (Node, Python, curl) on the shelves. A `service:` is a neighbouring workshop on the same street, such as a database or a web server, that your job can call by name.\n\n`image:` names the container your script runs in, for example `node:22-alpine`. `services:` starts extra containers on the same network. Each one is reachable by a hostname, and `alias:` lets you choose that hostname, so a test can run `curl http://website`.\n\nTwo rules save a lot of pain. **Pin the version.** A tag like `node:22-alpine` always means the same line of releases, while `latest` can change overnight and break a pipeline you did not touch. **Prefer small variants.** The `-alpine` and `-slim` images are much smaller than the full ones, so they download and start faster.\n\nSmall images have a catch: they may lack tools. If a job says `curl: not found` or `yarn: not found`, the image simply does not contain that tool. Pick an image that has it, or install it first with `apk add --no-cache curl`.\n\nUse a service whenever your job needs something else running beside it, like a database for integration tests or the image you just built.",
+      "examples": ["Test the image you just built as a service"],
+      "motion": {
+        "title": "A job container talks to a service by alias",
+        "nodes": [
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 0, "y": 0},
+          {"id": "job", "label": "Job container", "icon": "container", "x": 1.5, "y": 2, "sub": "curl image"},
+          {"id": "svc", "label": "Website service", "icon": "container", "x": 6, "y": 2, "sub": "alias: website"}
+        ],
+        "edges": [
+          {"from": "reg", "to": "job", "dashed": true},
+          {"from": "reg", "to": "svc", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The runner pulls the pinned job image from the registry.", "flow": [["reg", "job"]], "glow": ["job"]},
+          {"say": "It also starts the service image next to the job, on the same network.", "flow": [["reg", "svc"]], "glow": ["svc"]},
+          {"say": "The alias website becomes the hostname that points at the service.", "badge": [{"node": "svc", "text": "website"}]},
+          {"say": "The script calls http://website, and the request reaches the service container.", "flow": [["job", "svc"]]},
+          {"say": "The answer comes back, and grep decides whether the job passes.", "flow": [["svc", "job"]], "badge": [{"node": "job", "text": "exit 0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Pick the small, pinned Node image variant for a fast job.",
+        "code": "image: node:22-___",
+        "answers": [["alpine", "slim"]],
+        "hint": "It is the tiny Linux flavour with a name like a mountain plant."
+      },
+      "activity": "Run `docker pull node:22-alpine` and then `docker pull node:22`, and compare them with `docker images node`. The alpine image should be much smaller."
+    },
+    {
+      "concept": "Artifacts and cache",
+      "title": "Artifacts and cache",
+      "body": "Imagine moving house. **Artifacts** are the boxes you carry from the old flat to the new flat on the same day: you need them right now. **Cache** is the pile of tools you keep in a garage so that next time you do not have to buy them again.\n\nBecause each job runs in a fresh container, a file made by the build job is gone when the test job starts. Declaring `artifacts: paths:` tells GitLab to upload those files after the job and hand them to later jobs. You can also download them from the job page, and `expire_in` cleans them up after a set time. Reports such as JUnit test results are artifacts too.\n\nCache is different. It keeps downloaded dependencies, such as `node_modules` or the npm cache, between pipelines. The next run skips the long download and starts faster. A cache key built from `package-lock.json` creates a new cache only when your dependencies change. Remember that cache is best-effort: it may be missing, so your job must still work without it.\n\n| | Artifact | Cache |\n|---|---|---|\n| Purpose | result needed later | speed-up for next time |\n| Guaranteed | yes | no |\n| Example | `build/` | `.npm/` |",
+      "examples": ["Node.js build, lint and test with cache"],
+      "motion": {
+        "title": "Artifact now, cache next time",
+        "nodes": [
+          {"id": "build", "label": "Build job", "icon": "gear", "x": 0, "y": 1},
+          {"id": "art", "label": "Artifact: dist", "icon": "box", "x": 3.5, "y": 1},
+          {"id": "test", "label": "Test job", "icon": "check", "x": 7, "y": 1},
+          {"id": "cache", "label": "Cache: .npm", "icon": "disk", "x": 3.5, "y": 3},
+          {"id": "next", "label": "Next pipeline", "icon": "clock", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "build", "to": "art"},
+          {"from": "art", "to": "test"},
+          {"from": "build", "to": "cache", "dashed": true},
+          {"from": "cache", "to": "next", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The build job creates the dist folder inside its own container.", "glow": ["build"]},
+          {"say": "Artifacts upload that folder to GitLab when the job ends.", "flow": [["build", "art"]], "glow": ["art"]},
+          {"say": "The test job downloads the artifact, so it can see the build result.", "flow": [["art", "test"]]},
+          {"say": "Meanwhile the npm download folder is saved to the cache.", "flow": [["build", "cache"]], "glow": ["cache"]},
+          {"say": "Tomorrow's pipeline restores that cache and skips most of the downloading.", "flow": [["cache", "next"]], "badge": [{"node": "next", "text": "faster"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Keep the dist folder for later jobs by completing the artifacts key.",
+        "code": "artifacts: { ___: [dist] }",
+        "answers": [["paths"]],
+        "hint": "The key lists file locations."
+      },
+      "activity": "In the Lab 1 pipeline, open the finished build job and press Download under Job artifacts. Unzip it and check that your `build/laptop.txt` file is inside."
+    },
+    {
+      "concept": "Variables: predefined, custom, masked, protected, scoped",
+      "title": "Variables",
+      "body": "Variables are like labels on moving boxes. Instead of writing the address on every box by hand, you write a label once and refer to it everywhere. If the address changes, you fix one label.\n\nGitLab gives you many **predefined** variables for free. `CI_PIPELINE_IID` is a per-project pipeline counter, ideal as an app version. `CI_COMMIT_SHORT_SHA` is a short commit ID. `CI_DEFAULT_BRANCH` names your main branch, and `CI_REGISTRY_IMAGE` is the path of your image registry. You can add your own in the `variables:` block of the YAML, using ALL_CAPS by convention.\n\nSecrets are different. Never write them in the YAML file. Put them in Settings > CI/CD > Variables, where three switches protect them:\n\n| Switch | What it does |\n|---|---|\n| Masked | hides the value in job logs |\n| Protected | exposes it only on protected branches and tags |\n| Environment scope | exposes it only to jobs for that environment |\n\nIf a variable is suddenly empty, such as `s3:///` in a URL, the usual cause is a protected variable used on an unprotected branch, or a scope that does not match the job's `environment:`.\n\nMasking only hides text in logs. It does not stop a script that someone can edit from sending the value elsewhere, so combine it with protected branches.",
+      "examples": ["Stamp a version file and verify it after deploy"],
+      "motion": {
+        "title": "A protected, scoped secret reaches only the right job",
+        "nodes": [
+          {"id": "secret", "label": "FAKE_API_KEY", "icon": "key", "x": 0, "y": 2, "sub": "masked"},
+          {"id": "main", "label": "main branch", "icon": "lock", "x": 3.5, "y": 1, "sub": "protected"},
+          {"id": "feat", "label": "feature branch", "icon": "branch", "x": 3.5, "y": 3},
+          {"id": "prod", "label": "Production job", "icon": "gear", "x": 7, "y": 1},
+          {"id": "stg", "label": "Staging job", "icon": "gear", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "secret", "to": "main"},
+          {"from": "secret", "to": "feat", "dashed": true},
+          {"from": "main", "to": "prod"},
+          {"from": "feat", "to": "stg"}
+        ],
+        "steps": [
+          {"say": "You store the key in Settings, masked, protected and scoped to production.", "glow": ["secret"], "badge": [{"node": "secret", "text": "scope: production"}]},
+          {"say": "A pipeline on the protected main branch is allowed to receive it.", "flow": [["secret", "main"]]},
+          {"say": "The production job gets the value, and the log shows only asterisks.", "flow": [["main", "prod"]], "badge": [{"node": "prod", "text": "****"}]},
+          {"say": "A feature branch is not protected, so the variable is withheld.", "badge": [{"node": "feat", "text": "blocked"}], "glow": ["feat"]},
+          {"say": "The staging job prints a key length of zero, which is exactly what we want.", "flow": [["feat", "stg"]], "badge": [{"node": "stg", "text": "empty"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Print the project-level pipeline number, which makes a handy app version.",
+        "code": "echo \"Pipeline $___\"",
+        "answers": [["CI_PIPELINE_IID"]],
+        "hint": "It starts with CI and ends with IID."
+      },
+      "activity": "Add `script: [echo \"Pipeline $CI_PIPELINE_IID on $CI_COMMIT_REF_NAME\"]` to a job and push. The job log shows the real number and branch name."
+    },
+    {
+      "concept": "`rules`, `when` and `workflow`",
+      "title": "Rules and when",
+      "body": "Think of a bouncer with a clipboard. Before a job is allowed into the pipeline, the bouncer checks the list: is this the main branch, did these files change, is this a merge request? Only then does the job get in, and the bouncer can also say 'wait for a human to wave you through'.\n\n`rules:` decides whether a job is created and how it behaves. Inside a rule, `if:` compares variables, `changes:` looks at which files were touched, and `when:` sets the timing. `when: manual` turns the job into a button that a person must click, which is the heart of continuous delivery. `when: never` removes the job entirely.\n\nRules are checked from top to bottom, and the first one that matches wins. If none match, the job is not added.\n\n`workflow:rules` does the same for the whole pipeline. Its best use is stopping duplicate pipelines, where a push to a branch and its open merge request both start a run.\n\nYou may still see the older `only` and `except` keywords in tutorials. They work, but they are legacy, so write new pipelines with `rules`.\n\nUse rules to make sure deploy jobs run only on the default branch and never on a random feature branch.",
+      "examples": ["Run jobs only on certain branches (rules)"],
+      "motion": {
+        "title": "Rules decide if the deploy job exists",
+        "nodes": [
+          {"id": "feat", "label": "Push to feature", "icon": "branch", "x": 0, "y": 3},
+          {"id": "main", "label": "Push to main", "icon": "git", "x": 0, "y": 1},
+          {"id": "rules", "label": "rules: if", "icon": "shield", "x": 3.5, "y": 2},
+          {"id": "deploy", "label": "deploy job", "icon": "cloud", "x": 7, "y": 2}
+        ],
+        "edges": [
+          {"from": "feat", "to": "rules"},
+          {"from": "main", "to": "rules"},
+          {"from": "rules", "to": "deploy"}
+        ],
+        "steps": [
+          {"say": "A push to a feature branch arrives, and the rule asks whether this is the default branch.", "flow": [["feat", "rules"]], "glow": ["rules"]},
+          {"say": "It is not, so the answer is no and the deploy job is not created.", "badge": [{"node": "rules", "text": "no match"}], "set": [{"node": "deploy", "label": "No deploy"}]},
+          {"say": "Now a push to main arrives, and the same rule runs again.", "flow": [["main", "rules"]], "badge": [{"node": "rules", "text": ""}]},
+          {"say": "This time the branch matches the default branch, so the rule passes.", "badge": [{"node": "rules", "text": "match"}], "glow": ["rules"]},
+          {"say": "The deploy job appears in the pipeline and can run.", "set": [{"node": "deploy", "label": "deploy job"}], "flow": [["rules", "deploy"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Run the job only when the branch is the project's default branch.",
+        "code": "rules:\n  - if: $CI_COMMIT_BRANCH == $___",
+        "answers": [["CI_DEFAULT_BRANCH"]],
+        "hint": "The variable name says which branch is the default."
+      },
+      "activity": "Add a job with `rules: [{if: '$CI_COMMIT_BRANCH == \"main\"'}]` and push from a feature branch. The pipeline should not contain that job, and it appears after you merge to main."
+    },
+    {
+      "concept": "`needs`, DAG pipelines and fail-fast",
+      "title": "Needs and DAG",
+      "body": "Imagine a kitchen where the pasta only needs the water to boil, but the head chef makes everyone wait until the cake is out of the oven too. That waiting is wasteful. `needs:` lets the pasta start as soon as the boiling water is ready.\n\nBy default a job waits for the whole previous stage to finish, even if it depends on only one job in it. With `needs: [build, unit tests]`, a job starts as soon as those named jobs succeed, and it also receives their artifacts. The jobs form a **directed acyclic graph**, or DAG: arrows that only point forward and never loop back.\n\nPair this with the **fail-fast** habit. Put quick checks that often fail, such as lint and unit tests, early so you hear bad news in seconds. Keep parallel jobs about the same length, because a stage is only as fast as its slowest job.\n\n| Setting | Job starts when |\n|---|---|\n| no `needs` | the whole previous stage is done |\n| `needs: [a, b]` | jobs a and b are done |\n| `needs: []` | immediately |\n\nA broken main branch stops the whole team, so treat a green main as a shared promise. Fast, early failures make that promise easier to keep.",
+      "examples": ["Parallel jobs, the default stage and `needs`"],
+      "motion": {
+        "title": "needs skips the idle wait",
+        "nodes": [
+          {"id": "build", "label": "build", "icon": "gear", "x": 0, "y": 2},
+          {"id": "unit", "label": "unit tests", "icon": "check", "x": 3, "y": 1, "sub": "fast"},
+          {"id": "slow", "label": "slow tests", "icon": "clock", "x": 3, "y": 3, "sub": "20 seconds"},
+          {"id": "pack", "label": "package", "icon": "box", "x": 6.5, "y": 1, "sub": "needs"}
+        ],
+        "edges": [
+          {"from": "build", "to": "unit"},
+          {"from": "build", "to": "slow"},
+          {"from": "unit", "to": "pack"},
+          {"from": "build", "to": "pack", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The build job finishes first and saves its output as an artifact.", "glow": ["build"]},
+          {"say": "Fast tests and slow tests start together in the same stage.", "flow": [["build", "unit"], ["build", "slow"]]},
+          {"say": "The fast tests pass in a moment, but the slow tests are still running.", "badge": [{"node": "unit", "text": "passed"}, {"node": "slow", "text": "running"}]},
+          {"say": "Package lists needs for build and unit tests, so it starts right now.", "flow": [["unit", "pack"], ["build", "pack"]], "glow": ["pack"]},
+          {"say": "Without needs, package would sit idle until the slow tests finished.", "badge": [{"node": "pack", "text": "no wait"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the package job start as soon as the build and unit tests jobs finish.",
+        "code": "package:\n  ___: [build, unit tests]",
+        "answers": [["needs"]],
+        "hint": "It lists the jobs this one depends on."
+      },
+      "activity": "Run the parallel example from this page and open the pipeline graph. Switch the view to 'Job dependencies' and check that package has arrows from build and unit tests only."
+    },
+    {
+      "concept": "Templates, `extends`, `include` and hidden jobs",
+      "title": "Templates and include",
+      "body": "Think of a form letter. You write it once with blanks for the name and the date, then print a copy for each person. Hidden jobs are the form letter, and the real jobs fill in only what is different.\n\nA job whose name starts with a dot, such as `.deploy`, is **hidden**. GitLab never runs it, but other jobs can copy it with `extends: .deploy`. A staging job and a production job can then share the same image, script and stage, and each adds just its own `environment:` and `rules:`. If you later fix a bug in the shared script, you fix it in one place.\n\n`include:` brings in YAML from outside the file. It can pull from another file in the repository, from a different project, or from GitLab's own maintained templates, like the security scanners. That is how one line can add a whole scanning job.\n\nInside one file you can also use YAML anchors, written `&name` to mark something and `*name` to reuse it. They are handy, but `extends` is easier to read and is the better habit for jobs.\n\nUse these tools the moment you notice yourself copying and pasting the same block of YAML twice.",
+      "examples": [],
+      "motion": {
+        "title": "One hidden template, two real jobs",
+        "nodes": [
+          {"id": "tpl", "label": ".deploy", "icon": "doc", "x": 0, "y": 2, "sub": "hidden"},
+          {"id": "stg", "label": "deploy staging", "icon": "cloud", "x": 4, "y": 0.5},
+          {"id": "prod", "label": "deploy prod", "icon": "cloud", "x": 4, "y": 3.5},
+          {"id": "env", "label": "Pipeline", "icon": "gear", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "tpl", "to": "stg", "dashed": true},
+          {"from": "tpl", "to": "prod", "dashed": true},
+          {"from": "stg", "to": "env"},
+          {"from": "prod", "to": "env"}
+        ],
+        "steps": [
+          {"say": "The dot-prefixed job holds the shared image and script, and it never runs by itself.", "glow": ["tpl"]},
+          {"say": "Deploy staging extends the template and adds only its own environment name.", "show": ["stg"], "flow": [["tpl", "stg"]]},
+          {"say": "Deploy production extends the same template and adds a manual rule.", "show": ["prod"], "flow": [["tpl", "prod"]], "badge": [{"node": "prod", "text": "manual"}]},
+          {"say": "Both real jobs now join the pipeline, while the template stays hidden.", "flow": [["stg", "env"], ["prod", "env"]]},
+          {"say": "Fix the script once in the template, and both jobs get the fix.", "glow": ["tpl", "stg", "prod"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the staging job reuse the hidden template job.",
+        "code": "deploy staging:\n  extends: ___",
+        "answers": [[".deploy"]],
+        "hint": "Use the name of the hidden job, including its leading dot."
+      },
+      "activity": "Create a hidden job `.say` with `script: [echo hello]` and two jobs that `extends: .say`. The pipeline shows two jobs and no job named `.say`."
+    },
+    {
+      "concept": "Environments, deployments and approvals",
+      "title": "Environments",
+      "body": "A theatre has a rehearsal room and a main stage. Actors try the play in rehearsal first, and only when the director gives a nod does it open on the main stage. Staging is your rehearsal, production is your opening night.\n\nAdding `environment:` to a job ties it to a named target such as `staging` or `production`, plus a URL. GitLab then keeps a history of every deployment on Deploy > Environments. You can see which commit is live, roll back to an earlier deployment, and give each environment its own variables and approvals.\n\nTwo words are often mixed up. **Continuous delivery** means every merge is ready to ship and goes to staging automatically, but production waits for a person to click. **Continuous deployment** means every green merge reaches production with no click at all. Most teams that are starting out choose delivery, because the click is a calm moment to look before you leap.\n\nIn the YAML, the click comes from `when: manual` in the production job's rules. Environment names also decide which scoped variables a job can read, so a production secret is exposed only when the job names `production`.\n\nAfter deploying, verify. A small `curl` that checks a version file on the live site proves that the new build really arrived.",
+      "examples": ["Staging and production with a hidden template job"],
+      "motion": {
+        "title": "Staging automatically, production by click",
+        "nodes": [
+          {"id": "merge", "label": "Merge to main", "icon": "git", "x": 0, "y": 2},
+          {"id": "stg", "label": "Staging", "icon": "server", "x": 2.5, "y": 2},
+          {"id": "env", "label": "Environments", "icon": "chart", "x": 2.5, "y": 0, "sub": "history"},
+          {"id": "human", "label": "You click", "icon": "user", "x": 5, "y": 0},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "merge", "to": "stg"},
+          {"from": "stg", "to": "prod"},
+          {"from": "stg", "to": "env", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A merge to main starts the pipeline, and staging deploys by itself.", "flow": [["merge", "stg"]], "badge": [{"node": "stg", "text": "auto"}]},
+          {"say": "GitLab records the deployment on the Environments page, with the commit and time.", "flow": [["stg", "env"]], "glow": ["env"]},
+          {"say": "Production has when manual, so its job waits as a button.", "badge": [{"node": "prod", "text": "waiting"}]},
+          {"say": "After checking staging, you press the play button.", "flow": [["human", "prod"]], "glow": ["human"]},
+          {"say": "Production deploys, and its own scoped variables are exposed to the job.", "badge": [{"node": "prod", "text": "live"}], "glow": ["prod"]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn the production job into a click-to-run button.",
+        "code": "rules:\n  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH\n    when: ___",
+        "answers": [["manual"]],
+        "hint": "A person does the starting, not the pipeline."
+      },
+      "activity": "Add a job with `when: manual` and `environment: name: production`. Push, open Build > Pipelines, and press the play icon next to the job. Then check Deploy > Environments for the new entry."
+    },
+    {
+      "concept": "Merge requests and protected branches",
+      "title": "Merge requests",
+      "body": "A merge request is like handing your essay to a friend before the teacher sees it. Your friend reads it, the spell-checker runs, and only a clean copy is handed in. The protected branch is the teacher's desk: nobody drops work there without going through that process.\n\nThe **feature-branch workflow** goes like this. You create a branch, push your changes, and GitLab runs the pipeline on that branch. You open a merge request, a teammate reviews it, and when the pipeline is green you merge. A new pipeline then runs on `main`.\n\nTo make this a real rule and not just a habit, switch on a few settings. In Settings > Merge requests, enable **Pipelines must succeed**, so red work cannot be merged. In Settings > Repository, protect `main` so that no one can push to it directly and only Maintainers can merge. Ask for approvals from someone other than the author, which is the two-person rule.\n\nNotice the point behind all of this. A policy that is written in a document but not enforced by a tool is not a control. The protected branch is a control, because Git itself will refuse the bad push.\n\nUse this setup on every project where a broken main branch would block other people.",
+      "examples": [],
+      "motion": {
+        "title": "Work reaches main only through a green merge request",
+        "nodes": [
+          {"id": "direct", "label": "Direct push", "icon": "laptop", "x": 0, "y": 4},
+          {"id": "feat", "label": "feature/title", "icon": "branch", "x": 0, "y": 1.5},
+          {"id": "mr", "label": "Merge request", "icon": "git", "x": 3, "y": 1.5},
+          {"id": "pipe", "label": "Pipeline", "icon": "gear", "x": 3, "y": 0},
+          {"id": "rev", "label": "Reviewer", "icon": "user", "x": 6, "y": 0},
+          {"id": "main", "label": "main (protected)", "icon": "lock", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "feat", "to": "mr"},
+          {"from": "mr", "to": "pipe", "dashed": true},
+          {"from": "mr", "to": "main"}
+        ],
+        "steps": [
+          {"say": "You push a feature branch and open a merge request.", "flow": [["feat", "mr"]]},
+          {"say": "The pipeline runs on the branch, and the merge request shows the result.", "flow": [["mr", "pipe"]], "badge": [{"node": "pipe", "text": "green"}]},
+          {"say": "A teammate who is not the author reviews and approves the change.", "flow": [["rev", "mr"]], "glow": ["rev"]},
+          {"say": "With a green pipeline and an approval, the merge into main is allowed.", "flow": [["mr", "main"]], "glow": ["main"]},
+          {"say": "A direct push to main is rejected, because the branch is protected.", "flow": [["direct", "main"]], "badge": [{"node": "direct", "text": "rejected"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the setting name that stops red code from being merged.",
+        "code": "Settings > Merge requests > Pipelines must ___",
+        "answers": [["succeed"]],
+        "hint": "The opposite of fail."
+      },
+      "activity": "Protect `main` with 'Allowed to push: No one', then run `git push origin main` from your laptop. GitLab answers that you are not allowed to push code to protected branches."
+    },
+    {
+      "concept": "Docker builds, registry and Docker-in-Docker",
+      "title": "Docker builds",
+      "body": "Picture a shipping container being packed. Your job needs a crane (the Docker daemon) to build and lift it, but your job itself is already inside a container with only the crane's remote control (the Docker client). The `docker:dind` service is the crane that the remote control talks to.\n\nEvery GitLab project can hold its own private container registry. Inside a job, you log in with the predefined variables `CI_REGISTRY_USER` and `CI_REGISTRY_PASSWORD`. Pipe the password with `--password-stdin` so it never shows up in a process list.\n\nTo build an image inside a container, the usual pattern is a `docker` client image plus a `docker:dind` service (Docker-in-Docker) that acts as the daemon. Set `DOCKER_TLS_CERTDIR` so the two talk over TLS. This needs a runner in privileged mode, which weakens isolation, so run it only on dedicated runners. A daemonless builder such as Buildah avoids this problem.\n\nTag every image with a version like `$CI_PIPELINE_IID` or `$CI_COMMIT_SHORT_SHA`, not just `latest`. That way you always know which build is running, and you can deploy exactly the image that you tested.\n\nA common error, `requires exactly 1 argument`, simply means you forgot the final dot of `docker build`.",
+      "examples": ["Build and push a Docker image to the GitLab registry"],
+      "motion": {
+        "title": "Build, tag and push from inside a job",
+        "nodes": [
+          {"id": "df", "label": "Dockerfile", "icon": "doc", "x": 2.5, "y": 0},
+          {"id": "cli", "label": "Docker client", "icon": "container", "x": 0, "y": 2},
+          {"id": "dind", "label": "dind daemon", "icon": "container", "x": 2.5, "y": 2, "sub": "service"},
+          {"id": "img", "label": "Image :7", "icon": "image", "x": 5, "y": 2},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "cli", "to": "dind"},
+          {"from": "df", "to": "dind", "dashed": true},
+          {"from": "dind", "to": "img"},
+          {"from": "img", "to": "reg"}
+        ],
+        "steps": [
+          {"say": "The job logs in to the registry using the built-in CI variables.", "glow": ["cli"], "badge": [{"node": "reg", "text": "login"}]},
+          {"say": "The client sends docker build to the dind service, along with the Dockerfile.", "flow": [["cli", "dind"], ["df", "dind"]]},
+          {"say": "The daemon builds the image and tags it with the pipeline number.", "show": ["img"], "flow": [["dind", "img"]], "badge": [{"node": "img", "text": ":7"}]},
+          {"say": "Docker push uploads the tagged image to the project's private registry.", "flow": [["img", "reg"]], "glow": ["reg"]},
+          {"say": "Later jobs and deploys pull that exact tag, the image you just tested.", "badge": [{"node": "reg", "text": "tag 7"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the build command by adding the build context, the current folder.",
+        "code": "docker build -t \"$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID\" ___",
+        "answers": [["."]],
+        "hint": "It is a single dot."
+      },
+      "activity": "Locally, create a folder with a one-line Dockerfile `FROM nginx:1.27-alpine` and run `docker build -t demo:1 .` then `docker images demo`. You should see the demo image with the tag 1."
+    },
+    {
+      "concept": "Runner security and DevSecOps in the pipeline",
+      "title": "Pipeline security",
+      "body": "A pipeline is like a courier who carries the keys to every building. If a stranger can talk to the courier, the stranger can reach every door. That is why runners and pipeline files deserve the same care as production servers.\n\nA pipeline runs code with deploy rights, so the runner is a high-value target. The 2020 SolarWinds build compromise is the standard example of an attack on a build chain. Defences are practical and defensive. Use separate runners for each environment and select them with `tags:`, so a dev job never runs on a machine that holds production access. Prefer ephemeral docker runners that vanish after a job. Make production a protected environment, and use short-lived credentials through OIDC (`id_tokens`) instead of storing cloud keys.\n\nThen add **gates**. Scanners for secret detection, SAST, dependencies and container images run in the pipeline and fail it when they find high or critical problems. GitLab offers templates for several of them, and Trivy and Gitleaks work as plain jobs on any plan.\n\nFinally, treat `.gitlab-ci.yml` as high-risk code. Put it under CODEOWNERS so that changes need review from someone responsible.\n\nIf you ever commit a secret, rotate it first, because it stays in git history.",
+      "examples": ["Include GitLab's free security scanners", "Open-source scanners as plain jobs (works on any plan)"],
+      "motion": {
+        "title": "Separate runners and a scanner gate",
+        "nodes": [
+          {"id": "dev", "label": "Dev pipeline", "icon": "branch", "x": 0, "y": 0.5},
+          {"id": "devr", "label": "Dev runner", "icon": "robot", "x": 3, "y": 0.5, "sub": "tag: dev"},
+          {"id": "prod", "label": "Prod pipeline", "icon": "lock", "x": 0, "y": 3.5, "sub": "protected"},
+          {"id": "prodr", "label": "Prod runner", "icon": "robot", "x": 3, "y": 3.5, "sub": "tag: prod"},
+          {"id": "scan", "label": "Image scan", "icon": "shield", "x": 5.5, "y": 2},
+          {"id": "dep", "label": "Deploy", "icon": "cloud", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "devr"},
+          {"from": "prod", "to": "prodr"},
+          {"from": "prodr", "to": "scan"},
+          {"from": "scan", "to": "dep"}
+        ],
+        "steps": [
+          {"say": "Dev jobs go only to the dev runner, chosen by its tag.", "flow": [["dev", "devr"]]},
+          {"say": "Only protected branches may use the production runner and its credentials.", "flow": [["prod", "prodr"]], "glow": ["prodr"]},
+          {"say": "Before deploying, the scanner checks the image for high and critical findings.", "flow": [["prodr", "scan"]], "glow": ["scan"]},
+          {"say": "It finds a critical vulnerability, so the scan job exits with code one.", "badge": [{"node": "scan", "text": "CRITICAL"}]},
+          {"say": "The gate holds, and the deploy job never runs until the image is fixed.", "set": [{"node": "dep", "label": "Blocked"}], "badge": [{"node": "dep", "text": "stopped"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Trivy fail the job only for the two most serious severity levels.",
+        "code": "trivy image --exit-code 1 --severity ___ IMAGE",
+        "answers": [["HIGH,CRITICAL", "CRITICAL,HIGH"]],
+        "hint": "Two words, separated by a comma, no spaces."
+      },
+      "activity": "On a branch, commit a file containing the fake key `AKIAIOSFODNN7EXAMPLE`, with the secret detection template included. The Secret Detection job reports a finding. Then delete the file and treat the key as leaked."
+    },
+    {
+      "concept": "Other pipeline tools: Jenkins, Azure Pipelines, GitHub Actions",
+      "title": "Other CI tools",
+      "body": "Cars from different makers look different, yet each has a steering wheel, pedals and an engine. CI tools are the same. Once you understand GitLab CI, the others are mostly new names for the same parts.\n\nAll of them share the same ideas: a **trigger** starts a run, an **agent** or runner does the work, **steps** are the commands, **artifacts** pass files along, **stages** order the work, **secrets** hold credentials, and **approvals** guard production.\n\nHere is how the words map across the four tools:\n\n| Idea | GitLab CI | Jenkins | Azure Pipelines | GitHub Actions |\n|---|---|---|---|---|\n| File | `.gitlab-ci.yml` | `Jenkinsfile` | `azure-pipelines.yml` | `.github/workflows/*.yml` |\n| Worker | runner | agent | agent | runner |\n| Manual gate | `when: manual` | `input` | environment approval | environment reviewers |\n\nJenkins is a self-hosted server with a huge plugin ecosystem, written in Groovy. Azure Pipelines lives inside Azure DevOps and uses service connections for cloud credentials. GitHub Actions uses events, jobs and reusable actions.\n\nPrefer tools that keep their configuration in files. A pipeline that exists only in someone's clicks in a web page is very hard to rebuild or review.",
+      "examples": ["The same pipeline in Jenkins (Jenkinsfile)", "The same pipeline in Azure Pipelines and GitHub Actions"],
+      "motion": null,
+      "exercise": {
+        "q": "Finish the folder where GitHub Actions looks for workflow files.",
+        "code": ".github/___/ci.yml",
+        "answers": [["workflows"]],
+        "hint": "It is the plural of the thing each file describes."
+      },
+      "activity": "Take the two-job pipeline from Lab 1 and rewrite it as a GitHub Actions workflow with `build` and `test` jobs. Compare the two files and list which keyword in GitHub matches `stage`, `script` and `image`."
+    }
+  ]
+}

@@ -1,0 +1,1415 @@
+{
+ "pages": [
+  {
+   "concept": "The supply chain and where it breaks",
+   "title": "Supply chain",
+   "body": "Think of a restaurant. Food safety is not only about the chef. It is the farm, the delivery truck, the storeroom and the kitchen. If one ingredient is poisoned upstream, every kitchen that buys it serves bad food, and the chef did nothing wrong.\n\nSoftware has the same chain. Your **source** comes from maintainers and pull requests. Your **dependencies** are packages, base images and CI actions. Your **build** runs on a runner with secrets. Your **artifact** sits in a registry, and your **deploy** step puts it on a cluster. For AI projects, add **models and datasets**. Every link can fail in a known way: a stolen maintainer account, a lookalike package name, a hijacked runner, an overwritten image tag, a deploy that trusts anything.\n\nAttackers like this because it is cheap. Breaking one popular library reaches thousands of victims, while breaking a well-defended app reaches one. That is why the 2020 SolarWinds breach, which came through a build system, and the 2024 xz backdoor, which came through a maintainer, both mattered so much.\n\nThe defence is simple to say. Give every link a check, so one failure cannot silently travel to production. The rest of this module is those checks, in the order an artifact meets them: inventory, scan, prove, sign, verify, admit.\n\n| Link | Typical failure | Check you add |\n|---|---|---|\n| Dependencies | Poisoned or lookalike package | Pin, hash, review |\n| Build | Hijacked runner or leaked secret | Isolate, scope secrets |\n| Artifact | Overwritten tag | Sign the digest |\n| Deploy | Runs anything | Admission policy |",
+   "examples": [],
+   "motion": {
+    "title": "One bad ingredient travels the chain",
+    "nodes": [
+     {
+      "id": "src",
+      "label": "Source",
+      "icon": "code",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "dep",
+      "label": "Dependencies",
+      "icon": "box",
+      "x": 3.5,
+      "y": 0
+     },
+     {
+      "id": "bad",
+      "label": "Poisoned dep",
+      "icon": "bug",
+      "x": 3.5,
+      "y": 4
+     },
+     {
+      "id": "bld",
+      "label": "Build",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 2
+     },
+     {
+      "id": "reg",
+      "label": "Registry",
+      "icon": "db",
+      "x": 5.5,
+      "y": 2
+     },
+     {
+      "id": "prod",
+      "label": "Production",
+      "icon": "server",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "src",
+      "to": "bld"
+     },
+     {
+      "from": "dep",
+      "to": "bld"
+     },
+     {
+      "from": "bld",
+      "to": "reg"
+     },
+     {
+      "from": "reg",
+      "to": "prod"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your software is built from source code plus dependencies you did not write.",
+      "glow": [
+       "src",
+       "dep"
+      ],
+      "flow": [
+       [
+        "src",
+        "bld"
+       ],
+       [
+        "dep",
+        "bld"
+       ]
+      ]
+     },
+     {
+      "say": "One dependency gets poisoned upstream, and nothing in your own code has changed.",
+      "show": [
+       "bad"
+      ],
+      "glow": [
+       "bad"
+      ]
+     },
+     {
+      "say": "The build installs it, because nothing checks where the ingredient came from.",
+      "flow": [
+       [
+        "bad",
+        "bld"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "bld",
+        "text": "unchecked"
+       }
+      ]
+     },
+     {
+      "say": "The poisoned artifact moves through the registry and lands in production.",
+      "flow": [
+       [
+        "bld",
+        "reg"
+       ],
+       [
+        "reg",
+        "prod"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "prod",
+        "text": "bad code"
+       }
+      ]
+     },
+     {
+      "say": "Checks at every link stop that journey. The next pages add them one by one.",
+      "glow": [
+       "bld",
+       "reg",
+       "prod"
+      ],
+      "badge": [
+       {
+        "node": "prod",
+        "text": ""
+       },
+       {
+        "node": "bld",
+        "text": ""
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the phrase that SBOM stands for.",
+    "code": "An SBOM is a software ___ of materials.",
+    "answers": [
+     [
+      "bill"
+     ]
+    ],
+    "hint": "Think of the list of ingredients on a food package, like a restaurant bill."
+   },
+   "activity": "Pick any project you own and write down its five links: source, dependencies, build, artifact, deploy. Next to each, note one person or system that could change it without you noticing."
+  },
+  {
+   "concept": "What an SBOM is",
+   "title": "SBOM basics",
+   "body": "An **SBOM** (software bill of materials) is the ingredients label on a food packet. It lists every component inside, its version, where it came from and its licence. Without it, you know your own recipe, but not what the flour supplier put in the bag.\n\nAn SBOM does not find vulnerabilities. It is a file of facts. Its power shows up on the day a new CVE makes the news. Without SBOMs you must rebuild or rescan every service to learn whether you use the library. With SBOMs, you search a folder and have the answer in minutes: these three services, these two versions.\n\nHow to get a good one:\n\n- Generate it from the **built image**, not only from the lock file. The image also contains operating system packages and files you copied in.\n- Generate it on every build, in CI, so it always matches the artifact.\n- Store it beside the image, and keep it for as long as that release could still be running.\n- Scan it again later. New vulnerabilities are published every day against software you shipped months ago.\n\nAn SBOM is only as complete as the tool reading the image. A program downloaded with `curl` and dropped into the image may not appear. Treat the SBOM as a strong map, not a perfect one.\n\n| Without SBOM | With SBOM |\n|---|---|\n| Rescan everything to find a library | Search stored files |\n| Hours or days of guessing | Minutes with a list |\n| Unknown licences | Licences listed |",
+   "examples": [
+    "Answer \"are we affected?\" from stored SBOMs"
+   ],
+   "exercise": {
+    "q": "Print the name of every component in a CycloneDX SBOM.",
+    "code": "jq -r '.components[].___' sbom.cdx.json",
+    "answers": [
+     [
+      "name"
+     ]
+    ],
+    "hint": "Each component object has a field that says what it is called."
+   },
+   "activity": "Run syft on any image you have and open the JSON file. Find three components and write down their name and version. You are done when you can point at each one in the file."
+  },
+  {
+   "concept": "SBOM formats and Syft",
+   "title": "Formats and Syft",
+   "body": "Imagine two shipping label standards. Both describe the box contents, but one was designed by a security team and the other by a customs office. Software has the same split.\n\n**CycloneDX** comes from OWASP and is standardised as ECMA-424. It is compact and security-focused, and it has profiles for services and for machine learning models. **SPDX** comes from the Linux Foundation and is ISO/IEC 5962. It grew out of licence compliance and is common in government and procurement requests. Both can be written as JSON, and good tools read both.\n\n**Syft** is a free tool from Anchore that catalogues an image, a folder or an archive. It reads operating system package databases (dpkg, apk) and language files (npm, pip, Go, Java) and writes the result in the format you ask for. One run can write several formats at once, so choosing is cheap.\n\nHow to decide:\n\n1. Pick one **house format** for your team. CycloneDX is a fine default for security work.\n2. Be able to export the other when a customer or auditor asks.\n3. Always run Syft on the finished image, with a tag or digest you will actually ship.\n\nEach component is identified by a **package URL** (purl) such as `pkg:pypi/flask@3.0.3`. That one string is what vulnerability tools match against, so it matters more than the display name.",
+   "examples": [
+    "Install Syft and Grype",
+    "Generate CycloneDX and SPDX SBOMs with Syft"
+   ],
+   "motion": {
+    "title": "One Syft run, two SBOM formats",
+    "nodes": [
+     {
+      "id": "img",
+      "label": "Built image",
+      "icon": "image",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "syft",
+      "label": "Syft",
+      "icon": "eye",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "cdx",
+      "label": "CycloneDX file",
+      "icon": "doc",
+      "x": 5.5,
+      "y": 0.5
+     },
+     {
+      "id": "spdx",
+      "label": "SPDX file",
+      "icon": "doc",
+      "x": 5.5,
+      "y": 3.5
+     },
+     {
+      "id": "store",
+      "label": "SBOM storage",
+      "icon": "disk",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "img",
+      "to": "syft"
+     },
+     {
+      "from": "syft",
+      "to": "cdx"
+     },
+     {
+      "from": "syft",
+      "to": "spdx"
+     },
+     {
+      "from": "cdx",
+      "to": "store",
+      "dashed": true
+     },
+     {
+      "from": "spdx",
+      "to": "store",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "CI builds the image. This is the exact artifact you plan to ship.",
+      "glow": [
+       "img"
+      ]
+     },
+     {
+      "say": "Syft opens the image and reads its OS packages and language libraries.",
+      "flow": [
+       [
+        "img",
+        "syft"
+       ]
+      ],
+      "glow": [
+       "syft"
+      ]
+     },
+     {
+      "say": "It writes a CycloneDX file, the compact format built for security work.",
+      "flow": [
+       [
+        "syft",
+        "cdx"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cdx",
+        "text": "ECMA-424"
+       }
+      ]
+     },
+     {
+      "say": "The same run writes an SPDX file, the format auditors often ask for.",
+      "flow": [
+       [
+        "syft",
+        "spdx"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "spdx",
+        "text": "ISO 5962"
+       }
+      ]
+     },
+     {
+      "say": "Both files are stored next to the release, ready for the next CVE.",
+      "flow": [
+       [
+        "cdx",
+        "store"
+       ],
+       [
+        "spdx",
+        "store"
+       ]
+      ],
+      "glow": [
+       "store"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Write the CycloneDX output format name for Syft.",
+    "code": "syft myapp:test -o ___-json=sbom.cdx.json",
+    "answers": [
+     [
+      "cyclonedx"
+     ]
+    ],
+    "hint": "It is the name of the format, all lowercase, no space."
+   },
+   "activity": "Install Syft and run one command that writes both formats from the same image. Check with ls that two files exist, and open each to see how the same component is described."
+  },
+  {
+   "concept": "Scanning SBOMs with Grype",
+   "title": "Grype scanning",
+   "body": "A smoke detector that never makes a sound is decoration. A vulnerability scanner that never fails the build is the same thing. **Scanning is not enforcement**: the exit code decides whether the pipeline is a gate.\n\n**Grype** matches the components in an image or an SBOM against vulnerability databases. Scanning the saved SBOM is powerful because you can re-check an old release against today's data without needing the image at all.\n\nTo turn Grype into a real gate, use `--fail-on high`. If any finding is HIGH or worse, Grype exits with a non-zero code, the CI job turns red, and the deploy job that needs it never starts.\n\nMake the gate livable with two habits:\n\n- **Read by fix availability.** With `--only-fixed` you see only issues that already have a patch. A CVE with no fix cannot be patched today, so track it rather than block on it.\n- **Write down exceptions properly.** An ignore rule in `.grype.yaml` needs a reason, an approver and a review date. Temporary exceptions tend to become permanent.\n\nThe easiest way to cut findings is also the cheapest. Move to a newer, slimmer base image and rebuild regularly. In one example from the course notes, an old Python image carried about 23 findings, and upgrading the base removed most of them.\n\n**VEX** (for example OpenVEX) is the formal way to say a CVE is present but not reachable in your product.",
+   "examples": [
+    "Scan an image or SBOM with Grype and fail the build",
+    "Record a justified exception in .grype.yaml"
+   ],
+   "motion": {
+    "title": "A scan that actually blocks a deploy",
+    "nodes": [
+     {
+      "id": "sbom",
+      "label": "SBOM",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "grype",
+      "label": "Grype",
+      "icon": "bug",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Gate",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "ship",
+      "label": "Deploy job",
+      "icon": "server",
+      "x": 7.5,
+      "y": 1
+     },
+     {
+      "id": "fix",
+      "label": "Fix and rebuild",
+      "icon": "gear",
+      "x": 7.5,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "sbom",
+      "to": "grype"
+     },
+     {
+      "from": "grype",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "ship",
+      "dashed": true
+     },
+     {
+      "from": "gate",
+      "to": "fix"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Grype reads the SBOM and matches every component against fresh vulnerability data.",
+      "flow": [
+       [
+        "sbom",
+        "grype"
+       ]
+      ],
+      "glow": [
+       "grype"
+      ]
+     },
+     {
+      "say": "It finds one HIGH issue in an old library, and the report alone changes nothing.",
+      "badge": [
+       {
+        "node": "grype",
+        "text": "1 HIGH"
+       }
+      ]
+     },
+     {
+      "say": "With the fail-on high option, Grype exits non-zero and the gate closes.",
+      "flow": [
+       [
+        "grype",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "exit 2"
+       }
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "The deploy job needs the scan, so it never starts.",
+      "hide": [
+       "ship"
+      ]
+     },
+     {
+      "say": "The team upgrades the base image and rebuilds. The next scan passes.",
+      "flow": [
+       [
+        "gate",
+        "fix"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "exit 0"
+       }
+      ],
+      "show": [
+       "ship"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make Grype exit non-zero when it finds a high severity issue.",
+    "code": "grype sbom:sbom.cdx.json ___ high",
+    "answers": [
+     [
+      "--fail-on",
+      "-f"
+     ]
+    ],
+    "hint": "The flag name says what to do on a severity, and it begins with two dashes."
+   },
+   "activity": "Scan an image that uses an old base such as python:3.9, then check the exit code with echo $?. Rebuild on a newer base and scan again. It worked if the number of findings drops."
+  },
+  {
+   "concept": "SLSA levels and provenance",
+   "title": "SLSA and provenance",
+   "body": "Imagine buying a watch. A receipt is good. A receipt printed by the shop's own till, stamped and signed, is much better than one you wrote yourself. **Provenance** is that receipt for software: a signed record saying this artifact, with this digest, was built from this repo and commit, by this workflow, on this builder.\n\n**SLSA** (Supply-chain Levels for Software Artifacts, said \"salsa\") grades how much you can trust the receipt. In the v1.0 Build track:\n\n| Level | What it means |\n|---|---|\n| L1 | Provenance exists. You may have made it yourself, so it can be forged. |\n| L2 | A hosted build platform generates and signs it, so a developer cannot fake it from a laptop. |\n| L3 | The build runs isolated and hardened, with signing material out of reach of the build steps. |\n\nLater versions of the specification add a **Source track**, which grades controls like protected branches and code review.\n\nFor a small team, a good path is L2 first. On GitHub you can reach it in an afternoon with the `actions/attest-build-provenance` action. Then move toward L3 with GitHub's isolated attestation setup or the `slsa-github-generator` reusable workflows.\n\nProvenance does not say the code is safe. It says the artifact came from the build you think it did. That alone defeats the \"someone swapped the file after the build\" attack.",
+   "examples": [],
+   "motion": {
+    "title": "Provenance: who built this, and from what",
+    "nodes": [
+     {
+      "id": "src",
+      "label": "Repo and commit",
+      "icon": "git",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "bld",
+      "label": "Hosted builder",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "art",
+      "label": "Image digest",
+      "icon": "image",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "prov",
+      "label": "Provenance",
+      "icon": "doc",
+      "x": 5,
+      "y": 3.5
+     },
+     {
+      "id": "ver",
+      "label": "Verifier",
+      "icon": "check",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "src",
+      "to": "bld"
+     },
+     {
+      "from": "bld",
+      "to": "art"
+     },
+     {
+      "from": "bld",
+      "to": "prov"
+     },
+     {
+      "from": "art",
+      "to": "ver",
+      "dashed": true
+     },
+     {
+      "from": "prov",
+      "to": "ver",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A commit on the main branch triggers a build on a hosted runner.",
+      "flow": [
+       [
+        "src",
+        "bld"
+       ]
+      ],
+      "glow": [
+       "bld"
+      ]
+     },
+     {
+      "say": "The build produces an image and records its digest, the hash of its contents.",
+      "flow": [
+       [
+        "bld",
+        "art"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "art",
+        "text": "sha256"
+       }
+      ]
+     },
+     {
+      "say": "The platform itself writes and signs provenance: repo, commit, workflow, builder.",
+      "flow": [
+       [
+        "bld",
+        "prov"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "prov",
+        "text": "signed"
+       }
+      ]
+     },
+     {
+      "say": "That signature by the platform is what lifts you from level 1 to level 2.",
+      "set": [
+       {
+        "node": "prov",
+        "label": "SLSA L2"
+       }
+      ],
+      "glow": [
+       "prov"
+      ]
+     },
+     {
+      "say": "Before deploy, a verifier checks that the digest matches the signed provenance.",
+      "flow": [
+       [
+        "art",
+        "ver"
+       ],
+       [
+        "prov",
+        "ver"
+       ]
+      ],
+      "glow": [
+       "ver"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Which SLSA Build level means a hosted platform signs the provenance? Type the number.",
+    "code": "SLSA Build L___ = hosted builder signs provenance",
+    "answers": [
+     [
+      "2"
+     ]
+    ],
+    "hint": "Level 1 only needs provenance to exist, so the answer is the next step up."
+   },
+   "activity": "Open any public GitHub project that publishes attestations and look for its Attestations page. Write down the repo, workflow and commit it names for one artifact. That is provenance, in plain sight."
+  },
+  {
+   "concept": "Cosign and keyless signing",
+   "title": "Cosign keyless",
+   "body": "A wax seal on a letter proves who sealed it. The old way to sign software was like owning one seal for life: guard it forever, and if it is stolen, every letter becomes doubtful.\n\n**Cosign**, part of the Sigstore project, signs container images and stores the signature in the same registry, next to the image. **Keyless signing** removes the forever seal. Instead, the CI job shows its identity badge: a short-lived **OIDC token** saying, for example, \"workflow release.yml in repo X on branch main\". Here is the order of events:\n\n1. The job asks the OIDC provider for a token.\n2. **Fulcio**, Sigstore's certificate authority, swaps the token for a certificate valid for about ten minutes.\n3. Cosign signs the image **digest** with a throwaway key.\n4. The signing event is written to **Rekor**, a public transparency log.\n5. The key is discarded. Nothing is left to steal.\n\nAlways sign the digest (`image@sha256:...`), not a tag, because tags can be moved. In GitHub Actions the job needs `id-token: write` permission, and pull requests from forks do not get that token, which is by design.\n\nYou can also practise with a classic key pair using `cosign generate-key-pair`. That is fine for learning on a local registry, but real pipelines should prefer keyless. Flags differ a little between Cosign versions, so check `cosign sign --help`.",
+   "examples": [
+    "Sign and verify an image with a key pair (local practice)",
+    "Keyless sign and verify in GitHub Actions"
+   ],
+   "motion": {
+    "title": "Keyless signing: identity in, signature out",
+    "nodes": [
+     {
+      "id": "job",
+      "label": "CI job",
+      "icon": "gear",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "oidc",
+      "label": "OIDC token",
+      "icon": "key",
+      "x": 2.5,
+      "y": 0.5
+     },
+     {
+      "id": "ful",
+      "label": "Fulcio CA",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "cos",
+      "label": "Cosign",
+      "icon": "shield",
+      "x": 5,
+      "y": 2.5
+     },
+     {
+      "id": "rek",
+      "label": "Rekor log",
+      "icon": "doc",
+      "x": 7.5,
+      "y": 2.5
+     },
+     {
+      "id": "reg",
+      "label": "Registry",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "job",
+      "to": "oidc"
+     },
+     {
+      "from": "oidc",
+      "to": "ful"
+     },
+     {
+      "from": "ful",
+      "to": "cos"
+     },
+     {
+      "from": "cos",
+      "to": "rek"
+     },
+     {
+      "from": "cos",
+      "to": "reg"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The CI job asks GitHub for a short-lived token that names its workflow.",
+      "flow": [
+       [
+        "job",
+        "oidc"
+       ]
+      ],
+      "glow": [
+       "oidc"
+      ]
+     },
+     {
+      "say": "Fulcio checks the token and issues a certificate valid for only about ten minutes.",
+      "flow": [
+       [
+        "oidc",
+        "ful"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ful",
+        "text": "10 min cert"
+       }
+      ]
+     },
+     {
+      "say": "Cosign signs the image digest using a throwaway key tied to that certificate.",
+      "flow": [
+       [
+        "ful",
+        "cos"
+       ]
+      ],
+      "glow": [
+       "cos"
+      ]
+     },
+     {
+      "say": "The signature is stored in the registry beside the image.",
+      "flow": [
+       [
+        "cos",
+        "reg"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "reg",
+        "text": "signed"
+       }
+      ]
+     },
+     {
+      "say": "The event is logged in Rekor, and the private key is discarded. Nothing to steal.",
+      "flow": [
+       [
+        "cos",
+        "rek"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "cos",
+        "text": "key gone"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Sign a digest without an interactive confirmation prompt.",
+    "code": "cosign sign ___ ghcr.io/org/app@sha256:abc123",
+    "answers": [
+     [
+      "--yes",
+      "-y"
+     ]
+    ],
+    "hint": "It is the flag that answers yes to the confirmation question."
+   },
+   "activity": "Run the local key-pair practice with a registry on localhost:5000. Sign the digest, verify it, then verify again with a different public key. It worked when the second check fails."
+  },
+  {
+   "concept": "Verifying: identity matters more than the signature",
+   "title": "Verifying identity",
+   "body": "Picture a nightclub door. A guard who accepts any ticket is useless, because anyone can print one. A guard who checks that the ticket was issued by this club, for tonight, is doing a real job.\n\nA Cosign signature works the same way. Anyone can sign an image with their own identity, including an attacker. So the security does not come from the signature existing. It comes from **what you require when you verify**.\n\nA good verification states two things:\n\n- The **certificate identity**: exactly which workflow signed, for example the `release.yml` file of your repo on the `main` branch.\n- The **OIDC issuer**: which provider vouched for that identity, for example GitHub Actions.\n\nUse `--certificate-identity` for an exact match. If you must use a pattern, use `--certificate-identity-regexp` and anchor it tightly with `^` and `$`. A loose pattern such as `.*` accepts anything.\n\nCosign can also verify **attestations**, which are signed statements about an image, such as its SBOM or its provenance. That lets a deploy step ask richer questions than \"is it signed?\": was it built by our pipeline, and does it carry an SBOM we scanned?\n\n| Check | What it proves |\n|---|---|\n| Signature valid | Someone signed these exact bytes |\n| Identity matches | The right workflow signed them |\n| Issuer matches | The right provider vouched for it |\n| Attestation present | A signed claim exists, such as an SBOM |",
+   "examples": [
+    "Attach the SBOM as a signed attestation"
+   ],
+   "exercise": {
+    "q": "Require a specific signer identity when verifying an image.",
+    "code": "cosign verify IMG --certificate-___ WORKFLOW_URL --certificate-oidc-issuer ISSUER_URL",
+    "answers": [
+     [
+      "identity"
+     ]
+    ],
+    "hint": "Which workflow signed it is the 'who' of the signature."
+   },
+   "activity": "Take the keyless verify command from this module and change the identity to a workflow that did not sign the image. Run it and read the error. It worked when verification fails."
+  },
+  {
+   "concept": "Admission policy: only signed images run",
+   "title": "Admission policy",
+   "body": "A building has a front desk. Signing every package is useless if the desk lets in boxes without looking at them. In Kubernetes the front desk is an **admission controller**: when someone applies a pod, the API server asks it whether to allow the request.\n\nA policy engine such as **Kyverno**, or Sigstore's policy-controller, can require that every image from your registry carries a valid Cosign signature from your workflow identity. The rule `verifyImages` holds the registry pattern to cover, the issuer, the exact workflow subject and the Rekor address.\n\nTwo settings are worth knowing:\n\n- `mutateDigest: true` rewrites a tag to its digest, so what you verified is exactly what runs.\n- `validationFailureAction`, which is `Audit` (log only) or `Enforce` (reject). Newer Kyverno versions also offer dedicated image validation policies, so check the docs for your version.\n\nRoll out slowly. Start in **Audit**, read what would have been blocked, fix the findings, and only then switch to **Enforce**. Scope the rule to your own registry and exclude system namespaces on purpose, or you may block the cluster's own components.\n\nRemember that a policy only covers what it matches. Also deny images from registries you do not trust, and keep a documented, logged break-glass path for emergencies. A control that only runs in CI can be bypassed by anyone who deploys directly, which is why this check lives at admission.",
+   "examples": [
+    "Kyverno policy that only admits signed images"
+   ],
+   "motion": {
+    "title": "The cluster front desk checks the signature",
+    "nodes": [
+     {
+      "id": "dev",
+      "label": "kubectl apply",
+      "icon": "terminal",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "API server",
+      "icon": "k8s",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "adm",
+      "label": "Kyverno",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "ok",
+      "label": "Signed pod",
+      "icon": "pod",
+      "x": 7.5,
+      "y": 0.5
+     },
+     {
+      "id": "no",
+      "label": "Unsigned pod",
+      "icon": "cross",
+      "x": 7.5,
+      "y": 3.5
+     },
+     {
+      "id": "reg",
+      "label": "Registry",
+      "icon": "db",
+      "x": 5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "dev",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "adm"
+     },
+     {
+      "from": "adm",
+      "to": "reg",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Someone applies a pod. The API server pauses and asks the admission policy.",
+      "flow": [
+       [
+        "dev",
+        "api"
+       ],
+       [
+        "api",
+        "adm"
+       ]
+      ],
+      "glow": [
+       "adm"
+      ]
+     },
+     {
+      "say": "Kyverno looks up the image signature and checks the workflow identity and issuer.",
+      "flow": [
+       [
+        "adm",
+        "reg"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "adm",
+        "text": "verify"
+       }
+      ]
+     },
+     {
+      "say": "A match means the pod is admitted, and the tag is rewritten to a digest.",
+      "show": [
+       "ok"
+      ],
+      "flow": [
+       [
+        "adm",
+        "ok"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ok",
+        "text": "digest"
+       }
+      ]
+     },
+     {
+      "say": "An unsigned image from the same registry fails the check.",
+      "show": [
+       "no"
+      ],
+      "flow": [
+       [
+        "adm",
+        "no"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "no",
+        "text": "denied"
+       }
+      ]
+     },
+     {
+      "say": "Start in Audit mode, then switch to Enforce once the report is clean.",
+      "set": [
+       {
+        "node": "adm",
+        "label": "Enforce"
+       }
+      ],
+      "glow": [
+       "adm"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Start the policy in log-only mode before enforcing it.",
+    "code": "validationFailureAction: ___",
+    "answers": [
+     [
+      "Audit"
+     ]
+    ],
+    "hint": "The other choice is Enforce. Pick the safe one for a first rollout."
+   },
+   "activity": "On a kind cluster, install Kyverno and apply the policy in Audit mode. Run a pod with an unsigned image, then check the policy report. It worked when the report lists the failed check."
+  },
+  {
+   "concept": "Dependency pinning and verification",
+   "title": "Pinning",
+   "body": "A recipe that says \"some flour\" gives a different cake each time you shop. A recipe that says \"500 g of this exact brand, lot 4471\" gives the same cake. **Pinning** is the second kind of recipe.\n\nA floating version such as `^4.17.0`, `latest` or `>=2` means your next build may install code nobody reviewed. So pin at every level:\n\n- **Language packages**: use lock files and hashes. `pip-compile --generate-hashes` makes a pinned file, and `pip install --require-hashes` fails if a byte differs. For Node, `npm ci` installs exactly the lock file.\n- **Base images**: use a digest, as in `FROM python:3.12-slim@sha256:...`. A tag can move, a digest cannot.\n- **GitHub Actions**: use the full commit SHA. An action tag is mutable and has been hijacked in real incidents.\n\nPinning has a cost. It also freezes you on old code, vulnerabilities included. So pair it with a bot such as Dependabot or Renovate, which proposes updates as pull requests that you review and test. Where your tooling allows it, add a short delay before adopting brand-new releases, since malicious versions are usually spotted and pulled within days.\n\nFinally, switch off what you do not need. Install scripts run code at install time, so `npm ci --ignore-scripts` removes a whole class of surprises for most projects.",
+   "examples": [
+    "Pin a base image by digest",
+    "Pin Python and npm dependencies with hashes",
+    "Pin GitHub Actions to a commit SHA and automate updates"
+   ],
+   "motion": {
+    "title": "A hash pin catches a swapped package",
+    "nodes": [
+     {
+      "id": "lock",
+      "label": "Lock file",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pip",
+      "label": "Installer",
+      "icon": "terminal",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "good",
+      "label": "Real package",
+      "icon": "box",
+      "x": 5.5,
+      "y": 0.5
+     },
+     {
+      "id": "evil",
+      "label": "Swapped file",
+      "icon": "bug",
+      "x": 5.5,
+      "y": 3.5
+     },
+     {
+      "id": "env",
+      "label": "Build env",
+      "icon": "server",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "lock",
+      "to": "pip"
+     },
+     {
+      "from": "good",
+      "to": "env",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "The lock file records each package version and the hash of its exact file.",
+      "glow": [
+       "lock"
+      ],
+      "badge": [
+       {
+        "node": "lock",
+        "text": "sha256"
+       }
+      ]
+     },
+     {
+      "say": "The installer downloads the real package and compares its hash with the lock file.",
+      "flow": [
+       [
+        "lock",
+        "pip"
+       ],
+       [
+        "good",
+        "pip"
+       ]
+      ],
+      "glow": [
+       "pip"
+      ]
+     },
+     {
+      "say": "The hashes match, so the package is installed into the build environment.",
+      "flow": [
+       [
+        "pip",
+        "env"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "env",
+        "text": "installed"
+       }
+      ]
+     },
+     {
+      "say": "Now a tampered file appears at the same version number.",
+      "show": [
+       "evil"
+      ],
+      "glow": [
+       "evil"
+      ]
+     },
+     {
+      "say": "Its hash does not match, so the installer refuses it and the build stops.",
+      "flow": [
+       [
+        "evil",
+        "pip"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pip",
+        "text": "mismatch"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Pin a base image to its exact content hash.",
+    "code": "FROM python:3.12-slim@___:abc123",
+    "answers": [
+     [
+      "sha256"
+     ]
+    ],
+    "hint": "It is the name of the hash algorithm Docker prints in a digest."
+   },
+   "activity": "Run docker inspect on an image you pulled to print its digest. Rewrite a FROM line to include it, rebuild, and check the build still works."
+  },
+  {
+   "concept": "Typosquatting and dependency confusion",
+   "title": "Lookalike packages",
+   "body": "Imagine a letter addressed to \"Acme Billing\" that could go to your office or to a stranger's with the same name. If the postman picks whichever address sounds newer, you will sometimes get the wrong one. That is **dependency confusion**.\n\nYour company has an internal package named `acme-billing`. An attacker publishes a package with the same name on the public registry, with a huge version number. A build tool that searches both places picks the higher version, and the public one wins. **Typosquatting** is the cousin: someone publishes `reqeusts` hoping you mistype `requests`.\n\nThe defences are mostly configuration, not heroics:\n\n- Use **one private registry or proxy** as the only package index. Let it proxy the public packages.\n- In pip, use `--index-url`, not `--extra-index-url`.\n- In npm, use **scoped names** like `@acme/billing` and map the scope to your registry in `.npmrc`.\n- **Reserve** your internal names on the public registry so nobody else can.\n- Keep lock files with hashes, so a swapped file fails the install.\n- Review each new dependency before adding it: age, number of releases, maintainers, link to a real repository.\n\nFor scripts in web pages, add **Subresource Integrity**: a hash on the script tag so the browser refuses a tampered file from a CDN.",
+   "examples": [
+    "Stop dependency confusion in pip and npm",
+    "Check a package before you add it",
+    "Add Subresource Integrity to a third-party script"
+   ],
+   "motion": {
+    "title": "Two registries, one wrong winner",
+    "nodes": [
+     {
+      "id": "bld",
+      "label": "Build",
+      "icon": "gear",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "priv",
+      "label": "Private registry",
+      "icon": "lock",
+      "x": 3,
+      "y": 0.5
+     },
+     {
+      "id": "pub",
+      "label": "Public registry",
+      "icon": "globe",
+      "x": 3,
+      "y": 3.5
+     },
+     {
+      "id": "evil",
+      "label": "Fake acme-billing",
+      "icon": "bug",
+      "x": 6,
+      "y": 3.5
+     },
+     {
+      "id": "good",
+      "label": "Real acme-billing",
+      "icon": "box",
+      "x": 6,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "bld",
+      "to": "priv"
+     },
+     {
+      "from": "bld",
+      "to": "pub",
+      "dashed": true
+     },
+     {
+      "from": "priv",
+      "to": "good"
+     },
+     {
+      "from": "pub",
+      "to": "evil"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your internal package acme-billing lives on your private registry.",
+      "glow": [
+       "priv",
+       "good"
+      ]
+     },
+     {
+      "say": "An outsider publishes a fake with the same name and a higher version on the public one.",
+      "glow": [
+       "evil"
+      ],
+      "badge": [
+       {
+        "node": "evil",
+        "text": "v99.0"
+       }
+      ]
+     },
+     {
+      "say": "A build that searches both registries sees the higher version and picks the fake.",
+      "flow": [
+       [
+        "pub",
+        "bld"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "bld",
+        "text": "wrong pick"
+       }
+      ]
+     },
+     {
+      "say": "The fix is configuration: use one index only, so the public registry is never asked.",
+      "hide": [
+       "pub",
+       "evil"
+      ],
+      "badge": [
+       {
+        "node": "bld",
+        "text": ""
+       }
+      ]
+     },
+     {
+      "say": "Now the build asks only the private registry and gets the real package.",
+      "flow": [
+       [
+        "bld",
+        "priv"
+       ],
+       [
+        "priv",
+        "good"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "good",
+        "text": "verified"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Make pip use only your private registry as its package source.",
+    "code": "pip install --___ https://pypi.internal.example/simple/ -r requirements.txt",
+    "answers": [
+     [
+      "index-url"
+     ]
+    ],
+    "hint": "It is not the 'extra' option, which adds a second place to look."
+   },
+   "activity": "Pick a package you want to add and run pip index versions on it. Write down its release count, first release date and repo link. You are done when you can say yes or no to adding it."
+  },
+  {
+   "concept": "AI models, datasets and the AIBOM",
+   "title": "AI supply chain",
+   "body": "Downloading a model is like running a stranger's program. You get a big file of numbers, plus sometimes code that wakes up when you load it. Treat it with the same care as any other dependency.\n\nAI projects add new links: **model weights**, **datasets**, **fine-tuning scripts**, **prompts**, and the **tools and MCP servers** that agents call. The main risks are easy to name:\n\n- **Code on load.** Older formats such as Python **pickle** can run code when opened. **Safetensors** stores only numbers and cannot.\n- **Silent change.** A hosted model repo can be updated after you tested it. Pin an exact **revision**, which is a commit hash, instead of `main`.\n- **Poisoned data.** A tampered dataset can teach a model bad behaviour on a trigger.\n- **Remote code flags.** Never turn on `trust_remote_code` for a repo you have not reviewed.\n\nAn **AIBOM** (AI bill of materials) is the SBOM idea for AI. It records the model name, version and hash, source and licence, base model, training data sources, evaluation results, and the code and tools around it. CycloneDX has an ML-BOM profile and SPDX 3.0 has an AI profile, so you can reuse the tooling and habits from this module.\n\nLoad models in a sandbox with no secrets, hash every file you keep, and sign the models you publish. Require human approval before an agent installs packages or adds a new tool server.",
+   "examples": [
+    "Safer model downloads and a quick AIBOM"
+   ],
+   "motion": {
+    "title": "Safe model intake with an AIBOM",
+    "nodes": [
+     {
+      "id": "hub",
+      "label": "Model repo",
+      "icon": "cloud",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pin",
+      "label": "Pinned revision",
+      "icon": "lock",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "scan",
+      "label": "Format check",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "bom",
+      "label": "AIBOM",
+      "icon": "doc",
+      "x": 5,
+      "y": 3.5
+     },
+     {
+      "id": "box",
+      "label": "Sandbox",
+      "icon": "server",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "hub",
+      "to": "pin"
+     },
+     {
+      "from": "pin",
+      "to": "scan"
+     },
+     {
+      "from": "pin",
+      "to": "bom"
+     },
+     {
+      "from": "scan",
+      "to": "box"
+     },
+     {
+      "from": "bom",
+      "to": "box",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A model sits in a public repo, and its main branch can change at any time.",
+      "glow": [
+       "hub"
+      ]
+     },
+     {
+      "say": "You download one exact commit, so the files can never silently change.",
+      "flow": [
+       [
+        "hub",
+        "pin"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pin",
+        "text": "commit sha"
+       }
+      ]
+     },
+     {
+      "say": "You accept only safetensors files, which hold numbers and cannot run code.",
+      "flow": [
+       [
+        "pin",
+        "scan"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "scan",
+        "text": "no pickle"
+       }
+      ]
+     },
+     {
+      "say": "You record name, revision, file hashes, licence and data sources in the AIBOM.",
+      "flow": [
+       [
+        "pin",
+        "bom"
+       ]
+      ],
+      "glow": [
+       "bom"
+      ]
+     },
+     {
+      "say": "The model loads in a sandbox with no secrets and no network access.",
+      "flow": [
+       [
+        "scan",
+        "box"
+       ],
+       [
+        "bom",
+        "box"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "box",
+        "text": "no secrets"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Download an exact commit of a model instead of the main branch.",
+    "code": "snapshot_download(repo_id=\"ORG/MODEL\", ___=\"COMMIT_SHA\")",
+    "answers": [
+     [
+      "revision"
+     ]
+    ],
+    "hint": "Git calls a specific saved state of a repo by another name, and so does Hugging Face."
+   },
+   "activity": "Download a small public model pinned to a commit hash, then write a script that saves the SHA-256 of every file to a JSON file. It worked when rerunning the script gives the same hashes."
+  }
+ ]
+}

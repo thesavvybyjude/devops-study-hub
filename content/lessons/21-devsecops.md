@@ -1,0 +1,684 @@
+---
+id: devsecops
+title: DevSecOps Pipeline
+group: Security
+order: 21
+level: beginner → advanced
+time: 12h
+summary: How to build security checks into every stage of a delivery pipeline, from the first commit to production, so problems are caught early and automatically.
+---
+## Overview
+DevSecOps is DevOps with security treated as everyone's job and built into every activity: Git, scripts, Terraform, containers, Kubernetes and CI/CD. It is not a separate team and it is not "two scanner stages bolted onto Jenkins". The core idea is **shift left**: find a problem when it is cheap to fix (while the developer is still typing, or at the pull request) instead of after it is live. Shift left does not replace the right side; you still harden, monitor and respond in production.
+
+In the pipeline, DevSecOps is a set of automated gates that sit between the stages you already know. Plan gets a threat model. Code gets secret scanning, branch protection and dependency checks. Build gets image scanning, SBOMs and non-root minimal images. Deploy gets Infrastructure-as-Code scanning, short-lived credentials and policy checks. Run gets least-privilege RBAC, network policies and logging. After deploy, a dynamic scan attacks a running copy of your own app in a test environment.
+
+After this lesson you will be able to: explain SAST, SCA, DAST, secret scanning and IaC scanning and say where each belongs; wire Gitleaks, Semgrep, Trivy, Checkov and OWASP ZAP into GitHub Actions with gates that really fail the build; replace long-lived cloud keys with OIDC; harden a Kubernetes workload with RBAC, securityContext and policy; and run a small threat model with STRIDE. Everything here is defensive and uses free tools that run on Ubuntu with 16 GB RAM.
+
+## Why it matters
+**Before:** security is a review at the end. A pentester finds a hardcoded key, an old base image with dozens of CVEs and an SSH port open to the world one week before launch. Fixing means rework, the release slips, and developers start to see security as the police.
+
+**After:** the same issues are rejected automatically within minutes of the commit, with the file and rule named. Developers fix them while the change is fresh, nobody argues about it, and the evidence (scan reports, signed images, audit logs) is produced as a by-product of the pipeline.
+
+**Real-world example:** in a well-known class of incident, an engineer under outage pressure adds a debug step that runs `curl -v` with a bearer token and uploads the log as a CI artifact. The pipeline goes green and the outage ends, but anyone with repo access can now download the production token. No exploit was needed, only a chain of small shortcuts. A pipeline with secret masking, short-lived credentials, restricted artifacts and a rule that logs are never uploaded raw would have turned a breach into a non-event. The lesson of the series it comes from: healthy systems can still be insecure systems, and tools do not secure systems, decisions do.
+
+A modern extra reason: AI assistants now write a large share of code in many teams. They happily suggest outdated packages and copy buggy snippets, and reviewers usually check "does it work", not "is it safe". Automated SCA, SAST and image scanning are the counterweight.
+
+## Diagram
+```mermaid
+flowchart LR
+    A[Plan: threat model] --> B[Code: hooks and review]
+    B --> C[CI: SAST and SCA]
+    C --> D[Build: image scan and SBOM]
+    D --> E[IaC scan: Checkov]
+    E --> F[Deploy to stage]
+    F --> G[DAST: ZAP baseline]
+    G --> H{All gates pass}
+    H -->|yes| I[Prod via approval]
+    H -->|no| J[Fail build and notify]
+    I --> K[Run: RBAC and policy]
+    K --> L[Monitor and respond]
+    L --> A
+```
+
+## Core concepts
+### Shift left and the DevSecOps loop
+The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start of that loop. Analogy: a spell checker that underlines a typo as you type is cheaper than an editor returning a printed book. Example: a secret caught by a pre-commit hook costs ten seconds; the same secret found in production costs a rotation, an incident review and possibly a breach notice. Shift left is about where you add checks first, not about removing later ones.
+
+### Culture: shared responsibility, not a gatekeeper
+The usual blockers are cultural. Security silos (one team that says "no" at the end), lack of visibility (nobody knows which risk matters most, so there is blame), and over-strict processes developers cannot follow. The fixes are also cultural: automate checks so they are "just another test", embed security engineers in teams, show a dashboard of findings per service and severity, write short playbooks, and tune tools to what each team actually considers risky so alerts are not noise. A noisy scanner that everyone ignores is worse than no scanner.
+
+### Threat modeling and STRIDE
+A threat model is a diagram of your system plus a structured list of what could go wrong, made before you write code or scan anything. Draw four element types (actor, process, data store, data flow) and mark **trust boundaries** where data crosses from less trusted to more trusted zones. Then ask STRIDE per element: **S**poofing (pretending to be someone), **T**ampering (changing data), **R**epudiation (denying an action with no log to prove it), **I**nformation disclosure, **D**enial of service, **E**levation of privilege. OWASP Threat Dragon is a free desktop tool that generates STRIDE threats from your diagram and exports a PDF report. Its output is architecture-derived: a listed threat may already be mitigated in code, so mark it mitigated instead of treating it as a proven bug.
+
+### Vulnerability, exploit, threat, risk
+A **vulnerability** is a weakness (an unpatched library). An **exploit** is the technique that abuses it. A **threat** is the event of someone doing so. **Risk** is likelihood times impact. Prioritise what is likely to be exploited on assets that matter, not every finding. **CVE** is the identifier for a known flaw, **NVD** holds the details, and **CVSS** scores severity: 0.1-3.9 low, 4.0-6.9 medium, 7.0-8.9 high, 9.0-10 critical. Use OWASP Top 10 (web app risks; broken access control ranks first) and CWE Top 25 as shared vocabularies for what to look for.
+
+### The scanner families: SAST, SCA, secrets, IaC, container, DAST
+Each family looks at a different thing; none replaces another.
+- **SAST** reads your source without running it (white box): Semgrep, CodeQL, SonarQube. Finds injection patterns, unsafe functions, hardcoded keys.
+- **SCA** checks third-party dependencies, direct and transitive, against known CVEs: `npm audit`, `pip-audit`, OSV-Scanner, Dependabot, `trivy fs`.
+- **Secret scanning** finds credentials in files and history: Gitleaks, TruffleHog, GitHub push protection.
+- **IaC scanning** checks Terraform, Kubernetes YAML and Dockerfiles for insecure settings that are syntactically valid: Checkov, Trivy config, hadolint.
+- **Container scanning** checks OS packages and libraries inside the built image: Trivy, Grype.
+- **DAST** attacks a running app from outside (black box): OWASP ZAP. It finds runtime-only issues such as missing security headers or misconfigured servers, and has few false positives for what it detects, but it cannot point at a line of code.
+Rule of thumb for order: cheap and fast first (secrets, lint, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis, not container scanning.
+
+### Scanning is not enforcement
+A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": `exit-code: 0`, severity set to informational, a deploy job with no `needs:` on the scan job, or `continue-on-error: true` left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.
+
+### Secrets: layers of defence
+Git never forgets. A secret that was ever committed is compromised, because clones and forks may exist; deleting it in a later commit or rewriting history is cleanup, not a fix. The only real fix is to revoke and rotate. So layer controls from weakest to strongest: `.gitignore` (known file names like `.env`, `*.pem`, `*.tfstate`), a pre-commit hook (patterns inside any file, local only, can be skipped), push protection on the server, and a CI scan that cannot be skipped. Then reduce the value of a leak: scope secrets to environments, and prefer short-lived credentials.
+
+**Short-lived credentials and OIDC.** A long-lived cloud key in a CI secret is visible to many people, rarely rotated and cannot be traced to a person. With **OIDC federation**, the CI provider issues a signed identity token for each job; the cloud (or HashiCorp Vault) checks which repo, branch and environment the token claims and hands back credentials that live for minutes. Nothing durable is stored in the repo settings. In GitHub Actions the job needs `permissions: id-token: write`. Vault's real value is not storage but dynamic secrets: credentials generated on demand with a TTL.
+
+### Supply chain: dependencies, registries, SBOM
+Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over maintainer accounts, and **dependency confusion**: a public package with the same name as your internal one and a higher version gets installed by a build tool that checks both. Controls: one private proxy registry as the only index (use `--index-url`, not `--extra-index-url`, for private names), scoped packages (`@org/name`), exact pinned versions with lock files and hashes, `npm ci` instead of `npm install`, reserving your internal names publicly, and Dependabot PRs. An **SBOM** (software bill of materials, from Syft or Trivy) lists every component in an image so you can answer "are we affected?" when the next big CVE lands.
+
+### Hardening the CI/CD system itself
+The build server holds credentials and deploys to production, so it is a prime target. Remove default accounts (never `jenkins:jenkins`), use SSO and MFA, keep controller and plugins patched, keep the UI off the public internet, and run builds on agents rather than the controller. Use separate runners per trust level: a runner shared by dev and prod lets anyone with dev access reach production. Prefer ephemeral runners destroyed after each job, protected branches and environments with required reviewers, and restrict who may edit the workflow file. Never mount the Docker socket into a CI container; it equals root on the host. Restrict who can read artifacts and never upload raw logs.
+
+### Kubernetes security controls
+Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: **RBAC** (ServiceAccount plus Role plus RoleBinding, namespaced, least privilege, verified with `kubectl auth can-i`), **securityContext** (non-root, no privilege escalation, drop all capabilities, seccomp RuntimeDefault), **NetworkPolicy** (all pods can talk to all pods by default; policies restrict by label and need a CNI that enforces them, such as Calico or Cilium), **Secrets** (only base64, not encrypted unless etcd encryption is on; use External Secrets or Sealed Secrets so Git holds references), **admission policy** (Kyverno or Pod Security Admission rejects bad objects before they run), and resource quotas per namespace.
+
+**GitOps as a security model.** With GitOps, Git is the source of truth and a controller such as Argo CD or Flux reconciles the cluster to it. Security benefits: every change is a reviewed commit, there is an audit trail, rollback is a revert, and CI no longer needs cluster credentials (the controller pulls). The caveat: it only holds if nobody can change things outside Git, so restrict `kubectl` write access, manage Argo CD RBAC, and keep secrets out of the repo.
+
+### Detect and respond: close the loop
+Prevention fails sometimes, so plan for detection. Ship logs to a central place, alert on authentication failures, new admin users, script-console use and 5xx spikes, and keep an incident runbook with the standard steps: preparation, detection, analysis, containment, eradication, recovery, lessons learned. Define break-glass access in advance, because security controls most often break during outages. Keep tested, off-site backups; they are the real answer to ransomware. Continuous security can also be run like test-driven development: write the security test first (for example "no SSH root login"), watch it fail, add the control until it passes, and keep running it on every change.
+
+## Commands and examples
+### Install the free toolbox on Ubuntu
+Use this once to get the scanners used in the rest of the lesson. Check each project's install page for the current method.
+```bash
+sudo apt update && sudo apt install -y git curl wget unzip python3-venv pipx
+pipx ensurepath                      # makes pipx tools available on PATH
+pipx install pre-commit              # runs hooks at commit time
+pipx install checkov                 # IaC scanner
+pipx install semgrep                 # SAST
+pipx install pip-audit               # Python dependency audit
+# Trivy: add the Aqua apt repo as described at https://trivy.dev/ then:
+sudo apt install -y trivy
+# Gitleaks: download the Linux release tarball from the gitleaks GitHub releases page
+gitleaks version && trivy --version && checkov --version
+```
+
+### Block secrets before they are committed
+A hook inspects each commit for credential patterns. The framework version is shared through a config file in the repo, unlike a hand-written `.git/hooks` script.
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.0          # pin a real tag; refresh with: pre-commit autoupdate
+    hooks:
+      - id: gitleaks
+```
+```bash
+pre-commit install                    # writes .git/hooks/pre-commit
+echo 'AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE' > secrets.env   # a fake, documented example key
+git add secrets.env && git commit -m "test"   # blocked: the rule and file are named
+gitleaks detect -v                    # scan the whole history, not just staged changes
+```
+
+### Secret scan as a required CI check
+Local hooks can be skipped, so enforce it in CI. `fetch-depth: 0` lets the scanner see history.
+```yaml
+# .github/workflows/secrets.yml   (must live in .github/workflows/)
+name: secrets-scan
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # full history
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # built in, nothing to create
+```
+
+### Protect main with a ruleset and code owners
+Branch protection stops direct pushes and makes scans mandatory. Configure it under Settings, Rules, then add a CODEOWNERS file.
+```bash
+# Settings > Rules > Rulesets > New branch ruleset (target: main, enforcement: Active)
+#   [x] Require a pull request before merging   (approvals: 1 or 2)
+#   [x] Require review from Code Owners
+#   [x] Require status checks to pass: secrets-scan, sast, deps-scan, build-scan
+#   [x] Block force pushes
+mkdir -p .github
+cat > .github/CODEOWNERS <<'EOT'
+# Anything touching the pipeline or infra needs a security-aware reviewer
+/.github/workflows/  @your-user
+/terraform/          @your-user
+EOT
+```
+
+### Dependabot for dependencies and actions
+Dependabot opens a pull request when a dependency has a known CVE or a new version.
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm            # also: pip, docker, gomod, maven, terraform
+    directory: "/"
+    schedule: { interval: daily }
+    open-pull-requests-limit: 10
+  - package-ecosystem: docker
+    directory: "/"
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions # keeps action versions current
+    directory: "/"
+    schedule: { interval: weekly }
+```
+
+### Dependency scanning (SCA) locally
+Run these before you push. They list CVEs including transitive dependencies.
+```bash
+npm audit --audit-level=high          # exits non-zero on high or critical
+npm ci --ignore-scripts               # exact lockfile install, no install hooks
+python3 -m venv .venv && source .venv/bin/activate
+pip install pip-audit
+pip-audit -r requirements.txt         # CVE ids to look up in NVD
+pip install --require-hashes -r requirements.txt   # only hash-pinned packages install
+trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .   # any language
+```
+
+### Static analysis (SAST) with Semgrep
+Semgrep needs no server and runs in seconds, a good first SAST gate.
+```bash
+semgrep scan --config p/ci --error .          # --error: exit 1 when findings exist
+semgrep scan --config p/owasp-top-ten --sarif -o semgrep.sarif .   # report for code scanning
+```
+```yaml
+# job fragment for GitHub Actions
+  sast:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep           # official image
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config p/ci --error
+```
+
+### Scan an image and make it a real gate
+`exit-code 1` on HIGH and CRITICAL turns Trivy from a report into a blocker. No space after the comma in the severity list.
+```bash
+docker build -t myapp:test .
+trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed myapp:test
+echo $?                                       # 1 means the gate would block the pipeline
+trivy image --format json -o trivy.json myapp:test   # report to keep as an artifact
+```
+```yaml
+      - name: Build image
+        run: docker build -t myapp:${{ github.sha }} .
+      - name: Trivy gate
+        uses: aquasecurity/trivy-action@0.28.0   # pin to a current release tag
+        with:
+          image-ref: myapp:${{ github.sha }}
+          severity: 'CRITICAL,HIGH'              # no space after the comma
+          exit-code: '1'                         # 0 would make this a report only
+          ignore-unfixed: true
+```
+
+### Generate an SBOM and scan it
+An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding.
+```bash
+trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
+trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM later
+# alternative: syft myapp:test -o spdx-json > sbom.spdx.json
+```
+
+### Scan Terraform and Kubernetes YAML (IaC)
+`terraform plan` checks syntax and the dependency graph, not security. A scanner catches valid-but-dangerous settings such as SSH open to the world. Note: tfsec has been merged into Trivy; both `trivy config` and Checkov work today.
+```bash
+checkov -d terraform/ --quiet --compact          # exit code 1 if checks fail
+trivy config --severity HIGH,CRITICAL --exit-code 1 .   # Terraform, K8s, Dockerfile
+checkov -d k8s/ --framework kubernetes
+```
+```hcl
+# BAD: SSH open to the internet. Scanners flag this as critical.
+resource "aws_security_group_rule" "ssh_bad" {
+  type              = "ingress"
+  from_port         = 22
+  to_port           = 22
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+  security_group_id = aws_security_group.app.id
+}
+# BETTER: only your office or bastion address (a /32 is one IP)
+#   cidr_blocks = ["203.0.113.10/32"]   # documentation range, replace with yours
+```
+
+### Passwordless cloud access from CI with OIDC
+The job exchanges GitHub's signed token for temporary AWS credentials, so there is no stored access key. Create the IAM role first with a trust policy limited to your repo and branch.
+```yaml
+permissions:
+  id-token: write        # allows the job to request the OIDC token
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # example account id
+          aws-region: us-east-1
+      - run: aws sts get-caller-identity     # shows the assumed role, valid for about an hour
+```
+
+### Dynamic scan with OWASP ZAP in Docker
+Run a baseline scan (passive, about a minute of spidering) against a copy of your app in a test environment, never against production or someone else's site. The official image now lives on GHCR; check the ZAP docs if the name changes.
+```bash
+docker run -d --name juice -p 3000:3000 bkimminich/juice-shop   # intentionally vulnerable practice app
+mkdir -p zap-out && chmod 777 zap-out
+docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://localhost:3000 -r report.html   # -j adds the AJAX spider
+# full scan (active, slow, periodic): zap-full-scan.py   API: zap-api-scan.py -f openapi
+xdg-open zap-out/report.html
+```
+
+### Non-root, read-only container
+Dropping root and capabilities limits what a compromised process can do. Multi-stage keeps compilers out of the final image.
+```dockerfile
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci                                  # exact versions from the lock file
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+RUN addgroup -S app && adduser -S app -G app   # unprivileged user
+COPY --from=build --chown=app:app /app/dist ./dist
+COPY --from=build --chown=app:app /app/node_modules ./node_modules
+USER app                                    # never run as root
+EXPOSE 3000
+CMD ["node", "dist/index.js"]
+```
+```bash
+docker run -d --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 100 --memory 256m \
+  -p 3000:3000 myapp:test                   # immutable FS, no extra powers, bounded resources
+```
+
+### Least-privilege RBAC for a CI deployer
+A CI identity should do one job in one namespace, not hold cluster-admin.
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: cicd-deployer, namespace: app }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: deployment-manager, namespace: app }
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]   # no delete, no secrets
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: deployer-binding, namespace: app }
+subjects: [{ kind: ServiceAccount, name: cicd-deployer, namespace: app }]
+roleRef: { kind: Role, name: deployment-manager, apiGroup: rbac.authorization.k8s.io }
+```
+```bash
+kubectl auth can-i patch deployments -n app --as=system:serviceaccount:app:cicd-deployer   # yes
+kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-deployer   # no
+```
+
+### Pod securityContext, secrets and network policy
+These three together are the minimum for a workload. The securityContext matches the "restricted" Pod Security Standard.
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: app }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      automountServiceAccountToken: false      # the app does not call the K8s API
+      containers:
+        - name: api
+          image: ghcr.io/you/api:abc1234       # SHA tag, never latest
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: password } }  # not a literal
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: db-only-from-api, namespace: app }
+spec:
+  podSelector: { matchLabels: { app: db } }    # protect the database pods
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: api } } }]   # only the API may connect
+```
+
+### Admission policy with Kyverno
+Kubernetes accepts a plaintext secret or a `latest` tag without complaint. Admission policy rejects them before they run.
+```yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: { name: disallow-latest-tag }
+spec:
+  validationFailureAction: Enforce            # Audit first to see what would break
+  rules:
+    - name: no-latest
+      match: { any: [{ resources: { kinds: ["Pod"] } }] }
+      validate:
+        message: "Image tag latest is not allowed."
+        pattern:
+          spec:
+            containers:
+              - image: "!*:latest"
+```
+```bash
+kubectl run bad --image=nginx:latest   # rejected with the message above
+kubectl run ok  --image=nginx:1.27     # accepted
+```
+
+### Safer debugging in CI
+Debug output must never contain credentials, and artifacts are readable by everyone with repo access.
+```yaml
+      - name: Call API (safe)
+        env:
+          API_TOKEN: ${{ secrets.API_TOKEN }}     # scoped to the "prod" environment
+        run: |
+          echo "::add-mask::$API_TOKEN"           # mask even derived values
+          curl --silent --show-error --fail -H "Authorization: Bearer $API_TOKEN" "$URL" -o /dev/null
+      # Do NOT run curl -v here and do NOT upload raw debug logs with actions/upload-artifact
+```
+
+### Lock down a Jenkins controller
+Quick checks on the build server, if you run Jenkins (see the Jenkins lesson).
+```bash
+# 1. Built-in node executors = 0 (Manage Jenkins > Nodes > Built-In Node), builds run on agents
+# 2. Security: SSO or local users, matrix/role authorization, no anonymous read, CSRF on
+# 3. Credentials only via the Credentials store, scoped to folders
+curl -sI http://localhost:8080/script | head -1   # expect 403 for anonymous users
+sudo ss -tlnp | grep 8080                         # bound to localhost or a private IP, not 0.0.0.0
+```
+
+## Try it
+### Lab 1: Threat model a two-tier app
+Goal: produce a STRIDE threat list for a small web app before writing any pipeline.
+1. Install OWASP Threat Dragon (desktop AppImage or the web version from the OWASP site) and create a model named "Two tier web app".
+2. Draw an Actor (user), a Process (web app), a Data store (database, "stores credentials: yes, encrypted: no") and data flows user to app to database.
+3. Add a trust boundary between the internet and your internal network.
+4. Select each element and use "New threat by context" to generate STRIDE threats. Set a severity on each, and mark one as Mitigated with a written reason.
+5. Open the report view and export the PDF.
+
+**Verify:** the PDF lists several threats per component (the database has the most), shows at least one as Mitigated, and the diagram shows open threats in red and the mitigated component in green.
+
+### Lab 2: Make secrets impossible to commit
+Goal: three layers (hook, history scan, CI) that block a fake key, plus a protected `main`.
+1. Create a new repo with a `.gitignore` containing `.env`, `*.pem`, `*.tfstate*`, `.terraform/`, `id_rsa`.
+2. Add the `.pre-commit-config.yaml` from the commands section and run `pre-commit install`.
+3. Create `secrets.env` with the fake key `AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE` and try to commit it.
+4. Add the Gitleaks workflow on a branch, bypass the local hook once with `git commit --no-verify`, push and open a pull request.
+5. Add a ruleset on `main` that requires a pull request and the `gitleaks` status check, then try `git push origin main` directly.
+6. Remove the file, then explain in your notes why the key must still be treated as leaked.
+
+**Verify:** step 3 prints a gitleaks finding and no commit is created (`git log --oneline` unchanged); the PR shows a red check named `gitleaks` with "leaks detected"; the direct push prints `remote: error: GH013` or "protected branch" and is rejected.
+
+### Lab 3: Turn a vulnerable image into a failing gate, then fix it
+Goal: see a green pipeline hide 20+ CVEs, then make it block, then repair it.
+1. Make a tiny Flask app with `requirements.txt` containing `flask==2.2.0` and a Dockerfile starting `FROM python:3.8`. Build it: `docker build -t vuln-demo:v1 .`.
+2. Run `trivy image vuln-demo:v1` and note the number of HIGH and CRITICAL findings.
+3. Add a workflow that builds the image and runs Trivy with `exit-code: '0'`, followed by a fake `echo deploying` step. Push and see it pass.
+4. Change to `exit-code: '1'` and `severity: 'CRITICAL,HIGH'`. Push again; the deploy step must be skipped.
+5. Upgrade the base to a current `python:3.12-slim`, upgrade Flask to a current 3.x release, add `USER` for a non-root user, rebuild and rescan.
+
+**Verify:** `trivy image --severity HIGH,CRITICAL --exit-code 1 vuln-demo:v2; echo $?` prints `0` (or far fewer findings than v1) while `vuln-demo:v1` returns `1`; the Actions run graph shows the deploy job as skipped in step 4 and green at the end.
+
+### Lab 4: Catch bad infrastructure and over-privileged CI
+Goal: find an insecure Terraform rule with a scanner and prove a Kubernetes service account is least-privilege.
+1. Write `main.tf` with the `aws_security_group_rule` that opens port 22 to `0.0.0.0/0` (do not apply it, `terraform init` and `plan` are enough, or skip Terraform entirely and just scan the file).
+2. Run `checkov -d .` and note the failed check ids. Change the CIDR to a documentation address such as `203.0.113.10/32` and rescan.
+3. Start a local cluster: `kind create cluster --name sec`. Apply the ServiceAccount, Role and RoleBinding from the commands section into namespace `app` (`kubectl create ns app` first).
+4. Check what the account can do with `kubectl auth can-i` for `patch deployments` and `get secrets`.
+5. Apply the Kyverno policy (install Kyverno from its docs first) and try to run an image tagged `latest`.
+
+**Verify:** Checkov reports failed checks before the fix and fewer or none after; `kubectl auth can-i get secrets ... --as=system:serviceaccount:app:cicd-deployer` prints `no` and `patch deployments` prints `yes`; `kubectl run bad --image=nginx:latest` is denied with "Image tag latest is not allowed."
+
+### Lab 5: One app through the whole DevSecOps pipeline (capstone)
+Goal: take a small web app from push to a running local deployment with every security gate, then prove each gate blocks.
+1. Use a small Node or Python API with a `/health` endpoint, a test, and a multi-stage non-root Dockerfile. Push it to a GitHub repo with Dependabot, CODEOWNERS and a ruleset on `main`.
+2. Write one workflow with these jobs: `lint-test`, then in parallel `secrets-scan` (Gitleaks), `sast` (Semgrep) and `deps-scan` (`npm audit` or `pip-audit`). Then `build-scan` which `needs` all of those, builds the image tagged with the commit SHA, runs Trivy as a gate, pushes to GHCR and writes an SBOM artifact.
+3. Add `iac-scan` running `checkov -d k8s/` on your Kubernetes manifests (securityContext, NetworkPolicy, Secret by reference).
+4. Add `deploy-stage` that deploys the image to kind or minikube on your laptop (a self-hosted runner, or run the deploy commands by hand), then a `dast` job that runs the ZAP baseline against the staging URL and uploads `report.html`.
+5. Add `deploy-prod` with `environment: production` and yourself as required reviewer, running only on pushes to `main` and `needs` every earlier job. Remove any `continue-on-error`.
+6. Merge a small change, approve the deployment and watch it roll out.
+7. Break it four ways, one at a time on a branch: a fake hardcoded token, an old vulnerable dependency, a `FROM` line with an old base image, and `image: app:latest` in the manifest. Note which job blocks each.
+8. Write a half-page note: which stage each control belongs to and which STRIDE threat it reduces.
+
+**Verify:** `curl -s http://localhost:<port>/health` returns your new message after the merge, and `kubectl get deploy app -o jsonpath='{.spec.template.spec.containers[0].image}'` ends with the output of `git rev-parse HEAD`. In each break test the matching job is red and `deploy-prod` shows `skipped` in the run graph. `zap-out/report.html` is attached to the run.
+
+## Common mistakes
+- **Pipeline is green but the image has dozens of CVEs** — Trivy runs with `exit-code: 0` or only informational severity → set `exit-code: '1'` with `severity: 'CRITICAL,HIGH'` and make the job a required check.
+- **Trivy action errors on the severity input** — a space after the comma in `CRITICAL, HIGH` → write `CRITICAL,HIGH`.
+- **Deploy runs even though a scan failed** — no `needs:` link, or `continue-on-error: true` left in from a demo → add `needs:` on every scan job and delete `continue-on-error` in real pipelines.
+- **A secret was committed and then deleted, and the team thinks it is fine** — Git history, clones and forks still hold it → revoke and rotate the credential first, then purge history only as cleanup.
+- **Pre-commit hook never fires for a teammate** — hooks live in `.git/hooks`, which is not copied by `git clone`, and `--no-verify` skips them → commit `.pre-commit-config.yaml`, document `pre-commit install`, and enforce the same scan in CI.
+- **Gitleaks workflow does nothing** — file saved outside `.github/workflows/`, or a shallow checkout misses history → fix the path and use `fetch-depth: 0`.
+- **Terraform plan is clean but the cloud resource is wide open** — plan checks syntax and the graph, not policy → add Checkov or `trivy config` as a PR check and review the report.
+- **SSH rule fixed with a huge range such as 10.0.0.0/16** — "private" still means every host in the network → scope to a bastion or a single `/32`.
+- **CI service account is cluster-admin "to make deploys work"** — temporary fix never reverted → use a namespaced Role with named verbs and audit with `kubectl auth can-i --as=system:serviceaccount:ns:name`.
+- **Kubernetes Secret is "secure" yet the password leaks** — Secrets are only base64 and the app prints its environment → do not echo env vars, enable etcd encryption, and use External Secrets or Vault.
+- **Token appears in a downloadable CI artifact** — an emergency step ran `curl -v` and uploaded the log → use quiet fail-fast flags, never upload raw logs, mask values, restrict artifact access and rotate the token.
+- **SonarQube says "not authorized to analyze this project"** — `sonar.projectKey` differs in case from the server, or the file is named `sonar-projects.properties` → copy the key exactly and name the file `sonar-project.properties`.
+- **SonarQube scan passes but the pipeline still deploys** — the scan step reports but no quality gate check runs before deploy → add the quality gate step and require it.
+- **Authenticated ZAP scan finds nothing new** — no user defined in the context, or the logout URL is not excluded so the scanner logs itself out → define a user, exclude logout and verify with logged-in indicators.
+- **Alerts are ignored by everyone** — default policies, no tuning, every finding treated as confirmed → tune rules to your stack, verify evidence before acting, and track exceptions with an owner and expiry.
+- **Dev and prod builds share one runner** — a compromised dev pipeline can reach production → use separate tagged runners, protected environments and ephemeral runners.
+
+## Security notes
+- Least privilege everywhere: GitHub permissions `contents: read` by default at the top of each workflow, admin only for DevOps, write for developers, read for QA; namespaced Roles in Kubernetes; scoped IAM roles for OIDC.
+- Prefer short-lived credentials: OIDC from CI to the cloud, Vault dynamic secrets, job-scoped tokens. Delete any long-lived access keys once OIDC works.
+- Never commit secrets; layer `.gitignore`, pre-commit Gitleaks, push protection and a CI scan. Rotate on any exposure.
+- Store runtime secrets in an external manager (Vault, AWS Secrets Manager, Azure Key Vault) and sync with External Secrets; if you must keep encrypted secrets in Git use Sealed Secrets or SOPS. Enable etcd encryption at rest.
+- Pin everything: base image tags (ideally digests), package versions, lock files with hashes, and GitHub Actions to a version tag or a full commit SHA for third-party actions.
+- Use one private registry or proxy as the only package index and reserve your internal package names publicly to block dependency confusion. Install with `npm ci --ignore-scripts` where the project allows.
+- Make every scanner a gate: non-zero exit on defined severity, required status checks, no `continue-on-error`, exceptions with expiry. Rebuild images regularly because new CVEs appear against old images.
+- Run scanners that use dynamic testing (ZAP) only against environments you own and are allowed to test, ideally an isolated staging copy with no customer data, never production.
+- Harden the build system: no default admin accounts, SSO plus MFA, patched controller and plugins, UI not on the public internet, builds on agents (controller has zero executors), ephemeral separate runners per environment, no Docker socket mounts, restricted workflow edit rights.
+- Keep logs and artifacts clean: mask secrets, avoid verbose HTTP flags with auth headers, set short artifact retention and limited access.
+- Containers and pods: non-root, `allowPrivilegeEscalation: false`, drop all capabilities, seccomp `RuntimeDefault`, read-only root filesystem, resource limits, default-deny NetworkPolicy plus explicit allows, dedicated ServiceAccounts with token automount off when unused.
+- Environment segregation: dev, stage and prod are not equal. Separate accounts or namespaces, separate credentials, protected environments with required reviewers, and alerts when a dev pipeline touches prod hosts.
+- GitOps only protects you if out-of-band changes are blocked: limit `kubectl` write access, manage Argo CD RBAC, and alert on drift.
+- Detect and respond: central logs, alerts on auth failures, new admins, script-console use and unusual outbound connections from build hosts; a written incident runbook; tested off-site backups with a written RTO and RPO.
+- Treat AI-suggested dependencies and snippets as untrusted input: check versions against a vulnerability database or approved list before accepting them.
+
+## Interview questions
+**Q:** What is DevSecOps and how does it differ from DevOps?
+**A:** It is DevOps with security considered in every activity (Git, IaC, containers, Kubernetes, CI/CD), owned by the same team rather than a separate gatekeeper. Tools automate the checks so security is just another test.
+
+**Q:** What does "shift left" mean, and does it mean we skip production security?
+**A:** It means doing security work earlier, at design and commit time, where fixes are cheapest. No: you still harden, monitor and respond on the right side of the pipeline.
+
+**Q:** Compare SAST, SCA and DAST.
+**A:** SAST reads your source code without running it, SCA checks third-party dependencies for known CVEs, and DAST attacks a running app from outside. They find different problems and complement each other, plus manual pen testing.
+
+**Q:** Why is a scanner that exits 0 on findings a problem?
+**A:** It only produces a report, so insecure builds still deploy. A gate needs a non-zero exit on a chosen severity wired into a required check.
+
+**Q:** A developer pushed a secret to GitHub. What do you do?
+**A:** Revoke and rotate it immediately, because clones and forks may exist and history cleanup is too late. Then review access logs, remove it from history as cleanup, and add prevention: pre-commit, push protection and a CI scan.
+
+**Q:** `.gitignore` versus a pre-commit hook for secrets?
+**A:** `.gitignore` skips known file names such as `.env`. A hook inspects content for patterns in any file, but only on the developer's machine, so CI scanning must back it up.
+
+**Q:** Why use OIDC instead of storing cloud keys in CI secrets?
+**A:** Static keys live for months, are visible to many people and cannot be tied to one run. With OIDC the job gets credentials that last minutes, tied to the repo, branch and environment claims.
+
+**Q:** Terraform plan succeeded. Why might the infrastructure still be insecure?
+**A:** Plan checks syntax and the diff, not security policy, so a public bucket or an SSH rule open to the world is valid. Run Checkov or Trivy config in the pull request and review the result.
+
+**Q:** Why not run containers as root?
+**A:** Root in a container makes escapes and host-mount damage far worse, and it lets a compromised process install tools or starve the host. Use `USER`, drop capabilities and set `no-new-privileges`.
+
+**Q:** Why do multi-stage and distroless images help security?
+**A:** Fewer packages mean a smaller attack surface and fewer CVEs; only the runtime artifact ships. Distroless also removes the shell and package manager, though its tags can lag the newest runtime versions.
+
+**Q:** Are Kubernetes Secrets secure?
+**A:** By default they are only base64 encoded and readable by anyone with `get secret` or access to etcd. Add RBAC, etcd encryption and an external store such as Vault via External Secrets, and never let apps print them.
+
+**Q:** Scenario: CI needs to deploy to one namespace. How do you give it access?
+**A:** Create a dedicated ServiceAccount, a Role with only the verbs and resources needed, and a RoleBinding. Verify with `kubectl auth can-i --as=system:serviceaccount:ns:name`, and never bind cluster-admin.
+
+**Q:** What is dependency confusion and how do you prevent it?
+**A:** A build tool that checks both a private and a public index installs a public package with the same name and a higher version. Use one internal proxy index only, scoped names, pinned versions with hashes, lock files, and reserve your internal names publicly.
+
+**Q:** Baseline versus full ZAP scan, and when to run each?
+**A:** Baseline spiders briefly and only passively scans, so it suits every commit or pull request. Full scan does an unlimited spider plus active attacks, so run it on a schedule or before release against staging.
+
+**Q:** How do you make an introduction of DevSecOps to a legacy team with old pipelines?
+**A:** Start with a threat model and a PDF report to create shared understanding, then add the cheap controls first: secret scanning, branch protection, dependency checks. Tune alerts to avoid noise and show findings on a dashboard.
+
+**Q:** Why is the build server a high-value target?
+**A:** It holds credentials and deploys to every environment, so compromising it controls the pipeline. Harden it with no defaults, MFA, patching, private network, agent isolation and monitoring.
+
+**Q:** What is an SBOM and why keep one?
+**A:** A software bill of materials lists every component in an artifact. When a new CVE is announced you can search SBOMs to see which images are affected without rebuilding anything.
+
+**Q:** Why do security controls tend to fail during outages, and what is the fix?
+**A:** Pressure leads to shortcuts like verbose logging with tokens or temporary admin rights that never get reverted. Prepare a break-glass procedure, masking, short-lived credentials and review of temporary changes.
+
+## Quiz
+### Which statement best describes shift left?
+- [ ] Moving all security testing to a single stage after production deploy
+- [x] Adding security checks earlier in the lifecycle where fixes are cheaper
+- [ ] Removing security checks from the right side of the pipeline
+- [ ] Giving the security team control of every merge
+> Shift left means doing security work early (design, commit, pull request) while still keeping later controls.
+
+### A Trivy step reports 23 CVEs but the job is green. What is the most likely cause?
+- [ ] Trivy cannot fail a job
+- [ ] The image is signed
+- [x] The step uses exit-code 0 or an informational severity setting
+- [ ] Docker caches the scan result
+> With exit-code 0 the scanner only reports, so findings never fail the pipeline.
+
+### Which tool category analyses a running application from the outside without seeing source code?
+- [ ] SAST
+- [ ] SCA
+- [x] DAST
+- [ ] Secret scanning
+> DAST is black-box testing of a running app, for example OWASP ZAP.
+
+### A secret was pushed to a public repo and removed in the next commit. What is the correct response?
+- [ ] Nothing, the new commit hides it
+- [ ] Only rewrite history with a cleaner tool
+- [x] Revoke and rotate the secret, then clean up history and add prevention
+- [ ] Make the repository private and keep the key
+> Copies and forks may exist, so only rotation actually removes the risk.
+
+### Why can `terraform plan` succeed for a Terraform file that opens SSH to 0.0.0.0/0?
+- [ ] Terraform always allows SSH
+- [x] Plan validates syntax and the resource graph, not security policy
+- [ ] Plan automatically fixes insecure rules
+- [ ] AWS blocks it at apply time
+> A policy scanner such as Checkov or Trivy config is needed to flag valid but insecure settings.
+
+### What is the main advantage of OIDC federation from CI to a cloud provider?
+- [ ] It makes the pipeline faster
+- [ ] It encrypts the Docker image
+- [x] Jobs get short-lived credentials, so no long-lived key is stored
+- [ ] It removes the need for IAM roles
+> The cloud trusts the CI provider's signed token and issues temporary credentials tied to repo and branch claims.
+
+### Which Kubernetes combination gives a CI deployer least privilege in one namespace?
+- [ ] ServiceAccount plus ClusterRoleBinding to cluster-admin
+- [x] ServiceAccount plus a namespaced Role limited to needed verbs plus a RoleBinding
+- [ ] The default ServiceAccount with no Role
+- [ ] A Secret containing the admin kubeconfig
+> A Role and RoleBinding scope permissions to one namespace and specific verbs.
+
+### Which package-manager setting reduces the risk of dependency confusion?
+- [ ] Always use `--extra-index-url` for private packages
+- [ ] Use the latest version of every package
+- [x] Use a single private index with pinned versions, lock files and scoped names
+- [ ] Disable lock files for flexibility
+> Fixing the source and the exact versions stops a higher-version public package from winning.
+
+### Which ZAP scan is suited to run on every pull request?
+- [x] Baseline scan
+- [ ] Full active scan
+- [ ] Scan of the production site
+- [ ] Manual penetration test
+> Baseline is short and passive, so it does not slow delivery; full scans run periodically on staging.
+
+### Why is mounting the Docker socket into a CI container dangerous?
+- [ ] It makes the socket file larger
+- [ ] It disables image caching
+- [x] It gives that container effectively root control of the host
+- [ ] It only affects Windows hosts
+> Anyone who can talk to the Docker daemon can start privileged containers and mount the host filesystem.
+
+### What does an SBOM help you do?
+- [ ] Speed up image builds
+- [x] Find which artifacts contain a vulnerable component without rebuilding
+- [ ] Encrypt dependencies
+- [ ] Replace dependency scanning entirely
+> An SBOM is an inventory of components you can search and scan when a new CVE appears.
+
+## Cheat sheet
+| Command / term | What it does |
+|---|---|
+| Shift left | Move security checks earlier in the lifecycle |
+| STRIDE | Spoofing, Tampering, Repudiation, Information disclosure, DoS, Elevation of privilege |
+| Threat Dragon | Free OWASP tool to draw a system and generate STRIDE threats |
+| SAST | Static source analysis (Semgrep, CodeQL, SonarQube) |
+| SCA | Dependency CVE checks (npm audit, pip-audit, Dependabot, OSV-Scanner) |
+| DAST | Attack a running app from outside (OWASP ZAP) |
+| `pre-commit install` | Installs the Git hook defined in `.pre-commit-config.yaml` |
+| `gitleaks detect -v` | Scans repo history for secrets |
+| `npm audit --audit-level=high` | Fails on high or critical npm vulnerabilities |
+| `npm ci --ignore-scripts` | Exact lockfile install without install hooks |
+| `pip-audit -r requirements.txt` | Lists CVEs in Python dependencies |
+| `semgrep scan --config p/ci --error` | SAST scan that exits 1 on findings |
+| `trivy image --severity HIGH,CRITICAL --exit-code 1 IMG` | Image scan used as a gate |
+| `trivy fs .` | Scans project files and lock files for CVEs |
+| `trivy config .` | Scans Terraform, Kubernetes and Dockerfile settings |
+| `checkov -d dir/` | IaC policy scan for Terraform and Kubernetes |
+| `trivy image --format cyclonedx -o sbom.json IMG` | Creates an SBOM |
+| `exit-code: '1'` | Makes an action step fail the job on findings |
+| `permissions: id-token: write` | Lets a GitHub job request an OIDC token |
+| OIDC | Short-lived credentials from a signed CI identity token |
+| Vault dynamic secret | Credential generated on demand with a TTL |
+| `zap-baseline.py -t URL` | Fast passive ZAP scan for CI |
+| `zap-full-scan.py` / `zap-api-scan.py` | Slow active scan / scan from an OpenAPI definition |
+| `kubectl auth can-i VERB RES --as=system:serviceaccount:ns:sa` | Test what an identity may do |
+| `runAsNonRoot`, `capabilities.drop: ALL` | Pod securityContext hardening fields |
+| NetworkPolicy | Restricts pod traffic by label; needs an enforcing CNI |
+| Kyverno ClusterPolicy | Admission policy that blocks bad Kubernetes objects |
+| CODEOWNERS | Names required reviewers per path |
+| Dependency confusion | Public package with higher version beats an internal one |
+
+## Go deeper
+- Abhishek Veeramalla, "DevOps to DevSecOps in 9 Hours" and the Day 1 to 7 series — threat modeling, Git and Terraform security, Vault with OIDC, container hardening, Kubernetes controls, and the end-to-end capstone.
+- TryHackMe DevSecOps room walkthroughs (Introduction, CI/CD and Build Security, Dependency Management, Secure GitOps, DAST) — culture, build server and runner hardening, supply chain, Argo CD hardening, ZAP in a pipeline.
+- "DevSecOps from Zero to Production: 5 Real Security Incident Labs" and its episodes — failures behind green pipelines: open SSH, non-blocking scans, cluster-admin CI, leaked artifacts, ungated SonarQube.
+- freeCodeCamp "Web App Vulnerabilities, DevSecOps Course for Beginners" — vulnerability vocabulary, SAST/SCA/container scanning on a deliberately vulnerable app.
+- "Securing DevOps: Security in the Cloud" (book) — test-driven security, secret handling, logging and detection, risk management.
+- CompTIA Security+ SY0-701 course notes — NIST CSF, zero trust, vulnerability management, incident response, governance.
+- OWASP DevSecOps Guideline and Threat Dragon: https://owasp.org/
+- OWASP ZAP documentation: https://www.zaproxy.org/docs/
+- Trivy documentation: https://trivy.dev/latest/docs/
+- GitHub Actions security hardening: https://docs.github.com/en/actions/security-for-github-actions
+- Kubernetes security docs: https://kubernetes.io/docs/concepts/security/

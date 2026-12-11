@@ -1,0 +1,459 @@
+{
+  "pages": [
+    {
+      "concept": "Repository and the .git folder",
+      "title": "The .git folder",
+      "body": "Think of your project folder as a desk covered in papers. Next to the desk stands a filing cabinet that quietly keeps a copy of every version of every paper that ever lay on it. In Git, that filing cabinet is a hidden folder named `.git`, and the desk plus the cabinet together make a **repository**.\n\nYou create one by running `git init` inside a folder. Git adds the `.git` directory and starts watching. Open it and you will find a few important things:\n\n- `objects` holds every file version and every commit, compressed and named by a hash.\n- `refs` holds the pointers for branches and tags.\n- `HEAD` says which branch you are standing on right now.\n- `config` holds settings for this repository, and `hooks` holds scripts Git can run for you.\n\nBecause the whole history lives inside `.git`, every clone of a project carries the full story with it. That is why most Git work is fast and works offline.\n\nBe careful with one thing: if you delete `.git`, your files stay, but all history and tracking vanish. Your desk is still there, the cabinet is gone. Use `git init` whenever you start a new project, or `git clone` when you want a copy of an existing one. After that, run `ls -a` to see the hidden folder for yourself.",
+      "examples": ["First-time setup"],
+      "motion": {
+        "title": "What git init builds",
+        "nodes": [
+          {"id": "folder", "label": "Project folder", "icon": "doc", "x": 0, "y": 2},
+          {"id": "term", "label": "git init", "icon": "terminal", "x": 2.5, "y": 2},
+          {"id": "dotgit", "label": ".git folder", "icon": "disk", "x": 5, "y": 2},
+          {"id": "obj", "label": "objects", "icon": "db", "x": 7.5, "y": 0},
+          {"id": "refs", "label": "refs", "icon": "branch", "x": 7.5, "y": 2},
+          {"id": "head", "label": "HEAD", "icon": "git", "x": 7.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "folder", "to": "term"},
+          {"from": "term", "to": "dotgit"},
+          {"from": "dotgit", "to": "obj"},
+          {"from": "dotgit", "to": "refs"},
+          {"from": "dotgit", "to": "head"}
+        ],
+        "steps": [
+          {"say": "You start with an ordinary folder full of files. Git is not watching yet.", "glow": ["folder"]},
+          {"say": "You run git init inside the folder, and Git gets to work.", "flow": [["folder", "term"]], "glow": ["term"]},
+          {"say": "It creates a hidden folder called dot git, the filing cabinet for your history.", "flow": [["term", "dotgit"]], "glow": ["dotgit"]},
+          {"say": "Inside, objects stores every file version and commit, addressed by hash.", "show": ["obj"], "flow": [["dotgit", "obj"]]},
+          {"say": "Refs keep branch and tag pointers, and HEAD remembers which branch you are on.", "show": ["refs", "head"], "flow": [["dotgit", "refs"], ["dotgit", "head"]]},
+          {"say": "Delete dot git and your files stay, but all history is gone.", "badge": [{"node": "dotgit", "text": "history lives here"}], "glow": ["dotgit"]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn the folder demo into a Git repository.",
+        "code": "git ___ demo",
+        "answers": [["init"]],
+        "hint": "It is the first word of 'initialise'."
+      },
+      "activity": "Run `git init demo && cd demo && ls -a` in a terminal. If you see a `.git` entry in the list, your repository exists."
+    },
+    {
+      "concept": "The three areas: working directory, staging, repository",
+      "title": "Three areas",
+      "body": "Imagine packing a parcel. You spread your things on the table, choose what goes in the box, and then seal and label it. Git works the same way, with three places.\n\nThe **working directory** is the table. It holds your files exactly as you edit them. The **staging area**, also called the index, is the open box. It holds precisely what will go into the next commit. The **repository** is the sealed, labelled parcel on the shelf: a permanent snapshot.\n\nTwo commands move things between the places. `git add` copies your changes from the table into the box. `git commit` seals the box and stores the snapshot. This middle step is a gift. After a messy day you can add only the files that belong together, or even only some chunks of a file with `git add -p`, and write a clean commit.\n\nA file Git has never been told about is **untracked**. When you are unsure where something stands, run `git status`. It names the state of every file and even suggests your next command.\n\nUse this flow every time you save work: edit, `git status`, `git add`, `git commit`. Nothing is stored in history until the commit step happens.",
+      "examples": ["Create a repository and make commits"],
+      "motion": {
+        "title": "A change travels through the three areas",
+        "nodes": [
+          {"id": "wd", "label": "Working dir", "icon": "code", "x": 0.5, "y": 2},
+          {"id": "st", "label": "Staging area", "icon": "box", "x": 4, "y": 2},
+          {"id": "repo", "label": "Repository", "icon": "db", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "wd", "to": "st"},
+          {"from": "st", "to": "repo"}
+        ],
+        "steps": [
+          {"say": "You edit calc.sh in your working directory. Git sees a change but has stored nothing.", "badge": [{"node": "wd", "text": "modified"}], "glow": ["wd"]},
+          {"say": "Git add copies exactly that change into the staging area.", "flow": [["wd", "st"]], "badge": [{"node": "st", "text": "staged"}], "glow": ["st"]},
+          {"say": "Git commit seals the staged snapshot into the repository.", "flow": [["st", "repo"]], "badge": [{"node": "repo", "text": "commit a1b2c3d"}], "glow": ["repo"]},
+          {"say": "The staging area is empty again, ready for the next focused commit.", "badge": [{"node": "st", "text": ""}, {"node": "wd", "text": "clean"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Stage your changes hunk by hunk, choosing which pieces go into the next commit.",
+        "code": "git ___ -p",
+        "answers": [["add"]],
+        "hint": "This command copies changes into the staging area."
+      },
+      "activity": "In a repository, edit one file, then run `git status`, `git add <file>` and `git status` again. The file should move from 'Changes not staged' to 'Changes to be committed'."
+    },
+    {
+      "concept": "Commits, hashes and HEAD",
+      "title": "Commits and HEAD",
+      "body": "A commit is like a numbered, signed page in a ship's logbook. It records what the crew's work looked like at that moment, who wrote the entry, when, and why. Each page also points back to the page before it, so the pages form one long chain.\n\nEvery commit gets a **hash**, a long fingerprint such as `a1b2c3d`, calculated from its content. If anyone changes even one letter of an old commit, its fingerprint changes. That makes history tamper-evident: it cannot be altered quietly.\n\n`HEAD` is a pointer that says where you are standing in that chain. Normally it points at a branch name, and that branch points at the newest commit.\n\nYour message is the part future readers see first, so write it for them. Say what changed and why.\n\n| Message | Verdict |\n|---|---|\n| `fix stuff` | Useless a month later |\n| `update` | Says nothing |\n| `add PayPal payment retry` | Clear and searchable |\n\nUse `git log --oneline` to read the chain and `git show HEAD` to look inside the latest commit. When a bug appears, good messages let you find the guilty change in seconds.",
+      "examples": ["Inspect history and find who changed what"],
+      "exercise": {
+        "q": "Show the history in a compact form with one commit per line.",
+        "code": "git log ___",
+        "answers": [["--oneline"]],
+        "hint": "The flag name literally says 'one line'."
+      },
+      "activity": "Run `git log --oneline` and then `git show HEAD` in any repository. You should see a short hash and message first, then the full details of the latest commit."
+    },
+    {
+      "concept": "Branches",
+      "title": "Branches",
+      "body": "Picture a sticky note stuck on one page of a notebook. The note is not a copy of the notebook. It simply marks a place. A Git branch is that sticky note: a movable label pointing at one commit. Because nothing is copied, making a branch is instant and free.\n\nYou use branches to keep risky or half-finished work away from the stable line. The default branch, `main`, stays calm while you experiment on `feature/login`. When the work is good, you merge it back.\n\nTo create a branch and move onto it in one go, run `git switch -c feature/login`. From then on, each new commit moves only the label you are standing on. Other branches stay where they were.\n\nHealthy branches are short-lived, from a few hours to a few days. A branch that lives for weeks drifts away from `main`, and merging it later hurts. Sync often to avoid that.\n\nIf you must stop in the middle of a task, you do not need a commit. Run `git stash push -m \"wip\"` to shelve the work, switch to another branch, and later bring it back with `git stash pop`.",
+      "examples": ["Stash work in progress"],
+      "motion": {
+        "title": "A branch is a movable label",
+        "nodes": [
+          {"id": "c1", "label": "Commit 1", "icon": "git", "x": 0, "y": 2},
+          {"id": "c2", "label": "Commit 2", "icon": "git", "x": 2, "y": 2},
+          {"id": "c3", "label": "Commit 3", "icon": "git", "x": 4, "y": 2},
+          {"id": "main", "label": "main", "icon": "branch", "x": 4, "y": 0.5},
+          {"id": "c4", "label": "Commit 4", "icon": "git", "x": 6.5, "y": 3.5},
+          {"id": "feat", "label": "feature/login", "icon": "branch", "x": 6.5, "y": 1}
+        ],
+        "edges": [
+          {"from": "c1", "to": "c2"},
+          {"from": "c2", "to": "c3"},
+          {"from": "main", "to": "c3", "dashed": true},
+          {"from": "c3", "to": "c4"},
+          {"from": "feat", "to": "c3", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Main is just a label pointing at the newest commit, commit 3.", "glow": ["main"]},
+          {"say": "You run git switch dash c feature slash login. A second label appears, instantly.", "show": ["feat"], "badge": [{"node": "feat", "text": "HEAD"}], "glow": ["feat"]},
+          {"say": "You commit on the new branch, and only that label moves forward.", "show": ["c4"], "flow": [["c3", "c4"]]},
+          {"say": "Main has not moved at all, so the stable line stays safe.", "glow": ["main", "c3"]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a branch called feature/login and switch to it in one command.",
+        "code": "git switch ___ feature/login",
+        "answers": [["-c", "--create"]],
+        "hint": "The letter stands for 'create'."
+      },
+      "activity": "Run `git switch -c practice`, make a commit, then `git log --oneline --all --decorate`. You should see two labels, `main` and `practice`, on different commits."
+    },
+    {
+      "concept": "Remotes: origin, clone, fork, upstream",
+      "title": "Remotes and forks",
+      "body": "A remote is like a twin notebook kept in another building. It holds the same history, and you can send pages back and forth. Usually that building is GitHub.\n\nThe name `origin` is the standard nickname for the remote you cloned from. When you run `git clone <url>`, Git downloads the repository and sets up `origin` for you. A repository created with `git init` has no remote at all, which is why `git push` fails until you run `git remote add origin <url>`.\n\nA **fork** is different. It is a copy made on GitHub, under your own account. You use it to contribute to a project where you have no write access. You clone your fork, do your work, and push to it.\n\nA fork does not update itself. To follow the original project, add it as a second remote with the conventional name `upstream`, then fetch from it.\n\n| Name | Points to |\n|---|---|\n| `origin` | The repository you cloned, often your fork |\n| `upstream` | The original project you forked from |\n\nRun `git remote -v` at any time to list your remotes and their addresses. Keep your SSH key set up first, so pushing never asks for a password.",
+      "examples": ["Connect to GitHub with SSH", "Clone, fork and keep a fork in sync"],
+      "motion": {
+        "title": "Fork, clone and keep in sync",
+        "nodes": [
+          {"id": "orig", "label": "Original repo", "icon": "cloud", "x": 7, "y": 0.5},
+          {"id": "fork", "label": "Your fork", "icon": "cloud", "x": 3.5, "y": 2},
+          {"id": "local", "label": "Your laptop", "icon": "laptop", "x": 0, "y": 2}
+        ],
+        "edges": [
+          {"from": "orig", "to": "fork", "dashed": true},
+          {"from": "fork", "to": "local"}
+        ],
+        "steps": [
+          {"say": "You cannot push to the original project, so you fork it on GitHub.", "flow": [["orig", "fork"]], "glow": ["fork"]},
+          {"say": "You clone your fork to your laptop. Git names that remote origin.", "flow": [["fork", "local"]], "badge": [{"node": "fork", "text": "origin"}]},
+          {"say": "You add the original as a second remote called upstream.", "badge": [{"node": "orig", "text": "upstream"}], "glow": ["orig"]},
+          {"say": "Git fetch upstream brings the original's new commits down to your laptop.", "flow": [["orig", "local"]]},
+          {"say": "After merging, git push origin main updates your fork on GitHub.", "flow": [["local", "fork"]], "glow": ["fork"]}
+        ]
+      },
+      "exercise": {
+        "q": "Add the original project as a remote named upstream.",
+        "code": "git remote ___ upstream https://github.com/ORIGINAL/some-project.git",
+        "answers": [["add"]],
+        "hint": "You are adding a new entry to your list of remotes."
+      },
+      "activity": "Run `git remote -v` inside any cloned repository. You should see `origin` listed twice, once for fetch and once for push."
+    },
+    {
+      "concept": "fetch, pull and push",
+      "title": "Fetch, pull, push",
+      "body": "Think of a mailbox at the end of your street. Checking the mailbox to see what arrived is `git fetch`. Taking the letters inside and filing them in your drawer is `git pull`. Posting your own letters is `git push`.\n\n`git fetch` downloads new commits from the remote, but it does not touch your files. It only updates your view of the remote, such as `origin/main`. That makes it safe to run any time.\n\n`git pull` is fetch followed by a merge, or by a rebase if you use `git pull --rebase`. It changes your current branch. A good habit is to pull with rebase before you start work and before you push, so your branch sits on top of the newest `main`.\n\n`git push` uploads your commits. The first time you push a new branch, add `-u`, short for `--set-upstream`. After that, plain `git push` and `git pull` know where to go.\n\nIf `git push` complains that there is no destination, the repository has no remote yet. Add one with `git remote add origin <url>`, then run `git push -u origin main`.\n\nUse fetch when you only want to look, and pull when you want to update.",
+      "examples": ["Push a local project to a new GitHub repo"],
+      "motion": {
+        "title": "Fetch looks, pull updates, push shares",
+        "nodes": [
+          {"id": "files", "label": "Your files", "icon": "doc", "x": 0, "y": 4},
+          {"id": "local", "label": "Local main", "icon": "db", "x": 3, "y": 2},
+          {"id": "track", "label": "origin/main", "icon": "git", "x": 3, "y": 0},
+          {"id": "remote", "label": "GitHub origin", "icon": "cloud", "x": 6.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "local", "to": "files"},
+          {"from": "remote", "to": "track", "dashed": true},
+          {"from": "local", "to": "remote"}
+        ],
+        "steps": [
+          {"say": "A teammate pushes a new commit. GitHub now has something your laptop lacks.", "badge": [{"node": "remote", "text": "new commit"}], "glow": ["remote"]},
+          {"say": "Git fetch copies it down, but only into origin slash main. Your files stay untouched.", "flow": [["remote", "track"]], "glow": ["track"]},
+          {"say": "Git pull goes further. It merges or rebases the new commit into your branch.", "flow": [["track", "local"], ["local", "files"]], "badge": [{"node": "remote", "text": ""}]},
+          {"say": "You commit your own work, then git push uploads it to GitHub.", "flow": [["local", "remote"]], "badge": [{"node": "remote", "text": "yours too"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Publish the new branch and remember the upstream so later you can just type git push.",
+        "code": "git push ___ origin feature/percentage",
+        "answers": [["-u", "--set-upstream"]],
+        "hint": "It is short for 'set upstream'."
+      },
+      "activity": "Run `git fetch` and then `git status` in a cloned repo. Git tells you whether you are behind, ahead or up to date, and your files have not changed."
+    },
+    {
+      "concept": "Merge, fast-forward and merge conflicts",
+      "title": "Merge and conflicts",
+      "body": "Two roads can meet in two ways. If only one road moved on, you simply keep walking down it. If both roads moved on, a junction is needed. Git merging works exactly like that.\n\nRun `git merge feature` while standing on `main`. If `main` has not moved since the branch started, Git slides the `main` label forward. This is a **fast-forward**, and no new commit is needed. If both lines have new commits, Git creates a **merge commit** with two parents. True history is kept.\n\nA **conflict** happens when both sides changed the same lines. Git refuses to guess. It stops and writes markers into the file:\n\n```\n<<<<<<< HEAD\nyour version\n=======\ntheir version\n>>>>>>> feature\n```\n\nTo resolve it, open the file and decide what the final text should be. Delete the three marker lines. Then run `git add <file>` and finish with `git commit`. If you panic, `git merge --abort` returns you to the state before the merge.\n\nWhen you do not understand the other person's change, ask the author. A conflict is a conversation, not just a text edit. Use `git status` to see which files are marked 'both modified'.",
+      "examples": ["Resolve a merge conflict"],
+      "motion": {
+        "title": "A merge that hits a conflict",
+        "nodes": [
+          {"id": "base", "label": "Common commit", "icon": "git", "x": 0, "y": 2},
+          {"id": "main", "label": "main change", "icon": "branch", "x": 3, "y": 0.5},
+          {"id": "feat", "label": "feature change", "icon": "branch", "x": 3, "y": 3.5},
+          {"id": "merge", "label": "git merge", "icon": "git", "x": 6, "y": 2},
+          {"id": "cf", "label": "Conflict markers", "icon": "bug", "x": 6, "y": 4},
+          {"id": "ok", "label": "Merge commit", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "base", "to": "main"},
+          {"from": "base", "to": "feat"},
+          {"from": "main", "to": "merge"},
+          {"from": "feat", "to": "merge"},
+          {"from": "merge", "to": "ok", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Both branches grew from the same commit, and each changed the same line.", "glow": ["main", "feat"]},
+          {"say": "You run git merge. Git tries to combine the two changes automatically.", "flow": [["main", "merge"], ["feat", "merge"]], "glow": ["merge"]},
+          {"say": "It cannot choose between two edits of one line, so it stops and marks the file.", "show": ["cf"], "flow": [["merge", "cf"]], "badge": [{"node": "cf", "text": "both modified"}]},
+          {"say": "You edit the file to the right final text and delete the marker lines.", "glow": ["cf"], "badge": [{"node": "cf", "text": "fixed"}]},
+          {"say": "Git add, then git commit, and the merge finishes with two parents.", "show": ["ok"], "hide": ["cf"], "flow": [["merge", "ok"]], "glow": ["ok"]}
+        ]
+      },
+      "exercise": {
+        "q": "Give up on a conflicted merge and return to the state before it began.",
+        "code": "git merge ___",
+        "answers": [["--abort"]],
+        "hint": "The word means 'stop and cancel'."
+      },
+      "activity": "In a scratch repo, change the same line on two branches and merge them. Git prints CONFLICT and `git status` lists the file as 'both modified'; after you fix and commit, `git status` shows a clean tree."
+    },
+    {
+      "concept": "Rebase, squash and cherry-pick",
+      "title": "Rebase and cherry-pick",
+      "body": "Suppose you wrote a chapter, and meanwhile the editor changed the opening pages. With a merge, you staple your chapter to the new book and keep a note of what happened. With a **rebase**, you retype your chapter after the new opening, so the story reads in a straight line.\n\n`git rebase main` replays your branch's commits on top of the latest `main`. The result is a clean, linear history, but the replayed commits are new commits with new hashes. Merge preserves what happened. Rebase rewrites it to look tidy.\n\nHere is the golden rule: never rebase commits that other people have already pulled, such as `main`. Rewriting shared history breaks their copies.\n\n**Squash** means folding several small commits into one. Run `git rebase -i HEAD~3` to squash, reorder or reword your own local commits before review.\n\n**Cherry-pick** is different again. `git cherry-pick <hash>` copies a single commit onto your current branch. It is perfect for backporting an urgent fix to a release branch.\n\n| Tool | Best for |\n|---|---|\n| merge | Keeping true history |\n| rebase | Tidy, linear private work |\n| cherry-pick | Copying one fix |",
+      "examples": ["Merge versus rebase side by side"],
+      "motion": {
+        "title": "Rebase replays your commit on a new base",
+        "nodes": [
+          {"id": "base", "label": "C1 old base", "icon": "git", "x": 0, "y": 2},
+          {"id": "main", "label": "main: C2", "icon": "git", "x": 2.5, "y": 0.5},
+          {"id": "f1", "label": "feature: F1", "icon": "git", "x": 2.5, "y": 3.5},
+          {"id": "f1n", "label": "F1 (new hash)", "icon": "git", "x": 5.5, "y": 0.5},
+          {"id": "rule", "label": "Never on main", "icon": "lock", "x": 8, "y": 3}
+        ],
+        "edges": [
+          {"from": "base", "to": "main"},
+          {"from": "base", "to": "f1"},
+          {"from": "main", "to": "f1n"}
+        ],
+        "steps": [
+          {"say": "Your feature commit F1 and main's new commit C2 both start from C1.", "glow": ["f1", "main"]},
+          {"say": "You run git rebase main. Git lifts your commit off its old base.", "flow": [["f1", "f1n"]], "glow": ["f1"]},
+          {"say": "It replays the change on top of C2, creating a brand new commit.", "show": ["f1n"], "hide": ["f1"], "badge": [{"node": "f1n", "text": "new hash"}]},
+          {"say": "History is now one straight line, with no merge bubble.", "glow": ["main", "f1n"]},
+          {"say": "Golden rule: never rebase commits others have already pulled, such as main.", "show": ["rule"], "glow": ["rule"]}
+        ]
+      },
+      "exercise": {
+        "q": "Squash or reword your last three local commits interactively.",
+        "code": "git rebase ___ HEAD~3",
+        "answers": [["-i", "--interactive"]],
+        "hint": "The letter stands for 'interactive'."
+      },
+      "activity": "On a throwaway branch, make two small commits, then run `git rebase -i HEAD~2` and change the second `pick` to `squash`. `git log --oneline` should then show one commit instead of two."
+    },
+    {
+      "concept": "Undoing things safely",
+      "title": "Undoing safely",
+      "body": "Mistakes in Git are like spills. A small spill needs a paper towel, not a mop and a new floor. The trick is to pick the lightest tool for how far the mistake has travelled.\n\n- Edited a file and regret it, nothing staged yet? `git restore <file>` throws the edit away.\n- Staged the wrong file? `git restore --staged <file>` unstages it and keeps your edits.\n- Wrote a bad message on your last commit, and have not pushed? `git commit --amend` fixes it.\n- Bad commit already shared with the team? `git revert <hash>` adds a new commit that cancels the old one. History stays honest, so it is safe for shared branches.\n\n`git reset --hard <hash>` is the heavy mop. It moves your branch back and discards work. Avoid it on shared branches.\n\nIf you do lose a commit, do not panic. `git reflog` lists every place `HEAD` has been, even 'lost' ones. You can reset or cherry-pick back to one of them. Uncommitted work, however, cannot be recovered.\n\nWhen a rewritten branch of your own must be pushed, use `git push --force-with-lease`, never plain `--force`, and never on `main`.",
+      "examples": ["Undo mistakes safely"],
+      "motion": {
+        "title": "Pick the undo tool by how far the change travelled",
+        "nodes": [
+          {"id": "wd", "label": "Working dir", "icon": "code", "x": 0, "y": 2},
+          {"id": "st", "label": "Staging", "icon": "box", "x": 2.5, "y": 2},
+          {"id": "repo", "label": "Local commit", "icon": "db", "x": 5, "y": 2},
+          {"id": "remote", "label": "Shared remote", "icon": "cloud", "x": 7.5, "y": 2},
+          {"id": "reflog", "label": "git reflog", "icon": "clock", "x": 5, "y": 0}
+        ],
+        "edges": [
+          {"from": "wd", "to": "st"},
+          {"from": "st", "to": "repo"},
+          {"from": "repo", "to": "remote"}
+        ],
+        "steps": [
+          {"say": "An unstaged edit you regret is undone with git restore on the file.", "badge": [{"node": "wd", "text": "git restore"}], "glow": ["wd"]},
+          {"say": "A file staged by mistake leaves staging with git restore dash dash staged.", "badge": [{"node": "st", "text": "restore --staged"}], "glow": ["st"]},
+          {"say": "A commit not yet pushed can be fixed with git commit dash dash amend.", "badge": [{"node": "repo", "text": "--amend"}], "glow": ["repo"]},
+          {"say": "A commit already shared is cancelled with git revert, which adds a new commit.", "badge": [{"node": "remote", "text": "git revert"}], "glow": ["remote"]},
+          {"say": "If commits seem lost after a hard reset, git reflog remembers where HEAD has been.", "show": ["reflog"], "flow": [["reflog", "repo"]], "glow": ["reflog"]}
+        ]
+      },
+      "exercise": {
+        "q": "Undo the commit 3f2a1bc safely on a shared branch by adding a new cancelling commit.",
+        "code": "git ___ 3f2a1bc",
+        "answers": [["revert"]],
+        "hint": "The word means 'turn back', and it does not rewrite history."
+      },
+      "activity": "In a practice repo, make a commit, then run `git revert HEAD --no-edit` and `git log --oneline`. You should see the original commit and a new one named Revert, with nothing deleted."
+    },
+    {
+      "concept": "Tags and releases",
+      "title": "Tags and releases",
+      "body": "A branch label moves every time you commit. A **tag** is its opposite: a permanent sticker on one commit that never moves. Think of the date stamp on a product box. It always points to the exact same contents.\n\nTags are used for versions such as `v1.0.0`. You should use an **annotated** tag for releases, created with `git tag -a v1.0.0 -m \"release 1.0.0\"`. It stores a message, the author and a date, which makes it a proper record.\n\nBecause a tag never moves, a build made 'from v1.0.0' is reproducible. Anyone, at any time, can rebuild exactly what shipped. Many pipelines also start automatically when a tag is pushed, and a hotfix is usually branched from the production tag.\n\nTags are not sent by a plain push, so you publish them by name, for example `git push origin v1.0.0`.\n\nOn GitHub, a **Release** is a tag plus release notes and downloadable files. You can create one from the terminal with `gh release create v1.0.0 --generate-notes`.\n\nUse semantic version numbers: bump the last number for fixes, and the middle number for new features. List all tags with `git tag`.",
+      "examples": ["Cherry-pick a hotfix and tag a release"],
+      "motion": {
+        "title": "A tag pins a release, a hotfix branches from it",
+        "nodes": [
+          {"id": "c1", "label": "Commit 1", "icon": "git", "x": 0, "y": 2},
+          {"id": "c2", "label": "Commit 2", "icon": "git", "x": 2.5, "y": 2},
+          {"id": "c3", "label": "Commit 3", "icon": "git", "x": 5, "y": 2},
+          {"id": "tag", "label": "v1.0.0", "icon": "box", "x": 2.5, "y": 0},
+          {"id": "build", "label": "Release build", "icon": "gear", "x": 7, "y": 0},
+          {"id": "fix", "label": "hotfix branch", "icon": "branch", "x": 2.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "c1", "to": "c2"},
+          {"from": "c2", "to": "c3"},
+          {"from": "tag", "to": "c2", "dashed": true},
+          {"from": "tag", "to": "build"}
+        ],
+        "steps": [
+          {"say": "You tag commit 2 as v1.0.0 with git tag dash a.", "flow": [["tag", "c2"]], "glow": ["tag"]},
+          {"say": "Work continues. Commit 3 arrives, but the tag does not move.", "show": ["c3"], "flow": [["c2", "c3"]]},
+          {"say": "Pushing the tag can trigger a pipeline that builds exactly commit 2.", "flow": [["tag", "build"]], "glow": ["build"]},
+          {"say": "A production bug appears, so a hotfix branch starts from the tag.", "show": ["fix"], "flow": [["tag", "fix"]], "glow": ["fix"]},
+          {"say": "Anyone can rebuild v1.0.0 later and get the very same result.", "badge": [{"node": "tag", "text": "never moves"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create an annotated tag v1.0.0 with the message release 1.0.0.",
+        "code": "git tag ___ v1.0.0 -m \"release 1.0.0\"",
+        "answers": [["-a", "--annotate"]],
+        "hint": "The letter stands for 'annotated'."
+      },
+      "activity": "Run `git tag -a v0.1.0 -m \"first tag\"` and then `git show v0.1.0`. You should see the tag message, your name and the commit it points to."
+    },
+    {
+      "concept": "Branching strategies",
+      "title": "Branching strategies",
+      "body": "A branching strategy is the team's written agreement about which branches exist and how work travels between them. Think of road rules: they do not make you faster, but they stop crashes.\n\nThere are three common models.\n\n| Model | How it works | Good fit |\n|---|---|---|\n| Trunk-based | Tiny branches merged to `main` many times a day, guarded by CI and feature flags | Teams with strong automated tests |\n| GitHub flow | One `main`, short feature branch, pull request, merge, deploy | Most web teams |\n| Gitflow | `main`, `develop`, `feature/*`, `release/*`, `hotfix/*` | Versioned products with scheduled releases |\n\nThe classic interview answer describes four branch types. **main** is the always-current integration line. **feature** branches hold new work. A **release** branch is cut when a version's features are done, and only testing and fixes happen there. A **hotfix** branch is a very short urgent fix for production.\n\nThe rule that ties everything together: every change must flow back to `main`. A hotfix is therefore merged into the release branch and into `main`, or it returns in the next release.\n\nOne branch per environment costs many clusters. Smaller teams often use `dev` plus `main` with release candidates. Real companies differ, so learn the one your team uses.",
+      "examples": [],
+      "exercise": {
+        "q": "Name the branch type used for a very short urgent production fix.",
+        "code": "git switch -c ___/fix-login release/v1",
+        "answers": [["hotfix"]],
+        "hint": "Think of a quick repair that cannot wait for the next release."
+      },
+      "activity": "Write down in one sentence which branches your own project will have and where each one is merged. Then create a `dev` branch with `git switch -c dev` and see it in `git branch`."
+    },
+    {
+      "concept": "Pull requests, code review and branch protection",
+      "title": "Pull requests",
+      "body": "A pull request is like handing a draft to a colleague with the words 'please look this over before it goes in the book'. You ask to merge one branch into another, and the team can discuss, test and approve the change first.\n\nThe PR page is where several things happen at once. Tests run automatically, reviewers leave comments, and approvals are recorded. That record becomes your audit trail.\n\n**Branch protection**, set up as GitHub rulesets or classic rules, makes the process compulsory. Typical rules are:\n\n- No direct pushes to `main`.\n- A pull request with at least one approval.\n- Required status checks must pass.\n- Conversations must be resolved.\n- No force pushes and no deletions.\n\n`CODEOWNERS` is a file that names who must review which paths, for example the `/infra/` folder. With 'require code owner review' switched on, those people are asked automatically and must approve.\n\nTogether these rules keep `main` always deployable. From the terminal, the daily loop is `git push -u origin feature/percentage`, then `gh pr create --fill`, then `gh pr merge --squash --delete-branch` after approval.\n\nNote that free private repositories may not enforce rulesets, while public ones do.",
+      "examples": ["Feature-branch and pull-request flow", "Protect main from the command line", "Audit repository access with the GitHub API"],
+      "motion": {
+        "title": "Nothing reaches main without checks and review",
+        "nodes": [
+          {"id": "dev", "label": "You", "icon": "user", "x": 0, "y": 2},
+          {"id": "feat", "label": "Feature branch", "icon": "branch", "x": 2.5, "y": 2},
+          {"id": "pr", "label": "Pull request", "icon": "git", "x": 5, "y": 2},
+          {"id": "rev", "label": "Reviewer", "icon": "eye", "x": 5, "y": 0},
+          {"id": "ci", "label": "CI checks", "icon": "gear", "x": 5, "y": 4},
+          {"id": "main", "label": "main", "icon": "lock", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "dev", "to": "feat"},
+          {"from": "feat", "to": "pr"},
+          {"from": "rev", "to": "pr"},
+          {"from": "ci", "to": "pr"},
+          {"from": "pr", "to": "main", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You push your feature branch to GitHub instead of pushing to main.", "flow": [["dev", "feat"]], "glow": ["feat"]},
+          {"say": "You open a pull request asking to merge the branch into main.", "flow": [["feat", "pr"]], "glow": ["pr"]},
+          {"say": "CI runs the tests and scans, and a reviewer reads the change.", "flow": [["ci", "pr"], ["rev", "pr"]], "glow": ["ci", "rev"]},
+          {"say": "A direct push to main would be rejected by branch protection.", "flow": [["dev", "main"]], "badge": [{"node": "main", "text": "protected"}]},
+          {"say": "Once checks pass and approval is recorded, the pull request merges.", "flow": [["pr", "main"]], "badge": [{"node": "main", "text": ""}], "glow": ["main"]}
+        ]
+      },
+      "exercise": {
+        "q": "Open a pull request from the terminal, filling the title and body from your commits.",
+        "code": "gh pr ___ --fill --base main",
+        "answers": [["create"]],
+        "hint": "You are making a brand new pull request."
+      },
+      "activity": "On a practice repo, push a feature branch and run `gh pr create --fill`. The command prints a URL, and opening it shows your pull request."
+    },
+    {
+      "concept": "Hooks and Git hygiene automation",
+      "title": "Hooks",
+      "body": "A hook is like a security guard at the door of a building. Before anyone enters, the guard runs a quick check, and a failed check means the door stays closed. In Git, a hook is a script inside `.git/hooks` that runs at a chosen moment. The `pre-commit` hook runs just before a commit is created, and if the script exits with a non-zero code, the commit is blocked.\n\nThere is one catch. Hooks live inside `.git`, and `.git` is not copied when someone clones. Each developer would have to install them by hand.\n\nThe **pre-commit framework** solves this. You describe your hooks in a file named `.pre-commit-config.yaml`, which you commit like any other file. Then every teammate runs one command, `pre-commit install`, to activate them. You can add a Gitleaks hook that scans staged changes for keys and tokens.\n\nRemember that a developer can skip hooks with `git commit --no-verify`. So treat hooks as a helpful early warning, a convenience layer. The real enforcement lives in CI and branch protection, which nobody can bypass from their own laptop.\n\nAfter every fresh clone, run `pre-commit install` again, or your hook will silently never fire.",
+      "examples": ["Block secrets locally with pre-commit and Gitleaks"],
+      "motion": {
+        "title": "A pre-commit hook guards the commit",
+        "nodes": [
+          {"id": "dev", "label": "git commit", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "hook", "label": "pre-commit hook", "icon": "gear", "x": 3, "y": 2},
+          {"id": "scan", "label": "Gitleaks", "icon": "shield", "x": 3, "y": 0},
+          {"id": "repo", "label": "Local repo", "icon": "db", "x": 6.5, "y": 2},
+          {"id": "stop", "label": "Commit blocked", "icon": "cross", "x": 6.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "dev", "to": "hook"},
+          {"from": "hook", "to": "scan"},
+          {"from": "hook", "to": "repo"}
+        ],
+        "steps": [
+          {"say": "You run git commit, and Git calls the pre-commit hook before saving anything.", "flow": [["dev", "hook"]], "glow": ["hook"]},
+          {"say": "The hook asks Gitleaks to scan the staged changes for keys and tokens.", "flow": [["hook", "scan"]], "glow": ["scan"]},
+          {"say": "Nothing suspicious means exit code zero, and the commit is stored.", "flow": [["hook", "repo"]], "glow": ["repo"]},
+          {"say": "A fake key in the changes returns exit code one, and the commit is blocked.", "show": ["stop"], "flow": [["hook", "stop"]], "badge": [{"node": "stop", "text": "exit 1"}]},
+          {"say": "Using no-verify skips this guard, which is why CI must back it up.", "badge": [{"node": "hook", "text": "can be skipped"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Activate the hooks described in .pre-commit-config.yaml for this clone.",
+        "code": "pre-commit ___",
+        "answers": [["install"]],
+        "hint": "It writes the hook into .git/hooks for you."
+      },
+      "activity": "Install the framework with `pipx install pre-commit`, add the Gitleaks config and run `pre-commit install`. Then run `ls .git/hooks/pre-commit`; if the file exists, the hook is active."
+    },
+    {
+      "concept": "Repository security layers",
+      "title": "Security layers",
+      "body": "A castle is not protected by one wall. It has a moat, a wall, a gate and guards, so an attacker who passes one layer meets the next. Secrets in a repository need the same defence in depth.\n\nWeakest to strongest, the layers are these:\n\n1. **`.gitignore`** skips known file names such as `.env` and `*.pem`. It cannot see a key pasted inside some other file.\n2. **Pre-commit hooks** read the content of every staged file and match secret patterns. They run locally and can be skipped.\n3. **History scans** with `gitleaks detect` check old commits, which catches leaks from the past.\n4. **CI scanning** runs on every pull request and cannot be skipped by a developer.\n\nOn top of these sit least-privilege access, branch protection, `CODEOWNERS` and Dependabot, which opens pull requests when a dependency has a known vulnerability.\n\nNo single layer is enough, but the combination is. And if a secret does leak, remember the order: **rotate the credential first**, because clones and forks may already hold it. Cleaning history with `git filter-repo` comes second.\n\nCommit a `.env.example` with empty values, and never commit the real `.env`.",
+      "examples": ["Ignore files with .gitignore", "Scan the whole history and wire Gitleaks into CI", "CODEOWNERS and Dependabot", "Remove a leaked secret (after rotating it)"],
+      "motion": {
+        "title": "Four layers between a secret and main",
+        "nodes": [
+          {"id": "secret", "label": "Secret key", "icon": "key", "x": 0, "y": 2},
+          {"id": "ignore", "label": ".gitignore", "icon": "doc", "x": 2, "y": 2},
+          {"id": "hook", "label": "Pre-commit", "icon": "gear", "x": 4, "y": 2},
+          {"id": "ci", "label": "CI scan", "icon": "shield", "x": 6, "y": 2},
+          {"id": "main", "label": "main", "icon": "lock", "x": 8, "y": 2},
+          {"id": "hist", "label": "History scan", "icon": "clock", "x": 4, "y": 4}
+        ],
+        "edges": [
+          {"from": "secret", "to": "ignore"},
+          {"from": "ignore", "to": "hook"},
+          {"from": "hook", "to": "ci"},
+          {"from": "ci", "to": "main"},
+          {"from": "hist", "to": "hook", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A secret key sits in a file, one careless commit away from the repository.", "glow": ["secret"]},
+          {"say": "Layer one, gitignore, blocks it only if the file name is a known one.", "flow": [["secret", "ignore"]], "glow": ["ignore"]},
+          {"say": "Layer two, the pre-commit hook, reads the content and catches a key in any file.", "flow": [["ignore", "hook"]], "glow": ["hook"]},
+          {"say": "Layer three, a history scan, finds anything old that slipped through before.", "flow": [["hist", "hook"]], "glow": ["hist"]},
+          {"say": "Layer four, the CI scan, runs on every pull request and cannot be skipped.", "flow": [["hook", "ci"]], "glow": ["ci"]},
+          {"say": "Only clean changes ever reach main.", "flow": [["ci", "main"]], "badge": [{"node": "main", "text": "clean"}], "glow": ["main"]}
+        ]
+      },
+      "exercise": {
+        "q": "Stop tracking .env but keep the file on your disk.",
+        "code": "git rm ___ .env",
+        "answers": [["--cached"]],
+        "hint": "The flag removes it from the index only, the cache of tracked files."
+      },
+      "activity": "Create a `.gitignore` containing `.env`, make a file called `.env`, then run `git check-ignore -v .env`. Git prints the rule that matched, which proves the file is ignored."
+    }
+  ]
+}

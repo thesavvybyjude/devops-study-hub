@@ -1,0 +1,540 @@
+{
+  "pages": [
+    {
+      "concept": "Desired state and the control loop",
+      "title": "Control loop",
+      "body": "Think of a thermostat. You set the room to 21 degrees and walk away. The thermostat keeps checking the real temperature and switches the heater on or off until the two numbers match. Kubernetes works the same way.\n\nEvery thing in the cluster is an **object**. Each object has a `spec`, which is what you want, and a `status`, which is what exists right now. A **controller** is a small loop that reads both, spots a difference and acts to close it. Then it checks again, forever.\n\nSuppose your spec says `replicas: 3` and one pod crashes. The status now says 2. The controller sees that 2 is not 3 and creates one more pod. Nobody typed a command and nobody was paged.\n\nThis is why you work with YAML files and run `kubectl apply` again and again, instead of starting containers one by one. The file is the single source of truth. Change the file, apply it, and the controllers do the rest.\n\nUse this idea every time you work with Kubernetes: describe the end result, not the steps. If something drifts away from your file, the loop pulls it back.",
+      "examples": ["Declarative workflow: diff, dry-run, apply, prune"],
+      "motion": {
+        "title": "A controller closes the gap between desired and actual",
+        "nodes": [
+          {"id": "file", "label": "deploy.yaml", "icon": "doc", "x": 0, "y": 2},
+          {"id": "ctl", "label": "Controller", "icon": "gear", "x": 3, "y": 2},
+          {"id": "pod1", "label": "Pod 1", "icon": "pod", "x": 6, "y": 0},
+          {"id": "pod2", "label": "Pod 2", "icon": "pod", "x": 6, "y": 2},
+          {"id": "pod3", "label": "Pod 3", "icon": "pod", "x": 6, "y": 4},
+          {"id": "pod4", "label": "Replacement", "icon": "pod", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "file", "to": "ctl"},
+          {"from": "ctl", "to": "pod1"},
+          {"from": "ctl", "to": "pod2"},
+          {"from": "ctl", "to": "pod3"}
+        ],
+        "steps": [
+          {"say": "You write replicas: 3 in a YAML file. That is the desired state.", "glow": ["file"], "badge": [{"node": "file", "text": "replicas: 3"}]},
+          {"say": "The controller compares the file with reality and finds three pods running. Desired equals actual.", "flow": [["file", "ctl"]], "glow": ["ctl"]},
+          {"say": "One pod crashes. Now the cluster has two pods, not three.", "hide": ["pod3"], "badge": [{"node": "ctl", "text": "2 is not 3"}]},
+          {"say": "The controller notices the gap on its own, with no human involved.", "glow": ["ctl"]},
+          {"say": "It creates a replacement pod, and the loop goes quiet until the next difference.", "show": ["pod4"], "flow": [["ctl", "pod4"]], "badge": [{"node": "ctl", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create or update the objects described in deploy.yaml.",
+        "code": "kubectl ___ -f deploy.yaml",
+        "answers": [["apply"]],
+        "hint": "The same verb works for the first run and for every later change."
+      },
+      "activity": "Run `kubectl diff -f deploy.yaml` before applying a file. If it prints lines starting with + or -, that is the gap the controller is about to close."
+    },
+    {
+      "concept": "Architecture: control plane and worker nodes",
+      "title": "Architecture",
+      "body": "Picture a restaurant. The manager takes orders, keeps the books and decides which cook gets which dish. The cooks in the kitchen actually make the food. Kubernetes splits its work the same way.\n\nThe **control plane** is the management side. The **kube-apiserver** is the front door, and every request passes through it. It checks who you are and whether you may do the thing. **etcd** stores the whole cluster state, so it is the part you back up. The **scheduler** picks a node for each new pod. The **controller manager** runs the control loops.\n\nThe **worker nodes** are the kitchen. Each one runs a **kubelet**, the agent that starts containers through a runtime such as containerd and reports health. It also runs **kube-proxy**, which wires Service addresses to real pods.\n\nTo remember the order for a new pod: kubectl, API server, etcd, scheduler, kubelet, runtime.\n\n| Part | Where | Job |\n|---|---|---|\n| API server | control plane | front door and checks |\n| etcd | control plane | stores state |\n| scheduler | control plane | picks the node |\n| kubelet | every node | runs the pod |\n\nLocal tools like minikube and kind pack all of this into one machine for learning. Real clusters are usually managed by EKS, GKE or AKS.",
+      "examples": ["Install kubectl and a local cluster on Ubuntu", "Inspect the cluster", "Production clusters and cleanup"],
+      "motion": {
+        "title": "What happens when you create a pod",
+        "nodes": [
+          {"id": "you", "label": "kubectl", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "api", "label": "API server", "icon": "server", "x": 2.5, "y": 2},
+          {"id": "etcd", "label": "etcd", "icon": "db", "x": 2.5, "y": 0},
+          {"id": "sch", "label": "Scheduler", "icon": "clock", "x": 5, "y": 0},
+          {"id": "kl", "label": "kubelet", "icon": "gear", "x": 5.5, "y": 2},
+          {"id": "rt", "label": "containerd", "icon": "container", "x": 5.5, "y": 4},
+          {"id": "pod", "label": "Your pod", "icon": "pod", "x": 7.5, "y": 4}
+        ],
+        "groups": [
+          {"label": "Control plane", "nodes": ["api", "etcd", "sch"]},
+          {"label": "Worker node", "nodes": ["kl", "rt", "pod"]}
+        ],
+        "edges": [
+          {"from": "you", "to": "api"},
+          {"from": "api", "to": "etcd"},
+          {"from": "sch", "to": "api"},
+          {"from": "api", "to": "kl"},
+          {"from": "kl", "to": "rt"}
+        ],
+        "steps": [
+          {"say": "kubectl sends your YAML to the API server, the front door of the cluster.", "flow": [["you", "api"]], "glow": ["api"]},
+          {"say": "The API server checks who you are, then saves the object in etcd.", "flow": [["api", "etcd"]], "glow": ["etcd"]},
+          {"say": "The scheduler sees a pod with no node and picks one with enough free CPU and memory.", "flow": [["sch", "api"]], "glow": ["sch"]},
+          {"say": "The kubelet on that node asks the container runtime to start the container.", "flow": [["api", "kl"], ["kl", "rt"]]},
+          {"say": "The pod starts running, and the kubelet reports its status back to the API server.", "show": ["pod"], "flow": [["rt", "pod"], ["kl", "api"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Start a single-node local cluster that runs inside Docker.",
+        "code": "minikube start --driver=___",
+        "answers": [["docker"]],
+        "hint": "You already installed this engine in the Docker module."
+      },
+      "activity": "Run `kubectl get pods -A` and find the pods in the kube-system namespace. You should see names like etcd, kube-apiserver, kube-proxy and coredns."
+    },
+    {
+      "concept": "Pod",
+      "title": "Pod",
+      "body": "A pod is like a small flat that a few housemates share. They have one street address, they can talk across the hall without going outside, and they can share a cupboard. In Kubernetes, a pod is one or more containers that share one IP address, `localhost` and optional volumes.\n\nMost pods hold a single container. Extra containers have clear jobs. A **sidecar** runs beside the app for something like shipping logs or proxying traffic. An **init container** runs first and must finish before the app starts, for example to wait until the database answers.\n\nTwo facts matter a lot. First, the pod gets the IP address, not the container, and that address changes every time the pod is replaced. Never hard-code a pod IP. Second, a **bare pod**, one you create directly, has no owner. If it dies or its node fails, nothing brings it back.\n\nThat is why you use pods to learn and debug, and use a Deployment for real work. The Deployment is the owner that replaces pods when they die.\n\nPin a version in the image, such as `nginx:1.27`, and never use `:latest`, so every copy of your pod runs the same thing.",
+      "examples": ["Run a first pod and meet its limits"],
+      "motion": {
+        "title": "Containers share a pod, and a bare pod stays dead",
+        "nodes": [
+          {"id": "app", "label": "app", "icon": "container", "x": 1, "y": 1},
+          {"id": "side", "label": "log shipper", "icon": "container", "x": 1, "y": 3, "sub": "sidecar"},
+          {"id": "vol", "label": "Shared volume", "icon": "disk", "x": 4, "y": 2},
+          {"id": "client", "label": "Other pod", "icon": "pod", "x": 7, "y": 2}
+        ],
+        "groups": [{"label": "One pod, one IP", "nodes": ["app", "side"]}],
+        "edges": [
+          {"from": "app", "to": "vol"},
+          {"from": "side", "to": "vol"},
+          {"from": "client", "to": "app", "label": "pod IP"}
+        ],
+        "steps": [
+          {"say": "Two containers sit in one pod, so they share a single IP address.", "glow": ["app", "side"]},
+          {"say": "They talk over localhost and can both read and write the same volume.", "flow": [["app", "vol"], ["side", "vol"]]},
+          {"say": "Other pods reach the whole pod by its IP, not each container separately.", "flow": [["client", "app"]]},
+          {"say": "Now the pod crashes. No controller owns it, so nothing is watching.", "hide": ["app", "side"]},
+          {"say": "A bare pod stays dead. Only a controller such as a Deployment brings replacements.", "badge": [{"node": "client", "text": "no one home"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Declare that the container listens on port 80.",
+        "code": "- ___: 80",
+        "answers": [["containerPort"]],
+        "hint": "It sits under ports: in the container spec and starts with the word container."
+      },
+      "activity": "Apply the pod.yaml from the examples, run `kubectl get pods -o wide` to see its IP, then delete it. If `kubectl get pod web` says NotFound and stays that way, you have seen a bare pod stay dead."
+    },
+    {
+      "concept": "ReplicaSet and Deployment",
+      "title": "Deployment",
+      "body": "A ReplicaSet is a shift supervisor with one rule: always keep exactly N workers on the floor. A Deployment is the site manager above that supervisor. The manager can swap in a whole new crew without closing the shop.\n\nA **ReplicaSet** keeps N identical pods running and finds them with a label selector. If you delete one pod, it makes another at once. A **Deployment** owns ReplicaSets and adds rolling updates, rollbacks and a revision history. The chain is Deployment, then ReplicaSet, then Pods. You only write the Deployment.\n\nWhat you change decides what happens:\n\n| You change | Result |\n|---|---|\n| `replicas` only | same ReplicaSet, more or fewer pods |\n| the pod template (image, env) | a new ReplicaSet and a rollout |\n\nThe old ReplicaSet is kept with zero pods. That is what makes `kubectl rollout undo` fast, because the old crew is still on the books.\n\nThe selector must match the labels in the pod template, or the Deployment is rejected. In the hardened example you also see probes, resource requests and a securityContext. These make the stateless app safe to run as the standard way to deploy.",
+      "examples": ["Deployment with probes, resources and a hardened container"],
+      "motion": {
+        "title": "A new image creates a new ReplicaSet",
+        "nodes": [
+          {"id": "dep", "label": "Deployment", "icon": "k8s", "x": 0, "y": 2},
+          {"id": "rs1", "label": "ReplicaSet v1", "icon": "box", "x": 3, "y": 1},
+          {"id": "rs2", "label": "ReplicaSet v2", "icon": "box", "x": 3, "y": 3},
+          {"id": "p1", "label": "v1 pods", "icon": "pod", "x": 6.5, "y": 1},
+          {"id": "p2", "label": "v2 pods", "icon": "pod", "x": 6.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "dep", "to": "rs1"},
+          {"from": "dep", "to": "rs2"},
+          {"from": "rs1", "to": "p1"},
+          {"from": "rs2", "to": "p2"}
+        ],
+        "steps": [
+          {"say": "You write only the Deployment. It owns a ReplicaSet, which owns the pods.", "flow": [["dep", "rs1"], ["rs1", "p1"]], "badge": [{"node": "rs1", "text": "3 pods"}]},
+          {"say": "You change the image in the pod template, so the Deployment makes a new ReplicaSet.", "show": ["rs2"], "flow": [["dep", "rs2"]]},
+          {"say": "The new ReplicaSet starts v2 pods while the old one scales down to zero.", "show": ["p2"], "flow": [["rs2", "p2"]], "badge": [{"node": "rs2", "text": "3 pods"}]},
+          {"say": "The old ReplicaSet stays with zero pods, so a rollback can switch back instantly.", "hide": ["p1"], "badge": [{"node": "rs1", "text": "0 pods"}], "glow": ["rs1"]}
+        ]
+      },
+      "exercise": {
+        "q": "Scale the web Deployment to five copies.",
+        "code": "kubectl scale deploy/web ___=5",
+        "answers": [["--replicas"]],
+        "hint": "It is a long flag whose name is the field you would edit in YAML."
+      },
+      "activity": "Apply deploy.yaml, then run `kubectl get deploy,rs,pods`. You should see one Deployment, one ReplicaSet and three pods whose names start with the same prefix."
+    },
+    {
+      "concept": "Labels, selectors and annotations",
+      "title": "Labels",
+      "body": "Labels are like coloured stickers on moving boxes. A selector is the instruction 'bring me every box with a blue sticker'. Nobody needs a list of box numbers, because the stickers do the finding.\n\nA **label** is a key-value tag on an object, such as `app: payments`. A **selector** is a query over labels. It is how a Service finds its pods and how a ReplicaSet counts the pods it owns. Both objects stay loosely coupled, because pods can come and go and the sticker still finds them.\n\n**Annotations** look similar but have a different purpose. They hold extra metadata for tools, such as a rewrite rule for an ingress controller. Nothing selects on them.\n\nThe classic trap is a selector that is off by one letter. `app: web` and `app: wbe` are different values, so the selector matches nothing. The Service then shows no endpoints, and traffic goes nowhere. This is the number one cause of 'my Service has no endpoints'.\n\n| Feature | Can select? | Typical use |\n|---|---|---|\n| label | yes | grouping and finding |\n| annotation | no | settings for tools |\n\nWhen something does not connect, compare labels first with `kubectl get pods --show-labels`.",
+      "examples": [],
+      "motion": {
+        "title": "A selector finds pods by label",
+        "nodes": [
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 0, "y": 2},
+          {"id": "p1", "label": "app: web", "icon": "pod", "x": 4, "y": 0},
+          {"id": "p2", "label": "app: web", "icon": "pod", "x": 4, "y": 2},
+          {"id": "p3", "label": "app: db", "icon": "pod", "x": 4, "y": 4}
+        ],
+        "edges": [
+          {"from": "svc", "to": "p1"},
+          {"from": "svc", "to": "p2"},
+          {"from": "svc", "to": "p3", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The Service carries a selector that says app equals web.", "badge": [{"node": "svc", "text": "app=web"}], "glow": ["svc"]},
+          {"say": "It looks for every pod with that exact label.", "glow": ["p1", "p2"]},
+          {"say": "Matching pods become endpoints, and requests are sent to them.", "flow": [["svc", "p1"], ["svc", "p2"]]},
+          {"say": "The pod labelled app: db does not match, so no traffic goes there.", "badge": [{"node": "p3", "text": "skipped"}]},
+          {"say": "Change the selector to app=wbe and nothing matches. Endpoints become empty.", "badge": [{"node": "svc", "text": "app=wbe"}, {"node": "p1", "text": "no match"}, {"node": "p2", "text": "no match"}]}
+        ]
+      },
+      "exercise": {
+        "q": "List only the pods that carry the label app=web.",
+        "code": "kubectl get pods ___ app=web",
+        "answers": [["-l", "--selector"]],
+        "hint": "It is a short flag that is the first letter of the word label."
+      },
+      "activity": "Run `kubectl get pods --show-labels` and read the LABELS column. Then run `kubectl get pods -l app=web` and check that only matching pods are listed."
+    },
+    {
+      "concept": "Service",
+      "title": "Service",
+      "body": "Pods are like taxi drivers who change shifts all day. A Service is the taxi company phone number. You always call the same number, and the company sends whichever driver is free.\n\nA **Service** gives a changing group of pods one stable virtual IP and one DNS name. It finds the pods by label selector, then does three jobs: load balancing, discovery and exposure. Inside the cluster the full name is `<service>.<namespace>.svc.cluster.local`. In the same namespace, `web` is enough.\n\nThe `port` is what clients call. The `targetPort` is the port the container listens on. They can be different, for example 80 in front and 8080 behind.\n\n| Type | Who can reach it |\n|---|---|\n| ClusterIP (default) | only inside the cluster |\n| NodePort | also port 30000-32767 on every node |\n| LoadBalancer | the internet, through a cloud load balancer |\n| Headless | no virtual IP; DNS returns pod IPs |\n| ExternalName | a DNS alias to something outside |\n\nOn minikube or kind, a LoadBalancer stays `<pending>` because no cloud exists to build it. Use `kubectl port-forward` for a quick test.\n\nStart with ClusterIP. Every wider type is a decision to expose your app, so choose it on purpose.",
+      "examples": ["Expose a Deployment with a Service"],
+      "motion": {
+        "title": "One stable name in front of changing pods",
+        "nodes": [
+          {"id": "client", "label": "Client pod", "icon": "pod", "x": 0, "y": 2},
+          {"id": "svc", "label": "Service web", "icon": "lb", "x": 3, "y": 2, "sub": "ClusterIP"},
+          {"id": "p1", "label": "web pod 1", "icon": "pod", "x": 6.5, "y": 0},
+          {"id": "p2", "label": "web pod 2", "icon": "pod", "x": 6.5, "y": 2},
+          {"id": "p3", "label": "web pod 3", "icon": "pod", "x": 6.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "client", "to": "svc", "label": "DNS: web"},
+          {"from": "svc", "to": "p1"},
+          {"from": "svc", "to": "p2"},
+          {"from": "svc", "to": "p3"}
+        ],
+        "steps": [
+          {"say": "The client asks for the name web, and DNS answers with the Service's stable IP.", "flow": [["client", "svc"]], "glow": ["svc"]},
+          {"say": "The Service picks one ready pod and forwards the request to it.", "flow": [["svc", "p1"]]},
+          {"say": "The next request goes to a different pod, so the load is shared.", "flow": [["client", "svc"], ["svc", "p2"]]},
+          {"say": "One pod dies and its IP disappears, but the Service name does not change.", "hide": ["p3"]},
+          {"say": "The client keeps using the same name while pods come and go behind it.", "flow": [["client", "svc"], ["svc", "p1"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Keep the Service reachable only from inside the cluster.",
+        "code": "type: ___",
+        "answers": [["ClusterIP"]],
+        "hint": "It is the default type, so a Service without a type uses it."
+      },
+      "activity": "Apply service.yaml and run `kubectl get endpoints web`. You should see three pod IPs with port 8080. An empty list means the selector does not match."
+    },
+    {
+      "concept": "Namespace",
+      "title": "Namespace",
+      "body": "A namespace is like a separate floor in an office building. Each floor has its own rooms, so two teams can both have a room called 'meeting room' without a clash. The building, however, is still shared, with the same lift and the same electricity.\n\nA **namespace** is a virtual cluster inside your cluster. It scopes names, RBAC rules, quotas and network policies. The built-in ones are `default`, `kube-system` for cluster parts that you should not touch, `kube-public` and `kube-node-lease`.\n\nPods, Services, ConfigMaps and Secrets live inside a namespace. Nodes and PersistentVolumes do not. You can put dev and prod in different namespaces and give each its own **ResourceQuota**, so one team cannot eat all the CPU.\n\nOne warning: namespaces share the same physical nodes and, by default, any pod can talk to any pod. Alone they are not a security wall. Combine them with RBAC, quotas and a NetworkPolicy, which you can see in the examples.\n\n| Scoped to a namespace | Cluster-wide |\n|---|---|\n| Pod, Service, Deployment | Node |\n| ConfigMap, Secret | PersistentVolume |\n| Role, RoleBinding | ClusterRole, Namespace itself |\n\nAdd `-n dev` to a command to work in a namespace, or set it as your default.",
+      "examples": ["Namespaces and quotas", "NetworkPolicy: allow only the frontend to reach the backend"],
+      "exercise": {
+        "q": "Create a namespace called dev.",
+        "code": "kubectl create ___ dev",
+        "answers": [["namespace", "ns"]],
+        "hint": "Type the name of the object, which also has a two-letter short form."
+      },
+      "activity": "Run `kubectl create namespace dev`, then `kubectl -n dev get all`. It should say that no resources were found. Clean up with `kubectl delete namespace dev`."
+    },
+    {
+      "concept": "ConfigMap and Secret",
+      "title": "ConfigMap and Secret",
+      "body": "Imagine one suitcase that you pack once and take on every trip. You do not sew your hotel keys into the lining. You carry them in a separate pouch. An image is the suitcase, and ConfigMaps and Secrets are the pouches.\n\nKeeping config outside the image lets the same image run in dev, staging and prod. A **ConfigMap** holds ordinary settings such as `LOG_LEVEL`. A **Secret** holds passwords, tokens and certificates. A pod can read both as environment variables or as mounted files.\n\nTiming matters. Environment variables are fixed when the container starts. If you edit a ConfigMap, running pods keep the old value until you run `kubectl rollout restart`. Mounted files refresh after about a minute, except for `subPath` mounts.\n\nThe big surprise: a Secret is only base64-encoded. Base64 is an encoding, not encryption, and anyone can reverse it with `base64 -d`. Protect Secrets with tight RBAC, encryption at rest for etcd, and an external secret store when you can.\n\n| Use | For |\n|---|---|\n| ConfigMap | non-sensitive values |\n| Secret | passwords, tokens, certificates |\n\nNever commit real secret values to Git.",
+      "examples": ["ConfigMap and Secret"],
+      "motion": {
+        "title": "Config lives outside the image",
+        "nodes": [
+          {"id": "img", "label": "One image", "icon": "image", "x": 4, "y": 0},
+          {"id": "cm", "label": "ConfigMap", "icon": "doc", "x": 0, "y": 1},
+          {"id": "sec", "label": "Secret", "icon": "key", "x": 0, "y": 3},
+          {"id": "pod", "label": "web pod", "icon": "pod", "x": 4, "y": 2}
+        ],
+        "edges": [
+          {"from": "cm", "to": "pod"},
+          {"from": "sec", "to": "pod"},
+          {"from": "img", "to": "pod", "dashed": true}
+        ],
+        "steps": [
+          {"say": "One image runs everywhere. Settings live outside it, in a ConfigMap and a Secret.", "glow": ["img", "cm", "sec"]},
+          {"say": "When the pod starts, it reads both as environment variables or mounted files.", "flow": [["cm", "pod"], ["sec", "pod"]]},
+          {"say": "The container now sees LOG_LEVEL set to info.", "badge": [{"node": "pod", "text": "LOG_LEVEL=info"}]},
+          {"say": "You edit the ConfigMap to debug, but the running pod still shows info.", "badge": [{"node": "cm", "text": "debug"}], "glow": ["cm"]},
+          {"say": "A rollout restart starts fresh pods, and they read the new value.", "flow": [["cm", "pod"]], "badge": [{"node": "pod", "text": "LOG_LEVEL=debug"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Decode a Secret value to show that base64 is reversible.",
+        "code": "kubectl get secret app-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 ___",
+        "answers": [["-d", "--decode"]],
+        "hint": "The flag is the first letter of the word that means the reverse of encode."
+      },
+      "activity": "Apply config.yaml, then run `kubectl exec deploy/web -- env | grep LOG_LEVEL`. You should see the value from the ConfigMap. Edit the ConfigMap and check that the old value stays until a restart."
+    },
+    {
+      "concept": "Probes and resources",
+      "title": "Probes and resources",
+      "body": "Think of a nurse doing rounds. One question is 'are you ready to see visitors?', and another is 'are you still alive?'. A third is 'how much of the ward can you take?'. Kubernetes asks these questions of every container with probes and resource settings.\n\nA **readinessProbe** decides whether the pod gets traffic. While it fails, the pod is removed from Service endpoints, but it is not restarted. A **livenessProbe** decides whether the container is stuck. While it fails, the kubelet restarts the container. A **startupProbe** holds off the other two for apps that start slowly.\n\n**Requests** are what the scheduler reserves, so a node must have that much free. **Limits** are hard caps. Go over the memory limit and the container is `OOMKilled`. Go over the CPU limit and it is only slowed down, which is called throttling.\n\n| Setting | If it fails or is exceeded |\n|---|---|\n| readiness | no traffic |\n| liveness | container restart |\n| memory limit | OOMKilled |\n| CPU limit | throttled |\n\nWhen a pod misbehaves, follow this order: status, events, logs, then a shell. The debugging example shows each command.",
+      "examples": ["Debugging a broken workload"],
+      "motion": {
+        "title": "Probes decide traffic and restarts",
+        "nodes": [
+          {"id": "kl", "label": "kubelet", "icon": "gear", "x": 0, "y": 2},
+          {"id": "pod", "label": "web pod", "icon": "pod", "x": 3, "y": 2},
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 6, "y": 2},
+          {"id": "user", "label": "Visitor", "icon": "user", "x": 8, "y": 0}
+        ],
+        "edges": [
+          {"from": "kl", "to": "pod"},
+          {"from": "svc", "to": "pod"},
+          {"from": "user", "to": "svc"}
+        ],
+        "steps": [
+          {"say": "The kubelet probes the pod again and again on a schedule.", "flow": [["kl", "pod"]]},
+          {"say": "While readiness fails, the Service takes the pod out of its endpoints.", "badge": [{"node": "pod", "text": "not ready"}], "glow": ["svc"]},
+          {"say": "When the check passes again, traffic returns to the pod.", "badge": [{"node": "pod", "text": ""}], "flow": [["user", "svc"], ["svc", "pod"]]},
+          {"say": "If liveness fails, the kubelet restarts the container.", "badge": [{"node": "pod", "text": "liveness fail"}], "flow": [["kl", "pod"]]},
+          {"say": "If the app passes its memory limit, the container is OOMKilled.", "badge": [{"node": "pod", "text": "OOMKilled"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the probe that decides whether a pod receives traffic.",
+        "code": "___Probe:",
+        "answers": [["readiness"]],
+        "hint": "It asks whether the pod is ready for visitors."
+      },
+      "activity": "Run `kubectl describe pod` on one of your web pods and scroll to the Events section at the bottom. Find the Started event, which tells you the container began without trouble."
+    },
+    {
+      "concept": "Ingress and Gateway API",
+      "title": "Ingress and Gateway",
+      "body": "A building with one front desk is better than one with a separate door and a separate guard for every office. Ingress is that front desk for your cluster. Visitors say who they want to see, and the desk sends them to the right room.\n\nGiving every app its own NodePort or cloud LoadBalancer does not scale. You get odd port numbers, no hostnames, no TLS, and a separate cloud bill for each service. **Ingress** is a set of layer 7 rules, host and path to Service, at the cluster edge. It does nothing on its own: you also need an **Ingress controller**, a pod such as NGINX that reads the rules and applies them.\n\n**Gateway API** is the newer, more expressive successor. It splits the work by role: **GatewayClass** (the platform team picks the controller), **Gateway** (the infra team defines listeners) and **HTTPRoute** (the app team writes routes). Traffic splitting is built in with `weight`, so 8 and 2 gives an 80 and 20 split.\n\n| Feature | Ingress | Gateway API |\n|---|---|---|\n| Routing rules | host and path | host, path, headers, weights |\n| Extras | annotations per controller | built-in fields |\n\nFor new work, prefer Gateway API, and check the current status of the ingress-nginx project.",
+      "examples": ["Ingress with the NGINX controller on minikube", "Gateway API with HTTPRoute and traffic weights"],
+      "motion": {
+        "title": "Routing by path, then by weight",
+        "nodes": [
+          {"id": "user", "label": "Visitors", "icon": "users", "x": 0, "y": 2},
+          {"id": "ing", "label": "Ingress ctrl", "icon": "lb", "x": 2.5, "y": 2},
+          {"id": "web", "label": "web Service", "icon": "box", "x": 5.5, "y": 0},
+          {"id": "api", "label": "api Service", "icon": "box", "x": 5.5, "y": 4},
+          {"id": "web2", "label": "web v2", "icon": "box", "x": 7.5, "y": 0}
+        ],
+        "edges": [
+          {"from": "user", "to": "ing"},
+          {"from": "ing", "to": "web"},
+          {"from": "ing", "to": "api"},
+          {"from": "ing", "to": "web2", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Visitors reach one entry point and ask for the host demo.local.", "flow": [["user", "ing"]]},
+          {"say": "The Ingress controller reads its rules, which match on host and path.", "glow": ["ing"]},
+          {"say": "The path slash goes to the web Service.", "flow": [["ing", "web"]]},
+          {"say": "The path slash api goes to the api Service instead.", "flow": [["ing", "api"]]},
+          {"say": "Gateway API can split traffic by weight, such as 80 percent to v1 and 20 to a canary.", "show": ["web2"], "badge": [{"node": "web", "text": "80%"}, {"node": "web2", "text": "20%"}], "flow": [["ing", "web2"]]}
+        ]
+      },
+      "exercise": {
+        "q": "web-v1 has weight 8. Give web-v2 a 20 percent share.",
+        "code": "- { name: web-v2, port: 80, weight: ___ }",
+        "answers": [["2"]],
+        "hint": "Weights are relative, and 8 plus this number should make 10."
+      },
+      "activity": "On minikube, run `minikube addons enable ingress`, then `kubectl get pods -n ingress-nginx`. When the controller pod shows Running, your cluster is ready to read Ingress rules."
+    },
+    {
+      "concept": "Persistent storage",
+      "title": "Storage",
+      "body": "A container's own disk is like a whiteboard in a meeting room. When the meeting ends, the board is wiped. If you need notes to last, you must write them in a notebook that stays on the shelf.\n\nThat notebook is a **PersistentVolume (PV)**. A pod does not pick a notebook directly. It submits a request, called a **PersistentVolumeClaim (PVC)**, such as 'one gibibyte please'. Kubernetes binds the claim to a matching PV. Usually a **StorageClass** creates that PV automatically, which is called dynamic provisioning.\n\nA simple `emptyDir` volume lives only as long as the pod. A PVC outlives it: delete the pod, create a new one with the same claim, and the old files are there.\n\n`ReadWriteOnce` means one node at a time can mount the volume, so several replicas on different nodes cannot all share it. For databases that need a stable name and one disk each, use a **StatefulSet**. It gives pods names like `db-0` and `db-1`, one PVC per pod through `volumeClaimTemplates`, and a headless Service for DNS.\n\nIn production, a managed database is often safer than running your own inside the cluster.",
+      "examples": ["Persistent storage with a PVC"],
+      "motion": {
+        "title": "Data survives the pod",
+        "nodes": [
+          {"id": "pod", "label": "writer pod", "icon": "pod", "x": 0, "y": 2},
+          {"id": "pvc", "label": "PVC data", "icon": "doc", "x": 3, "y": 2},
+          {"id": "pv", "label": "PV 1Gi", "icon": "disk", "x": 6, "y": 2},
+          {"id": "sc", "label": "StorageClass", "icon": "gear", "x": 6, "y": 0},
+          {"id": "pod2", "label": "new writer", "icon": "pod", "x": 0, "y": 4}
+        ],
+        "edges": [
+          {"from": "pod", "to": "pvc"},
+          {"from": "pvc", "to": "pv"},
+          {"from": "sc", "to": "pv", "dashed": true},
+          {"from": "pod2", "to": "pvc", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The pod asks for one gibibyte of storage by creating a claim.", "flow": [["pod", "pvc"]]},
+          {"say": "The StorageClass creates a matching volume automatically.", "flow": [["sc", "pv"]], "glow": ["sc"]},
+          {"say": "The claim binds to the volume, and the pod mounts it at slash data.", "flow": [["pvc", "pv"]], "badge": [{"node": "pvc", "text": "Bound"}]},
+          {"say": "The pod is deleted, but the disk and its files stay where they are.", "hide": ["pod"], "glow": ["pv"]},
+          {"say": "A new pod uses the same claim and finds the old data waiting.", "show": ["pod2"], "flow": [["pod2", "pvc"], ["pvc", "pv"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Request one gibibyte in the claim's resources.",
+        "code": "resources: { requests: { ___: 1Gi } }",
+        "answers": [["storage"]],
+        "hint": "Name the thing you are asking for, as you would say it about a disk."
+      },
+      "activity": "Apply pvc.yaml and run `kubectl get pvc,pv`. When STATUS reads Bound, delete the writer pod, apply it again and read /data/log.txt to see both dated lines."
+    },
+    {
+      "concept": "Other workload types",
+      "title": "Other workloads",
+      "body": "Not every program is a website that runs forever. Some jobs are like a night cleaner who does one round and goes home. Some are like a security guard stationed in every building. Kubernetes has a different object for each habit.\n\nA **Deployment** is for stateless apps that keep running. For the other shapes, pick one of these:\n\n| Type | What it does | Example |\n|---|---|---|\n| DaemonSet | one pod on every node | log agent, node exporter |\n| Job | runs until it finishes, with retries | database migration |\n| CronJob | creates a Job on a schedule | nightly backup |\n| StatefulSet | stable names and one volume per pod | database |\n\nA **DaemonSet** adds a pod when a new node joins and removes it when the node leaves, so every machine gets the agent without you asking. A **Job** runs a pod to completion, and if it fails it tries again up to its retry limit. A **CronJob** uses the familiar cron format, so `*/1 * * * *` means once a minute.\n\nThe choice is simple. Should it run forever? Use a Deployment. Once per node? DaemonSet. Once and done? Job. Repeatedly on a clock? CronJob. Needs its own disk and a stable identity? StatefulSet.\n\nThese all use the same pods, labels and controllers you have already met.",
+      "examples": ["Jobs, CronJobs and CRDs"],
+      "exercise": {
+        "q": "Create a Job called hello that echoes Hello.",
+        "code": "kubectl create ___ hello --image=busybox:1.36 -- echo \"Hello\"",
+        "answers": [["job"]],
+        "hint": "It is a run-to-completion object, and the name is only three letters."
+      },
+      "activity": "Run `kubectl create job hello --image=busybox:1.36 -- echo \"Hello\"`, then `kubectl get jobs`. When COMPLETIONS shows 1/1, read the output with `kubectl logs job/hello`."
+    },
+    {
+      "concept": "Autoscaling",
+      "title": "Autoscaling",
+      "body": "Picture a supermarket with tills that open and close. When the queue grows, a manager opens more tills. When it is quiet, tills close and staff go back to the shelves. The HPA is that manager for your pods.\n\nThe **Horizontal Pod Autoscaler (HPA)** adds or removes pods based on CPU or custom metrics. It reads numbers from **metrics-server**, compares them with your target, and then changes the replica count on a Deployment. It needs two things in place: metrics-server installed, and CPU **requests** set on the pods, because a percentage needs something to be a percentage of.\n\nThere are two sibling tools. The **VPA** right-sizes the requests of each pod. The **Cluster Autoscaler** or **Karpenter** adds and removes whole nodes, so new pods have somewhere to land.\n\n| Tool | What it changes |\n|---|---|\n| HPA | number of pods |\n| VPA | size of each pod |\n| Cluster Autoscaler / Karpenter | number of nodes |\n\nWhen you first run `kubectl get hpa`, TARGETS may show `<unknown>` for a minute while metrics arrive. That is normal. Keep the HPA in a manifest in Git, not only as a quick command, so the setting is not lost.",
+      "examples": ["Autoscaling with an HPA"],
+      "motion": {
+        "title": "The HPA adds pods when CPU climbs",
+        "nodes": [
+          {"id": "ms", "label": "metrics-server", "icon": "chart", "x": 0, "y": 2},
+          {"id": "hpa", "label": "HPA", "icon": "gear", "x": 3, "y": 2},
+          {"id": "dep", "label": "Deployment", "icon": "k8s", "x": 5.5, "y": 2},
+          {"id": "pods", "label": "2 pods", "icon": "pod", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "ms", "to": "hpa"},
+          {"from": "hpa", "to": "dep"},
+          {"from": "dep", "to": "pods"}
+        ],
+        "steps": [
+          {"say": "metrics-server reports the pods' CPU use to the autoscaler.", "flow": [["ms", "hpa"]]},
+          {"say": "CPU sits at 40 percent, below the 70 percent target, so nothing changes.", "badge": [{"node": "hpa", "text": "40% / 70%"}]},
+          {"say": "Traffic grows and CPU jumps to 95 percent, well above the target.", "badge": [{"node": "hpa", "text": "95% / 70%"}], "glow": ["hpa"]},
+          {"say": "The HPA asks the Deployment for more replicas, and new pods start.", "flow": [["hpa", "dep"], ["dep", "pods"]], "set": [{"node": "pods", "label": "5 pods"}]},
+          {"say": "When the load drops, it scales back down toward the minimum.", "badge": [{"node": "hpa", "text": "30% / 70%"}], "set": [{"node": "pods", "label": "2 pods"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Autoscale deploy/web to keep average CPU near 70 percent.",
+        "code": "kubectl autoscale deploy/web --cpu-percent=___ --min=2 --max=6",
+        "answers": [["70"]],
+        "hint": "The number is the target given in the page text."
+      },
+      "activity": "Run `minikube addons enable metrics-server`, wait a minute, then run `kubectl top pods`. If you see CPU and memory numbers, the HPA has the data it needs."
+    },
+    {
+      "concept": "Rollout strategies",
+      "title": "Rollouts",
+      "body": "Replacing a bus fleet can be done two ways. You can park every old bus at once and wheel out the new ones, and passengers wait. Or you can swap one bus at a time while the route keeps running. Kubernetes offers both.\n\nThe default is **RollingUpdate**. It replaces pods gradually, controlled by two numbers. `maxSurge` is how many extra pods may exist during the change. `maxUnavailable` is how many may be missing. Both default to 25 percent. Setting `maxSurge: 1` and `maxUnavailable: 0` means the app never drops below its full count of ready pods.\n\n**Recreate** stops every old pod first and then starts the new ones. It is simple, but there is downtime, so it suits apps that cannot run two versions together.\n\n**Blue/green** and **canary** are built on top. You run two Deployments and move traffic with a Service, Gateway weights, or a tool such as Argo Rollouts.\n\n| Strategy | Downtime | Good for |\n|---|---|---|\n| RollingUpdate | none, with probes | most web apps |\n| Recreate | yes | one-version-only apps |\n| Canary | none | testing on a small share |\n\nWatch a rollout with `kubectl rollout status`, and go back with `kubectl rollout undo`.",
+      "examples": ["Scale, update and roll back"],
+      "motion": {
+        "title": "A rolling update with no downtime",
+        "nodes": [
+          {"id": "svc", "label": "Service", "icon": "lb", "x": 0, "y": 2},
+          {"id": "o1", "label": "v1 pod", "icon": "pod", "x": 3.5, "y": 0},
+          {"id": "o2", "label": "v1 pod", "icon": "pod", "x": 3.5, "y": 2},
+          {"id": "o3", "label": "v1 pod", "icon": "pod", "x": 3.5, "y": 4},
+          {"id": "n1", "label": "v2 pod", "icon": "pod", "x": 6.5, "y": 0},
+          {"id": "n2", "label": "v2 pod", "icon": "pod", "x": 6.5, "y": 2},
+          {"id": "n3", "label": "v2 pod", "icon": "pod", "x": 6.5, "y": 4}
+        ],
+        "edges": [
+          {"from": "svc", "to": "o1"},
+          {"from": "svc", "to": "o2"},
+          {"from": "svc", "to": "o3"},
+          {"from": "svc", "to": "n1", "dashed": true},
+          {"from": "svc", "to": "n2", "dashed": true},
+          {"from": "svc", "to": "n3", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Three v1 pods serve traffic. You set the new image with kubectl set image.", "flow": [["svc", "o1"], ["svc", "o2"], ["svc", "o3"]]},
+          {"say": "With maxSurge 1, one extra v2 pod starts while all v1 pods keep working.", "show": ["n1"], "badge": [{"node": "n1", "text": "starting"}]},
+          {"say": "The v2 pod becomes ready, so one v1 pod can be retired.", "hide": ["o1"], "badge": [{"node": "n1", "text": ""}], "flow": [["svc", "n1"]]},
+          {"say": "The second v2 pod starts, then a second v1 pod goes away.", "show": ["n2"], "hide": ["o2"], "flow": [["svc", "n2"]]},
+          {"say": "The third swap finishes. Every request was served by a ready pod.", "show": ["n3"], "hide": ["o3"], "flow": [["svc", "n3"]]},
+          {"say": "If v2 misbehaves, kubectl rollout undo flips back to the old ReplicaSet.", "glow": ["svc"]}
+        ]
+      },
+      "exercise": {
+        "q": "Go back to the previous revision of the web Deployment.",
+        "code": "kubectl rollout ___ deploy/web",
+        "answers": [["undo"]],
+        "hint": "It is the opposite of doing something."
+      },
+      "activity": "Run `kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1`, then `kubectl rollout status deploy/web`. After it finishes, run `kubectl rollout undo deploy/web` and check `kubectl rollout history deploy/web` for the revisions."
+    },
+    {
+      "concept": "RBAC",
+      "title": "RBAC",
+      "body": "RBAC is like the key cards in an office. Your card proves who you are at the door. A separate list says which rooms that card opens. If a room is not on the list, the door stays shut.\n\nFirst comes **authentication**, which proves who you are. Kubernetes has no user objects of its own. It uses certificates, OIDC or cloud IAM for people, and a **ServiceAccount** for a pod. Then comes **authorization**, which is RBAC: what may you do? A failed login gives 401, and a refused action gives 403.\n\nA **Role** lists allowed verbs on resources inside one namespace, such as `create` on `deployments`. A **ClusterRole** does the same cluster-wide. A **RoleBinding** or **ClusterRoleBinding** attaches the role to a user, group or ServiceAccount. A Role without a binding does nothing.\n\nRBAC is allow-only and default-deny. You cannot write a 'deny' rule. You simply never grant it.\n\n| Object | Scope | Job |\n|---|---|---|\n| Role | namespace | list permissions |\n| ClusterRole | cluster | list permissions |\n| RoleBinding | namespace | give them to a subject |\n\nTest it with `kubectl auth can-i`. Never give CI the `cluster-admin` role. A narrow Role limited to one namespace is enough for a deploy.",
+      "examples": ["RBAC: a least-privilege ServiceAccount"],
+      "motion": {
+        "title": "A request meets RBAC",
+        "nodes": [
+          {"id": "ci", "label": "ci-deployer", "icon": "robot", "x": 0, "y": 2, "sub": "ServiceAccount"},
+          {"id": "rb", "label": "RoleBinding", "icon": "key", "x": 2.5, "y": 2},
+          {"id": "role", "label": "Role", "icon": "doc", "x": 2.5, "y": 0},
+          {"id": "api", "label": "API server", "icon": "server", "x": 5.5, "y": 2},
+          {"id": "dep", "label": "Deployments", "icon": "box", "x": 8, "y": 0},
+          {"id": "sec", "label": "Secrets", "icon": "lock", "x": 8, "y": 4}
+        ],
+        "edges": [
+          {"from": "ci", "to": "api"},
+          {"from": "rb", "to": "ci", "dashed": true},
+          {"from": "role", "to": "rb"},
+          {"from": "api", "to": "dep"},
+          {"from": "api", "to": "sec"}
+        ],
+        "steps": [
+          {"say": "The ServiceAccount sends a request, and the API server first checks who it is.", "flow": [["ci", "api"]], "glow": ["api"]},
+          {"say": "The RoleBinding connects that identity to a Role.", "flow": [["role", "rb"], ["rb", "ci"]], "glow": ["rb"]},
+          {"say": "The Role allows creating deployments in dev, so the request goes through.", "flow": [["api", "dep"]], "glow": ["dep"]},
+          {"say": "It then asks for secrets. No rule allows that, so the answer is 403 Forbidden.", "flow": [["ci", "api"]], "badge": [{"node": "sec", "text": "403"}]},
+          {"say": "Default deny means anything not listed in a Role is refused.", "glow": ["api"]}
+        ]
+      },
+      "exercise": {
+        "q": "Test whether ci-deployer may create deployments in dev.",
+        "code": "kubectl auth ___ create deployments -n dev --as=system:serviceaccount:dev:ci-deployer",
+        "answers": [["can-i"]],
+        "hint": "It reads like the question 'can I?', joined with a hyphen."
+      },
+      "activity": "Create the ServiceAccount, Role and RoleBinding from the example, then run the two `kubectl auth can-i` checks. You should see yes for creating deployments and no for getting secrets."
+    },
+    {
+      "concept": "Extending Kubernetes: CRDs, operators, Helm, GitOps",
+      "title": "Extending",
+      "body": "Kubernetes is like a phone with an app store. The built-in apps cover the basics, and you can add new ones that behave as if they had always been there. Four tools make that possible.\n\nA **CustomResourceDefinition (CRD)** teaches the API server a new kind of object, such as an Argo CD `Application`. A **custom controller**, or **operator**, watches those objects and acts on them using the same control loop as the built-in controllers. A custom resource with no controller does nothing, and you must install the CRD before any object that uses it, or apply fails with 'no matches for kind'.\n\n**Helm** packages manifests as a chart with a `values.yaml` file. One install of a chart is a **release**, and `helm upgrade --install` handles both the first install and later changes. **Kustomize**, run with `kubectl apply -k`, layers overlays on a shared base, so prod can have five replicas and dev only one.\n\n**GitOps** tools such as Argo CD and Flux keep manifests in Git and sync the cluster to match. Git becomes the source of truth.\n\nBefore installing a chart or operator, read the permissions it asks for and pin its version.",
+      "examples": ["Helm: install monitoring from a chart", "Kustomize overlays"],
+      "motion": {
+        "title": "Packaging, GitOps and operators",
+        "nodes": [
+          {"id": "helm", "label": "Helm chart", "icon": "box", "x": 0, "y": 0},
+          {"id": "git", "label": "Git repo", "icon": "git", "x": 0, "y": 3},
+          {"id": "argo", "label": "Argo CD", "icon": "robot", "x": 3, "y": 3},
+          {"id": "cluster", "label": "Cluster", "icon": "k8s", "x": 6, "y": 2},
+          {"id": "crd", "label": "CRD", "icon": "doc", "x": 6, "y": 0},
+          {"id": "op", "label": "Operator", "icon": "gear", "x": 8, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "helm", "to": "cluster", "dashed": true},
+          {"from": "git", "to": "argo"},
+          {"from": "argo", "to": "cluster"},
+          {"from": "crd", "to": "cluster"}
+        ],
+        "steps": [
+          {"say": "A Helm chart packages manifests, and one install of it is called a release.", "glow": ["helm"], "flow": [["helm", "cluster"]]},
+          {"say": "Or you keep plain manifests in Git, which becomes the source of truth.", "glow": ["git"]},
+          {"say": "Argo CD, a GitOps tool, watches the repository for changes.", "flow": [["git", "argo"]]},
+          {"say": "It syncs the cluster until what runs matches what Git says.", "flow": [["argo", "cluster"]]},
+          {"say": "A CRD adds a new kind to the API, and an operator reacts to it.", "show": ["op"], "flow": [["crd", "cluster"], ["cluster", "op"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Preview the rendered YAML for the prod overlay without applying it.",
+        "code": "kubectl ___ overlays/prod",
+        "answers": [["kustomize"]],
+        "hint": "It is the name of the tool, written in lowercase."
+      },
+      "activity": "Run `kubectl get crd` and `kubectl api-resources | head -20`. Count how many resource kinds your API server knows. Fresh clusters usually have few CRDs, and each Helm chart you add may bring more."
+    }
+  ]
+}

@@ -1,0 +1,574 @@
+{
+  "pages": [
+    {
+      "concept": "Containers share the host kernel",
+      "title": "Shared kernel",
+      "body": "Picture an office building. Every company rents its own room, but all the rooms sit inside one building with one foundation and one set of pipes. A container is a room, and the host kernel is the building.\n\nA virtual machine brings its own kernel. A container does not. It is an ordinary Linux process that the host kernel fences in with three tools:\n\n- **Namespaces** decide what the process can see: its own process list, mounts, network and hostname. These are the walls.\n- **Cgroups** decide how much CPU, memory and process count it may use. These are the electricity meter for the room.\n- **Security modules** (capabilities, seccomp, AppArmor or SELinux) decide which powers it keeps. These are the door locks.\n\nBecause the kernel is shared, a kernel bug or a careless setting can let a process walk through a wall. That is why we harden every layer instead of trusting one.\n\nYou can see the shared kernel yourself. Run `uname -r` on the host, then run it inside a container. Both print the same version.\n\nWhen you run code you do not trust, or share a cluster between customers, add a stronger wall such as gVisor or Kata Containers, or use a real virtual machine.",
+      "examples": ["Check who you are and what a container can do"],
+      "motion": {
+        "title": "Many containers, one kernel",
+        "nodes": [
+          {"id": "app1", "label": "Container A", "icon": "container", "x": 0, "y": 0.5, "sub": "own view"},
+          {"id": "app2", "label": "Container B", "icon": "container", "x": 0, "y": 3.5, "sub": "own view"},
+          {"id": "ns", "label": "Namespaces", "icon": "eye", "x": 3, "y": 0.5, "sub": "what it sees"},
+          {"id": "cg", "label": "Cgroups", "icon": "gear", "x": 3, "y": 3.5, "sub": "how much"},
+          {"id": "kern", "label": "Host kernel", "icon": "server", "x": 6.5, "y": 2}
+        ],
+        "groups": [{"label": "One shared host", "nodes": ["ns", "cg", "kern"]}],
+        "edges": [
+          {"from": "app1", "to": "ns"},
+          {"from": "app2", "to": "cg"},
+          {"from": "ns", "to": "kern"},
+          {"from": "cg", "to": "kern"}
+        ],
+        "steps": [
+          {"say": "Two containers run side by side, and each believes it owns the machine.", "glow": ["app1", "app2"]},
+          {"say": "Namespaces give each one its own private view of processes, mounts and network.", "glow": ["ns"], "flow": [["app1", "ns"]]},
+          {"say": "Cgroups cap how much CPU and memory each container may take.", "glow": ["cg"], "flow": [["app2", "cg"]]},
+          {"say": "Underneath, both are just processes asking the same host kernel for help.", "flow": [["ns", "kern"], ["cg", "kern"]], "badge": [{"node": "kern", "text": "shared"}]},
+          {"say": "So one kernel flaw touches everyone. Hardening every layer keeps that risk small.", "glow": ["kern"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the Linux feature that limits how much memory and CPU a container may use.",
+        "code": "Containers are limited by ___ and isolated by namespaces.",
+        "answers": [["cgroups", "cgroup", "control groups"]],
+        "hint": "Think of the electricity meter in each room."
+      },
+      "activity": "Run `uname -r` on your Ubuntu host, then `docker run --rm alpine uname -r`. If both lines show the same kernel version, you have proved that the container shares the host kernel."
+    },
+    {
+      "concept": "The threat model: what an attacker wants",
+      "title": "Threat model",
+      "body": "A locksmith thinks about doors before buying locks. A threat model does the same for your containers: it asks what a bad actor would want, so you know which doors to close.\n\nThe usual goals are simple:\n\n1. Run code inside your container, through a bug in your app or a vulnerable library.\n2. Steal secrets such as environment variables, mounted files or cloud credentials.\n3. Escape to the host.\n4. Move sideways to other containers or machines.\n5. Borrow your CPU to mine cryptocurrency.\n\nThe surprise is how most escapes happen. They rarely use a clever kernel trick. They use a choice that someone made: privileged mode, a mounted Docker socket, shared host namespaces, extra capabilities, or a Docker API port left open to the network.\n\nThat is good news, because choices can be changed. Hardening means removing those choices one by one and shrinking the **blast radius**, the amount of damage a single compromise can cause.\n\nUse this thinking whenever you review a Dockerfile, a Compose file or a pod spec. Ask: if an attacker got a shell here, what could they reach? Every answer that worries you is a control you still need to add.",
+      "examples": [],
+      "motion": {
+        "title": "A control stops each goal",
+        "nodes": [
+          {"id": "bad", "label": "Attacker", "icon": "bug", "x": 0, "y": 2},
+          {"id": "app", "label": "Web app", "icon": "container", "x": 2.5, "y": 2},
+          {"id": "ctl", "label": "Hardening", "icon": "shield", "x": 5, "y": 2},
+          {"id": "sec", "label": "Secrets", "icon": "key", "x": 7.5, "y": 0.5},
+          {"id": "host", "label": "Host", "icon": "server", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "bad", "to": "app"},
+          {"from": "app", "to": "ctl"},
+          {"from": "ctl", "to": "sec", "dashed": true},
+          {"from": "ctl", "to": "host", "dashed": true}
+        ],
+        "steps": [
+          {"say": "An app bug gives an attacker a foothold inside one container.", "flow": [["bad", "app"]], "glow": ["app"]},
+          {"say": "Their next goals are secrets and the host machine behind the container.", "glow": ["sec", "host"]},
+          {"say": "Without hardening, a risky setting like privileged mode would open the way through.", "flow": [["app", "host"]], "badge": [{"node": "app", "text": "privileged"}]},
+          {"say": "With hardening in place, the same attempt meets the controls and stops.", "set": [{"node": "app", "label": "Locked app"}], "badge": [{"node": "app", "text": ""}], "glow": ["ctl"]},
+          {"say": "Secrets and host stay out of reach, and the blast radius stays tiny.", "badge": [{"node": "sec", "text": "safe"}, {"node": "host", "text": "safe"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the term for the amount of damage one compromise can cause.",
+        "code": "Hardening shrinks the blast ___.",
+        "answers": [["radius"]],
+        "hint": "Think of how far an explosion reaches."
+      },
+      "activity": "Open any Dockerfile or Compose file you own and write down three things an attacker could reach if they got a shell in that container. Keep the list, because you will cross items off as you go through this module."
+    },
+    {
+      "concept": "Why root in a container is dangerous",
+      "title": "Root risk",
+      "body": "Imagine a visitor with a master key who is only supposed to stay in one room. Most days that is fine. But if one door is left unlocked, the master key opens the whole building.\n\nBy default the process in a container runs as UID 0. That is the same root number the host uses. It is fenced in, but if there is one more weakness, such as a writable host bind mount, an extra capability or a kernel bug, container root can become host root. Root also lets an attacker install tools, change files and start processes that starve the host.\n\nThe fix is cheap:\n\n| Option | What it does |\n|---|---|\n| `USER 10001` | Runs the app as a numeric, non-root user |\n| Rootless Docker | The daemon itself runs as your normal user |\n| User namespace remapping | Container root maps to an unprivileged host UID |\n\nUse a **number**, not a name. Kubernetes can check a number against `runAsNonRoot`, but it cannot check a name.\n\nStart with `USER` in every Dockerfile you write. Add rootless Docker on your own machine when you want the strongest isolation. Even with a non-root user, keep the other controls, because layers of defence beat any single one.",
+      "examples": ["Rootless Docker (optional, strongest local isolation)"],
+      "motion": {
+        "title": "Root inside versus non-root inside",
+        "nodes": [
+          {"id": "attacker", "label": "Attacker", "icon": "bug", "x": 0, "y": 2},
+          {"id": "ctr", "label": "App as root", "icon": "container", "x": 3, "y": 2, "sub": "UID 0"},
+          {"id": "weak", "label": "Weak setting", "icon": "cross", "x": 5.5, "y": 0.5},
+          {"id": "host", "label": "Host", "icon": "server", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "attacker", "to": "ctr"},
+          {"from": "weak", "to": "host", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The attacker lands inside a container whose app runs as UID 0.", "flow": [["attacker", "ctr"]], "glow": ["ctr"]},
+          {"say": "One more weakness, like a writable host mount, turns that fenced root into a real threat.", "glow": ["weak"], "flow": [["ctr", "host"]]},
+          {"say": "Now we add a numeric user in the Dockerfile and rebuild the image.", "set": [{"node": "ctr", "label": "App as 10001"}], "badge": [{"node": "ctr", "text": "USER 10001"}]},
+          {"say": "The same attacker is now an ordinary user with almost no powers.", "flow": [["attacker", "ctr"]], "badge": [{"node": "host", "text": "safe"}]},
+          {"say": "Rootless Docker goes one step further, so even container root is a normal host user.", "glow": ["host"]}
+        ]
+      },
+      "exercise": {
+        "q": "Add the Dockerfile instruction that runs the app as numeric user 10001.",
+        "code": "___ 10001:10001",
+        "answers": [["USER"]],
+        "hint": "It names the user the process runs as."
+      },
+      "activity": "Run `docker run --rm alpine id` and read the output. It should show `uid=0(root)`, which is the default you are learning to change. Then run `docker run --rm --user 10001:10001 alpine id` and see the UID change."
+    },
+    {
+      "concept": "Minimal images shrink the attack surface",
+      "title": "Minimal images",
+      "body": "Think of packing for a day trip. A small backpack has less to lose, less to carry and less for a thief to use. Every extra package in an image is like an extra item: it can hide a known flaw, and it can become a tool in the wrong hands.\n\nImages come in a ladder from fat to tiny:\n\n| Image type | Roughly how big | What is inside |\n|---|---|---|\n| Full OS image | about 1 GB | Everything |\n| `-slim` or Alpine | tens of MB | Small base, a shell, a package manager |\n| Distroless | very small | Only the language runtime, no shell |\n| `scratch` | just your file | Nothing at all |\n\nIn the course demo a naive Node image of 401 MB became 79.5 MB with a multi-stage build on a slim base, and 52 MB with distroless.\n\nThere are trade-offs. Distroless has no shell, so you debug with a `:debug` tag or `kubectl debug`. Alpine uses musl instead of glibc, which can break some native modules. Choose a current even-numbered Node LTS release and check that your runtime is still supported.\n\nUse `scratch` for static Go or Rust programs, distroless for most other services, and slim when you need a shell while learning.",
+      "examples": ["Distroless runtime stage", "Static Go binary on scratch"],
+      "motion": {
+        "title": "Shrinking the image",
+        "nodes": [
+          {"id": "full", "label": "Full image", "icon": "box", "x": 0, "y": 2, "sub": "about 1 GB"},
+          {"id": "slim", "label": "Slim image", "icon": "box", "x": 2.5, "y": 2, "sub": "tens of MB"},
+          {"id": "dl", "label": "Distroless", "icon": "container", "x": 5, "y": 2, "sub": "no shell"},
+          {"id": "scr", "label": "Scratch", "icon": "container", "x": 7.5, "y": 2, "sub": "just a binary"}
+        ],
+        "edges": [
+          {"from": "full", "to": "slim"},
+          {"from": "slim", "to": "dl"},
+          {"from": "dl", "to": "scr"}
+        ],
+        "steps": [
+          {"say": "A full operating system image ships hundreds of tools you never use.", "glow": ["full"], "badge": [{"node": "full", "text": "many CVEs"}]},
+          {"say": "A slim base drops most of them, and the CVE count drops with it.", "flow": [["full", "slim"]], "badge": [{"node": "slim", "text": "fewer CVEs"}]},
+          {"say": "Distroless keeps only the runtime. There is no shell for an attacker to type into.", "flow": [["slim", "dl"]], "badge": [{"node": "dl", "text": "no shell"}]},
+          {"say": "Scratch is empty. A static Go binary is the only thing inside.", "flow": [["dl", "scr"]], "badge": [{"node": "scr", "text": "smallest"}]},
+          {"say": "Smaller means fewer things to patch and fewer tools to abuse.", "glow": ["dl", "scr"]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the base image line for the smallest possible image, used with static Go binaries.",
+        "code": "FROM ___",
+        "answers": [["scratch"]],
+        "hint": "It means an empty image."
+      },
+      "activity": "Run `docker pull node:22` and `docker pull node:22-slim`, then `docker images node`. Compare the SIZE column. The slim tag should be several times smaller."
+    },
+    {
+      "concept": "Multi-stage builds",
+      "title": "Multi-stage builds",
+      "body": "Think of building a wooden chair in a workshop. You need saws, glue and sawdust to make it, but you would never ship the workshop to the customer. You ship the chair.\n\nA multi-stage Dockerfile works the same way. It has more than one `FROM` line. Early stages hold compilers, dev dependencies and your source code. The last stage becomes the image you ship. You carry only the finished artifact across with `COPY --from=builder`.\n\nThe result is a smaller image with no build tools inside, so there is less to attack and fewer packages to carry vulnerabilities.\n\nA few habits make it work well:\n\n- Name your first stage with `AS builder` so you can refer to it.\n- Copy `package*.json` first, run `npm ci`, and copy the source after. A code change then reuses the cached install layer.\n- Copy only what the runtime needs, such as `node_modules` and `src`.\n\nIt is pointless if the final stage copies the whole earlier stage, because then the tools come along for the ride.\n\nUse multi-stage builds for almost any compiled or bundled app. Combine them with a slim or distroless final stage and a numeric `USER` for the strongest result.",
+      "examples": ["Hardened multi-stage Dockerfile (Node, slim runtime)"],
+      "motion": {
+        "title": "Only the last stage ships",
+        "nodes": [
+          {"id": "src", "label": "Source code", "icon": "code", "x": 0, "y": 2},
+          {"id": "build", "label": "Builder stage", "icon": "gear", "x": 2.5, "y": 2, "sub": "compilers"},
+          {"id": "art", "label": "Artifact", "icon": "doc", "x": 5, "y": 2},
+          {"id": "final", "label": "Final image", "icon": "container", "x": 7.5, "y": 2, "sub": "ships"}
+        ],
+        "edges": [
+          {"from": "src", "to": "build"},
+          {"from": "build", "to": "art"},
+          {"from": "art", "to": "final"}
+        ],
+        "steps": [
+          {"say": "Your source code enters the builder stage, which has all the heavy tools.", "flow": [["src", "build"]], "glow": ["build"]},
+          {"say": "The builder installs dependencies and builds the finished app.", "badge": [{"node": "build", "text": "npm ci"}], "show": ["art"]},
+          {"say": "COPY from builder carries only the finished artifact into a clean stage.", "flow": [["art", "final"]]},
+          {"say": "The builder stage is thrown away, compilers and all.", "hide": ["build"], "badge": [{"node": "build", "text": ""}]},
+          {"say": "What ships is small, with no build tools for an attacker to reuse.", "glow": ["final"], "badge": [{"node": "final", "text": "small"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Copy the built files from the builder stage into the final stage.",
+        "code": "COPY ___=builder /build/node_modules ./node_modules",
+        "answers": [["--from"]],
+        "hint": "The flag says where to copy from."
+      },
+      "activity": "Take any small Node or Go project, build it once with a single stage and once with two stages, then run `docker images`. The multi-stage image should be clearly smaller."
+    },
+    {
+      "concept": "Image layers remember everything",
+      "title": "Image layers",
+      "body": "Imagine writing a note on paper, then covering it with a sticky label. The note is still there. Anyone who peels the label can read it.\n\nEach Dockerfile instruction makes an immutable layer. If you `COPY .env .` and later run `RUN rm .env`, the file is only hidden in the top layer. Anyone who pulls the image can open the earlier layer and read it. Values passed with `ARG` are also visible in `docker history`.\n\nSo secrets need a different path:\n\n| Moment | Safe way |\n|---|---|\n| Build time | BuildKit `--mount=type=secret` |\n| Build context | A `.dockerignore` for `.git`, `.env` and keys |\n| Run time | A secret manager, Docker or Kubernetes secrets, mounted as files |\n\nA secret mount exists only for one `RUN` step and is never saved in a layer. A `.dockerignore` stops `COPY . .` from sweeping up files you never meant to include.\n\nIf a secret was ever baked into an image, treat it as leaked. Rotate it, because deleting the image tag does not undo copies that others pulled.\n\nUse secret mounts for private registry tokens, a strict `.dockerignore` in every project, and `docker history --no-trunc` to check your work.",
+      "examples": ["Build with a BuildKit secret (never ARG or ENV)", ".dockerignore"],
+      "motion": {
+        "title": "A deleted secret is still in the layer",
+        "nodes": [
+          {"id": "l1", "label": "Layer: COPY .env", "icon": "key", "x": 0, "y": 0.5},
+          {"id": "l2", "label": "Layer: RUN rm", "icon": "cross", "x": 0, "y": 2.5},
+          {"id": "img", "label": "Pushed image", "icon": "image", "x": 3.5, "y": 1.5},
+          {"id": "bad", "label": "Anyone", "icon": "user", "x": 7, "y": 1.5},
+          {"id": "mnt", "label": "Secret mount", "icon": "lock", "x": 3.5, "y": 3.8, "sub": "not saved"}
+        ],
+        "edges": [
+          {"from": "l1", "to": "img"},
+          {"from": "l2", "to": "img"},
+          {"from": "img", "to": "bad", "label": "pull"}
+        ],
+        "steps": [
+          {"say": "The first layer copies a secret file into the image.", "glow": ["l1"], "badge": [{"node": "l1", "text": "secret"}]},
+          {"say": "A later layer deletes the file, but the first layer is never rewritten.", "glow": ["l2"], "flow": [["l1", "img"], ["l2", "img"]]},
+          {"say": "Anyone who pulls the image can read the earlier layer and find the secret.", "flow": [["img", "bad"]], "badge": [{"node": "bad", "text": "reads it"}]},
+          {"say": "The safe way is a BuildKit secret mount, which exists for one RUN only.", "glow": ["mnt"]},
+          {"say": "The mount leaves nothing behind, so docker history shows no secret.", "badge": [{"node": "mnt", "text": "clean"}, {"node": "bad", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the mount type that gives one RUN step a build secret.",
+        "code": "RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci",
+        "answers": [["secret"]],
+        "hint": "It is the very thing you want to keep hidden."
+      },
+      "activity": "In a throwaway folder, create a file called `.env` and a `.dockerignore` that lists `.env`. Build an image with `COPY . .`, then run `docker run --rm IMAGE ls -a /app`. The `.env` file should be missing."
+    },
+    {
+      "concept": "Pin and verify what you pull",
+      "title": "Pin and verify",
+      "body": "Ordering \"the daily special\" is fun, but if you need the same meal every time, you order dish number 12 by name. The word `latest` is the daily special. It changes without warning.\n\nWhen a Dockerfile says `FROM node:latest`, two builds on two days can give two different images. A new vulnerability, or even a malicious update, can arrive without anyone noticing.\n\nHere is how pinning gets stronger:\n\n| Reference | Can it change? |\n|---|---|\n| `node:latest` | Yes, constantly |\n| `node:22-slim` | Yes, when the maintainers re-push it |\n| `node@sha256:...` | No, it is an exact fingerprint of the content |\n\nPin a **digest** for production builds, and let Dependabot or Renovate open a pull request when a new digest ships.\n\nAlso verify what you pull. Prefer official or verified publisher images. Read the Dockerfile of anything unfamiliar. Look inside with `docker history` or `dive`. Scan before you trust.\n\nFinally, keep a short approved list of base images and rebuild them on a schedule. New vulnerabilities appear against old images even when you change nothing.\n\nUse tags while learning, and digests when the image will run in production.",
+      "examples": ["Pin a base image by digest", "Inspect layers and audit a third-party image"],
+      "motion": {
+        "title": "A tag moves, a digest does not",
+        "nodes": [
+          {"id": "tag", "label": "node:latest", "icon": "box", "x": 0, "y": 0.5, "sub": "moving label"},
+          {"id": "dig", "label": "node@sha256", "icon": "lock", "x": 0, "y": 3.5, "sub": "fixed"},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 3.5, "y": 2},
+          {"id": "new", "label": "New content", "icon": "bug", "x": 6.5, "y": 0.5},
+          {"id": "old", "label": "Exact content", "icon": "image", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "tag", "to": "reg"},
+          {"from": "dig", "to": "reg"},
+          {"from": "reg", "to": "new", "dashed": true},
+          {"from": "reg", "to": "old"}
+        ],
+        "steps": [
+          {"say": "Today your build pulls a tag and it works fine.", "flow": [["tag", "reg"]], "glow": ["tag"]},
+          {"say": "Tomorrow the publisher pushes different content under the very same tag.", "flow": [["reg", "new"]], "badge": [{"node": "new", "text": "surprise"}]},
+          {"say": "Your next build now silently contains something you never reviewed.", "glow": ["new"]},
+          {"say": "A digest names the exact content, so the registry returns the same image every time.", "flow": [["dig", "reg"], ["reg", "old"]], "badge": [{"node": "old", "text": "same bytes"}]},
+          {"say": "Pin by digest in production and let a bot propose reviewed updates.", "glow": ["dig"]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the separator that pins a Dockerfile base image to a digest.",
+        "code": "FROM node:22-slim___sha256:<digest>",
+        "answers": [["@"]],
+        "hint": "It is the same symbol used in email addresses."
+      },
+      "activity": "Run `docker pull node:22-slim` and then `docker inspect --format '{{index .RepoDigests 0}}' node:22-slim`. If you see a name followed by `@sha256:` and a long hash, you have found the digest."
+    },
+    {
+      "concept": "Image scanning and the gate",
+      "title": "Scanning and gate",
+      "body": "A smoke detector that never makes a sound is just a plastic box on the ceiling. A scanner that never fails your build is the same thing: a report that nobody has to act on.\n\nA scanner such as Trivy, Grype or Docker Scout compares the packages inside an image with a database of known vulnerabilities. Each CVE has a CVSS score: 0.1 to 3.9 is low, 4 to 6.9 medium, 7 to 8.9 high and 9 to 10 critical.\n\nScanning only becomes protection when you add a **gate**. A gate is a pipeline step that exits with a non-zero code when it finds a chosen severity, for example `--exit-code 1 --severity HIGH,CRITICAL`. It must run before the push and deploy steps.\n\nA few habits keep the gate useful:\n\n- Add `--ignore-unfixed` so you are not blocked by flaws that have no fix yet.\n- Keep an exceptions file for accepted risks, and give every exception an expiry date.\n- Update or slim the base image first, because that removes most findings.\n- Scan Dockerfiles, Compose files and manifests for misconfiguration with `trivy config`.\n\nUse a gate in CI on every build, and run a scheduled scan too, because new CVEs appear against unchanged images.",
+      "examples": ["Lint the Dockerfile with hadolint", "Scan an image with Trivy", "Scan Dockerfiles, Compose and Kubernetes manifests, and Git for secrets", "Scan with Grype and Docker Scout", "GitHub Actions: build, scan gate, push"],
+      "motion": {
+        "title": "A scan that blocks the pipeline",
+        "nodes": [
+          {"id": "build", "label": "Build image", "icon": "gear", "x": 0, "y": 2},
+          {"id": "scan", "label": "Trivy gate", "icon": "shield", "x": 2.5, "y": 2, "sub": "exit-code 1"},
+          {"id": "push", "label": "Push", "icon": "cloud", "x": 5.5, "y": 0.5},
+          {"id": "deploy", "label": "Deploy", "icon": "server", "x": 8, "y": 0.5},
+          {"id": "fail", "label": "Build fails", "icon": "cross", "x": 5.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "build", "to": "scan"},
+          {"from": "scan", "to": "push"},
+          {"from": "push", "to": "deploy"},
+          {"from": "scan", "to": "fail", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The pipeline builds the image and hands it to the scanner.", "flow": [["build", "scan"]]},
+          {"say": "Trivy checks every package against the vulnerability database.", "glow": ["scan"], "badge": [{"node": "scan", "text": "2 CRITICAL"}]},
+          {"say": "A critical, fixable CVE makes the scanner exit with code one.", "flow": [["scan", "fail"]], "glow": ["fail"]},
+          {"say": "Because the gate sits before the push, nothing risky is published or deployed.", "hide": ["push", "deploy"]},
+          {"say": "After the base image is updated, the rescan is clean and the pipeline moves on.", "show": ["push", "deploy"], "badge": [{"node": "scan", "text": "0 found"}], "flow": [["scan", "push"], ["push", "deploy"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Trivy fail the build when it finds a serious vulnerability.",
+        "code": "trivy image --severity HIGH,CRITICAL --exit-code ___ myorg/api:1.0.0",
+        "answers": [["1"]],
+        "hint": "Zero means success, so use the next number."
+      },
+      "activity": "Run `trivy image --severity HIGH,CRITICAL --ignore-unfixed node:22-slim; echo \"exit=$?\"`, then run it again with `--exit-code 1`. The first prints `exit=0` even with findings, while the second prints `exit=1` if any are found."
+    },
+    {
+      "concept": "Capabilities, seccomp and AppArmor",
+      "title": "Caps and filters",
+      "body": "Think of a big ring of keys that opens every door in a school. Giving the whole ring to one student is risky. Giving only the one key they need is safe. Linux capabilities do exactly this for root's power.\n\nRoot's authority is split into about forty small pieces. `NET_BIND_SERVICE` lets a program use ports below 1024. `SYS_ADMIN` allows mounting and many other admin calls, so it is very broad. Docker hands containers a default subset, but the best practice is to drop all of them and add back only what you need:\n\n`--cap-drop=ALL --cap-add=NET_BIND_SERVICE`\n\nTwo more layers work alongside:\n\n| Layer | The question it answers |\n|---|---|\n| Seccomp | Which system calls may this process make? |\n| AppArmor (Ubuntu) | Which files, network and capabilities may it use? |\n\nDocker and Kubernetes ship a sensible default seccomp profile, called `RuntimeDefault` in Kubernetes. Never switch it off with `seccomp=unconfined`.\n\nThe `--privileged` flag turns almost all of this off and gives the container close to full host access. Avoid it, and if a tool truly needs it, treat that tool as trusted at host level.\n\nUse all three layers together, because each one catches what the others miss.",
+      "examples": ["Check and tighten seccomp and AppArmor"],
+      "motion": {
+        "title": "Drop everything, add back one",
+        "nodes": [
+          {"id": "app", "label": "Container", "icon": "container", "x": 0, "y": 2},
+          {"id": "caps", "label": "Capabilities", "icon": "key", "x": 3, "y": 0.5, "sub": "drop ALL"},
+          {"id": "sec", "label": "Seccomp", "icon": "shield", "x": 3, "y": 2, "sub": "syscalls"},
+          {"id": "aa", "label": "AppArmor", "icon": "lock", "x": 3, "y": 3.5, "sub": "resources"},
+          {"id": "kern", "label": "Host kernel", "icon": "server", "x": 6.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "app", "to": "caps"},
+          {"from": "app", "to": "sec"},
+          {"from": "app", "to": "aa"},
+          {"from": "caps", "to": "kern"},
+          {"from": "sec", "to": "kern"},
+          {"from": "aa", "to": "kern"}
+        ],
+        "steps": [
+          {"say": "A container asks the kernel to do things, and three filters stand in the way.", "glow": ["app"]},
+          {"say": "Capabilities are dropped to none, then NET_BIND_SERVICE is added back for port 80.", "glow": ["caps"], "badge": [{"node": "caps", "text": "1 left"}]},
+          {"say": "Seccomp only lets through system calls on its allow list.", "glow": ["sec"], "flow": [["app", "sec"]]},
+          {"say": "AppArmor limits which files and network resources the program may touch.", "glow": ["aa"], "flow": [["app", "aa"]]},
+          {"say": "Only safe, expected requests reach the kernel. Privileged mode would remove all three.", "flow": [["sec", "kern"]], "badge": [{"node": "kern", "text": "protected"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Drop every Linux capability from a container.",
+        "code": "docker run --rm --cap-drop=___ alpine id",
+        "answers": [["ALL", "all"]],
+        "hint": "Drop them all, then add back only what you need."
+      },
+      "activity": "Run `docker run --rm alpine sh -c 'grep CapEff /proc/self/status'` and then the same command with `--cap-drop=ALL`. The second one should print `0000000000000000`, which means no capabilities."
+    },
+    {
+      "concept": "Resource limits (cgroups)",
+      "title": "Resource limits",
+      "body": "Picture a shared flat with one kitchen and no rules. One housemate cooks all night, uses all the gas and nobody else can eat. A budget per person keeps the peace.\n\nDocker sets **no limits by default**. In `docker inspect`, a value of 0 means unlimited. A single runaway or malicious container can use all the memory, burn every CPU core or fork processes until the host stops responding.\n\nSet three limits on every container:\n\n| Flag | Protects against |\n|---|---|\n| `--memory 256m` | A memory leak eating the host |\n| `--cpus 0.5` | A busy loop hogging cores |\n| `--pids-limit 100` | A fork bomb |\n\nIn Kubernetes, give each container `requests` and `limits`, and add a `ResourceQuota` and a `LimitRange` to every namespace.\n\nThe benefit is simple. A limit changes the story from \"the whole server died\" to \"one container was killed for using too much memory and was restarted\". That is a small, boring incident, which is exactly what you want.\n\nChoose limits from real measurements: run the app, watch `docker stats`, and then set the limit a little above normal peak use.",
+      "examples": [],
+      "motion": {
+        "title": "A limit contains a runaway container",
+        "nodes": [
+          {"id": "good", "label": "Healthy app", "icon": "container", "x": 0, "y": 0.5},
+          {"id": "bad", "label": "Runaway app", "icon": "fire", "x": 0, "y": 3.5, "sub": "memory leak"},
+          {"id": "cg", "label": "Memory limit", "icon": "gear", "x": 3.5, "y": 3.5, "sub": "256m"},
+          {"id": "host", "label": "Host", "icon": "server", "x": 7, "y": 2}
+        ],
+        "groups": [{"label": "Docker host", "nodes": ["cg", "host"]}],
+        "edges": [
+          {"from": "good", "to": "host"},
+          {"from": "bad", "to": "cg"},
+          {"from": "cg", "to": "host", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Two containers share one host, and both are doing their jobs.", "flow": [["good", "host"]]},
+          {"say": "One of them develops a memory leak and keeps asking for more.", "glow": ["bad"], "flow": [["bad", "cg"]]},
+          {"say": "Without a limit, it would take every byte and starve its neighbour.", "badge": [{"node": "bad", "text": "unlimited"}]},
+          {"say": "With a memory limit, the kernel stops it at 256 megabytes and kills only that container.", "badge": [{"node": "bad", "text": ""}, {"node": "cg", "text": "OOM kill"}], "hide": ["bad"]},
+          {"say": "The healthy app never noticed, and the host stays calm.", "glow": ["good", "host"]}
+        ]
+      },
+      "exercise": {
+        "q": "Limit a container to at most 100 processes to stop fork bombs.",
+        "code": "docker run -d ___ 100 nginx:1.27",
+        "answers": [["--pids-limit"]],
+        "hint": "The name says what is limited: process IDs."
+      },
+      "activity": "Run `docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27`, then `docker stats --no-stream lim`. The MEM USAGE / LIMIT column should show a limit of 128MiB."
+    },
+    {
+      "concept": "The Docker daemon and socket are root",
+      "title": "Daemon and socket",
+      "body": "Imagine a hotel desk clerk who will cut a master key for anyone who asks politely. You do not need to be the manager. You only need to reach the desk.\n\nThe Docker client talks to the daemon through `/var/run/docker.sock`, a Unix socket, or through a TCP port. The daemon runs as root. Anyone who can use that socket can start a container with the whole host filesystem mounted, which is the same as being root on the host.\n\nThree rules follow from that:\n\n- Adding a user to the `docker` group is the same as giving them root.\n- Mounting the socket into a container is almost never acceptable, even though it is a common CI shortcut.\n- The plain-text API on port **2375** must never be exposed. If you need a remote daemon, use an SSH context, or TLS with client certificates on port **2376**, plus a firewall.\n\nFor CI builds, prefer daemonless or rootless builders such as Kaniko, Buildah or rootless BuildKit, instead of a shared privileged daemon.\n\nYou can measure your host against the CIS Docker Benchmark with Docker Bench for Security, which prints PASS, WARN and INFO lines.\n\nUse SSH contexts for remote work, keep the daemon off the network, and treat group membership as a privileged decision.",
+      "examples": ["Docker daemon hardening on Ubuntu", "Docker Bench for Security (CIS check of a host)"],
+      "motion": {
+        "title": "The socket is the key to the host",
+        "nodes": [
+          {"id": "ci", "label": "CI container", "icon": "container", "x": 0, "y": 2, "sub": "socket mounted"},
+          {"id": "sock", "label": "docker.sock", "icon": "key", "x": 2.5, "y": 2},
+          {"id": "dae", "label": "Docker daemon", "icon": "gear", "x": 5, "y": 2, "sub": "runs as root"},
+          {"id": "host", "label": "Host files", "icon": "disk", "x": 7.5, "y": 2},
+          {"id": "ssh", "label": "SSH context", "icon": "lock", "x": 5, "y": 4, "sub": "safe remote"}
+        ],
+        "edges": [
+          {"from": "ci", "to": "sock"},
+          {"from": "sock", "to": "dae"},
+          {"from": "dae", "to": "host"},
+          {"from": "ssh", "to": "dae", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A CI container has the Docker socket mounted for convenience.", "glow": ["ci", "sock"]},
+          {"say": "Whatever uses the socket can give orders to the Docker daemon.", "flow": [["ci", "sock"], ["sock", "dae"]]},
+          {"say": "The daemon runs as root, so it can start containers that mount the host's files.", "flow": [["dae", "host"]], "badge": [{"node": "host", "text": "exposed"}]},
+          {"say": "So a mounted socket equals root on the host. The shortcut is not worth it.", "glow": ["dae"]},
+          {"say": "For remote use, connect through an SSH context and keep ports 2375 and 2376 closed to the world.", "flow": [["ssh", "dae"]], "badge": [{"node": "host", "text": ""}, {"node": "ssh", "text": "safe"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Which port is the unauthenticated plain-text Docker API that must never be exposed?",
+        "code": "Never expose port ___ on the Docker daemon.",
+        "answers": [["2375"]],
+        "hint": "The TLS version is one number higher, at 2376."
+      },
+      "activity": "Run `ss -tlnp | grep -E ':2375|:2376' || echo \"daemon not listening on TCP: good\"`. If you see the message with the word good, your daemon is not reachable over the network."
+    },
+    {
+      "concept": "Runtime hardening checklist",
+      "title": "Runtime checklist",
+      "body": "A pilot runs through a checklist before every flight, even after thousands of flights. The list works because it does not rely on memory. Container hardening deserves the same habit.\n\nFor each container, check these items:\n\n- Run as a non-root numeric user with `--user 10001:10001`.\n- Use a read-only root filesystem, `--read-only`, and give scratch space with `--tmpfs /tmp`.\n- Drop all capabilities with `--cap-drop=ALL`.\n- Add `--security-opt no-new-privileges` to block setuid privilege gain.\n- Keep default seccomp and AppArmor switched on.\n- Set memory, CPU and PID limits.\n- Never use `--privileged`, `--pid=host`, `--network=host` or a socket mount.\n- Publish only the ports that must be public, and bind internal ones to `127.0.0.1`.\n- Pass secrets as files or from a manager, not baked in.\n- Add a health check and send logs somewhere central with size limits.\n\nThe same list works in Docker Compose, using keys such as `read_only`, `cap_drop` and `security_opt`.\n\nTreat containers as **immutable**. Do not patch a running one. Rebuild the image and redeploy, so what you tested is exactly what runs.",
+      "examples": ["Run a container with least privilege", "Hardened Docker Compose service"],
+      "motion": {
+        "title": "Adding the controls one by one",
+        "nodes": [
+          {"id": "ctr", "label": "api container", "icon": "container", "x": 3.5, "y": 2},
+          {"id": "user", "label": "Non-root user", "icon": "user", "x": 0, "y": 0.5},
+          {"id": "ro", "label": "Read-only fs", "icon": "lock", "x": 0, "y": 3.5},
+          {"id": "cap", "label": "Caps dropped", "icon": "key", "x": 7, "y": 0.5},
+          {"id": "lim", "label": "Limits set", "icon": "gear", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "user", "to": "ctr"},
+          {"from": "ro", "to": "ctr"},
+          {"from": "cap", "to": "ctr"},
+          {"from": "lim", "to": "ctr"}
+        ],
+        "steps": [
+          {"say": "A bare container starts with defaults that are too generous.", "glow": ["ctr"], "badge": [{"node": "ctr", "text": "defaults"}]},
+          {"say": "First it runs as a numeric non-root user.", "flow": [["user", "ctr"]], "glow": ["user"]},
+          {"say": "Next the root filesystem becomes read-only, with a tmpfs for scratch files.", "flow": [["ro", "ctr"]], "glow": ["ro"]},
+          {"say": "Then every capability is dropped and no-new-privileges is switched on.", "flow": [["cap", "ctr"]], "glow": ["cap"]},
+          {"say": "Finally memory, CPU and process limits keep it from hurting its neighbours.", "flow": [["lim", "ctr"]], "badge": [{"node": "ctr", "text": "hardened"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the container's root filesystem read-only.",
+        "code": "docker run -d ___ --tmpfs /tmp myorg/api:1.0.0",
+        "answers": [["--read-only"]],
+        "hint": "It says exactly what the filesystem becomes."
+      },
+      "activity": "Start `docker run -d --name api --read-only --tmpfs /tmp --cap-drop=ALL alpine sleep 300`, then run `docker exec api sh -c 'echo x > /etc/test'`. You should see `Read-only file system`, which proves the control works."
+    },
+    {
+      "concept": "Kubernetes workload hardening",
+      "title": "Hardening pods",
+      "body": "Think of a school with a rulebook at the gate. Instead of asking every teacher to remember the rules, the gate checks each visitor against the book and turns away those who do not comply.\n\nIn Kubernetes, a pod carries its own rules in a `securityContext`. The same ideas from Docker appear here:\n\n- `runAsNonRoot: true` and a numeric `runAsUser`\n- `allowPrivilegeEscalation: false`\n- `readOnlyRootFilesystem: true`\n- `capabilities.drop: [ALL]`\n- `seccompProfile.type: RuntimeDefault`\n\nThen comes the gate. **Pod Security Standards** define three levels: privileged, baseline and restricted. The built-in **Pod Security Admission** controller enforces one of them for a whole namespace, using labels. Try `restricted` first and fall back to `baseline` only when you have a written reason. Use `warn` and `audit` modes to see what would break before you enforce.\n\nSet `automountServiceAccountToken: false` on pods that never call the Kubernetes API, so a stolen pod has no token to steal.\n\nOld blog posts mention PodSecurityPolicy. It was removed in Kubernetes 1.25, so ignore them.\n\nIf you must debug a distroless pod, attach a temporary `kubectl debug` container rather than adding a shell to the image.",
+      "examples": ["Kubernetes: hardened pod securityContext", "Kubernetes: Pod Security Admission labels", "Debug a distroless pod without adding a shell to the image"],
+      "motion": {
+        "title": "The namespace gate rejects a root pod",
+        "nodes": [
+          {"id": "dev", "label": "kubectl apply", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "gate", "label": "Pod Security", "icon": "shield", "x": 3, "y": 2, "sub": "restricted"},
+          {"id": "bad", "label": "Root pod", "icon": "cross", "x": 6, "y": 0.5},
+          {"id": "good", "label": "Hardened pod", "icon": "pod", "x": 6, "y": 3.5}
+        ],
+        "groups": [{"label": "Namespace: shop", "nodes": ["gate", "bad", "good"]}],
+        "edges": [
+          {"from": "dev", "to": "gate"},
+          {"from": "gate", "to": "bad", "dashed": true},
+          {"from": "gate", "to": "good"}
+        ],
+        "steps": [
+          {"say": "The namespace carries a label that enforces the restricted standard.", "glow": ["gate"], "badge": [{"node": "gate", "text": "enforce"}]},
+          {"say": "A pod that runs as root is sent to the gate for checking.", "flow": [["dev", "gate"]]},
+          {"say": "The gate rejects it. The error says it violates the restricted policy.", "flow": [["gate", "bad"]], "badge": [{"node": "bad", "text": "rejected"}]},
+          {"say": "Now a pod with a full securityContext arrives at the same gate.", "flow": [["dev", "gate"]], "badge": [{"node": "bad", "text": ""}]},
+          {"say": "It passes every check, so Kubernetes starts it.", "flow": [["gate", "good"]], "badge": [{"node": "good", "text": "Running"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Set the pod's container setting that blocks writing to the root filesystem.",
+        "code": "readOnlyRootFilesystem: ___",
+        "answers": [["true"]],
+        "hint": "A yes or no value: you want it on."
+      },
+      "activity": "On a kind cluster, run `kubectl create namespace shop` and label it `pod-security.kubernetes.io/enforce=restricted`. Then try `kubectl -n shop run bad --image=nginx:1.27 --restart=Never`. You should see an error mentioning PodSecurity."
+    },
+    {
+      "concept": "Kubernetes network and identity controls",
+      "title": "Network and RBAC",
+      "body": "Imagine an office where every door is unlocked and every employee has a master badge. One lost badge opens everything. The fix is two-fold: lock the doors, and give each person only the badge they need.\n\nBy default every pod can talk to every other pod. A **NetworkPolicy** selects pods by label and allows only the traffic you list. Begin with a **default-deny** policy in each namespace, then allow frontend to API to database one hop at a time. Remember to allow DNS egress, or names stop resolving. Policies only work if your CNI plugin enforces them. Calico and Cilium do, so always test with a real blocked connection.\n\n**RBAC** is made of three parts:\n\n| Part | Job |\n|---|---|\n| ServiceAccount | The identity |\n| Role | The allowed verbs on resources, inside one namespace |\n| RoleBinding | Links the identity to the role |\n\nNever give CI `cluster-admin` to make something work. Its blast radius is the entire cluster. Test permissions with `kubectl auth can-i ... --as system:serviceaccount:<ns>:<sa>`.\n\nKubernetes Secrets are only base64-encoded, not encrypted. Turn on encryption at rest and prefer an external secret store.",
+      "examples": ["Kubernetes: default-deny NetworkPolicy and an allow rule", "Kubernetes: least-privilege RBAC for CI, verified", "Kubernetes: secrets, and a Kyverno policy against latest"],
+      "motion": {
+        "title": "Default deny, then allow one path",
+        "nodes": [
+          {"id": "web", "label": "frontend", "icon": "pod", "x": 0, "y": 1},
+          {"id": "other", "label": "test pod", "icon": "pod", "x": 0, "y": 3.5},
+          {"id": "np", "label": "NetworkPolicy", "icon": "shield", "x": 3.5, "y": 2.2, "sub": "default deny"},
+          {"id": "api", "label": "api", "icon": "pod", "x": 7, "y": 1},
+          {"id": "db", "label": "database", "icon": "db", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "web", "to": "np"},
+          {"from": "other", "to": "np"},
+          {"from": "np", "to": "api"},
+          {"from": "np", "to": "db", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Out of the box, any pod can reach any other pod in the cluster.", "flow": [["other", "np"], ["np", "db"]]},
+          {"say": "A default-deny policy is applied, and now nothing is allowed through.", "glow": ["np"], "badge": [{"node": "np", "text": "deny all"}]},
+          {"say": "The test pod tries the API and gets no answer. The connection times out.", "flow": [["other", "np"]], "badge": [{"node": "other", "text": "blocked"}]},
+          {"say": "An allow rule lets pods labelled frontend reach the API on port 8080.", "set": [{"node": "np", "label": "Allow web to api"}]},
+          {"say": "Only the frontend gets through. The database stays unreachable from it.", "flow": [["web", "np"], ["np", "api"]], "badge": [{"node": "api", "text": "allowed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Check whether the CI service account can read secrets in namespace shop.",
+        "code": "kubectl auth ___ get secrets -n shop --as system:serviceaccount:shop:ci-deployer",
+        "answers": [["can-i"]],
+        "hint": "It is a question: can I do this?"
+      },
+      "activity": "On your kind cluster, create a service account with `kubectl -n shop create serviceaccount ci-deployer`, then ask `kubectl auth can-i get secrets -n shop --as system:serviceaccount:shop:ci-deployer`. The answer should be `no`."
+    },
+    {
+      "concept": "Supply chain: SBOM, signing and admission",
+      "title": "SBOM and signing",
+      "body": "Think of a packaged food item. The ingredients list tells you what is inside. The tamper seal tells you it has not been opened. The shop's checkout rule says no seal, no sale. Container supply chain security has all three.\n\nAn **SBOM**, a software bill of materials, is the ingredients list. Syft or Trivy can produce one in SPDX or CycloneDX format. When a new CVE is announced, you search your stored SBOMs and know straight away which images are affected.\n\n**Signing** is the tamper seal. With Sigstore **cosign** you sign an image digest, which proves it came from your pipeline and has not changed. Sign the digest, never a moving tag. In CI you can use keyless signing, where the job's OIDC identity replaces a long-lived key file.\n\n**Admission control** is the checkout rule. A policy engine such as Kyverno or OPA Gatekeeper rejects pods that run as root, use `:latest`, come from the wrong registry or have no valid signature.\n\nTo measure how you are doing, use the CIS Docker Benchmark and NIST SP 800-190 as references.\n\nUse all three together: list it, seal it, and check the seal at the door.",
+      "examples": ["SBOM with Syft", "Sign and verify an image with cosign"],
+      "motion": {
+        "title": "From build to a verified pod",
+        "nodes": [
+          {"id": "img", "label": "Image digest", "icon": "image", "x": 0, "y": 2},
+          {"id": "sbom", "label": "SBOM", "icon": "doc", "x": 2.5, "y": 0.5, "sub": "Syft"},
+          {"id": "sign", "label": "cosign sign", "icon": "key", "x": 2.5, "y": 3.5},
+          {"id": "reg", "label": "Registry", "icon": "cloud", "x": 5, "y": 2},
+          {"id": "adm", "label": "Admission", "icon": "shield", "x": 7.5, "y": 2, "sub": "Kyverno"}
+        ],
+        "edges": [
+          {"from": "img", "to": "sbom"},
+          {"from": "img", "to": "sign"},
+          {"from": "sbom", "to": "reg"},
+          {"from": "sign", "to": "reg"},
+          {"from": "reg", "to": "adm"}
+        ],
+        "steps": [
+          {"say": "The pipeline finishes with a clean image that has its own digest.", "glow": ["img"]},
+          {"say": "Syft lists every package in an SBOM that is stored for later searching.", "flow": [["img", "sbom"]], "badge": [{"node": "sbom", "text": "SPDX"}]},
+          {"say": "cosign signs the digest, proving it came from this pipeline.", "flow": [["img", "sign"]], "badge": [{"node": "sign", "text": "signed"}]},
+          {"say": "Both travel with the image to the registry.", "flow": [["sbom", "reg"], ["sign", "reg"]]},
+          {"say": "At deploy time, admission checks the signature and only lets verified images run.", "flow": [["reg", "adm"]], "badge": [{"node": "adm", "text": "verified"}], "glow": ["adm"]}
+        ]
+      },
+      "exercise": {
+        "q": "Verify an image digest with the public key.",
+        "code": "cosign ___ --key cosign.pub \"$DIGEST\"",
+        "answers": [["verify"]],
+        "hint": "After signing, you do the opposite check."
+      },
+      "activity": "Run `syft node:22-slim -o spdx-json=sbom.spdx.json`, then `ls -lh sbom.spdx.json`. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package."
+    },
+    {
+      "concept": "Runtime detection and incident response",
+      "title": "Detect and respond",
+      "body": "Even the best house has a smoke alarm and a fire plan, because locks sometimes fail. In the same way, prevention sometimes fails, and you need to notice and respond quickly.\n\n**Falco** is an eBPF-based tool that watches system calls and raises an alert on odd behaviour. Two classic examples are a shell starting inside a web container and a write under `/etc`. Pair it with central container logs, Kubernetes audit logs and alerts for crash loops and unusual outbound traffic.\n\nKeep a short runbook so nobody has to invent the steps in a panic:\n\n1. **Isolate.** Cut the network with a policy or scale to zero, but do not delete evidence yet.\n2. **Capture.** Save logs and the image digest.\n3. **Rotate.** Replace any secret the pod could read.\n4. **Rebuild.** Deploy from a clean image.\n5. **Learn.** Write down what happened and which control to add.\n\n| Prevent | Detect | Respond |\n|---|---|---|\n| Hardened image and pod | Falco and central logs | Runbook and rebuild |\n\nRebuilding and redeploying beats patching a live container, because you end up with something you can trust again.\n\nAfter every incident, add the missing control, so the same trick fails next time.",
+      "examples": [],
+      "motion": {
+        "title": "Alert, isolate, rebuild",
+        "nodes": [
+          {"id": "web", "label": "Web container", "icon": "container", "x": 0, "y": 2},
+          {"id": "falco", "label": "Falco", "icon": "eye", "x": 3, "y": 0.5, "sub": "watches calls"},
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 5.5, "y": 0.5},
+          {"id": "team", "label": "On-call team", "icon": "users", "x": 8, "y": 2},
+          {"id": "fix", "label": "Clean rebuild", "icon": "check", "x": 5.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "web", "to": "falco", "dashed": true},
+          {"from": "falco", "to": "alert"},
+          {"from": "alert", "to": "team"},
+          {"from": "team", "to": "fix"}
+        ],
+        "steps": [
+          {"say": "Falco quietly watches the system calls of a running web container.", "glow": ["falco"], "flow": [["web", "falco"]]},
+          {"say": "Suddenly a shell starts inside the web container, which should never happen.", "badge": [{"node": "web", "text": "shell!"}]},
+          {"say": "Falco raises an alert and the on-call team is notified.", "flow": [["falco", "alert"], ["alert", "team"]], "glow": ["alert"]},
+          {"say": "The team isolates the pod, saves logs and the digest, and rotates its secrets.", "badge": [{"node": "web", "text": "isolated"}]},
+          {"say": "Then they rebuild from a clean image instead of patching the live one.", "flow": [["team", "fix"]], "badge": [{"node": "fix", "text": "trusted"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the eBPF-based tool that alerts when a shell starts in a web container.",
+        "code": "___ watches system calls and raises runtime alerts.",
+        "answers": [["Falco", "falco"]],
+        "hint": "It is named after a fast bird of prey."
+      },
+      "activity": "Write a five-line runbook in a text file with the headings Isolate, Capture, Rotate, Rebuild and Learn. Fill in one real command or action under each heading for your own project."
+    }
+  ]
+}

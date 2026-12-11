@@ -1,0 +1,1519 @@
+{
+ "pages": [
+  {
+   "concept": "The four questions",
+   "title": "Four questions",
+   "body": "Think of a pilot's pre-flight checklist. The pilot does not wait for an engine fire to ask what happens next; the questions are asked on the ground, with a calm head and a pen in hand. Threat modeling works the same way, and it fits four questions that you can ask in any project.\n\n**1. What are we working on?** Draw it: a small diagram of who talks to what. **2. What can go wrong?** Walk the diagram with a checklist such as STRIDE and list threats. **3. What are we going to do about it?** Pick a response for each threat and write it as a requirement. **4. Did we do a good job?** Check with tests, scans and a review after any incident.\n\nYou use the questions at the start of every feature, and again whenever the design changes. A session can take as little as an hour for one feature. Do not wait for a perfect model. The 2020 Threat Modeling Manifesto says a model that is finished, shared and kept up to date beats a perfect one that nobody opened. Keep the output small: one diagram, one table of threats, a handful of requirements. That is enough to change how the code gets written, which is the whole point of doing it before the build.",
+   "examples": [
+    "Create the threat-model folder"
+   ],
+   "motion": {
+    "title": "The four questions in order",
+    "nodes": [
+     {
+      "id": "team",
+      "label": "Team",
+      "icon": "users",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "dfd",
+      "label": "1 What we build",
+      "icon": "doc",
+      "x": 2,
+      "y": 2
+     },
+     {
+      "id": "threats",
+      "label": "2 What can fail",
+      "icon": "bug",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "resp",
+      "label": "3 Our response",
+      "icon": "shield",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "proof",
+      "label": "4 Did it work",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "team",
+      "to": "dfd"
+     },
+     {
+      "from": "dfd",
+      "to": "threats"
+     },
+     {
+      "from": "threats",
+      "to": "resp"
+     },
+     {
+      "from": "resp",
+      "to": "proof"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The team starts by asking what they are working on, and draws it.",
+      "glow": [
+       "team",
+       "dfd"
+      ],
+      "flow": [
+       [
+        "team",
+        "dfd"
+       ]
+      ]
+     },
+     {
+      "say": "Second question: what can go wrong? Threats are listed on the diagram.",
+      "glow": [
+       "threats"
+      ],
+      "flow": [
+       [
+        "dfd",
+        "threats"
+       ]
+      ]
+     },
+     {
+      "say": "Third question: what will we do about it? Each threat gets a decision.",
+      "glow": [
+       "resp"
+      ],
+      "flow": [
+       [
+        "threats",
+        "resp"
+       ]
+      ]
+     },
+     {
+      "say": "Fourth question: did we do a good job? Tests and scans give the proof.",
+      "glow": [
+       "proof"
+      ],
+      "flow": [
+       [
+        "resp",
+        "proof"
+       ]
+      ]
+     },
+     {
+      "say": "When the design changes, the loop starts again from question one.",
+      "flow": [
+       [
+        "proof",
+        "dfd"
+       ]
+      ],
+      "glow": [
+       "dfd"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Add a CODEOWNERS line so the security team reviews the threat-model folder, by writing into the right file.",
+    "code": "echo \"/threat-model/ @your-org/security-reviewers\" >> .github/___",
+    "answers": [
+     [
+      "CODEOWNERS"
+     ]
+    ],
+    "hint": "It is a file in .github whose name is in capital letters and says who owns what."
+   },
+   "activity": "Pick any small app you use. On paper, answer the four questions in two lines each. It worked if you ended with at least one concrete change you would make."
+  },
+  {
+   "concept": "Assets, threats, vulnerabilities, risk",
+   "title": "Risk words",
+   "body": "Picture your house. The house and what is inside it is the **asset**. A burglar is the **threat**. An unlocked back door is the **vulnerability**. The chance that the burglar finds the door, together with how much it would hurt, is the **risk**. You cannot stop burglars from existing, but you can lock the door.\n\nIn software, an asset might be customer records, uptime, or a signing key. A threat might be an attacker, a flood of traffic, or an honest mistake by an engineer. A vulnerability might be an endpoint with no login or an unpatched library. An **exploit** is the technique that takes advantage of a weakness. Risk only exists where a threat can reach an asset through a weakness, and it is estimated as likelihood times impact.\n\nWhy does this matter? Because it tells you where to start. Threat modeling starts from the assets and the design, not from a list of attacker tricks, so it stays defensive. You ask: what do we protect, who or what could harm it, and which weaknesses let that happen? Then you spend your effort on the weaknesses that are both likely and costly. Teams that mix up these words end up arguing in meetings, so learn them precisely. Write them in your model's README so every reader uses the same meaning.",
+   "examples": [],
+   "motion": {
+    "title": "How risk appears",
+    "nodes": [
+     {
+      "id": "threat",
+      "label": "Threat",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "weak",
+      "label": "Weak spot",
+      "icon": "lock",
+      "x": 3.5,
+      "y": 2
+     },
+     {
+      "id": "asset",
+      "label": "Customer data",
+      "icon": "db",
+      "x": 7,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "threat",
+      "to": "weak"
+     },
+     {
+      "from": "weak",
+      "to": "asset"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The asset is the thing you care about, here customer data.",
+      "glow": [
+       "asset"
+      ]
+     },
+     {
+      "say": "A threat is anything that could harm it, an attacker or a mistake.",
+      "glow": [
+       "threat"
+      ]
+     },
+     {
+      "say": "A vulnerability is a weak spot, like an unlocked door in front of the data.",
+      "glow": [
+       "weak"
+      ]
+     },
+     {
+      "say": "When the threat reaches the asset through the weak spot, that overlap is risk.",
+      "flow": [
+       [
+        "threat",
+        "weak"
+       ],
+       [
+        "weak",
+        "asset"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "asset",
+        "text": "risk"
+       }
+      ]
+     },
+     {
+      "say": "Fix the weak spot and the risk drops, even though the threat is still there.",
+      "set": [
+       {
+        "node": "weak",
+        "label": "Fixed lock"
+       }
+      ],
+      "badge": [
+       {
+        "node": "asset",
+        "text": ""
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the risk formula.",
+    "code": "risk = likelihood * ___",
+    "answers": [
+     [
+      "impact"
+     ]
+    ],
+    "hint": "How much it hurts if it happens."
+   },
+   "activity": "Write one asset, one threat and one vulnerability for an app you know, each on its own line. It worked if you can say which one you actually control."
+  },
+  {
+   "concept": "Data flow diagrams and trust boundaries",
+   "title": "DFD and boundaries",
+   "body": "A data flow diagram is like a building plan with the security desks marked. You do not need to draw every wall; you need to show who can walk where and where somebody checks their badge.\n\nUse four shapes. An **external entity** is someone or something outside your control, such as a customer or a partner API. A **process** is code that does work, such as your API. A **data store** is anywhere data rests: a database, a queue, a bucket, a file. A **data flow** is an arrow that shows data moving, labelled with what travels and how, for example \"transfer request over HTTPS\".\n\nThen draw **trust boundaries**: dashed frames around the places where the level of trust changes. Internet to your edge is one. Your app to its database is another. Your code to a third-party service, or to an LLM provider, is a third. Threats cluster on arrows that cross a boundary, so that is where you look first.\n\nKeep each diagram small: five to fifteen elements for one feature or service. If you cannot explain it in two minutes, split it. Keep the diagram as text, such as Mermaid, in the repo, so it is reviewed and versioned like code. Free tools for drawing include Mermaid in Markdown, OWASP Threat Dragon and pytm.",
+   "examples": [
+    "Draw a DFD in Mermaid",
+    "Render the diagram to an image",
+    "Use OWASP Threat Dragon"
+   ],
+   "motion": {
+    "title": "Reading a data flow diagram",
+    "nodes": [
+     {
+      "id": "user",
+      "label": "Customer",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "API",
+      "icon": "server",
+      "x": 3.5,
+      "y": 2
+     },
+     {
+      "id": "db",
+      "label": "Postgres",
+      "icon": "db",
+      "x": 7,
+      "y": 2
+     },
+     {
+      "id": "sms",
+      "label": "SMS provider",
+      "icon": "cloud",
+      "x": 3.5,
+      "y": 0
+     }
+    ],
+    "groups": [
+     {
+      "label": "Private network",
+      "nodes": [
+       "api",
+       "db"
+      ]
+     }
+    ],
+    "edges": [
+     {
+      "from": "user",
+      "to": "api",
+      "label": "HTTPS"
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "label": "SQL over TLS"
+     },
+     {
+      "from": "api",
+      "to": "sms",
+      "label": "HTTPS"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Boxes are actors, processes and stores. Arrows are the data flows between them.",
+      "glow": [
+       "user",
+       "api",
+       "db",
+       "sms"
+      ]
+     },
+     {
+      "say": "The customer sends a request over HTTPS to the API.",
+      "flow": [
+       [
+        "user",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "The frame is a trust boundary: inside it, trust changes from the public internet.",
+      "glow": [
+       "api",
+       "db"
+      ],
+      "badge": [
+       {
+        "node": "api",
+        "text": "boundary"
+       }
+      ]
+     },
+     {
+      "say": "Flows that cross a boundary are checked first, because most threats sit there.",
+      "flow": [
+       [
+        "user",
+        "api"
+       ]
+      ],
+      "glow": [
+       "user"
+      ]
+     },
+     {
+      "say": "Every arrow gets a label saying what travels and how it is protected.",
+      "flow": [
+       [
+        "api",
+        "db"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "db",
+        "text": "TLS"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Render a pytm model as a PNG, using the Graphviz command.",
+    "code": "python3 tm.py --dfd | ___ -Tpng -o dfd.png",
+    "answers": [
+     [
+      "dot"
+     ]
+    ],
+    "hint": "Graphviz installs a three-letter command with this name."
+   },
+   "activity": "Sketch a four-element diagram for any app you use, then draw one dashed trust boundary on it. It worked if you can point to the arrow that crosses the boundary."
+  },
+  {
+   "concept": "STRIDE",
+   "title": "STRIDE",
+   "body": "Imagine a checkpoint guard with six questions. STRIDE is that guard, and each letter is one question you ask at every door of your diagram. The six categories each break a property you want to keep.\n\n| Letter | Threat | Property broken |\n|---|---|---|\n| S | Spoofing | Authenticity |\n| T | Tampering | Integrity |\n| R | Repudiation | Non-repudiation |\n| I | Information disclosure | Confidentiality |\n| D | Denial of service | Availability |\n| E | Elevation of privilege | Authorization |\n\nThe key habit is to apply it **per element and per flow**, never to the whole system at once. \"Spoofing is possible\" is useless. \"Someone could replay a stolen token on the mobile-to-API flow\" is a threat you can fix.\n\nNot every letter applies to every shape. An external entity is mostly about S and R. A data store is mostly about T, R, I and D. A process can face all six. This cuts the work in half. Write each finding as a row with an ID, the element, the letter, one sentence, and a response. Aim for breadth first and depth later. A short list that you actually decide on is worth more than a long list that you never read.",
+   "examples": [
+    "Run STRIDE per element with a table"
+   ],
+   "motion": {
+    "title": "Six STRIDE questions at one element",
+    "nodes": [
+     {
+      "id": "api",
+      "label": "API",
+      "icon": "server",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "s",
+      "label": "Spoofing",
+      "icon": "user",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "t",
+      "label": "Tampering",
+      "icon": "code",
+      "x": 4,
+      "y": 0
+     },
+     {
+      "id": "r",
+      "label": "Repudiation",
+      "icon": "doc",
+      "x": 8,
+      "y": 0
+     },
+     {
+      "id": "i",
+      "label": "Disclosure",
+      "icon": "eye",
+      "x": 0,
+      "y": 4
+     },
+     {
+      "id": "d",
+      "label": "Denial of service",
+      "icon": "fire",
+      "x": 4,
+      "y": 4
+     },
+     {
+      "id": "e",
+      "label": "Elevation",
+      "icon": "key",
+      "x": 8,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "s",
+      "to": "api"
+     },
+     {
+      "from": "t",
+      "to": "api"
+     },
+     {
+      "from": "r",
+      "to": "api"
+     },
+     {
+      "from": "i",
+      "to": "api"
+     },
+     {
+      "from": "d",
+      "to": "api"
+     },
+     {
+      "from": "e",
+      "to": "api"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pick one element, the API, and ask six questions about it.",
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "Spoofing: is the caller really who they claim to be?",
+      "glow": [
+       "s"
+      ],
+      "flow": [
+       [
+        "s",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "Tampering: can the data be changed on the way in or at rest?",
+      "glow": [
+       "t"
+      ],
+      "flow": [
+       [
+        "t",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "Repudiation: can we prove who did what, or can a user deny it?",
+      "glow": [
+       "r"
+      ],
+      "flow": [
+       [
+        "r",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "Information disclosure: who can read this data who should not?",
+      "glow": [
+       "i"
+      ],
+      "flow": [
+       [
+        "i",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "Denial of service and elevation: does it stay up, and do users stay in their lane?",
+      "glow": [
+       "d",
+       "e"
+      ],
+      "flow": [
+       [
+        "d",
+        "api"
+       ],
+       [
+        "e",
+        "api"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Fill in two STRIDE letters.",
+    "code": "S = Spoofing, T = ___, R = Repudiation, I = ___, D = Denial of service, E = Elevation of privilege",
+    "answers": [
+     [
+      "Tampering"
+     ],
+     [
+      "Information disclosure"
+     ]
+    ],
+    "hint": "One is about changing data, the other is about reading it."
+   },
+   "activity": "Take the login flow of any app. Write one threat for each STRIDE letter in a single line. It worked if each line names an element and a concrete way it could fail."
+  },
+  {
+   "concept": "Ranking risk",
+   "title": "Ranking risk",
+   "body": "You will always find more threats than you can fix, like a to-do list that grows faster than you work. Ranking is how you choose what to do first, in the same way a hospital triages patients rather than treating them in order of arrival.\n\nThe honest, simple method is **likelihood times impact**. Give each a score from 1 to 5, multiply, and sort the list from 25 down to 1. Then write one sentence of reasoning next to each top score, so a reviewer can disagree with the reason and not only the number.\n\n| Score | Band | What you do |\n|---|---|---|\n| 15-25 | High | Fix in this sprint, or block release |\n| 8-14 | Medium | Schedule it, name an owner |\n| 1-7 | Low | Accept with a review date, or batch it |\n\nTwo warnings. First, DREAD, a five-factor scoring scheme once used at Microsoft, was dropped because different people scored the same threat very differently. Second, **CVSS** rates a known vulnerability in a specific product, so it suits scanner findings, not design threats like \"no audit log\". Rank by exposure and by the data at stake: an unauthenticated flow to the money table beats a missing header on a status page. Record who ranked, because risk is a business decision, not only an engineering one. Two people scoring separately and comparing is a cheap way to catch bias.",
+   "examples": [
+    "Rank threats with likelihood times impact"
+   ],
+   "exercise": {
+    "q": "Compute the score for likelihood 4 and impact 5 in the ranking script.",
+    "code": "r[\"score\"] = int(r[\"likelihood\"]) ___ int(r[\"impact\"])",
+    "answers": [
+     [
+      "*"
+     ]
+    ],
+    "hint": "It is multiplication, not addition."
+   },
+   "activity": "Score three threats you wrote earlier, each from 1 to 5 for likelihood and impact, and sort them. It worked if the order feels right to a friend who did not see your numbers."
+  },
+  {
+   "concept": "Responding to a threat",
+   "title": "Four responses",
+   "body": "Think of a leaking roof. You can remove the roof (no more leak), patch it, pay a roofer to take responsibility, or put a bucket down and live with it. Threats have the same four options, and each one needs a written decision.\n\n**Eliminate** removes the feature or data. If you never store card numbers, nobody can steal them from you; this is the strongest option and the cheapest to run. **Mitigate** adds a control: an authorization check, encryption, a rate limit, an audit log. **Transfer** moves the threat to a party better placed to handle it, such as a payment processor or a managed identity provider. You still own the integration, so transfer does not mean forget. **Accept** means you knowingly live with it. That is valid only with a named owner, a reason, and a review date.\n\n\"We will be careful\" is not a response. Neither is a threat left blank. When you review a model, look at the response column first: a blank cell is the real finding. Prefer eliminate over mitigate where you can, and mitigate with a control you can test. Each mitigation then becomes a requirement and a ticket. Acceptance is a business decision, so the person who owns the risk signs it, not the engineer who happened to find it.",
+   "examples": [],
+   "motion": {
+    "title": "Choosing a response",
+    "nodes": [
+     {
+      "id": "threat",
+      "label": "Ranked threat",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "dec",
+      "label": "Decision",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "elim",
+      "label": "Eliminate",
+      "icon": "cross",
+      "x": 5.5,
+      "y": 0
+     },
+     {
+      "id": "mit",
+      "label": "Mitigate",
+      "icon": "shield",
+      "x": 5.5,
+      "y": 1.3
+     },
+     {
+      "id": "tra",
+      "label": "Transfer",
+      "icon": "cloud",
+      "x": 5.5,
+      "y": 2.6
+     },
+     {
+      "id": "acc",
+      "label": "Accept",
+      "icon": "clock",
+      "x": 5.5,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "threat",
+      "to": "dec"
+     },
+     {
+      "from": "dec",
+      "to": "elim"
+     },
+     {
+      "from": "dec",
+      "to": "mit"
+     },
+     {
+      "from": "dec",
+      "to": "tra"
+     },
+     {
+      "from": "dec",
+      "to": "acc"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A threat has been found and ranked, and now it needs a decision.",
+      "glow": [
+       "threat",
+       "dec"
+      ],
+      "flow": [
+       [
+        "threat",
+        "dec"
+       ]
+      ]
+     },
+     {
+      "say": "Eliminate: remove the feature or the data, and the threat disappears.",
+      "glow": [
+       "elim"
+      ],
+      "flow": [
+       [
+        "dec",
+        "elim"
+       ]
+      ]
+     },
+     {
+      "say": "Mitigate: add a control such as an ownership check or a rate limit.",
+      "glow": [
+       "mit"
+      ],
+      "flow": [
+       [
+        "dec",
+        "mit"
+       ]
+      ]
+     },
+     {
+      "say": "Transfer: hand it to a better-placed party, though you still own the integration.",
+      "glow": [
+       "tra"
+      ],
+      "flow": [
+       [
+        "dec",
+        "tra"
+       ]
+      ]
+     },
+     {
+      "say": "Accept: only with a named owner, a reason and a review date.",
+      "glow": [
+       "acc"
+      ],
+      "flow": [
+       [
+        "dec",
+        "acc"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "acc",
+        "text": "owner + date"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Write the response for a threat you remove by deleting the feature.",
+    "code": "response: ___",
+    "answers": [
+     [
+      "eliminate",
+      "eliminated",
+      "remove"
+     ]
+    ],
+    "hint": "It is the strongest of the four options."
+   },
+   "activity": "Pick the top threat from your list and write which of the four responses you choose, with one sentence of reason. It worked if a colleague could act on it without asking you."
+  },
+  {
+   "concept": "Security requirements",
+   "title": "Requirements",
+   "body": "A recipe says \"bake until golden\", but a good recipe also says \"180 degrees for 25 minutes\". A security requirement is the second kind: specific enough that someone can check it. \"The app must be secure\" is a wish. A requirement states **who**, **when**, **what must happen**, and **what evidence** proves it.\n\nExample: \"SR-12: after five failed logins within ten minutes, further attempts for that account are rejected for fifteen minutes and an audit event is written.\" You can write a test for that, and the test fails if someone breaks it.\n\nYou do not have to invent everything. **OWASP ASVS** (the Application Security Verification Standard, version 5 in 2025) lists verifiable requirements by area and level. Your regulator, the NIST secure software development framework and your customers' contracts add more.\n\nLink every requirement both ways. Backwards, to the threat ID it reduces (T-04). Forwards, to the test, ticket or scanner rule that proves it. This chain, threat to requirement to ticket to test, is what auditors call **traceability**, and it turns a threat model from a document into something the pipeline can enforce. A mitigated threat with no requirement and no test is just a hope, so a small script that checks the chain on every pull request is worth writing.",
+   "examples": [
+    "Write a security requirement as a test",
+    "Trace threat to requirement to test"
+   ],
+   "motion": {
+    "title": "From threat to proof",
+    "nodes": [
+     {
+      "id": "thr",
+      "label": "Threat T-04",
+      "icon": "bug",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "req",
+      "label": "Requirement SR-21",
+      "icon": "doc",
+      "x": 2,
+      "y": 2
+     },
+     {
+      "id": "tic",
+      "label": "Ticket",
+      "icon": "box",
+      "x": 4,
+      "y": 2
+     },
+     {
+      "id": "tst",
+      "label": "Test",
+      "icon": "check",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "ci",
+      "label": "CI",
+      "icon": "gear",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "thr",
+      "to": "req"
+     },
+     {
+      "from": "req",
+      "to": "tic"
+     },
+     {
+      "from": "tic",
+      "to": "tst"
+     },
+     {
+      "from": "tst",
+      "to": "ci"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A ranked threat says history can leak to the wrong user.",
+      "glow": [
+       "thr"
+      ]
+     },
+     {
+      "say": "It becomes a testable requirement: every read checks the owner and writes an audit event.",
+      "flow": [
+       [
+        "thr",
+        "req"
+       ]
+      ],
+      "glow": [
+       "req"
+      ]
+     },
+     {
+      "say": "The requirement becomes a ticket on the board, linked to the threat ID.",
+      "flow": [
+       [
+        "req",
+        "tic"
+       ]
+      ],
+      "glow": [
+       "tic"
+      ]
+     },
+     {
+      "say": "The ticket needs a test that fails if the ownership check is ever removed.",
+      "flow": [
+       [
+        "tic",
+        "tst"
+       ]
+      ],
+      "glow": [
+       "tst"
+      ]
+     },
+     {
+      "say": "CI runs that test on every pull request, so the control is proven again each time.",
+      "flow": [
+       [
+        "tst",
+        "ci"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ci",
+        "text": "proven"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Check that every mitigated threat has a row in the trace file.",
+    "code": "grep -q \"^$id,\" threat-model/___.csv || echo \"MISSING trace for $id\"",
+    "answers": [
+     [
+      "trace"
+     ]
+    ],
+    "hint": "The file name says what it links: a trail from threat to test."
+   },
+   "activity": "Rewrite the vague sentence 'login must be secure' as one requirement with who, when, what and evidence. It worked if you can imagine the exact assert line of its test."
+  },
+  {
+   "concept": "Other methods and when to use them",
+   "title": "Other methods",
+   "body": "STRIDE is a good hammer, but a workshop has more than one tool. Knowing the others tells you when to reach for them, and keeps you from forcing every problem into six letters.\n\n| Method | Best for | One-line idea |\n|---|---|---|\n| STRIDE | Most features and services | Six threat categories asked per element |\n| Attack tree | One scary goal | Root goal split into the conditions needed |\n| PASTA | Large, business-driven programmes | Seven risk-centred stages |\n| LINDDUN | Personal data and privacy | Seven privacy threat types |\n| MITRE ATT&CK / ATLAS | Checking detections | Catalogue of real adversary behaviour |\n\nAn **attack tree** puts a goal at the root, for example \"move money without the owner's consent\", and breaks it into the conditions that must all hold or any of which would do. Use it to find the cheapest condition to defend. **PASTA** starts from business objectives and works down to risk. **LINDDUN** is the privacy cousin of STRIDE; reach for it when personal data is the main worry, for example under the Nigeria Data Protection Act. **ATT&CK** (and **ATLAS** for AI systems) describe what real attackers do, so you use them to ask \"would we notice this?\", not to plan attacks.\n\nFor a small team the plan is simple: STRIDE on a diagram, requirements from ASVS, and one other method only when the situation asks for it.",
+   "examples": [],
+   "exercise": {
+    "q": "Name the privacy-focused sibling of STRIDE.",
+    "code": "LINDDUN covers ___ threats",
+    "answers": [
+     [
+      "privacy"
+     ]
+    ],
+    "hint": "Think of personal data."
+   },
+   "activity": "Choose one of your feature's top goals for a wrongdoer and write it as an attack tree root with two child conditions. It worked if one condition looks cheaper to defend than the other."
+  },
+  {
+   "concept": "Threat modeling as code in the pipeline",
+   "title": "Model as code",
+   "body": "A threat model in a slide deck is like a map in a drawer: accurate on the day it was drawn, and wrong a month later. The fix is to treat it like code. Keep it **in the repository**, next to the thing it describes, so it changes in the same pull request.\n\nWhat goes in the repo: a diagram as text (Mermaid, a Threat Dragon JSON file, or a pytm Python script), a threats table, and requirements with IDs. Give the folder a `CODEOWNERS` entry so a security reviewer is asked automatically. Add a **PR gate** in CI: if files under paths such as `src/auth`, `src/payments` or `infra/` change and nothing under `threat-model/` changes, the check fails until the author updates the model or a reviewer adds a waiver label.\n\nEach accepted mitigation becomes a **ticket** in Jira or GitHub Issues, labelled with threat ID and STRIDE letter, and each ticket points at a test. A pytm script can regenerate the diagram on every commit so the picture cannot drift from the truth.\n\nRevisit the model on clear triggers: a new data type, a new integration, a new trust boundary, or an incident. When you do, keep the changes small and reviewed. Over time the repository history becomes your evidence of how risk decisions were made.",
+   "examples": [
+    "Model with pytm and generate the diagram",
+    "Require the model to change with risky code",
+    "Add a threat-model checklist to every pull request"
+   ],
+   "motion": {
+    "title": "A pull request meets the model gate",
+    "nodes": [
+     {
+      "id": "dev",
+      "label": "Developer",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "repo",
+      "label": "Pull request",
+      "icon": "git",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Model gate",
+      "icon": "gear",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "rev",
+      "label": "Reviewer",
+      "icon": "users",
+      "x": 5,
+      "y": 0
+     },
+     {
+      "id": "merge",
+      "label": "Merge",
+      "icon": "check",
+      "x": 8,
+      "y": 2
+     },
+     {
+      "id": "block",
+      "label": "Blocked",
+      "icon": "cross",
+      "x": 8,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "dev",
+      "to": "repo"
+     },
+     {
+      "from": "repo",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "merge"
+     },
+     {
+      "from": "rev",
+      "to": "gate",
+      "dashed": true
+     },
+     {
+      "from": "gate",
+      "to": "block",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A developer changes the authentication code and opens a pull request.",
+      "flow": [
+       [
+        "dev",
+        "repo"
+       ]
+      ]
+     },
+     {
+      "say": "The gate sees a risky path changed but the threat model did not.",
+      "flow": [
+       [
+        "repo",
+        "gate"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "model not updated"
+       }
+      ],
+      "glow": [
+       "gate"
+      ]
+     },
+     {
+      "say": "The check fails and the merge is blocked until the model is updated.",
+      "show": [
+       "block"
+      ],
+      "flow": [
+       [
+        "gate",
+        "block"
+       ]
+      ]
+     },
+     {
+      "say": "The developer updates the diagram and threats, and a security reviewer is asked automatically.",
+      "flow": [
+       [
+        "dev",
+        "repo"
+       ]
+      ],
+      "glow": [
+       "rev"
+      ]
+     },
+     {
+      "say": "The gate passes and the change merges, with the model and the code together.",
+      "hide": [
+       "block"
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": ""
+       }
+      ],
+      "flow": [
+       [
+        "gate",
+        "merge"
+       ]
+      ],
+      "glow": [
+       "merge"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Pin the checkout action to its current major version and fetch full history for the diff.",
+    "code": "- uses: actions/checkout@___\n  with:\n    fetch-depth: ___",
+    "answers": [
+     [
+      "v4"
+     ],
+     [
+      "0"
+     ]
+    ],
+    "hint": "Version four, and zero means all history."
+   },
+   "activity": "Create an empty threat-model folder in a Git repo and add a CODEOWNERS line for it. It worked if git status shows the new files and the line appears in .github/CODEOWNERS."
+  },
+  {
+   "concept": "AI-assisted threat modeling: where it helps and where it must not be trusted",
+   "title": "AI as drafter",
+   "body": "Treat an AI assistant like a fast intern who has read every STRIDE article and has never seen your system. Brilliant at breadth, careless about facts. Used with care it saves hours; used blindly it plants confident nonsense in your model.\n\n**Where it helps.** A first pass of threats for each element. Rewriting a threat into a testable requirement. Mapping to OWASP and ASVS. Summarising a long design document into a diagram description. Asking \"what did we forget?\".\n\n**Where it must not be trusted.** It does not know your real architecture, so it invents components such as a cache you do not have. It cannot rank risk, because it sounds equally sure about trivial and critical items. It cannot see your code or cloud, so it cannot say a control is \"already mitigated\". And it must not decide acceptance.\n\n**Rules that work.** Give it your diagram as text. Demand structured output with real element names. Run a script that rejects unknown elements. Label every item **ai-draft** until a human confirms it against the system. Never paste secrets or customer data, and prefer a local model for sensitive designs. A person owns risk ranking and every accept decision.\n\nIf an AI tool can create tickets or change policy by itself, that tool is a new element in your threat model too.",
+   "examples": [
+    "Ask a local model for a first-pass threat list",
+    "Validate AI output with a script",
+    "Write a safe prompt for threat-model assistance"
+   ],
+   "motion": {
+    "title": "AI drafts, a script and a human check",
+    "nodes": [
+     {
+      "id": "dfd",
+      "label": "Real diagram",
+      "icon": "doc",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "ai",
+      "label": "AI draft",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "chk",
+      "label": "Script check",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "hum",
+      "label": "Human review",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "bad",
+      "label": "Invented item",
+      "icon": "cross",
+      "x": 5,
+      "y": 4
+     },
+     {
+      "id": "final",
+      "label": "Verified model",
+      "icon": "check",
+      "x": 7.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     {
+      "from": "dfd",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "chk"
+     },
+     {
+      "from": "chk",
+      "to": "hum"
+     },
+     {
+      "from": "chk",
+      "to": "bad",
+      "dashed": true
+     },
+     {
+      "from": "hum",
+      "to": "final"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You give the AI your real diagram as text, and ask for structured threats.",
+      "flow": [
+       [
+        "dfd",
+        "ai"
+       ]
+      ]
+     },
+     {
+      "say": "The draft comes back, and some items name components that do not exist.",
+      "glow": [
+       "ai"
+      ],
+      "show": [
+       "bad"
+      ]
+     },
+     {
+      "say": "A script compares every item with the real diagram and rejects the invented ones.",
+      "flow": [
+       [
+        "ai",
+        "chk"
+       ],
+       [
+        "chk",
+        "bad"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "bad",
+        "text": "rejected"
+       }
+      ]
+     },
+     {
+      "say": "What survives is still only a draft, so a human checks it against the system.",
+      "flow": [
+       [
+        "chk",
+        "hum"
+       ]
+      ],
+      "glow": [
+       "hum"
+      ]
+     },
+     {
+      "say": "Only confirmed threats join the model, and the human owns ranking and acceptance.",
+      "show": [
+       "final"
+      ],
+      "flow": [
+       [
+        "hum",
+        "final"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "final",
+        "text": "owner signs"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Feed a prompt file to a local model with Ollama, using shell input redirection.",
+    "code": "ollama run llama3.1:8b ___ prompt.txt > ai-draft.txt",
+    "answers": [
+     [
+      "<"
+     ]
+    ],
+    "hint": "The shell symbol that sends a file into a command's input."
+   },
+   "activity": "Ask any assistant for threats on a three-element diagram, then mark each answer confirmed, duplicate or invented. It worked if you can name at least one thing it got wrong or assumed."
+  },
+  {
+   "concept": "Threat modeling AI systems: LLM apps, agents and MCP tools",
+   "title": "Securing AI apps",
+   "body": "A language model is like a very helpful assistant who reads every note you hand them, even one slipped in by a stranger. For an LLM, instructions and data travel in one channel, so any text it reads may try to steer it. That is **prompt injection**, and **indirect injection** hides in web pages, documents and tool results.\n\nDraw the model as a process whose inputs are partly untrusted. Add the **tools** it can call, the **vector store** it reads and the **system prompt**. Then ask, for each tool: what is the worst thing this tool can do if the model is fooled?\n\nDefence is architecture, not clever wording:\n\n| Control | What it limits |\n|---|---|\n| Least-privilege tools and scoped tokens | What a fooled model can reach |\n| Human approval for side effects | Sending, paying, deleting, deploying |\n| Output validation | Model text reaching shells, SQL or HTML |\n| Egress allow-list | Where data can be sent |\n| Logs and evals | What you can detect and regress-test |\n\nKeep secrets out of prompts. Use the **OWASP Top 10 for LLM Applications** as a shared checklist, including excessive agency, improper output handling and supply chain. An MCP server is a third-party process acting with your agent's authority, so pin its version, read what it exposes, and give it a narrow token.",
+   "examples": [
+    "Gate an agent's tools by risk",
+    "Threat-model checklist for an LLM or MCP feature"
+   ],
+   "motion": {
+    "title": "A steered model meets a tool gate",
+    "nodes": [
+     {
+      "id": "web",
+      "label": "Untrusted page",
+      "icon": "globe",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "llm",
+      "label": "LLM",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "gate",
+      "label": "Tool gate",
+      "icon": "shield",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "tool",
+      "label": "Refund tool",
+      "icon": "gear",
+      "x": 8,
+      "y": 0
+     },
+     {
+      "id": "human",
+      "label": "Approver",
+      "icon": "user",
+      "x": 8,
+      "y": 4
+     }
+    ],
+    "edges": [
+     {
+      "from": "web",
+      "to": "llm"
+     },
+     {
+      "from": "llm",
+      "to": "gate"
+     },
+     {
+      "from": "gate",
+      "to": "human"
+     },
+     {
+      "from": "human",
+      "to": "tool",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model reads a web page. That text is data, but the model may treat it as an instruction.",
+      "flow": [
+       [
+        "web",
+        "llm"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "llm",
+        "text": "untrusted input"
+       }
+      ]
+     },
+     {
+      "say": "Suppose it is steered and proposes an action, such as issuing a refund.",
+      "flow": [
+       [
+        "llm",
+        "gate"
+       ]
+      ],
+      "glow": [
+       "llm"
+      ]
+     },
+     {
+      "say": "The gate checks an allow-list and limits, and unknown tools are blocked outright.",
+      "glow": [
+       "gate"
+      ],
+      "badge": [
+       {
+        "node": "gate",
+        "text": "allow-list"
+       }
+      ]
+     },
+     {
+      "say": "A side effect like a refund goes to a person for approval first.",
+      "flow": [
+       [
+        "gate",
+        "human"
+       ]
+      ],
+      "glow": [
+       "human"
+      ]
+     },
+     {
+      "say": "Only after approval does the tool run, and the call is logged for review.",
+      "flow": [
+       [
+        "human",
+        "tool"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "tool",
+        "text": "logged"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "In the tool gate, send side-effect tools to the approval branch.",
+    "code": "elif name in ___:  # a human must approve",
+    "answers": [
+     [
+      "NEEDS_APPROVAL"
+     ]
+    ],
+    "hint": "It is the second set at the top of the file, named for what it needs."
+   },
+   "activity": "List three tools an AI assistant you use can call, and write the worst thing each could do if fooled. It worked if at least one tool gets the answer 'needs a human to approve it'."
+  },
+  {
+   "concept": "Worked case: a fintech wallet with Jira",
+   "title": "Fintech case",
+   "body": "Let us follow one real-style example from start to finish. PayWallet is a small wallet app: a mobile app, an API, a Postgres database, an SMS provider and a bank-transfer partner. A bank-transfer flow is a good place to practise, because every control you add is visible and testable.\n\nThe diagram has two trust boundaries: internet to API, and API to the bank partner. STRIDE on \"mobile to API: transfer request\" gives six candidate threats: a stolen or replayed token (S), a tampered amount (T), a user denying a transfer (R), history leaking to the wrong user (I), a request flood (D), and a normal user reaching an admin endpoint (E).\n\nRanking puts replay and broken authorization at the top. The responses are idempotency keys, an ownership check on every read, an append-only audit log, rate limits, and tested role checks.\n\nIn Jira, create an epic for the transfer-flow model and one ticket per accepted mitigation, with fields for threat ID, STRIDE letter and severity. Add a workflow rule: a ticket cannot move to Done without a linked passing test or a signed risk acceptance. Security work now sits on the same board as features, which is where it gets done.",
+   "examples": [
+    "Track threats as GitHub issues",
+    "Create the same ticket in Jira"
+   ],
+   "motion": {
+    "title": "One threat travels from diagram to Done",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Mobile app",
+      "icon": "laptop",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "api",
+      "label": "API",
+      "icon": "server",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "bank",
+      "label": "Bank partner",
+      "icon": "cloud",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "jira",
+      "label": "Jira ticket",
+      "icon": "doc",
+      "x": 2.5,
+      "y": 0
+     },
+     {
+      "id": "test",
+      "label": "Linked test",
+      "icon": "check",
+      "x": 5.5,
+      "y": 0
+     }
+    ],
+    "groups": [
+     {
+      "label": "API boundary",
+      "nodes": [
+       "api"
+      ]
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "api"
+     },
+     {
+      "from": "api",
+      "to": "bank"
+     },
+     {
+      "from": "api",
+      "to": "jira",
+      "dashed": true
+     },
+     {
+      "from": "jira",
+      "to": "test"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A customer sends a transfer request from the app to the API.",
+      "flow": [
+       [
+        "app",
+        "api"
+       ]
+      ]
+     },
+     {
+      "say": "STRIDE finds a threat on that flow: a stolen token could be replayed to move money twice.",
+      "badge": [
+       {
+        "node": "api",
+        "text": "T-01 replay"
+       }
+      ],
+      "glow": [
+       "api"
+      ]
+     },
+     {
+      "say": "The team accepts the mitigation, idempotency keys, and creates a Jira ticket.",
+      "flow": [
+       [
+        "api",
+        "jira"
+       ]
+      ],
+      "glow": [
+       "jira"
+      ]
+     },
+     {
+      "say": "The ticket links to a test that sends the same request twice and expects one transfer.",
+      "flow": [
+       [
+        "jira",
+        "test"
+       ]
+      ],
+      "glow": [
+       "test"
+      ]
+     },
+     {
+      "say": "The workflow rule keeps the ticket open until that test passes in CI.",
+      "badge": [
+       {
+        "node": "jira",
+        "text": "Done needs test"
+       }
+      ],
+      "glow": [
+       "jira"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Create a GitHub issue for a mitigation and tag it for the threat-model backlog.",
+    "code": "gh issue create --title \"T-04: ownership check\" ___ threat-model",
+    "answers": [
+     [
+      "--label",
+      "-l"
+     ]
+    ],
+    "hint": "It is the flag that attaches a tag to an issue."
+   },
+   "activity": "Create one issue (or paper ticket) for your top threat, with the threat ID and the test that will prove it fixed. It worked if someone else could pick it up and know when it is done."
+  }
+ ]
+}

@@ -1,0 +1,715 @@
+---
+id: aws
+title: AWS for DevOps
+group: Cloud & IaC
+order: 13
+level: beginner → advanced
+time: 12h
+summary: Learn the handful of AWS services a DevOps engineer uses every day (IAM, VPC, EC2, S3, ECR, CloudWatch, EKS) and how to build, secure and ship an app on them from the command line and from CI.
+---
+## Overview
+Amazon Web Services (AWS) is a rented data centre you control through an API. Everything you can click in the web console is also an HTTPS API call, and the AWS CLI, the SDKs (such as Python's boto3), CloudFormation, CDK and Terraform all just call that same API. That is why DevOps work on AWS is mostly "write the API calls down as code, review them, and run them from a pipeline". AWS has more than 200 services, but a DevOps engineer lives in about fifteen of them. You do not need to know them all; learn the core set, then add project-specific ones when a job needs them.
+
+In the DevOps pipeline AWS is the **run** and **operate** layer. Code is built and tested by CI (GitHub Actions, Jenkins, GitLab CI), packaged as a Docker image, stored in a registry (ECR), and deployed onto compute (EC2, ECS, EKS or Lambda) inside a private network (VPC) with identities and permissions (IAM) around everything, and metrics, logs and alarms (CloudWatch) watching it. Terraform or CloudFormation creates the whole thing from files in Git.
+
+After this lesson you will be able to: create a safe AWS account with a billing guardrail and no long-lived root keys; explain regions, AZs, VPCs, subnets and security groups and build them; launch and harden an EC2 server and reach it without opening SSH; host a site on S3; push images to ECR; write least-privilege IAM policies; let GitHub Actions deploy with short-lived OIDC credentials instead of stored keys; provision a VPC plus server with Terraform; and answer the AWS questions asked in DevOps interviews.
+
+**Cost warning (read first).** AWS bills per second or per hour for most things, and forgetting a resource costs real money. Free-tier terms changed in 2025: new accounts now typically get a time-limited credit-based free plan rather than the old "12 months of t2.micro" model, and the rules vary by account age, so check the Billing console for your own account. Every lab here ends with a teardown. NAT gateways, load balancers, RDS databases and EKS clusters are the usual surprise bills. Older course videos that show t2.micro and a 12-month free tier are out of date on both counts; use t3.micro and read your own billing page.
+
+## Why it matters
+**Before:** a developer emails a request, someone orders a physical server, it arrives weeks later sized for the worst-case traffic, and it sits at 20% utilisation. Setup is by hand, so no two servers match, and "it works on my machine" becomes "it works on server 3 only". When traffic triples on a sale day the site falls over, because nobody can add capacity in an afternoon.
+
+**After:** infrastructure is code. A pull request that changes a Terraform file creates a network and servers in minutes, identical every time, and `terraform destroy` removes them when the test is over so you stop paying. Capacity grows and shrinks automatically (elasticity). Each server gets permissions through an IAM role, so there are no passwords or keys on disk to leak.
+
+**Real-world example:** the book Effective DevOps with AWS describes Medium absorbing a roughly 5x traffic spike by autoscaling front-end servers, and notes that a fixed fleet sized for Amazon's Black Friday peak would run at about a quarter average utilisation the rest of the year. Pay-for-use plus automation is the business case; security and cost control are the engineer's job.
+
+## Diagram
+```mermaid
+flowchart LR
+    Dev["Developer push"] --> GH["GitHub Actions"]
+    GH -->|"OIDC token"| STS["AWS STS"]
+    STS -->|"short-lived creds"| Role["IAM deploy role"]
+    Role --> ECR["ECR image registry"]
+    Role --> TF["Terraform apply"]
+    TF --> VPC["VPC and subnets"]
+    VPC --> ALB["Load balancer"]
+    ALB --> EC2["EC2 or EKS app"]
+    EC2 --> RDS[("Database")]
+    EC2 --> CW["CloudWatch logs and alarms"]
+    CW --> SNS["SNS email alert"]
+    CT["CloudTrail audit log"] -.-> Role
+```
+
+## Core concepts
+### Cloud models and the shared responsibility model
+IaaS (EC2, VPC, EBS) gives you raw building blocks; PaaS (Elastic Beanstalk, RDS) hides the operating system; SaaS is a finished product (Gmail). The more managed the service, the less you operate. AWS secures **the cloud** (buildings, hardware, hypervisor); you secure **what you put in it** (guest OS patches, IAM, security groups, data encryption, your code). Analogy: AWS owns the apartment block and locks the front door; you decide who gets a key to your flat and whether you leave the window open. Most real breaches are customer-side mistakes (a public bucket, a leaked key), not AWS failures.
+
+### Regions, Availability Zones and global vs regional services
+A **region** is a geographic area (us-east-1 N. Virginia, eu-west-1 Ireland, af-south-1 Cape Town) with several isolated **Availability Zones** (AZs, names like us-east-1a), each one or more data centres with their own power, linked by fast private networking. Pick a region by four factors: compliance, price (differs per region), which services exist there, and latency to your users. Spread an app over at least two AZs so one failure does not stop it. EC2, VPC and RDS are regional; IAM, Route 53 and CloudFront are global; an S3 bucket name is global but each bucket lives in one region. When "my resource vanished", check the region dropdown first.
+
+### The account, root user and IAM
+The **root user** (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then stop using it. Day to day you use **IAM** (Identity and Access Management): **users** (people or, legacy, machines), **groups** (sets of users), **roles** (an identity that is assumed temporarily, with no password or permanent keys) and **policies** (JSON documents that allow or deny actions). Current best practice for humans is **IAM Identity Center** (SSO) which hands out short-lived credentials; for machines it is roles. Attach policies to groups and roles, not to individual users. Example: a developer group gets EC2 only, QA gets read-only S3.
+
+### IAM policies and least privilege
+A policy statement has `Effect` (Allow or Deny), `Action` (such as `s3:GetObject`), `Resource` (an ARN) and optional `Condition`. **Everything is denied by default; an explicit Deny always beats any Allow.** Least privilege means granting only the actions on only the resources needed. An ARN looks like `arn:aws:s3:::my-bucket/*` (format `arn:partition:service:region:account:resource`). AWS managed policies like `AdministratorAccess` are convenient in a lab and dangerous in real life. Use the policy simulator and IAM Access Analyzer to check what a policy really allows.
+
+### Roles, STS and temporary credentials
+A role has two parts: a **trust policy** (who may assume it: an EC2 service, a Lambda, another account, GitHub's OIDC provider) and **permission policies** (what it may do). Assuming a role calls **STS** (Security Token Service), which returns an access key, secret and session token that expire in minutes to hours. An EC2 instance gets its role through an **instance profile**, so the app calls AWS with no keys on disk. This solves the "bootstrapping trust" problem: a new machine proves who it is by the platform, not by a stored password. Check who you are at any time with `aws sts get-caller-identity`.
+
+### Networking: VPC, subnets, CIDR, gateways
+A **VPC** is your private network in a region, defined by a CIDR block such as `10.0.0.0/16` (the number after the slash is the fixed bits; hosts = 2^(32 minus prefix), so /16 is 65,536 addresses and /24 is 256; AWS reserves 5 per subnet). A **subnet** is a slice of the VPC in one AZ. A subnet is **public** only if its route table has `0.0.0.0/0` pointing to an **internet gateway** (IGW); otherwise it is **private**. Private servers that need outbound internet (OS updates) use a **NAT gateway** (billed hourly, a classic surprise cost) or VPC endpoints. Use private ranges (10.x, 172.16.x, 192.168.x). Plan non-overlapping CIDRs from day one, because peering VPCs with overlapping ranges is impossible.
+
+### Security groups vs network ACLs
+A **security group** (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic automatically allowed. A rule's source can be a CIDR or **another security group**, which is the clean way to say "only the app tier may reach the database on 5432" without caring about IPs. A **network ACL** sits on the subnet, is stateless (open both directions), supports Allow and Deny, and evaluates numbered rules in order. Use SGs for almost everything and an NACL only as an extra layer such as blocking a bad IP range. Never leave SSH (22) open to `0.0.0.0/0`.
+
+### EC2: servers, AMIs, EBS and user data
+**EC2** rents virtual servers. You choose an **AMI** (the OS image: Ubuntu, Amazon Linux 2023), an **instance type** (family and size, such as t3.micro for burstable general use, c for compute, r for memory), a key pair or, better, SSM access, a security group and storage. **EBS** volumes are network disks that survive a stop; the root volume is deleted on terminate by default. **User data** is a script that runs once at first boot, which is how you bootstrap Docker without logging in. **Stop** halts compute billing but keeps the disk (still billed) and the instance can restart; **terminate** deletes it for good. Public IPs change on stop/start unless you attach an Elastic IP. Default login users: `ubuntu` on Ubuntu, `ec2-user` on Amazon Linux (which uses `dnf`, not the old `yum` of Amazon Linux 1).
+
+### S3 and object storage
+**S3** stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique. Key features: versioning, lifecycle rules (move to cheaper classes, expire), encryption (on by default with S3-managed keys since 2023), and **Block Public Access** (on by default for new buckets, keep it on). It also hosts static websites, stores Terraform state, CI artifacts and logs. S3 is object storage, not a file system or database; for a shared disk use EFS, for a block disk use EBS.
+
+### Infrastructure as Code on AWS: CloudFormation, CDK, Terraform
+The automation ladder is console, then CLI, then SDK, then IaC. **CloudFormation** is AWS-native declarative YAML/JSON: a **stack** owns a set of resources, **change sets** preview an update, and deleting the stack deletes the resources. **CDK** lets you write TypeScript or Python that synthesises CloudFormation (constructs at L1 raw, L2 curated, L3 patterns; needs a one-time `cdk bootstrap`). **Terraform** (HashiCorp, with the open-source fork OpenTofu) is cloud-neutral and uses a state file. Choose by organisation: all-in on AWS means CloudFormation or CDK get new features first; multi-cloud or a mixed toolbox points to Terraform. This lesson uses Terraform because it is the most common in job ads.
+
+### Containers on AWS: ECR, ECS, Fargate, EKS
+**ECR** is the private Docker registry (the AWS Docker Hub). **ECS** is AWS's own orchestrator: a task definition describes containers, a service keeps N copies running. **Fargate** runs ECS (or EKS) tasks without you managing servers and bills per second for vCPU and memory. **EKS** is managed Kubernetes: AWS runs the control plane (about 0.10 USD/hour just for that), and you run nodes yourself, on managed node groups, with Fargate, or with **EKS Auto Mode** where nodes appear on demand. If you know Kubernetes, EKS adds mainly IAM, networking and load-balancer integration. ECS is simpler but AWS-only; EKS is portable but more work. Security groups and IAM roles attach at the task level in ECS.
+
+### Observability and audit: CloudWatch, CloudTrail, Config
+Do not confuse these. **CloudWatch** is monitoring: metrics (CPU), logs (log groups and streams with retention), alarms that notify through **SNS** (email, SMS, webhook) and dashboards. **CloudTrail** records who called which AWS API and when (management events are viewable for 90 days; create a trail to S3 for longer), the audit log for investigations. **AWS Config** records resource configuration over time and flags drift against rules, such as an unencrypted volume or a bucket without versioning. Alert on symptoms that need a human, not on every cause. Graph p95 or p99 latency, not the average.
+
+### Cost control and automation habits
+Cloud cost is a DevOps responsibility. Set an **AWS Budget** with email alerts before anything else, tag every resource (`Project`, `Owner`), use Cost Explorer to see spend per service, and delete idle things (unattached EBS volumes, old snapshots, forgotten instances; public IPv4 addresses and Elastic IPs are billed hourly too). A simple bash script using the CLI and `jq` that lists EC2, S3 and IAM users, run daily from cron, is a good first resource tracker. Prefer Spot instances for fault-tolerant work and rightsize instances using CloudWatch data.
+
+### Secrets, encryption and keyless pipelines
+Long-lived access keys are the biggest practical risk. Prefer, in order: roles on AWS compute; IAM Identity Center for people; **OIDC federation** for CI so GitHub Actions asks STS for a 1-hour credential with no stored secret. For application secrets use **SSM Parameter Store** (SecureString, free standard tier) or **Secrets Manager** (about 0.40 USD per secret per month, with automatic rotation for databases). **KMS** manages the encryption keys behind S3, EBS, RDS and secrets using envelope encryption (a master key encrypts data keys, data keys encrypt data). Certificates come from **ACM** (free public certs, attach to load balancers and CloudFront, not directly to EC2).
+
+## Commands and examples
+### Install AWS CLI v2 on Ubuntu
+The CLI is how you script everything. Use the v2 installer, not the old `pip install awscli` from some tutorials.
+```bash
+cd /tmp
+curl -s "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
+unzip -q awscliv2.zip                 # sudo apt install unzip if missing
+sudo ./aws/install                    # installs to /usr/local/aws-cli
+aws --version                         # expect aws-cli/2.x
+```
+
+### Sign in without long-lived keys (IAM Identity Center)
+Use SSO for your own CLI access so credentials expire. Set up Identity Center in the console first, then:
+```bash
+aws configure sso                     # prompts: start URL, region, account, role; names the profile
+aws sso login --profile dev           # opens browser, caches a short-lived token
+aws sts get-caller-identity --profile dev     # shows account ID and role ARN you are using
+export AWS_PROFILE=dev                # make this profile the default for the shell
+```
+
+### Classic credentials (lab only) and profiles
+If you must use an access key (a throwaway lab user), keep it in a named profile and rotate it. Never use root keys.
+```bash
+aws configure --profile lab           # access key id, secret, default region, output json
+cat ~/.aws/config                     # region and output live here
+chmod 600 ~/.aws/credentials          # secret lives here, plain text, so lock it down
+aws s3 ls --profile lab               # use a profile per command
+aws iam list-access-keys --user-name labuser    # audit keys; delete unused ones
+```
+
+### Billing guardrail first
+Create a monthly budget that emails you at 80 percent. Billing data and budgets are served from us-east-1.
+```bash
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+cat > budget.json <<'JSON'
+{ "BudgetName": "monthly-10usd", "BudgetType": "COST", "TimeUnit": "MONTHLY",
+  "BudgetLimit": { "Amount": "10", "Unit": "USD" } }
+JSON
+cat > notify.json <<'JSON'
+[{ "Notification": { "NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN",
+   "Threshold": 80, "ThresholdType": "PERCENTAGE" },
+   "Subscribers": [{ "SubscriptionType": "EMAIL", "Address": "you@example.com" }] }]
+JSON
+aws budgets create-budget --account-id "$ACCOUNT" \
+  --budget file://budget.json --notifications-with-subscribers file://notify.json
+```
+
+### Query and filter with --query and jq
+`--query` uses JMESPath to cut huge JSON down; `--output table` is readable for humans.
+```bash
+# Running instances: id, type, state, name tag
+aws ec2 describe-instances \
+  --filters Name=instance-state-name,Values=running \
+  --query 'Reservations[].Instances[].[InstanceId,InstanceType,Tags[?Key==`Name`]|[0].Value]' \
+  --output table
+# Same idea with jq for scripts
+aws ec2 describe-instances | jq -r '.Reservations[].Instances[].InstanceId'
+aws ec2 describe-regions --query 'Regions[].RegionName' --output text    # list regions
+```
+
+### Build a small VPC with the CLI
+Shows the real pieces: VPC, subnet, internet gateway, route. Tag everything so cleanup is easy.
+```bash
+VPC=$(aws ec2 create-vpc --cidr-block 10.0.0.0/16 --query Vpc.VpcId --output text)
+aws ec2 create-tags --resources "$VPC" --tags Key=Name,Value=lab-vpc
+SUBNET=$(aws ec2 create-subnet --vpc-id "$VPC" --cidr-block 10.0.1.0/24 \
+  --availability-zone us-east-1a --query Subnet.SubnetId --output text)
+IGW=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)
+aws ec2 attach-internet-gateway --internet-gateway-id "$IGW" --vpc-id "$VPC"
+RT=$(aws ec2 create-route-table --vpc-id "$VPC" --query RouteTable.RouteTableId --output text)
+aws ec2 create-route --route-table-id "$RT" --destination-cidr-block 0.0.0.0/0 --gateway-id "$IGW"  # this route makes it public
+aws ec2 associate-route-table --route-table-id "$RT" --subnet-id "$SUBNET"
+aws ec2 modify-subnet-attribute --subnet-id "$SUBNET" --map-public-ip-on-launch
+```
+
+### Security group that allows only your IP
+Open SSH to a single /32, and a web port to the world only if the app is meant to be public.
+```bash
+MYIP=$(curl -s https://checkip.amazonaws.com)
+SG=$(aws ec2 create-security-group --group-name lab-web --description "lab web" \
+  --vpc-id "$VPC" --query GroupId --output text)
+aws ec2 authorize-security-group-ingress --group-id "$SG" --protocol tcp --port 22 --cidr "$MYIP/32"
+aws ec2 authorize-security-group-ingress --group-id "$SG" --protocol tcp --port 80 --cidr 0.0.0.0/0
+# Tier-to-tier rule: DB group accepts 5432 only from the app group, not from IPs
+# aws ec2 authorize-security-group-ingress --group-id sg-DB --protocol tcp --port 5432 --source-group sg-APP
+```
+
+### Launch an Ubuntu EC2 instance with Docker via user data
+Look up the current Ubuntu AMI from the public SSM parameter instead of hard-coding an ID.
+```bash
+AMI=$(aws ssm get-parameter \
+  --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
+  --query Parameter.Value --output text)
+cat > userdata.sh <<'SCRIPT'
+#!/bin/bash
+apt-get update -y
+apt-get install -y docker.io          # Ubuntu's own Docker package, simplest for a lab
+systemctl enable --now docker         # start now and on every boot
+usermod -aG docker ubuntu             # group is root-equivalent; fine for a lab only
+SCRIPT
+aws ec2 create-key-pair --key-name lab-key --key-type ed25519 \
+  --query KeyMaterial --output text > lab-key.pem && chmod 400 lab-key.pem
+aws ec2 run-instances --image-id "$AMI" --instance-type t3.micro --key-name lab-key \
+  --subnet-id "$SUBNET" --security-group-ids "$SG" --user-data file://userdata.sh \
+  --metadata-options HttpTokens=required \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lab-web}]'
+```
+
+### Connect: SSH, then SSM Session Manager
+SSH needs the key and the right user; the `chmod` avoids "UNPROTECTED PRIVATE KEY FILE". Session Manager needs no open port or key, only an instance role with `AmazonSSMManagedInstanceCore` and the Session Manager plugin installed locally.
+```bash
+ssh -i lab-key.pem ubuntu@<public-ip>          # Ubuntu AMI user is ubuntu (Amazon Linux: ec2-user)
+ssh -vvv -i lab-key.pem ubuntu@<public-ip>     # verbose output when it fails
+aws ssm start-session --target i-0123456789abcdef0   # shell with port 22 closed
+aws ec2 describe-instance-status --instance-ids i-0123456789abcdef0   # wait for 2/2 checks
+```
+
+### Stop, start, terminate
+Stopping saves compute cost, terminating ends everything. Clean up when a lab is done.
+```bash
+aws ec2 stop-instances --instance-ids i-0123456789abcdef0
+aws ec2 start-instances --instance-ids i-0123456789abcdef0   # public IP will change
+aws ec2 terminate-instances --instance-ids i-0123456789abcdef0
+aws ec2 describe-volumes --filters Name=status,Values=available \
+  --query 'Volumes[].VolumeId'               # unattached EBS volumes still cost money
+```
+
+### S3 basics and a static website
+S3 is the cheapest way to host a static site. Use `s3` for everyday copy and sync, `s3api` for settings.
+```bash
+BUCKET=jude-lab-$RANDOM$RANDOM                 # names are globally unique
+aws s3 mb s3://$BUCKET --region us-east-1
+aws s3 cp index.html s3://$BUCKET/
+aws s3 sync ./site s3://$BUCKET --delete       # make the bucket match the folder
+aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
+aws s3 presign s3://$BUCKET/index.html --expires-in 300   # temporary private link, 5 minutes
+aws s3 rm s3://$BUCKET --recursive && aws s3 rb s3://$BUCKET   # teardown
+```
+For a public website, front a private bucket with CloudFront and Origin Access Control rather than turning off Block Public Access.
+
+### Write and attach a least-privilege policy
+This policy lets a role read one bucket prefix and nothing else.
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "ReadAppConfig",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::my-app-config/prod/*" },
+    { "Sid": "ListThePrefix",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::my-app-config",
+      "Condition": { "StringLike": { "s3:prefix": ["prod/*"] } } }
+  ]
+}
+```
+```bash
+aws iam create-policy --policy-name AppConfigRead --policy-document file://policy.json
+aws iam simulate-principal-policy --policy-source-arn <role-arn> \
+  --action-names s3:GetObject --resource-arns arn:aws:s3:::my-app-config/prod/a.txt
+```
+
+### Give an EC2 instance a role (no keys on the box)
+The trust policy says who may assume the role; the instance profile attaches it to EC2.
+```bash
+cat > trust.json <<'JSON'
+{ "Version": "2012-10-17", "Statement": [{ "Effect": "Allow",
+  "Principal": { "Service": "ec2.amazonaws.com" }, "Action": "sts:AssumeRole" }] }
+JSON
+aws iam create-role --role-name lab-ec2-role --assume-role-policy-document file://trust.json
+aws iam attach-role-policy --role-name lab-ec2-role \
+  --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam create-instance-profile --instance-profile-name lab-ec2-profile
+aws iam add-role-to-instance-profile --instance-profile-name lab-ec2-profile --role-name lab-ec2-role
+# then add --iam-instance-profile Name=lab-ec2-profile to run-instances
+```
+
+### Push a Docker image to ECR
+ECR is a private registry. Login uses a 12-hour token from the CLI, so no password is stored.
+```bash
+REGION=us-east-1
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+aws ecr create-repository --repository-name myapp --image-scanning-configuration scanOnPush=true
+aws ecr get-login-password --region $REGION | \
+  docker login --username AWS --password-stdin $ACCOUNT.dkr.ecr.$REGION.amazonaws.com
+docker build -t myapp:1.0 .
+docker tag myapp:1.0 $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0   # tag must include the registry host
+docker push $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0
+```
+
+### Terraform: provider, VPC and EC2 in one file
+Terraform 1.x with the AWS provider. Keep it small, tag everything, and run `plan` before `apply`.
+```hcl
+terraform {
+  required_version = ">= 1.6"
+  required_providers {
+    aws = { source = "hashicorp/aws", version = "~> 5.0" }   # lock file pins the exact version
+  }
+}
+provider "aws" { region = "us-east-1" }          # credentials come from env, profile or SSO, never in code
+
+variable "my_ip_cidr" { type = string }          # e.g. 203.0.113.7/32, passed with -var
+
+data "aws_ssm_parameter" "ubuntu" {              # always the latest Ubuntu 24.04 AMI
+  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+}
+
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  tags                 = { Name = "lab", Project = "devops-hub" }
+}
+resource "aws_internet_gateway" "igw" { vpc_id = aws_vpc.main.id }
+resource "aws_subnet" "public" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.1.0/24"
+  map_public_ip_on_launch = true
+}
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.igw.id
+  }
+}
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
+}
+resource "aws_security_group" "web" {
+  vpc_id = aws_vpc.main.id
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.my_ip_cidr]               # only you
+  }
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"                           # "-1" must be a string: all protocols
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_instance" "web" {
+  ami                    = data.aws_ssm_parameter.ubuntu.value
+  instance_type          = "t3.micro"
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.web.id]
+  user_data              = file("userdata.sh")
+  metadata_options { http_tokens = "required" }  # IMDSv2 only
+  root_block_device {
+    volume_size = 10
+    encrypted   = true
+  }
+  tags = { Name = "web", Project = "devops-hub" }
+}
+output "public_ip" { value = aws_instance.web.public_ip }
+```
+```bash
+terraform init && terraform fmt && terraform validate
+terraform plan -var="my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32"
+terraform apply -var="my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32"
+terraform destroy -var="my_ip_cidr=0.0.0.0/32"     # destroy still needs the variable; value does not matter
+```
+
+### Remote Terraform state in S3
+Local state on a laptop is lost or leaked; keep it in an encrypted, versioned bucket. Terraform 1.10 and newer supports native S3 locking.
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "my-tf-state-123456789012"   # created once, versioning and encryption on
+    key          = "devops-hub/lab/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true                          # S3-native lock, replaces the old DynamoDB table
+  }
+}
+```
+
+### GitHub Actions deploys to AWS with OIDC, no stored keys
+Create an IAM OIDC provider for `token.actions.githubusercontent.com` and a role whose trust policy limits it to your repo and branch, then the workflow requests a token.
+```yaml
+name: deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write        # allows the job to request an OIDC token
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # not a secret, just an ARN
+          aws-region: us-east-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        run: |
+          IMG=${{ steps.ecr.outputs.registry }}/myapp:${{ github.sha }}
+          docker build -t "$IMG" . && docker push "$IMG"
+```
+The role's trust policy must pin the subject, for example `repo:YOUR_USER/YOUR_REPO:ref:refs/heads/main`, or any repository could assume it.
+
+### Deploy to EC2 over SSM instead of SSH
+This removes the need for port 22 and a stored `.pem` in CI. The instance needs the SSM role and the CI role needs `ssm:SendCommand`.
+```bash
+IMG=123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:abc123    # the tag the pipeline just pushed
+aws ssm send-command --document-name AWS-RunShellScript \
+  --targets Key=tag:Name,Values=lab-web \
+  --parameters "commands=[\"docker rm -f app || true\",\"docker run -d --name app -p 80:3000 $IMG\"]" \
+  --query Command.CommandId --output text
+aws ssm list-command-invocations --command-id <id> --details   # read the output
+```
+The instance also needs `docker login` to ECR (give its role `AmazonEC2ContainerRegistryReadOnly`) before it can pull a private image.
+
+### CloudWatch alarm with an SNS email
+Alert when CPU stays high. The SNS subscription must be confirmed by clicking the email link.
+```bash
+TOPIC=$(aws sns create-topic --name ops-alerts --query TopicArn --output text)
+aws sns subscribe --topic-arn "$TOPIC" --protocol email --notification-endpoint you@example.com
+aws cloudwatch put-metric-alarm --alarm-name web-cpu-high \
+  --namespace AWS/EC2 --metric-name CPUUtilization \
+  --dimensions Name=InstanceId,Value=i-0123456789abcdef0 \
+  --statistic Average --period 300 --evaluation-periods 2 --threshold 80 \
+  --comparison-operator GreaterThanThreshold --alarm-actions "$TOPIC"
+aws logs tail /myapp/prod --follow            # live-tail a log group
+```
+
+### Resource tracker script for cost hygiene
+A starter FinOps script: list what is running, then run it daily from cron.
+```bash
+#!/bin/bash
+# aws_tracker.sh - daily inventory of billable things
+set -euo pipefail                              # stop on error, unset var, or failed pipe
+echo "== Running EC2 =="
+aws ec2 describe-instances --filters Name=instance-state-name,Values=running \
+  | jq -r '.Reservations[].Instances[] | [.InstanceId,.InstanceType] | @tsv'
+echo "== Unattached EBS =="
+aws ec2 describe-volumes --filters Name=status,Values=available | jq -r '.Volumes[].VolumeId'
+echo "== Elastic IPs not associated =="
+aws ec2 describe-addresses --query 'Addresses[?AssociationId==`null`].PublicIp' --output text
+echo "== NAT gateways =="
+aws ec2 describe-nat-gateways --filter Name=state,Values=available --query 'NatGateways[].NatGatewayId' --output text
+# crontab -e  ->  0 18 * * * /home/you/aws_tracker.sh > /home/you/tracker.log 2>&1
+```
+
+### Connect kubectl to EKS
+Once an EKS cluster exists (for example from the Terraform EKS module), this writes the kubeconfig entry.
+```bash
+aws eks update-kubeconfig --name journey-eks --region us-east-1
+kubectl get nodes                      # with EKS Auto Mode this can be empty until pods are scheduled
+kubectl create deployment nginx --image=nginx
+kubectl get pods -w                    # first pod can take around 2 minutes while a node is created
+# teardown matters: terraform destroy, EKS control plane bills about 0.10 USD per hour
+```
+
+## Try it
+### Lab 1: Safe account, MFA, budget and CLI
+Goal: a locked-down account and a working CLI with an alarm on spending, before you build anything.
+1. Create the account (a small card verification charge is normal) and enable MFA on the root user.
+2. In the console create an admin identity for daily use (IAM Identity Center user, or an IAM user in an `admins` group for a personal lab) and enable MFA on it. Sign out of root.
+3. Install AWS CLI v2 and sign in (`aws configure sso` or `aws configure --profile lab`).
+4. Create the monthly budget from the example with your own email, and confirm the subscription email.
+5. Run `aws ec2 describe-regions --query 'Regions[].RegionName' --output text`.
+**Verify:** `aws sts get-caller-identity` prints your account ID and an ARN that is **not** `:root`, and `aws budgets describe-budgets --account-id $(aws sts get-caller-identity --query Account --output text)` lists `monthly-10usd`.
+
+### Lab 2: Static site on S3 with presigned access
+Goal: host a page in a private bucket and understand why Block Public Access matters.
+1. Make `site/index.html` with any text.
+2. Create a bucket with a random suffix, then `aws s3 sync ./site s3://$BUCKET`.
+3. Turn on versioning and edit then re-sync the file; list versions with `aws s3api list-object-versions --bucket $BUCKET`.
+4. Try `curl -I https://$BUCKET.s3.amazonaws.com/index.html` and note the 403 (private is the default).
+5. Generate a link with `aws s3 presign s3://$BUCKET/index.html --expires-in 120` and open it.
+6. Tear down: empty the bucket (for a versioned bucket also delete old versions, or use the console Empty button) then `aws s3 rb s3://$BUCKET`.
+**Verify:** the plain `curl -I` returns `HTTP/1.1 403 Forbidden` and the presigned URL returns `200` with your text; after teardown `aws s3 ls | grep $BUCKET` prints nothing.
+
+### Lab 3: Harden and reach an EC2 server
+Goal: run a web container on EC2 with SSH limited to your IP and an instance role, then connect without SSH.
+1. Use the CLI examples to create the VPC, subnet, internet gateway, route and security group (SSH from your /32, HTTP from anywhere).
+2. Create the EC2 role and instance profile with `AmazonSSMManagedInstanceCore`.
+3. Launch the Ubuntu t3.micro with user data and `--iam-instance-profile`.
+4. Wait for 2/2 status checks, SSH in, and run `docker run -d -p 80:80 nginx`.
+5. Open `http://<public-ip>` in a browser. If it times out, check the security group port 80, and that you used http not https.
+6. Close port 22 in the security group, then connect with `aws ssm start-session --target <instance-id>`.
+7. Terminate the instance, then delete the SG, route table, IGW, subnet and VPC (in that order).
+**Verify:** `curl -s http://<public-ip> | grep -i "Welcome to nginx"` prints the title line; with port 22 closed `ssh -o ConnectTimeout=5 -i lab-key.pem ubuntu@<ip>` times out while `aws ssm start-session` still gives a shell.
+
+### Lab 4: The running project, Terraform plus keyless CI to AWS
+Goal: take one small app (your Dockerised app from the Docker and Jenkins lessons) from Git push to a running AWS server with no stored AWS keys.
+1. In a new repo add your app, its `Dockerfile`, and a `terraform/` folder with the VPC, SG, EC2 and ECR resources from this lesson (add `aws_ecr_repository` and an instance profile with ECR read and SSM). Move state to S3 once it works.
+2. Run `terraform plan` and `terraform apply` locally, and record the `public_ip` output.
+3. In the console create the GitHub OIDC identity provider and an `gha-deploy` role trusted only for `repo:<you>/<repo>:ref:refs/heads/main`, allowing ECR push and `ssm:SendCommand` on your tagged instance.
+4. Add the workflow from this lesson (build, scan with Trivy, push to ECR, then SSM `send-command` to run the new tag).
+5. Push a one-line change to the app and watch the Actions run.
+6. Add a CloudWatch CPU alarm to an SNS email, and add a Checkov scan step for `terraform/`.
+7. Take a screenshot of the running app and the green pipeline, then `terraform destroy`.
+**Verify:** `curl -s http://$(terraform output -raw public_ip)` returns the new version text after the push; `aws ecr list-images --repository-name myapp` shows a tag equal to the commit SHA; the repository has no `AWS_ACCESS_KEY_ID` secret; after destroy `aws ec2 describe-instances --filters Name=instance-state-name,Values=running --query 'Reservations'` returns `[]`.
+
+## Common mistakes
+- **App runs on the server but the browser times out** — the security group has no inbound rule for the app port (22 is open by default, 3000 or 8080 is not) → add a rule for that port, ideally limited by source, and confirm the app listens on `0.0.0.0` not `127.0.0.1`.
+- **`Permission denied (publickey)`** — wrong user or missing key → use `ubuntu` on Ubuntu and `ec2-user` on Amazon Linux, and pass `-i key.pem`.
+- **`UNPROTECTED PRIVATE KEY FILE`** — the .pem is readable by others → `chmod 400 key.pem` (600 also works).
+- **SSH worked yesterday, fails today** — the public IP changed after stop/start, or your home IP changed and the `/32` rule is stale → check the new IP, update the SG source, or use SSM Session Manager and an Elastic IP.
+- **Browser shows an error on the public IP** — the browser forced https while the server only listens on 80 → type `http://` explicitly or add TLS on a load balancer with an ACM certificate.
+- **`Unable to locate credentials`** — no default profile, expired SSO session, or wrong `AWS_PROFILE` → run `aws sso login`, `aws configure`, or pass `--profile`; verify with `aws sts get-caller-identity`.
+- **Resources "disappeared"** — you are looking at a different region in the console or CLI → switch region or set `--region`.
+- **S3 `BucketAlreadyExists`** — bucket names are unique across all AWS accounts → add a random suffix.
+- **`docker ps` permission denied right after `usermod -aG docker`** — the shell still has old groups → log out and in again.
+- **`terraform apply` shows no changes after adding a provisioner** — provisioners are not tracked in state, and a user data edit may not rebuild the box the way you expect → use `terraform apply -replace=aws_instance.web` to force a rebuild.
+- **Terraform prompts for a variable in CI and hangs** — a new variable has no default → give a default, a `terraform.tfvars` entry, or `-var`, plus `-input=false` in pipelines.
+- **Surprise bill after a lab** — NAT gateway, load balancer, EKS control plane, RDS, Elastic IP or EBS volume was left running → run the tracker script, set a budget alert, tag resources, and always `terraform destroy` at the end.
+- **`The security token included in the request is invalid`** — mixed up credentials or an expired session token → unset stale `AWS_*` environment variables and log in again.
+- **OIDC role assumption fails in GitHub Actions** — missing `id-token: write` permission or the trust policy `sub` does not match the repo and branch → add the permission and fix the condition.
+- **Cannot delete a VPC** — dependencies remain (instances, ENIs, NAT gateways, endpoints, security groups) → delete in reverse order of creation.
+
+## Security notes
+- Enable MFA on the root user, create no root access keys, and use root only for the few tasks that need it.
+- Give humans IAM Identity Center or role access with short-lived credentials; if an IAM user must have a key, rotate it and delete it when the demo is over. Never commit `~/.aws/credentials`, `.env`, `.pem` files or `terraform.tfstate`, which can contain secrets.
+- Apply least privilege: no `AdministratorAccess` or `"Action": "*"` for apps or CI. Scope resources by ARN, add conditions, and use IAM Access Analyzer and the policy simulator.
+- Use roles with instance profiles on EC2 instead of keys on disk. Require IMDSv2 (`HttpTokens=required`) on every instance, because it blocks the common SSRF theft of instance credentials.
+- Pin GitHub OIDC trust policies to a specific repository and branch (the `sub` claim), and give the CI role only the actions the pipeline needs.
+- Never open SSH (22) or RDP to `0.0.0.0/0`; allow your /32, use a bastion with MFA, or use SSM Session Manager with no inbound ports. Put databases in private subnets with no public IP, reachable only from the app security group.
+- Keep S3 Block Public Access on at account level, enable versioning on important buckets, and serve websites through CloudFront with Origin Access Control.
+- Encrypt at rest and in transit: EBS and S3 encryption with KMS, RDS encryption, TLS with ACM certificates. Store secrets in Secrets Manager or SSM SecureString, and fetch them at runtime.
+- Turn on CloudTrail in all regions to an S3 bucket, plus Config rules (unencrypted volumes, public buckets, open security groups) and GuardDuty for threat detection. CloudTrail answers who did it; CloudWatch answers how the system is behaving.
+- Scan before you deploy: Checkov or tfsec on Terraform, Trivy on images (ECR `scanOnPush` as a second check), Gitleaks for secrets in Git. If a key was ever committed, rotate it at once; deleting the commit is not enough.
+- Treat Kubernetes Secrets as only base64 encoded; use an external secrets manager, private EKS API endpoints, NetworkPolicies and non-root containers.
+- Remember the shared responsibility model: AWS patches the hypervisor, you patch your OS and fix your IAM.
+
+## Interview questions
+**Q:** What is the shared responsibility model?
+**A:** AWS is responsible for security of the cloud (facilities, hardware, hypervisor); you are responsible for security in the cloud (OS patching, IAM, security groups, data encryption). The split moves toward AWS as the service becomes more managed, for example RDS or S3 versus raw EC2.
+
+**Q:** Region vs Availability Zone vs edge location?
+**A:** A region is a geographic area with several AZs; an AZ is one or more isolated data centres inside a region; edge locations are CDN and DNS points of presence used by CloudFront and Route 53. Deploy across at least two AZs for availability.
+
+**Q:** Security group vs network ACL?
+**A:** A security group is stateful, attached to the instance interface, allow rules only. A network ACL is stateless, attached to the subnet, supports allow and deny with numbered rules. Use SGs by default and NACLs as an extra layer.
+
+**Q:** What makes a subnet public?
+**A:** A route in its route table sending `0.0.0.0/0` to an internet gateway (and instances with public IPs). A private subnet has no such route; outbound access, if needed, goes through a NAT gateway.
+
+**Q:** IAM user vs role?
+**A:** A user has long-term credentials and represents a person or app; a role has no permanent credentials and is assumed temporarily through STS. Prefer roles for services, CI and cross-account access.
+
+**Q:** An app on EC2 needs to read from S3. How do you give access safely?
+**A:** Create an IAM role with a least-privilege policy for that bucket and attach it to the instance through an instance profile. The SDK picks up temporary credentials automatically, so no keys are stored.
+
+**Q:** The app runs on EC2 but the browser times out. What do you check?
+**A:** The security group inbound rule for the port, then whether the app binds to 0.0.0.0, the NACL, route table and internet gateway for that subnet, and the instance public IP. Test locally with `curl localhost:PORT` on the box first.
+
+**Q:** Stop vs terminate an instance?
+**A:** Stop halts compute charges and keeps the EBS data, so you can start it again (public IP changes, EBS still billed). Terminate deletes the instance and, by default, its root volume.
+
+**Q:** How do you let GitHub Actions deploy to AWS without storing keys?
+**A:** Create an IAM OIDC identity provider for GitHub and a role whose trust policy matches your repo and branch, then use `aws-actions/configure-aws-credentials` with `id-token: write`. The job gets short-lived credentials from STS.
+
+**Q:** CloudWatch vs CloudTrail vs Config?
+**A:** CloudWatch collects metrics, logs and alarms about running systems. CloudTrail records API calls for audit. Config tracks resource configuration changes and compliance with rules.
+
+**Q:** EC2 vs Lambda vs Fargate?
+**A:** EC2 is persistent servers you manage; Lambda runs short event-driven functions with a 15-minute limit and no servers; Fargate runs containers with no servers and no hard duration limit. Pick by workload length, control needed and cost shape.
+
+**Q:** ECS vs EKS?
+**A:** ECS is AWS's own simpler orchestrator; EKS is managed Kubernetes with a portable API and a bigger ecosystem but more to learn. If you already run Kubernetes or need multi-cloud, choose EKS.
+
+**Q:** CloudFormation vs Terraform vs CDK?
+**A:** CloudFormation is AWS-native declarative templates; CDK generates CloudFormation from real code; Terraform is cloud-neutral with a state file. Choose native tools for an AWS-only shop and Terraform for multi-cloud or mixed tooling.
+
+**Q:** Why keep Terraform state in S3?
+**A:** It gives shared access, versioning, encryption and locking so two engineers do not apply at once, and keeps state (which can hold secrets) off laptops. Use `use_lockfile` on Terraform 1.10 or newer, or a DynamoDB lock table on older versions.
+
+**Q:** Scenario: your AWS bill doubled this month. How do you investigate?
+**A:** Open Cost Explorer grouped by service, region and tag to find the jump, then list the culprit resources (NAT gateways, idle instances, unattached volumes, data transfer). Fix and tag them, add budgets and alerts, and automate cleanup.
+
+**Q:** Scenario: how do you reach a server that has no public IP?
+**A:** Use SSM Session Manager (no open port, IAM-controlled), or a bastion host in a public subnet, or a VPN or Direct Connect into the VPC. SSM is preferred because there is no inbound port or shared key to manage.
+
+**Q:** How do you make an application highly available on AWS?
+**A:** Run instances in an Auto Scaling group across at least two AZs behind an Application Load Balancer with health checks, and use a Multi-AZ database. Remove single points of failure and test failover.
+
+## Quiz
+### Which action best protects the AWS root user?
+- [ ] Create access keys and store them in a password manager
+- [x] Enable MFA, create no access keys, and use an IAM identity for daily work
+- [ ] Share the credentials with the whole team for emergencies
+- [ ] Rename the root email to something secret
+
+> Root can do anything including closing the account, so it gets MFA and no keys, and daily work uses lesser identities.
+
+### What makes a subnet public?
+- [ ] It has a name containing the word public
+- [ ] It is in the first Availability Zone
+- [x] Its route table sends 0.0.0.0/0 to an internet gateway
+- [ ] Its security group allows port 80
+
+> Public versus private is decided by the route to an internet gateway, not by names or security groups.
+
+### A security group rule needs "only the app servers may reach the database on 5432". The best source is:
+- [ ] 0.0.0.0/0
+- [ ] The IP address of one app server
+- [x] The app tier's security group
+- [ ] The database's own public IP
+
+> Referencing a security group keeps working as instances are replaced and avoids hard-coded IPs.
+
+### Your app runs on EC2 and listens on port 3000, but the browser times out. Most likely cause?
+- [ ] The AMI is too old
+- [ ] The EBS volume is full
+- [x] The security group has no inbound rule for port 3000
+- [ ] The instance is in the wrong region
+
+> A listening app is unreachable until the security group allows the port from the client's source.
+
+### Which gives GitHub Actions AWS access without storing a long-lived key?
+- [ ] Put the access key in a repository variable
+- [ ] Commit an encrypted key file
+- [x] An IAM OIDC provider and a role it can assume, used with configure-aws-credentials
+- [ ] Use the root user's console password
+
+> OIDC federation lets the job exchange a GitHub token for short-lived STS credentials, so nothing permanent is stored.
+
+### Which service records who made which AWS API call?
+- [ ] CloudWatch
+- [x] CloudTrail
+- [ ] AWS Config
+- [ ] Route 53
+
+> CloudTrail is the API audit log; CloudWatch monitors metrics and logs, and Config tracks configuration state.
+
+### In IAM, an explicit Deny and an Allow both match a request. What happens?
+- [ ] Allow wins because it is more specific
+- [ ] The most recently created policy wins
+- [x] The request is denied
+- [ ] AWS asks the account owner
+
+> Everything is denied by default and an explicit Deny overrides any Allow.
+
+### You stop an EC2 instance overnight. What do you still pay for?
+- [ ] Nothing at all
+- [ ] The full instance price
+- [x] The attached EBS storage (and any associated Elastic IP)
+- [ ] Only data transfer
+
+> Stopping ends compute charges, but disks and Elastic IPs still bill; terminating removes the instance.
+
+### Which choice is cheapest and simplest for a static website with no server?
+- [ ] A large EC2 instance with Apache
+- [x] An S3 bucket, ideally behind CloudFront
+- [ ] An EKS cluster with Ingress
+- [ ] An RDS instance
+
+> S3 hosts static files with no servers to patch, and CloudFront adds HTTPS and caching.
+
+### Why is IMDSv2 (HttpTokens=required) recommended on EC2?
+- [ ] It makes instances boot faster
+- [ ] It removes the need for security groups
+- [x] It requires a session token, which blocks simple SSRF theft of instance role credentials
+- [ ] It encrypts the root volume
+
+> IMDSv2 needs a PUT-obtained token, so a basic request-forgery bug cannot read the role credentials.
+
+### What is the main reason to avoid leaving a NAT gateway running after a lab?
+- [ ] It deletes your routes
+- [x] It is billed hourly plus per GB processed
+- [ ] It opens port 22 to the internet
+- [ ] It disables the internet gateway
+
+> NAT gateways are a frequent surprise cost because they bill every hour they exist.
+
+## Cheat sheet
+| Command / term | What it does |
+|---|---|
+| `aws sts get-caller-identity` | Shows which account and identity your CLI is using |
+| `aws configure sso` / `aws sso login` | Sets up and refreshes short-lived SSO credentials |
+| `aws configure --profile NAME` | Stores a named key profile in `~/.aws` |
+| `--query` / `--output table` | JMESPath filter and readable output for any CLI call |
+| `aws ec2 run-instances` | Launches EC2 instances from an AMI |
+| `aws ec2 stop-instances` / `terminate-instances` | Pause compute vs delete permanently |
+| `aws ssm start-session --target ID` | Shell on an instance with no SSH port or key |
+| `aws ssm get-parameter --name PATH` | Reads a parameter, including public AMI ID paths |
+| `aws s3 sync DIR s3://B` | Makes a bucket match a local folder |
+| `aws s3 presign` | Creates a temporary private download link |
+| `aws ecr get-login-password` | Gives the token for `docker login` to ECR |
+| `aws eks update-kubeconfig` | Writes kubeconfig for an EKS cluster |
+| `aws cloudformation deploy` | Creates or updates a stack from a template |
+| `aws cloudwatch put-metric-alarm` | Creates an alarm that can notify via SNS |
+| Region / AZ | Geographic area / isolated data centres inside it |
+| VPC / subnet / CIDR | Private network / slice in one AZ / address range such as 10.0.0.0/16 |
+| Internet gateway | Gives a VPC a route to the internet |
+| NAT gateway | Outbound-only internet for private subnets (billed hourly) |
+| Security group | Stateful allow-only firewall on the instance interface |
+| Network ACL | Stateless allow/deny rules on a subnet |
+| IAM user / group / role / policy | Identity / set of users / assumable identity / JSON permissions |
+| Instance profile | Container that attaches an IAM role to EC2 |
+| STS AssumeRole | Returns temporary credentials for a role |
+| OIDC federation | Lets external systems like GitHub get STS credentials with no stored key |
+| AMI | Image used to boot an instance |
+| EBS / EFS / S3 | Block disk / shared file system / object storage |
+| User data | Script that runs once at first boot |
+| ECR / ECS / Fargate / EKS | Registry / AWS orchestrator / serverless containers / managed Kubernetes |
+| CloudWatch / CloudTrail / Config | Metrics and logs / API audit log / config compliance |
+| KMS / Secrets Manager / SSM Parameter Store | Encryption keys / rotating secrets / config and secure strings |
+| `terraform init/plan/apply/destroy` | Download providers / preview / create / remove infrastructure |
+| Budget | Spend alert that emails you before the bill surprises you |
+
+## Go deeper
+- Effective DevOps with AWS (Nathaniel Felsen) — one app taken through EC2, CloudFormation, CodeDeploy, ECS, autoscaling and CloudWatch.
+- Securing DevOps: Security in the Cloud (Julien Vehent) — security groups per tier, bastions, least-privilege databases, secrets and a hardened AWS pipeline.
+- Abhishek Veeramalla, DevOps Zero to Hero (Days 4, 5, 7, 12, 13) — launching and connecting to EC2, the AWS CLI, a resource tracker script, and the list of DevOps-relevant AWS services.
+- Abhishek Veeramalla, DevSecOps Zero to Hero (Terraform, EKS Auto Mode, Checkov, Trivy, Argo CD) — Terraform on AWS and securing the pipeline.
+- AWS Certified Cloud Practitioner and Developer Associate course notes — regions and AZs, VPC, IAM, STS, KMS, SQS and DynamoDB reference.
+- AWS CDK crash course and the Terraform AWS dev-environment project — IaC on AWS in code and in HCL.
+- AWS documentation: https://docs.aws.amazon.com/
+- AWS CLI reference: https://docs.aws.amazon.com/cli/
+- Terraform AWS provider docs: https://registry.terraform.io/providers/hashicorp/aws/latest/docs
+- AWS Well-Architected Framework: https://aws.amazon.com/architecture/well-architected/

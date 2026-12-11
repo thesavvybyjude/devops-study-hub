@@ -1,0 +1,385 @@
+{
+  "pages": [
+    {
+      "concept": "The shared cloud model",
+      "title": "Shared model",
+      "body": "Picture an office building. The building is your billing boundary, the rooms inside are folders that group your work, and the furniture is the actual stuff you rent: servers, disks, networks. Every big cloud follows this same layout, only the names change.\n\nThe top layer is the thing that receives the bill. On AWS it is an **account**, on Azure a **subscription**, on GCP a **project**. Inside it you create resources such as networks, virtual machines, storage and identities, and each one lives in a **region**, which is a geographic location like West Europe.\n\nAzure adds one mandatory middle layer called the **resource group**. It is a folder for resources that share a lifecycle, and deleting the folder deletes everything inside it. That makes it perfect for labs: create one group, build freely, delete one group, and nothing is left billing you. GCP gives you the same habit by deleting the whole project.\n\nUse this model whenever you meet a new cloud. Ask three questions first: what is the billing boundary, how do I group resources, and how do I clean up? Answer those and the rest is mostly vocabulary plus a new command line tool.",
+      "examples": ["Resource group lifecycle (Azure)"],
+      "motion": {
+        "title": "Building, room and furniture",
+        "nodes": [
+          {"id": "acct", "label": "Subscription", "icon": "dollar", "x": 0, "y": 2, "sub": "billing"},
+          {"id": "rg", "label": "Resource group", "icon": "box", "x": 3, "y": 2, "sub": "lab-rg"},
+          {"id": "vm", "label": "Virtual machine", "icon": "server", "x": 6, "y": 1},
+          {"id": "st", "label": "Storage", "icon": "disk", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "acct", "to": "rg"},
+          {"from": "rg", "to": "vm"},
+          {"from": "rg", "to": "st"}
+        ],
+        "steps": [
+          {"say": "The subscription is the billing boundary. Everything you create is charged to it.", "glow": ["acct"]},
+          {"say": "Inside it, you create a resource group, which is a folder for one lab.", "flow": [["acct", "rg"]], "glow": ["rg"]},
+          {"say": "A virtual machine and a storage account are placed in that group.", "flow": [["rg", "vm"], ["rg", "st"]]},
+          {"say": "When the lab ends, you delete the group with one command.", "glow": ["rg"], "badge": [{"node": "rg", "text": "az group delete"}]},
+          {"say": "Everything inside disappears together, so nothing is left to bill you.", "hide": ["vm", "st"], "badge": [{"node": "rg", "text": "empty"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Delete the resource group named lab-rg and everything in it, without a prompt.",
+        "code": "az group ___ -n lab-rg --yes --no-wait",
+        "answers": [["delete"]],
+        "hint": "It is the opposite of create."
+      },
+      "activity": "Run az group create -n lab1-rg -l westeurope, then az group exists -n lab1-rg. It prints true, and after you delete the group it prints false."
+    },
+    {
+      "concept": "Service mapping across AWS, Azure and GCP",
+      "title": "Service mapping",
+      "body": "Think of three phone companies that sell the same calls and data under different plan names. Once you know what a plan does, switching is only a matter of finding its new label.\n\nCloud services work the same way. A virtual machine is EC2 on AWS, Virtual Machines on Azure and Compute Engine on GCP. Object storage is S3, Blob Storage or Cloud Storage. When you learn one cloud deeply, you translate rather than start over.\n\n| Need | AWS | Azure | GCP |\n|---|---|---|---|\n| Virtual machine | EC2 | Virtual Machines | Compute Engine |\n| Object storage | S3 | Blob Storage | Cloud Storage |\n| Function | Lambda | Functions | Cloud Run functions |\n| Serverless containers | Fargate, App Runner | Container Apps | Cloud Run |\n| Secrets | Secrets Manager | Key Vault | Secret Manager |\n| Monitoring | CloudWatch | Azure Monitor | Cloud Monitoring |\n\nThe mapping is approximate. Limits, prices and features differ, so read the service page before you rely on a match.\n\nUse the table when a client or employer picks a cloud you have not used, or when you plan a move between clouds. Keep your own three column cheat sheet and fill it in as you meet new services.",
+      "examples": ["Query logs and cost"],
+      "exercise": {
+        "q": "Name the GCP service that does the same job as AWS S3.",
+        "code": "AWS S3 = Azure Blob Storage = GCP ___",
+        "answers": [["Cloud Storage", "Google Cloud Storage"]],
+        "hint": "It begins with the word Cloud."
+      },
+      "activity": "Open a text file and draw a three column table (AWS, Azure, GCP) for storage, functions and secrets. Check each cell against the official docs of that cloud."
+    },
+    {
+      "concept": "Azure building blocks",
+      "title": "Azure blocks",
+      "body": "Ordering a pizza also gets you a box, a receipt and a delivery slot. If you cancel only the pizza, the box and slot still sit on your account. Azure virtual machines behave a little like that.\n\nWhen you create a VM, Azure quietly creates companions: a network interface, a public IP, a virtual network with a subnet, a **network security group** (NSG, a virtual firewall on the NIC or subnet) and managed disks. If you delete only the VM, some of these can stay behind and keep billing, public IPs especially.\n\nThe cure is the habit from the first page: put everything in one resource group and delete the group.\n\nFor access, Linux uses SSH on port 22 with a key pair, and Windows uses RDP on port 3389. **Azure Bastion** is a browser based jump service that avoids opening those ports to the internet, but it is paid, so for cheap labs use an NSG rule limited to your own IP. A Linux VM also runs cloud-init on first boot, which Azure shows as the Custom data field, much like EC2 user data.\n\nUse SSH keys rather than passwords, choose a small burstable size for labs, and check for stray public IPs after cleanup.",
+      "examples": ["Install Azure CLI and sign in", "Create a small Linux VM on Azure"],
+      "motion": {
+        "title": "A VM and its hidden companions",
+        "nodes": [
+          {"id": "vm", "label": "Linux VM", "icon": "server", "x": 3, "y": 2},
+          {"id": "nic", "label": "Network card", "icon": "net", "x": 0, "y": 1},
+          {"id": "pip", "label": "Public IP", "icon": "globe", "x": 0, "y": 3},
+          {"id": "nsg", "label": "NSG firewall", "icon": "shield", "x": 6, "y": 1},
+          {"id": "disk", "label": "Managed disk", "icon": "disk", "x": 6, "y": 3}
+        ],
+        "groups": [{"label": "lab-rg", "nodes": ["vm", "nic", "pip", "nsg", "disk"]}],
+        "edges": [
+          {"from": "pip", "to": "nic"},
+          {"from": "nic", "to": "vm"},
+          {"from": "nsg", "to": "vm"},
+          {"from": "disk", "to": "vm"}
+        ],
+        "steps": [
+          {"say": "One az vm create command builds a VM and several companions around it.", "glow": ["vm"]},
+          {"say": "The firewall rule limits who can reach port 22 on the machine.", "glow": ["nsg"], "badge": [{"node": "nsg", "text": "port 22"}]},
+          {"say": "A visitor from the internet arrives through the public IP and the network card.", "flow": [["pip", "nic"], ["nic", "vm"]]},
+          {"say": "If you delete only the VM, the public IP and disk can stay behind and keep billing.", "hide": ["vm"], "badge": [{"node": "pip", "text": "still billing"}, {"node": "disk", "text": "still billing"}]},
+          {"say": "Deleting the whole resource group removes every piece in one go.", "hide": ["nic", "pip", "nsg", "disk"]}
+        ]
+      },
+      "exercise": {
+        "q": "Create the VM using SSH keys instead of a password.",
+        "code": "az vm create -g lab-rg -n vm1 --image Ubuntu2204 ___",
+        "answers": [["--generate-ssh-keys"]],
+        "hint": "The flag name says what it does: generate keys."
+      },
+      "activity": "After a VM lab, run az network public-ip list -o table. An empty list means nothing is left to bill you."
+    },
+    {
+      "concept": "GCP building blocks",
+      "title": "GCP blocks",
+      "body": "Think of a project as a workshop with a locked door. Before you can use the band saw you must switch it on, and each worker carries a badge that opens only the doors they need.\n\nGCP is **project centric**. Your VMs, storage buckets and Cloud Run services all live in a project. Before you use a service you must enable its API, for example gcloud services enable run.googleapis.com. Forgetting this is the most common first error.\n\nNetworks (VPCs) are global, with regional subnets inside them, which differs from clouds where a network is tied to one region.\n\nAccess is controlled by **IAM roles** granted to users or **service accounts**. A service account is the non-human identity that your application runs as, like a staff badge for software. Give each app its own badge with only the roles it needs, and never share one badge among many apps.\n\nUse a dedicated project for labs, link a budget before spending anything, and confirm your settings with gcloud config list so you do not deploy into the wrong project by accident. When the lab is over, deleting the project cleans up everything inside it.",
+      "examples": ["Install gcloud and set up a project"],
+      "motion": {
+        "title": "From empty project to running service",
+        "nodes": [
+          {"id": "you", "label": "You", "icon": "user", "x": 0, "y": 2},
+          {"id": "proj", "label": "GCP project", "icon": "box", "x": 3, "y": 2},
+          {"id": "api", "label": "Cloud Run API", "icon": "gear", "x": 6, "y": 0},
+          {"id": "sa", "label": "Service account", "icon": "key", "x": 6, "y": 2},
+          {"id": "run", "label": "Cloud Run app", "icon": "container", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "you", "to": "proj"},
+          {"from": "proj", "to": "api"},
+          {"from": "sa", "to": "run"}
+        ],
+        "steps": [
+          {"say": "You create a project, the billing and permission boundary for your lab.", "flow": [["you", "proj"]], "glow": ["proj"]},
+          {"say": "Before using a service you enable its API in that project.", "flow": [["proj", "api"]], "badge": [{"node": "api", "text": "enabled"}]},
+          {"say": "You create a service account, the badge your app will carry.", "glow": ["sa"]},
+          {"say": "The app runs as that account and can only open the doors its roles allow.", "flow": [["sa", "run"]], "badge": [{"node": "sa", "text": "least privilege"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Turn on the Cloud Run API in your current project.",
+        "code": "gcloud services ___ run.googleapis.com",
+        "answers": [["enable"]],
+        "hint": "The opposite of disable."
+      },
+      "activity": "Run gcloud config list in a terminal. You should see the project ID and region you chose, and you can switch the project with gcloud config set project."
+    },
+    {
+      "concept": "Shared responsibility spectrum",
+      "title": "Who patches what",
+      "body": "Think of three ways to get a meal. You can rent a kitchen and cook everything, rent a kitchen with ready ingredients, or order from a menu. The more the restaurant does, the less you control.\n\nCloud compute works along the same line. On a **virtual machine** you patch the guest operating system and the runtime, and you own the app. On a **container platform** such as Cloud Run you own the image and the app, and the provider handles the machines. With a **function** you own only your code and its configuration.\n\nThe provider always owns the physical hosts, the data centre and the hypervisor, whichever option you choose.\n\n| Layer | VM | Container platform | Function |\n|---|---|---|---|\n| Physical host | Provider | Provider | Provider |\n| Guest OS and patches | You | Provider | Provider |\n| Runtime and base image | You | You | Provider |\n| Your code and config | You | You | You |\n\nMoving to the right reduces patching work, but it also reduces control: you accept runtime limits and vendor specific triggers. Use this table when you decide how much operational work a team can carry. A small team with no operations person usually gains most from the right hand side.",
+      "examples": [],
+      "exercise": {
+        "q": "Which compute type means you own only your code and configuration?",
+        "code": "VM: you patch the OS. Container: you own the image. ___: you own only code.",
+        "answers": [["Function", "function", "Functions", "functions"]],
+        "hint": "It is the most hands off option."
+      },
+      "activity": "Copy the table into a note and add a row called Security patches. Mark who handles that row for each of the three options."
+    },
+    {
+      "concept": "What serverless really means",
+      "title": "Serverless",
+      "body": "Think of a taxi versus a car you own. The car sits in the garage costing you money all day. The taxi only costs you while it drives, and the company worries about the engine.\n\nServerless does not mean there are no servers. It means there are no servers for you to patch, size or keep idle. Typical traits are elastic scaling, high availability by default, nothing to manage, **scale to zero** and billing by value, such as requests, duration and memory, instead of idle hours.\n\nIt is a degree, not a yes or no. Object storage, queues, Cloud Run, Lambda and Azure Functions on the Consumption plan sit high on the scale. A function platform that you must size by hand, or that never scales to zero, is less serverless.\n\nThe trade is control. You accept runtime limits, possible cold starts and triggers that are specific to one vendor.\n\nUse serverless for spiky or rare work such as a webhook that fires twice a day, a contact form handler or a nightly report. An always on VM would cost the same whether anyone visits or not, while a scale to zero service costs close to nothing when idle.",
+      "examples": [],
+      "motion": {
+        "title": "Scale to zero",
+        "nodes": [
+          {"id": "user", "label": "Visitor", "icon": "user", "x": 0, "y": 2},
+          {"id": "plat", "label": "Platform", "icon": "cloud", "x": 3, "y": 2},
+          {"id": "fn", "label": "Function", "icon": "container", "x": 6, "y": 2},
+          {"id": "bill", "label": "Bill", "icon": "dollar", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "user", "to": "plat"},
+          {"from": "plat", "to": "fn"}
+        ],
+        "steps": [
+          {"say": "At night nobody visits, so no instance is running and the bill stays at zero.", "hide": ["fn"], "badge": [{"node": "bill", "text": "$0"}]},
+          {"say": "A visitor sends a request to the platform.", "flow": [["user", "plat"]]},
+          {"say": "The platform starts an instance on demand to handle the work.", "show": ["fn"], "flow": [["plat", "fn"]]},
+          {"say": "You are billed only for the requests and the time they used.", "badge": [{"node": "bill", "text": "pay per use"}], "glow": ["bill"]},
+          {"say": "When traffic stops, the instance is removed and the cost returns to zero.", "hide": ["fn"], "badge": [{"node": "bill", "text": "$0"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Serverless platforms can reduce running instances to this number when idle.",
+        "code": "Scale to ___, so you pay nothing while idle.",
+        "answers": [["zero", "0"]],
+        "hint": "It is the smallest whole number."
+      },
+      "activity": "Write down one task of yours that runs rarely, such as a weekly report. Estimate how many hours per month an always on VM would sit idle for it."
+    },
+    {
+      "concept": "Functions: triggers, bindings and events",
+      "title": "Triggers & bindings",
+      "body": "Imagine a doorbell. Nothing happens until someone rings, and then you answer. A function works the same way: it waits quietly until an event arrives.\n\nThe event source is called the **trigger**. It can be an HTTP request, a timer, a queue message or a blob that was just created. On Azure Functions each function has exactly one trigger and zero or more **bindings**. A binding is a declarative connector: an input binding reads data in, such as a blob, and an output binding writes data out, such as a queue message. You write less SDK code because the platform handles the connection.\n\nLambda and Cloud Run functions have no binding layer. You call the SDKs yourself, but they support many event sources.\n\nIn the Python v2 model, triggers are declared with decorators. @app.route makes an HTTP trigger and @app.timer_trigger runs on a schedule. The timer uses an NCRONTAB expression with six fields: second, minute, hour, day, month and day of week.\n\nUse a timer plus a blob input plus a database output for a nightly report, an HTTP trigger plus an email output for a signup message, or a queue trigger plus a queue output as a relay. Keep secrets in app settings, never in the code.",
+      "examples": ["Azure Functions locally with Core Tools", "Azure Functions: HTTP function with the v2 Python model", "Test a function locally on GCP", "AWS Lambda from the CLI"],
+      "motion": {
+        "title": "Trigger, function and bindings",
+        "nodes": [
+          {"id": "trig", "label": "Trigger", "icon": "bell", "x": 0, "y": 2, "sub": "queue message"},
+          {"id": "fn", "label": "Function", "icon": "code", "x": 3, "y": 2},
+          {"id": "inb", "label": "Input binding", "icon": "disk", "x": 3, "y": 0, "sub": "blob"},
+          {"id": "outb", "label": "Output binding", "icon": "db", "x": 6, "y": 2, "sub": "database"}
+        ],
+        "edges": [
+          {"from": "trig", "to": "fn"},
+          {"from": "inb", "to": "fn", "dashed": true},
+          {"from": "fn", "to": "outb", "dashed": true}
+        ],
+        "steps": [
+          {"say": "An event arrives, and that event is the one trigger the function has.", "glow": ["trig"]},
+          {"say": "The trigger invokes the function and hands it the event data.", "flow": [["trig", "fn"]], "glow": ["fn"]},
+          {"say": "An input binding reads a blob for the function without extra SDK code.", "flow": [["inb", "fn"]]},
+          {"say": "The function does its small job in a few lines of code.", "badge": [{"node": "fn", "text": "runs"}]},
+          {"say": "An output binding writes the result to a database for you.", "flow": [["fn", "outb"]], "badge": [{"node": "fn", "text": ""}]}
+        ]
+      },
+      "exercise": {
+        "q": "Declare a function that runs on a schedule in the Python v2 model.",
+        "code": "@app.___(schedule=\"0 0 2 * * *\", arg_name=\"t\", run_on_startup=False)",
+        "answers": [["timer_trigger"]],
+        "hint": "The decorator name combines the kind of event with the word trigger."
+      },
+      "activity": "Run func start in your project and then curl \"http://localhost:7071/api/hello?name=Jude\". You see Hello, Jude! in the terminal."
+    },
+    {
+      "concept": "Hosting plans and cold starts",
+      "title": "Cold starts",
+      "body": "Think of a food stall that closes when no one is around. The first customer after a quiet hour must wait while the cook lights the stove. Later customers are served quickly.\n\nThat waiting time is a **cold start**: the delay while the platform creates a fresh execution environment for the first request after idle. You can reduce it, but every fix costs money, so it is a trade between cost and latency.\n\n- **Azure Functions:** Consumption scales to zero and may cold start. Flex Consumption is the newer serverless plan with faster scaling and optional always ready instances. Premium keeps pre-warmed instances. Dedicated reuses an App Service plan VM you already pay for. Microsoft has announced the retirement of Linux Consumption, so prefer Flex for new Linux apps and check the current docs.\n- **AWS Lambda:** provisioned concurrency keeps environments warm for a fee.\n- **Cloud Run:** a minimum instances setting keeps containers warm. The default minimum is zero.\n\nOther helpers are smaller packages and lazy initialisation, which means loading heavy things only when needed.\n\nUse a warm setting for user facing APIs that must feel quick, and accept the delay for rare background jobs. Always check the current pricing before you choose.",
+      "examples": ["Deploy a function app to Azure"],
+      "motion": {
+        "title": "Cold start versus warm instance",
+        "nodes": [
+          {"id": "user", "label": "Visitor", "icon": "user", "x": 0, "y": 2},
+          {"id": "plat", "label": "Platform", "icon": "cloud", "x": 3, "y": 2},
+          {"id": "env", "label": "New instance", "icon": "container", "x": 6, "y": 2},
+          {"id": "clock", "label": "Latency", "icon": "clock", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "user", "to": "plat"},
+          {"from": "plat", "to": "env"}
+        ],
+        "steps": [
+          {"say": "After a quiet period, no instance is running.", "hide": ["env"]},
+          {"say": "The first request arrives and the platform must build a fresh environment.", "flow": [["user", "plat"]], "glow": ["plat"]},
+          {"say": "That setup time is the cold start, and the visitor feels the wait.", "show": ["env"], "badge": [{"node": "clock", "text": "slow first call"}], "glow": ["clock"]},
+          {"say": "The next request reuses the running instance and answers quickly.", "flow": [["user", "plat"], ["plat", "env"]], "badge": [{"node": "clock", "text": "fast"}]},
+          {"say": "A minimum instance setting keeps one warm, at the price of paying for idle time.", "badge": [{"node": "env", "text": "min 1"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Keep one Cloud Run instance warm to avoid cold starts.",
+        "code": "gcloud run deploy demo --source . --___ 1",
+        "answers": [["--min-instances"]],
+        "hint": "Think of the opposite of --max-instances."
+      },
+      "activity": "Deploy a tiny Cloud Run or function app, wait ten minutes, then time one request with curl -w \"%{time_total}\\n\". Repeat at once and compare the two times."
+    },
+    {
+      "concept": "Limits, state and stateless design",
+      "title": "Stateless design",
+      "body": "Think of a hotel room. You cannot keep your belongings there for ever, because the room is cleaned and given to someone else. You keep valuables in a locker at the front desk instead.\n\nFunctions are like the room: they are **stateless** and short lived. The platform creates and destroys instances whenever it likes, so anything in local memory or on local disk can vanish. Keep state in a database, storage or cache, which are the locker.\n\nLimits matter too. Current AWS Lambda limits include a 15 minute maximum duration and up to 10 GB of memory, billed per millisecond. Older notes that say 3 GB and 100 ms billing are outdated. Cloud Run requests can run much longer, with a configurable timeout of up to 60 minutes, and one container can serve many requests at once, which is often cheaper for chatty APIs.\n\nFor a workflow with many steps, do not write one giant function. Use an orchestrator: Azure Durable Functions for chaining, fan-out and fan-in, and human approval; AWS Step Functions; or GCP Workflows.\n\nUse stateless design from the start, and test by restarting the function: if it still behaves correctly, your state lives in the right place.",
+      "examples": [],
+      "motion": {
+        "title": "State belongs outside the instance",
+        "nodes": [
+          {"id": "user", "label": "Visitor", "icon": "user", "x": 0, "y": 2},
+          {"id": "a", "label": "Instance A", "icon": "container", "x": 3, "y": 1},
+          {"id": "b", "label": "Instance B", "icon": "container", "x": 3, "y": 3},
+          {"id": "db", "label": "Database", "icon": "db", "x": 6, "y": 2}
+        ],
+        "edges": [
+          {"from": "user", "to": "a"},
+          {"from": "user", "to": "b"},
+          {"from": "a", "to": "db"},
+          {"from": "b", "to": "db"}
+        ],
+        "steps": [
+          {"say": "A visitor's first request lands on instance A.", "flow": [["user", "a"]], "glow": ["a"]},
+          {"say": "Instance A saves the visitor's cart in the database, not in its own memory.", "flow": [["a", "db"]], "badge": [{"node": "db", "text": "cart saved"}]},
+          {"say": "The platform removes instance A, and its local memory is gone.", "hide": ["a"]},
+          {"say": "The next request reaches instance B, a different machine.", "flow": [["user", "b"]]},
+          {"say": "Instance B reads the cart from the database, so nothing is lost.", "flow": [["db", "b"]], "badge": [{"node": "b", "text": "cart found"}]}
+        ]
+      },
+      "exercise": {
+        "q": "State the current maximum duration of an AWS Lambda function in minutes.",
+        "code": "Lambda maximum duration: ___ minutes",
+        "answers": [["15"]],
+        "hint": "It is a quarter of an hour."
+      },
+      "activity": "Look at one function you wrote. List every place it stores data, and mark any that use local disk or memory, since those need to move to a database."
+    },
+    {
+      "concept": "Functions versus containers versus VMs",
+      "title": "Pick the compute",
+      "body": "Choosing compute is like choosing transport. A taxi suits a short trip, a rented van suits moving house, and owning a car suits daily use. Each is right for a different job.\n\nA **function** suits short, event driven tasks with spiky traffic. A container on **Cloud Run**, Container Apps or Fargate suits work where you already have a Dockerfile, need any language, longer requests or more control, and still want scale to zero. Fargate does not scale to zero cheaply. A **VM** suits long running, stateful software or special operating system needs. **Kubernetes** only pays off when you have many services and a team to run it, so for a few apps it is overkill.\n\nThe Cloud Run deploy command builds your source with Cloud Build, stores the image and starts the service in one step. Your container must listen on the port named in the PORT environment variable and bind to 0.0.0.0, not 127.0.0.1, or the health check fails.\n\nUse a simple rule: start with the most managed option that fits, and move left only when a real limit stops you.",
+      "examples": ["Cloud Run: container from a Dockerfile", "Deploy to Cloud Run and test"],
+      "motion": {
+        "title": "Which compute fits the job",
+        "nodes": [
+          {"id": "job", "label": "Your workload", "icon": "doc", "x": 0, "y": 2},
+          {"id": "fn", "label": "Function", "icon": "code", "x": 4.5, "y": 0, "sub": "short events"},
+          {"id": "cr", "label": "Cloud Run", "icon": "container", "x": 4.5, "y": 2, "sub": "has Dockerfile"},
+          {"id": "vm", "label": "Virtual machine", "icon": "server", "x": 4.5, "y": 4, "sub": "long running"}
+        ],
+        "edges": [
+          {"from": "job", "to": "fn", "dashed": true},
+          {"from": "job", "to": "cr", "dashed": true},
+          {"from": "job", "to": "vm", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A workload arrives and you ask what shape it has.", "glow": ["job"]},
+          {"say": "A small task triggered by an event or a timer fits a function.", "flow": [["job", "fn"]], "glow": ["fn"]},
+          {"say": "An app that already has a Dockerfile fits Cloud Run, and it still scales to zero.", "flow": [["job", "cr"]], "glow": ["cr"]},
+          {"say": "Long running software that keeps state fits a virtual machine.", "flow": [["job", "vm"]], "glow": ["vm"]}
+        ]
+      },
+      "exercise": {
+        "q": "Build and deploy the current folder to Cloud Run from source.",
+        "code": "gcloud run deploy demo ___ . --region europe-west1",
+        "answers": [["--source"]],
+        "hint": "It tells gcloud where your code comes from."
+      },
+      "activity": "Build and run the container locally with docker build -t demo . and docker run -p 8080:8080 -e PORT=8080 demo. Then curl localhost:8080 and look for the status ok reply."
+    },
+    {
+      "concept": "Event routing and decoupling",
+      "title": "Event routing",
+      "body": "Think of a post office sorting room. Letters come in, a sorter reads each address and sends it to the right desk, and the sender never needs to know who the desk worker is. That is decoupling.\n\nServerless apps connect through events in the same way. On Azure, **Event Grid** routes discrete events, such as a blob being created, to handlers with retries. **Event Hubs** ingests high volume streams. **Service Bus** gives reliable queues and topics for business messages. AWS has SQS, SNS and EventBridge, and GCP has Pub/Sub and Eventarc.\n\nThe key design rule is to filter events narrowly. Imagine a function that is triggered when a file lands in a bucket and that writes its result into the same bucket. The new file triggers the function again, which writes another file, and so on in an infinite loop that ends in a surprise bill.\n\nAvoid this by filtering on a prefix or container, writing output to a separate location, and setting concurrency limits and a budget alert.\n\nUse events whenever one part of your system should react to another without being tightly wired to it, and always ask what the function writes and whether that write can trigger it again.",
+      "examples": [],
+      "motion": {
+        "title": "The infinite trigger loop",
+        "nodes": [
+          {"id": "bucket", "label": "Input bucket", "icon": "disk", "x": 0, "y": 2},
+          {"id": "grid", "label": "Event routing", "icon": "queue", "x": 3, "y": 2},
+          {"id": "fn", "label": "Function", "icon": "code", "x": 6, "y": 2},
+          {"id": "out", "label": "Output bucket", "icon": "disk", "x": 6, "y": 4}
+        ],
+        "edges": [
+          {"from": "bucket", "to": "grid"},
+          {"from": "grid", "to": "fn"},
+          {"from": "fn", "to": "bucket", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A file is created in the input bucket and raises an event.", "glow": ["bucket"]},
+          {"say": "The event router passes it to the function.", "flow": [["bucket", "grid"], ["grid", "fn"]]},
+          {"say": "The function writes its result back into the same bucket.", "flow": [["fn", "bucket"]], "badge": [{"node": "bucket", "text": "new file"}]},
+          {"say": "That new file raises another event, so the loop repeats and the bill climbs.", "flow": [["bucket", "grid"], ["grid", "fn"]], "badge": [{"node": "fn", "text": "loop!"}]},
+          {"say": "The fix is to write output to a separate bucket and filter the trigger by prefix.", "show": ["out"], "flow": [["fn", "out"]], "badge": [{"node": "fn", "text": ""}, {"node": "grid", "text": "filtered"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the rule that stops a function from re-triggering itself.",
+        "code": "Filter the trigger by ___ and write output to a different location.",
+        "answers": [["prefix", "container", "folder"]],
+        "hint": "It narrows which files in the bucket raise an event."
+      },
+      "activity": "Look at one of your own triggers and write down its input and output locations. If they are the same, change the output to a different bucket or prefix."
+    },
+    {
+      "concept": "Identity without passwords",
+      "title": "Keyless identity",
+      "body": "Think of a hotel key card. A guest receives a card that opens one room and stops working at checkout, instead of being given a master key to keep for ever. Workload identity works the same way.\n\nPrefer an identity attached to the workload over stored passwords or keys. Azure calls it a **managed identity**: a system-assigned one lives and dies with its resource, while a user-assigned one is reusable. GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or an instance. Grant permissions at the smallest scope, such as one resource group, one bucket or one secret.\n\nFor CI/CD, use **workload identity federation**, which uses OpenID Connect (OIDC). Your GitHub Actions job proves who it is with a short lived token, and the cloud trusts that proof, so no long lived key is stored in repository secrets. You can restrict trust to one repository and branch. In the workflow, the permission id-token: write lets the job request that token.\n\nUse this pattern for every pipeline you build, and keep secrets in Key Vault, Secret Manager or Secrets Manager rather than in code, environment files or logs.",
+      "examples": ["Managed identity for a function", "Keyless GitHub Actions to GCP (workload identity federation)"],
+      "motion": {
+        "title": "Keyless deploy with OIDC",
+        "nodes": [
+          {"id": "gh", "label": "GitHub job", "icon": "git", "x": 0, "y": 2},
+          {"id": "tok", "label": "Short token", "icon": "key", "x": 3, "y": 2, "sub": "OIDC"},
+          {"id": "trust", "label": "Cloud trust", "icon": "shield", "x": 6, "y": 2, "sub": "repo + branch"},
+          {"id": "run", "label": "Cloud Run", "icon": "container", "x": 6, "y": 0},
+          {"id": "keys", "label": "Stored JSON key", "icon": "cross", "x": 0, "y": 4}
+        ],
+        "edges": [
+          {"from": "gh", "to": "tok"},
+          {"from": "tok", "to": "trust"},
+          {"from": "trust", "to": "run", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A push to main starts the GitHub Actions job.", "glow": ["gh"]},
+          {"say": "With id-token write, the job asks for a short lived OIDC token.", "flow": [["gh", "tok"]], "glow": ["tok"]},
+          {"say": "The cloud checks the token against its trust rule for this repository and branch.", "flow": [["tok", "trust"]], "glow": ["trust"]},
+          {"say": "It returns temporary credentials, and the job deploys to Cloud Run.", "flow": [["trust", "run"]], "badge": [{"node": "run", "text": "deployed"}]},
+          {"say": "No long lived key was stored, so there is nothing to leak.", "badge": [{"node": "keys", "text": "not needed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Allow the GitHub job to request an OIDC token.",
+        "code": "permissions:\n  id-token: ___",
+        "answers": [["write"]],
+        "hint": "The job must be allowed to create a token, not just read one."
+      },
+      "activity": "Open a repository's Settings, Secrets and variables page and check that no service account key is stored there. Run az functionapp identity show on a function app to see its principal ID."
+    },
+    {
+      "concept": "Choosing IaC for multi-cloud",
+      "title": "IaC choices",
+      "body": "Choosing an infrastructure tool is like choosing a language to write instructions in. A local language is perfect inside one country, but a shared language lets you work in many.\n\nNative tools such as **Bicep** for Azure and CloudFormation or CDK for AWS support new services first, and they are natural if you commit to one cloud. If you run hybrid or multi-cloud, **Terraform** or its open source fork OpenTofu lets you reuse one workflow with the azurerm, google and aws providers. **Pulumi** lets you describe infrastructure in a general language such as Python or TypeScript.\n\n| Tool | Clouds | State file | Good fit |\n|---|---|---|---|\n| Bicep | Azure only | No separate file | All in on Azure |\n| CloudFormation or CDK | AWS only | Managed by AWS | All in on AWS |\n| Terraform or OpenTofu | Many | Yes, keep it remote | Multi-cloud teams |\n| Pulumi | Many | Yes | Teams who prefer code |\n\nWhatever you pick, preview before you apply: az deployment group what-if for Bicep or terraform plan for Terraform. Keep Terraform state remote, encrypted and out of Git, and always run terraform destroy at the end of a lab.\n\nDo not choose a tool for its popularity. Match it to the organisation and its team.",
+      "examples": ["Bicep: storage account as code", "Terraform: Cloud Run service and a budget guard"],
+      "exercise": {
+        "q": "Declare the Google provider source in Terraform.",
+        "code": "google = { source = \"hashicorp/___\", version = \"~> 6.0\" }",
+        "answers": [["google"]],
+        "hint": "It matches the name of the key on the left."
+      },
+      "activity": "Run az deployment group what-if with the Bicep file, or terraform plan with the Terraform file. Read the preview, and check that nothing is created until you run the apply step."
+    }
+  ]
+}

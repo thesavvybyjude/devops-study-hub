@@ -1,0 +1,1226 @@
+{
+ "pages": [
+  {
+   "concept": "Detection versus prevention",
+   "title": "Detect vs prevent",
+   "body": "Think of a shop. The lock on the door is prevention. The camera and the alarm are detection. A good shop has both, because even the best lock can be picked, and a camera alone does not stop anyone walking in.\n\nIn Kubernetes the locks are things you already know: scanned images, admission policy, non-root containers, network policy and least-privilege RBAC. They lower the chance of a bad event. Detection covers what is left: a stolen token, a flaw nobody knew about yet, or a mistake by your own team. Security people call this the assume-breach mindset. You build as if something will get in, then make sure you see it fast and limit what it can reach.\n\nTwo numbers tell you how well you are doing. **MTTD** is the mean time to detect, how long trouble exists before you notice. **MTTR** is the mean time to respond, how long it takes to contain it once you know. A cluster with perfect prevention and no detection can have a very long MTTD, and the attacker gets all that time for free.\n\nUse this idea whenever someone says a green dashboard means a safe system. Health checks measure that the app answers, not what is happening inside the pod.",
+   "examples": [
+    "Create a kind cluster for the lab"
+   ],
+   "motion": {
+    "title": "Prevention and detection together",
+    "nodes": [
+     {
+      "id": "atk",
+      "label": "Bad actor",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "lock",
+      "label": "Prevention",
+      "icon": "lock",
+      "x": 2.5,
+      "y": 2,
+      "sub": "policy, RBAC"
+     },
+     {
+      "id": "pod",
+      "label": "Pod",
+      "icon": "pod",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "cam",
+      "label": "Detection",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5,
+      "sub": "Falco"
+     },
+     {
+      "id": "ana",
+      "label": "Analyst",
+      "icon": "users",
+      "x": 7.5,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "atk",
+      "to": "lock"
+     },
+     {
+      "from": "lock",
+      "to": "pod"
+     },
+     {
+      "from": "cam",
+      "to": "pod",
+      "dashed": true
+     },
+     {
+      "from": "cam",
+      "to": "ana"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Most attempts hit the locks first: policy, RBAC and scanned images.",
+      "flow": [
+       [
+        "atk",
+        "lock"
+       ]
+      ],
+      "glow": [
+       "lock"
+      ]
+     },
+     {
+      "say": "Sometimes one slips through, because a token leaked or a flaw was unknown.",
+      "flow": [
+       [
+        "lock",
+        "pod"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "pod",
+        "text": "slipped in"
+       }
+      ]
+     },
+     {
+      "say": "Detection watches what the pod actually does, even when the dashboard looks green.",
+      "glow": [
+       "cam"
+      ]
+     },
+     {
+      "say": "An alert reaches an analyst, so the time to detect stays short.",
+      "flow": [
+       [
+        "cam",
+        "ana"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ana",
+        "text": "alerted"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Create a kind cluster called soc.",
+    "code": "kind create cluster ___ soc",
+    "answers": [
+     [
+      "--name"
+     ]
+    ],
+    "hint": "The flag that gives the cluster a name."
+   },
+   "activity": "Run kind create cluster --name soc, then kubectl get nodes. You should see one node in Ready state."
+  },
+  {
+   "concept": "How Falco sees system calls",
+   "title": "Syscalls",
+   "body": "Picture a security guard who cannot see inside rooms, but can hear every door open and close. A container is the same. Inside, a process does its own thing, yet every useful action (open a file, start a program, connect to a network) must ask the Linux kernel through a **system call**.\n\nFalco taps that stream with a kernel driver. The current default is the **modern eBPF probe**. It needs a fairly recent kernel with BTF data; Ubuntu 22.04 and 24.04 have it. Older choices are the classic eBPF probe and a kernel module. A bare syscall says only that process 4123 opened a file, so Falco adds context from the container runtime and the Kubernetes API. The alert then reads: user root ran sh in pod demo, namespace lab, image nginx.\n\nOn kind, the nodes are containers that share your host kernel. One Falco probe therefore sees the whole lab cluster. Falco runs as a privileged DaemonSet, one pod per node, so guard who can change it. Use this page whenever you need to explain why Falco can see inside any pod without changing the app.",
+   "examples": [
+    "Check that your kernel can run Falco",
+    "Install Falco with Helm"
+   ],
+   "motion": {
+    "title": "From a syscall to an alert",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "App process",
+      "icon": "terminal",
+      "x": 0,
+      "y": 2,
+      "sub": "in a pod"
+     },
+     {
+      "id": "kern",
+      "label": "Kernel",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 2,
+      "sub": "syscalls"
+     },
+     {
+      "id": "probe",
+      "label": "eBPF probe",
+      "icon": "eye",
+      "x": 5,
+      "y": 2
+     },
+     {
+      "id": "falco",
+      "label": "Falco",
+      "icon": "shield",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "meta",
+      "label": "Pod metadata",
+      "icon": "k8s",
+      "x": 5,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "app",
+      "to": "kern"
+     },
+     {
+      "from": "kern",
+      "to": "probe"
+     },
+     {
+      "from": "probe",
+      "to": "falco"
+     },
+     {
+      "from": "meta",
+      "to": "falco",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A process in a pod opens a file or starts a program.",
+      "glow": [
+       "app"
+      ]
+     },
+     {
+      "say": "Each action becomes a system call that goes through the kernel.",
+      "flow": [
+       [
+        "app",
+        "kern"
+       ]
+      ]
+     },
+     {
+      "say": "The eBPF probe copies the event stream out to Falco.",
+      "flow": [
+       [
+        "kern",
+        "probe"
+       ],
+       [
+        "probe",
+        "falco"
+       ]
+      ]
+     },
+     {
+      "say": "Falco adds pod, namespace and image details from Kubernetes.",
+      "flow": [
+       [
+        "meta",
+        "falco"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "falco",
+        "text": "enriched"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Install Falco into its own namespace, creating it if needed.",
+    "code": "helm install falco falcosecurity/falco --namespace falco ___ --set driver.kind=modern_ebpf",
+    "answers": [
+     [
+      "--create-namespace"
+     ]
+    ],
+    "hint": "The Helm flag that makes the namespace for you."
+   },
+   "activity": "Run ls /sys/kernel/btf/vmlinux. If the file exists, your kernel can run the modern eBPF probe. After the install, kubectl -n falco get pods should show Falco Running."
+  },
+  {
+   "concept": "Anatomy of a Falco rule",
+   "title": "Rule anatomy",
+   "body": "A rule is like a recipe card for suspicion. It has a title, a test, a message and an urgency. Falco reads the card for every event and only speaks when the test passes.\n\nA Falco rule is a small YAML object with these keys: `rule` (the name), `desc` (plain words for humans), `condition` (a true or false test over event fields), `output` (the message template), `priority` and `tags`. Conditions use fields such as `evt.type`, `proc.name`, `proc.cmdline`, `fd.name`, `container.image.repository`, `k8s.ns.name` and `user.name`.\n\nTwo helpers keep rules tidy. A **macro** is a named reusable condition, such as `spawned_process` or `container`. A **list** is a named set of values, such as shell names. Files load in order: the default rules first, then yours. That order lets your rules reuse the default macros.\n\nPriorities run from DEBUG up to EMERGENCY. Security rules usually use NOTICE, WARNING or CRITICAL. Keep a rule narrow: scope it to a namespace or an image so it stays precise. Write a clear `desc` and useful tags, because the person reading the alert at night will need them.",
+   "examples": [
+    "Write a custom rule file"
+   ],
+   "motion": {
+    "title": "One event meets one rule",
+    "nodes": [
+     {
+      "id": "ev",
+      "label": "Event",
+      "icon": "bell",
+      "x": 0,
+      "y": 2,
+      "sub": "execve sh"
+     },
+     {
+      "id": "cond",
+      "label": "Condition",
+      "icon": "gear",
+      "x": 3,
+      "y": 2,
+      "sub": "true or false"
+     },
+     {
+      "id": "out",
+      "label": "Output",
+      "icon": "doc",
+      "x": 6,
+      "y": 2,
+      "sub": "message"
+     },
+     {
+      "id": "pri",
+      "label": "Priority",
+      "icon": "chart",
+      "x": 6,
+      "y": 0.5,
+      "sub": "NOTICE"
+     },
+     {
+      "id": "tag",
+      "label": "Tags",
+      "icon": "box",
+      "x": 3,
+      "y": 3.5,
+      "sub": "mitre_execution"
+     }
+    ],
+    "edges": [
+     {
+      "from": "ev",
+      "to": "cond"
+     },
+     {
+      "from": "cond",
+      "to": "out"
+     },
+     {
+      "from": "pri",
+      "to": "out",
+      "dashed": true
+     },
+     {
+      "from": "tag",
+      "to": "out",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "An event arrives, for example a shell starting in a pod.",
+      "glow": [
+       "ev"
+      ]
+     },
+     {
+      "say": "Falco tests the event against the rule's condition.",
+      "flow": [
+       [
+        "ev",
+        "cond"
+       ]
+      ],
+      "glow": [
+       "cond"
+      ]
+     },
+     {
+      "say": "If the condition is true, the output template fills in pod, user and command.",
+      "flow": [
+       [
+        "cond",
+        "out"
+       ]
+      ]
+     },
+     {
+      "say": "Priority and tags travel with the alert, so routing and searching work later.",
+      "flow": [
+       [
+        "pri",
+        "out"
+       ],
+       [
+        "tag",
+        "out"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Name the rule key that holds the true or false test.",
+    "code": "- rule: Shell in lab\n  desc: A shell started in lab\n  ___: spawned_process and container\n  priority: NOTICE",
+    "answers": [
+     [
+      "condition"
+     ]
+    ],
+    "hint": "It is the test Falco runs on every event."
+   },
+   "activity": "Copy the custom rule file from the lesson and change the priority to WARNING. Check that the YAML loads by reading the Falco logs after the Helm upgrade."
+  },
+  {
+   "concept": "Default rules and benign triggers",
+   "title": "Default rules",
+   "body": "Falco arrives with a maintained rule set, like a first-aid kit that already holds the common items. It includes Terminal shell in container, Read sensitive file untrusted, Write below etc, Launch Package Management Process in Container and Contact K8S API Server From Container. Read them before you write your own, because they hold years of community tuning.\n\nYou can test them safely. Create a throwaway pod you own and do something harmless that the rule is designed to notice. The classic example is `kubectl exec -it` to open a shell. It is a normal admin action, and the rule fires because a shell with a terminal inside a container is unusual in production. Another safe test is to create a decoy file and read it, which fires your own custom rule.\n\nA good detection engineer proves two things. The rule fires on the test, and it stays quiet on normal traffic. Without the second proof, a rule becomes noise. Always test in your own lab namespace, never on systems that belong to someone else.\n\nNote that the shell rule needs a terminal. A shell without `-it` does not match the default rule, so add your own rule if you want to catch that case.",
+   "examples": [
+    "Trigger the default shell rule safely",
+    "Load custom rules through Helm values",
+    "Trigger the custom rule safely"
+   ],
+   "motion": {
+    "title": "A harmless test that fires a rule",
+    "nodes": [
+     {
+      "id": "you",
+      "label": "You",
+      "icon": "user",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pod",
+      "label": "demo pod",
+      "icon": "pod",
+      "x": 2.5,
+      "y": 2,
+      "sub": "lab ns"
+     },
+     {
+      "id": "sh",
+      "label": "Shell",
+      "icon": "terminal",
+      "x": 5,
+      "y": 2,
+      "sub": "exec -it"
+     },
+     {
+      "id": "fal",
+      "label": "Falco",
+      "icon": "shield",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "log",
+      "label": "Alert log",
+      "icon": "doc",
+      "x": 7.5,
+      "y": 0.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "you",
+      "to": "pod"
+     },
+     {
+      "from": "pod",
+      "to": "sh"
+     },
+     {
+      "from": "sh",
+      "to": "fal",
+      "dashed": true
+     },
+     {
+      "from": "fal",
+      "to": "log"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You create a throwaway pod in your own lab namespace.",
+      "glow": [
+       "pod"
+      ]
+     },
+     {
+      "say": "You open a shell in it with kubectl exec dash it, a normal admin action.",
+      "flow": [
+       [
+        "you",
+        "pod"
+       ],
+       [
+        "pod",
+        "sh"
+       ]
+      ]
+     },
+     {
+      "say": "Falco sees a shell with a terminal start inside a container.",
+      "flow": [
+       [
+        "sh",
+        "fal"
+       ]
+      ],
+      "glow": [
+       "fal"
+      ]
+     },
+     {
+      "say": "The alert appears in the log with the pod name and the command.",
+      "flow": [
+       [
+        "fal",
+        "log"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "log",
+        "text": "Notice"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Open a shell with an attached terminal in pod demo.",
+    "code": "kubectl -n lab exec ___ demo -- sh",
+    "answers": [
+     [
+      "-it",
+      "-ti",
+      "-i -t",
+      "-t -i"
+     ]
+    ],
+    "hint": "Two short flags, usually typed together."
+   },
+   "activity": "Run the exec command, wait a second, type exit, then grep the Falco logs for terminal shell. The line should name the demo pod."
+  },
+  {
+   "concept": "Falcosidekick and alert routing",
+   "title": "Falcosidekick",
+   "body": "Falco on its own is a smoke detector with no wiring. It prints alerts to standard output, and nobody stands there reading logs. **Falcosidekick** is the wiring. It is a small service that receives Falco events as JSON and forwards them to many outputs: chat apps, Loki, Elasticsearch, webhooks, queues and cloud services.\n\nEach output has its own **minimum priority**. A common setup sends Notice and above to Loki, so you keep everything for searching, and only Warning and above to chat, so people are not flooded. You can send one alert to several places at once.\n\nIn Kubernetes the Helm chart can deploy it for you with one value, `falcosidekick.enabled=true`. Then you add each output under `falcosidekick.config`, for example the Loki address. Sensitive values like a chat webhook URL belong in a Kubernetes Secret, not in a values file in Git.\n\nKeeping routing separate from detection has a benefit. You can add a new destination or change a priority filter without touching a single rule. Use Falcosidekick whenever an alert must reach a person or a searchable store.",
+   "examples": [
+    "Enable Falcosidekick and send alerts to Loki"
+   ],
+   "motion": {
+    "title": "One alert, many destinations",
+    "nodes": [
+     {
+      "id": "fal",
+      "label": "Falco",
+      "icon": "shield",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "side",
+      "label": "Falcosidekick",
+      "icon": "lb",
+      "x": 2.5,
+      "y": 2
+     },
+     {
+      "id": "loki",
+      "label": "Loki",
+      "icon": "db",
+      "x": 5.5,
+      "y": 0.5,
+      "sub": "keep all"
+     },
+     {
+      "id": "chat",
+      "label": "Chat",
+      "icon": "bell",
+      "x": 5.5,
+      "y": 3.5,
+      "sub": "warnings only"
+     },
+     {
+      "id": "hook",
+      "label": "Webhook",
+      "icon": "net",
+      "x": 8,
+      "y": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "fal",
+      "to": "side"
+     },
+     {
+      "from": "side",
+      "to": "loki"
+     },
+     {
+      "from": "side",
+      "to": "chat"
+     },
+     {
+      "from": "side",
+      "to": "hook",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Falco emits an alert as a JSON event.",
+      "glow": [
+       "fal"
+      ]
+     },
+     {
+      "say": "Falcosidekick receives it and checks each output's minimum priority.",
+      "flow": [
+       [
+        "fal",
+        "side"
+       ]
+      ],
+      "glow": [
+       "side"
+      ]
+     },
+     {
+      "say": "Loki keeps every Notice and above for searching later.",
+      "flow": [
+       [
+        "side",
+        "loki"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "loki",
+        "text": "stored"
+       }
+      ]
+     },
+     {
+      "say": "Chat only gets warnings, so people are not flooded.",
+      "flow": [
+       [
+        "side",
+        "chat"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "chat",
+        "text": "warning+"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Turn on the alert forwarder in the Helm chart.",
+    "code": "--set ___.enabled=true",
+    "answers": [
+     [
+      "falcosidekick"
+     ]
+    ],
+    "hint": "The forwarder's name, in lowercase, one word."
+   },
+   "activity": "After helm upgrade, run kubectl -n falco get pods. A Falcosidekick pod should be listed next to the Falco pod."
+  },
+  {
+   "concept": "A small SOC: Loki, Grafana and Elastic",
+   "title": "Mini SOC",
+   "body": "A SOC is a control room. It needs a place to keep events, a screen to search and chart them, and a way to alert people. Your laptop version has all three.\n\n**Loki** stores the alerts. It indexes only labels and keeps log lines compressed, so it is cheap to run. **Grafana** is the screen. In its Explore view you write **LogQL** queries, for example counting Terminal shell alerts in five minutes. **Falcosidekick** is the feed between Falco and Loki.\n\n| Option | Strength | Cost |\n|---|---|---|\n| Loki + Grafana | Light, simple, great for a laptop | Weaker full-text search |\n| Elasticsearch + Kibana | Full-text search and built-in detection | Several GB of RAM |\n\nStart with Loki and move to Elastic when you need its analytics or you have a team and servers. Falcosidekick can send to either one.\n\nBe careful with exposure. Loki and Grafana hold sensitive information about your systems. Keep them on localhost, behind a VPN or an authenticated proxy, and never open them to the internet. Create the Grafana admin password as a Secret instead of writing it in a manifest.",
+   "examples": [
+    "Deploy Loki and Grafana inside the cluster",
+    "Query alerts in Grafana with LogQL"
+   ],
+   "motion": {
+    "title": "Alerts travel to a screen",
+    "nodes": [
+     {
+      "id": "side",
+      "label": "Falcosidekick",
+      "icon": "lb",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "loki",
+      "label": "Loki",
+      "icon": "db",
+      "x": 2.5,
+      "y": 2,
+      "sub": "label index"
+     },
+     {
+      "id": "graf",
+      "label": "Grafana",
+      "icon": "chart",
+      "x": 5,
+      "y": 2,
+      "sub": "Explore"
+     },
+     {
+      "id": "you",
+      "label": "Analyst",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2
+     },
+     {
+      "id": "el",
+      "label": "Elastic",
+      "icon": "disk",
+      "x": 2.5,
+      "y": 0.5,
+      "sub": "heavier"
+     }
+    ],
+    "edges": [
+     {
+      "from": "side",
+      "to": "loki"
+     },
+     {
+      "from": "loki",
+      "to": "graf"
+     },
+     {
+      "from": "graf",
+      "to": "you"
+     },
+     {
+      "from": "side",
+      "to": "el",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "Falcosidekick pushes each alert into Loki as a log line.",
+      "flow": [
+       [
+        "side",
+        "loki"
+       ]
+      ],
+      "glow": [
+       "loki"
+      ]
+     },
+     {
+      "say": "Grafana reads from Loki through a data source.",
+      "flow": [
+       [
+        "loki",
+        "graf"
+       ]
+      ]
+     },
+     {
+      "say": "The analyst runs a LogQL query and sees the shell alerts.",
+      "flow": [
+       [
+        "graf",
+        "you"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "you",
+        "text": "shell alert"
+       }
+      ]
+     },
+     {
+      "say": "Elastic is the heavier option, so start with Loki on a laptop.",
+      "glow": [
+       "el"
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Filter Loki lines that contain the text Canary read.",
+    "code": "{source=\"syscall\"} ___ \"Canary read\"",
+    "answers": [
+     [
+      "|="
+     ]
+    ],
+    "hint": "It is a line filter operator in LogQL, two characters."
+   },
+   "activity": "Port-forward Grafana, open Explore, run the filter query after triggering the canary rule, and check that a log line with pod=demo shows up."
+  },
+  {
+   "concept": "Alert quality: noise, tuning and exceptions",
+   "title": "Tuning alerts",
+   "body": "An alert nobody trusts is worse than no alert. If a smoke detector goes off every time you make toast, you remove the battery. Security teams call this **alert fatigue**: rules fire on normal behaviour, analysts stop reading, and the real alert drowns.\n\nTuning means making a rule precise, not switching it off. You have three main tools:\n\n| Tool | Example |\n|---|---|\n| Exception | Ignore the nightly backup job by name |\n| Narrow scope | Only watch the production namespace |\n| Raise the filter | Send chat only Warning and above |\n\nTrack two numbers for every rule: how many alerts it fires and how many were real. A rule with hundreds of false positives and no true positives needs work. A rule that never fires may be broken, so test it with a harmless trigger now and then.\n\nWrite down every exception with a reason and an owner, and review it later. Temporary exceptions have a habit of becoming permanent holes. Finally, give each rule a short runbook: what this alert means, the first three checks and who to call. A calm checklist beats a panic at 3 a.m.",
+   "examples": [],
+   "exercise": {
+    "q": "Make chat receive only warnings and above.",
+    "code": "minimumpriority: ___",
+    "answers": [
+     [
+      "warning",
+      "warn",
+      "Warning"
+     ]
+    ],
+    "hint": "It is one level above notice."
+   },
+   "activity": "Pick one rule that fired in your lab. Write two lines: is it real or normal, and what exception or filter would quiet it without hiding real events."
+  },
+  {
+   "concept": "MITRE ATT&CK as a map",
+   "title": "ATT&CK map",
+   "body": "Think of a transit map. It does not tell you where to go, but it shows every line, so you can see which stations you have not covered. **MITRE ATT&CK** is a public catalogue of attacker behaviour in that spirit. It is organised as **tactics** (the goal, such as Execution or Discovery) and **techniques** (the method, such as T1059 Command and Scripting Interpreter, with the sub-technique T1059.004 Unix Shell).\n\n| Level | Meaning | Example |\n|---|---|---|\n| Tactic | The goal at a stage | Execution |\n| Technique | A way to reach it | T1059 |\n| Sub-technique | A specific variant | T1059.004 Unix Shell |\n\nUse it defensively. Tag each Falco rule with its technique (the default rules already carry tags like `mitre_execution`). Then list your tactics and look for empty ones. Those are your blind spots, and they tell you which rule to write next.\n\nBe honest about coverage. One rule on one path does not mean a technique is covered, because an attacker may use a route your rule never sees. Record how each detection was tested. The related MITRE D3FEND maps countermeasures, and MITRE ATLAS covers attacks on AI systems.",
+   "examples": [
+    "Tag detections with MITRE ATT&CK"
+   ],
+   "exercise": {
+    "q": "Complete the sub-technique number for Unix Shell.",
+    "code": "T1059.___",
+    "answers": [
+     [
+      "004"
+     ]
+    ],
+    "hint": "Three digits, ends in the number four."
+   },
+   "activity": "Open the coverage file from the lesson and add one line for a detection you tested. Mark at least one tactic as a GAP honestly."
+  },
+  {
+   "concept": "Vulnerability management with DefectDojo",
+   "title": "DefectDojo",
+   "body": "Imagine five tools handing you five piles of paper. You cannot tell which problems are the same, who is fixing what, or what is still open. **DefectDojo** is the filing cabinet that sorts the piles.\n\nIt has a simple hierarchy: a **Product** is your app, an **Engagement** is a sprint or release test, and each imported report becomes a **Test** with findings inside. It understands formats from Trivy, ZAP, Semgrep, Gitleaks and many more. It **deduplicates** repeat findings and tracks status (active, false positive, risk accepted, mitigated), owner and due date.\n\nYou import with the API so it can run from CI. The scan type name must match DefectDojo's list exactly, for example `Trivy Scan`, `Semgrep JSON Report` or `ZAP Scan`. For the next run, use **reimport**. It adds new findings and closes the ones that disappeared, so you do not get duplicates.\n\nTwo cautions. DefectDojo needs a few GB of RAM and a database, so start it only when you need it, and stop it after. And scan only your own image, code and app: a ZAP baseline scan against a system you do not own is not allowed.",
+   "examples": [
+    "Run scanners and keep the reports",
+    "Start DefectDojo locally",
+    "Import scan results into DefectDojo"
+   ],
+   "motion": {
+    "title": "Many scanners, one backlog",
+    "nodes": [
+     {
+      "id": "tri",
+      "label": "Trivy",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5,
+      "sub": "image CVEs"
+     },
+     {
+      "id": "sem",
+      "label": "Semgrep",
+      "icon": "code",
+      "x": 0,
+      "y": 2,
+      "sub": "code"
+     },
+     {
+      "id": "zap",
+      "label": "ZAP",
+      "icon": "bug",
+      "x": 0,
+      "y": 3.5,
+      "sub": "web app"
+     },
+     {
+      "id": "dd",
+      "label": "DefectDojo",
+      "icon": "shield",
+      "x": 4,
+      "y": 2,
+      "sub": "import"
+     },
+     {
+      "id": "own",
+      "label": "Owner",
+      "icon": "users",
+      "x": 7.5,
+      "y": 2,
+      "sub": "fix by date"
+     }
+    ],
+    "edges": [
+     {
+      "from": "tri",
+      "to": "dd"
+     },
+     {
+      "from": "sem",
+      "to": "dd"
+     },
+     {
+      "from": "zap",
+      "to": "dd"
+     },
+     {
+      "from": "dd",
+      "to": "own"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each scanner writes its own report file.",
+      "glow": [
+       "tri",
+       "sem",
+       "zap"
+      ]
+     },
+     {
+      "say": "You import all three into one DefectDojo product with the API.",
+      "flow": [
+       [
+        "tri",
+        "dd"
+       ],
+       [
+        "sem",
+        "dd"
+       ],
+       [
+        "zap",
+        "dd"
+       ]
+      ]
+     },
+     {
+      "say": "DefectDojo merges duplicates and shows one list ordered by severity.",
+      "glow": [
+       "dd"
+      ],
+      "badge": [
+       {
+        "node": "dd",
+        "text": "deduped"
+       }
+      ]
+     },
+     {
+      "say": "Findings get an owner and a due date, so nothing is forgotten.",
+      "flow": [
+       [
+        "dd",
+        "own"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "own",
+        "text": "due Friday"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Give the scan type for a Trivy report.",
+    "code": "curl -F scan_type=\"___\" -F file=@trivy.json -F product_name=demo-app",
+    "answers": [
+     [
+      "Trivy Scan"
+     ]
+    ],
+    "hint": "Copy the name as DefectDojo spells it, two words, capital letters."
+   },
+   "activity": "Import one Trivy JSON report into a product called demo-app. Open the product in the UI and check that the findings count is above zero."
+  },
+  {
+   "concept": "AI-assisted triage with human sign-off",
+   "title": "AI triage",
+   "body": "Think of a junior analyst who reads quickly but has no keys to any room. They write a note for you: what happened, how worried to be, what to check next. You read it and decide. That is the safe way to use AI in a SOC.\n\nThe model drafts a summary, a verdict, a confidence and two read-only next checks. It does not act. Follow these rules:\n\n- No tools, no credentials and no write access for the model.\n- **Alert content is untrusted input.** A command line or pod name can contain text meant to steer the model, called prompt injection. Treat it as data, keep only an allowlist of fields, and put it between clear markers.\n- Ask for structured JSON and validate it. Reject any verdict outside the allowed values.\n- A named **human approves** every verdict and every action, and the decision is logged.\n\nA local model through Ollama keeps lab data on your machine and costs nothing. Over time compare the model's drafts with the analyst's decisions. That comparison shows where it helps and where it is wrong. Use it to save minutes, never to replace judgement.",
+   "examples": [
+    "Draft an AI triage note with a local model"
+   ],
+   "motion": {
+    "title": "Draft by AI, decision by human",
+    "nodes": [
+     {
+      "id": "alert",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 0,
+      "y": 2,
+      "sub": "raw JSON"
+     },
+     {
+      "id": "filt",
+      "label": "Allowlist",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 2,
+      "sub": "safe fields"
+     },
+     {
+      "id": "ai",
+      "label": "AI model",
+      "icon": "robot",
+      "x": 5,
+      "y": 2,
+      "sub": "no tools"
+     },
+     {
+      "id": "human",
+      "label": "Human",
+      "icon": "user",
+      "x": 7.5,
+      "y": 2,
+      "sub": "signs off"
+     },
+     {
+      "id": "log",
+      "label": "Decision log",
+      "icon": "doc",
+      "x": 5,
+      "y": 3.8
+     }
+    ],
+    "edges": [
+     {
+      "from": "alert",
+      "to": "filt"
+     },
+     {
+      "from": "filt",
+      "to": "ai"
+     },
+     {
+      "from": "ai",
+      "to": "human"
+     },
+     {
+      "from": "human",
+      "to": "log",
+      "dashed": true
+     }
+    ],
+    "steps": [
+     {
+      "say": "A Falco alert arrives as raw JSON, and parts of it are attacker-influenced.",
+      "glow": [
+       "alert"
+      ]
+     },
+     {
+      "say": "A filter keeps only a short allowlist of fields.",
+      "flow": [
+       [
+        "alert",
+        "filt"
+       ]
+      ]
+     },
+     {
+      "say": "The model drafts a verdict and next checks, but it has no tools and cannot act.",
+      "flow": [
+       [
+        "filt",
+        "ai"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "ai",
+        "text": "draft only"
+       }
+      ]
+     },
+     {
+      "say": "A human reads the draft, then approves or overrides it.",
+      "flow": [
+       [
+        "ai",
+        "human"
+       ]
+      ],
+      "glow": [
+       "human"
+      ]
+     },
+     {
+      "say": "The decision is logged next to the draft for later review.",
+      "flow": [
+       [
+        "human",
+        "log"
+       ]
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Ask Ollama to answer with valid JSON only.",
+    "code": "\"format\": \"___\"",
+    "answers": [
+     [
+      "json"
+     ]
+    ],
+    "hint": "The name of the data format, four letters."
+   },
+   "activity": "Run triage.py on one saved alert. Check that the verdict is one of the three allowed values and that triage-log.jsonl gets a new line after you answer."
+  },
+  {
+   "concept": "Incident response loop and metrics",
+   "title": "Respond and learn",
+   "body": "Think of a fire drill. Everyone knows the steps, so nobody has to invent them while the alarm rings. Incident response is the same: a loop you rehearse. The steps are **detect, triage, contain, eradicate, recover, learn**.\n\n**Contain** comes first once a human confirms the alert is real. Limit damage before you hunt for the cause. In Kubernetes that can mean a deny-all NetworkPolicy on the pod, scaling it down, or revoking the token it held. Where possible keep evidence first: save the pod spec and logs before deleting anything. A deny-all policy only works if your cluster network plugin enforces NetworkPolicy, such as Calico or Cilium. kind's default does not.\n\n**Learn** is a blameless review that ends in a change: a new rule, a tighter policy or a fixed pipeline. Without it you will see the same incident again.\n\nMeasure the loop. Track MTTD, MTTR, alerts per rule, the false-positive rate and the age of open critical findings. Falling numbers show the SOC is improving. Write a short runbook for each rule so the first three checks are known in advance.",
+   "examples": [
+    "Contain a suspicious pod without destroying evidence"
+   ],
+   "motion": {
+    "title": "Contain first, keep evidence",
+    "nodes": [
+     {
+      "id": "pod",
+      "label": "Suspect pod",
+      "icon": "pod",
+      "x": 0,
+      "y": 2
+     },
+     {
+      "id": "pol",
+      "label": "Deny-all policy",
+      "icon": "lock",
+      "x": 3,
+      "y": 2,
+      "sub": "no traffic"
+     },
+     {
+      "id": "ev",
+      "label": "Evidence",
+      "icon": "doc",
+      "x": 3,
+      "y": 0.5,
+      "sub": "spec + logs"
+     },
+     {
+      "id": "ana",
+      "label": "Analyst",
+      "icon": "user",
+      "x": 6,
+      "y": 2
+     },
+     {
+      "id": "fix",
+      "label": "New rule",
+      "icon": "check",
+      "x": 8,
+      "y": 2,
+      "sub": "learn"
+     }
+    ],
+    "edges": [
+     {
+      "from": "pol",
+      "to": "pod"
+     },
+     {
+      "from": "pod",
+      "to": "ev",
+      "dashed": true
+     },
+     {
+      "from": "ev",
+      "to": "ana"
+     },
+     {
+      "from": "ana",
+      "to": "fix"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A human confirms the alert is real and picks the suspect pod.",
+      "glow": [
+       "pod"
+      ],
+      "badge": [
+       {
+        "node": "pod",
+        "text": "suspect"
+       }
+      ]
+     },
+     {
+      "say": "A deny-all NetworkPolicy cuts the pod's traffic to limit damage.",
+      "flow": [
+       [
+        "pol",
+        "pod"
+       ]
+      ],
+      "glow": [
+       "pol"
+      ]
+     },
+     {
+      "say": "The pod spec and logs are saved before anything is deleted.",
+      "flow": [
+       [
+        "pod",
+        "ev"
+       ]
+      ]
+     },
+     {
+      "say": "The analyst investigates from the saved evidence.",
+      "flow": [
+       [
+        "ev",
+        "ana"
+       ]
+      ]
+     },
+     {
+      "say": "The review ends in a new rule or policy, so the same incident does not repeat.",
+      "flow": [
+       [
+        "ana",
+        "fix"
+       ]
+      ],
+      "badge": [
+       {
+        "node": "fix",
+        "text": "lesson learned"
+       }
+      ]
+     }
+    ]
+   },
+   "exercise": {
+    "q": "Complete the NetworkPolicy so it denies traffic in both directions.",
+    "code": "policyTypes: [Ingress, ___]",
+    "answers": [
+     [
+      "Egress"
+     ]
+    ],
+    "hint": "It is the outgoing direction."
+   },
+   "activity": "Apply isolate-demo.yaml in your lab and save the pod spec to evidence-demo.yaml. Remember that kind needs Calico or Cilium for the policy to block traffic."
+  }
+ ]
+}

@@ -1,0 +1,494 @@
+{
+  "module": "13-aws",
+  "pages": [
+    {
+      "concept": "Cloud models and the shared responsibility model",
+      "title": "Shared responsibility",
+      "body": "Think of a block of flats. The landlord builds the walls, keeps the roof on and locks the front gate. You decide who gets a key to your own flat and whether you leave the window open. AWS works the same way, and that split is called the shared responsibility model.\n\nAWS looks after **the cloud itself**: the buildings, the power, the hardware and the hypervisor that shares one machine between many customers. You look after **what you put in the cloud**: the operating system patches on your servers, your IAM permissions, your security groups, your data encryption and your own code.\n\nThe line moves depending on how managed the service is. The more AWS runs for you, the less you have to secure.\n\n| Model | Example | You manage |\n|---|---|---|\n| IaaS | EC2, VPC, EBS | OS, patches, app, firewall rules |\n| PaaS | RDS, Elastic Beanstalk | Your data, access and settings |\n| SaaS | Gmail, Microsoft 365 | Who can sign in |\n\nUse this idea every time you pick a service. Raw EC2 gives you control but also a patching chore. RDS or S3 take that chore away. Remember that real breaches are almost always on the customer side of the line: a public bucket, a leaked access key, an open port. AWS rarely fails at its half of the deal.",
+      "examples": [],
+      "exercise": {
+        "q": "Fill in the word that completes the shared responsibility rule.",
+        "code": "AWS secures the cloud; you secure what you put ___ the cloud.",
+        "answers": [["in", "inside"]],
+        "hint": "It is the opposite of 'outside'."
+      },
+      "activity": "Open the AWS shared responsibility page and write down one thing AWS does and one thing you do for EC2, then repeat for S3. You will notice the 'you' list gets shorter for S3."
+    },
+    {
+      "concept": "Regions, Availability Zones and global vs regional services",
+      "title": "Regions and AZs",
+      "body": "Imagine a bakery chain. Each city has its own shop (a region), and inside each city there are several separate ovens in different buildings (Availability Zones). If one oven loses power, the others keep baking.\n\nA **region** is a geographic area such as us-east-1 (N. Virginia), eu-west-1 (Ireland) or af-south-1 (Cape Town). Each region holds several **Availability Zones**, named like us-east-1a. An AZ is one or more data centres with their own power and cooling, joined to the others by fast private links.\n\nChoose a region using four questions: does the law require your data to stay somewhere, what does it cost there, are the services you need offered, and how close is it to your users? Then spread your app across at least two AZs so one failure does not take you down.\n\nNot everything lives in one region. EC2, VPC and RDS are **regional**. IAM, Route 53 and CloudFront are **global**. An S3 bucket name is global, but the bucket itself sits in one region.\n\nWhen something seems to have vanished from the console, check the region dropdown in the top bar before you panic. Nine times out of ten you are simply looking in the wrong place.",
+      "examples": [
+        "Query and filter with --query and jq"
+      ],
+      "motion": {
+        "title": "Two AZs keep an app alive",
+        "nodes": [
+          {"id": "user", "label": "Users", "icon": "users", "x": 0, "y": 2},
+          {"id": "lb", "label": "Load balancer", "icon": "lb", "x": 2.5, "y": 2},
+          {"id": "a", "label": "App in AZ a", "icon": "server", "x": 5.5, "y": 1},
+          {"id": "b", "label": "App in AZ b", "icon": "server", "x": 5.5, "y": 3},
+          {"id": "reg", "label": "us-east-1", "icon": "globe", "x": 8, "y": 2}
+        ],
+        "groups": [{"label": "One region", "nodes": ["lb", "a", "b"]}],
+        "edges": [
+          {"from": "user", "to": "lb"},
+          {"from": "lb", "to": "a"},
+          {"from": "lb", "to": "b"}
+        ],
+        "steps": [
+          {"say": "A region is a geographic area. This one holds two separate Availability Zones.", "glow": ["reg", "a", "b"]},
+          {"say": "Users reach a load balancer, which shares requests between both zones.", "flow": [["user", "lb"], ["lb", "a"], ["lb", "b"]]},
+          {"say": "Zone a loses power. Its server goes dark.", "hide": ["a"], "badge": [{"node": "lb", "text": "a is down"}]},
+          {"say": "The load balancer notices and sends every request to zone b instead.", "flow": [["user", "lb"], ["lb", "b"]], "glow": ["b"]},
+          {"say": "The users never saw an error, because the app lived in two zones.", "badge": [{"node": "lb", "text": ""}, {"node": "b", "text": "still up"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the JMESPath query that lists only the region names.",
+        "code": "aws ec2 describe-regions --query 'Regions[].___' --output text",
+        "answers": [["RegionName"]],
+        "hint": "The JSON key has the word Region in it, in CamelCase."
+      },
+      "activity": "Run `aws ec2 describe-regions --query 'Regions[].RegionName' --output text` and count the regions. Then open the console and switch the region dropdown to see an empty EC2 list."
+    },
+    {
+      "concept": "The account, root user and IAM",
+      "title": "Root and IAM",
+      "body": "The root user is like the master key to a whole building: it opens every door, including the one that closes the business down. You keep it in a safe, lock it with a second factor, and use a lesser key for daily work.\n\nThe root user is the email address you signed up with. Turn on MFA for it straight away, never create access keys for it, and then stop using it except for the few tasks only root can do.\n\nFor everyday work you use **IAM**, which has four building blocks:\n\n- **Users**: people, or old-style machine identities.\n- **Groups**: sets of users that share permissions.\n- **Roles**: identities you assume for a short time, with no password or permanent key.\n- **Policies**: JSON documents that allow or deny actions.\n\nCurrent best practice for people is **IAM Identity Center** (single sign-on), which hands out short-lived credentials. For machines and services, use roles. Attach policies to groups and roles, not to single users, so permissions are easy to review. For example, a developers group gets EC2 only, while QA gets read-only S3.\n\nIf you must create an IAM user with a key for a throwaway lab, treat it like a loan: rotate it, and delete it when the demo is over.",
+      "examples": [
+        "Install AWS CLI v2 on Ubuntu",
+        "Sign in without long-lived keys (IAM Identity Center)",
+        "Classic credentials (lab only) and profiles"
+      ],
+      "motion": {
+        "title": "Root locked away, daily work through IAM",
+        "nodes": [
+          {"id": "you", "label": "You", "icon": "user", "x": 0, "y": 2},
+          {"id": "root", "label": "Root user", "icon": "key", "x": 3, "y": 0.5},
+          {"id": "sso", "label": "Identity Center", "icon": "lock", "x": 3, "y": 3.5},
+          {"id": "cli", "label": "AWS CLI", "icon": "terminal", "x": 5.5, "y": 3.5},
+          {"id": "acct", "label": "AWS account", "icon": "cloud", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "you", "to": "root", "dashed": true},
+          {"from": "you", "to": "sso"},
+          {"from": "sso", "to": "cli"},
+          {"from": "cli", "to": "acct"}
+        ],
+        "steps": [
+          {"say": "A new account starts with only the root user, who can do anything.", "glow": ["root"]},
+          {"say": "You turn on MFA for root, create no keys, and lock it away.", "badge": [{"node": "root", "text": "MFA on"}]},
+          {"say": "For daily work you sign in through Identity Center instead.", "flow": [["you", "sso"]], "glow": ["sso"]},
+          {"say": "The CLI receives a short-lived token that expires on its own.", "flow": [["sso", "cli"]], "badge": [{"node": "cli", "text": "expires"}]},
+          {"say": "The CLI calls the account with limited permissions, and root stays unused.", "flow": [["cli", "acct"]], "set": [{"node": "root", "label": "Root (unused)"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Check which account and identity your dev profile is using.",
+        "code": "aws sts ___ --profile dev",
+        "answers": [["get-caller-identity"]],
+        "hint": "It asks STS who the caller is."
+      },
+      "activity": "Run `aws sts get-caller-identity`. It worked if you see your account ID and an ARN that does not end in `:root`."
+    },
+    {
+      "concept": "IAM policies and least privilege",
+      "title": "Least privilege",
+      "body": "Imagine a hotel key card. A cleaner's card opens the rooms on one floor, nothing else, and only during the shift. That is least privilege: give exactly the access a job needs.\n\nAn IAM policy is a JSON document made of statements. Each statement has:\n\n- **Effect**: `Allow` or `Deny`.\n- **Action**: what may be done, such as `s3:GetObject`.\n- **Resource**: which thing, written as an ARN.\n- **Condition** (optional): extra rules, such as only for one prefix.\n\nTwo rules decide every request. First, **everything is denied by default**. Second, **an explicit Deny always beats any Allow**, no matter how many Allows match.\n\nAn ARN follows the pattern `arn:partition:service:region:account:resource`. For S3 it looks like `arn:aws:s3:::my-bucket/*`.\n\nManaged policies such as `AdministratorAccess` are handy in a lab and risky in real life, so never give them to apps or CI. Start narrow and widen only when something genuinely fails.\n\nYou do not have to guess what a policy allows. The IAM policy simulator lets you test a role against an action and a resource, and IAM Access Analyzer points out access that is wider than you intended. Use both before you ship a policy.",
+      "examples": [
+        "Write and attach a least-privilege policy"
+      ],
+      "motion": {
+        "title": "How AWS decides allow or deny",
+        "nodes": [
+          {"id": "app", "label": "App role", "icon": "gear", "x": 0, "y": 2},
+          {"id": "pol", "label": "Policy check", "icon": "shield", "x": 3, "y": 2},
+          {"id": "cfg", "label": "prod/ files", "icon": "doc", "x": 6.5, "y": 0.5},
+          {"id": "other", "label": "Other buckets", "icon": "disk", "x": 6.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "app", "to": "pol"},
+          {"from": "pol", "to": "cfg"},
+          {"from": "pol", "to": "other", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The app asks to read a file. IAM checks every policy attached to its role.", "flow": [["app", "pol"]], "glow": ["pol"]},
+          {"say": "The policy allows s3:GetObject on the prod folder only, so the request passes.", "flow": [["pol", "cfg"]], "badge": [{"node": "cfg", "text": "Allow"}]},
+          {"say": "The same app asks for a different bucket. Nothing allows it.", "flow": [["app", "pol"]]},
+          {"say": "Everything is denied by default, so this request is blocked.", "badge": [{"node": "other", "text": "Deny"}], "glow": ["pol"]},
+          {"say": "Even if one policy allowed it, a single explicit Deny would still win.", "set": [{"node": "pol", "label": "Deny wins"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the action that lets a role download one object from S3.",
+        "code": "\"Action\": [\"___\"]",
+        "answers": [["s3:GetObject"]],
+        "hint": "The service name, a colon, then Get plus the thing you want."
+      },
+      "activity": "Save the policy from the lesson as policy.json and run `aws iam simulate-principal-policy` against a role. It worked if the result shows `allowed` for the prod file and `implicitDeny` for anything else."
+    },
+    {
+      "concept": "Roles, STS and temporary credentials",
+      "title": "Roles and STS",
+      "body": "A role is like a visitor badge at a front desk. The guard checks who you are, then hands you a badge that works for a few hours and then stops working. Nobody has to remember a permanent password.\n\nA role has two halves:\n\n- A **trust policy** says who may assume the role: an EC2 service, a Lambda function, another account, or GitHub's OIDC provider.\n- **Permission policies** say what the role may do once assumed.\n\nWhen something assumes a role, it calls **STS** (the Security Token Service). STS returns three things: an access key, a secret and a session token. All three expire after minutes or hours.\n\nAn EC2 instance receives its role through an **instance profile**, which is simply the container that attaches a role to a server. The app on that server then calls AWS with temporary credentials fetched from the platform, and no keys are ever written to disk.\n\nThis solves the bootstrapping problem. A brand-new machine has no secret to prove who it is, so the platform itself vouches for it.\n\nAt any moment you can ask AWS who you currently are with `aws sts get-caller-identity`. It is the first command to run when something says access denied.",
+      "examples": [
+        "Give an EC2 instance a role (no keys on the box)"
+      ],
+      "motion": {
+        "title": "An EC2 server gets a role, not a key",
+        "nodes": [
+          {"id": "ec2", "label": "EC2 server", "icon": "server", "x": 0, "y": 2},
+          {"id": "prof", "label": "Instance profile", "icon": "box", "x": 2.5, "y": 2},
+          {"id": "role", "label": "IAM role", "icon": "key", "x": 5, "y": 2},
+          {"id": "sts", "label": "STS", "icon": "clock", "x": 7.5, "y": 0.5},
+          {"id": "s3", "label": "S3 bucket", "icon": "disk", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "ec2", "to": "prof"},
+          {"from": "prof", "to": "role"},
+          {"from": "role", "to": "sts"},
+          {"from": "ec2", "to": "s3", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The server boots with an instance profile attached. It holds no password and no key.", "glow": ["prof"]},
+          {"say": "The profile points to a role whose trust policy names the EC2 service.", "flow": [["prof", "role"]], "glow": ["role"]},
+          {"say": "The role asks STS for credentials, and STS issues a temporary set.", "flow": [["role", "sts"], ["sts", "ec2"]], "badge": [{"node": "sts", "text": "expires"}]},
+          {"say": "The app uses those credentials to read from S3.", "flow": [["ec2", "s3"]], "badge": [{"node": "s3", "text": "Allow"}]},
+          {"say": "Later the credentials expire and are renewed automatically. Nothing to leak.", "set": [{"node": "sts", "label": "STS renews"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the CLI service name that issues temporary credentials.",
+        "code": "aws ___ get-caller-identity",
+        "answers": [["sts"]],
+        "hint": "It is the Security Token Service."
+      },
+      "activity": "Run `aws sts get-caller-identity` once with your SSO profile and once with no profile set. The two different answers (or an error) show how roles and profiles change who you are."
+    },
+    {
+      "concept": "Networking: VPC, subnets, CIDR, gateways",
+      "title": "VPC and subnets",
+      "body": "Picture a gated estate. The estate is your VPC, the streets inside are subnets, and the main gate is the internet gateway. A street is only open to visitors if there is a road from the gate to it.\n\nA **VPC** is your private network inside one region, defined by a CIDR block such as `10.0.0.0/16`. The number after the slash is how many bits are fixed, so the host count is 2 to the power of (32 minus the prefix). A /16 gives 65,536 addresses and a /24 gives 256. AWS keeps 5 addresses in every subnet for itself.\n\nA **subnet** is a slice of the VPC that lives in one AZ. A subnet is **public** only when its route table sends `0.0.0.0/0` to an **internet gateway**. Without that route it is **private**.\n\nPrivate servers that still need outbound internet, for OS updates for example, go through a **NAT gateway** or VPC endpoints. A NAT gateway is billed by the hour, which makes it a classic surprise on the bill.\n\nUse the private ranges (10.x, 172.16.x, 192.168.x) and plan CIDRs that never overlap, because two VPCs with overlapping ranges cannot be peered.",
+      "examples": [
+        "Build a small VPC with the CLI"
+      ],
+      "motion": {
+        "title": "What makes a subnet public",
+        "nodes": [
+          {"id": "net", "label": "Internet", "icon": "globe", "x": 0, "y": 2},
+          {"id": "igw", "label": "Internet gateway", "icon": "net", "x": 2.5, "y": 2},
+          {"id": "rt", "label": "Route table", "icon": "doc", "x": 5, "y": 2},
+          {"id": "sub", "label": "Subnet 10.0.1.0/24", "icon": "box", "x": 7.5, "y": 2},
+          {"id": "vm", "label": "Server", "icon": "server", "x": 7.5, "y": 0.5}
+        ],
+        "groups": [{"label": "VPC 10.0.0.0/16", "nodes": ["igw", "rt", "sub", "vm"]}],
+        "edges": [
+          {"from": "net", "to": "igw", "dashed": true},
+          {"from": "igw", "to": "rt", "dashed": true},
+          {"from": "rt", "to": "sub"},
+          {"from": "sub", "to": "vm"}
+        ],
+        "steps": [
+          {"say": "The VPC is a private network. The subnet inside it starts private.", "glow": ["sub"], "badge": [{"node": "sub", "text": "private"}]},
+          {"say": "You create an internet gateway and attach it to the VPC.", "glow": ["igw"]},
+          {"say": "You add a route in the table: 0.0.0.0/0 goes to the gateway.", "glow": ["rt"], "badge": [{"node": "rt", "text": "0.0.0.0/0 to IGW"}]},
+          {"say": "That route is what makes the subnet public.", "badge": [{"node": "sub", "text": "public"}], "glow": ["sub"]},
+          {"say": "Now traffic from the internet can travel in to the server.", "flow": [["net", "igw"], ["igw", "rt"], ["rt", "sub"], ["sub", "vm"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Add the default route that sends all internet traffic to the gateway.",
+        "code": "aws ec2 create-route --route-table-id \"$RT\" --destination-cidr-block ___ --gateway-id \"$IGW\"",
+        "answers": [["0.0.0.0/0"]],
+        "hint": "It means every possible IPv4 address."
+      },
+      "activity": "In the console open VPC, then Route tables, and look at the default VPC's route table. It worked if you can find a `0.0.0.0/0` row pointing at an `igw-` target."
+    },
+    {
+      "concept": "Security groups vs network ACLs",
+      "title": "Security groups",
+      "body": "A security group is like a bouncer standing at the door of one particular flat. He only has a guest list (allow rules), and anyone who left through the door is let back in without a second check. A network ACL is more like the gate guard for the whole street, who checks both directions and can also turn named people away.\n\nA **security group** (SG) attaches to the instance's network interface. It is **stateful**, so reply traffic is allowed automatically. It has **allow rules only**, and inbound traffic is denied by default.\n\nA rule's source can be a CIDR range or **another security group**. That second option is the clean way to say \"only the app tier may reach the database on port 5432\", and it keeps working when instances are replaced and IPs change.\n\n| | Security group | Network ACL |\n|---|---|---|\n| Attached to | Instance interface | Subnet |\n| State | Stateful | Stateless |\n| Rules | Allow only | Allow and Deny, numbered |\n\nUse security groups for almost everything. Add an NACL only as an extra layer, for example to block a bad IP range. And never leave SSH on port 22 open to `0.0.0.0/0`.",
+      "examples": [
+        "Security group that allows only your IP"
+      ],
+      "motion": {
+        "title": "Security group rules in action",
+        "nodes": [
+          {"id": "me", "label": "Your laptop", "icon": "laptop", "x": 0, "y": 1},
+          {"id": "other", "label": "Unknown host", "icon": "bug", "x": 0, "y": 3},
+          {"id": "sg", "label": "Security group", "icon": "shield", "x": 3.5, "y": 2},
+          {"id": "web", "label": "Web server", "icon": "server", "x": 6, "y": 2},
+          {"id": "db", "label": "Database", "icon": "db", "x": 8, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "me", "to": "sg"},
+          {"from": "other", "to": "sg", "dashed": true},
+          {"from": "sg", "to": "web"},
+          {"from": "web", "to": "db"}
+        ],
+        "steps": [
+          {"say": "The group allows SSH from your single IP, written as a slash 32.", "badge": [{"node": "sg", "text": "22 from you/32"}], "glow": ["sg"]},
+          {"say": "Your laptop connects and the rule lets it through.", "flow": [["me", "sg"], ["sg", "web"]]},
+          {"say": "An unknown host tries port 22. No rule matches, so it is dropped.", "flow": [["other", "sg"]], "badge": [{"node": "other", "text": "blocked"}]},
+          {"say": "The database group only accepts port 5432 from the web server's group.", "badge": [{"node": "db", "text": "5432 from web SG"}], "glow": ["db"]},
+          {"say": "The web server reaches the database, and nobody else can.", "flow": [["web", "db"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Allow SSH from exactly one address by finishing the CIDR.",
+        "code": "aws ec2 authorize-security-group-ingress --group-id \"$SG\" --protocol tcp --port 22 --cidr \"$MYIP/___\"",
+        "answers": [["32"]],
+        "hint": "A single IPv4 address uses all of its bits."
+      },
+      "activity": "Open your default security group in the console and read its inbound rules. It worked if you can say, in one sentence, who is allowed in and on which port."
+    },
+    {
+      "concept": "EC2: servers, AMIs, EBS and user data",
+      "title": "EC2 servers",
+      "body": "Renting an EC2 instance is like hiring a furnished flat by the hour. The AMI is the furniture package, the instance type is the size of the flat, and the disk is the cupboard space that stays put when you step out.\n\nFor each server you choose:\n\n- An **AMI**, the OS image, such as Ubuntu or Amazon Linux 2023.\n- An **instance type**, such as `t3.micro` for light burstable work, `c` types for compute and `r` types for memory.\n- A way in: a key pair, or better, SSM Session Manager.\n- A **security group** and storage.\n\n**EBS** volumes are network disks. They survive a stop, but the root volume is deleted on terminate by default. **User data** is a script that runs once at first boot, which is how you install Docker without ever logging in.\n\nKnow the difference between stopping and terminating. **Stop** ends compute billing, but the disk is still billed and the instance can start again, usually with a new public IP unless you attach an Elastic IP. **Terminate** deletes it for good.\n\nThe default login is `ubuntu` on Ubuntu and `ec2-user` on Amazon Linux. If SSH says permission denied, the wrong user name is the first thing to check.",
+      "examples": [
+        "Launch an Ubuntu EC2 instance with Docker via user data",
+        "Connect: SSH, then SSM Session Manager",
+        "Stop, start, terminate"
+      ],
+      "motion": {
+        "title": "From launch to login without SSH",
+        "nodes": [
+          {"id": "ami", "label": "Ubuntu AMI", "icon": "image", "x": 0, "y": 0.5},
+          {"id": "ctr", "label": "EC2 t3.micro", "icon": "server", "x": 3, "y": 2},
+          {"id": "ud", "label": "User data", "icon": "doc", "x": 0, "y": 3.5},
+          {"id": "ssm", "label": "SSM session", "icon": "terminal", "x": 6, "y": 2},
+          {"id": "you", "label": "You", "icon": "user", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "ami", "to": "ctr"},
+          {"from": "ud", "to": "ctr", "dashed": true},
+          {"from": "ctr", "to": "ssm"},
+          {"from": "ssm", "to": "you"}
+        ],
+        "steps": [
+          {"say": "run-instances picks the AMI, the type and a security group.", "flow": [["ami", "ctr"]], "glow": ["ctr"]},
+          {"say": "At first boot the user data script runs once and installs Docker.", "flow": [["ud", "ctr"]], "badge": [{"node": "ctr", "text": "Docker ready"}]},
+          {"say": "Status checks reach two out of two, so the server is healthy.", "badge": [{"node": "ctr", "text": "2/2 checks"}]},
+          {"say": "You open a shell through SSM Session Manager. Port 22 stays closed.", "flow": [["you", "ssm"], ["ssm", "ctr"]], "glow": ["ssm"]},
+          {"say": "When the lab ends, terminate deletes the server so billing stops.", "hide": ["ctr"], "badge": [{"node": "ssm", "text": "cleaned up"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Require the safer IMDSv2 tokens when you launch the instance.",
+        "code": "aws ec2 run-instances --image-id \"$AMI\" --instance-type t3.micro --metadata-options HttpTokens=___",
+        "answers": [["required"]],
+        "hint": "The opposite of 'optional'."
+      },
+      "activity": "In the console open EC2 and click Launch instance. Read the form, without launching, and find the AMI, instance type, key pair and security group fields."
+    },
+    {
+      "concept": "S3 and object storage",
+      "title": "S3 buckets",
+      "body": "S3 is like a huge left-luggage office. You hand over a file, get a label (the key), and can collect it later from anywhere. You cannot open the file halfway and edit one line, because it stores whole objects, not a disk.\n\nS3 keeps objects of up to 5 TB in **buckets**. Data is copied across several AZs, and you pay for the GB stored, the requests and the data that leaves AWS. Bucket names are unique across every AWS account, so add a random suffix if you get `BucketAlreadyExists`.\n\nFeatures worth knowing:\n\n- **Versioning** keeps old copies of an object.\n- **Lifecycle rules** move data to cheaper classes or delete it.\n- **Encryption** is on by default with S3-managed keys.\n- **Block Public Access** is on by default for new buckets. Keep it on.\n\nS3 can host a static website, hold Terraform state, CI artifacts and logs. For a public site, put CloudFront with Origin Access Control in front of a private bucket instead of switching Block Public Access off.\n\nS3 is not a file system or a database. For a shared disk use EFS, and for a single server's block disk use EBS.",
+      "examples": [
+        "S3 basics and a static website"
+      ],
+      "motion": {
+        "title": "Private bucket, temporary link",
+        "nodes": [
+          {"id": "dev", "label": "You", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "bkt", "label": "S3 bucket", "icon": "disk", "x": 3.5, "y": 2, "sub": "private"},
+          {"id": "pub", "label": "Anyone", "icon": "users", "x": 7, "y": 0.5},
+          {"id": "link", "label": "Presigned URL", "icon": "key", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "bkt"},
+          {"from": "pub", "to": "bkt", "dashed": true},
+          {"from": "bkt", "to": "link", "dashed": true}
+        ],
+        "steps": [
+          {"say": "aws s3 sync copies your site folder into a new bucket.", "flow": [["dev", "bkt"]], "badge": [{"node": "bkt", "text": "synced"}]},
+          {"say": "Block Public Access is on, so a stranger asking for the file gets a 403.", "flow": [["pub", "bkt"]], "badge": [{"node": "pub", "text": "403"}]},
+          {"say": "You run s3 presign to create a temporary link that expires in minutes.", "flow": [["bkt", "link"]], "glow": ["link"]},
+          {"say": "Anyone holding the link can fetch the file until the timer runs out.", "flow": [["link", "pub"]], "badge": [{"node": "pub", "text": "200"}]},
+          {"say": "After the time passes the link stops working and the bucket stays private.", "badge": [{"node": "link", "text": "expired"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the bucket match your local folder, deleting extra files.",
+        "code": "aws s3 ___ ./site s3://$BUCKET --delete",
+        "answers": [["sync"]],
+        "hint": "It keeps two places in step with each other."
+      },
+      "activity": "Create a bucket with a random suffix, upload one file, and run `aws s3 presign` with `--expires-in 120`. It worked if the link opens now and gives an error after two minutes. Delete the bucket afterwards."
+    },
+    {
+      "concept": "Infrastructure as Code on AWS: CloudFormation, CDK, Terraform",
+      "title": "Infrastructure as code",
+      "body": "Clicking in the console is like cooking from memory: it works once, and nobody can repeat it exactly. Infrastructure as code is the written recipe. Anyone can follow it and get the same dish, and you can review changes before you cook.\n\nThe automation ladder goes console, then CLI, then SDK, then IaC. At the top you describe the end result in files, keep them in Git and let a pipeline apply them.\n\nThree tools are common on AWS:\n\n| Tool | What it is | Good when |\n|---|---|---|\n| CloudFormation | AWS-native YAML or JSON. A stack owns its resources and change sets preview updates. | You are all-in on AWS |\n| CDK | You write TypeScript or Python that becomes CloudFormation. Needs a one-time `cdk bootstrap`. | You prefer real code |\n| Terraform | Cloud-neutral HCL with a state file. OpenTofu is the open-source fork. | Multi-cloud or mixed tools |\n\nAll-in-AWS teams get new AWS features first from CloudFormation and CDK. Terraform appears in the most job adverts, which is why this course uses it.\n\nWhichever tool you choose, the habit is the same: preview, review, apply, and destroy when a test is over so you stop paying.",
+      "examples": [
+        "Terraform: provider, VPC and EC2 in one file",
+        "Remote Terraform state in S3"
+      ],
+      "exercise": {
+        "q": "Turn on S3-native state locking in the Terraform backend.",
+        "code": "use_lockfile = ___",
+        "answers": [["true"]],
+        "hint": "It is a boolean, and you want it switched on."
+      },
+      "activity": "Copy the Terraform file from the lesson into an empty folder and run `terraform init && terraform validate`. It worked if you see 'Success! The configuration is valid.'"
+    },
+    {
+      "concept": "Containers on AWS: ECR, ECS, Fargate, EKS",
+      "title": "ECR, ECS and EKS",
+      "body": "Think of a shipping port. ECR is the warehouse that stores your sealed containers. ECS or EKS is the crane operator who decides where each container is placed and keeps the right number running. Fargate is a service that supplies the ground and the crane, so you never maintain either.\n\n**ECR** is the private Docker registry, a bit like Docker Hub that only you can see. You log in with a token from the CLI that lasts 12 hours, so no password is stored.\n\n**ECS** is AWS's own orchestrator. A task definition describes your containers and a service keeps N copies running. **Fargate** runs ECS or EKS tasks with no servers for you to manage and bills per second for vCPU and memory.\n\n**EKS** is managed Kubernetes. AWS runs the control plane, which costs about 0.10 USD per hour on its own. You supply nodes through managed node groups, Fargate, or **EKS Auto Mode**, where nodes appear on demand.\n\nChoose ECS when you want simple and AWS-only. Choose EKS when you already know Kubernetes or need a portable setup. Either way, tear down EKS clusters after a lab, because that hourly charge keeps running.",
+      "examples": [
+        "Push a Docker image to ECR",
+        "Connect kubectl to EKS"
+      ],
+      "motion": {
+        "title": "Build, tag and push an image to ECR",
+        "nodes": [
+          {"id": "src", "label": "Dockerfile", "icon": "doc", "x": 0, "y": 2},
+          {"id": "img", "label": "myapp:1.0", "icon": "image", "x": 2.5, "y": 2},
+          {"id": "tok", "label": "Login token", "icon": "key", "x": 2.5, "y": 0.5},
+          {"id": "ecr", "label": "ECR repo", "icon": "box", "x": 5.5, "y": 2},
+          {"id": "run", "label": "ECS or EKS", "icon": "k8s", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "src", "to": "img"},
+          {"from": "img", "to": "ecr"},
+          {"from": "ecr", "to": "run"},
+          {"from": "tok", "to": "ecr", "dashed": true}
+        ],
+        "steps": [
+          {"say": "docker build turns your Dockerfile into a local image.", "flow": [["src", "img"]], "glow": ["img"]},
+          {"say": "get-login-password asks AWS for a token that lasts 12 hours.", "glow": ["tok"], "badge": [{"node": "tok", "text": "12 hours"}]},
+          {"say": "You tag the image with the full registry address, then log in.", "badge": [{"node": "img", "text": "tagged"}]},
+          {"say": "docker push uploads the layers into your private ECR repository.", "flow": [["img", "ecr"]], "badge": [{"node": "ecr", "text": "scan on push"}]},
+          {"say": "ECS or EKS pulls that image and runs it as containers.", "flow": [["ecr", "run"]], "glow": ["run"]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the Docker login that uses the ECR token. The user name is fixed.",
+        "code": "aws ecr get-login-password --region $REGION | docker login --username ___ --password-stdin $ACCOUNT.dkr.ecr.$REGION.amazonaws.com",
+        "answers": [["AWS"]],
+        "hint": "It is the name of the cloud itself, in capitals."
+      },
+      "activity": "Create an ECR repository with `aws ecr create-repository --repository-name myapp`. It worked if `aws ecr describe-repositories` lists it. Delete it with `aws ecr delete-repository --repository-name myapp --force` when done."
+    },
+    {
+      "concept": "Observability and audit: CloudWatch, CloudTrail, Config",
+      "title": "CloudWatch and CloudTrail",
+      "body": "Picture a hospital. CloudWatch is the heart monitor beside the bed, showing how the patient is doing right now. CloudTrail is the visitor log at the front desk, recording who came in and what they did. AWS Config is the chart of the patient's condition over time, flagging anything that drifts from the rules.\n\nThey answer different questions, so do not mix them up.\n\n- **CloudWatch** is monitoring: metrics such as CPU, logs held in log groups and streams with a retention period, dashboards, and alarms that notify through **SNS** by email, SMS or webhook.\n- **CloudTrail** records who called which AWS API and when. Management events can be viewed for 90 days, and a trail to S3 keeps them longer. It is your audit log for investigations.\n- **AWS Config** records resource configuration over time and checks it against rules, such as an unencrypted volume or a bucket without versioning.\n\nAlert on symptoms that need a human, such as errors reaching users, not on every possible cause. And graph p95 or p99 latency instead of the average, because averages hide the slow requests your users actually feel.\n\nIf an SNS email never arrives, check that you clicked the confirmation link in the first message.",
+      "examples": [
+        "CloudWatch alarm with an SNS email"
+      ],
+      "motion": {
+        "title": "CPU alarm sends an email",
+        "nodes": [
+          {"id": "vm", "label": "EC2 server", "icon": "server", "x": 0, "y": 2},
+          {"id": "cw", "label": "CloudWatch", "icon": "chart", "x": 2.5, "y": 2},
+          {"id": "alarm", "label": "Alarm: CPU 80", "icon": "bell", "x": 5, "y": 2},
+          {"id": "sns", "label": "SNS topic", "icon": "queue", "x": 7.5, "y": 0.5},
+          {"id": "mail", "label": "Your inbox", "icon": "user", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "vm", "to": "cw"},
+          {"from": "cw", "to": "alarm"},
+          {"from": "alarm", "to": "sns"},
+          {"from": "sns", "to": "mail"}
+        ],
+        "steps": [
+          {"say": "The server sends a CPU metric to CloudWatch every few minutes.", "flow": [["vm", "cw"]]},
+          {"say": "The alarm watches the average over two periods of five minutes.", "glow": ["alarm"], "badge": [{"node": "cw", "text": "CPU 35%"}]},
+          {"say": "A traffic spike pushes the average above the 80 percent threshold.", "badge": [{"node": "cw", "text": "CPU 92%"}], "glow": ["vm"]},
+          {"say": "The alarm changes to the ALARM state and publishes to the SNS topic.", "flow": [["cw", "alarm"], ["alarm", "sns"]], "badge": [{"node": "alarm", "text": "ALARM"}]},
+          {"say": "SNS emails you, so a human knows before users complain.", "flow": [["sns", "mail"]], "badge": [{"node": "mail", "text": "1 new"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create the SNS topic that will receive the alarm.",
+        "code": "aws sns ___ --name ops-alerts",
+        "answers": [["create-topic"]],
+        "hint": "A verb, a dash, then the thing you are making."
+      },
+      "activity": "Run `aws sns create-topic --name ops-alerts` and subscribe your email. It worked once you click the confirm link and `aws sns list-subscriptions` shows a subscription ARN instead of PendingConfirmation."
+    },
+    {
+      "concept": "Cost control and automation habits",
+      "title": "Cost control",
+      "body": "Cloud billing is like a taxi meter that keeps running while you sleep. A forgotten resource is a taxi left waiting outside, so you set a spending limit before the ride starts and check the meter often.\n\nCost is part of a DevOps engineer's job. These habits keep the bill small:\n\n- Create an **AWS Budget** with email alerts before you build anything.\n- **Tag** every resource with keys such as `Project` and `Owner`, so you can tell whose it is.\n- Use **Cost Explorer** to see spend per service, region and tag.\n- **Delete idle things**: unattached EBS volumes, old snapshots and forgotten instances. Public IPv4 addresses and Elastic IPs are billed hourly too.\n- Use **Spot instances** for fault-tolerant work and rightsize servers using CloudWatch data.\n\nThe usual surprise bills come from NAT gateways, load balancers, RDS databases and EKS clusters left running after a lab.\n\nA small bash script with the AWS CLI and `jq` can list running EC2 instances, unattached volumes, loose Elastic IPs and NAT gateways. Run it daily from cron, and you have a first resource tracker.\n\nBilling data and budgets are served from us-east-1, so do not be surprised when the console jumps there.",
+      "examples": [
+        "Billing guardrail first",
+        "Resource tracker script for cost hygiene"
+      ],
+      "motion": {
+        "title": "A budget catches a forgotten resource",
+        "nodes": [
+          {"id": "nat", "label": "NAT gateway", "icon": "net", "x": 0, "y": 2},
+          {"id": "bill", "label": "Monthly bill", "icon": "dollar", "x": 2.5, "y": 2},
+          {"id": "bud", "label": "Budget 10 USD", "icon": "bell", "x": 5, "y": 2},
+          {"id": "mail", "label": "Your inbox", "icon": "user", "x": 7.5, "y": 0.5},
+          {"id": "cron", "label": "Daily tracker", "icon": "clock", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "nat", "to": "bill"},
+          {"from": "bill", "to": "bud"},
+          {"from": "bud", "to": "mail"},
+          {"from": "cron", "to": "nat", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A lab leaves a NAT gateway running. It bills every single hour.", "glow": ["nat"], "flow": [["nat", "bill"]]},
+          {"say": "Your budget compares actual spend against a ten dollar limit.", "glow": ["bud"], "badge": [{"node": "bill", "text": "2 USD"}]},
+          {"say": "Spend crosses 80 percent, so the budget fires.", "badge": [{"node": "bill", "text": "8.4 USD"}, {"node": "bud", "text": "80% hit"}]},
+          {"say": "An email lands in your inbox, days before a nasty surprise.", "flow": [["bud", "mail"]]},
+          {"say": "The daily tracker script lists the NAT gateway so you can delete it.", "flow": [["cron", "nat"]], "hide": ["nat"], "badge": [{"node": "bill", "text": "stopped"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create the budget from your JSON files.",
+        "code": "aws budgets ___ --account-id \"$ACCOUNT\" --budget file://budget.json --notifications-with-subscribers file://notify.json",
+        "answers": [["create-budget"]],
+        "hint": "A verb, a dash, then the singular thing you are making."
+      },
+      "activity": "Create the monthly budget with your own email and confirm the email. It worked if `aws budgets describe-budgets --account-id $ACCOUNT` lists `monthly-10usd`."
+    },
+    {
+      "concept": "Secrets, encryption and keyless pipelines",
+      "title": "Keyless pipelines",
+      "body": "An old-style pipeline is like hiding a house key under the doormat and telling everyone where it is. A keyless pipeline is more like a doorman who recognises your face and lets you in for one hour. Nothing is left lying around to steal.\n\nLong-lived access keys are the biggest practical risk on AWS. Prefer these, in order: roles on AWS compute, IAM Identity Center for people, and **OIDC federation** for CI.\n\nWith OIDC, GitHub Actions presents a signed token to STS, and STS returns credentials valid for about an hour. The role's trust policy must pin the `sub` claim to your repository and branch, for example `repo:YOUR_USER/YOUR_REPO:ref:refs/heads/main`. Otherwise any repository could assume the role. The workflow also needs `id-token: write`.\n\nFor application secrets, use **SSM Parameter Store** (SecureString, with a free standard tier) or **Secrets Manager** (about 0.40 USD per secret per month, with automatic rotation for databases). **KMS** holds the encryption keys behind S3, EBS, RDS and secrets, using envelope encryption: a master key protects data keys, and data keys protect your data.\n\nCertificates come from **ACM**. Public certificates are free, and you attach them to load balancers and CloudFront, not straight to EC2.",
+      "examples": [
+        "GitHub Actions deploys to AWS with OIDC, no stored keys",
+        "Deploy to EC2 over SSM instead of SSH"
+      ],
+      "motion": {
+        "title": "GitHub Actions gets a one-hour credential",
+        "nodes": [
+          {"id": "gh", "label": "GitHub Actions", "icon": "git", "x": 0, "y": 2},
+          {"id": "oidc", "label": "OIDC token", "icon": "key", "x": 2.5, "y": 0.5},
+          {"id": "sts", "label": "AWS STS", "icon": "lock", "x": 4.5, "y": 2},
+          {"id": "role", "label": "gha-deploy role", "icon": "shield", "x": 6.5, "y": 0.5},
+          {"id": "ecr", "label": "ECR and EC2", "icon": "cloud", "x": 8, "y": 3}
+        ],
+        "edges": [
+          {"from": "gh", "to": "oidc"},
+          {"from": "oidc", "to": "sts"},
+          {"from": "sts", "to": "role"},
+          {"from": "role", "to": "ecr"}
+        ],
+        "steps": [
+          {"say": "A push to main starts the job. The repository stores no AWS key at all.", "glow": ["gh"], "badge": [{"node": "gh", "text": "no secrets"}]},
+          {"say": "The job asks GitHub for a signed OIDC token that names the repo and branch.", "flow": [["gh", "oidc"]]},
+          {"say": "It sends the token to STS, which checks it against the role's trust policy.", "flow": [["oidc", "sts"]], "glow": ["sts"]},
+          {"say": "The trust policy matches your repo and branch, so STS issues one-hour credentials.", "flow": [["sts", "role"]], "badge": [{"node": "role", "text": "1 hour"}]},
+          {"say": "The job pushes the image and deploys. A different repository would be refused.", "flow": [["role", "ecr"]], "glow": ["ecr"]}
+        ]
+      },
+      "exercise": {
+        "q": "Let the workflow request an OIDC token by finishing the permission.",
+        "code": "permissions:\n  ___: write",
+        "answers": [["id-token"]],
+        "hint": "It is the name of the thing the job asks GitHub for, with a dash."
+      },
+      "activity": "Open an existing GitHub workflow and add `permissions: id-token: write` and `contents: read`. It worked if the workflow file still passes `actionlint` or GitHub's editor shows no syntax errors."
+    }
+  ]
+}

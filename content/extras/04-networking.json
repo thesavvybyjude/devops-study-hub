@@ -1,0 +1,398 @@
+{
+  "pages": [
+    {
+      "concept": "IP addresses, IPv4 and IPv6",
+      "title": "IP addresses",
+      "body": "Think of an IP address as the house number on a street: without it, the postman has nowhere to deliver. Every network interface, such as your Wi-Fi card or a container's virtual port, carries one so other devices know where to send data.\n\nIPv4 writes the address as four octets, for example `192.168.1.10`. Each octet is 8 bits, so it runs from 0 to 255, and `300.1.1.1` can never be valid. There are only about 4.3 billion IPv4 addresses, so the world added IPv6, which is 128 bits written in hex, such as `2001:db8::1`.\n\nAddresses are either public (routable on the internet) or private (meaningful only inside your own network). Your laptop almost certainly has a private one, and your router swaps it for a public one on the way out using NAT. Pick internal ranges from the private blocks, and learn a few special addresses by heart:\n\n| Address | Meaning |\n|---|---|\n| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` | Private ranges |\n| `127.0.0.1` | This machine only (localhost) |\n| `0.0.0.0` | All interfaces when listening, anywhere in a route |\n| `169.254.169.254` | Cloud instance metadata |\n\nA database bound to `127.0.0.1` ignores every other machine, even with the firewall wide open. Bound to `0.0.0.0` it answers everyone, so bind with care.",
+      "examples": ["See your addresses, routes and DNS settings"],
+      "motion": {
+        "title": "A private address leaves through NAT",
+        "nodes": [
+          {"id": "pc", "label": "Your laptop", "icon": "laptop", "x": 0, "y": 2, "sub": "192.168.1.10"},
+          {"id": "router", "label": "Home router", "icon": "net", "x": 3.5, "y": 2, "sub": "does NAT"},
+          {"id": "web", "label": "Web server", "icon": "server", "x": 7, "y": 2, "sub": "public IP"}
+        ],
+        "edges": [
+          {"from": "pc", "to": "router"},
+          {"from": "router", "to": "web"}
+        ],
+        "steps": [
+          {"say": "Your laptop has a private address that only makes sense inside your home network.", "glow": ["pc"], "badge": [{"node": "pc", "text": "private"}]},
+          {"say": "It sends a request to its router, the gateway out of the network.", "flow": [["pc", "router"]]},
+          {"say": "The router swaps the private address for its own public address using NAT.", "glow": ["router"], "badge": [{"node": "router", "text": "public IP"}]},
+          {"say": "The web server only ever sees the router's public address, never yours.", "flow": [["router", "web"]], "badge": [{"node": "web", "text": "sees router"}]},
+          {"say": "The reply returns to the router, which remembers who asked and passes it back.", "flow": [["web", "router"], ["router", "pc"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the address that means this machine only.",
+        "code": "curl http://___:8000/",
+        "answers": [["127.0.0.1", "localhost"]],
+        "hint": "It is the loopback address that starts with 127."
+      },
+      "activity": "Run `ip -br addr` and find your private IP, then run `curl -s https://ifconfig.me`. It worked if the two addresses are different, because NAT sits between them."
+    },
+    {
+      "concept": "Subnets and CIDR",
+      "title": "Subnets and CIDR",
+      "body": "Imagine a large office building. Instead of one giant open floor, you build rooms: reception, a staff area and a locked server room. A subnet is one of those rooms. If a stranger gets into reception, the server room door is still shut.\n\nCIDR is the notation that describes a room's size. In `10.0.1.0/24` the `/24` says the first 24 bits are fixed as the network part, and the remaining 8 bits are free for hosts. The number of addresses is 2 to the power of (32 minus the prefix), so every step in the prefix doubles or halves the size.\n\n| Prefix | Addresses |\n|---|---|\n| /16 | 65,536 |\n| /24 | 256 |\n| /27 | 32 |\n| /28 | 16 |\n\nTo plan a VPC, take a big block such as `10.0.0.0/16` and cut it into non-overlapping /24 slices: one public, one private for the app and one private for data. Python's `ipaddress` module lets you check sizes and overlaps before you build anything.\n\nOne cloud catch: AWS keeps 5 addresses in every subnet for itself, so a /24 gives 251 usable ones, and the smallest allowed subnet is a /28. Leave room to grow, because changing a subnet later usually means rebuilding it.",
+      "examples": ["Check CIDR maths without a calculator"],
+      "motion": {
+        "title": "Carving a VPC into subnets",
+        "nodes": [
+          {"id": "vpc", "label": "VPC", "icon": "cloud", "x": 0, "y": 2, "sub": "10.0.0.0/16"},
+          {"id": "pub", "label": "Public subnet", "icon": "globe", "x": 4.5, "y": 0, "sub": "10.0.1.0/24"},
+          {"id": "app", "label": "Private app", "icon": "server", "x": 4.5, "y": 2, "sub": "10.0.2.0/24"},
+          {"id": "data", "label": "Private data", "icon": "db", "x": 4.5, "y": 4, "sub": "10.0.3.0/24"}
+        ],
+        "edges": [
+          {"from": "vpc", "to": "pub"},
+          {"from": "vpc", "to": "app"},
+          {"from": "vpc", "to": "data"}
+        ],
+        "steps": [
+          {"say": "You start with one big block, a /16 holding 65,536 addresses.", "glow": ["vpc"], "badge": [{"node": "vpc", "text": "65,536 IPs"}]},
+          {"say": "The first slice is a public subnet, a /24 with 256 addresses.", "show": ["pub"], "flow": [["vpc", "pub"]]},
+          {"say": "The second slice holds the app servers, kept private.", "show": ["app"], "flow": [["vpc", "app"]]},
+          {"say": "The third slice holds the database, also private. No slice overlaps another.", "show": ["data"], "flow": [["vpc", "data"]]},
+          {"say": "On AWS each subnet loses 5 addresses, so a /24 gives 251 usable ones.", "badge": [{"node": "pub", "text": "251 usable"}, {"node": "app", "text": "251 usable"}, {"node": "data", "text": "251 usable"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Choose the prefix that makes a block hold exactly 256 addresses.",
+        "code": "python3 -c \"import ipaddress as i; print(i.ip_network('10.0.0.0/___').num_addresses)\"",
+        "answers": [["24"]],
+        "hint": "Eight host bits are left over: 2 to the power of 8 is 256."
+      },
+      "activity": "On paper, work out how many addresses a /26 holds, then check with the Python line from the example. It worked if the program prints the same number you wrote down."
+    },
+    {
+      "concept": "Ports, TCP and UDP",
+      "title": "Ports, TCP, UDP",
+      "body": "Picture an apartment block. The IP address gets the courier to the building, and the port number tells them which flat to knock on. Ports run from 0 to 65535, and a connection is pinned down by five values: source IP, source port, destination IP, destination port and protocol.\n\nSome doors are famous: 22 for SSH, 53 for DNS, 80 for HTTP, 443 for HTTPS, 5432 for PostgreSQL and 6379 for Redis. A program waiting at a door is said to be listening, and `ss -ltn` lists those programs.\n\nTCP behaves like a phone call. Before any data moves, both sides do the three-way handshake: the client sends SYN, the server answers SYN-ACK and the client replies ACK. After that, bytes are numbered, lost ones are resent and the call ends politely. UDP is a postcard: no call and no guarantee, but very fast, which suits DNS queries, video and QUIC.\n\nTwo failures look different, and that difference is a gift when debugging:\n\n| Symptom | Usual meaning |\n|---|---|\n| Connection refused (instant) | The host replied, nothing is listening |\n| Timeout (waits) | A firewall dropped the packets silently |\n\nIf the handshake never completes, look at the network and the firewall, not at your application code.",
+      "examples": ["List open ports and what is listening", "Test a TCP port and fetch with curl", "Capture packets with tcpdump"],
+      "motion": {
+        "title": "The three-way handshake and a silent firewall",
+        "nodes": [
+          {"id": "cli", "label": "Client", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "fw", "label": "Firewall", "icon": "shield", "x": 3.5, "y": 2},
+          {"id": "srv", "label": "Server :443", "icon": "server", "x": 7, "y": 2, "sub": "listening"}
+        ],
+        "edges": [
+          {"from": "cli", "to": "fw"},
+          {"from": "fw", "to": "srv"}
+        ],
+        "steps": [
+          {"say": "The server is listening on port 443, waiting for someone to knock.", "glow": ["srv"]},
+          {"say": "The client sends SYN, which means: can we talk?", "flow": [["cli", "fw"], ["fw", "srv"]], "badge": [{"node": "cli", "text": "SYN"}]},
+          {"say": "The server answers SYN-ACK: yes, I am here.", "flow": [["srv", "fw"], ["fw", "cli"]], "badge": [{"node": "cli", "text": ""}, {"node": "srv", "text": "SYN-ACK"}]},
+          {"say": "The client sends ACK, and the connection is open for data.", "flow": [["cli", "fw"], ["fw", "srv"]], "badge": [{"node": "srv", "text": "ESTABLISHED"}]},
+          {"say": "If the firewall silently drops the SYN, the client only waits and times out.", "glow": ["fw"], "badge": [{"node": "srv", "text": ""}, {"node": "fw", "text": "drops SYN"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Test whether port 443 accepts a connection, scan only and verbose.",
+        "code": "nc -___ example.com 443",
+        "answers": [["zv", "vz"]],
+        "hint": "Two letters: one for scan only, one for verbose."
+      },
+      "activity": "Run `nc -zv example.com 443`, then `sudo ss -ltn` to see what your own machine is listening on. It worked if nc says the connection succeeded."
+    },
+    {
+      "concept": "The OSI and TCP/IP models",
+      "title": "OSI and TCP/IP",
+      "body": "Posting a parcel passes through several hands: you write the letter, you seal it in an envelope, the sorting office adds the address, a van carries it and a road makes the trip possible. Each hand only cares about its own job. The OSI model slices a network request the same way into seven layers. The sender works from layer 7 down to layer 1, and the receiver climbs back up.\n\nYou do not need to memorise packet formats. Use the layers as a map for one question: at which layer is it broken? The practical TCP/IP model groups them into four (link, internet, transport and application), which is closer to how real software is built. TLS does not fit one box neatly, because it sits between the application and TCP.\n\n| Symptom | Layer to suspect |\n|---|---|\n| Cable unplugged, Wi-Fi down | 1-2, physical and data link |\n| No route, wrong gateway, ping fails | 3, network (IP) |\n| Port closed, firewall drop, handshake fails | 4, transport |\n| Bad certificate, HTTP 500, wrong DNS record | 7, application |\n\nWork from the bottom up and you will find the fault faster than by guessing. A router lives at layer 3, a switch at layer 2, and a browser at layer 7.",
+      "examples": ["Test reachability with ping and traceroute"],
+      "exercise": {
+        "q": "Fill in the layer number where TCP and ports live.",
+        "code": "Transport is layer ___",
+        "answers": [["4"]],
+        "hint": "It sits between Network (3) and Session (5)."
+      },
+      "activity": "Run `ping -c 3 127.0.0.1`, then your gateway, then `ping -c 3 1.1.1.1`, then `ping -c 3 example.com`. The first one that fails tells you which layer to inspect."
+    },
+    {
+      "concept": "Routing, gateways and NAT",
+      "title": "Routing and NAT",
+      "body": "Think of a person who delivers letters to neighbours by hand but hands everything else to the post office. Your computer does the same. Traffic for its own subnet goes straight out. Anything else goes to the default gateway, which is a router.\n\nThe router holds a route table and picks the most specific match, called the longest prefix. The entry `0.0.0.0/0` matches everything, so it works as the default of last resort.\n\nIn the cloud this one idea decides what is public. A public subnet has a route `0.0.0.0/0` to an Internet Gateway. A private subnet has no such route, or sends its default route to a NAT gateway, so its servers can fetch updates but nobody outside can start a connection to them.\n\nNAT rewrites addresses on the way through. Many private hosts share one public IP for outbound traffic, and port forwarding maps a public port to one private host. Docker and Kubernetes both use NAT internally as well.\n\nWatch the bill: an AWS NAT gateway charges per hour and per GB, so delete lab ones when you finish. Check your own table with `ip route`, and ask which path an address would take with `ip route get 8.8.8.8`.",
+      "examples": ["AWS VPC layout with Terraform (read, then try on a free tier carefully)"],
+      "motion": {
+        "title": "A private server reaches out through NAT",
+        "nodes": [
+          {"id": "host", "label": "Private server", "icon": "server", "x": 0, "y": 2, "sub": "10.0.2.15"},
+          {"id": "rt", "label": "Route table", "icon": "doc", "x": 3.5, "y": 0, "sub": "0.0.0.0/0"},
+          {"id": "nat", "label": "NAT gateway", "icon": "net", "x": 3.5, "y": 3},
+          {"id": "net", "label": "Internet", "icon": "globe", "x": 7, "y": 3}
+        ],
+        "edges": [
+          {"from": "host", "to": "nat"},
+          {"from": "nat", "to": "net"},
+          {"from": "rt", "to": "nat", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The private server wants to download an update from the internet.", "glow": ["host"]},
+          {"say": "It checks its route table. The default route 0.0.0.0/0 points at the NAT gateway.", "glow": ["rt"], "badge": [{"node": "rt", "text": "to NAT"}]},
+          {"say": "The packet travels to the NAT gateway, which swaps in its own public address.", "flow": [["host", "nat"]], "badge": [{"node": "nat", "text": "public IP"}]},
+          {"say": "The update server answers the NAT gateway, and the reply comes back to the private server.", "flow": [["nat", "net"], ["net", "nat"], ["nat", "host"]]},
+          {"say": "Nobody on the internet can start a connection inward, so the server stays private.", "glow": ["nat"], "badge": [{"node": "net", "text": "no way in"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Write the default route that matches every destination.",
+        "code": "cidr_block = \"___\"",
+        "answers": [["0.0.0.0/0"]],
+        "hint": "A prefix of zero fixes no bits at all."
+      },
+      "activity": "Run `ip route` and find the line that starts with `default via`, then run `ip route get 8.8.8.8`. It worked if both show the same gateway address."
+    },
+    {
+      "concept": "DNS",
+      "title": "DNS",
+      "body": "DNS is the internet's phone book: you know the name, and it finds the number. Your browser does not search by itself. It asks a recursive resolver, usually run by your ISP or a public service. If the resolver has no cached answer, it asks the root servers who handles `.com`, asks the `.com` servers who handles `example.com`, and finally asks that domain's authoritative servers for the real answer. It then caches the result for the record's TTL, counted in seconds.\n\nRecord types you will meet:\n\n| Type | Purpose |\n|---|---|\n| A / AAAA | Name to IPv4 / IPv6 |\n| CNAME | Alias to another name (not allowed at the zone apex) |\n| MX | Mail servers |\n| TXT | Verification, SPF, ACME challenges |\n| NS | Which servers are authoritative |\n\nA typical site has an A record for `example.com` pointing at the load balancer and a CNAME for `www`. Before a planned change, lower the TTL a day or two ahead so old answers expire quickly, then raise it again afterwards.\n\nOn Ubuntu the local resolver is `systemd-resolved`, listening on `127.0.0.53`. The `dig` tool shows exactly what any resolver returns, which is how you separate a DNS problem from everything else.",
+      "examples": ["Look up DNS records"],
+      "motion": {
+        "title": "How a name becomes an IP",
+        "nodes": [
+          {"id": "br", "label": "Browser", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "res", "label": "Resolver", "icon": "server", "x": 3, "y": 2, "sub": "caches"},
+          {"id": "root", "label": "Root servers", "icon": "globe", "x": 6.5, "y": 0},
+          {"id": "tld", "label": ".com servers", "icon": "globe", "x": 6.5, "y": 2},
+          {"id": "auth", "label": "Authoritative", "icon": "db", "x": 6.5, "y": 4, "sub": "example.com"}
+        ],
+        "edges": [
+          {"from": "br", "to": "res"},
+          {"from": "res", "to": "root"},
+          {"from": "res", "to": "tld"},
+          {"from": "res", "to": "auth"}
+        ],
+        "steps": [
+          {"say": "The browser asks its resolver for the address of example.com.", "flow": [["br", "res"]]},
+          {"say": "With nothing cached, the resolver asks the root servers who runs dot com.", "flow": [["res", "root"]], "glow": ["root"]},
+          {"say": "The root points to the dot com servers, which point to the domain's own servers.", "flow": [["res", "tld"]], "glow": ["tld"]},
+          {"say": "The authoritative server holds the real A record and gives the IP.", "flow": [["res", "auth"]], "badge": [{"node": "auth", "text": "A record"}]},
+          {"say": "The resolver caches the answer for its TTL and hands the IP to the browser.", "flow": [["res", "br"]], "badge": [{"node": "res", "text": "TTL 300s"}]},
+          {"say": "The next lookup is answered straight from the cache, with no walk at all.", "glow": ["res"]}
+        ]
+      },
+      "exercise": {
+        "q": "Ask for only the IPv4 address record of example.com.",
+        "code": "dig +short example.com ___",
+        "answers": [["A", "a"]],
+        "hint": "It is the one-letter record type that maps a name to IPv4."
+      },
+      "activity": "Run `dig example.com` and read the number in the ANSWER section, then `dig @1.1.1.1 example.com`. It worked if both return an IP address and you can spot the TTL."
+    },
+    {
+      "concept": "HTTP and TLS (HTTPS)",
+      "title": "HTTP and TLS",
+      "body": "Ordinary HTTP is a postcard: anyone handling it can read it. HTTPS puts the postcard in a locked box and adds proof of who sent it. The lock is called TLS.\n\nHTTP itself is simple text: a method such as GET or POST, a path, headers and sometimes a body. The server answers with a status code. A 2xx code means success, 3xx a redirect, 4xx that the client made a mistake, and 5xx that the server did.\n\nWith TLS the order is as follows. The browser says hello. The server sends a certificate signed by a certificate authority (CA) that the browser already trusts. The browser checks that the certificate matches the name and has not expired. Then both sides agree on session keys, and from that moment everything is encrypted. That gives you confidentiality, integrity and authenticity.\n\nCertificates are free from Let's Encrypt. Its HTTP-01 challenge proves you control a name by serving a token on port 80, while DNS-01 uses a TXT record and allows wildcards. Lifetimes keep getting shorter, so never renew by hand. Let Caddy, certbot or cert-manager do it, and send the `Strict-Transport-Security` header so browsers refuse plain HTTP to your site.",
+      "examples": ["Inspect a TLS certificate"],
+      "motion": {
+        "title": "A TLS handshake in five moves",
+        "nodes": [
+          {"id": "br", "label": "Browser", "icon": "laptop", "x": 0, "y": 3},
+          {"id": "srv", "label": "Web server", "icon": "server", "x": 6, "y": 3},
+          {"id": "ca", "label": "Trusted CA", "icon": "key", "x": 3, "y": 0, "sub": "already known"}
+        ],
+        "edges": [
+          {"from": "br", "to": "srv"},
+          {"from": "ca", "to": "srv", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The browser opens the connection and says hello over TCP.", "flow": [["br", "srv"]]},
+          {"say": "The server replies with its certificate, signed by a certificate authority.", "flow": [["srv", "br"]], "badge": [{"node": "srv", "text": "certificate"}]},
+          {"say": "The browser checks the signature against the CA it already trusts, plus the name and expiry date.", "glow": ["ca"], "flow": [["ca", "br"]]},
+          {"say": "Both sides agree on session keys, and the lock appears in the address bar.", "badge": [{"node": "br", "text": "keys agreed"}, {"node": "srv", "text": "keys agreed"}]},
+          {"say": "Now every request and response travels encrypted between them.", "flow": [["br", "srv"], ["srv", "br"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Make curl show the DNS, connect, TLS and HTTP lines.",
+        "code": "curl ___ https://example.com -o /dev/null",
+        "answers": [["-v", "--verbose"]],
+        "hint": "It is the verbose flag."
+      },
+      "activity": "Run `curl -v https://example.com -o /dev/null 2>&1 | head -n 30` and find the lines about the TLS handshake and the GET request. It worked if you can point to both."
+    },
+    {
+      "concept": "Firewalls, security groups and SSH access",
+      "title": "Firewalls and SSH",
+      "body": "A firewall is a doorman with a guest list. Anyone not on the list stays outside, however politely they knock. It checks the source, destination, port and protocol of each packet, then allows or denies it.\n\nThere are two homes for these rules. Host firewalls such as `ufw` and `nftables` run on the machine itself. Cloud security groups attach to instances and are stateful, meaning replies to an allowed connection are let back in automatically. Network ACLs work at subnet level and are stateless. Best practice is default-deny with a short allow-list, and rules that name another security group instead of an IP address.\n\nA sensible web server list: port 22 from your own IP only, ports 80 and 443 from anywhere, and everything else denied.\n\nSSH is encrypted remote login on port 22. Use ed25519 key pairs with a passphrase, one key per person, and turn password login off once keys work. A bastion host is the only machine with SSH exposed, and you reach inner machines with `ssh -J`. An SSH tunnel made with `-L` carries a local port to a private service such as a database, so you never publish it.\n\nAllow SSH before you enable the firewall, and keep a second session open while you test.",
+      "examples": ["Lock down a server with ufw", "Create and use SSH keys, jump hosts and tunnels", "Harden sshd"],
+      "motion": {
+        "title": "Default deny with one allowed door",
+        "nodes": [
+          {"id": "you", "label": "You", "icon": "laptop", "x": 0, "y": 3, "sub": "known IP"},
+          {"id": "other", "label": "Stranger", "icon": "user", "x": 0, "y": 0, "sub": "unknown IP"},
+          {"id": "fw", "label": "ufw or SG", "icon": "shield", "x": 3.5, "y": 1.5, "sub": "default deny"},
+          {"id": "srv", "label": "Your server", "icon": "server", "x": 7, "y": 1.5}
+        ],
+        "edges": [
+          {"from": "you", "to": "fw"},
+          {"from": "other", "to": "fw"},
+          {"from": "fw", "to": "srv"}
+        ],
+        "steps": [
+          {"say": "The firewall starts with default deny: nothing gets in unless a rule says so.", "glow": ["fw"], "badge": [{"node": "fw", "text": "deny all"}]},
+          {"say": "You add one rule: allow SSH on port 22, only from your own IP.", "badge": [{"node": "fw", "text": "22 from my IP"}]},
+          {"say": "Your key login arrives from the allowed address and passes through.", "flow": [["you", "fw"], ["fw", "srv"]], "badge": [{"node": "srv", "text": "key login"}]},
+          {"say": "A stranger knocks on the same port. The firewall holds firm and drops it.", "flow": [["other", "fw"]], "glow": ["fw"], "badge": [{"node": "other", "text": "blocked"}]},
+          {"say": "Even if your private key leaked, the stranger's address is still not on the list.", "glow": ["fw"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the host firewall refuse all incoming traffic by default.",
+        "code": "sudo ufw default ___ incoming",
+        "answers": [["deny"]],
+        "hint": "The opposite of allow."
+      },
+      "activity": "Run `ssh-keygen -t ed25519 -C \"me@laptop\"` and set a passphrase, then `ls ~/.ssh`. It worked if you see an `id_ed25519` private file and an `id_ed25519.pub` public file."
+    },
+    {
+      "concept": "Reverse proxies and load balancers",
+      "title": "Proxies and balancers",
+      "body": "A reverse proxy is a receptionist. Visitors only ever talk to the front desk, and the receptionist decides which office behind the scenes handles each request. Nobody outside learns where the offices are.\n\nNginx, Caddy, HAProxy and Traefik all do this job. They accept public traffic, end the TLS encryption, add useful headers such as the client IP, and pass the request to a private backend.\n\nA load balancer is a reverse proxy that spreads requests across several identical backends. It runs health checks, so a dead backend stops receiving traffic until it recovers. That is how you deploy without downtime and survive a crash.\n\n| Type | Routes by | Example |\n|---|---|---|\n| Layer 4 | IP address and port | Send all 5432 traffic to the database pool |\n| Layer 7 | Host name and path | `/api` to one service, `/` to another |\n\nThere is a practical bonus. You can change where the proxy points without touching public DNS, and DNS changes spread slowly. Use a proxy whenever an app should not face the internet directly, which is nearly always. In a three-tier design only the load balancer lives in the public subnet.",
+      "examples": ["Reverse proxy with automatic HTTPS (Caddy) and nginx"],
+      "motion": {
+        "title": "A load balancer spreads traffic and skips a dead backend",
+        "nodes": [
+          {"id": "user", "label": "Browser", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "lb", "label": "Load balancer", "icon": "lb", "x": 3.5, "y": 2},
+          {"id": "a1", "label": "App 1", "icon": "server", "x": 7, "y": 0},
+          {"id": "a2", "label": "App 2", "icon": "server", "x": 7, "y": 2},
+          {"id": "a3", "label": "App 3", "icon": "server", "x": 7, "y": 4}
+        ],
+        "edges": [
+          {"from": "user", "to": "lb"},
+          {"from": "lb", "to": "a1"},
+          {"from": "lb", "to": "a2"},
+          {"from": "lb", "to": "a3"}
+        ],
+        "steps": [
+          {"say": "Every visitor talks to one public address, the load balancer.", "flow": [["user", "lb"]], "glow": ["lb"]},
+          {"say": "It forwards the first request to App 1.", "flow": [["lb", "a1"]]},
+          {"say": "The next request goes to App 2, and the one after to App 3.", "flow": [["lb", "a2"], ["lb", "a3"]]},
+          {"say": "App 3 crashes. The health check fails and the balancer marks it dead.", "hide": ["a3"], "badge": [{"node": "lb", "text": "health check"}]},
+          {"say": "New requests go only to the healthy apps, so visitors never notice.", "flow": [["user", "lb"], ["lb", "a1"], ["lb", "a2"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the Caddyfile directive that forwards traffic to a private backend.",
+        "code": "app.example.com {\n    ___ 127.0.0.1:8000\n}",
+        "answers": [["reverse_proxy"]],
+        "hint": "It is two words joined by an underscore, and it names this page's topic."
+      },
+      "activity": "Start `python3 -m http.server 8000 --bind 127.0.0.1` in one terminal. Then run `curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:8000/`, and it worked if it prints 200."
+    },
+    {
+      "concept": "Container networking (Docker)",
+      "title": "Docker networks",
+      "body": "Think of a hotel with separate corridors. Guests on one corridor can knock on each other's doors, but they cannot walk into another corridor unless it is connected. A Docker network is a corridor for containers.\n\nBy default Docker creates a virtual bridge called `docker0`. Each container plugs into it with a virtual cable (a veth pair) and gets an address in `172.17.0.0/16`. Outbound traffic is NAT-masqueraded, and a published port such as `-p 8080:80` is a forwarding rule from the host into the container.\n\n| Driver | Use it for |\n|---|---|\n| bridge | The default, isolated behind NAT |\n| host | Sharing the host network, no isolation |\n| none | No network at all |\n| overlay | Spanning several hosts |\n\nTwo facts matter every day. The default bridge has no name-based DNS, but user-defined bridges do, so containers find each other by name, which is exactly what Compose uses. And containers on different user-defined networks cannot reach each other, so you can put the database on a network that the public-facing container never joins. Publish only the proxy, and bind it to `127.0.0.1` when it should stay local. The old `--link` option is legacy.",
+      "examples": ["Docker: user-defined networks and isolation", "Docker Compose: separate frontend and backend networks"],
+      "motion": {
+        "title": "Two networks, one published port",
+        "nodes": [
+          {"id": "host", "label": "Host :8080", "icon": "laptop", "x": 0, "y": 2, "sub": "127.0.0.1"},
+          {"id": "proxy", "label": "proxy", "icon": "container", "x": 2.5, "y": 2, "sub": "edge only"},
+          {"id": "web", "label": "web", "icon": "container", "x": 5, "y": 2, "sub": "edge+backend"},
+          {"id": "cache", "label": "cache", "icon": "db", "x": 7.5, "y": 2, "sub": "backend only"}
+        ],
+        "groups": [
+          {"label": "edge network", "nodes": ["proxy", "web"]}
+        ],
+        "edges": [
+          {"from": "host", "to": "proxy"},
+          {"from": "proxy", "to": "web"},
+          {"from": "web", "to": "cache"}
+        ],
+        "steps": [
+          {"say": "Only the proxy publishes a port, and only on the host's localhost.", "glow": ["proxy"], "badge": [{"node": "host", "text": "8080 to 80"}]},
+          {"say": "A request enters the proxy and reaches web over the shared edge network.", "flow": [["host", "proxy"], ["proxy", "web"]]},
+          {"say": "Web sits on both networks, so it can reach the cache by name.", "flow": [["web", "cache"]], "glow": ["web"]},
+          {"say": "The proxy shares no network with the cache, so it cannot reach it at all.", "badge": [{"node": "proxy", "text": "no route"}], "glow": ["proxy"]},
+          {"say": "The cache publishes no ports, so nothing from outside can touch it.", "badge": [{"node": "cache", "text": "no ports"}], "glow": ["cache"]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a user-defined network called backend.",
+        "code": "docker network ___ backend",
+        "answers": [["create"]],
+        "hint": "The verb you use before naming anything new."
+      },
+      "activity": "Run `docker network create backend`, then `docker run -d --name db --network backend -e POSTGRES_PASSWORD=change-me postgres:16`. Then run `docker run --rm --network backend alpine nslookup db`, and it worked if the name resolves to an IP."
+    },
+    {
+      "concept": "Kubernetes networking: Pods, Services, Ingress",
+      "title": "K8s Services",
+      "body": "Pods in Kubernetes come and go, and every new Pod gets a new IP. Calling Pod IPs directly is like phoning a worker's personal mobile when they change shifts every hour. A Service is the company's front desk number: it never changes, and it connects you to whoever is on shift.\n\nA Service picks its Pods with a label selector, gives them one stable virtual IP and DNS name (such as `web.default.svc`), and spreads traffic across them. In its spec, `port` is what clients call and `targetPort` is the container's own port. If the selector has a typo, there are no endpoints and every connection fails.\n\n| Service type | Reachable from |\n|---|---|\n| ClusterIP | Inside the cluster only (default) |\n| NodePort | Port 30000-32767 on every node |\n| LoadBalancer | A public cloud load balancer |\n\nBuying one load balancer per app is costly, so Ingress sends many hosts and paths through one entrance. It does nothing unless an Ingress controller is installed. The newer Gateway API splits the work between platform and app teams. By default every Pod can talk to every Pod, so add a default-deny NetworkPolicy, which only works if your CNI, such as Calico or Cilium, enforces it.",
+      "examples": ["Kubernetes: Service and Ingress", "Kubernetes: default-deny NetworkPolicy and Gateway API route"],
+      "motion": {
+        "title": "From the browser to a Pod",
+        "nodes": [
+          {"id": "user", "label": "Client", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "ing", "label": "Ingress", "icon": "lb", "x": 2, "y": 2, "sub": "host and path"},
+          {"id": "svc", "label": "Service web", "icon": "net", "x": 4.5, "y": 2, "sub": "ClusterIP"},
+          {"id": "p1", "label": "Pod web-1", "icon": "pod", "x": 7.5, "y": 0.5},
+          {"id": "p2", "label": "Pod web-2", "icon": "pod", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "user", "to": "ing"},
+          {"from": "ing", "to": "svc"},
+          {"from": "svc", "to": "p1"},
+          {"from": "svc", "to": "p2"}
+        ],
+        "steps": [
+          {"say": "The client calls app.example.test and reaches the Ingress controller.", "flow": [["user", "ing"]], "glow": ["ing"]},
+          {"say": "The Ingress matches the host and path, then passes traffic to the Service.", "flow": [["ing", "svc"]]},
+          {"say": "The Service finds its Pods by label and shares requests between them.", "flow": [["svc", "p1"], ["svc", "p2"]], "badge": [{"node": "svc", "text": "2 endpoints"}]},
+          {"say": "Pod web-2 dies and its IP vanishes, but the Service address never changes.", "hide": ["p2"], "badge": [{"node": "svc", "text": "1 endpoint"}]},
+          {"say": "Clients keep using the same name while the Service routes around the loss.", "flow": [["user", "ing"], ["ing", "svc"], ["svc", "p1"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Show a Service together with the endpoints behind it.",
+        "code": "kubectl get svc,___ web",
+        "answers": [["endpoints", "ep"]],
+        "hint": "These are the Pod addresses the Service currently sends traffic to."
+      },
+      "activity": "On minikube or kind, run `kubectl create deployment web --image=nginx` and `kubectl expose deployment web --port=80`. Then run `kubectl get svc,endpoints web`, and it worked if an endpoint IP is listed."
+    },
+    {
+      "concept": "Service mesh and mTLS (advanced)",
+      "title": "Service mesh and mTLS",
+      "body": "Imagine every employee in a large office gets a personal assistant who checks ID cards before any conversation. The employees do not change how they work, yet every chat is verified and private. A service mesh does that for Pods.\n\nInside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod could read or fake it. A mesh such as Istio, Linkerd or Consul places a sidecar proxy (Envoy, in Istio) next to every Pod. The sidecars handle mutual TLS (mTLS): both sides present certificates issued by the mesh's own certificate authority and prove who they are. You also get retries, metrics and tracing with no change to your code.\n\n| Istio mode | What it accepts |\n|---|---|\n| PERMISSIVE | Plain and mTLS, useful while migrating |\n| STRICT | mTLS only |\n\nA Pod showing `2/2` ready is the app plus its sidecar. Meshes cost CPU, memory and effort to operate, so choose one only when you need the identity checks or fine traffic control. Most small projects do better with NetworkPolicies and TLS at the edge first.",
+      "examples": [],
+      "motion": {
+        "title": "Sidecars give Pods mutual TLS",
+        "nodes": [
+          {"id": "ca", "label": "Mesh CA", "icon": "key", "x": 3.75, "y": 0, "sub": "issues certs"},
+          {"id": "a", "label": "Pod A", "icon": "pod", "x": 0, "y": 3, "sub": "2/2 ready"},
+          {"id": "sa", "label": "Sidecar A", "icon": "shield", "x": 2.5, "y": 3},
+          {"id": "sb", "label": "Sidecar B", "icon": "shield", "x": 5, "y": 3},
+          {"id": "b", "label": "Pod B", "icon": "pod", "x": 7.5, "y": 3, "sub": "2/2 ready"}
+        ],
+        "edges": [
+          {"from": "a", "to": "sa"},
+          {"from": "sa", "to": "sb"},
+          {"from": "sb", "to": "b"},
+          {"from": "ca", "to": "sa", "dashed": true},
+          {"from": "ca", "to": "sb", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Each Pod runs next to a sidecar proxy, which is why it shows two of two ready.", "glow": ["sa", "sb"]},
+          {"say": "The mesh certificate authority gives each sidecar its own identity certificate.", "flow": [["ca", "sa"], ["ca", "sb"]]},
+          {"say": "Pod A sends a plain request to its local sidecar. The app code stays unchanged.", "flow": [["a", "sa"]]},
+          {"say": "The two sidecars prove their identities to each other and encrypt the hop.", "flow": [["sa", "sb"]], "badge": [{"node": "sa", "text": "mTLS"}, {"node": "sb", "text": "mTLS"}]},
+          {"say": "Sidecar B hands the request to Pod B. In STRICT mode, plain traffic is refused.", "flow": [["sb", "b"]], "badge": [{"node": "b", "text": "STRICT"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Set the Istio PeerAuthentication mode that accepts only mTLS.",
+        "code": "mtls:\n  mode: ___",
+        "answers": [["STRICT", "strict"]],
+        "hint": "The opposite of PERMISSIVE."
+      },
+      "activity": "Run `kubectl get pods -A` on any cluster and read the READY column. A `2/2` on a Pod means it runs the app and a sidecar, and a plain `1/1` means no mesh is attached."
+    }
+  ]
+}

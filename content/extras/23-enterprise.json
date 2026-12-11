@@ -1,0 +1,368 @@
+{
+  "module": "23-enterprise",
+  "pages": [
+    {
+      "concept": "CALMS, the three ways and the wall of confusion",
+      "title": "CALMS and the wall",
+      "body": "Think of a factory line with five stations. You can polish the first station until it shines, but if the third station is slow, the pile of unfinished work just grows in front of it. DevOps in a big organisation is the art of finding that slow station.\n\nCALMS is a checklist for it: **C**ulture (shared ownership, no blame), **A**utomation (pipelines and infrastructure as code), **L**ean (small batches, limited work in progress), **M**easurement (numbers, not feelings) and **S**haring (tools and knowledge reused across teams). The Phoenix Project novel gives the same idea as the Three Ways: fast flow, fast feedback, and a habit of learning from failure.\n\nThe wall of confusion is what happens when developers are rewarded for change and operations for stability. Each side blocks the other. The cure is one team around one product that builds it and runs it.\n\nBe careful with a separate 'DevOps team' of tool people. It only adds a third silo. A small platform team is fine when it builds self-service tools that product teams use, while every product team keeps its own pipeline and its own pager.\n\nUse CALMS when someone says 'we do DevOps because we bought Jenkins'. Ask which letters are actually true.",
+      "examples": ["RACI table for a change"],
+      "motion": {
+        "title": "A fast sprint stuck behind one slow station",
+        "nodes": [
+          {"id": "dev", "label": "Developers", "icon": "users", "x": 0, "y": 2},
+          {"id": "build", "label": "Build", "icon": "gear", "x": 2, "y": 2},
+          {"id": "env", "label": "Test environment", "icon": "server", "x": 4, "y": 2},
+          {"id": "rel", "label": "Release", "icon": "box", "x": 6, "y": 2},
+          {"id": "cust", "label": "Customer", "icon": "user", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "dev", "to": "build"},
+          {"from": "build", "to": "env"},
+          {"from": "env", "to": "rel"},
+          {"from": "rel", "to": "cust"}
+        ],
+        "steps": [
+          {"say": "Developers finish a two week sprint and the build station keeps up easily.", "glow": ["dev", "build"], "flow": [["dev", "build"]]},
+          {"say": "Work arrives at the test environment, but getting one takes three weeks.", "flow": [["build", "env"]], "badge": [{"node": "env", "text": "3 week wait"}], "glow": ["env"]},
+          {"say": "Speeding up the first stations does nothing. The pile grows in front of the bottleneck.", "badge": [{"node": "build", "text": "queue grows"}]},
+          {"say": "The fix is self-service environments, built by a platform team and used by product teams.", "set": [{"node": "env", "label": "Self-service env"}], "badge": [{"node": "env", "text": "minutes"}, {"node": "build", "text": ""}]},
+          {"say": "Now work flows all the way to the customer, and the Three Ways are visible.", "flow": [["build", "env"], ["env", "rel"], ["rel", "cust"]], "glow": ["cust"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the five letters of the DevOps checklist: Culture, Automation, Lean, ___ and Sharing.",
+        "code": "C A L ___ S",
+        "answers": [["M", "Measurement", "measurement"]],
+        "hint": "It is about using data instead of opinions."
+      },
+      "activity": "Write the five CALMS letters on paper and score your own project from 0 to 5 for each. You will know it worked when the lowest score points at one clear thing to improve."
+    },
+    {
+      "concept": "Four types of work and the constraint",
+      "title": "Types of work",
+      "body": "Imagine a restaurant kitchen. Cooks can plan menus, repair the oven, cook orders, or put out a grease fire. The fire always wins, and every plan behind it slips. IT teams live the same way.\n\nThe Phoenix Project says IT work comes in four kinds. Business projects serve customers. Internal IT projects improve the platform. Changes are the small modifications to running systems. Unplanned work is firefighting, and it is the most destructive because it pushes out everything else.\n\n| Type | Example | Danger |\n|---|---|---|\n| Business project | New mobile feature | Late delivery |\n| Internal IT project | Move logs to one place | Always postponed |\n| Change | Patch a server | Breaks something |\n| Unplanned work | Midnight outage | Eats all the others |\n\nLean and the Theory of Constraints give three habits. First, make work visible on a board. Second, limit work in progress, because too many open items means nothing finishes. Third, find the bottleneck, often one hero person or one slow approval, and improve that first.\n\nHero culture is a smell. Each time the hero fixes something nobody can repeat, the system gets dumber. If only one person knows how to deploy, write it as a script and a runbook today.",
+      "examples": [],
+      "exercise": {
+        "q": "Fill in the abbreviation for the Lean habit of keeping fewer open items so work finishes.",
+        "code": "Limit ___ to stop starting and start finishing.",
+        "answers": [["WIP", "work in progress", "Work in progress"]],
+        "hint": "Three letters, standing for work that is started but not done."
+      },
+      "activity": "Draw a three column board (To do, Doing, Done) on paper or in GitHub Projects and set a limit of 3 on Doing. You will know it worked when you refuse to start a fourth item."
+    },
+    {
+      "concept": "Adoption path and multi-speed IT",
+      "title": "Adoption path",
+      "body": "Learning to cook for a wedding does not start with the wedding. You start with one dish at home, perfect it, then repeat it. DevOps adoption works the same way.\n\nThe Puppet State of DevOps 2018 report describes a staged path. Begin where developers and operations collide, which is application deployment. Reuse the deployment patterns that work. Standardise: one operating system, one monitoring view, version control for everything. Then let teams ship without outside manual approval, automate infrastructure, and finally offer self-service.\n\nSimplify before you automate, otherwise you automate chaos. A cheap first step is giving every repository the same `deploy.sh <env>` entry point, long before you buy any platform.\n\nTop-down 'DevOps initiatives' with no team wins usually fail, while one successful team spreads the habit outward. Executives often see adoption more rosily than teams do, so rely on measured data.\n\nLarge companies also run **multi-speed IT**: a stable core such as core banking next to a fast edge such as a mobile app. Classify systems by business risk and let each run at the speed it safely can. Expect a productivity dip at the start, so record baseline numbers first.",
+      "examples": ["Reusable deployment workflow"],
+      "motion": {
+        "title": "One team's pattern spreads to the others",
+        "nodes": [
+          {"id": "teama", "label": "Team A", "icon": "users", "x": 0, "y": 2},
+          {"id": "script", "label": "deploy.sh", "icon": "terminal", "x": 2.5, "y": 2},
+          {"id": "teamb", "label": "Team B", "icon": "users", "x": 5, "y": 0.5},
+          {"id": "teamc", "label": "Team C", "icon": "users", "x": 5, "y": 3.5},
+          {"id": "self", "label": "Self-service", "icon": "cloud", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "teama", "to": "script"},
+          {"from": "script", "to": "teamb", "dashed": true},
+          {"from": "script", "to": "teamc", "dashed": true},
+          {"from": "teamb", "to": "self"},
+          {"from": "teamc", "to": "self"}
+        ],
+        "steps": [
+          {"say": "Team A starts where pain is highest, application deployment, and writes one deploy script.", "glow": ["teama"], "flow": [["teama", "script"]]},
+          {"say": "The script is simple, and every environment is deployed the same way.", "glow": ["script"], "badge": [{"node": "script", "text": "deploy.sh env"}]},
+          {"say": "Team B sees the result and reuses the pattern instead of inventing a new one.", "flow": [["script", "teamb"]], "glow": ["teamb"]},
+          {"say": "Team C joins too. Success in one team ripples outward on its own.", "flow": [["script", "teamc"]], "glow": ["teamc"]},
+          {"say": "Later the shared pattern becomes a self-service platform that anyone can call.", "flow": [["teamb", "self"], ["teamc", "self"]], "glow": ["self"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make a workflow reusable by other repositories.",
+        "code": "on:\n  ___:",
+        "answers": [["workflow_call"]],
+        "hint": "The trigger name says another workflow will call this one."
+      },
+      "activity": "In two of your own repositories, add an executable `deploy.sh` that takes an environment name and just echoes it. You will know it worked when `./deploy.sh staging` prints the same shape of message in both."
+    },
+    {
+      "concept": "Continuous Delivery versus Continuous Deployment in regulated settings",
+      "title": "Delivery vs deployment",
+      "body": "A pizza shop can have every pizza boxed and ready on the counter (delivery), or it can send each one out the door the moment it is cooked (deployment). Both are fast. The difference is who decides when it leaves.\n\nContinuous Delivery means every change is built, tested and ready, and a person or business rule decides when it goes live. Continuous Deployment means every change that passes the gates goes live automatically. The cheat phrase is: delivery means you CAN deploy, deployment means you WILL deploy.\n\n| | Delivery | Deployment |\n|---|---|---|\n| Release decision | Human or rule | Automatic after gates |\n| Typical fit | Core banking, regulator sign-off | Stateless web and API services |\n| Control point | Approval gate | Tests and monitoring |\n\nRegulated finance often picks delivery for core systems, because of stateful sessions, regulator sign-off and change windows, and deployment for stateless services. Mixed is normal, and one pipeline can do both.\n\nIn GitHub Actions, the approval gate is an **environment** with required reviewers. The job pauses before production, a named person approves, and the approval is logged. A canary release adds a second safety net by sending a small slice of traffic to the new version first.",
+      "examples": ["Production approval gate (delivery approval)", "Canary with Nginx weights"],
+      "motion": {
+        "title": "A pipeline that pauses for a human before production",
+        "nodes": [
+          {"id": "commit", "label": "Merge to main", "icon": "git", "x": 0, "y": 2},
+          {"id": "tests", "label": "Build and test", "icon": "check", "x": 2, "y": 2},
+          {"id": "staging", "label": "Staging", "icon": "server", "x": 4, "y": 2},
+          {"id": "gate", "label": "Approval gate", "icon": "lock", "x": 6, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "commit", "to": "tests"},
+          {"from": "tests", "to": "staging"},
+          {"from": "staging", "to": "gate"},
+          {"from": "gate", "to": "prod"}
+        ],
+        "steps": [
+          {"say": "A merge to main starts the pipeline, and the unit tests run first.", "glow": ["commit"], "flow": [["commit", "tests"]]},
+          {"say": "Staging has no reviewers, so the deploy there happens automatically.", "flow": [["tests", "staging"]], "glow": ["staging"]},
+          {"say": "The production environment has required reviewers, so the job pauses at the gate.", "flow": [["staging", "gate"]], "badge": [{"node": "gate", "text": "waiting"}], "glow": ["gate"]},
+          {"say": "A named reviewer approves, and GitHub logs who approved and when.", "badge": [{"node": "gate", "text": "approved"}]},
+          {"say": "Only now does the same artifact go to production. You CAN deploy, and you chose to.", "flow": [["gate", "prod"]], "glow": ["prod"]}
+        ]
+      },
+      "exercise": {
+        "q": "Name the GitHub environment whose required reviewers pause the deploy job.",
+        "code": "environment: ___",
+        "answers": [["production", "prod"]],
+        "hint": "It is the environment real customers use."
+      },
+      "activity": "Create an environment named production in a public test repository and add yourself as a required reviewer, then run the release workflow. You will know it worked when the deploy-prod job shows 'Waiting' until you approve."
+    },
+    {
+      "concept": "Environments and branching to match",
+      "title": "Environments and branches",
+      "body": "Think of a theatre. There is a rehearsal room, a dress rehearsal on the real stage, then opening night, and a spare theatre ready in case the first one floods. Software environments play the same roles.\n\nThe classic five are DEV, QA, pre-production (same configuration as prod), PROD, and DR for disaster recovery (also like prod). Five clusters cost a lot, so small teams run two: a lower cluster for dev and test, and a prod cluster, with release candidates such as RC1 and RC2 cut from dev.\n\nBranches can mirror this. Gitflow maps develop to dev, release to staging, main to prod, and hotfix branches from main. It suits software with explicit versions. For continuously delivered web apps, trunk-based development with short-lived branches and feature flags is now generally preferred, and the author of Gitflow says so himself.\n\nThe most important rule is for hotfixes. A hotfix branches from the **production tag**, never from develop, because develop holds features that are not released yet. After the fix ships, merge it back into develop so it is not lost.\n\nUse this whenever production is on fire and your development branch is half finished.",
+      "examples": ["Incident to hotfix flow"],
+      "motion": {
+        "title": "Hotfix from the production tag",
+        "nodes": [
+          {"id": "tag", "label": "Tag v1.3.0", "icon": "git", "x": 0, "y": 2, "sub": "in production"},
+          {"id": "hot", "label": "hotfix/1.3.1", "icon": "branch", "x": 2.5, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 5.5, "y": 2},
+          {"id": "dev", "label": "develop", "icon": "branch", "x": 2.5, "y": 0, "sub": "unreleased"},
+          {"id": "tag2", "label": "Tag v1.3.1", "icon": "git", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "tag", "to": "hot"},
+          {"from": "hot", "to": "prod"},
+          {"from": "prod", "to": "tag2"},
+          {"from": "tag2", "to": "dev", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A P1 incident is open. Production runs the code tagged v1.3.0.", "glow": ["tag"], "badge": [{"node": "prod", "text": "P1 incident"}]},
+          {"say": "You branch from that tag, not from develop, which holds unfinished features.", "flow": [["tag", "hot"]], "glow": ["hot"]},
+          {"say": "You fix the bug, run the pipeline, and deploy only the fix.", "flow": [["hot", "prod"]], "badge": [{"node": "prod", "text": ""}]},
+          {"say": "After smoke tests pass, you tag v1.3.1 so the release is traceable.", "flow": [["prod", "tag2"]], "glow": ["tag2"]},
+          {"say": "Finally, merge the fix back into develop so the next release keeps it.", "flow": [["tag2", "dev"]], "glow": ["dev"]}
+        ]
+      },
+      "exercise": {
+        "q": "Start the hotfix branch from the production tag v1.3.0.",
+        "code": "git switch -c hotfix/1.3.1 ___",
+        "answers": [["v1.3.0"]],
+        "hint": "Use the name of the tag that production runs."
+      },
+      "activity": "In a scratch repository, create a tag v1.0.0, add another commit on a branch called develop, then run `git switch -c hotfix/1.0.1 v1.0.0`. You will know it worked when `git log --oneline` on the hotfix branch does not show the develop commit."
+    },
+    {
+      "concept": "ITIL in one page: service, value, lifecycle and ITIL 4",
+      "title": "ITIL in one page",
+      "body": "Picture a shopping mall. Shops pay rent and get lights, security and a car park without owning any of those costs themselves. The mall management is ITIL, and the shops are your customers.\n\nIn ITIL, a **service** delivers value to a customer without the customer owning the specific costs and risks. Value has two halves. Utility means fit for purpose: what the service does. Warranty means fit for use: performance, availability and security.\n\nITIL v3 (2011) organised work as a lifecycle with Strategy, Design, Transition and Operation, wrapped by Continual Service Improvement. It was heavy on process. ITIL 4 (2019) is lighter. It describes a service value system, four dimensions, guiding principles and 34 practices, and openly welcomes Agile, Lean and DevOps.\n\n| ITIL v3 term | ITIL 4 term |\n|---|---|\n| Change management | Change enablement |\n| Process | Practice |\n| Service lifecycle | Service value system |\n\nThe guiding principles are worth memorising: start where you are, progress iteratively with feedback, collaborate, think and work holistically, keep it simple, and optimise and automate. They sound like DevOps because ITIL 4 was written to fit it.\n\nYou will meet both versions' words in interviews, especially at Nigerian banks and telcos, so know the mapping.",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the two halves of value in ITIL.",
+        "code": "Value = utility (fit for purpose) + ___ (fit for use)",
+        "answers": [["warranty"]],
+        "hint": "It covers availability, performance and security, like a guarantee."
+      },
+      "activity": "Pick one service you use daily, such as mobile banking, and write one sentence for its utility and one for its warranty. You will know it worked when each sentence names something a customer could measure."
+    },
+    {
+      "concept": "Incident, problem, request and service levels",
+      "title": "Incidents and SLAs",
+      "body": "When a pipe bursts, a plumber stops the flood first. Later, someone asks why the pipe burst and replaces the old ones. The first job is an incident. The second is a problem.\n\nAn **incident** is an unplanned interruption or slowdown: restore service fast, and a workaround is fine. A **problem** is the underlying cause of one or more incidents: find it and prevent it. A **known error** is a problem with a known cause and a workaround but no permanent fix yet, kept in a Known Error Database (KEDB). A **service request** is a standard ask, like access or a laptop, not a failure.\n\nPriority is impact times urgency. Support comes in levels: L1 is the scripted service desk, L2 holds shared specialists, and L3 is the product team who fix code. Keep L2 outside the product team or developers drown in configuration tickets.\n\nService levels set expectations. An SLA is with a customer, an OLA is between internal teams, and an underpinning contract is with a supplier. SRE adds the SLI (what you measure), SLO (the target) and error budget. Each extra nine of availability multiplies cost: 99.9 percent allows about 43 minutes of downtime a month, 99.99 percent about 4 minutes.",
+      "examples": ["Availability and error budget with PromQL"],
+      "motion": {
+        "title": "From incident to known error",
+        "nodes": [
+          {"id": "user", "label": "Customer", "icon": "user", "x": 0, "y": 2},
+          {"id": "inc", "label": "Incident", "icon": "bell", "x": 2, "y": 2},
+          {"id": "l1", "label": "L1 service desk", "icon": "users", "x": 4.5, "y": 0.5},
+          {"id": "l2", "label": "L2 specialists", "icon": "gear", "x": 4.5, "y": 2},
+          {"id": "l3", "label": "L3 product team", "icon": "code", "x": 7, "y": 2},
+          {"id": "kedb", "label": "KEDB", "icon": "db", "x": 4.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "user", "to": "inc"},
+          {"from": "inc", "to": "l1"},
+          {"from": "l1", "to": "l2", "dashed": true},
+          {"from": "l2", "to": "l3", "dashed": true},
+          {"from": "l2", "to": "kedb"}
+        ],
+        "steps": [
+          {"say": "A customer cannot pay. That is an unplanned interruption, so it is logged as an incident.", "flow": [["user", "inc"]], "glow": ["inc"]},
+          {"say": "Priority is impact times urgency, so a payment outage is priority one.", "badge": [{"node": "inc", "text": "P1"}]},
+          {"say": "The L1 desk follows a script and, finding no quick fix, escalates.", "flow": [["inc", "l1"]], "glow": ["l1"]},
+          {"say": "L2 specialists find a workaround and restore service. The incident is closed.", "flow": [["l1", "l2"]], "badge": [{"node": "inc", "text": "restored"}]},
+          {"say": "The cause stays open as a problem. The workaround goes into the KEDB as a known error.", "flow": [["l2", "kedb"]], "glow": ["kedb"]},
+          {"say": "L3, the product team, ships the permanent code fix later.", "flow": [["l2", "l3"]], "glow": ["l3"]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the ITIL priority formula.",
+        "code": "Priority = impact x ___",
+        "answers": [["urgency"]],
+        "hint": "It says how soon the damage grows if nothing is done."
+      },
+      "activity": "Write down the last outage you remember and split it into an incident (what was restored) and a problem (the cause to prevent). You will know it worked when you have two separate sentences and the cause is not 'a person'."
+    },
+    {
+      "concept": "Change enablement: standard, normal and emergency",
+      "title": "Change types",
+      "body": "At an airport, a routine bag check goes through a green lane, a strange parcel goes to a supervisor, and a medical emergency jumps the queue. Changes are sorted the same way so that risk decides the speed.\n\nA **change** is adding, removing or modifying anything that could affect a service. A **standard change** is pre-approved, low-risk and repeatable, like an OS patch or certificate renewal. You follow a documented procedure and no meeting is needed. A **normal change** needs assessment and approval by a change authority. An **emergency change** fixes a live crisis: approval is quick and paperwork follows.\n\nA normal change travels as an **RFC** (request for change). It records the trigger, description, affected items, justification, risk, test plan, back-out plan and window. The back-out plan is the most valuable field, because it says how to undo the change.\n\nThe old weekly CAB meeting does not hold up. Research in Accelerate found that external approval boards do not improve stability and they slow delivery. ITIL 4 prefers a change authority matched to risk, with peer review and the pipeline doing most of the work.\n\nA smart pattern: the board approves the pipeline and its quality gates once, then pre-authorises deployments, and withdraws that if the change failure rate rises.",
+      "examples": ["Standard change as an issue template", "Normal change request (RFC) template"],
+      "motion": {
+        "title": "Risk decides the route to production",
+        "nodes": [
+          {"id": "chg", "label": "New change", "icon": "doc", "x": 0, "y": 2},
+          {"id": "sort", "label": "Classify risk", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "std", "label": "Standard", "icon": "check", "x": 5, "y": 0.5, "sub": "pre-approved"},
+          {"id": "norm", "label": "Normal", "icon": "lock", "x": 5, "y": 2, "sub": "needs approval"},
+          {"id": "emer", "label": "Emergency", "icon": "fire", "x": 5, "y": 3.5, "sub": "fast path"},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "chg", "to": "sort"},
+          {"from": "sort", "to": "std"},
+          {"from": "sort", "to": "norm"},
+          {"from": "sort", "to": "emer"},
+          {"from": "std", "to": "prod"},
+          {"from": "norm", "to": "prod"},
+          {"from": "emer", "to": "prod"}
+        ],
+        "steps": [
+          {"say": "Every change is classified by risk before anything else happens.", "flow": [["chg", "sort"]], "glow": ["sort"]},
+          {"say": "A certificate renewal is standard. It follows a runbook and goes straight through.", "flow": [["sort", "std"], ["std", "prod"]], "glow": ["std"]},
+          {"say": "A database migration is normal. An RFC with a back-out plan waits for the change authority.", "flow": [["sort", "norm"]], "badge": [{"node": "norm", "text": "RFC"}], "glow": ["norm"]},
+          {"say": "Once the authority approves, the normal change moves on to production.", "flow": [["norm", "prod"]], "badge": [{"node": "norm", "text": ""}]},
+          {"say": "A live outage is an emergency. Approval is quick, and the paperwork follows afterwards.", "flow": [["sort", "emer"], ["emer", "prod"]], "glow": ["emer"]}
+        ]
+      },
+      "exercise": {
+        "q": "Label the issue template so the change is tracked as pre-approved.",
+        "code": "labels: [___]",
+        "answers": [["standard-change"]],
+        "hint": "The label simply names the change type, joined with a hyphen."
+      },
+      "activity": "Add the standard-change issue template to a test repository under .github/ISSUE_TEMPLATE, then open New issue on GitHub. You will know it worked when the template appears in the chooser with the host and window fields."
+    },
+    {
+      "concept": "Configuration management: CMDB versus source repo",
+      "title": "Configuration management",
+      "body": "A library keeps two things: a catalogue that says what books exist and where, and the shelves with the actual books. If the two disagree, someone has moved a book without telling anyone. Configuration management is the same discipline for IT.\n\nIn ITIL, a **CMDB** stores configuration items (servers, apps, databases, documents) and their relationships, such as 'runs on' and 'depends on'. A CMS is all the CMDBs plus incident, problem and change records. Developers use the same words for something else: source control and tools like Ansible. In a meeting, say which meaning you intend.\n\nComprehensive configuration management joins three places: the CMDB, the source repository (code, scripts, config that humans can read) and the artifact repository (binaries). The artifact repository has a snapshot area for every build and a release area for promoted builds. You promote by retagging the same image, never rebuilding it, and rollback means redeploying the previous release.\n\nDrift is when live systems differ from the record. Find it by comparing live state to the desired state automatically, for example with Ansible check mode. After every deploy, also verify that each server runs the expected version. That check would have saved Knight Capital.",
+      "examples": ["Snapshot and release artifact promotion", "Post-deploy version check (the Knight Capital lesson)", "Drift detection against a recorded desired state"],
+      "motion": {
+        "title": "Promote the same build, roll back to the last release",
+        "nodes": [
+          {"id": "ci", "label": "CI build", "icon": "gear", "x": 0, "y": 2},
+          {"id": "snap", "label": "snapshot-a1b2c3", "icon": "box", "x": 2.5, "y": 2},
+          {"id": "rel", "label": "release-1.4.0", "icon": "box", "x": 5, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 8, "y": 2},
+          {"id": "old", "label": "release-1.3.0", "icon": "box", "x": 5, "y": 4}
+        ],
+        "edges": [
+          {"from": "ci", "to": "snap"},
+          {"from": "snap", "to": "rel"},
+          {"from": "rel", "to": "prod"},
+          {"from": "old", "to": "prod", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Every CI build is pushed to the snapshot repository with its commit hash.", "flow": [["ci", "snap"]], "glow": ["snap"]},
+          {"say": "After approval, the same image is retagged as a release. Nothing is rebuilt.", "flow": [["snap", "rel"]], "glow": ["rel"]},
+          {"say": "Production runs the release, and a version check confirms every server matches.", "flow": [["rel", "prod"]], "badge": [{"node": "prod", "text": "1.4.0 OK"}]},
+          {"say": "If something breaks, the previous release is still safely stored.", "badge": [{"node": "prod", "text": "failing"}], "glow": ["old"]},
+          {"say": "Rollback just redeploys release 1.3.0, the last known good build.", "flow": [["old", "prod"]], "badge": [{"node": "prod", "text": "1.3.0 OK"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Promote the snapshot image by giving it a second name instead of rebuilding.",
+        "code": "docker ___ ghcr.io/OWNER/app:snapshot-1 ghcr.io/OWNER/app:release-1.4.0",
+        "answers": [["tag"]],
+        "hint": "It adds another name to an existing image."
+      },
+      "activity": "Build any small image locally, give it a snapshot tag, then add a release tag with docker tag. You will know it worked when `docker images` lists both tags with the same image ID."
+    },
+    {
+      "concept": "DORA metrics, value stream mapping and maturity",
+      "title": "DORA and maturity",
+      "body": "A car dashboard shows speed, fuel and engine warnings, so you know how the trip is going without guessing. DORA metrics are the dashboard for software delivery.\n\nDORA (DevOps Research and Assessment, now part of Google Cloud) studies thousands of teams. Two throughput metrics: deployment frequency, and change lead time (commit to production). Two stability metrics: change failure rate, and failed deployment recovery time, formerly MTTR. Since 2024 it also tracks rework rate. The key finding is that speed and stability go together. They are not a trade-off.\n\nA **value stream map** lists each step from idea to customer with its working time and waiting time. Efficiency is working time divided by total lead time. For example, 10.5 days of work in 52.5 days is 20 percent. Most delay is waiting in queues for approvals and environments, so improve the biggest wait first.\n\nA **maturity model** scores practices such as source control, CI, testing, infrastructure and monitoring. Pick the two lowest scores as the next sprint's goal, then re-score monthly.\n\nMetrics measure systems, not people. Never reward commit counts, and remember Goodhart's law: a measure that becomes a target stops being a good measure.",
+      "examples": ["Count deployments per week with the GitHub CLI", "Compute change lead time from Git", "Change failure rate and recovery time from labelled issues", "Maturity self-assessment script", "Value stream map arithmetic"],
+      "motion": {
+        "title": "Where the four DORA numbers come from",
+        "nodes": [
+          {"id": "commit", "label": "Commit", "icon": "git", "x": 0, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 3, "y": 2},
+          {"id": "inc", "label": "Failed deploy", "icon": "bell", "x": 3, "y": 0.5},
+          {"id": "fix", "label": "Hotfix", "icon": "code", "x": 6, "y": 0.5},
+          {"id": "dash", "label": "Dashboard", "icon": "chart", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "commit", "to": "prod"},
+          {"from": "prod", "to": "inc", "dashed": true},
+          {"from": "inc", "to": "fix"},
+          {"from": "fix", "to": "prod", "dashed": true},
+          {"from": "prod", "to": "dash"}
+        ],
+        "steps": [
+          {"say": "Time from a commit to it running in production is the change lead time.", "flow": [["commit", "prod"]], "badge": [{"node": "prod", "text": "lead time"}]},
+          {"say": "Counting how many releases land each week gives the deployment frequency.", "glow": ["prod"], "badge": [{"node": "prod", "text": "3 per week"}]},
+          {"say": "Sometimes a release breaks things. The share that do is the change failure rate.", "flow": [["prod", "inc"]], "glow": ["inc"], "badge": [{"node": "inc", "text": "CFR"}]},
+          {"say": "The time until a fix restores service is the failed deployment recovery time.", "flow": [["inc", "fix"], ["fix", "prod"]], "badge": [{"node": "fix", "text": "recovery"}]},
+          {"say": "All four numbers flow to one dashboard. They measure the system, not any one person.", "flow": [["prod", "dash"]], "glow": ["dash"]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the line that works out value stream efficiency.",
+        "code": "print(f'efficiency {work/___:.0%}')",
+        "answers": [["total"]],
+        "hint": "Working time is divided by the whole lead time, queues included."
+      },
+      "activity": "Run `gh run list --workflow deploy.yml --status success --limit 20` in a repository that has a deploy workflow. You will know it worked when you can count the runs and name the week with the most deployments."
+    },
+    {
+      "concept": "Compliance as code and separation of duties",
+      "title": "Compliance as code",
+      "body": "A bank vault needs two keys held by two different people, and a logbook records every opening. No single person can empty it, and every visit is on record. Separation of duties is that idea applied to production.\n\nAuditors want three things: separation of duties (the person who writes code is not the only one who approves it into production), traceability, and least privilege. DevOps meets them with pipeline controls instead of paperwork.\n\nThe controls are: a ticket linked to every commit, mandatory code review, CODEOWNERS for risky paths, automated tests and scans, an approval gate on the production environment, read-only and audited developer access to production, and pipeline logs kept as records. From one release you should be able to answer who asked, who changed, who reviewed, what tests ran and when it was deployed. That is **compliance as code**: the pipeline produces the evidence.\n\nBranch protection makes the rules mandatory, and `enforce_admins` stops administrators from skipping them. CODEOWNERS sends changes to authentication code, infrastructure or workflow files to named teams.\n\nFeature flags are technical debt too, so remove them after rollout. An old flag reused with a new meaning was part of the Knight Capital loss.",
+      "examples": ["Require a ticket ID in every pull request", "CODEOWNERS for high-risk paths", "Protect main with the GitHub API"],
+      "motion": {
+        "title": "How one pull request leaves an audit trail",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "pr", "label": "PR with ticket", "icon": "git", "x": 2, "y": 2},
+          {"id": "owner", "label": "Code owner", "icon": "shield", "x": 4.5, "y": 0.5},
+          {"id": "ci", "label": "Tests and scans", "icon": "bug", "x": 4.5, "y": 2},
+          {"id": "gate", "label": "Prod approval", "icon": "lock", "x": 4.5, "y": 3.5},
+          {"id": "prod", "label": "Production", "icon": "cloud", "x": 7, "y": 2},
+          {"id": "log", "label": "Audit log", "icon": "doc", "x": 7, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "pr"},
+          {"from": "pr", "to": "owner"},
+          {"from": "pr", "to": "ci"},
+          {"from": "ci", "to": "gate"},
+          {"from": "gate", "to": "prod"},
+          {"from": "gate", "to": "log", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The developer opens a pull request, and the title must contain a ticket ID.", "flow": [["dev", "pr"]], "badge": [{"node": "pr", "text": "OPS-123"}]},
+          {"say": "CODEOWNERS pulls in the security team, because the change touches the auth folder.", "flow": [["pr", "owner"]], "glow": ["owner"]},
+          {"say": "Tests and scans run automatically. Any failure blocks the merge.", "flow": [["pr", "ci"]], "glow": ["ci"]},
+          {"say": "A different person approves at the production gate. The author cannot do it alone.", "flow": [["ci", "gate"]], "glow": ["gate"]},
+          {"say": "The change deploys, and the approver, time and test results land in the audit log.", "flow": [["gate", "prod"], ["gate", "log"]], "glow": ["log"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make the security team own the authentication folder.",
+        "code": "/src/auth/    @my-org/___",
+        "answers": [["security"]],
+        "hint": "Think of the team that cares most about login code."
+      },
+      "activity": "Add a CODEOWNERS file to a test repository with one rule for a folder, then open a pull request that edits a file in it. You will know it worked when GitHub lists the code owner as a requested reviewer."
+    }
+  ]
+}

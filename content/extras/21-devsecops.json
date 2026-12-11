@@ -1,0 +1,365 @@
+{
+  "pages": [
+    {
+      "concept": "Shift left and the DevSecOps loop",
+      "title": "Shift left",
+      "body": "Think about writing an essay. A spell checker underlines a typo the moment you type it, and fixing it takes a second. If an editor finds the same typo after the book is printed, you have to recall thousands of copies. The typo is identical. Only the price changed.\n\nSoftware works the same way. Draw the DevOps loop as a line from left to right: plan, code, build, test, release, deploy, operate, monitor. **Shift left** means you add security checks toward the left end, where fixes are cheap. A secret caught by a pre-commit hook costs about ten seconds. The same secret found in production costs a key rotation, an incident review and maybe a breach notice.\n\nThree things to remember:\n\n- Shift left changes **where you add checks first**. It does not remove the checks on the right.\n- You still harden servers, watch logs and respond to alerts after deploy.\n- Every stage of the loop gets its own small, automatic check, so security stops being a single event at the end.\n\nYou use this idea whenever you design a pipeline. Ask at each stage: what is the cheapest moment to catch a mistake here? Put a check at that moment, and make it run on its own. The toolbox in the example below gives you the scanners you will use in the rest of this module.",
+      "examples": ["Install the free toolbox on Ubuntu"],
+      "motion": {
+        "title": "The same secret, caught early or late",
+        "nodes": [
+          {"id": "dev", "label": "Developer", "icon": "user", "x": 0, "y": 2},
+          {"id": "hook", "label": "Pre-commit hook", "icon": "shield", "x": 2.5, "y": 2},
+          {"id": "pr", "label": "Pull request", "icon": "branch", "x": 5, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 7.5, "y": 2},
+          {"id": "bill", "label": "Incident", "icon": "fire", "x": 7.5, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "hook"},
+          {"from": "hook", "to": "pr"},
+          {"from": "pr", "to": "prod"}
+        ],
+        "steps": [
+          {"say": "Left to right is the delivery loop. Cheap fixes live on the left, expensive ones on the right.", "glow": ["dev"]},
+          {"say": "A developer tries to commit a file that contains a key.", "flow": [["dev", "hook"]]},
+          {"say": "The hook blocks the commit in seconds. The fix costs almost nothing.", "glow": ["hook"], "badge": [{"node": "hook", "text": "10 seconds"}]},
+          {"say": "If the key slips through to production, the story changes completely.", "flow": [["pr", "prod"]]},
+          {"say": "Now you need a rotation, a review and maybe a notice to customers.", "show": ["bill"], "badge": [{"node": "prod", "text": "days of work"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the sentence: moving security checks earlier in the lifecycle is called shift ___.",
+        "code": "shift ___",
+        "answers": [["left"]],
+        "hint": "Picture the loop drawn from plan on the left to monitor on the right."
+      },
+      "activity": "Run the install commands, then run `gitleaks version && trivy --version && checkov --version`. If all three print a version number, your toolbox is ready."
+    },
+    {
+      "concept": "Culture: shared responsibility, not a gatekeeper",
+      "title": "Culture",
+      "body": "Imagine a restaurant where one inspector visits once a year, says no to half the menu and leaves. The kitchen learns to hide things. Now imagine a kitchen where every cook washes hands, checks temperatures and labels food as part of the normal routine. That kitchen is safer, and nobody feels policed.\n\nMost DevSecOps failures are cultural before they are technical. The same three blockers keep returning, and each has a practical fix.\n\n| Blocker | What it looks like | Fix |\n|---|---|---|\n| Security silo | One team says no at the end | Embed security engineers inside product teams |\n| No visibility | Nobody knows which risk matters, so people blame each other | A dashboard of findings per service and severity |\n| Heavy process | Rules developers cannot realistically follow | Automate checks so they are just another test |\n\nTwo more habits help a lot. Write short playbooks, one page each, that say what to do when a scan fails. And tune every tool to what your team really considers risky.\n\nThat last point matters most. A noisy scanner that everyone ignores is worse than having no scanner, because it teaches people that alerts mean nothing. Start with a few high-value rules, keep false alarms low, and add more as trust grows. Use this thinking when you introduce DevSecOps to a team that has never done it.",
+      "examples": [],
+      "exercise": {
+        "q": "Name the kind of scanner that everyone learns to ignore because it produces too many false alarms.",
+        "code": "A ___ scanner is worse than no scanner.",
+        "answers": [["noisy"]],
+        "hint": "Think about a smoke alarm that goes off every time you make toast."
+      },
+      "activity": "Open a repository you work on and write three sentences on a sticky note: which one risk worries you most, who owns it, and which automatic check would catch it. You have just started a tiny risk dashboard."
+    },
+    {
+      "concept": "Threat modeling and STRIDE",
+      "title": "Threat modeling",
+      "body": "Before you build a house you walk through the plans and ask where a burglar could get in. You do this on paper because moving a wall on paper is free. A **threat model** is that walk-through for software. It is a diagram of your system plus a structured list of what could go wrong, made before you write code or run any scanner.\n\nYou draw four kinds of element: an **actor** (a person or outside system), a **process** (your code), a **data store** (a database or file) and a **data flow** (an arrow between them). Then you draw **trust boundaries**, lines where data passes from a less trusted zone to a more trusted one, such as from the internet into your network.\n\nFor every element you ask the six STRIDE questions:\n\n- **S**poofing: can someone pretend to be another user?\n- **T**ampering: can data be changed without notice?\n- **R**epudiation: can someone deny an action because no log proves it?\n- **I**nformation disclosure: can private data leak?\n- **D**enial of service: can the service be knocked over?\n- **E**levation of privilege: can someone gain powers they should not have?\n\nOWASP Threat Dragon is a free tool that does this for you. Remember that its list comes from your drawing, not from your code, so a threat may already be handled. Mark it as mitigated and write the reason.",
+      "examples": [],
+      "motion": {
+        "title": "From a diagram to a threat list",
+        "nodes": [
+          {"id": "user", "label": "User", "icon": "user", "x": 0, "y": 2},
+          {"id": "app", "label": "Web app", "icon": "code", "x": 3, "y": 2},
+          {"id": "db", "label": "Database", "icon": "db", "x": 6, "y": 2},
+          {"id": "list", "label": "STRIDE threats", "icon": "doc", "x": 3, "y": 0.5},
+          {"id": "fix", "label": "Mitigated", "icon": "check", "x": 6, "y": 0.5}
+        ],
+        "groups": [{"label": "Internal network", "nodes": ["app", "db"]}],
+        "edges": [
+          {"from": "user", "to": "app", "label": "HTTPS"},
+          {"from": "app", "to": "db", "label": "SQL"}
+        ],
+        "steps": [
+          {"say": "Draw the actor, the process and the data store, with arrows for the data flows.", "glow": ["user", "app", "db"]},
+          {"say": "The frame around the app and database is the trust boundary. The internet sits outside it.", "glow": ["app"]},
+          {"say": "For each element you ask the six STRIDE questions and write down the answers.", "show": ["list"], "flow": [["app", "list"]]},
+          {"say": "The database stores credentials, so it collects the most threats.", "badge": [{"node": "db", "text": "most threats"}], "glow": ["db"]},
+          {"say": "A threat already handled in code is marked mitigated, with a written reason.", "show": ["fix"], "flow": [["list", "fix"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the STRIDE letter meanings: S is spoofing, and E is elevation of ___.",
+        "code": "E = elevation of ___",
+        "answers": [["privilege"]],
+        "hint": "It is about gaining powers you should not have."
+      },
+      "activity": "On paper, draw three boxes for a user, a web app and a database, add arrows between them and one dotted line for the trust boundary. Write one STRIDE question beside each box. If every box has a question, you have a first threat model."
+    },
+    {
+      "concept": "Vulnerability, exploit, threat, risk",
+      "title": "Risk words",
+      "body": "A house with a broken lock is a good picture for four words that people often mix up. The broken lock is the **vulnerability**. The trick a burglar uses on that lock is the **exploit**. A burglar actually trying it is the **threat**. And **risk** is how likely that is to happen, multiplied by how much it would cost you.\n\nThe formula is simply: risk equals likelihood times impact. It tells you where to spend your time. A scary-sounding flaw on a test server that holds no data is low risk. A medium flaw on the system that stores customer payments may be high risk. Fix by risk, not by the length of the scanner report.\n\nSecurity people share a few labels so that everyone means the same thing:\n\n| Term | What it is | Example |\n|---|---|---|\n| CVE | The identifier of one known flaw | CVE-2021-44228 |\n| NVD | The database holding the details of each CVE | nvd.nist.gov |\n| CVSS | A score from 0.1 to 10 for severity | 7.0-8.9 is high |\n| OWASP Top 10 | Most common web app risks | Broken access control is first |\n| CWE Top 25 | Most common kinds of coding weakness | Out-of-bounds write |\n\nCVSS bands are low (0.1-3.9), medium (4.0-6.9), high (7.0-8.9) and critical (9.0-10). Use them as a starting point, then add your own knowledge of the asset.",
+      "examples": [],
+      "exercise": {
+        "q": "Complete the risk formula using the two missing words.",
+        "code": "risk = ___ x ___",
+        "answers": [["likelihood", "probability"], ["impact"]],
+        "hint": "How likely is it, and how bad would it be?"
+      },
+      "activity": "Pick two findings from any scan report, or invent two. Write down the asset each one affects and rate likelihood and impact from 1 to 3. Multiply them. The finding with the bigger number gets fixed first."
+    },
+    {
+      "concept": "The scanner families: SAST, SCA, secrets, IaC, container, DAST",
+      "title": "Scanner families",
+      "body": "Think of inspecting a new car. One person reads the blueprint, another checks the supplier's parts list, another looks at the paint and tyres, and one takes it for a test drive. Each inspector finds something the others cannot. Security scanners are the same: each family looks at a different thing, and none replaces another.\n\n| Family | Looks at | Example tools |\n|---|---|---|\n| SAST | Your source code, without running it | Semgrep, CodeQL |\n| SCA | Third-party dependencies and their CVEs | npm audit, pip-audit, trivy fs |\n| Secrets | Credentials in files and history | Gitleaks, TruffleHog |\n| IaC | Terraform, Kubernetes YAML, Dockerfiles | Checkov, trivy config |\n| Container | OS packages inside a built image | Trivy, Grype |\n| DAST | A running app, from outside | OWASP ZAP |\n\nOrder them by cost and speed. Run the cheap, fast ones first: secrets, lint, dependencies. Scan the image after the build. Run DAST only after you deploy to a test environment, because it needs a live target. DAST cannot point at a line of code, but it sees runtime problems such as missing security headers that no source scanner can see.\n\nOne small trap: SonarQube is code analysis, not container scanning. Pick the family first, then the tool.",
+      "examples": [
+        "Static analysis (SAST) with Semgrep",
+        "Dependency scanning (SCA) locally",
+        "Scan Terraform and Kubernetes YAML (IaC)",
+        "Dynamic scan with OWASP ZAP in Docker"
+      ],
+      "motion": {
+        "title": "Each scanner sees a different layer",
+        "nodes": [
+          {"id": "code", "label": "Source code", "icon": "code", "x": 0, "y": 0.5},
+          {"id": "deps", "label": "Dependencies", "icon": "box", "x": 0, "y": 3},
+          {"id": "iac", "label": "Terraform, YAML", "icon": "doc", "x": 3, "y": 3},
+          {"id": "img", "label": "Built image", "icon": "image", "x": 3, "y": 0.5},
+          {"id": "app", "label": "Running app", "icon": "globe", "x": 7, "y": 2},
+          {"id": "scan", "label": "Scanner", "icon": "eye", "x": 5, "y": 2}
+        ],
+        "edges": [
+          {"from": "code", "to": "img"},
+          {"from": "deps", "to": "img"},
+          {"from": "img", "to": "app"}
+        ],
+        "steps": [
+          {"say": "SAST reads the source code without running anything. Semgrep is a good first gate.", "flow": [["scan", "code"]], "glow": ["code"]},
+          {"say": "SCA checks the libraries you pull in, including the ones your libraries pull in.", "flow": [["scan", "deps"]], "glow": ["deps"]},
+          {"say": "IaC scanning reads Terraform and Kubernetes files for settings that are valid but unsafe.", "flow": [["scan", "iac"]], "glow": ["iac"]},
+          {"say": "Container scanning looks inside the finished image for vulnerable packages.", "flow": [["scan", "img"]], "glow": ["img"]},
+          {"say": "DAST finally tests the running app from outside, in a test environment only.", "flow": [["scan", "app"]], "glow": ["app"], "badge": [{"node": "app", "text": "test copy"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Run Semgrep so that it exits with code 1 when it finds problems.",
+        "code": "semgrep scan --config p/ci ___ .",
+        "answers": [["--error"]],
+        "hint": "It is the flag that turns findings into a failure."
+      },
+      "activity": "In any project folder, run `trivy fs --scanners vuln --severity HIGH,CRITICAL .` and read the table it prints. If it lists package names with CVE ids, your first SCA scan worked."
+    },
+    {
+      "concept": "Scanning is not enforcement",
+      "title": "Gates, not reports",
+      "body": "A smoke detector with the battery taken out still looks like a smoke detector. It hangs on the ceiling and nobody worries, but it will not wake you. A scanner that exits with code 0 on findings is that detector. It writes a report, the pipeline stays green and the vulnerable build still ships.\n\nA **gate** is different. It fails the job with a non-zero exit code at a severity you chose, and branch protection marks that job as a required check, so nothing merges or deploys until it passes.\n\nThe usual causes of this kind of security theater are easy to spot:\n\n- `exit-code: 0` in the scanner settings\n- severity set to informational only\n- a deploy job with no `needs:` link to the scan job\n- `continue-on-error: true` left over from a demo\n\nExceptions are fine, but every ignored CVE needs an owner and an expiry date. Without an expiry, a temporary exception quietly becomes permanent.\n\nTo set it up for real, do three things. Make each scan exit non-zero on HIGH and CRITICAL. Make the deploy job depend on every scan with `needs:`. Then add those job names as required status checks in a ruleset on `main`. Also run the same scans on your own laptop so feedback is fast and everyone shares responsibility for fixing findings.",
+      "examples": [
+        "Scan an image and make it a real gate",
+        "Protect main with a ruleset and code owners"
+      ],
+      "motion": {
+        "title": "Report only versus a real gate",
+        "nodes": [
+          {"id": "build", "label": "Build image", "icon": "container", "x": 0, "y": 2},
+          {"id": "scan", "label": "Trivy scan", "icon": "bug", "x": 2.5, "y": 2},
+          {"id": "gate", "label": "Required check", "icon": "shield", "x": 5, "y": 2},
+          {"id": "deploy", "label": "Deploy", "icon": "server", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "build", "to": "scan"},
+          {"from": "scan", "to": "gate"},
+          {"from": "gate", "to": "deploy"}
+        ],
+        "steps": [
+          {"say": "The pipeline builds an image that contains vulnerable packages.", "flow": [["build", "scan"]]},
+          {"say": "With exit-code 0 the scanner reports findings but still passes.", "badge": [{"node": "scan", "text": "exit 0"}], "glow": ["scan"]},
+          {"say": "The deploy runs anyway. This is a report, not a gate.", "flow": [["scan", "gate"], ["gate", "deploy"]]},
+          {"say": "Now change it to exit-code 1 on HIGH and CRITICAL findings.", "badge": [{"node": "scan", "text": "exit 1"}], "set": [{"node": "scan", "label": "Trivy gate"}]},
+          {"say": "The required check turns red and the deploy never starts.", "badge": [{"node": "gate", "text": "blocked"}], "hide": ["deploy"], "glow": ["gate"]}
+        ]
+      },
+      "exercise": {
+        "q": "Make Trivy fail the job when it finds issues, by setting the exit code in the action.",
+        "code": "exit-code: '___'",
+        "answers": [["1"]],
+        "hint": "Zero means success, so you need a different number."
+      },
+      "activity": "Run `trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nginx:latest; echo $?`. If the last line prints 1, the gate would have blocked a pipeline."
+    },
+    {
+      "concept": "Secrets: layers of defence",
+      "title": "Secret layers",
+      "body": "Git is like a diary written in permanent ink. If you write a password on page 40 and tear out the page later, anyone who photographed it still has the password. So a secret that was ever committed must be treated as leaked. Deleting it in a later commit, or rewriting history, is cleanup. The only real fix is to **revoke and rotate** it.\n\nBecause of that, you stack controls from weakest to strongest:\n\n- `.gitignore` skips known file names such as `.env` and `*.pem`.\n- A **pre-commit hook** checks the content of every file, but only on that laptop, and it can be skipped.\n- **Push protection** on the server refuses a push that contains a known secret pattern.\n- A **CI scan** runs every time and nobody can skip it.\n\nThe second idea is to make a leak worth less. A long-lived cloud key stored in CI settings is visible to many people, rarely rotated and cannot be traced to one person. With **OIDC federation**, the CI provider gives each job a signed identity token. The cloud checks which repo, branch and environment it claims and returns credentials that last minutes. Nothing durable sits in the repo settings.\n\nIn GitHub Actions you switch this on with `permissions: id-token: write`.",
+      "examples": [
+        "Block secrets before they are committed",
+        "Secret scan as a required CI check",
+        "Passwordless cloud access from CI with OIDC"
+      ],
+      "motion": {
+        "title": "A job swaps its identity for short-lived keys",
+        "nodes": [
+          {"id": "job", "label": "CI job", "icon": "gear", "x": 0, "y": 2},
+          {"id": "idp", "label": "GitHub OIDC", "icon": "key", "x": 3, "y": 0.5},
+          {"id": "cloud", "label": "Cloud IAM", "icon": "cloud", "x": 5, "y": 2},
+          {"id": "role", "label": "Role, 1 hour", "icon": "lock", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "job", "to": "idp", "dashed": true},
+          {"from": "job", "to": "cloud"},
+          {"from": "cloud", "to": "role"}
+        ],
+        "steps": [
+          {"say": "No cloud key is stored in the repository settings at all.", "glow": ["job"]},
+          {"say": "The job asks GitHub for a signed identity token. It needs id-token write permission.", "flow": [["job", "idp"], ["idp", "job"]]},
+          {"say": "The job shows that token to the cloud account.", "flow": [["job", "cloud"]]},
+          {"say": "The cloud checks the repo, branch and environment claims against its trust policy.", "glow": ["cloud"], "badge": [{"node": "cloud", "text": "claims ok"}]},
+          {"say": "It returns credentials that expire in about an hour. A leak is worth very little.", "flow": [["cloud", "role"]], "badge": [{"node": "role", "text": "expires"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Give a GitHub Actions job permission to request an OIDC token.",
+        "code": "permissions:\n  ___: write",
+        "answers": [["id-token"]],
+        "hint": "It is named after the thing the job asks GitHub for."
+      },
+      "activity": "In a throwaway repo, run `pre-commit install`, then try to commit a file containing `AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE`. If the commit is blocked and Gitleaks names the file, your first layer works."
+    },
+    {
+      "concept": "Supply chain: dependencies, registries, SBOM",
+      "title": "Supply chain",
+      "body": "When you bake a cake you rarely grow the wheat. You buy flour, eggs and sugar. If one bag is contaminated, your cake is too, and you need to know which batch you used. Your app is the same: most of it is other people's code, and you need to know exactly what went in.\n\nSeveral things can go wrong with that code:\n\n- **Typosquatting**: a package named almost like a popular one.\n- **Account takeover**: an attacker gains control of a maintainer's account.\n- **Dependency confusion**: a public package shares the name of your internal one and has a higher version, so a build tool that checks both indexes installs the wrong one.\n\nThe defences are practical. Use one private proxy registry as the only package index, and use `--index-url` rather than `--extra-index-url` for private names. Scope your packages, for example `@org/name`. Pin exact versions with lock files and hashes, and install with `npm ci` instead of `npm install`. Reserve your internal names on the public registry. Let Dependabot open pull requests when a fix appears.\n\nFinally, keep an **SBOM**, a software bill of materials that lists every component in an image. Tools such as Syft and Trivy create one. When the next big CVE appears, you can search your SBOMs and answer \"are we affected?\" in minutes without rebuilding anything.",
+      "examples": [
+        "Dependabot for dependencies and actions",
+        "Generate an SBOM and scan it"
+      ],
+      "motion": {
+        "title": "An SBOM answers: are we affected?",
+        "nodes": [
+          {"id": "img", "label": "App image", "icon": "image", "x": 0, "y": 2},
+          {"id": "sbom", "label": "SBOM file", "icon": "doc", "x": 2.5, "y": 2},
+          {"id": "store", "label": "SBOM archive", "icon": "disk", "x": 5, "y": 2},
+          {"id": "cve", "label": "New CVE", "icon": "bell", "x": 5, "y": 0.5},
+          {"id": "hit", "label": "Affected image", "icon": "cross", "x": 7.5, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "img", "to": "sbom"},
+          {"from": "sbom", "to": "store"}
+        ],
+        "steps": [
+          {"say": "At build time, Trivy or Syft lists every package inside the image.", "flow": [["img", "sbom"]]},
+          {"say": "The list is saved as a CycloneDX or SPDX file next to the build.", "flow": [["sbom", "store"]], "glow": ["store"]},
+          {"say": "Weeks later, a new critical CVE is announced for a popular library.", "show": ["cve"], "glow": ["cve"]},
+          {"say": "You scan the stored SBOMs instead of rebuilding anything.", "flow": [["cve", "store"]]},
+          {"say": "One image lists the bad version. You know exactly what to patch.", "show": ["hit"], "flow": [["store", "hit"]], "badge": [{"node": "hit", "text": "patch me"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a CycloneDX SBOM from the image myapp:test.",
+        "code": "trivy image --format ___ -o sbom.cdx.json myapp:test",
+        "answers": [["cyclonedx"]],
+        "hint": "The file name ends in cdx, short for the format's name."
+      },
+      "activity": "Run `trivy image --format cyclonedx -o sbom.cdx.json nginx:1.27`, then `trivy sbom sbom.cdx.json`. If the second command prints a vulnerability table from the file alone, you have scanned an SBOM."
+    },
+    {
+      "concept": "Hardening the CI/CD system itself",
+      "title": "Harden CI/CD",
+      "body": "Your build server is like the master key cabinet in an office. It holds the keys to every room, so it is the first thing a careful thief looks for. A CI/CD system stores credentials and deploys to production, so protecting it matters as much as protecting the app.\n\nStart with the basics. Remove default accounts, so no `jenkins:jenkins` ever exists. Turn on SSO and MFA. Keep the controller and its plugins patched. Keep the web interface off the public internet. Run builds on **agents**, never on the controller itself.\n\nThen separate trust levels:\n\n| Choice | Safer option |\n|---|---|\n| One shared runner for dev and prod | Separate runners per trust level |\n| Long-lived build machines | Ephemeral runners destroyed after each job |\n| Anyone can edit the workflow | Protected branches, CODEOWNERS and required reviewers |\n| Docker socket mounted into a build container | Never do this |\n\nThe Docker socket deserves a warning: anyone who can talk to the Docker daemon can start a privileged container and mount the host disk, so it equals root on the host.\n\nLast, keep logs and artifacts clean. Mask secrets, avoid verbose flags such as `curl -v` with an auth header, never upload raw debug logs, and give artifacts a short retention. Many real incidents start with one rushed debug step during an outage.",
+      "examples": [
+        "Lock down a Jenkins controller",
+        "Safer debugging in CI"
+      ],
+      "motion": {
+        "title": "Why one shared runner is dangerous",
+        "nodes": [
+          {"id": "dev", "label": "Dev pipeline", "icon": "code", "x": 0, "y": 0.5},
+          {"id": "prodp", "label": "Prod pipeline", "icon": "lock", "x": 0, "y": 3.5},
+          {"id": "shared", "label": "Shared runner", "icon": "server", "x": 3.5, "y": 2},
+          {"id": "devr", "label": "Dev runner", "icon": "server", "x": 6, "y": 0.5},
+          {"id": "prodr", "label": "Prod runner", "icon": "shield", "x": 6, "y": 3.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "shared"},
+          {"from": "prodp", "to": "shared"}
+        ],
+        "steps": [
+          {"say": "Both pipelines use one shared runner, so dev code runs next to production credentials.", "glow": ["shared"]},
+          {"say": "Anyone with dev access could now reach production through that machine.", "flow": [["dev", "shared"], ["shared", "prodp"]], "badge": [{"node": "shared", "text": "risk"}]},
+          {"say": "The fix is separate runners for each trust level.", "hide": ["shared"], "show": ["devr", "prodr"]},
+          {"say": "Dev jobs now land on the dev runner only.", "flow": [["dev", "devr"]], "glow": ["devr"]},
+          {"say": "Production jobs use a protected runner behind required reviewers.", "flow": [["prodp", "prodr"]], "badge": [{"node": "prodr", "text": "reviewed"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Mask a secret value in a GitHub Actions log using a workflow command.",
+        "code": "echo \"::___::$API_TOKEN\"",
+        "answers": [["add-mask"]],
+        "hint": "The command name says what it does to the value: add a mask."
+      },
+      "activity": "If Jenkins runs on your machine, run `curl -sI http://localhost:8080/script | head -1` and `sudo ss -tlnp | grep 8080`. A 403 for anonymous users and a localhost or private address means those two checks pass."
+    },
+    {
+      "concept": "Kubernetes security controls",
+      "title": "Kubernetes controls",
+      "body": "A pod showing Running is like a shop with its lights on. It tells you nothing about whether the doors are locked. Kubernetes will happily run a pod while a CI service account holds cluster-admin and a password sits in a manifest, so healthy is not the same as secure.\n\nSix controls give you real protection:\n\n- **RBAC**: a ServiceAccount, a Role and a RoleBinding, kept in one namespace with only the verbs needed. Check it with `kubectl auth can-i`.\n- **securityContext**: run as non-root, forbid privilege escalation, drop all capabilities and use the seccomp RuntimeDefault profile.\n- **NetworkPolicy**: by default every pod can talk to every pod. A policy limits traffic by label, but needs a network plugin that enforces it, such as Calico or Cilium.\n- **Secrets**: only base64, not encrypted, unless etcd encryption is on. Keep references in Git and use External Secrets or Sealed Secrets.\n- **Admission policy**: Kyverno or Pod Security Admission rejects bad objects before they run.\n- **Resource quotas**: a ceiling per namespace.\n\nGitOps adds one more layer. Git holds the truth and a controller such as Argo CD or Flux pulls changes in, so every change is a reviewed commit and CI needs no cluster credentials. That only works if nobody can change the cluster by hand, so restrict `kubectl` write access.",
+      "examples": [
+        "Non-root, read-only container",
+        "Least-privilege RBAC for a CI deployer",
+        "Pod securityContext, secrets and network policy",
+        "Admission policy with Kyverno"
+      ],
+      "motion": {
+        "title": "An admission policy rejects a bad pod",
+        "nodes": [
+          {"id": "dev", "label": "kubectl apply", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "api", "label": "API server", "icon": "k8s", "x": 2.5, "y": 2},
+          {"id": "kyv", "label": "Kyverno policy", "icon": "shield", "x": 5, "y": 2},
+          {"id": "pod", "label": "Pod", "icon": "pod", "x": 7.5, "y": 2},
+          {"id": "db", "label": "Database pod", "icon": "db", "x": 7.5, "y": 0.5}
+        ],
+        "edges": [
+          {"from": "dev", "to": "api"},
+          {"from": "api", "to": "kyv"},
+          {"from": "kyv", "to": "pod"}
+        ],
+        "steps": [
+          {"say": "You apply a pod that uses the image tag latest.", "flow": [["dev", "api"]]},
+          {"say": "Before anything runs, the API server asks the admission policy.", "flow": [["api", "kyv"]], "glow": ["kyv"]},
+          {"say": "The policy sees the latest tag and rejects the request with a clear message.", "badge": [{"node": "kyv", "text": "denied"}], "hide": ["pod"]},
+          {"say": "You change the tag to a pinned version and apply again.", "flow": [["dev", "api"], ["api", "kyv"]], "badge": [{"node": "kyv", "text": ""}]},
+          {"say": "The policy passes and the pod starts. A network policy then lets only the API reach the database.", "show": ["pod"], "flow": [["kyv", "pod"]], "glow": ["db"]}
+        ]
+      },
+      "exercise": {
+        "q": "Test whether the CI service account may read Secrets in the app namespace.",
+        "code": "kubectl auth ___ get secrets -n app --as=system:serviceaccount:app:cicd-deployer",
+        "answers": [["can-i"]],
+        "hint": "It is a question phrased as a command: can I?"
+      },
+      "activity": "On a kind cluster, apply the ServiceAccount, Role and RoleBinding, then run `kubectl auth can-i get secrets -n app --as=system:serviceaccount:app:cicd-deployer`. The answer no means least privilege works."
+    },
+    {
+      "concept": "Detect and respond: close the loop",
+      "title": "Detect and respond",
+      "body": "Even a well-locked house gets a smoke alarm, a fire plan and a spare set of keys at a neighbour's. Prevention fails sometimes, so you plan for the moment it does. DevSecOps closes the loop by detecting problems fast and knowing exactly what to do next.\n\nStart with detection. Ship logs to a central place, then alert on the events that matter: repeated authentication failures, new admin users, script-console use on the build server and spikes of 5xx errors. Watch for unusual outbound connections from build machines too.\n\nNext, write an incident runbook that follows the standard steps: preparation, detection, analysis, containment, eradication, recovery and lessons learned. Keep it short enough to follow while stressed.\n\nDefine **break-glass access** in advance. Security controls most often break during outages, when people grab admin rights or turn on verbose logging. A prepared, logged emergency path means nobody has to improvise a shortcut.\n\nKeep tested, off-site backups with a written recovery time and recovery point. They are the real answer to ransomware.\n\nFinally, try test-driven security. Write a security test first, for example \"no SSH root login\". Watch it fail, add the control until it passes, and run it on every change.",
+      "examples": [],
+      "motion": {
+        "title": "Detect, contain, recover, learn",
+        "nodes": [
+          {"id": "logs", "label": "Central logs", "icon": "doc", "x": 0, "y": 2},
+          {"id": "alert", "label": "Alert", "icon": "bell", "x": 2.5, "y": 2},
+          {"id": "team", "label": "On-call team", "icon": "users", "x": 5, "y": 2},
+          {"id": "book", "label": "Runbook", "icon": "doc", "x": 5, "y": 0.5},
+          {"id": "back", "label": "Backups", "icon": "disk", "x": 7.5, "y": 2}
+        ],
+        "edges": [
+          {"from": "logs", "to": "alert"},
+          {"from": "alert", "to": "team"},
+          {"from": "team", "to": "back", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Every system ships its logs to one central place.", "glow": ["logs"]},
+          {"say": "Repeated login failures on the build server trigger an alert.", "flow": [["logs", "alert"]], "badge": [{"node": "alert", "text": "auth failures"}]},
+          {"say": "The on-call team is paged and opens the runbook.", "flow": [["alert", "team"]], "glow": ["book"]},
+          {"say": "They contain the problem first, then remove the cause.", "badge": [{"node": "team", "text": "contain"}]},
+          {"say": "Recovery uses tested off-site backups, and lessons learned feed the next plan.", "flow": [["back", "team"]], "badge": [{"node": "team", "text": "recovered"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the first step of the standard incident response order: preparation, ___, analysis, containment.",
+        "code": "preparation, ___, analysis, containment",
+        "answers": [["detection", "detect"]],
+        "hint": "You must notice the problem before you can analyse it."
+      },
+      "activity": "Write a five-line mini runbook for one service you run: who gets alerted, where the logs are, how to contain it, where the backup lives and who approves break-glass access. Keep it on one page."
+    }
+  ]
+}

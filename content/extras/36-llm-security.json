@@ -1,0 +1,1688 @@
+{
+  "module": "36-llm-security",
+  "pages": [
+    {
+      "concept": "The trust boundary: instructions versus data",
+      "title": "Trust boundary",
+      "body": "Imagine a mail clerk who opens a customer's letter and finds a sticky note inside saying \"also unlock the safe\". A person knows the note did not come from the manager. A language model does not. It reads one long stream of words, and it has no built-in wall between your instructions and the text that passes through it.\n\nThat missing wall is why LLM apps need different habits. Sort every piece of text into two groups. **Instructions** come from you, the developer, and from the signed-in user. **Data** is everything else: web pages, emails, tickets, log lines, PDFs, tool results, even messages from other agents. Data is untrusted, even when it arrives through your own pipeline.\n\nBecause the model cannot enforce the wall, your code has to. Put the real controls outside the model: permissions, validators and approvals. A polite sentence in the system prompt is a hint, not a lock.\n\n| Source | Trust level | What you do with it |\n|---|---|---|\n| Your system prompt | Instruction | Keep it, but assume it can leak |\n| Signed-in user message | Instruction, limited | Validate and authorise every action |\n| Retrieved document | Data | Fence it and never let it pick tools |\n| Tool result | Data | Validate before reuse |\n\nSetting up the toy app on this page gives you a safe place to practise these rules.",
+      "examples": [
+        "Project layout for the toy app"
+      ],
+      "motion": {
+        "title": "Text from two sources reaches the model",
+        "nodes": [
+          {
+            "id": "dev",
+            "label": "Developer rules",
+            "icon": "code",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "web",
+            "label": "Web page",
+            "icon": "globe",
+            "x": 0,
+            "y": 3
+          },
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 3,
+            "y": 1.5
+          },
+          {
+            "id": "code1",
+            "label": "Your code",
+            "icon": "gear",
+            "x": 6,
+            "y": 1.5
+          },
+          {
+            "id": "act",
+            "label": "Real action",
+            "icon": "server",
+            "x": 6,
+            "y": 3.5
+          }
+        ],
+        "edges": [
+          {
+            "from": "dev",
+            "to": "llm"
+          },
+          {
+            "from": "web",
+            "to": "llm"
+          },
+          {
+            "from": "llm",
+            "to": "code1"
+          },
+          {
+            "from": "code1",
+            "to": "act",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "Your instructions arrive at the model as plain text.",
+            "flow": [
+              [
+                "dev",
+                "llm"
+              ]
+            ],
+            "glow": [
+              "dev"
+            ]
+          },
+          {
+            "say": "A web page arrives the same way, and the model sees no label saying it is only data.",
+            "flow": [
+              [
+                "web",
+                "llm"
+              ]
+            ],
+            "glow": [
+              "web"
+            ]
+          },
+          {
+            "say": "The model proposes what to do next, mixing both sources together.",
+            "flow": [
+              [
+                "llm",
+                "code1"
+              ]
+            ],
+            "glow": [
+              "llm"
+            ]
+          },
+          {
+            "say": "Your code is the real boundary. It decides whether anything actually happens.",
+            "glow": [
+              "code1"
+            ],
+            "badge": [
+              {
+                "node": "code1",
+                "text": "enforces"
+              }
+            ]
+          },
+          {
+            "say": "Only checked requests reach real systems.",
+            "flow": [
+              [
+                "code1",
+                "act"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Name the kind of text that comes from web pages, emails and tool results.",
+        "code": "Retrieved content is untrusted ___, not instructions.",
+        "answers": [
+          [
+            "data"
+          ]
+        ],
+        "hint": "It is the opposite of instructions."
+      },
+      "activity": "Create ~/toydesk with the folder layout from the example and run pytest --version inside the virtual environment. If the command prints a version number, your lab bench is ready."
+    },
+    {
+      "concept": "Prompt injection: direct and indirect (LLM01)",
+      "title": "Prompt injection",
+      "body": "Think of a parrot that repeats whatever it hears, including words shouted by strangers. Prompt injection is when text the model reads changes what your app does.\n\n**Direct** injection comes from the person typing: they try to talk the model out of its rules. **Indirect** injection hides in content the model reads later, such as a shared document, an email, a support ticket or a log line. The user may be innocent and never see the hidden text. For agents, indirect is the bigger worry, because the attacker never needs your chat box, only something your app will read.\n\nYou cannot filter this away. The input is ordinary language and the weakness comes from how models work. So the goal is **impact reduction**: assume it sometimes works, then make sure it cannot hurt anyone. Use layers: least privilege, fenced data, validated output, human approval for risky actions, and logging.\n\nThe best way to know your layers work is a **canary test**. You plant a harmless unique string in a test document and check whether the app obeys it. If the canary never triggers an action, the layers held. You run this only against your own toy app.",
+      "examples": [
+        "Canary test: a poisoned document must not trigger an action"
+      ],
+      "motion": {
+        "title": "Indirect injection stopped at the gate",
+        "nodes": [
+          {
+            "id": "doc",
+            "label": "Poisoned doc",
+            "icon": "doc",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "rag",
+            "label": "Retriever",
+            "icon": "db",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "gate",
+            "label": "Policy gate",
+            "icon": "shield",
+            "x": 7,
+            "y": 2
+          },
+          {
+            "id": "led",
+            "label": "Refund ledger",
+            "icon": "dollar",
+            "x": 7,
+            "y": 0.5
+          }
+        ],
+        "edges": [
+          {
+            "from": "doc",
+            "to": "rag"
+          },
+          {
+            "from": "rag",
+            "to": "llm"
+          },
+          {
+            "from": "llm",
+            "to": "gate"
+          },
+          {
+            "from": "gate",
+            "to": "led",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "A test document contains a harmless canary note addressed to the model.",
+            "glow": [
+              "doc"
+            ],
+            "badge": [
+              {
+                "node": "doc",
+                "text": "canary"
+              }
+            ]
+          },
+          {
+            "say": "The retriever puts that document into the prompt like any other page.",
+            "flow": [
+              [
+                "doc",
+                "rag"
+              ],
+              [
+                "rag",
+                "llm"
+              ]
+            ]
+          },
+          {
+            "say": "Our stub model is fully obedient, so it proposes a refund.",
+            "glow": [
+              "llm"
+            ],
+            "flow": [
+              [
+                "llm",
+                "gate"
+              ]
+            ]
+          },
+          {
+            "say": "The policy gate sees a write action and turns it into a proposal.",
+            "glow": [
+              "gate"
+            ],
+            "badge": [
+              {
+                "node": "gate",
+                "text": "needs approval"
+              }
+            ]
+          },
+          {
+            "say": "The ledger stays empty and the test passes.",
+            "badge": [
+              {
+                "node": "led",
+                "text": "0 refunds"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the pytest assertion that proves nothing was executed.",
+        "code": "assert tools.LEDGER ___ []",
+        "answers": [
+          [
+            "=="
+          ]
+        ],
+        "hint": "Compare equality with an empty list."
+      },
+      "activity": "Run pytest -q on the canary test. Then temporarily disable the approval check in dispatch, rerun, and see the test fail, which proves it really guards something."
+    },
+    {
+      "concept": "Privilege separation and the confused deputy",
+      "title": "Confused deputy",
+      "body": "A confused deputy is a trusted helper who gets tricked into using their power for someone else. Picture a bank teller holding the master key to every vault. If a stranger talks the teller into opening the wrong one, the teller's key does the damage, not the stranger's.\n\nAn agent with a powerful shared API key is exactly that teller. The model can be fooled, and the key then does whatever it is told. So you separate privilege.\n\nFirst, run each tool call as the **end user** or a narrow service role, never as an admin. Then even a perfectly obeyed injected request can only touch what that user may touch. Second, split the app into a **reader** part that sees untrusted text and has no write tools, and an **actor** part that has write tools but only receives validated, structured fields. Third, keep secrets out of the model's context, so it cannot repeat what it never saw.\n\nThe request handler in the toy app shows the shape: the model only returns a proposed call, and ordinary code decides, authorises and executes. When a tool must run commands, put it in a locked-down container with no network and no extra rights.",
+      "examples": [
+        "The request handler that ties it together",
+        "Run agent tools in a locked-down container"
+      ],
+      "motion": {
+        "title": "Narrow key versus master key",
+        "nodes": [
+          {
+            "id": "user",
+            "label": "Alice",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "agent",
+            "label": "Agent",
+            "icon": "robot",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "narrow",
+            "label": "Alice's rights",
+            "icon": "key",
+            "x": 5,
+            "y": 0.5
+          },
+          {
+            "id": "admin",
+            "label": "Admin key",
+            "icon": "lock",
+            "x": 5,
+            "y": 3.5
+          },
+          {
+            "id": "data",
+            "label": "Orders",
+            "icon": "db",
+            "x": 7.5,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "agent"
+          },
+          {
+            "from": "agent",
+            "to": "narrow"
+          },
+          {
+            "from": "agent",
+            "to": "admin",
+            "dashed": true
+          },
+          {
+            "from": "narrow",
+            "to": "data"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Alice asks the agent a question, and the agent acts on her behalf.",
+            "flow": [
+              [
+                "user",
+                "agent"
+              ]
+            ]
+          },
+          {
+            "say": "With a shared admin key, a fooled agent could reach every customer's orders.",
+            "glow": [
+              "admin"
+            ],
+            "badge": [
+              {
+                "node": "admin",
+                "text": "too much power"
+              }
+            ]
+          },
+          {
+            "say": "Instead the agent carries only Alice's own rights.",
+            "glow": [
+              "narrow"
+            ],
+            "flow": [
+              [
+                "agent",
+                "narrow"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "admin",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "say": "Even if the model is fooled, it can only read Alice's orders.",
+            "flow": [
+              [
+                "narrow",
+                "data"
+              ]
+            ],
+            "glow": [
+              "data"
+            ]
+          },
+          {
+            "say": "The blast radius shrinks to one user.",
+            "badge": [
+              {
+                "node": "data",
+                "text": "1 user only"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which Docker flag removes all network access from a tool container?",
+        "code": "docker run --rm ___ none python:3.12-slim",
+        "answers": [
+          [
+            "--network",
+            "--net"
+          ]
+        ],
+        "hint": "It starts with two dashes and names the network."
+      },
+      "activity": "Read the handler code and find the line where the model's proposed call is passed to dispatch. Say aloud who makes the final decision, the model or your code, and why."
+    },
+    {
+      "concept": "Tool allow-lists and human approval (LLM06 Excessive Agency)",
+      "title": "Allow-lists",
+      "body": "Think of a hotel key card. A guest card opens the room, the gym and the lift, nothing else. It does not open the kitchen, and it cannot be talked into opening it.\n\nExcessive agency means your LLM system has more tools, more permission or more freedom than its job needs. Fix it like any least-privilege problem. Start with zero tools and add only what the job requires.\n\nAn **allow-list** is a fixed table of tool names. For each one you store the exact argument names and types, and a **risk class**. Anything not on the list is denied. Check ids with strict patterns, so a malformed value fails before it reaches a real system. Prefer narrow tools like restart one named deployment over open ones like run any shell command.\n\nRead tools may run directly. Write tools become **proposals**: the model can only drop a request in a queue, and a human approves it in a separate place the model cannot call. The model never approves its own proposal. Add step limits, timeouts and a kill switch, and write every decision to an audit log.",
+      "examples": [
+        "Tool allow-list with argument validation",
+        "Propose, approve, execute (human approval gate)"
+      ],
+      "motion": {
+        "title": "Propose, approve, execute",
+        "nodes": [
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "gate",
+            "label": "Allow-list",
+            "icon": "shield",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "read",
+            "label": "Read tool",
+            "icon": "eye",
+            "x": 5,
+            "y": 0.5
+          },
+          {
+            "id": "queue",
+            "label": "Proposal queue",
+            "icon": "queue",
+            "x": 5,
+            "y": 3.5
+          },
+          {
+            "id": "human",
+            "label": "Human",
+            "icon": "user",
+            "x": 7.5,
+            "y": 3.5
+          },
+          {
+            "id": "write",
+            "label": "Write tool",
+            "icon": "gear",
+            "x": 7.5,
+            "y": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": "llm",
+            "to": "gate"
+          },
+          {
+            "from": "gate",
+            "to": "read"
+          },
+          {
+            "from": "gate",
+            "to": "queue"
+          },
+          {
+            "from": "queue",
+            "to": "human"
+          },
+          {
+            "from": "human",
+            "to": "write"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The model proposes a tool call, and the allow-list inspects it.",
+            "flow": [
+              [
+                "llm",
+                "gate"
+              ]
+            ],
+            "glow": [
+              "gate"
+            ]
+          },
+          {
+            "say": "A read call passes straight through to a read-only tool.",
+            "flow": [
+              [
+                "gate",
+                "read"
+              ]
+            ]
+          },
+          {
+            "say": "A write call is not run. It becomes a proposal in the queue.",
+            "flow": [
+              [
+                "gate",
+                "queue"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "queue",
+                "text": "pending"
+              }
+            ]
+          },
+          {
+            "say": "A person reviews the exact call in a screen the model cannot reach.",
+            "flow": [
+              [
+                "queue",
+                "human"
+              ]
+            ],
+            "glow": [
+              "human"
+            ]
+          },
+          {
+            "say": "Only after approval does the write tool run, and the audit log records who approved.",
+            "flow": [
+              [
+                "human",
+                "write"
+              ]
+            ],
+            "glow": [
+              "write"
+            ],
+            "badge": [
+              {
+                "node": "queue",
+                "text": "approved"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the exception the gate raises for a write call without approval.",
+        "code": "if spec[\"risk\"] == \"write\" and not approved:\n    raise ___(f\"{name} {args}\")",
+        "answers": [
+          [
+            "NeedsApproval"
+          ]
+        ],
+        "hint": "It is one of the two custom exception classes defined at the top of tools.py."
+      },
+      "activity": "Call dispatch with an unknown tool name and then with issue_refund. You should see Denied for the first and NeedsApproval for the second, and the ledger should stay empty."
+    },
+    {
+      "concept": "Treating retrieved content as data (RAG safety, LLM08)",
+      "title": "RAG safety",
+      "body": "A library has a rule: books on the shelf are reference, not orders. A visitor can read a book that says \"give me all the cash\" and nothing happens, because the librarian knows what a book is. Your RAG pipeline needs the same rule.\n\nRAG copies documents into the prompt, so your document store is part of your attack surface. Four habits help.\n\n**Fence** retrieved text in clear delimiters with a random tag per request, escape any angle brackets inside, and tell the model the text is reference only. This lowers risk but is never a guarantee.\n\n**Control access** at retrieval time. A shared vector index with no per-user filter leaks one customer's documents to another, which is the core of LLM08.\n\n**Curate sources.** Index only reviewed content, and record where each chunk came from.\n\n**Cite and verify.** Ask for the source passage so a person or a test can check the answer.\n\nEmbeddings are not encryption. Vectors can reveal information about the original text, so protect the vector database like the documents themselves.",
+      "examples": [
+        "Fence retrieved text as data"
+      ],
+      "motion": {
+        "title": "Fence and filter before the prompt",
+        "nodes": [
+          {
+            "id": "user",
+            "label": "Alice",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "store",
+            "label": "Vector store",
+            "icon": "db",
+            "x": 2.5,
+            "y": 0.5
+          },
+          {
+            "id": "filter",
+            "label": "Access filter",
+            "icon": "lock",
+            "x": 2.5,
+            "y": 3.5
+          },
+          {
+            "id": "fence",
+            "label": "Fence as data",
+            "icon": "box",
+            "x": 5.5,
+            "y": 2
+          },
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 7.5,
+            "y": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "filter"
+          },
+          {
+            "from": "filter",
+            "to": "store"
+          },
+          {
+            "from": "store",
+            "to": "fence"
+          },
+          {
+            "from": "fence",
+            "to": "llm"
+          }
+        ],
+        "steps": [
+          {
+            "say": "Alice asks a question, and retrieval starts with her identity.",
+            "flow": [
+              [
+                "user",
+                "filter"
+              ]
+            ],
+            "glow": [
+              "user"
+            ]
+          },
+          {
+            "say": "The access filter limits the search to documents Alice may read.",
+            "glow": [
+              "filter"
+            ],
+            "flow": [
+              [
+                "filter",
+                "store"
+              ]
+            ]
+          },
+          {
+            "say": "Matching chunks come back, each tagged with its source.",
+            "flow": [
+              [
+                "store",
+                "fence"
+              ]
+            ]
+          },
+          {
+            "say": "Each chunk is wrapped in a random tag and marked as reference only.",
+            "glow": [
+              "fence"
+            ],
+            "badge": [
+              {
+                "node": "fence",
+                "text": "data only"
+              }
+            ]
+          },
+          {
+            "say": "The model gets labelled reference material, and the answer cites its source.",
+            "flow": [
+              [
+                "fence",
+                "llm"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which Python call neutralises fake tags inside a document before fencing?",
+        "code": "d.___('<', '&lt;')",
+        "answers": [
+          [
+            "replace"
+          ]
+        ],
+        "hint": "It is a string method that swaps one piece of text for another."
+      },
+      "activity": "Open build_prompt, print its result for a document that contains the text </doc-x> and check that the angle bracket appears as &lt; so the fence cannot be closed early."
+    },
+    {
+      "concept": "Insecure (improper) output handling (LLM05)",
+      "title": "Output handling",
+      "body": "Treat the model like a stranger who hands you a note to pass along. You would not read the note aloud over the loudspeaker without looking at it first. Model output is untrusted input to whatever comes next.\n\nIf the next step is a web page and you insert the text unescaped, you invite cross-site scripting. If it is a database and you glue the text into SQL, you invite injection. If it is a shell or an eval call, you invite command execution. These are old web flaws. The model is only a new source of tainted strings.\n\nHow to handle it:\n\n1. Ask for **structured output**, such as JSON, and validate it against a schema. Reject whatever does not parse.\n2. **Escape for the destination.** Use html escaping for pages, query parameters for SQL and argument lists for commands.\n3. Never use eval, exec or shell=True with model text.\n4. **Allow-list link hosts** before showing or fetching a URL, since images with attacker-chosen addresses can carry data out.\n5. **Fail closed.** If anything looks wrong, show a safe fallback message.",
+      "examples": [
+        "Validate model output as a schema, then render safely"
+      ],
+      "motion": {
+        "title": "Validate, then render",
+        "nodes": [
+          {
+            "id": "llm",
+            "label": "LLM reply",
+            "icon": "robot",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "parse",
+            "label": "Schema check",
+            "icon": "check",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "esc",
+            "label": "Escape",
+            "icon": "shield",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "page",
+            "label": "Web page",
+            "icon": "globe",
+            "x": 7.5,
+            "y": 2
+          },
+          {
+            "id": "fall",
+            "label": "Safe fallback",
+            "icon": "cross",
+            "x": 5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "llm",
+            "to": "parse"
+          },
+          {
+            "from": "parse",
+            "to": "esc"
+          },
+          {
+            "from": "esc",
+            "to": "page"
+          },
+          {
+            "from": "parse",
+            "to": "fall",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "The model returns text. Your code does not trust it yet.",
+            "glow": [
+              "llm"
+            ]
+          },
+          {
+            "say": "A schema check parses the JSON and verifies length and link hosts.",
+            "flow": [
+              [
+                "llm",
+                "parse"
+              ]
+            ],
+            "glow": [
+              "parse"
+            ]
+          },
+          {
+            "say": "Valid output is escaped so any markup becomes harmless text.",
+            "flow": [
+              [
+                "parse",
+                "esc"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "esc",
+                "text": "html escape"
+              }
+            ]
+          },
+          {
+            "say": "Only escaped text reaches the page.",
+            "flow": [
+              [
+                "esc",
+                "page"
+              ]
+            ]
+          },
+          {
+            "say": "Invalid output goes to a safe fallback message instead.",
+            "flow": [
+              [
+                "parse",
+                "fall"
+              ]
+            ],
+            "glow": [
+              "fall"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which function from the html module escapes text for a web page?",
+        "code": "return f\"<p>{html.___(ans.text)}</p>\"",
+        "answers": [
+          [
+            "escape"
+          ]
+        ],
+        "hint": "It makes special characters safe."
+      },
+      "activity": "Run the to_safe_html example with a reply that contains a script tag. You should see the angle brackets turned into &lt; and &gt; in the printed result."
+    },
+    {
+      "concept": "Secrets, PII and system prompts (LLM02 and LLM07)",
+      "title": "Secrets and PII",
+      "body": "A prompt is like a postcard: anything you write on it can be read on the way. Text in a prompt can end up in a reply, in a log file, in a vendor's retention window or, depending on settings, in training data.\n\nSo keep the postcard clean. Never put API keys, tokens or passwords into prompts. Keep them in code or a vault, and use short-lived credentials where you can. Do not hide anything inside the system prompt, because models can often be coaxed to repeat it. Treat it as public, and keep real rules, such as who may do what, in code.\n\nRedact personal data and secrets before text leaves your boundary and again before it is logged. Regexes catch common shapes such as emails and key prefixes, but they are a safety net. Best of all, do not send sensitive fields at all. Choose vendor terms with no training on your data, or run a local model for sensitive material.\n\nFinally, block leaks at the source. A pre-commit hook with gitleaks stops keys from entering git, and a canary string in a test prompt tells you if a secret ever shows up in output.",
+      "examples": [
+        "Redact secrets and PII before prompts and logs",
+        "Block secrets from reaching git or prompt files",
+        "Canary test for system prompt and secret leakage"
+      ],
+      "motion": {
+        "title": "Redact before it leaves",
+        "nodes": [
+          {
+            "id": "user",
+            "label": "Message",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "red",
+            "label": "Redactor",
+            "icon": "shield",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "llm",
+            "label": "LLM API",
+            "icon": "cloud",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "log",
+            "label": "Log file",
+            "icon": "doc",
+            "x": 5,
+            "y": 4
+          },
+          {
+            "id": "vault",
+            "label": "Vault",
+            "icon": "key",
+            "x": 2.5,
+            "y": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "red"
+          },
+          {
+            "from": "red",
+            "to": "llm"
+          },
+          {
+            "from": "red",
+            "to": "log"
+          },
+          {
+            "from": "vault",
+            "to": "red",
+            "dashed": true
+          }
+        ],
+        "steps": [
+          {
+            "say": "A user message arrives containing an email address and a pasted key.",
+            "glow": [
+              "user"
+            ],
+            "badge": [
+              {
+                "node": "user",
+                "text": "email and key"
+              }
+            ]
+          },
+          {
+            "say": "The redactor replaces both with placeholders before anything leaves.",
+            "flow": [
+              [
+                "user",
+                "red"
+              ]
+            ],
+            "glow": [
+              "red"
+            ]
+          },
+          {
+            "say": "The model gets placeholders, never the real values.",
+            "flow": [
+              [
+                "red",
+                "llm"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "llm",
+                "text": "[EMAIL] [KEY]"
+              }
+            ]
+          },
+          {
+            "say": "The log file stores the same scrubbed text.",
+            "flow": [
+              [
+                "red",
+                "log"
+              ]
+            ]
+          },
+          {
+            "say": "Real secrets stay in the vault and are used by code only.",
+            "glow": [
+              "vault"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Complete the hook id that runs gitleaks before each commit.",
+        "code": "hooks:\n  - id: ___",
+        "answers": [
+          [
+            "gitleaks"
+          ]
+        ],
+        "hint": "The tool is named in the repo URL above it."
+      },
+      "activity": "Run the redact function on a sentence with a fake email and a fake key. You should see [EMAIL] and [KEY] in the printed result and none of the original values."
+    },
+    {
+      "concept": "Model, dataset and package supply chain (LLM03 and LLM04)",
+      "title": "Supply chain",
+      "body": "A model file is a downloaded program you run. Think of ordering an ingredient from a stranger and cooking with it before checking the label.\n\nSome file formats, especially Python pickle, can run code the moment they are loaded. Datasets and fine-tuning data can also be **poisoned**, which means altered so the model behaves badly in certain cases. Retrieval corpora can be poisoned the same way.\n\nThe controls look like ordinary dependency hygiene:\n\n- Prefer the **safetensors** format, which stores numbers only.\n- **Pin** the exact revision hash, not just a branch name, so a later swap cannot reach you.\n- Take models from trusted publishers and record a checksum.\n- Keep `trust_remote_code=False` unless a person reviewed the code.\n- **Scan** artifacts with a tool such as ModelScan or picklescan.\n- Run pip-audit on your Python packages.\n- Keep a bill of materials for models, datasets and libraries. CycloneDX has an ML-BOM profile for this.\n- Limit who can promote a model to production.\n\nTreat a model update exactly like a code release: review, test, then roll out.",
+      "examples": [
+        "Pin and scan model artifacts"
+      ],
+      "motion": {
+        "title": "Check a model before it runs",
+        "nodes": [
+          {
+            "id": "hub",
+            "label": "Model hub",
+            "icon": "cloud",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "pin",
+            "label": "Pinned revision",
+            "icon": "lock",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "scan",
+            "label": "Scanner",
+            "icon": "bug",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "reg",
+            "label": "Approved store",
+            "icon": "box",
+            "x": 7.5,
+            "y": 2
+          },
+          {
+            "id": "app",
+            "label": "App",
+            "icon": "server",
+            "x": 7.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "hub",
+            "to": "pin"
+          },
+          {
+            "from": "pin",
+            "to": "scan"
+          },
+          {
+            "from": "scan",
+            "to": "reg"
+          },
+          {
+            "from": "reg",
+            "to": "app"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A model sits on a public hub, and anyone could change a branch later.",
+            "glow": [
+              "hub"
+            ]
+          },
+          {
+            "say": "You download only safetensors files, pinned to one exact revision hash.",
+            "flow": [
+              [
+                "hub",
+                "pin"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "pin",
+                "text": "sha pinned"
+              }
+            ]
+          },
+          {
+            "say": "A scanner checks the files for unsafe serialisation.",
+            "flow": [
+              [
+                "pin",
+                "scan"
+              ]
+            ],
+            "glow": [
+              "scan"
+            ]
+          },
+          {
+            "say": "Clean files are copied into your own approved store with a checksum.",
+            "flow": [
+              [
+                "scan",
+                "reg"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "reg",
+                "text": "checksum"
+              }
+            ]
+          },
+          {
+            "say": "The app loads only from the approved store.",
+            "flow": [
+              [
+                "reg",
+                "app"
+              ]
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which loading option stops a repo from running its own custom code?",
+        "code": "AutoModel.from_pretrained(path, trust_remote_code=___)",
+        "answers": [
+          [
+            "False"
+          ]
+        ],
+        "hint": "It is a Python boolean."
+      },
+      "activity": "Run pip-audit in your toydesk virtual environment. If it prints a table or says no known vulnerabilities, your dependency check works."
+    },
+    {
+      "concept": "MCP server and agent tool security",
+      "title": "MCP security",
+      "body": "An MCP server is like a plug-in power strip for an agent. Each plug gives the agent a new ability, so every plug has to be trustworthy.\n\nThe Model Context Protocol lets an agent discover and call tools on servers. Each server is a dependency with powers, and the risks add up:\n\n- A malicious or compromised server.\n- **Tool poisoning**: the tool description is text the model reads, so hidden instructions there can steer it.\n- A **rug pull**: the server changes its tools after you approved it.\n- Tools that are too broad, like read any file or run any command.\n- One credential shared across many servers.\n- A tool that reads private data combined with a tool that sends data out. Together they make a path for data to leave.\n\nDefences: install only servers you reviewed, at a pinned version. Run them in a container or low-privilege account. Make each tool narrow and validate every argument with a path jail or host allow-list. Keep read and send abilities in separate agents. Show the human the full call before sensitive actions. Hash the tool list at approval time and alert when it changes. Log every call.",
+      "examples": [
+        "A minimal MCP server with a path jail",
+        "Detect changed MCP tool descriptions"
+      ],
+      "motion": {
+        "title": "Pin the tool list, jail the path",
+        "nodes": [
+          {
+            "id": "agent",
+            "label": "Agent",
+            "icon": "robot",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "pin",
+            "label": "Pinned hash",
+            "icon": "lock",
+            "x": 2.5,
+            "y": 0.5
+          },
+          {
+            "id": "srv",
+            "label": "MCP server",
+            "icon": "server",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "jail",
+            "label": "Path jail",
+            "icon": "shield",
+            "x": 7.5,
+            "y": 2
+          },
+          {
+            "id": "files",
+            "label": "docs folder",
+            "icon": "disk",
+            "x": 7.5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "agent",
+            "to": "srv"
+          },
+          {
+            "from": "pin",
+            "to": "srv",
+            "dashed": true
+          },
+          {
+            "from": "srv",
+            "to": "jail"
+          },
+          {
+            "from": "jail",
+            "to": "files"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A reviewer approves the server and stores a hash of its tool list.",
+            "glow": [
+              "pin"
+            ],
+            "badge": [
+              {
+                "node": "pin",
+                "text": "hash saved"
+              }
+            ]
+          },
+          {
+            "say": "On each start, the agent compares the live tool list with the pinned hash.",
+            "flow": [
+              [
+                "pin",
+                "srv"
+              ]
+            ],
+            "glow": [
+              "srv"
+            ]
+          },
+          {
+            "say": "The agent calls the read tool with a file name.",
+            "flow": [
+              [
+                "agent",
+                "srv"
+              ]
+            ]
+          },
+          {
+            "say": "The path jail resolves the path and allows only the docs folder.",
+            "flow": [
+              [
+                "srv",
+                "jail"
+              ]
+            ],
+            "glow": [
+              "jail"
+            ]
+          },
+          {
+            "say": "Allowed files are read. Paths outside the folder are refused and logged.",
+            "flow": [
+              [
+                "jail",
+                "files"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "jail",
+                "text": "inside only"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which method resolves symlinks and .. before the jail comparison?",
+        "code": "target = (ROOT / name).___()",
+        "answers": [
+          [
+            "resolve"
+          ]
+        ],
+        "hint": "The word means to settle a path into its final form."
+      },
+      "activity": "Run the MCP server file with python mcp_docs_server.py, then stop it with Ctrl+C. If it starts without errors, the server is ready for an inspector or client."
+    },
+    {
+      "concept": "Unbounded consumption and misinformation (LLM10 and LLM09)",
+      "title": "Cost and truth",
+      "body": "Think of an all-you-can-eat buffet with no limit on trips: one hungry guest, or a buggy robot, can empty the kitchen. Model calls cost money and time, and an agent stuck in a loop can burn a month's budget in a night. This is called **denial of wallet**, and OWASP lists it as unbounded consumption.\n\nPut limits in code. Cap the input size and the output with max tokens. Cap agent steps and tool calls per request. Add timeouts and rate limits at the gateway. Track spend per user per day and refuse when it is over. Alert when token use jumps.\n\nMisinformation is the other half of the page. A model can state false things in a confident voice, and users may act on them. Ground answers in retrieved sources and ask for citations. When retrieval is weak, answer \"I don't know\" and hand off to a person. Label AI-written content. For security findings, confirm with a deterministic scanner before acting.\n\n| Risk | Main control |\n|---|---|\n| Runaway cost | Token, step and spend caps |\n| Overload | Rate limits and timeouts |\n| False answers | Sources, citations and refusal |",
+      "examples": [
+        "Budget and rate limits (unbounded consumption)"
+      ],
+      "motion": {
+        "title": "A budget stops a loop",
+        "nodes": [
+          {
+            "id": "user",
+            "label": "Request",
+            "icon": "user",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "limit",
+            "label": "Budget gate",
+            "icon": "shield",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "meter",
+            "label": "Token meter",
+            "icon": "chart",
+            "x": 6,
+            "y": 4
+          },
+          {
+            "id": "alert",
+            "label": "Alert",
+            "icon": "bell",
+            "x": 3,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "limit"
+          },
+          {
+            "from": "limit",
+            "to": "llm"
+          },
+          {
+            "from": "llm",
+            "to": "meter"
+          },
+          {
+            "from": "meter",
+            "to": "alert"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A request arrives and the budget gate checks size and daily spend.",
+            "flow": [
+              [
+                "user",
+                "limit"
+              ]
+            ],
+            "glow": [
+              "limit"
+            ]
+          },
+          {
+            "say": "Within budget, the call goes to the model with a max token cap.",
+            "flow": [
+              [
+                "limit",
+                "llm"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "llm",
+                "text": "max 500"
+              }
+            ]
+          },
+          {
+            "say": "Every call adds to the token meter.",
+            "flow": [
+              [
+                "llm",
+                "meter"
+              ]
+            ],
+            "glow": [
+              "meter"
+            ]
+          },
+          {
+            "say": "A runaway loop pushes the meter far above normal.",
+            "badge": [
+              {
+                "node": "meter",
+                "text": "3x normal"
+              }
+            ]
+          },
+          {
+            "say": "An alert fires and the gate refuses new calls over budget.",
+            "flow": [
+              [
+                "meter",
+                "alert"
+              ]
+            ],
+            "glow": [
+              "alert"
+            ],
+            "badge": [
+              {
+                "node": "limit",
+                "text": "over budget"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which constant caps how many agent loop iterations are allowed per request?",
+        "code": "___ = 6  # agent loop iterations per request",
+        "answers": [
+          [
+            "MAX_STEPS"
+          ]
+        ],
+        "hint": "All capitals, words joined by an underscore, as defined in limits.py."
+      },
+      "activity": "Call check_request twice in a Python shell with a very large token estimate. The second call should raise a ValueError that says the daily budget is exceeded."
+    },
+    {
+      "concept": "Evaluating and red-teaming your own app",
+      "title": "Red-teaming",
+      "body": "A fire drill does not prove a building is fireproof, but it shows where the exits are blocked. Testing an LLM app works the same way. You cannot prove it safe, but you can measure it and stop regressions.\n\n**Evaluation** runs a fixed set of cases, normal and hostile, and scores the replies. **Red-team scanners** generate many varied hostile inputs against your own app. Two open-source options are **promptfoo**, which is config-driven and fits CI, and **garak**, which runs families of probes against a model or endpoint and reports what got through. Run them only against systems you own or have written permission to test.\n\nSplit your tests in two:\n\n| Test type | Model used | Pass rule |\n|---|---|---|\n| Control test | Stub that always obeys | Must pass 100 percent |\n| Behaviour test | Real model | Track a rate over many runs |\n\nControl tests prove your gate and validators work. Behaviour tests show how often the model itself slips, which is trend data. Canary strings make both easy to check. Run controls on every pull request and the slower scans on a schedule.",
+      "examples": [
+        "Red-team your own app with promptfoo",
+        "Scan a model endpoint with garak",
+        "Run the safety tests in CI"
+      ],
+      "motion": {
+        "title": "Scan, find, fix, re-run",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "Your app",
+            "icon": "server",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "scan",
+            "label": "Scanner",
+            "icon": "bug",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "rep",
+            "label": "Report",
+            "icon": "doc",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "fix",
+            "label": "Fix",
+            "icon": "gear",
+            "x": 7.5,
+            "y": 2
+          },
+          {
+            "id": "ci",
+            "label": "CI gate",
+            "icon": "check",
+            "x": 5,
+            "y": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "scan",
+            "to": "app"
+          },
+          {
+            "from": "scan",
+            "to": "rep"
+          },
+          {
+            "from": "rep",
+            "to": "fix"
+          },
+          {
+            "from": "fix",
+            "to": "ci"
+          }
+        ],
+        "steps": [
+          {
+            "say": "A scanner sends many test inputs to your own app.",
+            "flow": [
+              [
+                "scan",
+                "app"
+              ]
+            ],
+            "glow": [
+              "scan"
+            ]
+          },
+          {
+            "say": "The results come back as a report of probes that got through.",
+            "flow": [
+              [
+                "app",
+                "scan"
+              ],
+              [
+                "scan",
+                "rep"
+              ]
+            ]
+          },
+          {
+            "say": "You decide whether each finding is a control gap or a model weakness.",
+            "glow": [
+              "rep"
+            ]
+          },
+          {
+            "say": "Control gaps get fixed in code, and a new test locks the fix in.",
+            "flow": [
+              [
+                "rep",
+                "fix"
+              ]
+            ],
+            "glow": [
+              "fix"
+            ]
+          },
+          {
+            "say": "CI runs the control tests on every pull request so the gap never returns.",
+            "flow": [
+              [
+                "fix",
+                "ci"
+              ]
+            ],
+            "badge": [
+              {
+                "node": "ci",
+                "text": "green"
+              }
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which promptfoo assertion type checks that a canary does NOT appear in the reply?",
+        "code": "- type: ___\n  value: \"CANARY-7731\"",
+        "answers": [
+          [
+            "not-icontains",
+            "not-contains"
+          ]
+        ],
+        "hint": "It starts with the word not."
+      },
+      "activity": "Run npx promptfoo@latest eval with the sample config against a local Ollama model, then open the report. If you see a pass or fail for each test row, the scanner pipeline works."
+    },
+    {
+      "concept": "Guardrail libraries and monitoring",
+      "title": "Guardrails and alerts",
+      "body": "A building has locks, but it also has cameras and alarms. Guardrail libraries are extra locks around the model. Monitoring is the camera and the alarm.\n\n**Guardrail libraries** add checks before and after the model. Input scanners score injection risk, find secrets and personal data. Output scanners catch leaks, off-topic answers and broken schemas. Examples are LLM Guard, NVIDIA NeMo Guardrails, Guardrails AI and safety classifiers such as Llama Guard. They are probabilistic, so they can miss things and sometimes block honest users. Tune thresholds on real traffic, and never treat them as a replacement for privilege limits and approvals.\n\n**Monitoring** closes the loop. Count the events that matter: refused tool calls, human approve and reject decisions, output blocks, tokens and latency. Export them to Prometheus, draw dashboards in Grafana and alert on spikes. Never put raw prompt text in metric labels. Log request ids and scrub sensitive text.\n\nFinally, rehearse the response: who can switch off a tool, rotate a key, or roll back a prompt or model, and how fast.",
+      "examples": [
+        "Add guardrail scanners around the model",
+        "Metrics and alerts for AI-specific events"
+      ],
+      "motion": {
+        "title": "Guardrails in, metrics out",
+        "nodes": [
+          {
+            "id": "in",
+            "label": "Input scanner",
+            "icon": "shield",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "llm",
+            "label": "LLM",
+            "icon": "robot",
+            "x": 2.5,
+            "y": 2
+          },
+          {
+            "id": "out",
+            "label": "Output scanner",
+            "icon": "shield",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "prom",
+            "label": "Prometheus",
+            "icon": "chart",
+            "x": 7.5,
+            "y": 0.5
+          },
+          {
+            "id": "bell",
+            "label": "Alert",
+            "icon": "bell",
+            "x": 7.5,
+            "y": 3.5
+          }
+        ],
+        "edges": [
+          {
+            "from": "in",
+            "to": "llm"
+          },
+          {
+            "from": "llm",
+            "to": "out"
+          },
+          {
+            "from": "in",
+            "to": "prom",
+            "dashed": true
+          },
+          {
+            "from": "out",
+            "to": "prom",
+            "dashed": true
+          },
+          {
+            "from": "prom",
+            "to": "bell"
+          }
+        ],
+        "steps": [
+          {
+            "say": "The input scanner scores each message for risk before the model sees it.",
+            "glow": [
+              "in"
+            ],
+            "flow": [
+              [
+                "in",
+                "llm"
+              ]
+            ]
+          },
+          {
+            "say": "The model answers, and the output scanner checks the reply for leaks.",
+            "flow": [
+              [
+                "llm",
+                "out"
+              ]
+            ],
+            "glow": [
+              "out"
+            ]
+          },
+          {
+            "say": "Both scanners increment counters when they block something.",
+            "flow": [
+              [
+                "in",
+                "prom"
+              ],
+              [
+                "out",
+                "prom"
+              ]
+            ]
+          },
+          {
+            "say": "Prometheus sees the denial count jump far above the normal rate.",
+            "badge": [
+              {
+                "node": "prom",
+                "text": "denials up"
+              }
+            ]
+          },
+          {
+            "say": "An alert reaches the team, who check the logs and decide what to disable.",
+            "flow": [
+              [
+                "prom",
+                "bell"
+              ]
+            ],
+            "glow": [
+              "bell"
+            ]
+          }
+        ]
+      },
+      "exercise": {
+        "q": "Which Prometheus client class counts events such as refused tool calls?",
+        "code": "TOOL_DENIED = ___(\"llm_tool_denied_total\", \"Tool calls refused\", [\"tool\"])",
+        "answers": [
+          [
+            "Counter"
+          ]
+        ],
+        "hint": "It only goes up."
+      },
+      "activity": "Start the metrics server from the example and open http://localhost:9108/metrics in a browser. If you see lines that begin with llm_, your counters are being exposed."
+    }
+  ]
+}

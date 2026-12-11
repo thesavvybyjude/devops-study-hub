@@ -1,0 +1,468 @@
+{
+  "module": "02-roadmap",
+  "pages": [
+    {
+      "concept": "The big picture: eight phases and the module map",
+      "title": "Eight phases",
+      "body": "Think of a tall bookshelf with eight shelves. You fill the bottom shelf first because every shelf above it rests on the one below. The DevOps Hub works the same way: its 25 lessons sit on eight shelves called phases, and each lesson number is the module number on this site.\n\nPhase 0 orients you (modules 01 and 02). Phase 1 gives you the foundations: Linux, networking, shell scripting and Git. Phase 2 packs software into containers. Phase 3 builds pipelines that test and ship it. Phase 4 puts it on the cloud and describes it as code. Phase 5 runs it on Kubernetes. Phase 6 teaches you to watch it and fix it. Phase 7 adds security checks everywhere. Phase 8 covers big organisations, microservices and AI.\n\nUse the map in two ways. When you feel lost, find your shelf and ask whether the shelf below it is solid. When you plan your week, pick the next module on your shelf instead of jumping to whatever looks exciting.\n\n| Phase | Modules | Hours (about) |\n|---|---|---|\n| 1 Foundations | 03 to 06 | 38 |\n| 3 Pipelines | 09 to 12 | 39 |\n| 4 Cloud and IaC | 13 to 16 | 40 |\n\nAdd about half again for labs that go wrong. The whole map is close to 250 hours.",
+      "examples": [
+        "Check the toolchain on your Ubuntu laptop",
+        "Put a cost guard on your cloud account",
+        "Practise cheaply and offline with kind"
+      ],
+      "motion": {
+        "title": "Climbing the eight phases",
+        "nodes": [
+          {"id": "p1", "label": "1 Foundations", "icon": "terminal", "x": 0, "y": 0},
+          {"id": "p2", "label": "2 Containers", "icon": "container", "x": 2.5, "y": 0},
+          {"id": "p3", "label": "3 Pipelines", "icon": "gear", "x": 5, "y": 0},
+          {"id": "p4", "label": "4 Cloud + IaC", "icon": "cloud", "x": 7.5, "y": 0},
+          {"id": "p5", "label": "5 Kubernetes", "icon": "k8s", "x": 0, "y": 3},
+          {"id": "p6", "label": "6 Operate", "icon": "chart", "x": 2.5, "y": 3},
+          {"id": "p7", "label": "7 Security", "icon": "shield", "x": 5, "y": 3},
+          {"id": "p8", "label": "8 Scale + AI", "icon": "robot", "x": 7.5, "y": 3}
+        ],
+        "edges": [
+          {"from": "p1", "to": "p2"},
+          {"from": "p2", "to": "p3"},
+          {"from": "p3", "to": "p4"},
+          {"from": "p4", "to": "p5"},
+          {"from": "p5", "to": "p6"},
+          {"from": "p6", "to": "p7"},
+          {"from": "p7", "to": "p8"}
+        ],
+        "steps": [
+          {"say": "Phase zero orients you. Then Linux, networking, shell and Git form the foundation.", "glow": ["p1"]},
+          {"say": "Containers and pipelines come next, so your code can be packaged and shipped automatically.", "flow": [["p1", "p2"], ["p2", "p3"]], "glow": ["p2", "p3"]},
+          {"say": "Cloud and infrastructure as code give your pipeline a place to deploy.", "flow": [["p3", "p4"]], "glow": ["p4"]},
+          {"say": "Kubernetes runs it, and monitoring tells you how it behaves in production.", "flow": [["p4", "p5"], ["p5", "p6"]], "glow": ["p5", "p6"]},
+          {"say": "Security and scale sit on top, because they assume everything underneath already works.", "flow": [["p6", "p7"], ["p7", "p8"]], "badge": [{"node": "p8", "text": "~250 hours"}], "glow": ["p7", "p8"]}
+        ]
+      },
+      "exercise": {
+        "q": "Check whether docker is installed by asking the shell to look it up on your PATH.",
+        "code": "___ -v docker",
+        "answers": [["command"]],
+        "hint": "It is a shell built-in whose name means exactly what you are doing."
+      },
+      "activity": "Run the toolchain check loop from the examples and write down which tools say MISSING. It worked if every tool prints either a version number or MISSING, followed by your RAM and disk lines."
+    },
+    {
+      "concept": "Why this order: each layer is the debugging tool for the next",
+      "title": "Why this order",
+      "body": "Imagine learning to drive on a motorway before you can steer in a car park. When something goes wrong you have no idea which part to blame. DevOps layers behave the same way. Each layer is the tool you use to debug the next one.\n\nLinux is the ground that containers and Kubernetes stand on, so processes and permissions explain many failures. Networking explains every 'connection refused' you will ever see in Docker, Kubernetes or a cloud network. Shell scripting glues steps together before you own a pipeline. Git stores everything, including your infrastructure code. Docker produces the unit that pipelines build and Kubernetes runs. Terraform needs cloud basics first. Observability needs a running system to watch.\n\nWhen you skip a layer you do not save time. You move the confusion to a later place where it costs more. A pod that will not start often turns out to be a wrong port, a wrong DNS name or a file you may not read. Those are lessons from modules 03 and 04, not Kubernetes lessons.\n\nSo the rule is simple. If a new tool confuses you, check the layer under it first. Go back, fix that gap, then return.",
+      "examples": [],
+      "motion": {
+        "title": "The real cause sits one layer down",
+        "nodes": [
+          {"id": "lin", "label": "Linux 03", "icon": "terminal", "x": 0, "y": 2},
+          {"id": "net", "label": "Networking 04", "icon": "net", "x": 2, "y": 2},
+          {"id": "dock", "label": "Docker 07", "icon": "container", "x": 4, "y": 2},
+          {"id": "k8s", "label": "Kubernetes 17", "icon": "k8s", "x": 6, "y": 2},
+          {"id": "err", "label": "Conn. refused", "icon": "bug", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "lin", "to": "net"},
+          {"from": "net", "to": "dock"},
+          {"from": "dock", "to": "k8s"}
+        ],
+        "steps": [
+          {"say": "You learn Linux first, so processes, files and permissions already make sense.", "show": ["lin"], "glow": ["lin"]},
+          {"say": "Networking comes next, and it teaches you ports, DNS and routing.", "show": ["net"], "flow": [["lin", "net"]]},
+          {"say": "Docker and then Kubernetes reuse everything below them.", "show": ["dock", "k8s"], "flow": [["net", "dock"], ["dock", "k8s"]]},
+          {"say": "One day Kubernetes shows a connection refused error and the cluster looks guilty.", "show": ["err"], "flow": [["k8s", "err"]]},
+          {"say": "You look one layer down, find a wrong port, and the error finally makes sense.", "glow": ["net"], "badge": [{"node": "net", "text": "wrong port"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the name of module 04 in the Phase 1 line.",
+        "code": "03 Linux, 04 ___, 05 Shell Scripting, 06 Git",
+        "answers": [["Networking Essentials", "Networking", "networking"]],
+        "hint": "It explains DNS, ports and routing."
+      },
+      "activity": "Pick one error you once saw in any tool and write which layer underneath could have caused it. It worked if you can name one lower layer, such as DNS or file permissions."
+    },
+    {
+      "concept": "Two paths: the 6-month minimum and the full path",
+      "title": "Two paths",
+      "body": "Think of two ways to learn to cook for a restaurant. One is a short course that teaches you the dishes every kitchen needs. The other is the complete cookery school. You can start work after the short course and keep learning there.\n\nThe 6-month minimum path covers Linux, networking, scripting, Git, Docker, CI/CD, one cloud done properly, Terraform, Ansible, Kubernetes and monitoring. In this hub that is modules 01, 03, 04, 05, 06, 07, 09, 13, 15, 16, 17 and 19, plus the secure-by-default parts of 08 and 21. It comes to about 140 hours.\n\nThe full path adds the other pipeline tools (10 and 11), release strategies and GitOps (12), the second and third clouds (14), Kubernetes hardening (18), SRE (20), Security+ (22), enterprise process (23), architecture (24) and AI (25). That is about 250 hours.\n\n| | Minimum path | Full path |\n|---|---|---|\n| Hours | about 140 | about 250 |\n| Goal | first role or paid project | broad depth |\n| Start applying | after one strong project | while still learning |\n\nTake the minimum path first. Many people are hired after it plus one strong project, so do not wait until you finish everything.",
+      "examples": [],
+      "motion": {
+        "title": "Minimum path first, full path after",
+        "nodes": [
+          {"id": "you", "label": "You", "icon": "laptop", "x": 0, "y": 2},
+          {"id": "min", "label": "6-month path", "icon": "check", "x": 3, "y": 1},
+          {"id": "full", "label": "Full path", "icon": "chart", "x": 3, "y": 3},
+          {"id": "job", "label": "First role", "icon": "users", "x": 6, "y": 1},
+          {"id": "more", "label": "Learn the rest", "icon": "doc", "x": 6, "y": 3}
+        ],
+        "edges": [
+          {"from": "you", "to": "min"},
+          {"from": "you", "to": "full", "dashed": true},
+          {"from": "min", "to": "job"},
+          {"from": "job", "to": "more"}
+        ],
+        "steps": [
+          {"say": "You choose the minimum path first. It is about one hundred and forty hours of study.", "flow": [["you", "min"]], "badge": [{"node": "min", "text": "~140 h"}]},
+          {"say": "It ends with one full app shipped by a pipeline onto Kubernetes.", "glow": ["min"]},
+          {"say": "With that project in hand, you apply for junior roles, or paid projects.", "flow": [["min", "job"]], "glow": ["job"]},
+          {"say": "The full path of about two hundred and fifty hours waits for you.", "glow": ["full"], "badge": [{"node": "full", "text": "~250 h"}]},
+          {"say": "You fill those gaps on the job, instead of waiting to finish everything.", "flow": [["job", "more"]], "glow": ["more"]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the study estimate for the 6-month minimum path.",
+        "code": "Minimum path: about ___ hours",
+        "answers": [["140"]],
+        "hint": "A little more than half of the full path."
+      },
+      "activity": "Decide which path fits you and write the choice with your weekly hours at the top of a file called plan.md. It worked if you can compute a finish date by dividing total hours by weekly hours and adding a quarter."
+    },
+    {
+      "concept": "Project-based learning: one app, every phase",
+      "title": "One running project",
+      "body": "Picture a small house that you keep extending. First the foundations, then walls, then plumbing, then a solar panel. You never start a new house, so every lesson adds to something you can already walk through.\n\nThat is the running project. It is a tiny status board API that shows whether a few services are up. Every module ends with a lab that takes this same app one step further. In module 06 it goes into Git. In 07 it becomes a container image. In 08 the image is scanned and signed. In 09 a pipeline builds and tests it on every push. In 12 it is released safely. In 15 Terraform builds its cloud home. In 17 it runs on Kubernetes, in 19 it is monitored, and in 21 security checks guard it.\n\nThe folders you create now match the modules: app, docker, .github/workflows, infra/terraform, k8s, monitoring and docs/adr. A Makefile gives the whole project one honest front door, such as make test and make run.\n\nThe payoff is the interview. 'Here is the repository, here is the pipeline run, here is the dashboard' is a stronger answer than a list of twenty tool names.",
+      "examples": [
+        "Lay out the running project repository",
+        "One-command workflow with a Makefile",
+        "Create the GitHub repo and one issue per phase"
+      ],
+      "motion": {
+        "title": "One app grows through the phases",
+        "nodes": [
+          {"id": "app", "label": "statusboard", "icon": "code", "x": 0, "y": 2},
+          {"id": "repo", "label": "Git repo", "icon": "git", "x": 2, "y": 2},
+          {"id": "img", "label": "Image 07", "icon": "image", "x": 4, "y": 2},
+          {"id": "pipe", "label": "Pipeline 09", "icon": "gear", "x": 6, "y": 2},
+          {"id": "k8s", "label": "Kubernetes 17", "icon": "k8s", "x": 8, "y": 2},
+          {"id": "mon", "label": "Monitoring 19", "icon": "chart", "x": 8, "y": 0}
+        ],
+        "edges": [
+          {"from": "app", "to": "repo"},
+          {"from": "repo", "to": "img"},
+          {"from": "img", "to": "pipe"},
+          {"from": "pipe", "to": "k8s"},
+          {"from": "k8s", "to": "mon"}
+        ],
+        "steps": [
+          {"say": "You start with one tiny app, and put it under Git.", "glow": ["app"], "flow": [["app", "repo"]]},
+          {"say": "Later you package that same app as a container image.", "show": ["img"], "flow": [["repo", "img"]]},
+          {"say": "Then a pipeline builds, tests and scans it on every push.", "show": ["pipe"], "flow": [["img", "pipe"]]},
+          {"say": "Next it runs on Kubernetes, still the same app.", "show": ["k8s"], "flow": [["pipe", "k8s"]]},
+          {"say": "Finally dashboards and alerts watch it, and your portfolio tells one complete story.", "show": ["mon"], "flow": [["k8s", "mon"]], "badge": [{"node": "mon", "text": "end to end"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the folder name that holds your architecture decision records.",
+        "code": "mkdir -p app docker .github/workflows infra/terraform k8s monitoring docs/___",
+        "answers": [["adr"]],
+        "hint": "Three letters, short for architecture decision record."
+      },
+      "activity": "Run the mkdir and touch lines to create the statusboard layout, then print it with find. It worked if find lists app, docker, infra, k8s, monitoring and docs folders."
+    },
+    {
+      "concept": "The skills tracker: study the gaps, not the whole list",
+      "title": "Skills tracker",
+      "body": "Think of a gym card that records what you have actually lifted, not what you watched other people lift. A skills tracker is that card for DevOps. It is a plain file that lists each module with a status and some evidence.\n\nThe four statuses are todo, learning, built and can-teach. The rule that makes the tracker honest is simple: a module may move to built only when evidence exists. Evidence is a link to a repository, a script, or the output of a lab. Without it, you may only be at learning, however many videos you have watched.\n\nThis protects you from two traps. The first is forgetting what you already know, because the file reminds you. The second is mistaking watching for knowing, because the file asks for proof.\n\nAdd a review_on date to each built module. On that day you rebuild the lab without notes. A weekly review of one hour beats a long weekend binge, because short repeated visits are what make memory last.\n\nKeep the file in Git next to your notes, together with a small learning log. Then your progress is dated, visible and easy to show to someone else.",
+      "examples": [
+        "Create the study workspace and a weekly log",
+        "Track skills in a simple YAML file"
+      ],
+      "motion": {
+        "title": "Built needs evidence",
+        "nodes": [
+          {"id": "mod", "label": "Module 07", "icon": "box", "x": 0, "y": 2},
+          {"id": "trk", "label": "skills.yaml", "icon": "doc", "x": 3, "y": 2},
+          {"id": "ev", "label": "Repo link", "icon": "git", "x": 3, "y": 0},
+          {"id": "built", "label": "Status: built", "icon": "check", "x": 6, "y": 2}
+        ],
+        "edges": [
+          {"from": "mod", "to": "trk"},
+          {"from": "ev", "to": "trk", "dashed": true},
+          {"from": "trk", "to": "built"}
+        ],
+        "steps": [
+          {"say": "Every module starts in your tracker with the status todo.", "flow": [["mod", "trk"]], "badge": [{"node": "trk", "text": "todo"}]},
+          {"say": "While you study, the status is learning, and that is fine.", "badge": [{"node": "trk", "text": "learning"}]},
+          {"say": "You try to write built, but the evidence field is empty, so it stays learning.", "glow": ["trk"], "badge": [{"node": "built", "text": "no proof"}]},
+          {"say": "You build the lab and add a link to your repository.", "flow": [["ev", "trk"]], "glow": ["ev"]},
+          {"say": "Now the evidence exists, so the module honestly becomes built.", "flow": [["trk", "built"]], "badge": [{"node": "built", "text": ""}, {"node": "trk", "text": "built"}], "glow": ["built"]}
+        ]
+      },
+      "exercise": {
+        "q": "Mark a module as proven once you have a repo link as evidence.",
+        "code": "status: ___",
+        "answers": [["built"]],
+        "hint": "It comes after learning and before can-teach."
+      },
+      "activity": "Generate skills.yaml with the loop from Lab 1 and set one module you can prove to built. It worked if grep -c '^- module:' prints 25."
+    },
+    {
+      "concept": "Status of the popular 2027 roadmap items in this hub",
+      "title": "Hub coverage",
+      "body": "Think of a map with three colours: roads that are fully built, roads that are half built, and roads not yet started. The hub tells you honestly which colour each topic has, so you can plan around the gaps.\n\nMost of the popular roadmap is covered by full lessons: Linux, networking, Git, CI/CD tools, Docker, Kubernetes with Helm and Kustomize, Terraform with remote state, Ansible, GitOps, Prometheus, Loki and OpenTelemetry, SLOs and incidents, DevSecOps, service mesh and API gateways, and AI agents with MCP and RAG.\n\nSome topics are only partly covered. Python appears in many labs but has no dedicated lesson, so learn it from a free course alongside module 05. GCP is a map, not a deep dive. Subnetting needs extra calculator practice. DHCP is a short mention.\n\nA few topics have no lesson yet: platform engineering with Backstage, GPU infrastructure and large-model serving, and deep multi-cluster operations. Treat these as things to learn after the job starts, because real work shows which ones you need.\n\n| Status | Examples |\n|---|---|\n| Covered | Linux, Docker, Kubernetes, Terraform |\n| Partial | Python, GCP, subnetting, DHCP |\n| Not yet | Backstage, GPU serving, multi-cluster |",
+      "examples": [],
+      "exercise": {
+        "q": "Python for DevOps has no dedicated lesson. Name the module number you should study it alongside.",
+        "code": "Learn Python alongside module ___",
+        "answers": [["05", "5"]],
+        "hint": "It is the shell scripting lesson."
+      },
+      "activity": "Write the three partial topics on a sticky note or in notes/plan.md with one free resource each. It worked if you have a named source to start from for Python, subnetting and GCP."
+    },
+    {
+      "concept": "Careers: the roles behind the word DevOps",
+      "title": "Career roles",
+      "body": "Think of a hospital. Doctor, nurse and surgeon all work in healthcare, but their daily jobs differ. In the same way, DevOps skills lead to several jobs with different focus, and titles vary from company to company. Read the job description, not the title.\n\nA DevOps engineer builds pipelines, infrastructure code and deployment automation. A cloud engineer concentrates on one cloud, its networks, identity and cost. An SRE owns reliability using SLOs, error budgets, on-call and incident reviews. A platform engineer builds the internal tools and paved roads that other developers use. A DevSecOps engineer puts scanning, policy and secrets management into pipelines and clusters. An AI infrastructure or MLOps engineer runs model serving on the same base.\n\n| Role | Main focus | Modules |\n|---|---|---|\n| DevOps engineer | pipelines and automation | most |\n| Cloud engineer | one cloud, network, cost | 13, 14, 15 |\n| SRE | reliability and on-call | 19, 20 |\n| Platform engineer | internal tools | 12, 17, 24 |\n| DevSecOps | security in the pipeline | 08, 18, 21, 22 |\n\nFor a recent graduate a first job is usually junior DevOps, cloud support, build and release, or an internship. Choose a role that shows you the whole lifecycle over a famous name that gives you one ticket queue.",
+      "examples": [],
+      "exercise": {
+        "q": "Name the role that owns SLOs, error budgets and on-call.",
+        "code": "The ___ engineer owns reliability.",
+        "answers": [["SRE", "site reliability", "Site Reliability", "site reliability engineer"]],
+        "hint": "Three letters, from Google's book on the topic."
+      },
+      "activity": "Open two real job postings and mark which modules from the hub each one needs. It worked if you can say which role they really are, whatever the title says."
+    },
+    {
+      "concept": "What a DevOps engineer does day to day",
+      "title": "A day in the job",
+      "body": "Think of a relay race. The baton is a requirement, and it passes through several hands before it reaches you. A customer asks for something, a business analyst and a product manager shape it, a product owner prioritises it, an architect designs it, and developers decide what infrastructure they need. That request lands on your desk as a ticket, such as 'create a database' or 'give the team a Kubernetes namespace'.\n\nTickets are only half of the job. The best engineers also look for delay in the delivery path, such as a manual test, a slow build or a missing scan, and remove it.\n\nLearn the vocabulary teams use. An epic is a large feature, and stories are the smaller tasks under it. The backlog is the waiting list. A sprint is a fixed iteration of two to three weeks. A retrospective looks back at what to improve, and the definition of done says when a ticket is finished.\n\nTeams track this in Jira, GitHub Projects or GitLab boards. Keep your ticket status and blockers current. A silently blocked cluster blocks every piece of work waiting behind it, so say so early.",
+      "examples": [
+        "Add a project board and put issues on it"
+      ],
+      "motion": {
+        "title": "How a request becomes your ticket",
+        "nodes": [
+          {"id": "cust", "label": "Customer", "icon": "user", "x": 0, "y": 2},
+          {"id": "po", "label": "Product owner", "icon": "users", "x": 2, "y": 2},
+          {"id": "dev", "label": "Developers", "icon": "code", "x": 4, "y": 2},
+          {"id": "tick", "label": "Ticket", "icon": "doc", "x": 6, "y": 2},
+          {"id": "you", "label": "You", "icon": "terminal", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "cust", "to": "po"},
+          {"from": "po", "to": "dev"},
+          {"from": "dev", "to": "tick"},
+          {"from": "tick", "to": "you"}
+        ],
+        "steps": [
+          {"say": "A customer asks for something, and the product owner shapes it into work.", "flow": [["cust", "po"]]},
+          {"say": "Developers then decide what infrastructure the work needs to run.", "flow": [["po", "dev"]], "glow": ["dev"]},
+          {"say": "That need arrives as a ticket, such as a database or a namespace.", "flow": [["dev", "tick"]], "badge": [{"node": "tick", "text": "to do"}]},
+          {"say": "You pick up the ticket and move it across the board.", "flow": [["tick", "you"]], "badge": [{"node": "tick", "text": "in progress"}]},
+          {"say": "If you are blocked, you say so early, so everyone behind you can plan.", "glow": ["tick"], "badge": [{"node": "tick", "text": "blocked"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Create a GitHub Projects board titled DevOps Hub roadmap from the terminal.",
+        "code": "gh project ___ --owner \"@me\" --title \"DevOps Hub roadmap\"",
+        "answers": [["create"]],
+        "hint": "The same verb you use for repos and issues."
+      },
+      "activity": "Create the project board, add your eight roadmap issues, and move Phase 1 to In Progress. It worked if gh project item-list 1 --owner \"@me\" shows the issues."
+    },
+    {
+      "concept": "Certifications: useful, but after the skill",
+      "title": "Certifications",
+      "body": "A certificate is a receipt, not a skill. A receipt proves you bought something, but it does not prove you can use it. Employers know this, so a receipt helps only when something real stands next to it.\n\nUse a certificate for three reasons: to get past a hiring filter, to give your study a deadline, or because an employer asks for it. Then order exams by the skills you have just built, not the other way round.\n\nThe common ladder looks like this. AWS Cloud Practitioner gives cloud vocabulary. CompTIA Security+ (SY0-701) gives security vocabulary and matches module 22. KCNA is a multiple-choice Kubernetes and cloud native entry exam, good after module 17. CKA, CKAD and CKS are hands-on exams where you solve real tasks on a terminal, which is why they are respected. Terraform Associate matches module 15.\n\n| Exam | Style | Fits module |\n|---|---|---|\n| AWS Cloud Practitioner | multiple choice | 13 |\n| Security+ SY0-701 | multiple choice | 22 |\n| KCNA | multiple choice | 17 |\n| CKA, CKAD, CKS | hands-on terminal | 17, 18 |\n| Terraform Associate | multiple choice | 15 |\n\nPrices, versions and exam codes change, so always confirm on the official exam page. Never use exam dumps.",
+      "examples": [],
+      "exercise": {
+        "q": "Name the multiple-choice Kubernetes and Cloud Native Associate exam.",
+        "code": "Entry Kubernetes exam: ___",
+        "answers": [["KCNA", "kcna"]],
+        "hint": "Four letters, starting with K."
+      },
+      "activity": "Open the official page of one exam you might take and write down its current code, price and format. It worked if you have those three facts from the vendor, not from a blog."
+    },
+    {
+      "concept": "Portfolio and evidence: how to prove skills",
+      "title": "Portfolio",
+      "body": "Think of a shop window. People walk past quickly, and what they see in a few seconds decides whether they come in. Hiring managers read your repositories before your CV, so your repository is the window.\n\nA strong portfolio has one or two projects, each with the same parts. The README opens with a diagram and says what problem the project solves. There is a one-command way to run it, such as a Makefile. A pipeline shows visible green runs. Infrastructure is written as code. A short ADR, which stands for architecture decision record, explains one trade-off you weighed. And a 'what I would do next' section shows you can see the gaps.\n\nQuality beats quantity. One end-to-end project is worth more than ten copied tutorials. Keep the history honest, and never put secrets, account numbers or real customer data in a public repository.\n\nBefore you make anything public, scan the full Git history with gitleaks, not just the latest files. A leaked key in an old commit is the most common portfolio mistake. If a scan finds a real key, revoke it at the provider first, then clean the history.",
+      "examples": [
+        "README template that gets read",
+        "Record a decision with an ADR",
+        "Scan your portfolio before making it public"
+      ],
+      "motion": {
+        "title": "What a hiring manager checks in ten seconds",
+        "nodes": [
+          {"id": "hm", "label": "Hiring manager", "icon": "eye", "x": 0, "y": 2},
+          {"id": "repo", "label": "Your repo", "icon": "git", "x": 3, "y": 2},
+          {"id": "read", "label": "README + diagram", "icon": "doc", "x": 6, "y": 0},
+          {"id": "ci", "label": "Green pipeline", "icon": "check", "x": 6, "y": 2},
+          {"id": "adr", "label": "ADR", "icon": "doc", "x": 6, "y": 4},
+          {"id": "scan", "label": "gitleaks", "icon": "shield", "x": 3, "y": 4}
+        ],
+        "edges": [
+          {"from": "hm", "to": "repo"},
+          {"from": "repo", "to": "read"},
+          {"from": "repo", "to": "ci"},
+          {"from": "repo", "to": "adr"},
+          {"from": "scan", "to": "repo", "dashed": true}
+        ],
+        "steps": [
+          {"say": "A hiring manager opens your repository before reading your CV.", "flow": [["hm", "repo"]]},
+          {"say": "The README opens with a diagram and one clear sentence about the problem.", "flow": [["repo", "read"]], "glow": ["read"]},
+          {"say": "Green pipeline runs show that your automation really works.", "flow": [["repo", "ci"]], "glow": ["ci"]},
+          {"say": "An ADR shows you can weigh a trade-off and explain your choice.", "flow": [["repo", "adr"]], "glow": ["adr"]},
+          {"say": "Before it goes public, gitleaks scans the whole history for leaked keys.", "flow": [["scan", "repo"]], "glow": ["scan"], "badge": [{"node": "scan", "text": "0 leaks"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Scan the current folder's Git history for leaked secrets.",
+        "code": "gitleaks detect --source ___",
+        "answers": [["."]],
+        "hint": "A single dot stands for the folder you are in."
+      },
+      "activity": "Run gitleaks on your statusboard repo before you push it. It worked if echo $? prints 0, which means no findings."
+    },
+    {
+      "concept": "Turning learning into work: CVs, introductions and outreach",
+      "title": "CV and outreach",
+      "body": "Think of a CV bullet as a tiny receipt for one piece of work. A good one says what you did, with which tool, and what changed. The shape is action, tool, result, number. For example: 'Cut build time from 9 to 4 minutes by caching dependencies in GitHub Actions'. Numbers can come from your own project, as long as you say it is a personal project.\n\nIn an interview you will give a short introduction with four parts: your background, the skills you have built, one project you are proud of, and what you want next. Say it aloud until it takes about two minutes, which is around 250 words.\n\nBe honest about experience. Claiming years you do not have is exposed quickly by follow-up questions. 'I am a graduate who has built this end to end' is credible and strong.\n\nBeyond job boards, you can contribute small fixes to open source projects and write short build notes about what broke and how you fixed it. You can also look for real small clients, such as a church, a community hub or a local shop that needs a deployed site or backup automation. Real users teach you what labs cannot.\n\nFinally, never paste real tokens into online decoders. Use local tools such as base64 and jq.",
+      "examples": [
+        "Write CV bullets that carry evidence",
+        "Prepare a two-minute introduction",
+        "Debug without pasting secrets into websites"
+      ],
+      "motion": {
+        "title": "From project to job conversation",
+        "nodes": [
+          {"id": "proj", "label": "Your project", "icon": "code", "x": 0, "y": 2},
+          {"id": "cv", "label": "CV bullet", "icon": "doc", "x": 3, "y": 2},
+          {"id": "intro", "label": "2-min intro", "icon": "user", "x": 6, "y": 2},
+          {"id": "int", "label": "Interview", "icon": "users", "x": 8, "y": 0},
+          {"id": "client", "label": "Small client", "icon": "globe", "x": 3, "y": 4}
+        ],
+        "edges": [
+          {"from": "proj", "to": "cv"},
+          {"from": "cv", "to": "intro"},
+          {"from": "intro", "to": "int"},
+          {"from": "proj", "to": "client", "dashed": true}
+        ],
+        "steps": [
+          {"say": "Your running project is the raw material for everything that follows.", "glow": ["proj"]},
+          {"say": "You turn it into a bullet: action, tool, result, number.", "flow": [["proj", "cv"]], "set": [{"node": "cv", "label": "Build 9 to 4 min"}]},
+          {"say": "The bullet becomes part of a short, honest introduction you can say aloud.", "flow": [["cv", "intro"]], "badge": [{"node": "intro", "text": "~250 words"}]},
+          {"say": "In the interview you walk through your own pipeline, including what broke.", "flow": [["intro", "int"]], "glow": ["int"]},
+          {"say": "A small real client gives you proof and users that no lab can match.", "flow": [["proj", "client"]], "glow": ["client"]}
+        ]
+      },
+      "exercise": {
+        "q": "Finish the CV bullet pattern.",
+        "code": "Write each bullet as: action, tool, ___",
+        "answers": [["result", "Result", "result, number", "result and number"]],
+        "hint": "It is the change your work caused."
+      },
+      "activity": "Write three CV bullets from your own work in the action, tool, result shape and mark personal projects as personal. It worked if each bullet contains a tool name and a real number."
+    },
+    {
+      "concept": "Measure yourself with the delivery metrics",
+      "title": "Delivery metrics",
+      "body": "Think of a fitness watch. It does not make you fitter, but it shows honestly whether you are improving. The four delivery metrics from module 01 are that watch for your project.\n\nDeployment frequency tells you how often you ship to production. Lead time for changes tells you how long a commit takes to run in production. Change failure rate is the share of deployments that cause a failure. Time to restore is how fast service recovers afterwards. The first two measure speed, the last two measure stability, and you need both.\n\nYou can collect rough numbers from your own repository. Tag every release with git tag and list the tags with their dates to see frequency. Ask the GitHub CLI for recent workflow runs as JSON, then use jq to get the average run duration and the percentage of runs that did not succeed.\n\nStart tracking from your very first pipeline. Then you can write an honest line such as 'lead time fell from 40 to 8 minutes'. These are the same numbers module 23 applies to whole organisations, and they are what the DORA research studies.\n\nDo not treat ten deploys a day as a goal. It is a result of small, safe, automated changes.",
+      "examples": [
+        "Measure delivery metrics from your own repo"
+      ],
+      "motion": {
+        "title": "Where the four metrics are measured",
+        "nodes": [
+          {"id": "commit", "label": "Commit", "icon": "git", "x": 0, "y": 2},
+          {"id": "pipe", "label": "Pipeline", "icon": "gear", "x": 2.5, "y": 2},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 5, "y": 2},
+          {"id": "fail", "label": "Failure", "icon": "bug", "x": 5, "y": 0},
+          {"id": "fix", "label": "Restored", "icon": "check", "x": 8, "y": 2}
+        ],
+        "edges": [
+          {"from": "commit", "to": "pipe"},
+          {"from": "pipe", "to": "prod"},
+          {"from": "prod", "to": "fix"}
+        ],
+        "steps": [
+          {"say": "A change leaves your laptop as a commit, and the clock starts.", "glow": ["commit"], "badge": [{"node": "commit", "text": "clock starts"}]},
+          {"say": "The pipeline builds and tests it, then ships it to production.", "flow": [["commit", "pipe"], ["pipe", "prod"]]},
+          {"say": "The time from commit to running is your lead time, and each release counts toward frequency.", "badge": [{"node": "prod", "text": "lead time"}], "glow": ["prod"]},
+          {"say": "Sometimes a release causes a failure. The share of those is your change failure rate.", "show": ["fail"], "flow": [["prod", "fail"]]},
+          {"say": "Time to restore is how quickly you get back to healthy.", "hide": ["fail"], "flow": [["prod", "fix"]], "badge": [{"node": "fix", "text": "time to restore"}]}
+        ]
+      },
+      "exercise": {
+        "q": "List your release tags ordered by creation date.",
+        "code": "git tag --sort=___",
+        "answers": [["creatordate"]],
+        "hint": "The tag creator's date, written as one word."
+      },
+      "activity": "Tag your project with git tag v0.1.0 and run the tag listing command from the examples. It worked if you see today's date next to v0.1.0."
+    },
+    {
+      "concept": "AI in the roadmap: where it helps and where it does not",
+      "title": "AI in the roadmap",
+      "body": "Think of a very quick junior colleague who has read everything but has never been on call. It drafts fast and sounds sure, but it can be confidently wrong. You would never let that colleague change production without checking.\n\nUse AI where reasoning adds value, such as summarising a long log, searching your runbooks or drafting a first version of a document. Keep deterministic automation for things that must be exact, such as deployments and permissions. A pipeline does the same thing every time, and that is exactly what you want.\n\nDo not let AI skip your fundamentals. If you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge whether it is right. Learn the basics first, then use the assistant to go faster.\n\nAny agent that can change systems needs three safeguards: least privilege so it can only touch what it must, an audit trail so every action is recorded, and a human who approves each fix. Start with read-only access in your lab.\n\nNewer roadmaps add an AI track with coding assistants, retrieval over runbooks, agents with tool calling, AIOps and LLMOps. Module 25 covers this in depth.",
+      "examples": [],
+      "motion": {
+        "title": "AI proposes, a human approves",
+        "nodes": [
+          {"id": "ai", "label": "AI helper", "icon": "robot", "x": 0, "y": 2},
+          {"id": "plan", "label": "Proposed fix", "icon": "doc", "x": 3, "y": 2},
+          {"id": "human", "label": "Engineer", "icon": "user", "x": 3, "y": 0},
+          {"id": "prod", "label": "Production", "icon": "server", "x": 6, "y": 2},
+          {"id": "audit", "label": "Audit log", "icon": "eye", "x": 3, "y": 4}
+        ],
+        "edges": [
+          {"from": "ai", "to": "plan"},
+          {"from": "plan", "to": "prod"},
+          {"from": "ai", "to": "audit", "dashed": true}
+        ],
+        "steps": [
+          {"say": "The AI helper reads logs and drafts a proposed fix.", "flow": [["ai", "plan"]]},
+          {"say": "Every action it takes is written to an audit log.", "flow": [["ai", "audit"]], "glow": ["audit"]},
+          {"say": "It has least privilege, so it cannot change production on its own.", "badge": [{"node": "prod", "text": "locked"}]},
+          {"say": "An engineer reads the plan and checks that it makes sense.", "glow": ["human"], "flow": [["human", "plan"]]},
+          {"say": "Only after human approval does the change reach production.", "badge": [{"node": "plan", "text": "approved"}, {"node": "prod", "text": ""}], "flow": [["plan", "prod"]]}
+        ]
+      },
+      "exercise": {
+        "q": "Complete the safeguard for any agent that can change systems.",
+        "code": "Keep a human ___ each fix",
+        "answers": [["approving", "approval of", "approves"]],
+        "hint": "The human says yes before the change happens."
+      },
+      "activity": "Ask an AI assistant to explain one Terraform or YAML snippet, then verify each claim in the official docs. It worked if you can point to the doc line that confirms or corrects it."
+    },
+    {
+      "concept": "Spaced practice: how to make it stick",
+      "title": "Spaced practice",
+      "body": "Think of watering a plant. A bucket of water once a month drowns it, but a little every few days keeps it growing. Learning works the same way. Short, regular practice beats marathons.\n\nUse a weekly rhythm of three focused study blocks, one build block and one review block. Close each study block by rebuilding the lab without notes. Then explain what you built out loud, as if teaching a friend. If you cannot explain a step, you have found the gap, and that is useful news, not failure.\n\nEvery two to three weeks, revisit an older module with a flashcard or a re-run of the lab. This keeps Linux and Git from fading while you learn Kubernetes. The review_on date in your skills tracker tells you when.\n\nA plain schedule helps: about 90 minutes on Monday and Tuesday for study, Thursday for the build block on the statusboard project, Friday to finish labs, Saturday for review and Sunday to plan the next week. Adjust the hours to your real timetable, and keep Wednesday free to rest.\n\nPlan on Sunday, review on Saturday, and the habit will carry you farther than any single long weekend.",
+      "examples": [
+        "A repeatable weekly rhythm"
+      ],
+      "motion": {
+        "title": "One week of spaced practice",
+        "nodes": [
+          {"id": "study", "label": "Study x3", "icon": "doc", "x": 0, "y": 2},
+          {"id": "build", "label": "Build", "icon": "code", "x": 3, "y": 2},
+          {"id": "review", "label": "Review", "icon": "clock", "x": 6, "y": 2},
+          {"id": "old", "label": "Older modules", "icon": "disk", "x": 6, "y": 0}
+        ],
+        "edges": [
+          {"from": "study", "to": "build"},
+          {"from": "build", "to": "review"},
+          {"from": "old", "to": "review", "dashed": true}
+        ],
+        "steps": [
+          {"say": "You start with three focused study blocks, and rebuild each lab without notes.", "glow": ["study"], "badge": [{"node": "study", "text": "3 blocks"}]},
+          {"say": "Then one build block applies the module to your statusboard project.", "flow": [["study", "build"]], "glow": ["build"]},
+          {"say": "On Saturday a review block updates the tracker and teaches one idea aloud.", "flow": [["build", "review"]], "glow": ["review"]},
+          {"say": "Every few weeks an older module comes back, so Linux and Git do not fade.", "flow": [["old", "review"]], "glow": ["old"]},
+          {"say": "Gaps you find while explaining are what tell you what to practise next.", "badge": [{"node": "review", "text": "gap found"}]}
+        ]
+      },
+      "exercise": {
+        "q": "Fill in the block type used on Saturday in the weekly rhythm file.",
+        "code": "saturday:  { block: \"___\", minutes: 60 }",
+        "answers": [["review"]],
+        "hint": "You look back and update your tracker."
+      },
+      "activity": "Create weekly-rhythm.yaml with your real hours and put a recurring 30-minute 'weekly review' in your calendar. It worked if the first review shows up on your calendar this week."
+    }
+  ]
+}
