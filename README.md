@@ -6,21 +6,24 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 
 **Live site:** https://thesavvybyjude.github.io/devops-study-hub/
 
-![Home](docs/home.png)
+| Light | Dark |
+|---|---|
+| ![Home, light](docs/home.jpg) | ![Home, dark](docs/home-dark.jpg) |
 
 | Animated lesson | Exercise on every page |
 |---|---|
-| ![Animated diagram](docs/lesson-motion.png) | ![Exercise](docs/exercise.png) |
+| ![Animated diagram](docs/lesson-motion.jpg) | ![Exercise](docs/exercise.jpg) |
 
-| Share your progress | On your phone |
-|---|---|
-| ![Share](docs/share.png) | ![Mobile](docs/mobile-share.png) |
+| Exams and certificates | Share your progress | On your phone |
+|---|---|---|
+| ![Exams](docs/exams.jpg) | ![Share](docs/share.jpg) | ![Mobile](docs/mobile.jpg) |
 
 ## What you get
 
 - **40 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus two bonus engineering modules: system design and spec-driven development
 - **505 short pages**, one idea each, in the W3Schools style
 - **Exams and certificates**: a timed exam for every module and six certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 548 questions. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
+- **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
@@ -73,7 +76,7 @@ bash setup/verify-toolbox.sh
 
 ## Publishing (automated)
 
-Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check, opens all ~830 pages in a headless browser, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
+Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check in light and dark, opens all 880 routes in a headless browser, runs an end-to-end test of the exam and certificate flow, validates the 548-question bank, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
 
 ```bash
 tools/publish.sh "what changed"     # build + check + commit + push in one command
