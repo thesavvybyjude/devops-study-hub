@@ -233,6 +233,39 @@
   }
 
   /* ---------- pages ---------- */
+  /* ---------- back up and restore progress (no account needed) ---------- */
+  const BACKUP_SKIP = new Set(['dsh-errors', 'dsh-exam-live']);
+  function backupData() {
+    const out = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('dsh-') === 0 && !BACKUP_SKIP.has(k)) out[k] = localStorage.getItem(k); } } catch (e) { }
+    return { app: 'devops-study-hub', version: 1, saved: new Date().toISOString(), data: out };
+  }
+  function restoreData(obj) {
+    if (!obj || obj.app !== 'devops-study-hub' || typeof obj.data !== 'object') throw new Error('This is not a Study Hub backup file.');
+    let n = 0;
+    Object.keys(obj.data).forEach(k => { if (k.indexOf('dsh-') === 0 && !BACKUP_SKIP.has(k) && typeof obj.data[k] === 'string') { try { JSON.parse(obj.data[k]); localStorage.setItem(k, obj.data[k]); n++; } catch (e) { } } });
+    return n;
+  }
+  function backupCard(host) {
+    host.insertAdjacentHTML('beforeend', `<section class="callout" id="bak" aria-labelledby="bak-h"><h2 id="bak-h" style="margin-top:0">Keep your progress safe</h2>
+      <p>There is no account, so your progress lives in this browser. Save it to a file to move to another device or browser, or to keep a copy. The file stays on your device: nothing is uploaded.</p>
+      <p><button class="btn" type="button" id="bak-save">Save progress to a file</button> <label class="btn ghost" for="bak-file" style="cursor:pointer">Restore from a file</label><input type="file" id="bak-file" accept="application/json,.json" style="position:absolute;left:-9999px" aria-label="Choose a progress backup file"></p>
+      <p class="mut" id="bak-msg" role="status" aria-live="polite"><small>Restoring adds your saved progress to this browser and replaces matching entries. Clearing site data or private browsing removes progress, so save a copy now and then.</small></p></section>`);
+    const msg = host.querySelector('#bak-msg');
+    host.querySelector('#bak-save').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(backupData(), null, 1)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'study-hub-progress-' + today() + '.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      msg.textContent = 'Saved. Keep the file somewhere you will find it.';
+    });
+    host.querySelector('#bak-file').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (f.size > 5e6) { msg.textContent = 'That file is too large to be a backup.'; return; }
+      const r = new FileReader();
+      r.onload = () => { try { const n = restoreData(JSON.parse(r.result)); msg.textContent = 'Restored ' + n + ' items. Reloading…'; setTimeout(() => location.reload(), 600); } catch (err) { msg.textContent = 'Could not restore: ' + err.message; } };
+      r.readAsText(f);
+    });
+  }
   async function summary() {
     const I = D().IDX(); return { mods: I.length, pages: I.reduce((a, m) => a + m.pages.length, 0), ex: I.reduce((a, m) => a + (m.exercises || 0), 0) };
   }
@@ -241,6 +274,7 @@
       const M = await summary(), { main } = D();
       main.innerHTML = `<article class="col" style="max-width:1000px"><div class="crumb">Share</div><h1>Share your progress</h1><p class="lead">Learn in the open, but show the thinking, not the trophy. Post the problems you hit and how you work through them. That is what shows a recruiter how you solve things.</p><div id="trk"></div>${RULES}<div id="cmp"></div><h3>Posting history</h3><div id="hist"></div></article>`;
       main.querySelector('#trk').innerHTML = tracker();
+      backupCard(main.querySelector('article'));
       composer(main.querySelector('#cmp'), M);
       const log = posts().slice().reverse().slice(0, 12);
       main.querySelector('#hist').innerHTML = log.length ? '<ul class="hist">' + log.map(p => `<li><small>${day(p.t)} · ${p.p === 'x' ? 'X' : 'LinkedIn'}</small> ${esc(p.n)}…</li>`).join('') + '</ul>' : '<p class="mut">Nothing logged yet. Press “I posted this” on a draft after you publish it.</p>';
