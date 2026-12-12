@@ -34,7 +34,7 @@ async def main():
         errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
         pg.on('dialog',lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(B+'#exams'); await pg.wait_for_selector('.xcard')
-        check(await pg.locator('.xcard').count()==6,'hub shows 6 certificate cards')
+        check(await pg.locator('.xcard').count()==8,'hub shows 8 certificate cards')
         check(await pg.locator('.tw >> nth=0').locator('tbody tr').count()==NMOD,'hub lists every module exam')
         check('Locked' in await pg.inner_text('.xcard:last-child'),'capstone is locked at the start')
         # module exam: pass

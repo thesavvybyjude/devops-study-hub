@@ -1,7 +1,7 @@
 ---
 module: machine-learning
 title: AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)
-length: 50
+length: 55
 hook_style: problem-first
 character: Halima
 ---
@@ -18,6 +18,7 @@ character: Halima
 | 6 | Pick the metric from the cost of errors. | EVALUATION: METRICS, S | The Choose metric node lights up | diagram: Evaluation: metrics, splits and baselines | 5 |
 | 7 | Decide which few settings to search. | TUNING, IMBALANCE AND  | The Define search space node lights up | diagram: Tuning, imbalance and model selection | 5 |
 | 8 | Decide the metrics before the model. | ENGINEERING ML WELL: G | The Metrics first node lights up | diagram: Engineering ML well: Google's rules and the ML Test Score | 5 |
+| 9 | Correlated features hide each other's effect, so measure VIF. | MORE CLASSIC TOOLS: CO | The Check correlation node lights up | diagram: More classic tools: collinearity, elastic net, AdaBoost, association rules, time series and HMMs | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
