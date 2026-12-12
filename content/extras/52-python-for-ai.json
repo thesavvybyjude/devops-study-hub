@@ -1,0 +1,732 @@
+{
+ "pages": [
+  {
+   "concept": "NumPy: fast arrays",
+   "title": "NumPy: fast arrays",
+   "examples": [
+    "NumPy: vectorise and broadcast"
+   ],
+   "body": "A NumPy **array** is a grid of numbers of one type stored in a compact block of memory. Operations on whole arrays run in compiled code, which is often tens to hundreds of times faster than a Python loop. This is called **vectorisation**: instead of looping, you write `a * 2 + b` and NumPy does it for every element at once.\n\nLearn four things well. **Shape and dtype** (`a.shape`, `a.dtype`) tell you the size and number type; a `float32` array uses half the memory of `float64`, which matters for big models. **Indexing and slicing** (`a[0]`, `a[:, 1]`, `a[a > 0]`) select rows, columns and masks. **Broadcasting** lets arrays of different shapes combine when their trailing dimensions match or equal 1, so subtracting a row of column means from a matrix needs no loop. **Axis arguments** (`a.sum(axis=0)`) choose the direction of a reduction. Most NumPy bugs are shape bugs, so print shapes often.",
+   "motion": {
+    "title": "NumPy: fast arrays",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Python loop",
+      "icon": "fire",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Vectorise",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "NumPy C code",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fast result",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A Python loop handles one number at a time.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Vectorised code hands the whole array to NumPy.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compiled code runs it much faster.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which method changes an array's shape without changing its data?",
+    "code": "a.___(3, 4)",
+    "answers": [
+     [
+      "reshape"
+     ]
+    ],
+    "hint": "The name says it."
+   }
+  },
+  {
+   "concept": "Pandas: tables you can ask questions of",
+   "title": "Pandas: tables you can ask questions of",
+   "examples": [
+    "Pandas: inspect, clean, merge and summarise"
+   ],
+   "body": "A pandas **DataFrame** is a table with labelled columns and an index, and each column is a **Series**. It reads data from CSV, Excel, JSON, SQL and Parquet in one line (`pd.read_csv`). Start every analysis with the same five calls: `df.head()`, `df.shape`, `df.info()` (types and missing values), `df.describe()` (summary statistics) and `df.isna().sum()` (missing per column).\n\nSelect with `df[\"col\"]`, filter with boolean masks (`df[df[\"age\"] > 30]`), and use `.loc` (by label) or `.iloc` (by position) for precise selection. Create new columns with expressions (`df[\"ratio\"] = df[\"a\"] / df[\"b\"]`). Prefer vectorised column operations and `.str` and `.dt` helpers over looping over rows; looping with `iterrows` is slow. Watch for the **SettingWithCopy** warning, which means you may be changing a copy, not the original: use `.loc` or `.copy()`.",
+   "motion": {
+    "title": "Pandas: tables you can ask questions of",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "CSV file",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "read_csv",
+      "icon": "code",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "DataFrame",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Inspect with info",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A file holds the raw rows.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "read_csv parses it into a DataFrame.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "info and describe show types and gaps.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which method prints column types and the number of non-null values?",
+    "code": "df.___()",
+    "answers": [
+     [
+      "info"
+     ]
+    ],
+    "hint": "It gives a compact overview."
+   }
+  },
+  {
+   "concept": "Pandas: clean, join and summarise",
+   "title": "Pandas: clean, join and summarise",
+   "examples": [
+    "Pandas: inspect, clean, merge and summarise"
+   ],
+   "body": "Most of the time in a data project goes into cleaning. **Missing values:** count them, then decide to drop (`dropna`), fill with a constant, median or group statistic (`fillna`), or flag with an indicator column. **Duplicates:** `drop_duplicates`. **Types:** convert text numbers and dates. **Outliers:** look at them before removing; sometimes they are the interesting rows. **Text:** `.str.strip()`, `.str.lower()` and `.str.replace()` normalise labels so \"Lagos \" and \"lagos\" match.\n\nTo combine tables use `merge` (like a SQL join, with `how=\"left\"` or `\"inner\"`) and `concat` (stack tables). To summarise use `groupby` with `agg`, and `pivot_table` for a cross-tab. Always check the row count after a merge: a many-to-many join silently multiplies rows. The `validate=\"m:1\"` option makes pandas raise an error if the keys are not what you expect.",
+   "motion": {
+    "title": "Pandas: clean, join and summarise",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Messy table",
+      "icon": "bug",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Fix types and gaps",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Join and group",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Tidy table",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Real data has gaps, duplicates and wrong types.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Fix those first and check row counts.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Then join and summarise.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which merge option makes pandas raise an error if the join keys are not many-to-one?",
+    "code": "df.merge(other, on='id', ___='m:1')",
+    "answers": [
+     [
+      "validate"
+     ]
+    ],
+    "hint": "It validates the relationship."
+   }
+  },
+  {
+   "concept": "Matplotlib: look at the data",
+   "title": "Matplotlib: look at the data",
+   "examples": [
+    "Matplotlib: a clear chart saved to a file"
+   ],
+   "body": "A chart catches problems numbers hide: a spike, a gap, two clusters, a column that is mostly zero. Matplotlib has two interfaces. The quick **pyplot** style (`plt.plot(...)`) is fine for exploration. The **object** style (`fig, ax = plt.subplots()` then `ax.plot(...)`) gives full control and is better for anything you will keep.\n\nChoose the chart for the question. A **histogram** shows the distribution of one variable. A **scatter plot** shows the relationship between two. A **line chart** shows change over time. A **bar chart** compares categories. A **box plot** shows spread and outliers by group. Label axes with units, give each chart a title that states the point, and save figures with `fig.savefig(\"name.png\", dpi=150, bbox_inches=\"tight\")`. Plot the **training loss** and the **validation loss** during model training: the gap between them is the clearest sign of overfitting. Pandas can plot directly (`df[\"x\"].hist()`) and Seaborn builds statistical charts on top of Matplotlib.",
+   "motion": {
+    "title": "Matplotlib: look at the data",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pick chart type",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Draw with Matplotlib",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Spot the pattern",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from the question you want answered.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Choose the chart type that fits it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Draw it and read what it shows.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Matplotlib call writes a figure to an image file?",
+    "code": "fig.___(\"plot.png\")",
+    "answers": [
+     [
+      "savefig"
+     ]
+    ],
+    "hint": "It is short for save figure."
+   }
+  },
+  {
+   "concept": "Scikit-learn: models with one interface",
+   "title": "Scikit-learn: models with one interface",
+   "examples": [
+    "Scikit-learn: preprocessing and a model in one pipeline"
+   ],
+   "body": "**Scikit-learn** gives classic models a single, consistent API. An **estimator** has `fit(X, y)` to learn and `predict(X)` to use. A **transformer** has `fit` and `transform` and prepares data, such as `StandardScaler` or `OneHotEncoder`. A **pipeline** chains transformers and a model into one object, so preprocessing is learned only from training data and applied identically to new data. This single feature prevents the most common beginner mistake, **data leakage**.\n\nThe standard workflow is: split with `train_test_split` (use `stratify=y` for classification), build a `Pipeline` or `ColumnTransformer` that handles numeric and categorical columns differently, evaluate with **cross-validation** (`cross_val_score`) on the training set, tune with `GridSearchCV` or `RandomizedSearchCV`, then score once on the test set. Report the right metric for the problem (module 54 covers metrics), and always compare with a **dummy baseline** (`DummyClassifier`) so you know if the model is better than guessing. Save a trained pipeline with `joblib.dump`.",
+   "motion": {
+    "title": "Scikit-learn: models with one interface",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Split data",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pipeline fit on train",
+      "icon": "code",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Cross-validate",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Test once",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Split before any learning happens.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The pipeline learns scaling and the model from training data only.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Cross-validation estimates performance, and the test set is used once.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which scikit-learn object chains preprocessing steps and a model so they are fitted together?",
+    "code": "make____(StandardScaler(), LogisticRegression())",
+    "answers": [
+     [
+      "pipeline"
+     ]
+    ],
+    "hint": "It is a sequence of steps."
+   }
+  },
+  {
+   "concept": "Jupyter notebooks, used well",
+   "title": "Jupyter notebooks, used well",
+   "examples": [
+    "A notebook workflow in the terminal"
+   ],
+   "body": "A **notebook** is a document of code cells, outputs and text. It is excellent for exploration, teaching and sharing results, because you see the output next to the code. Its weakness is hidden state: cells can run out of order, and a notebook that works today may fail tomorrow after a restart. Treat a notebook like a lab bench, not a factory.\n\nGood habits keep notebooks honest. **Restart the kernel and run all** before you trust a result. Put imports and settings in the first cell. Keep cells small and named by a heading. Move reusable code into a `.py` module and import it, so it can be tested and reused. Set random seeds. **Clear outputs and strip secrets** before committing, or use a tool such as `nbstripout`; notebooks store output, which can include data and keys. For a repeatable job, export the notebook to a script or run it with a tool like `papermill`. VS Code, JupyterLab and Google Colab all open the same `.ipynb` files.",
+   "motion": {
+    "title": "Jupyter notebooks, used well",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Explore in cells",
+      "icon": "terminal",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Move code to module",
+      "icon": "code",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Restart and run all",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Trusted result",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Explore quickly in cells.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Move reusable logic into a Python file.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Restart the kernel and run everything to prove it works.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which step proves a notebook does not depend on hidden state?",
+    "code": "Restart the kernel and ___ all",
+    "answers": [
+     [
+      "run"
+     ]
+    ],
+    "hint": "It executes every cell in order."
+   }
+  },
+  {
+   "concept": "Python APIs with requests",
+   "title": "Python APIs with requests",
+   "examples": [
+    "Calling an API safely with requests"
+   ],
+   "body": "Data and models often arrive over **HTTP APIs**. The `requests` library (or `httpx`, which also supports async) sends a request and gives you the response. A request has a **method** (GET reads, POST sends data, PUT and DELETE change things), a **URL**, **headers** (such as authorisation and content type), optional **query parameters** and an optional **body**. A response has a **status code** (200 ok, 400 bad request, 401 not authorised, 404 not found, 429 too many requests, 500 server error) and a body, usually JSON that `response.json()` turns into Python data.\n\nWrite API code defensively. Always set a **timeout**, because the default is to wait forever. Call `response.raise_for_status()` so errors are not ignored. **Retry** transient errors (429, 502, 503) with **exponential backoff**, and respect rate limits and `Retry-After`. Read keys from environment variables and send them in headers, never in URLs. **Paginate** through large results. Cache responses you will reuse, so you do not pay or wait twice. The same habits apply later when you call language model APIs (module 57).",
+   "motion": {
+    "title": "Python APIs with requests",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Build request",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Send with timeout",
+      "icon": "globe",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check status",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Parse JSON",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build the URL, headers and parameters.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Send it with a timeout so it cannot hang.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Check the status code before using the body.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which method on a requests response raises an exception for 4xx and 5xx status codes?",
+    "code": "response.___()",
+    "answers": [
+     [
+      "raise_for_status"
+     ]
+    ],
+    "hint": "Call it right after the request."
+   }
+  }
+ ]
+}

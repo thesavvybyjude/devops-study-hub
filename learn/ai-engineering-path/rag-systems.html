@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
 <article><h1>Stage 10: RAG systems</h1>
-<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 49 of 53 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>Retrieval-augmented generation retrieves your own documents at question time and gives them to the model, so answers are grounded in facts you control. Retrieve facts first, then generate.</p>
 <p>Use it: hybrid search plus reranking beats naive vector search. Build the naive version first, measure it, then add each upgrade only when the measurement shows a gain.</p>
 <ul>
@@ -41,47 +41,28 @@
 <li><strong>Reranking:</strong> re-score results with a cross-encoder.</li>
 <li><strong>Hybrid search:</strong> combine keyword (BM25) and vector search.</li>
 <li><strong>RAG evaluation:</strong> measure retrieval quality and faithfulness to the sources.</li>
-</ul></div>
+</ul>
+<p><strong>Full lesson:</strong> module 59.</p></div>
 <p>Retrieval-augmented generation retrieves your own documents at question time and gives them to the model, so answers are grounded in facts you control. Retrieve facts first, then generate.</p>
 <p>Use it: hybrid search plus reranking beats naive vector search. Build the naive version first, measure it, then add each upgrade only when the measurement shows a gain.</p>
 <p class="flow"><b>The animation shows:</b> Documents → Chunks → Search → Grounded answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
-<h3>Stage 10: A small RAG pipeline</h3><p>Chunk, index, retrieve, build a grounded prompt and measure retrieval with a hit rate. <code>generate</code> is a stub so the script runs offline; replace it with a real model call from Stage 8.</p>
-<pre tabindex="0"><code class="language-python">from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-
-DOCS = {
-    &quot;backup.md&quot;: &quot;Backups run nightly at 02:00. Restore tests run on the first Monday of each month.&quot;,
-    &quot;oncall.md&quot;: &quot;The on-call engineer acknowledges a page within five minutes and opens an incident channel.&quot;,
-    &quot;access.md&quot;: &quot;Production access needs a ticket and is removed after seven days.&quot;,
+<h3>Map one feature to the stages it touches</h3><p>Before building, list which stages a feature needs. It shows where the risk and the learning are.</p>
+<pre tabindex="0"><code class="language-python">FEATURE = &quot;Support assistant that answers from company documents&quot;
+TOUCHES = {
+    4: &quot;load and clean the documents&quot;,
+    7: &quot;split text and compute embeddings&quot;,
+    10: &quot;retrieve the best chunks and ground the answer&quot;,
+    13: &quot;store and search the vectors&quot;,
+    14: &quot;serve it behind an API with authentication&quot;,
+    15: &quot;evaluate answers and trace each request&quot;,
+    16: &quot;package it in a container&quot;,
+    17: &quot;test for prompt injection and leaks&quot;,
 }
-
-def chunk(text, size=12):
-    words = text.split()
-    return [&quot; &quot;.join(words[i:i + size]) for i in range(0, len(words), size)]
-
-chunks = [(name, c) for name, text in DOCS.items() for c in chunk(text)]
-vec = TfidfVectorizer().fit([c for _, c in chunks])
-matrix = vec.transform([c for _, c in chunks])
-
-def retrieve(question, k=2):
-    scores = cosine_similarity(vec.transform([question]), matrix)[0]
-    top = scores.argsort()[::-1][:k]
-    return [chunks[i] for i in top]
-
-def build_prompt(question):
-    context = &quot;\n&quot;.join(f&quot;[{name}] {text}&quot; for name, text in retrieve(question))
-    return (&quot;Answer only from the sources. If they do not contain the answer, say so. &quot;
-            f&quot;Cite the source name.\n\nSources:\n{context}\n\nQuestion: {question}&quot;)
-
-def generate(prompt):                      # stub: replace with a real model call
-    return &quot;(model answer goes here)\n&quot; + prompt
-
-# Evaluation: does the right file appear in the top results?
-tests = [(&quot;When do backups run?&quot;, &quot;backup.md&quot;), (&quot;Who answers a page?&quot;, &quot;oncall.md&quot;)]
-hits = sum(any(name == want for name, _ in retrieve(q)) for q, want in tests)
-print(&quot;hit rate:&quot;, hits / len(tests))
-print(generate(build_prompt(&quot;How long does production access last?&quot;)))
+print(FEATURE)
+for stage in sorted(TOUCHES):
+    print(f&quot;  stage {stage:&gt;2}: {TOUCHES[stage]}&quot;)
+print(len(TOUCHES), &quot;stages in one feature&quot;)
 </code></pre>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you split documents into before embedding them?</p><pre tabindex="0"><code>documents -&gt; ___ -&gt; embeddings -&gt; vector store</code></pre><p class="hint">Hint: Small pieces of text.</p>

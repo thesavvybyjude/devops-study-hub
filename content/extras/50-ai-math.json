@@ -1,0 +1,836 @@
+{
+ "pages": [
+  {
+   "concept": "Vectors and matrices",
+   "title": "Vectors and matrices",
+   "examples": [
+    "Vectors, matrices and shapes"
+   ],
+   "body": "A **vector** is an ordered list of numbers: the features of one house, the pixels of one image row, the embedding of one word. A **matrix** is a table of numbers: a whole dataset (one row per example, one column per feature) or the weights of one layer. Almost everything in machine learning is a vector or a matrix, which is why GPUs, built to multiply big tables of numbers quickly, made modern AI possible.\n\nThe key operation is the **dot product**: multiply two vectors element by element and add the results. It measures how much two vectors point the same way, and a prediction like `price = w1*size + w2*rooms + b` is just a dot product plus a bias. **Matrix multiplication** applies many dot products at once: a layer with 100 neurons multiplies the input by a matrix of 100 weight vectors. Remember two shape rules: you can only multiply `(m × n)` by `(n × p)`, and the result is `(m × p)`. Most beginner errors in NumPy and PyTorch are shape mismatches.",
+   "motion": {
+    "title": "Vectors and matrices",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Features",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Weights",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Dot product",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Prediction",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each example is a vector of features.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The weights are another vector of the same length.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Multiply and add to get one number, the prediction.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which attribute of a NumPy array tells you its dimensions, such as (200, 3)?",
+    "code": "print(X.___)",
+    "answers": [
+     [
+      "shape"
+     ]
+    ],
+    "hint": "It is a property, not a method."
+   }
+  },
+  {
+   "concept": "Derivatives and gradients",
+   "title": "Derivatives and gradients",
+   "examples": [
+    "Check a derivative numerically"
+   ],
+   "body": "A **derivative** is the rate of change of a function: if you nudge the input a tiny bit, how much does the output move? For a model, the output you care about is the **loss**, a single number that says how wrong the predictions are. The derivative of the loss with respect to a weight says whether increasing that weight makes the loss go up or down, and by how much.\n\nA **gradient** is the list of derivatives for all weights at once, one number per weight. It points in the direction where the loss rises fastest, so training moves the weights the opposite way. The **chain rule** is what makes this practical for deep networks: the derivative of a function made of nested functions is the product of the derivatives of its parts. **Backpropagation** is simply the chain rule applied layer by layer from the output back to the input, and frameworks such as PyTorch do it for you automatically.",
+   "motion": {
+    "title": "Derivatives and gradients",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Loss",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Nudge a weight",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Change in loss",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Gradient",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The loss is one number for how wrong the model is.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Nudging a weight slightly changes the loss.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The ratio of the two is the derivative, and all of them together are the gradient.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which rule lets you differentiate nested functions by multiplying derivatives?",
+    "code": "The ___ rule",
+    "answers": [
+     [
+      "chain"
+     ]
+    ],
+    "hint": "It links the layers together."
+   }
+  },
+  {
+   "concept": "Probability and distributions",
+   "title": "Probability and distributions",
+   "examples": [
+    "Softmax, probabilities and Bayes' rule"
+   ],
+   "body": "**Probability** is a number between 0 and 1 for how likely something is. Machine learning uses it because data is noisy and predictions are uncertain: a spam filter does not know an email is spam, it estimates a probability. A **random variable** takes values with certain probabilities, and a **distribution** describes those probabilities. The **normal (Gaussian) distribution** is the bell curve that appears when many small effects add up; many models assume noise is roughly normal. The **Bernoulli** distribution describes one yes or no outcome, and the **categorical** distribution describes one choice among several, which is exactly what a classifier's softmax output represents.\n\nTwo summaries matter. The **expected value** (mean) is the long-run average. The **variance** (and its square root, the **standard deviation**) says how spread out the values are. **Independence** means one event tells you nothing about another; it simplifies the maths, but real data is often not independent, which is one reason models fail in production.",
+   "motion": {
+    "title": "Probability and distributions",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Scores",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Softmax",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Probabilities",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Choose class",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model outputs raw scores for each class.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Softmax converts them into probabilities that sum to 1.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "You pick the most likely class or sample from them.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which function turns raw scores into probabilities that add up to 1?",
+    "code": "probs = ___(scores)",
+    "answers": [
+     [
+      "softmax"
+     ]
+    ],
+    "hint": "It is the soft version of picking the max."
+   }
+  },
+  {
+   "concept": "Bayes' rule and uncertainty",
+   "title": "Bayes' rule and uncertainty",
+   "examples": [
+    "Softmax, probabilities and Bayes' rule"
+   ],
+   "body": "**Bayes' rule** tells you how to update a belief when you see evidence: `P(A | B) = P(B | A) × P(A) / P(B)`. The **prior** P(A) is what you believed before. The **likelihood** P(B | A) is how likely the evidence is if A is true. The **posterior** P(A | B) is your updated belief. It matters because it corrects a common mistake: a test that is 99% accurate does not mean a positive result is 99% likely to be right if the thing you are testing for is rare.\n\nTake a fraud detector that catches 99% of fraud and wrongly flags 1% of honest transactions, in a world where 1 in 1,000 transactions is fraud. Out of 100,000 transactions, 100 are fraud (99 caught) and 99,900 are honest (999 wrongly flagged). A flagged transaction is fraud only about 9% of the time. This **base rate** effect explains why precision, not just accuracy, matters, and why rare-event models need careful evaluation. The same thinking sits behind **naive Bayes** classifiers and **Bayesian optimization** for tuning hyperparameters.",
+   "motion": {
+    "title": "Bayes' rule and uncertainty",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prior belief",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Evidence",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Bayes rule",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Posterior belief",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You start with how common the thing is.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "New evidence arrives, such as a positive test.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Bayes rule combines them into an updated probability.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In Bayes' rule, what do we call the belief after seeing the evidence?",
+    "code": "prior -> likelihood -> ___",
+    "answers": [
+     [
+      "posterior"
+     ]
+    ],
+    "hint": "It comes after."
+   }
+  },
+  {
+   "concept": "Statistics: describing and testing data",
+   "title": "Statistics: describing and testing data",
+   "examples": [
+    "Vectors, matrices and shapes"
+   ],
+   "body": "**Descriptive statistics** summarise data: mean, median, standard deviation, quantiles and correlation. Always look at them before modelling, because they reveal skew, outliers and mistakes. The **mean** is pulled by extreme values, so the **median** is better for skewed data such as incomes or response times. **Correlation** measures how two variables move together, from -1 to 1, but it does not prove one causes the other.\n\n**Inference** asks whether what you see in a sample reflects the wider population. A **confidence interval** gives a range of plausible values for a measurement. A **hypothesis test** asks how surprising the data would be if there were no real effect; the **p-value** is that probability, and it is not the probability that your hypothesis is true. Two habits prevent most statistical mistakes: **split your data** into training, validation and test sets, and **never evaluate on data the model has seen**. Overfitting is when a model memorises noise, and the gap between training and test scores reveals it.",
+   "motion": {
+    "title": "Statistics: describing and testing data",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw data",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Summarise",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Split",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Honest test score",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "First summarise the data with mean, median and spread.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Split before you fit anything.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Report the score on data the model never saw.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which summary is better than the mean for skewed data such as incomes?",
+    "code": "np.___(values)",
+    "answers": [
+     [
+      "median"
+     ]
+    ],
+    "hint": "It is the middle value."
+   }
+  },
+  {
+   "concept": "Optimization and gradient descent",
+   "title": "Optimization and gradient descent",
+   "examples": [
+    "Gradient descent and the learning rate"
+   ],
+   "body": "**Optimization** means finding the inputs that make a function as small (or large) as possible. Training a model is minimising the loss over its weights. **Gradient descent** does it by repeating one move: compute the gradient, then step the weights a little in the opposite direction. The size of the step is the **learning rate**. Too small and training crawls; too large and it overshoots, bounces and may diverge to `nan`. A good value is usually found by trying a few orders of magnitude (0.1, 0.01, 0.001) and watching the loss curve.\n\nReal training adds refinements. **Stochastic** and **mini-batch** gradient descent compute the gradient on a small random batch instead of all the data, which is faster and adds helpful noise. **Momentum** keeps a running average of past gradients so the path is smoother. **Adam** adapts the step for each weight and is a common default. Loss surfaces for deep networks are not simple bowls: there are flat areas and saddle points, yet gradient descent works well in practice. **Convex** problems such as linear regression have a single minimum; deep networks do not, so results depend on initialisation and randomness.",
+   "motion": {
+    "title": "Optimization and gradient descent",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Compute loss",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compute gradient",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Step downhill",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Loss falls",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The forward pass gives the loss.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The gradient says which way is uphill.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The weights move the opposite way by the learning rate.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do we call the size of each gradient descent step?",
+    "code": "The ___ rate",
+    "answers": [
+     [
+      "learning"
+     ]
+    ],
+    "hint": "It controls how fast the model learns."
+   }
+  },
+  {
+   "concept": "Discrete maths: logic, graphs and counting",
+   "title": "Discrete maths: logic, graphs and counting",
+   "examples": [
+    "Graphs and counting"
+   ],
+   "body": "Not everything is smooth numbers. **Logic** (and, or, not, implies) underlies conditions in code, database queries and rules. **Sets** and **functions** model collections and mappings. **Graphs** are nodes joined by edges and describe networks, dependencies, social links, road maps and knowledge graphs; algorithms such as breadth-first search find shortest paths and connected groups. The DevOps world uses them constantly: a CI pipeline is a directed acyclic graph, and a Kubernetes dependency chain is a graph.\n\n**Combinatorics** is the art of counting: permutations (order matters), combinations (order does not) and the explosive growth of possibilities. It explains why brute force fails (there are `n!` orderings of `n` items) and why search spaces need smart pruning. **Big-O notation** describes how an algorithm's cost grows with input size, so you can tell that an `O(n²)` step will hurt when your data grows a hundredfold. Probability and counting connect directly: many probabilities are \"favourable outcomes divided by all outcomes\".",
+   "motion": {
+    "title": "Discrete maths: logic, graphs and counting",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Nodes and edges",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Walk the graph",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Shortest path",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Answer",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Model the problem as nodes joined by edges.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Breadth-first search visits nodes level by level.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The first time it reaches the goal is a shortest path.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which graph search visits nodes level by level and finds shortest paths in unweighted graphs?",
+    "code": "___-first search",
+    "answers": [
+     [
+      "breadth"
+     ]
+    ],
+    "hint": "The opposite of depth."
+   }
+  },
+  {
+   "concept": "Putting it together in one model",
+   "title": "Putting it together in one model",
+   "examples": [
+    "Gradient descent and the learning rate"
+   ],
+   "body": "Here is how the pieces meet in a model as small as linear regression. The **data** is a matrix `X` (examples by features) and a vector `y` of targets. The **weights** are a vector `w`. The **prediction** is the matrix-vector product `X @ w`. The **loss** is the mean of the squared differences between predictions and targets. The **gradient** of that loss with respect to `w` is a short formula you can write by hand. **Gradient descent** repeats: predict, compute the loss, compute the gradient, update `w`. **Statistics** tells you to evaluate on held-out data, and **probability** explains the assumption that the remaining error is random noise around the true line.\n\nA neural network is the same pattern with more layers: more matrices, nonlinear functions between them, and the chain rule to get the gradients. If you can follow this one loop and explain each line, you have the maths you need for the rest of the path. When something goes wrong later, check these in order: the shapes, the loss value, the gradient size and the learning rate.",
+   "motion": {
+    "title": "Putting it together in one model",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Forward pass",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Loss",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Backward pass",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Update weights",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Predictions come from X times the weights.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The loss turns them into one number.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The gradient comes from the chain rule.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In which pass are gradients computed?",
+    "code": "forward -> loss -> ___ -> update",
+    "answers": [
+     [
+      "backward"
+     ]
+    ],
+    "hint": "It runs from the loss back to the weights."
+   }
+  }
+ ]
+}

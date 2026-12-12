@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
 <article><h1>Stage 14: AI backend and APIs</h1>
-<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 49 of 53 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>A backend turns a model into a product people can use. Without it there is only a notebook.</p>
 <p>Use it: FastAPI is a common default for AI APIs. Wrap one model call in an endpoint with validation, authentication and streaming.</p>
 <ul>
@@ -40,34 +40,11 @@
 <li><strong>Authentication:</strong> JWT, OAuth and API keys.</li>
 <li><strong>Background jobs:</strong> queues (Celery) for slow tasks.</li>
 <li><strong>Streaming responses:</strong> send tokens as they generate (server-sent events).</li>
-</ul></div>
+</ul>
+<p><strong>Full lesson:</strong> module 62.</p></div>
 <p>A backend turns a model into a product people can use. Without it there is only a notebook.</p>
 <p>Use it: FastAPI is a common default for AI APIs. Wrap one model call in an endpoint with validation, authentication and streaming.</p>
 <p class="flow"><b>The animation shows:</b> Request → Auth and validation → Model call → Streamed reply. Open the interactive page to watch it move.</p>
-<h2>Commands and examples</h2>
-<h3>Stage 14: An API with authentication and streaming</h3><p>Needs <code>pip install fastapi uvicorn</code>. Written from the documentation and not run here. The key comes from the environment, never from the code.</p>
-<pre tabindex="0"><code class="language-python">import os
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
-
-app = FastAPI()
-
-def require_key(x_api_key: str = Header(default=&quot;&quot;)):
-    if not x_api_key or x_api_key != os.environ.get(&quot;APP_API_KEY&quot;):
-        raise HTTPException(status_code=401, detail=&quot;invalid or missing API key&quot;)
-
-class Ask(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
-
-def token_stream(question: str):
-    for word in f&quot;You asked: {question}&quot;.split():      # replace with tokens from a model
-        yield f&quot;data: {word}\n\n&quot;                      # server-sent events format
-
-@app.post(&quot;/ask&quot;, dependencies=[Depends(require_key)])
-def ask(body: Ask):
-    return StreamingResponse(token_stream(body.question), media_type=&quot;text/event-stream&quot;)
-</code></pre>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which HTTP status code means missing or invalid credentials?</p><pre tabindex="0"><code>raise HTTPException(status_code=___)</code></pre><p class="hint">Hint: Not 403: that one means known but forbidden.</p>
 <p class="cta"><a class="btn" href="../../#ai-engineering-path/ai-backend-and-apis">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

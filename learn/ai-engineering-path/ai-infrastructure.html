@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
 <article><h1>Stage 16: AI infrastructure</h1>
-<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 49 of 53 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>Package, orchestrate and scale models on GPUs and the cloud. Containers plus GPUs plus cloud is the pattern.</p>
 <p>Use it: learn Docker first, then one cloud. Most of this stage is what the earlier DevOps modules already teach, applied to heavier workloads.</p>
 <ul>
@@ -41,48 +41,11 @@
 <li><strong>Distributed training:</strong> split training across many GPUs.</li>
 <li><strong>Ray:</strong> scale Python and ML workloads.</li>
 <li><strong>AWS, Azure and GCP:</strong> the big clouds and their AI services.</li>
-</ul></div>
+</ul>
+<p><strong>Full lesson:</strong> module 64.</p></div>
 <p>Package, orchestrate and scale models on GPUs and the cloud. Containers plus GPUs plus cloud is the pattern.</p>
 <p>Use it: learn Docker first, then one cloud. Most of this stage is what the earlier DevOps modules already teach, applied to heavier workloads.</p>
 <p class="flow"><b>The animation shows:</b> Image → Container → GPU node → Endpoint. Open the interactive page to watch it move.</p>
-<h2>Commands and examples</h2>
-<h3>Stage 16: Package a model API and ask for a GPU</h3><p>A small image for the API, then a Kubernetes Deployment that requests one GPU. GPU scheduling needs the vendor's device plugin installed on the cluster. Written from the documentation and not run here.</p>
-<pre tabindex="0"><code class="language-dockerfile">FROM python:3.12-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-RUN useradd --create-home appuser
-USER appuser
-CMD [&quot;uvicorn&quot;, &quot;main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]
-</code></pre>
-<pre tabindex="0"><code class="language-yaml">apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: model-api
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: model-api
-  template:
-    metadata:
-      labels:
-        app: model-api
-    spec:
-      containers:
-        - name: api
-          image: registry.example.com/model-api:1.0.0
-          ports:
-            - containerPort: 8000
-          resources:
-            requests:
-              cpu: &quot;2&quot;
-              memory: 8Gi
-            limits:
-              memory: 8Gi
-              nvidia.com/gpu: 1
-</code></pre>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which resource name requests a GPU in Kubernetes?</p><pre tabindex="0"><code>nvidia.com/___: 1</code></pre><p class="hint">Hint: Three letters.</p>
 <p class="cta"><a class="btn" href="../../#ai-engineering-path/ai-infrastructure">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

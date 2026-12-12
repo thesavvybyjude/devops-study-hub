@@ -1,0 +1,732 @@
+{
+ "pages": [
+  {
+   "concept": "Data collection and ingestion",
+   "title": "Data collection and ingestion",
+   "examples": [
+    "Idempotent incremental ingestion with a watermark"
+   ],
+   "body": "Data comes from **databases** (copy or stream changes), **files** (CSV, JSON, Parquet), **APIs** (paged HTTP calls), **event streams** (Kafka, message queues), **logs and sensors**, and sometimes **web pages** or **human labelling**. Choose between **batch** ingestion (load everything on a schedule) and **streaming** (process each event as it arrives); batch is simpler and enough for most training data.\n\nKeep the **raw data untouched** in a landing area. Never edit it in place; every later step reads from it and writes elsewhere. That way a bug in cleaning can be fixed and rerun. Record **where each file came from, when and under what licence**. For incremental loads use a **watermark** (the last timestamp or id loaded) so you fetch only what is new, and make loads **idempotent**: running the same load twice must not duplicate rows. Respect terms of service and robots rules when collecting from the web, and do not collect personal data you do not need.",
+   "motion": {
+    "title": "Data collection and ingestion",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Sources",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pull batch or stream",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Land raw copy",
+      "icon": "disk",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Record provenance",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Data lives in databases, files, APIs and streams.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Pull it in batches or as a stream.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Land an untouched raw copy and note where it came from.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What property means running the same load twice does not duplicate rows?",
+    "code": "An ingestion job should be ___",
+    "answers": [
+     [
+      "idempotent"
+     ]
+    ],
+    "hint": "Safe to repeat."
+   }
+  },
+  {
+   "concept": "Data cleaning and validation",
+   "title": "Data cleaning and validation",
+   "examples": [
+    "Validation with quarantine"
+   ],
+   "body": "Cleaning is a set of small decisions, and each one should be written down. **Missing values:** find out why they are missing (not collected, not applicable, system error) before choosing to drop, fill or flag them. **Duplicates:** decide what makes two rows the same. **Wrong types and formats:** dates as text, numbers with commas, mixed units (kg and lb), inconsistent labels (\"NG\", \"Nigeria\"). **Outliers:** distinguish errors (an age of 400) from real extremes (a large legitimate purchase). **Inconsistent text:** trim, normalise case, fix encodings.\n\nThen **validate** with explicit rules that fail loudly: a column is never null, an age is between 0 and 120, an id is unique, a category is in an allowed list, a date is not in the future. Tools such as Great Expectations, Pandera and Pydantic express these as code. Run validation on every load and **quarantine** bad rows rather than silently dropping them, so you can count and review them. Cleaning that hides a problem is worse than cleaning that reports it.",
+   "motion": {
+    "title": "Data cleaning and validation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw rows",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Validate rules",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Fix or quarantine",
+      "icon": "bug",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Clean table",
+      "icon": "db",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from the raw rows.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Run explicit validation rules.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fix what you can and quarantine the rest with a reason.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Instead of silently dropping bad rows, where should a pipeline put them for review?",
+    "code": "a ___ table",
+    "answers": [
+     [
+      "quarantine"
+     ]
+    ],
+    "hint": "It holds rejected rows with a reason."
+   }
+  },
+  {
+   "concept": "Preprocessing for models",
+   "title": "Preprocessing for models",
+   "examples": [
+    "Preprocessing without leakage"
+   ],
+   "body": "Models need numbers in a consistent form. **Numeric features** are often **scaled**: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. **Categorical features** need encoding: **one-hot** for few categories, **ordinal** when there is a real order, **target or frequency encoding** for many categories (with care, see leakage). **Dates** become parts (day of week, month, hour) and elapsed times. **Text** is tokenised and turned into counts or embeddings (module 56). **Images** are resized and normalised.\n\nThe golden rule: **fit preprocessing on the training split only**, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn `Pipeline`, module 52) so serving uses exactly the same steps.",
+   "motion": {
+    "title": "Preprocessing for models",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw features",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Fit on train only",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Apply to all splits",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Model-ready",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Raw columns come in many shapes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Learn scalers and encoders from training data only.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Apply the same steps to every other split.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "On which data split should a scaler be fitted?",
+    "code": "fit on the ___ split only",
+    "answers": [
+     [
+      "training"
+     ]
+    ],
+    "hint": "Never on the test set."
+   }
+  },
+  {
+   "concept": "ETL and ELT pipelines",
+   "title": "ETL and ELT pipelines",
+   "examples": [
+    "A tiny ETL job and a Parquet write"
+   ],
+   "body": "**ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.\n\nA good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 9).",
+   "motion": {
+    "title": "ETL and ELT pipelines",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Extract",
+      "icon": "globe",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Load raw",
+      "icon": "disk",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Transform in SQL",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Orchestrate and alert",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Extract data from the sources.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Load the raw copy into the warehouse.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Transform it there and let an orchestrator run and monitor it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which style loads raw data into the warehouse first and transforms it there?",
+    "code": "___",
+    "answers": [
+     [
+      "ELT"
+     ]
+    ],
+    "hint": "It swaps the last two letters of ETL."
+   }
+  },
+  {
+   "concept": "Warehouses, lakes and file formats",
+   "title": "Warehouses, lakes and file formats",
+   "examples": [
+    "A tiny ETL job and a Parquet write"
+   ],
+   "body": "A **data warehouse** stores structured, modelled data optimised for analytic SQL (BigQuery, Snowflake, Redshift, or PostgreSQL for small cases). A **data lake** stores raw files of any kind cheaply in object storage (S3, GCS, Azure Blob). A **lakehouse** adds table features such as transactions and time travel on top of lake files (Delta Lake, Apache Iceberg). Small teams do well with PostgreSQL and object storage.\n\n**File format matters.** CSV is universal but has no types and is slow. **Parquet** is columnar, compressed, typed and fast to read only the columns you need, so it is the default for analytics and ML data. **JSON Lines** suits nested records and logs. Partition large datasets by date or another common filter. Use a **star schema** (a central fact table of events and dimension tables for who, what and where) for reporting. Keep **time zone and units** explicit. Version datasets (DVC, lakeFS, or dated snapshots) so any training run can be reproduced exactly.",
+   "motion": {
+    "title": "Warehouses, lakes and file formats",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw files",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Lake in object storage",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Warehouse tables",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Queries and training",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Raw files are cheap to store in object storage.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Curated tables live in a warehouse.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Queries and training jobs read columns they need.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which columnar file format is the usual choice for analytics and ML datasets?",
+    "code": "write to ___",
+    "answers": [
+     [
+      "parquet"
+     ]
+    ],
+    "hint": "It is named after a floor pattern."
+   }
+  },
+  {
+   "concept": "Feature engineering",
+   "title": "Feature engineering",
+   "examples": [
+    "Point-in-time features"
+   ],
+   "body": "Features are the model's view of the world. Good ones often beat a fancier model. Common techniques: **aggregates** over a window (purchases in the last 30 days), **ratios** (spend per visit), **time features** (hour, weekday, days since last event), **counts and frequencies**, **text statistics**, **interactions** (product of two features), **binning**, **log transforms** for skewed values, and **embeddings** for text and images. Domain knowledge matters more than tricks: talk to the people who understand the process.\n\nThe central danger is **leakage**: using information that would not be available at prediction time. A rolling average that includes tomorrow, a column filled in after the outcome, a scaler fitted on the test set, or the same customer in both training and test sets all give false confidence. Use **point-in-time correct** joins (only data before the prediction time) and **split by time or by entity** when rows are related. A **feature store** (Feast, or a managed one) keeps the same feature definitions for training and serving, which prevents train-serve skew.",
+   "motion": {
+    "title": "Feature engineering",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Events",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Aggregate windows",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check for leakage",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Feature table",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Raw events describe what happened.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Turn them into windowed features.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Make sure nothing uses information from the future.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is it called when a feature contains information not available at prediction time?",
+    "code": "target ___",
+    "answers": [
+     [
+      "leakage"
+     ]
+    ],
+    "hint": "It makes offline scores look too good."
+   }
+  },
+  {
+   "concept": "Data quality, privacy and governance",
+   "title": "Data quality, privacy and governance",
+   "examples": [
+    "Validation with quarantine"
+   ],
+   "body": "Quality is measured, not assumed. Track **completeness** (share of non-null values), **uniqueness**, **validity** (values pass the rules), **consistency**, **freshness** (data is as recent as it should be) and **volume** (row counts within the normal range). Set alerts for sudden changes and watch for **drift**, where the data in production slowly differs from the data the model was trained on.\n\n**Privacy** is part of the design. Collect only what you need. Treat names, phone numbers, emails, ids, locations and health or financial details as personal data. **Pseudonymise** (replace identifiers with tokens) or **anonymise** where possible, remember that combinations of ordinary fields can re-identify people, **encrypt** data at rest and in transit, restrict access by role and keep an **audit log**. Know the rules that apply, such as the Nigeria Data Protection Act 2023 and the GDPR where it applies, and keep a record of purpose, retention and deletion. **Document datasets** with a datasheet: source, collection method, known biases, licence and intended use. These records protect people and your own project.",
+   "motion": {
+    "title": "Data quality, privacy and governance",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Measure quality",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Alert on change",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Protect personal data",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Document the dataset",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Track completeness, freshness and volume.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Alert when they move.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Minimise and protect personal data, then document the dataset.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you call replacing a direct identifier such as an email with a random token?",
+    "code": "row['email'] = ___(row['email'])  # token",
+    "answers": [
+     [
+      "pseudonymise"
+     ]
+    ],
+    "hint": "The data can be re-linked only with a separate key."
+   }
+  }
+ ]
+}

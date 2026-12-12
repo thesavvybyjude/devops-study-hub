@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
 <article><h1>Stage 11: AI agents</h1>
-<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 49 of 53 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and approvals.</p>
 <p>Use it: start with one agent and two tools. Add a step limit and a human approval for anything that changes the outside world before adding more agents.</p>
 <ul>
@@ -41,49 +41,11 @@
 <li><strong>Multi-agent systems:</strong> specialist agents that collaborate.</li>
 <li><strong>MCP:</strong> a standard protocol to connect tools and data to models.</li>
 <li><strong>Agent orchestration:</strong> control flow, retries and human approval.</li>
-</ul></div>
+</ul>
+<p><strong>Full lesson:</strong> module 60.</p></div>
 <p>An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and approvals.</p>
 <p>Use it: start with one agent and two tools. Add a step limit and a human approval for anything that changes the outside world before adding more agents.</p>
 <p class="flow"><b>The animation shows:</b> Think → Call tool → Observe → Repeat or stop. Open the interactive page to watch it move.</p>
-<h2>Commands and examples</h2>
-<h3>Stage 11: An agent loop with two tools</h3><p>The "model" is a scripted stub so the loop runs offline. Notice the step limit and the approval gate. The real model call goes where <code>fake_model</code> is.</p>
-<pre tabindex="0"><code class="language-python">import json
-from datetime import datetime, timezone
-
-def get_time():
-    return datetime.now(timezone.utc).isoformat(timespec=&quot;seconds&quot;)
-
-def add(a, b):
-    return a + b
-
-TOOLS = {&quot;get_time&quot;: get_time, &quot;add&quot;: add}
-NEEDS_APPROVAL = set()                      # tools that change the outside world go here
-
-SCRIPT = [
-    {&quot;tool&quot;: &quot;add&quot;, &quot;args&quot;: {&quot;a&quot;: 2, &quot;b&quot;: 3}},
-    {&quot;final&quot;: &quot;The sum is 5.&quot;},
-]
-
-def fake_model(messages):                   # replace with a real LLM call that returns a tool call or a final answer
-    return SCRIPT[sum(1 for m in messages if m[&quot;role&quot;] == &quot;tool&quot;)]
-
-def run(question, max_steps=5):
-    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: question}]
-    for _ in range(max_steps):              # a hard limit stops runaway loops
-        step = fake_model(messages)
-        if &quot;final&quot; in step:
-            return step[&quot;final&quot;]
-        name = step[&quot;tool&quot;]
-        if name not in TOOLS:
-            return f&quot;Refused: unknown tool {name}&quot;
-        if name in NEEDS_APPROVAL and input(f&quot;Allow {name}? [y/N] &quot;).lower() != &quot;y&quot;:
-            return &quot;Stopped: not approved&quot;
-        result = TOOLS[name](**step[&quot;args&quot;])
-        messages.append({&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: json.dumps({name: result})})
-    return &quot;Stopped: step limit reached&quot;
-
-print(run(&quot;What is 2 plus 3?&quot;))
-</code></pre>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What should always bound an agent loop?</p><pre tabindex="0"><code>for step in range(___):   # a hard limit</code></pre><p class="hint">Hint: A constant that caps the steps.</p>
 <p class="cta"><a class="btn" href="../../#ai-engineering-path/ai-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -33,7 +33,7 @@ def concept_headings(nid):
     return [h for h, _ in cs], [h for h, _ in es], dict(cs)
 
 def short_body(md):
-    paras = [p.strip() for p in md.strip().split('\n\n') if p.strip() and not p.strip().startswith(('```', '|', '-'))]
+    paras = [p.strip() for p in md.strip().split('\n\n') if p.strip() and not p.strip().startswith(('```', '|', '-', '<!--'))]
     return '\n\n'.join(paras[:2])
 
 def layout(n):
@@ -56,8 +56,31 @@ def motion(title, spec, says):
     steps = [{'say': s, 'flow': [[f'n{i}', f'n{i+1}']], 'glow': [f'n{i+1}']} for i, s in enumerate(says)]
     return {'title': title, 'nodes': nodes, 'edges': edges, 'steps': steps}
 
+def md_specs(nid, concepts, cmd):
+    """Specs written inside the lesson as HTML comments under each concept:
+    <!-- flow: A:icon|B:icon|C:icon -->  <!-- say: one | two -->  <!-- ex: 0,2 -->  <!-- q: question | code with ___ | ans1/ans2 | hint -->"""
+    specs = []
+    for h in concepts:
+        t = cmd[h]
+        g = lambda k: (re.search(r'<!-- ' + k + r': (.*?) -->', t, re.S) or [None, ''])[1].strip()
+        flow, say, ex, q = g('flow'), g('say'), g('ex'), g('q')
+        assert flow, (nid, h, 'missing flow comment')
+        exs = [int(x) for x in ex.split(',') if x.strip()]
+        qq = None
+        if q:
+            a, b, c, d = [x.strip() for x in q.split(' | ')]
+            qq = (a, b, [[x] for x in c.split('/')], d)
+        specs.append((h, flow, [x.strip() for x in say.split(' | ')] if say else [], exs, qq))
+    return specs
+
 def main():
-    for nid, specs in D.items():
+    import glob
+    mdl = {os.path.basename(f)[:-3] for f in glob.glob(os.path.join(C, 'lessons', '*.md')) if int(os.path.basename(f)[:2]) >= 50}
+    todo = dict(D)
+    for nid in sorted(mdl):
+        concepts, _, cmd = concept_headings(nid)
+        todo[nid] = md_specs(nid, concepts, cmd)
+    for nid, specs in todo.items():
         concepts, examples, cmd = concept_headings(nid)
         assert len(concepts) == len(specs), (nid, len(concepts), len(specs))
         pages = []
@@ -90,4 +113,5 @@ def main():
         open(os.path.join(C, 'scripts', nid + '.md'), 'w').write(sc)
         print(nid, len(pages), 'pages')
 
-main()
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Python APIs with requests · AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn) · DevOps Study Hub</title>
+<meta name="description" content="Data and models often arrive over HTTP APIs. The requests library (or httpx, which also supports async) sends a request and gives you the response. A…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/python-apis-with-requests.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Python APIs with requests · AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn) · DevOps Study Hub">
+<meta property="og:description" content="Data and models often arrive over HTTP APIs. The requests library (or httpx, which also supports async) sends a request and gives you the response. A…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/python-apis-with-requests.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Python APIs with requests · AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn) · DevOps Study Hub">
+<meta name="twitter:description" content="Data and models often arrive over HTTP APIs. The requests library (or httpx, which also supports async) sends a request and gives you the response. A…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Python APIs with requests", "description": "Data and models often arrive over HTTP APIs. The requests library (or httpx, which also supports async) sends a request and gives you the response. A…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/python-apis-with-requests.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/"}, {"@type": "ListItem", "position": 4, "name": "Python APIs with requests", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/python-for-ai/python-apis-with-requests.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">52. AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn)</a></nav>
+<article><h1>Python APIs with requests</h1>
+<p class="meta">Module 52 of 53 · beginner → intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Data and models often arrive over <strong>HTTP APIs</strong>. The <code>requests</code> library (or <code>httpx</code>, which also supports async) sends a request and gives you the response. A request has a <strong>method</strong> (GET reads, POST sends data, PUT and DELETE change things), a <strong>URL</strong>, <strong>headers</strong> (such as authorisation and content type), optional <strong>query parameters</strong> and an optional <strong>body</strong>. A response has a <strong>status code</strong> (200 ok, 400 bad request, 401 not authorised, 404 not found, 429 too many requests, 500 server error) and a body, usually JSON that <code>response.json()</code> turns into Python data.</p>
+<p>Write API code defensively. Always set a <strong>timeout</strong>, because the default is to wait forever. Call <code>response.raise_for_status()</code> so errors are not ignored. <strong>Retry</strong> transient errors (429, 502, 503) with <strong>exponential backoff</strong>, and respect rate limits and <code>Retry-After</code>. Read keys from environment variables and send them in headers, never in URLs. <strong>Paginate</strong> through large results. Cache responses you will reuse, so you do not pay or wait twice. The same habits apply later when you call language model APIs (module 57).</p>
+<ul>
+<li><strong><code>requests.Session</code>:</strong> reuse connections and shared headers.</li>
+<li><strong><code>params=</code> and <code>json=</code>:</strong> let the library encode the query and body for you.</li>
+<li><strong>Rate limits:</strong> the number of calls allowed in a time window.</li>
+<li><strong>Idempotency:</strong> safe to repeat; GET is, POST often is not.</li>
+<li><strong><code>httpx.AsyncClient</code>:</strong> many requests at once.</li>
+</ul>
+<!-- flow: Build request:code|Send with timeout:globe|Check status:eye|Parse JSON:check -->
+<!-- say: Build the URL, headers and parameters. | Send it with a timeout so it cannot hang. | Check the status code before using the body. -->
+<!-- ex: 5 -->
+<!-- q: Which method on a requests response raises an exception for 4xx and 5xx status codes? | response.___() | raise_for_status | Call it right after the request. --></div>
+<p>Data and models often arrive over <strong>HTTP APIs</strong>. The <code>requests</code> library (or <code>httpx</code>, which also supports async) sends a request and gives you the response. A request has a <strong>method</strong> (GET reads, POST sends data, PUT and DELETE change things), a <strong>URL</strong>, <strong>headers</strong> (such as authorisation and content type), optional <strong>query parameters</strong> and an optional <strong>body</strong>. A response has a <strong>status code</strong> (200 ok, 400 bad request, 401 not authorised, 404 not found, 429 too many requests, 500 server error) and a body, usually JSON that <code>response.json()</code> turns into Python data.</p>
+<p>Write API code defensively. Always set a <strong>timeout</strong>, because the default is to wait forever. Call <code>response.raise_for_status()</code> so errors are not ignored. <strong>Retry</strong> transient errors (429, 502, 503) with <strong>exponential backoff</strong>, and respect rate limits and <code>Retry-After</code>. Read keys from environment variables and send them in headers, never in URLs. <strong>Paginate</strong> through large results. Cache responses you will reuse, so you do not pay or wait twice. The same habits apply later when you call language model APIs (module 57).</p>
+<p class="flow"><b>The animation shows:</b> Build request → Send with timeout → Check status → Parse JSON. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Calling an API safely with requests</h3><p>This example starts a tiny local server so it runs offline. Replace the URL and add the key from the environment to call a real service. Needs <code>pip install requests</code>.</p>
+<pre tabindex="0"><code class="language-python">import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import requests
+
+calls = {&quot;n&quot;: 0}
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        calls[&quot;n&quot;] += 1
+        if calls[&quot;n&quot;] == 1:                                  # first call fails, like a busy server
+            self.send_response(503); self.end_headers(); return
+        body = json.dumps({&quot;items&quot;: [1, 2, 3]}).encode()
+        self.send_response(200); self.send_header(&quot;Content-Type&quot;, &quot;application/json&quot;); self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *a): pass
+
+server = HTTPServer((&quot;127.0.0.1&quot;, 8799), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+def get_json(url, tries=4):
+    for attempt in range(tries):
+        r = requests.get(url, timeout=5)                     # always set a timeout
+        if r.status_code in (429, 502, 503):                 # retry transient errors with backoff
+            time.sleep(0.1 * 2 ** attempt); continue
+        r.raise_for_status()
+        return r.json()
+    raise RuntimeError(&quot;gave up&quot;)
+
+print(get_json(&quot;http://127.0.0.1:8799/data&quot;), &quot;after&quot;, calls[&quot;n&quot;], &quot;calls&quot;)
+server.shutdown()
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which method on a requests response raises an exception for 4xx and 5xx status codes?</p><pre tabindex="0"><code>response.___()</code></pre><p class="hint">Hint: Call it right after the request.</p>
+<p class="cta"><a class="btn" href="../../#python-for-ai/python-apis-with-requests">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="jupyter-notebooks-used-well.html">❮ Jupyter notebooks, used well</a><a rel="next" href="../ai-data-engineering/data-collection-and-ingestion.html">Data collection and ingestion ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

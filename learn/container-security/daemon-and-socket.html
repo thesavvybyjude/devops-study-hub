@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
 <article><h1>The Docker daemon and socket are root</h1>
-<p class="meta">Module 8 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 8 of 53 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code> (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why <strong>adding a user to the <code>docker</code> group is equivalent to giving them root</strong>, why <strong>mounting the socket into a container is almost never acceptable</strong> (a classic CI shortcut), and why the plain-text API port <strong>2375 must never be exposed</strong>. If remote access is needed use an SSH context (<code>docker context create ... host=ssh://user@host</code>) or TLS with client certificates on <strong>2376</strong>, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.</p></div>
 <p>Imagine a hotel desk clerk who will cut a master key for anyone who asks politely. You do not need to be the manager. You only need to reach the desk.</p>
 <p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code>, a Unix socket, or through a TCP port. The daemon runs as root. Anyone who can use that socket can start a container with the whole host filesystem mounted, which is the same as being root on the host.</p>
