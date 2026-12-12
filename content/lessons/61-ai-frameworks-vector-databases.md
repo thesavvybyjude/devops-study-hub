@@ -70,7 +70,7 @@ Choose with a short written decision record. Questions: what is the **main job**
 ### Using frameworks without being trapped
 Adopt the **ports and adapters** (hexagonal) pattern. Define small interfaces your application depends on, such as `VectorStore.upsert/search/delete`, `Retriever.retrieve(query)`, `LLM.complete(messages)` and `Embedder.embed(texts)`. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A **conformance test suite** run against every adapter proves they behave the same (the example below does this for two storage backends).
 
-Operational rules for any framework: **pin exact versions** and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; **log the final prompt and raw model response** at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your **data model** (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch **supply-chain risk**: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 36), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.
+Operational rules for any framework: **pin exact versions** and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; **log the final prompt and raw model response** at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your **data model** (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch **supply-chain risk**: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 41), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.
 
 - **Ports and adapters:** your interfaces, replaceable implementations.
 - **Conformance tests:** the same behavioural tests for every backend.
@@ -466,7 +466,7 @@ Goal: compare two databases fairly.
 - **No tenant filter test** — one missing clause leaks data → write an isolation test.
 
 ## Security notes
-- **Dependency and supply-chain risk** — AI frameworks pull in many packages and community integrations; use lockfiles with hashes, scan for advisories, install only the packages named in official documentation and review anything that executes code (module 36).
+- **Dependency and supply-chain risk** — AI frameworks pull in many packages and community integrations; use lockfiles with hashes, scan for advisories, install only the packages named in official documentation and review anything that executes code (module 41).
 - **Tenant isolation in vector stores** — enforce tenant and permission filters in code, test them, and prefer isolation features of the database for high-risk data.
 - **Embeddings are sensitive data** — vectors can reveal information about their source text; protect them with the same access control, encryption and retention as the documents.
 - **Exposed databases** — default configurations of some vector databases have no authentication; never expose ports publicly, enable authentication and TLS and restrict networks.
@@ -497,6 +497,18 @@ Goal: compare two databases fairly.
 
 **Q:** How do you secure a multi-tenant vector store?
 **A:** I enforce the tenant and permission filter in server-side code or database features, test isolation with automated cases, authenticate and encrypt all connections and avoid putting sensitive text into logs and traces.
+
+**Q:** When is a framework worth using?
+**A:** When it removes real complexity such as connectors, tracing or orchestration. For a simple prompt and parse flow, calling the API directly is easier to debug.
+
+**Q:** What is approximate nearest neighbour search?
+**A:** It finds close vectors without comparing against every one, using structures such as HNSW graphs, trading a little recall for large speed gains.
+
+**Q:** How do you choose a vector database?
+**A:** I consider scale, filtering needs, hybrid search, operations burden, cost and whether an existing database such as Postgres with pgvector is enough.
+
+**Q:** What happens if you change the embedding model?
+**A:** Old and new vectors live in different spaces and are not comparable, so I must re-embed the corpus and rebuild the index.
 
 ## Quiz
 ### What is the main risk of heavy framework abstraction?
@@ -584,7 +596,7 @@ Goal: compare two databases fairly.
 | Benchmarks | Own data, same recall, percentiles, concurrency, cost, repeat |
 
 ## Go deeper
-- Module 59 (RAG and ANN internals), module 60 (agent frameworks and MCP), module 62 (APIs), module 63 (evaluation and observability), module 64 (serving), module 36 (supply-chain security).
+- Module 59 (RAG and ANN internals), module 60 (agent frameworks and MCP), module 62 (APIs), module 63 (evaluation and observability), module 64 (serving), module 41 (supply-chain security).
 - Anthropic, Building effective agents (the section on frameworks): https://www.anthropic.com/research/building-effective-agents
 - LangChain, LangGraph and LlamaIndex documentation and the practitioner comparisons of them with plain SDK builds.
 - pgvector documentation, including indexing and iterative scans: https://github.com/pgvector/pgvector

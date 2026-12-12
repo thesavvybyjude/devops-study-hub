@@ -65,7 +65,7 @@ A good roadmap order is a dependency order. Linux (03) is the platform container
 Analogy: building a house. Nobody installs the roof truss before the foundation, however much the roof video on YouTube looks like fun.
 
 ### Two paths: the 6-month minimum and the full path
-The 6-month plan that most roadmaps agree on is: Linux, networking, Git, Docker, CI/CD, one cloud done properly (compute, storage, identity, network), Terraform and Ansible, Kubernetes with Helm, monitoring, then one full app shipped by a pipeline onto Kubernetes. In this hub that is modules 01, 03, 04, 05, 06, 07, 09, 13, 15, 16, 17 and 19, plus the secure-by-default parts of 08 and 21 as you go. That is about 140 hours.
+The 6-month plan that most roadmaps agree on is: Linux, networking, Git, Docker, CI/CD, one cloud done properly (compute, storage, identity, network), Terraform and Ansible, Kubernetes with Helm, monitoring, then one full app shipped by a pipeline onto Kubernetes. In this hub that is modules 01, 03 to 06, 08, 11, 15, 17, 18, 20 and 23, plus the secure-by-default parts of 08 and 21 as you go. That is about 140 hours.
 
 The full path adds the other pipeline tools (10, 11), release strategies and GitOps (12), the second and third clouds (14), Kubernetes hardening (18), SRE practice (20), the Security+ foundations (22), enterprise process (23), architecture (24) and AI (25). Take the minimum path first, get a first role or paid project, then fill the rest. Do not wait to finish everything before you apply. Many people are hired after the minimum path plus one strong project.
 
@@ -97,10 +97,10 @@ Requirements reach you through a chain: customer, business analyst, product mana
 ### Certifications: useful, but after the skill
 A certificate is a receipt, not a skill. Use it to get past a filter, to give your study a deadline, or because an employer asks for it. Order them by the skills you have just built.
 - **AWS Cloud Practitioner (foundational):** breadth of cloud vocabulary. The older code CLF-C01 is retired, check the current code on the AWS certification page before booking.
-- **CompTIA Security+ (SY0-701):** security vocabulary used across IT and a common requirement for security-flavoured roles. This is module 22.
-- **KCNA (Kubernetes and Cloud Native Associate):** a multiple-choice entry exam from CNCF (about 60 questions in 90 minutes when the notes were written), good after module 17.
+- **CompTIA Security+ (SY0-701):** security vocabulary used across IT and a common requirement for security-flavoured roles. This is module 30.
+- **KCNA (Kubernetes and Cloud Native Associate):** a multiple-choice entry exam from CNCF (about 60 questions in 90 minutes when the notes were written), good after module 20.
 - **CKA, CKAD, CKS:** hands-on Kubernetes exams (admin, developer, security). They are practical, cost more, and respected because you must solve real tasks on a terminal.
-- **Terraform Associate (HashiCorp):** matches module 15.
+- **Terraform Associate (HashiCorp):** matches module 17.
 - **AWS Solutions Architect Associate, Azure AZ-204 or other associate exams:** pick the one your target employers use.
 Prices, versions and exam codes change. Always confirm on the official exam page. Never use "exam dumps"; they invalidate the credential and teach nothing.
 
@@ -111,10 +111,10 @@ Hiring managers read your repositories before they read your CV. A strong portfo
 Write CV bullets in the shape action, tool, result, number: "Cut build time from 9 to 4 minutes by caching dependencies in GitHub Actions". Numbers can come from your own project, as long as you say it is a personal project. In interviews, a short introduction has four parts: your background, the skills you have built, one project you are proud of, and what you want next. Be honest about experience. Claiming years you do not have is quickly exposed by follow-up questions, while "I am a graduate who has built X end to end" is credible. Beyond job boards, contribute small fixes to open source, write short build notes (what broke and how you fixed it), and look for real small clients, such as a church, a community hub or a local shop that needs a deployed site or backup automation. Real users teach what labs cannot.
 
 ### Measure yourself with the delivery metrics
-The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 23 uses for whole organisations.
+The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 27 uses for whole organisations.
 
 ### AI in the roadmap: where it helps and where it does not
-Most newer roadmaps add an AI track: coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis, and LLMOps. Use AI where reasoning adds value, such as summarising logs or drafting a runbook, and keep deterministic automation for things that must be exact, such as deployments and permissions. Do not let AI skip your fundamentals: if you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge it. Any agent that can change systems needs least privilege, an audit trail and a human approving each fix. Module 25 covers this in depth.
+Most newer roadmaps add an AI track: coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis, and LLMOps. Use AI where reasoning adds value, such as summarising logs or drafting a runbook, and keep deterministic automation for things that must be exact, such as deployments and permissions. Do not let AI skip your fundamentals: if you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge it. Any agent that can change systems needs least privilege, an audit trail and a human approving each fix. Module 40 covers this in depth.
 
 ### Spaced practice: how to make it stick
 Short, regular practice beats marathons. Use a weekly rhythm: three focused study blocks, one build block, one review block. Close each study block by rebuilding the lab without notes. Explain what you built out loud, as if teaching a friend. If you cannot explain a step, you have found the gap. Revisit older modules with a flashcard or a re-run of the lab every two to three weeks, so Linux and Git do not fade while you learn Kubernetes.
@@ -154,7 +154,7 @@ cd ~/devops-hub
 git init -b main                                # a new repository with main as the default branch
 cat > log.sh <<'EOF'
 #!/usr/bin/env bash
-# usage: ./log.sh "module 07 - built multi-stage image, 180MB to 45MB"
+# usage: ./log.sh "module 08 - built multi-stage image, 180MB to 45MB"
 set -euo pipefail
 echo "$(date +%F) | $*" >> "$(dirname "$0")/notes/learning-log.md"
 tail -n 3 "$(dirname "$0")/notes/learning-log.md"   # show the last entries as feedback
@@ -240,7 +240,7 @@ done
 ```
 
 ### Put a cost guard on your cloud account
-Do this before any cloud lab (module 13). It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.
+Do this before any cloud lab (module 15). It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.
 ```bash
 cat > budget.json <<'EOF'
 {"BudgetName":"lab-5usd","BudgetLimit":{"Amount":"5","Unit":"USD"},
@@ -258,7 +258,7 @@ aws budgets create-budget --account-id "$ACCOUNT" \
 Budgets alert you, they do not stop spending. Delete lab resources the same day (`terraform destroy`, terminate instances, delete clusters).
 
 ### Practise cheaply and offline with kind
-Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from module 17 onward.
+Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from module 20 onward.
 ```bash
 kind create cluster --name roadmap-lab          # one control-plane node in a Docker container
 kubectl cluster-info --context kind-roadmap-lab # confirm the API server answers
@@ -409,7 +409,7 @@ Goal: confirm your laptop can run the whole course and your accounts are safe.
 2. Create a GitHub account if you have none and turn on two-factor authentication. Run `gh auth login`.
 3. Create an SSH key if you have none: `ssh-keygen -t ed25519 -C "your-email"`, add the public key to GitHub, then test `ssh -T git@github.com`.
 4. Create a kind cluster, list its nodes, and delete it to prove the laptop can handle it.
-5. Optional, only when you reach module 13: create a separate AWS IAM user for labs (never use the root user for daily work), enable MFA, and add the budget guard.
+5. Optional, only when you reach module 15: create a separate AWS IAM user for labs (never use the root user for daily work), enable MFA, and add the budget guard.
 
 **Verify:** `kind create cluster --name roadmap-lab && kubectl get nodes` shows one node with STATUS `Ready`; `ssh -T git@github.com` replies "Hi <username>! You've successfully authenticated"; then clean up with `kind delete cluster --name roadmap-lab`.
 
@@ -481,7 +481,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 - Treat downloaded scripts, templates and "skills" from videos as untrusted. Read them before running, and run unfamiliar code in a VM or container, not on your main machine.
 - In public portfolios, remove account IDs, internal hostnames and real email addresses from screenshots, state files and diagrams.
 - Put a budget alert and a destroy habit on every cloud account, because a leaked key or a forgotten cluster often shows up first as a bill.
-- Give any AI agent in your lab read-only access first, log its actions, and keep a human approving changes (see module 25).
+- Give any AI agent in your lab read-only access first, log its actions, and keep a human approving changes (see module 40).
 - Verify certificate and course sources: buy exams only from the official vendor, and avoid "dumps", which are both a policy violation and a security risk.
 
 ## Interview questions
@@ -634,7 +634,7 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 | `jq` and `base64 -d` | Local replacements for online decoders |
 | `make test` | One-command test run for the project |
 | KCNA / CKA / CKAD / CKS | Kubernetes entry, admin, developer, security exams |
-| Security+ SY0-701 | Vendor-neutral security exam (module 22) |
+| Security+ SY0-701 | Vendor-neutral security exam (module 30) |
 | STAR / action-tool-result | Shapes for interview stories and CV bullets |
 
 ## Go deeper

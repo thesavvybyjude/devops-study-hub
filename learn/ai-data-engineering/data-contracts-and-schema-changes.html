@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Data contracts and schema changes · AI Stage 4: Data Engineering for AI · DevOps Study Hub</title>
+<meta name="description" content="A data contract is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/data-contracts-and-schema-changes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Data contracts and schema changes · AI Stage 4: Data Engineering for AI · DevOps Study Hub">
+<meta property="og:description" content="A data contract is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/data-contracts-and-schema-changes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Data contracts and schema changes · AI Stage 4: Data Engineering for AI · DevOps Study Hub">
+<meta name="twitter:description" content="A data contract is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Data contracts and schema changes", "description": "A data contract is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/data-contracts-and-schema-changes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 4: Data Engineering for AI", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 4: Data Engineering for AI", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Data contracts and schema changes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-data-engineering/data-contracts-and-schema-changes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
+<article><h1>Data contracts and schema changes</h1>
+<p class="meta">Module 53 of 66 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>data contract</strong> is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.</p>
+<ul>
+<li><strong>Contract:</strong> columns, types, nullability, meaning and freshness.</li>
+<li><strong>Backward compatible:</strong> adding an optional column.</li>
+<li><strong>Breaking:</strong> renaming, removing or retyping a column.</li>
+<li><strong>Version:</strong> store the schema version with every batch.</li>
+</ul>
+<!-- flow: Producer publishes schema:doc|Consumer checks contract:check|Change is versioned:gear|Failures alert the owner:eye -->
+<!-- say: A contract says what columns and types a dataset promises. | Adding an optional column is safe, renaming one is breaking. | Store the schema version with the data so models can be traced. -->
+<!-- ex: 5 -->
+<!-- q: Renaming a column is a ___ change | change = '___'  # breaking or compatible | breaking | Consumers still expect the old name. --></div>
+<p>A <strong>data contract</strong> is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.</p>
+<p class="flow"><b>The animation shows:</b> Producer publishes schema → Consumer checks contract → Change is versioned → Failures alert the owner. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Check a batch against a data contract</h3><p>Compare incoming columns and types with a contract and classify the change as compatible or breaking.</p>
+<pre tabindex="0"><code class="language-python">contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: &quot;str&quot;, &quot;amount&quot;: &quot;float&quot;}, &quot;optional&quot;: {&quot;coupon&quot;: &quot;str&quot;}}
+
+def check(batch_cols, contract):
+    problems, notes = [], []
+    for name, typ in contract[&quot;columns&quot;].items():
+        if name not in batch_cols: problems.append(f&quot;missing column {name}&quot;)
+        elif batch_cols[name] != typ: problems.append(f&quot;{name} is {batch_cols[name]}, contract says {typ}&quot;)
+    for name in batch_cols:
+        if name not in contract[&quot;columns&quot;] and name not in contract[&quot;optional&quot;]:
+            notes.append(f&quot;new column {name} (compatible if optional)&quot;)
+    return problems, notes
+
+good = {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: &quot;str&quot;, &quot;amount&quot;: &quot;float&quot;, &quot;coupon&quot;: &quot;str&quot;}
+renamed = {&quot;user_id&quot;: &quot;int&quot;, &quot;country_code&quot;: &quot;str&quot;, &quot;amount&quot;: &quot;float&quot;}
+retyped = {&quot;user_id&quot;: &quot;str&quot;, &quot;country&quot;: &quot;str&quot;, &quot;amount&quot;: &quot;float&quot;, &quot;channel&quot;: &quot;str&quot;}
+for label, b in [(&quot;good&quot;, good), (&quot;renamed column&quot;, renamed), (&quot;retyped column&quot;, retyped)]:
+    p, n = check(b, contract)
+    print(f&quot;{label}: {'OK' if not p else 'BREAKING'} {p} {n}&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Renaming a column is a ___ change</p><pre tabindex="0"><code>change = &#x27;___&#x27;  # breaking or compatible</code></pre><p class="hint">Hint: Consumers still expect the old name.</p>
+<p class="cta"><a class="btn" href="../../#ai-data-engineering/data-contracts-and-schema-changes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="data-quality-privacy-and-governance.html">❮ Data quality, privacy and governance</a><a rel="next" href="../machine-learning/the-families-of-machine-learning.html">The families of machine learning ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

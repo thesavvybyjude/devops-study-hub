@@ -1,7 +1,7 @@
 ---
 module: python-for-ai
 title: AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn)
-length: 45
+length: 50
 hook_style: problem-first
 character: Halima
 ---
@@ -17,6 +17,7 @@ character: Halima
 | 5 | Split before any learning happens. | SCIKIT-LEARN: MODELS W | The Split data node lights up | diagram: Scikit-learn: models with one interface | 5 |
 | 6 | Explore quickly in cells. | JUPYTER NOTEBOOKS, USE | The Explore in cells node lights up | diagram: Jupyter notebooks, used well | 5 |
 | 7 | Build the URL, headers and parameters. | PYTHON APIS WITH REQUE | The Build request node lights up | diagram: Python APIs with requests | 5 |
+| 8 | Use pathlib so paths work everywhere. | FILES, DATES AND TEXT: | The Find the file node lights up | diagram: Files, dates and text: pathlib, json, datetime and re | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

@@ -406,7 +406,7 @@ Goal: choose a level from evidence.
 - **Ignoring licences and data terms** — legal and privacy risk → read model cards, licences and provider terms.
 
 ## Security notes
-- **Prompt injection** — instructions hidden in user input or retrieved documents can hijack the model; separate data from instructions, limit tool permissions, validate outputs and never let model output run as code or commands unchecked (module 65, module 36).
+- **Prompt injection** — instructions hidden in user input or retrieved documents can hijack the model; separate data from instructions, limit tool permissions, validate outputs and never let model output run as code or commands unchecked (module 65, module 41).
 - **Data leakage to providers** — prompts may contain personal or confidential data; check retention and training terms, mask personal data and prefer in-house models for sensitive material.
 - **Secrets in prompts and fine-tuning data** — models can memorise and reveal them; scrub data and never put keys in prompts.
 - **Unsafe weights** — only download model files from trusted sources, check hashes, prefer safetensors and GGUF from reputable publishers, and never load unknown pickle files.
@@ -437,6 +437,18 @@ Goal: choose a level from evidence.
 
 **Q:** How would you choose between a hosted and an open model?
 **A:** Define quality, latency, cost, privacy and language needs, shortlist both kinds, evaluate on my own data, then weigh operating effort and licence. I often use a cascade of a small cheap model with a stronger fallback.
+
+**Q:** What is a context window and what are its limits?
+**A:** It is the maximum number of tokens the model can read and write in one request. Long contexts cost more, can dilute attention and still need relevant information placed clearly.
+
+**Q:** What do temperature and top-p control?
+**A:** Both control randomness when sampling the next token. Lower temperature or a smaller top-p gives more predictable output, higher values give more variety.
+
+**Q:** When would you choose fine-tuning over prompting or RAG?
+**A:** When I need a consistent style, format or behaviour that prompts cannot achieve and I have quality examples. For fresh or private facts, RAG is usually better because knowledge stays updatable.
+
+**Q:** Why do language models hallucinate?
+**A:** They generate likely text, not verified facts, so they can produce confident but wrong statements. Grounding with retrieved sources, asking for citations and evaluation reduce the problem but do not remove it.
 
 ## Quiz
 ### What is a base model?

@@ -148,6 +148,19 @@ Write API code defensively. Always set a **timeout**, because the default is to 
 <!-- ex: 5 -->
 <!-- q: Which method on a requests response raises an exception for 4xx and 5xx status codes? | response.___() | raise_for_status | Call it right after the request. -->
 
+### Files, dates and text: pathlib, json, datetime and re
+Most data work starts with messy files. **pathlib** gives paths as objects (`Path("data") / "raw.csv"`), so code works on any operating system and you can check `.exists()`, read text and list folders without string tricks. **json** converts between text and Python dictionaries and lists, and **csv** reads rows without you splitting on commas by hand. For dates, parse text into `datetime` objects with an explicit format and keep one time zone (usually UTC) inside your data; comparing dates stored as text is a common source of bugs. **Regular expressions** (`re`) pull patterns such as order ids or emails out of text; write them small, name the groups and test them on awkward examples. Always open files with an explicit encoding (`utf-8`) and close them with a `with` block.
+
+- **pathlib:** paths as objects that work on any system.
+- **json and csv:** read and write structured text safely.
+- **datetime:** parse with a format, store in UTC.
+- **re:** small patterns with named groups, tested on bad examples.
+
+<!-- flow: Find the file:disk|Read it safely:doc|Parse dates and text:gear|Check the result:check -->
+<!-- say: Use pathlib so paths work everywhere. | Parse dates with an explicit format and keep one time zone. | Test a regular expression on awkward input before you trust it. -->
+<!-- ex: 5 -->
+<!-- q: Open files with an explicit ___ such as utf-8 | open("data.txt", encoding="___") | utf-8 | Different systems have different default encodings. -->
+
 ## Commands and examples
 ### NumPy: vectorise and broadcast
 ```python
@@ -284,6 +297,30 @@ print(get_json("http://127.0.0.1:8799/data"), "after", calls["n"], "calls")
 server.shutdown()
 ```
 
+### Files, dates and text with the standard library
+Write a small file, read it back with pathlib, parse dates with an explicit format and pull ids out of text.
+```python
+import json, re, tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as d:
+    path = Path(d) / "orders.json"
+    rows = [{"id": "ORD-1042", "when": "2026-03-05 14:30", "note": "refund for ORD-0999"},
+            {"id": "ORD-1043", "when": "2026-03-06 09:05", "note": "express shipping"}]
+    path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    print("file exists:", path.exists(), "rows:", len(loaded))
+
+for r in loaded:
+    r["when"] = datetime.strptime(r["when"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+gap = loaded[1]["when"] - loaded[0]["when"]
+print("hours between orders:", round(gap.total_seconds() / 3600, 1))
+
+pattern = re.compile(r"ORD-(?P<num>\d{4})")
+print("order numbers mentioned:", [m.group("num") for r in loaded for m in pattern.finditer(r["note"])])
+```
+
 ## Try it
 ### Lab 1: One dataset, end to end
 Goal: raw file to model in one notebook.
@@ -340,7 +377,7 @@ Goal: handle failure on purpose.
 - **Keep API keys out of code and URLs** — use environment variables and headers; URLs end up in logs.
 - **Validate and limit data from APIs** — treat responses as untrusted input; check types and sizes before use.
 - **Respect licences and terms** — check data and API terms before collecting or redistributing; avoid scraping where it is not allowed.
-- **Pin and audit dependencies** — notebooks install many packages; use a lock file and an audit tool (module 31).
+- **Pin and audit dependencies** — notebooks install many packages; use a lock file and an audit tool (module 34).
 
 ## Interview questions
 **Q:** Why is NumPy faster than a Python loop?
@@ -366,6 +403,18 @@ Goal: handle failure on purpose.
 
 **Q:** When would you not use pandas?
 **A:** When the data does not fit in memory (use chunks, a database, Polars or Spark), or when it is a streaming pipeline with strict latency.
+
+**Q:** What is vectorisation and why does it matter?
+**A:** It applies an operation to a whole array in compiled code instead of looping in Python, which is far faster and shorter. In NumPy and pandas I avoid row loops where an array operation exists.
+
+**Q:** How do you handle missing values in pandas?
+**A:** I first measure how many there are and why they are missing, then drop, fill or flag them depending on the feature. Any fill statistic must be learned on the training split only.
+
+**Q:** What does a scikit-learn Pipeline protect against?
+**A:** It chains preprocessing and the model so each step is fitted only on the training fold during cross-validation, which prevents leakage and keeps training and prediction steps identical.
+
+**Q:** How do you make a notebook result reproducible?
+**A:** Fix random seeds, record library versions and the data version, keep cells runnable top to bottom and move reusable code into modules.
 
 ## Quiz
 ### What is vectorisation?

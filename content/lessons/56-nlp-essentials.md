@@ -388,7 +388,7 @@ Goal: expose hidden weaknesses.
 - **Embeddings are not anonymous** — vectors of private text can leak information; store and protect them like the source.
 - **Prompt injection in retrieved text** — a document can contain instructions aimed at a model that reads it later; treat retrieved text as data (module 65).
 - **Poisoned or biased training text** — scraped data may contain hidden triggers and stereotypes; review sources and test on sensitive slices.
-- **Model downloads** — pin model versions and hashes, prefer safe weight formats and check licences (module 31).
+- **Model downloads** — pin model versions and hashes, prefer safe weight formats and check licences (module 34).
 - **Toxic or harmful content** — classification systems used for moderation need appeal paths and human review.
 
 ## Interview questions
@@ -415,6 +415,18 @@ Goal: expose hidden weaknesses.
 
 **Q:** When would you choose hybrid search?
 **A:** When queries mix exact terms such as product codes and names with natural language. Lexical scores handle the exact matches and embeddings handle paraphrase, and a reranker polishes the top results.
+
+**Q:** What is tokenisation and why does it matter?
+**A:** It splits text into units the model sees, such as subwords. The choice affects vocabulary size, handling of rare words and cost, because models are priced and limited in tokens.
+
+**Q:** What is the difference between static and contextual embeddings?
+**A:** Static embeddings such as word2vec give a word one vector everywhere. Contextual embeddings from transformers change with the surrounding sentence, so the same word gets different vectors for different meanings.
+
+**Q:** How would you evaluate a text classifier?
+**A:** Use a labelled held-out set and report precision, recall and F1 per class, look at the confusion matrix and read errors by hand. For imbalanced classes accuracy alone is not enough.
+
+**Q:** Why does a model trained on one domain fail on another?
+**A:** Vocabulary, style and label meaning shift between domains, so patterns learned in one do not transfer. The fix is domain data, adaptation and monitoring.
 
 ## Quiz
 ### What problem does subword tokenization solve?

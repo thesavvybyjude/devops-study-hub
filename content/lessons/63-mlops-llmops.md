@@ -10,7 +10,7 @@ summary: Run machine-learning and LLM systems like production software. Maturity
 ## Overview
 **MLOps** applies DevOps ideas to systems whose behaviour comes from **data and models**, not only code. A normal service changes when someone changes code; an ML service also changes when the **data**, the **training run**, the **feature definitions** or the **world** change, often silently. **LLMOps** is the same discipline for applications built on large language models, where the "model" is a combination of a provider's model, your **prompts**, your **retrieval** and your **tools**, and where outputs are open-ended text that cannot be checked with a single assertion.
 
-This module assumes the DevOps foundations from modules 3 to 9 (Git, CI/CD, containers, infrastructure as code) and adds what is specific to AI. Google's MLOps guidance frames the work as **continuous integration (CI)** of code and data, **continuous delivery (CD)** of a model-serving system, and **continuous training (CT)** that retrains models automatically, and describes maturity from **level 0** (manual, notebook-driven, no monitoring) through **level 1** (automated training pipeline) to **level 2** (automated CI/CD of the pipelines themselves). Cloud maturity models make the same point in five steps. The practical content is the same everywhere: **make runs reproducible, gate what reaches production, watch what happens afterwards and close the loop**.
+This module assumes the DevOps foundations from modules 3 to 6, 8, 9 and 11 (Git, CI/CD, containers, infrastructure as code) and adds what is specific to AI. Google's MLOps guidance frames the work as **continuous integration (CI)** of code and data, **continuous delivery (CD)** of a model-serving system, and **continuous training (CT)** that retrains models automatically, and describes maturity from **level 0** (manual, notebook-driven, no monitoring) through **level 1** (automated training pipeline) to **level 2** (automated CI/CD of the pipelines themselves). Cloud maturity models make the same point in five steps. The practical content is the same everywhere: **make runs reproducible, gate what reaches production, watch what happens afterwards and close the loop**.
 
 Sources behind this module: Google Cloud's MLOps continuous delivery and automation pipelines guidance, the MLOps maturity model from Microsoft's architecture centre, Google's Rules of Machine Learning (training-serving skew), practitioner guides to drift detection (population stability index and the Kolmogorov-Smirnov test), and published work on continuous LLM evaluation, golden datasets and LLM-as-judge biases (position, verbosity, self-preference). Text, code and exercises are written for this course. The runnable examples use NumPy, scikit-learn, SciPy and the standard library, with stub models standing in for LLM calls; the MLflow, DVC and CI workflow snippets were written from documentation and were not run here.
 
@@ -546,10 +546,10 @@ Goal: ship prompt changes safely.
 - **No golden set** — you cannot tell if a change helped → build one from real cases and failures.
 
 ## Security notes
-- **Model and dependency supply chain** — scan model artefacts and dependencies, sign them, load only from trusted registries and avoid unsafe deserialisation of pickled models (module 36).
+- **Model and dependency supply chain** — scan model artefacts and dependencies, sign them, load only from trusted registries and avoid unsafe deserialisation of pickled models (module 41).
 - **Data poisoning and label tampering** — protect training data and labelling pipelines with access control and anomaly checks; monitor for sudden shifts in label distributions.
 - **Sensitive data in tracking and traces** — experiment trackers and LLM traces capture inputs; redact personal data, restrict access and set retention.
-- **Secrets in pipelines** — keep API keys in a secret manager with spend limits; never print them in CI logs or notebooks (module 36).
+- **Secrets in pipelines** — keep API keys in a secret manager with spend limits; never print them in CI logs or notebooks (module 41).
 - **Evaluation leakage** — if test cases leak into prompts or training data, scores inflate; keep a held-out set and rotate it.
 - **Judge and guardrail manipulation** — model-graded checks can be gamed or injected; combine them with deterministic checks and review samples.
 
@@ -577,6 +577,15 @@ Goal: ship prompt changes safely.
 
 **Q:** How do you manage prompts in production?
 **A:** Store them in version control, review changes, run the evaluation suite in CI, roll out gradually by stable hash, record the prompt version on every trace and roll back by changing configuration.
+
+**Q:** What is model drift and how do you detect it?
+**A:** Quality drops because production data or relationships change. I compare input and prediction distributions to training data and track labelled outcomes where available.
+
+**Q:** What does a model registry give you?
+**A:** A versioned record of models with their data, code, metrics and stage, so deployment and rollback are controlled and auditable.
+
+**Q:** How do you evaluate an LLM feature continuously?
+**A:** I keep a fixed evaluation set, run it on every prompt or model change, compare against the previous version and sample production traffic for review.
 
 ## Quiz
 ### What distinguishes MLOps level 1 from level 0?
@@ -664,7 +673,7 @@ Goal: ship prompt changes safely.
 | Judges | Swap order, different family, pinned version, calibrate with humans |
 
 ## Go deeper
-- Module 53 (data validation), module 54 (evaluation and the ML Test Score), module 5 (shell automation) and modules 9 to 12 (CI/CD and releases), module 59 (RAG evaluation), module 62 (traces, logging and budgets), module 64 (serving), module 65 (AI security).
+- Module 53 (data validation), module 54 (evaluation and the ML Test Score), module 5 (shell automation) and modules 11 to 14 (CI/CD and releases), module 59 (RAG evaluation), module 62 (traces, logging and budgets), module 64 (serving), module 65 (AI security).
 - Google Cloud, MLOps: Continuous delivery and automation pipelines in machine learning: https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
 - Microsoft Azure Architecture Center, MLOps maturity model: https://learn.microsoft.com/azure/architecture/ai-ml/guide/mlops-maturity-model
 - Zinkevich, Rules of Machine Learning; Breck et al., The ML Test Score; Sculley et al., Hidden Technical Debt in Machine Learning Systems.

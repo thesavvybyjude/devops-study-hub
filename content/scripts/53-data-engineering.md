@@ -1,7 +1,7 @@
 ---
 module: data-engineering
 title: AI Stage 4: Data Engineering for AI
-length: 45
+length: 50
 hook_style: problem-first
 character: Halima
 ---
@@ -17,6 +17,7 @@ character: Halima
 | 5 | Raw files are cheap to store in object storage. | WAREHOUSES, LAKES AND  | The Raw files node lights up | diagram: Warehouses, lakes and file formats | 5 |
 | 6 | Raw events describe what happened. | FEATURE ENGINEERING | The Events node lights up | diagram: Feature engineering | 5 |
 | 7 | Track completeness, freshness and volume. | DATA QUALITY, PRIVACY  | The Measure quality node lights up | diagram: Data quality, privacy and governance | 5 |
+| 8 | A contract says what columns and types a dataset promises. | DATA CONTRACTS AND SCH | The Producer publishes schema node lights up | diagram: Data contracts and schema changes | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

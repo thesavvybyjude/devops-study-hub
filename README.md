@@ -21,8 +21,8 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 ## What you get
 
 - **66 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and an 18-stage AI Engineering Path (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps and AI security to shipped projects)
-- **769 short pages**, one idea each, in the W3Schools style
-- **Exams and certificates**: a timed exam for every module and eight certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, AI Engineering Foundations, Applied AI Engineering, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 863 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
+- **771 short pages**, one idea each, in the W3Schools style
+- **Exams and certificates**: a timed exam for every module and eight certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, AI Engineering Foundations, Applied AI Engineering, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 896 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
 - **Sandbox simulators** that run in the page with nothing to install: a toy Linux shell, Docker, Kubernetes with kubectl and Helm, a network with hidden faults to diagnose, Git with merge conflicts and a CI pipeline, a Kanban flow lab, an editor-keys drill, a spaced-repetition review queue and built-in docs. They are simplified on purpose and are not real machines
 - **Readable without JavaScript**: every module and page is also pre-rendered as plain HTML under [`learn/`](learn/) with a sitemap, canonical URLs, structured data, `robots.txt` and `llms.txt`, so search engines and AI assistants can read and cite the lessons. The interactive site links to and from them
@@ -52,13 +52,12 @@ Every lesson is a plain `.md` file in `content/lessons/`, so the course reads fi
 | Cloud & IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management, Project: A Cluster with Terraform and Ansible |
 | Kubernetes | Kubernetes, Kubernetes Security, Kubernetes by Hand (kubeadm, etcd, upgrades) |
 | Operate | Monitoring, Logging & Observability, SRE, Incidents & Troubleshooting, Monitoring Deep Dive (PromQL, Alertmanager, LogQL, traces), On-Call Shift and Final Practical |
-| Security | DevSecOps Pipeline, Security Foundations (Security+) |
-| DevSecOps Track | Threat Modeling & Security Requirements, Secure Coding, SAST & SCA, Secrets Management & Zero Trust, Software Supply Chain Security, DAST & API Security, IaC Security & Policy as Code, Runtime Security, Detection & SOC, Incident Response & Compliance as Code, "Capstone: Secure Pipeline to Kubernetes" |
-| AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Scale | Enterprise DevOps, ITIL & Metrics, Microservices, APIs & Edge |
+| DevSecOps Track | DevSecOps Pipeline, Security Foundations (Security+), Threat Modeling & Security Requirements, Secure Coding, SAST & SCA, Secrets Management & Zero Trust, Software Supply Chain Security, DAST & API Security, IaC Security & Policy as Code, Runtime Security, Detection & SOC, Incident Response & Compliance as Code, "Capstone: Secure Pipeline to Kubernetes" |
+| AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Practice | Projects & Capstones, Interview Prep, Career: Interviews, CV and the Job Hunt, Ten Pet Projects on Real Machines |
-| AI Engineering Path | AI Engineering Path: 18 Stages from Math to Shipped Projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects) |
 | Bonus Engineering | System Design (project: Savvy Links), Spec-Driven Development with AI Agents |
+| AI Engineering Path | AI Engineering Path: 18 Stages from Math to Shipped Projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects) |
 
 ## Run it locally
 

@@ -404,6 +404,15 @@ Goal: ship responsibly.
 **Q:** What legal and ethical checks come before launching a generative feature?
 **A:** Model and dataset licences, consent for any faces and voices, privacy law for personal data, bias testing for the audience, safety filters, a disclosure policy and legal advice on copyright for commercial use.
 
+**Q:** What risks come with publishing generated content?
+**A:** Factual errors, copyright or likeness concerns, bias and misleading realism. I review it, follow licence terms and label it where needed.
+
+**Q:** What is multimodal AI?
+**A:** A model that handles more than one kind of input or output, such as text with images or audio, using shared representations.
+
+**Q:** How do you evaluate generative output?
+**A:** I combine automatic checks, human review against a rubric and task-specific tests, because a single score rarely captures quality or safety.
+
 ## Quiz
 ### What does a diffusion model's network usually learn to predict?
 - [ ] The final caption of the image

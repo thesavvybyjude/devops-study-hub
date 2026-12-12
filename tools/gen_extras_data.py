@@ -3,7 +3,7 @@
 # exercise = (question, code with ___, [accepted answers], hint)
 D = {}
 
-D['41-containers-scratch'] = [
+D['10-containers-scratch'] = [
  ("A process in a box", "Program:code|Process:gear|Box limits:lock", ["You start a program and the kernel makes a process.", "Namespaces and cgroups wrap that process, so it sees and uses less."], [],
   ("Which Linux tool starts a process in new namespaces?", "sudo ___ --pid --fork --mount-proc bash", [["unshare"]], "It means 'un-share' with the host.")),
  ("Namespaces", "Host view:globe|New namespace:box|Own PIDs and hostname:terminal", ["unshare asks the kernel for a new namespace.", "Inside it the process sees its own PID 1 and hostname."], [0,3],
@@ -24,7 +24,7 @@ D['41-containers-scratch'] = [
   None),
 ]
 
-D['42-k8s-by-hand'] = [
+D['22-k8s-by-hand'] = [
  ("Layers of a cluster", "Hardware:server|OS and runtime:gear|Control plane:k8s|Workloads:pod", ["Machines run an operating system and a container runtime.", "The control plane stores and decides.", "Workloads run on the nodes."], [0],
   ("Which component stores all cluster state?", "The key-value store named ___", [["etcd"]], "It is the cluster's database.")),
  ("Reconcile loop", "Desired state:doc|Controller:robot|Actual state:server", ["You declare what you want.", "A controller compares it with what exists and acts until they match."], [],
@@ -55,7 +55,7 @@ D['42-k8s-by-hand'] = [
   None),
 ]
 
-D['43-iac-cluster'] = [
+D['19-iac-cluster'] = [
  ("Providers, resources, plan", "Config:code|terraform plan:eye|apply:gear|Cloud:cloud", ["You describe resources in HCL.", "plan shows what would change.", "apply makes it so."], [0,1],
   ("Which command previews changes?", "terraform ___", [["plan"]], "Before apply.")),
  ("State and drift", "State file:db|Real world:cloud|Drift:bug", ["State records what Terraform made.", "Someone changes the real thing by hand, and state no longer matches."], [2],
@@ -82,7 +82,7 @@ D['43-iac-cluster'] = [
   ("Which command removes all managed resources?", "terraform ___", [["destroy"]], "Opposite of apply.")),
 ]
 
-D['44-network-troubleshooting'] = [
+D['07-network-troubleshooting'] = [
  ("Path of a URL", "DNS:globe|Route and ARP:net|TCP and TLS:lock|HTTP app:server", ["The name becomes an IP address.", "The packet finds its next hop.", "A secure connection carries the request."], [],
   None),
  ("ARP", "IP address:net|ARP request:bell|MAC address:laptop", ["Who has this IP?", "The owner replies with its MAC."], [0,1],
@@ -109,7 +109,7 @@ D['44-network-troubleshooting'] = [
   ("Which flag writes packets to a file?", "tcpdump -i any -___ out.pcap", [["w"]], "w for write.")),
 ]
 
-D['45-monitoring-deep'] = [
+D['25-monitoring-deep'] = [
  ("Metrics and labels", "Target:server|Prometheus scrape:chart|Series with labels:db", ["Prometheus pulls /metrics on a schedule.", "Each label combination is its own series."], [0,1],
   ("Which property of labels can crash Prometheus if values are unbounded?", "high ___", [["cardinality"]], "Many unique values.")),
  ("Counter, gauge, histogram", "Counter:chart|Gauge:chart|Histogram:chart", ["A counter only goes up.", "A gauge goes up and down.", "A histogram counts into buckets."], [],
@@ -138,7 +138,7 @@ D['45-monitoring-deep'] = [
   None),
 ]
 
-D['46-oncall-final'] = [
+D['26-oncall-final'] = [
  ("What on-call means", "Page:bell|Acknowledge:check|Triage:eye", ["You are the first responder.", "Acknowledge in the agreed time, then triage."], [],
   None),
  ("The handover", "Previous shift:user|Handover note:doc|You:user", ["The last engineer writes open items and changes.", "You read it and ask questions."], [0],
@@ -169,7 +169,7 @@ D['46-oncall-final'] = [
   None),
 ]
 
-D['47-career'] = [
+D['45-career'] = [
  ("What employers look for", "Foundations:code|Finished projects:check|Communication:users", ["They want solid basics.", "And proof that you finish things."], [],
   None),
  ("Projects as proof", "Project:box|README and diagram:doc|Stranger understands:check", ["A project needs a clear README.", "A stranger should understand it in two minutes."], [],
@@ -202,7 +202,7 @@ D['47-career'] = [
   None),
 ]
 
-D['48-pet-projects'] = [
+D['46-pet-projects'] = [
  ("How to run a pet project", "Goal:doc|Small steps:gear|README as you go:check", ["Write the goal in one sentence.", "Commit after each step."], [],
   None),
  ("Where to run them", "Cheap VPS:cloud|Spare laptop:laptop|Local VMs:server", ["Real machines teach more than laptops.", "Set a budget alert."], [],

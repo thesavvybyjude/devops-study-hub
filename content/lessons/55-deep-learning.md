@@ -385,7 +385,7 @@ Goal: survive a crash.
 - **Backdoors and poisoned data** — a model trained on tampered data or weights can contain a trigger; check provenance and hashes of datasets and pretrained weights.
 - **Privacy** — networks can memorise training examples; do not train on personal data without a legal basis and consider limits on what the model can reveal.
 - **Licences** — pretrained weights and datasets carry licences; check them before commercial use.
-- **Supply chain** — pin and scan packages such as torch and torchvision (module 31).
+- **Supply chain** — pin and scan packages such as torch and torchvision (module 34).
 
 ## Interview questions
 **Q:** What is backpropagation?
@@ -411,6 +411,18 @@ Goal: survive a crash.
 
 **Q:** When would you pick a CNN over a vision transformer?
 **A:** With limited data or compute and for small images, where convolution's built-in assumptions help. With lots of data and compute, transformers often win, and pretrained versions of either are usually the better start.
+
+**Q:** Why use activation functions?
+**A:** Without a non-linear activation, stacked layers collapse into one linear transformation. Non-linearities such as ReLU let networks learn complex patterns.
+
+**Q:** What does batch normalisation do?
+**A:** It normalises layer inputs within a mini-batch, which stabilises and speeds training and lets higher learning rates work. It also has a mild regularising effect.
+
+**Q:** How do you diagnose overfitting in a neural network?
+**A:** Compare training and validation loss over epochs. If training keeps improving while validation worsens, I add regularisation, data augmentation or early stopping, or reduce model size.
+
+**Q:** Why do transformers replace RNNs for most language tasks?
+**A:** Self-attention processes all tokens in parallel and links distant tokens directly, so training is faster and long-range dependencies are easier to learn than with sequential recurrence.
 
 ## Quiz
 ### What does the backward pass compute?

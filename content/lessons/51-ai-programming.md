@@ -54,7 +54,7 @@ Three habits make Python code reliable. First, use **virtual environments** so e
 ### Types, tests and project layout
 A project that is easy to change has three things: a clear folder layout, type hints and tests. A common layout is `src/yourpackage/` for code, `tests/` for tests, `data/` (ignored by Git) for files, a `README.md` that says how to run it and a `pyproject.toml` for dependencies. Keep notebooks in a `notebooks/` folder and move reusable code out of them into the package.
 
-**Tests** check that a function still does what you think after you change it. With **pytest**, a test is a function whose name starts with `test_` and that uses plain `assert`. In AI projects, test the boring parts hard: text cleaning, feature code, data validation and the shape of model outputs. Exact accuracy is hard to test, but you can test that a trained model beats a trivial baseline on a small fixed sample, and that a function never returns `nan`. Run tests automatically on every push in CI (module 9).
+**Tests** check that a function still does what you think after you change it. With **pytest**, a test is a function whose name starts with `test_` and that uses plain `assert`. In AI projects, test the boring parts hard: text cleaning, feature code, data validation and the shape of model outputs. Exact accuracy is hard to test, but you can test that a trained model beats a trivial baseline on a small fixed sample, and that a function never returns `nan`. Run tests automatically on every push in CI (module 11).
 
 - **Unit test:** checks one small function.
 - **Fixture:** shared setup for tests, such as a small sample dataframe.
@@ -320,9 +320,9 @@ Goal: leave a professional trail.
 - **No tests** — silent breakage after changes → test cleaning, features and shapes, and run tests in CI.
 
 ## Security notes
-- **Never hard-code or commit secrets** — keep keys in environment variables or a secret manager, add `.env` to `.gitignore`, scan with a tool such as Gitleaks, and rotate anything that leaks (module 30).
+- **Never hard-code or commit secrets** — keep keys in environment variables or a secret manager, add `.env` to `.gitignore`, scan with a tool such as Gitleaks, and rotate anything that leaks (module 33).
 - **Use parameterised queries** — building SQL from user input is a classic injection hole.
-- **Pin and scan dependencies** — the Python package ecosystem is a supply-chain target; pin versions and use an audit tool (module 31).
+- **Pin and scan dependencies** — the Python package ecosystem is a supply-chain target; pin versions and use an audit tool (module 34).
 - **Protect SSH keys** — permissions `600` on private keys, a passphrase and key-only login on servers.
 - **Do not run untrusted code or load untrusted files** — `pickle` can run code when loaded; prefer safe formats for data and model weights from unknown sources.
 - **Least privilege on servers** — a training job does not need root.
@@ -351,6 +351,18 @@ Goal: leave a professional trail.
 
 **Q:** What does a good README contain?
 **A:** What the project is, how to install it, how to run it, how to test it and what the output looks like, plus known limits.
+
+**Q:** Why are small pure functions easier to test?
+**A:** They depend only on their inputs and return a result without side effects, so a test needs no setup and gives repeatable results.
+
+**Q:** What is big-O used for in day-to-day work?
+**A:** It shows how cost grows with input size, so I can avoid designs that work on a sample and collapse on real data, for example a nested loop over a million rows.
+
+**Q:** How do you structure a project so it can be reviewed and reused?
+**A:** Separate code into small modules, pin dependencies, keep configuration out of the code, add tests and a README that shows how to run it.
+
+**Q:** What is the point of version control for a solo project?
+**A:** It records every change with a reason, lets me undo mistakes and compare versions, and gives collaborators and reviewers a history to read.
 
 ## Quiz
 ### Why use a virtual environment for each project?
@@ -440,7 +452,7 @@ Goal: leave a professional trail.
 | Follow a log | `tail -f train.log` | Combine with `grep` |
 
 ## Go deeper
-- Module 3 (Linux), Module 5 (Shell Scripting), Module 6 (Git & GitHub) and Module 9 (CI/CD) in this course.
+- Module 3 (Linux), Module 5 (Shell Scripting), Module 6 (Git & GitHub) and Module 11 (CI/CD) in this course.
 - The Python tutorial: https://docs.python.org/3/tutorial/
 - pytest documentation: https://docs.pytest.org/
 - SQLite documentation: https://www.sqlite.org/docs.html

@@ -10,9 +10,11 @@ summary: Turn the stages into shipped, evidence-backed projects. Scoping and sco
 ## Overview
 The earlier stages teach pieces: data, models, retrieval, agents, services, operations, infrastructure and security. Employers, clients and your own confidence come from **finished systems that work, are measured and are honestly described**. This module is the bridge. It does not teach new algorithms; it shows how to **choose and scope a project, structure its repository, build against a spec, evaluate it, deploy it, secure it and tell the story**, and it gives six **blueprints** that combine the stage modules into portfolio-grade projects.
 
-Three habits separate strong projects from tutorials. **A real user and a real problem** (even one user). **An evaluation you can rerun** (a golden set and a metric), so improvement is evidence, not opinion. **Honest limits** (what it cannot do, what you did not test). The modules 36, 62, 63 and 65 checklists apply to every blueprint, and the pet projects in the earlier project module cover DevOps-style builds; these blueprints are the AI-engineering counterparts.
+Three habits separate strong projects from tutorials. **A real user and a real problem** (even one user). **An evaluation you can rerun** (a golden set and a metric), so improvement is evidence, not opinion. **Honest limits** (what it cannot do, what you did not test). The modules 41, 62, 63 and 65 checklists apply to every blueprint, and the pet projects in the earlier project module cover DevOps-style builds; these blueprints are the AI-engineering counterparts.
 
 Sources behind this module: the practices taught across stages 1 to 17, the NIST AI RMF habit of mapping and measuring risk, model-card and data-sheet documentation traditions, and standard project-planning methods (critical path). Text, code and exercises are written for this course. The runnable examples use scikit-learn and the standard library with synthetic data and stub components so the planning, evaluation and documentation logic can be tested; deployment snippets were written from documentation and not run here. Prices and throughput are placeholders; use your own measurements.
+
+**Where this fits:** this is the AI path capstone, covering scoping, evaluation and shipping. Module 46 has the infrastructure-flavoured pet projects and module 43 the DevOps capstone.
 
 ## Why it matters
 **Before:** a portfolio of notebooks and screenshots. Nobody can tell if the work functions, how good it is or what it cost, and a hiring manager cannot run any of it.
@@ -53,7 +55,7 @@ Write a **one-page spec** before coding: the problem in one sentence, the user, 
 <!-- q: What document do you write before coding a project? | write_one_page_____() | spec | Problem, user, metric, out of scope, risks. -->
 
 ### Project anatomy: repository, spec, evaluation and CI
-Structure projects so a stranger can run and judge them. A good layout has: `README.md` (problem, demo, architecture diagram, how to run, evaluation results, limitations, security notes), `docs/` (spec, decisions, model card or data sheet), `src/` (application code with the API and pipeline separated), `data/` (small sample or generated data plus a script to fetch or create the rest; **never commit private data or secrets**), `evals/` (golden set, graders, report script), `tests/`, `infra/` or a container file and compose file, a `Makefile` or task runner with `make test`, `make eval` and `make run`, a pinned dependency lock file, a `.env.example` with variable names only, a `LICENSE` and a CI workflow that runs tests, evaluation and scans (modules 9, 34 to 37 and 63).
+Structure projects so a stranger can run and judge them. A good layout has: `README.md` (problem, demo, architecture diagram, how to run, evaluation results, limitations, security notes), `docs/` (spec, decisions, model card or data sheet), `src/` (application code with the API and pipeline separated), `data/` (small sample or generated data plus a script to fetch or create the rest; **never commit private data or secrets**), `evals/` (golden set, graders, report script), `tests/`, `infra/` or a container file and compose file, a `Makefile` or task runner with `make test`, `make eval` and `make run`, a pinned dependency lock file, a `.env.example` with variable names only, a `LICENSE` and a CI workflow that runs tests, evaluation and scans (modules 11, 37, 38, 41, 42 and 63).
 
 Work in **thin vertical slices**: first an end-to-end path with stubs (input to output, even if the "model" is a lookup), then replace each stub with the real component while the evaluation keeps running. Commit often with meaningful messages, keep the main branch runnable and record decisions in short notes (why this embedding model, why this chunk size). Automate what you do twice. A repository that passes a linter for the basics (a README with the key sections, a test folder, an eval folder, ignored secrets, no keys in code) already beats most portfolios.
 
@@ -69,7 +71,7 @@ Work in **thin vertical slices**: first an end-to-end path with stubs (input to 
 <!-- q: Which file lists variable names but never real secrets? | cp .env.___ .env | example | Commit the example, never the real file. -->
 
 ### Blueprint family A: knowledge assistants (document Q&A and search)
-**Project A1: Handbook or policy assistant.** Users ask questions about a fixed document set (a student handbook, a company policy pack, a clinic's protocols). Stack: ingestion and chunking with metadata (module 59), hybrid search with a reranker, a grounded prompt with citations and refusal (modules 57 and 59), an API with streaming and limits (module 62) and a small web front end. **Acceptance criteria:** at least 50 golden questions including 10 unanswerable ones; hit rate at k=5 above a target you set from a baseline; refusal on unanswerable questions; every answer cites a source passage; a median latency target; an injection test document that does not change behaviour (module 36). **Extensions:** per-user access control so people only retrieve documents they may see, multilingual questions (English and Pidgin or Hausa where your users need them), and feedback buttons that feed the golden set.
+**Project A1: Handbook or policy assistant.** Users ask questions about a fixed document set (a student handbook, a company policy pack, a clinic's protocols). Stack: ingestion and chunking with metadata (module 59), hybrid search with a reranker, a grounded prompt with citations and refusal (modules 57 and 59), an API with streaming and limits (module 62) and a small web front end. **Acceptance criteria:** at least 50 golden questions including 10 unanswerable ones; hit rate at k=5 above a target you set from a baseline; refusal on unanswerable questions; every answer cites a source passage; a median latency target; an injection test document that does not change behaviour (module 41). **Extensions:** per-user access control so people only retrieve documents they may see, multilingual questions (English and Pidgin or Hausa where your users need them), and feedback buttons that feed the golden set.
 
 **Project A2: Meeting and sermon notes search.** Transcribe audio (module 58 speech), segment and summarise, build searchable notes with timestamps and speaker labels, and measure word error rate and answer quality on a small hand-corrected set. This also fits church-media or lecture-capture work. Be careful with consent and storage of recordings.
 
@@ -450,8 +452,8 @@ Goal: tell the story honestly.
 ## Security notes
 - **Data you may not use** — check consent, licence and privacy law before using records, recordings or scraped content; use synthetic or anonymised data in public demos.
 - **Public demos cost money and invite abuse** — require login, rate limit and set provider spend caps before sharing a link (module 62).
-- **Secrets in history** — rotate any key that was ever committed, and add pre-commit and CI secret scanning (module 36).
-- **Prompt injection and tool safety** — keep the injection tests and approval gates from modules 36 and 60 in your regression suite.
+- **Secrets in history** — rotate any key that was ever committed, and add pre-commit and CI secret scanning (module 41).
+- **Prompt injection and tool safety** — keep the injection tests and approval gates from modules 41 and 60 in your regression suite.
 - **Honest claims** — do not present a prototype as production-ready or a forecast as advice; state limits and uncertainty.
 - **Responsible disclosure** — if you find a flaw in someone else's system while learning, report it privately and do not exploit it.
 
@@ -479,6 +481,18 @@ Goal: tell the story honestly.
 
 **Q:** What makes a portfolio project credible?
 **A:** It runs from a clean clone, it has a rerunnable evaluation with a baseline, it shows failures honestly, it has a real or realistic user and it states its limits.
+
+**Q:** How do you scope a portfolio AI project?
+**A:** One user, one clear problem, a measurable goal, a small end-to-end version first and a demo. I add scope only after the base works and is evaluated.
+
+**Q:** What should the README of an AI project include?
+**A:** The problem, data sources and licences, how to run it, the evaluation method and results against a baseline, known limits and risks, and cost notes.
+
+**Q:** How do you show your project is trustworthy?
+**A:** I show the evaluation set and results, failure cases, safeguards for privacy and abuse, and monitoring and rollback plans.
+
+**Q:** How do you estimate the cost of an AI feature?
+**A:** Cost per request times expected volume, including model tokens, retrieval, storage and infrastructure, then test caching and smaller models to see the saving.
 
 ## Quiz
 ### What should come before writing code for a project?
@@ -567,7 +581,7 @@ Goal: tell the story honestly.
 
 ## Go deeper
 - Every earlier stage: module 50 to 52 (maths and Python), 53 (data), 54 to 57 (ML, deep learning, NLP, LLMs), 58 to 61 (generative AI, RAG, agents, vector stores), 62 (APIs), 63 (MLOps and LLMOps), 64 (infrastructure), 65 (security).
-- Module 48 (the ten DevOps pet projects) for infrastructure-flavoured builds, and module 49 for the stage map.
+- Module 46 (the ten DevOps pet projects) for infrastructure-flavoured builds, and module 49 for the stage map.
 - Model Cards for Model Reporting (Mitchell et al., 2019) and Datasheets for Datasets (Gebru et al.) for documentation structure.
 - NIST AI Risk Management Framework for mapping and measuring project risk: https://www.nist.gov/itl/ai-risk-management-framework
 - Standard project-planning references on critical path and milestone planning.

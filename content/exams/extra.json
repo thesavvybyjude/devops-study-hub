@@ -2026,5 +2026,401 @@
 "The model is overfitting the test set"
 ],
 "ex": "VIF is 1 divided by 1 minus R squared when the feature is regressed on the others; a high value means strong collinearity."
+},
+{
+"m": "roadmap",
+"d": 1,
+"q": "A beginner wants to become a DevOps engineer and has never used Linux. What is the most sensible first step?",
+"o": [
+"Learn Linux and the command line, then Git, before tools like Kubernetes",
+"Start with Kubernetes certification",
+"Memorise cloud service names",
+"Build a service mesh"
+],
+"ex": "Every later tool assumes comfort with Linux and version control, so they come first."
+},
+{
+"m": "roadmap",
+"d": 2,
+"q": "Which evidence best shows you are ready for a junior DevOps role?",
+"o": [
+"Projects you built, broke and fixed, with a repository and notes you can explain",
+"A long list of tools you have read about",
+"Only certificates with no hands-on work",
+"The number of tutorials watched"
+],
+"ex": "Employers look for demonstrated ability to build and debug, which projects and explanations show."
+},
+{
+"m": "roadmap",
+"d": 2,
+"q": "Why does the roadmap place security alongside delivery instead of at the end?",
+"o": [
+"Security found late is costly to fix, so it is built into each stage",
+"Security is only for specialists",
+"It makes pipelines run faster",
+"Tools cannot be installed without it"
+],
+"ex": "Shifting security left means checking code, dependencies and images as they move through the pipeline."
+},
+{
+"m": "containers-scratch",
+"d": 2,
+"q": "Two containers on one host both run a process with PID 1. Which kernel feature makes this possible?",
+"o": [
+"PID namespaces, giving each container its own process numbering",
+"cgroups limiting memory",
+"Overlay filesystems",
+"Seccomp filters"
+],
+"ex": "A PID namespace gives each container a private view of process ids; cgroups limit resources instead."
+},
+{
+"m": "containers-scratch",
+"d": 2,
+"q": "A container is killed with exit code 137 when it uses more memory than expected. What is the likely cause?",
+"o": [
+"It exceeded its cgroup memory limit and the kernel killed it",
+"Its image was too large",
+"It lacked a network namespace",
+"The Dockerfile had a syntax error"
+],
+"ex": "Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer after hitting the cgroup limit."
+},
+{
+"m": "containers-scratch",
+"d": 3,
+"q": "A secret was copied into an early image layer and deleted in a later one. Why is it still a problem?",
+"o": [
+"Earlier layers remain in the image and can be extracted",
+"Deleted files are encrypted automatically",
+"Layers are rebuilt at run time",
+"The secret is only in the build cache"
+],
+"ex": "Image layers are immutable and stacked, so deleting a file only hides it in a later layer. Use build secrets instead."
+},
+{
+"m": "iac-cluster",
+"d": 2,
+"q": "Why generate the Ansible inventory from Terraform outputs instead of typing IP addresses by hand?",
+"o": [
+"The inventory stays correct when infrastructure changes and the build stays repeatable",
+"Ansible cannot read static files",
+"Terraform cannot create servers otherwise",
+"It removes the need for SSH"
+],
+"ex": "Using the provisioning output as the single source of truth avoids drift between what exists and what is configured."
+},
+{
+"m": "iac-cluster",
+"d": 2,
+"q": "You can rebuild the lab only by following notes in your head. What is the right improvement?",
+"o": [
+"Put Terraform, inventory, playbooks and a runbook in version control and test a full rebuild",
+"Take more screenshots",
+"Keep the machines running forever",
+"Use larger servers"
+],
+"ex": "A build you cannot repeat from the repository is fragile. A destroy-and-rebuild test proves the code is complete."
+},
+{
+"m": "iac-cluster",
+"d": 3,
+"q": "After a long pause nodes cannot join the cluster and logs mention expired credentials. What should you check first?",
+"o": [
+"The validity of the join tokens and certificates, and clock sync between nodes",
+"The monitor resolution",
+"The Terraform version",
+"The number of CPU cores"
+],
+"ex": "Join tokens and certificates expire and TLS depends on correct time, so both are common causes."
+},
+{
+"m": "k8s-by-hand",
+"d": 2,
+"q": "The API server answers but a new pod stays Pending with no node assigned. Which component is the first suspect?",
+"o": [
+"The scheduler",
+"The container runtime on every node",
+"The DNS server",
+"The ingress controller"
+],
+"ex": "Assigning pods to nodes is the scheduler job. A pod with no node usually means the scheduler is down or no node fits."
+},
+{
+"m": "k8s-by-hand",
+"d": 3,
+"q": "Before upgrading the control plane of a cluster you built with kubeadm, what must you do?",
+"o": [
+"Back up etcd and read the version skew rules, then upgrade one minor version at a time",
+"Delete all workloads",
+"Upgrade workers first",
+"Skip minor versions to save time"
+],
+"ex": "etcd holds all cluster state, and Kubernetes supports only limited version skew between components."
+},
+{
+"m": "k8s-by-hand",
+"d": 2,
+"q": "You need to do maintenance on a worker node without disrupting applications. What do you run first?",
+"o": [
+"Drain the node so pods are rescheduled elsewhere",
+"Reboot the node",
+"Delete the node object",
+"Scale the cluster to zero"
+],
+"ex": "Draining cordons the node and evicts pods gracefully, respecting disruption budgets."
+},
+{
+"m": "network-troubleshooting",
+"d": 1,
+"q": "A website loads by IP address but not by name. Which layer is most likely at fault?",
+"o": [
+"DNS name resolution",
+"The physical cable",
+"The TCP handshake",
+"The TLS certificate chain"
+],
+"ex": "If the IP works, routing and transport are fine, so name resolution is the failing step."
+},
+{
+"m": "network-troubleshooting",
+"d": 2,
+"q": "curl hangs for 30 seconds and then times out. What does this suggest compared with an immediate refusal?",
+"o": [
+"A firewall or route is dropping packets, rather than a closed port actively refusing",
+"The server is rejecting the port with a reset",
+"DNS is cached",
+"The certificate is valid"
+],
+"ex": "A refusal returns quickly because the host answers with a reset. A silent timeout means packets are dropped or not returning."
+},
+{
+"m": "network-troubleshooting",
+"d": 3,
+"q": "Two hosts on the same subnet cannot talk and one shows the wrong MAC address for the other. Which protocol behaviour is involved?",
+"o": [
+"A stale or wrong ARP cache entry",
+"A DHCP lease renewal",
+"DNS recursion",
+"TCP window scaling"
+],
+"ex": "ARP maps IP addresses to MAC addresses on the local network, and a wrong cached entry sends frames to the wrong place."
+},
+{
+"m": "monitoring-deep",
+"d": 2,
+"q": "A counter metric of total requests resets to zero when the service restarts. Which function gives a correct requests-per-second graph?",
+"o": [
+"rate() over a time window",
+"The raw counter value",
+"max() of the counter",
+"delta() of a gauge"
+],
+"ex": "rate() handles counter resets and returns the per-second increase."
+},
+{
+"m": "monitoring-deep",
+"d": 2,
+"q": "A metric uses user ids as labels and Prometheus memory grows rapidly. What is the problem?",
+"o": [
+"High label cardinality creating millions of time series",
+"Too few scrape targets",
+"The retention period is too short",
+"Grafana is misconfigured"
+],
+"ex": "Each unique label combination is a new series, so unbounded values such as user ids should not be labels."
+},
+{
+"m": "monitoring-deep",
+"d": 3,
+"q": "Which alert is best for a user-facing service?",
+"o": [
+"Error rate or latency above the SLO for several minutes, with a runbook link",
+"CPU above 70 percent for one scrape",
+"Any single log line containing error",
+"Disk space on a test server"
+],
+"ex": "Symptom-based alerts tied to user impact and with a duration avoid noise and tell the responder what to do."
+},
+{
+"m": "oncall-final",
+"d": 2,
+"q": "You are paged for high errors right after a deployment. What is the best first action?",
+"o": [
+"Check the recent change and roll back if it is the likely cause, then investigate",
+"Start rewriting the service",
+"Wait for a second alert",
+"Restart every server"
+],
+"ex": "Stabilising by reverting the latest change is usually fastest. Root cause analysis follows once users are safe."
+},
+{
+"m": "oncall-final",
+"d": 2,
+"q": "An incident has lasted 40 minutes with no progress and you lack access to the failing system. What should you do?",
+"o": [
+"Escalate to the owner or an incident lead and keep notes",
+"Keep trying alone",
+"Close the incident",
+"Wait until morning"
+],
+"ex": "Escalation when stuck or lacking access is part of the process and shortens the outage."
+},
+{
+"m": "oncall-final",
+"d": 3,
+"q": "What is the right focus of a blameless post-incident review?",
+"o": [
+"Contributing factors in systems and process, with owned follow-up actions",
+"Finding who made the mistake",
+"Deleting the incident record",
+"Promising it will never happen again"
+],
+"ex": "Blameless reviews improve the system. People are more honest when they are not punished, which surfaces real causes."
+},
+{
+"m": "career",
+"d": 1,
+"q": "You are asked a technical question you do not know in an interview. What is the best response?",
+"o": [
+"Say what you know, reason aloud and explain how you would find the answer",
+"Guess confidently",
+"Change the subject",
+"Say the question is unfair"
+],
+"ex": "Honest reasoning with a clear method shows how you work, which is what interviewers want to see."
+},
+{
+"m": "career",
+"d": 2,
+"q": "Which CV project line is strongest?",
+"o": [
+"Built a CI pipeline that cut build time from 12 to 4 minutes, with a repository link",
+"Worked with many DevOps tools",
+"Passionate team player",
+"Responsible for pipelines"
+],
+"ex": "A specific outcome and a link give evidence you can discuss, unlike vague claims."
+},
+{
+"m": "career",
+"d": 2,
+"q": "How should you prepare for a behavioural question about a failure?",
+"o": [
+"Describe the situation, your action, the result and what you changed afterwards",
+"Say you have never failed",
+"Blame the previous team",
+"Memorise a perfect story"
+],
+"ex": "Interviewers look for ownership and learning, which a concrete example with a lesson shows."
+},
+{
+"m": "pet-projects",
+"d": 2,
+"q": "You expose a home-lab service to the internet. Which step matters most?",
+"o": [
+"TLS, strong authentication, patching and a restricted firewall",
+"Using an obscure port only",
+"Disabling logs",
+"Sharing the admin password with a friend"
+],
+"ex": "Obscurity does not protect a service. Encryption, authentication, updates and limited exposure do."
+},
+{
+"m": "pet-projects",
+"d": 2,
+"q": "A project works only on your laptop and you cannot rebuild it. What should you add?",
+"o": [
+"Documented, scripted setup and a tested backup and restore",
+"More features",
+"A bigger laptop",
+"A new logo"
+],
+"ex": "Repeatability and recovery are the skills employers look for in a project."
+},
+{
+"m": "pet-projects",
+"d": 1,
+"q": "What makes a pet project a strong portfolio piece?",
+"o": [
+"A clear problem, working demo, documentation and the failures you fixed",
+"The number of tools used",
+"A flashy name",
+"Copying a tutorial exactly"
+],
+"ex": "Evidence of solving real problems and explaining them is more convincing than tool lists."
+},
+{
+"m": "projects",
+"d": 2,
+"q": "You plan a capstone with ten features. What is the better approach?",
+"o": [
+"Build a small end-to-end version first, then add features that are measured and documented",
+"Build all ten at once",
+"Start with the most complex feature",
+"Skip testing until the end"
+],
+"ex": "A thin working slice exposes integration problems early and gives something to demonstrate at each step."
+},
+{
+"m": "projects",
+"d": 2,
+"q": "How do you show a capstone pipeline is secure?",
+"o": [
+"Show the scans, gates and results in the pipeline plus how findings are handled",
+"State that it is secure",
+"Hide the logs",
+"Disable the tests"
+],
+"ex": "Evidence from automated checks and a process for findings is verifiable, unlike a claim."
+},
+{
+"m": "projects",
+"d": 3,
+"q": "A capstone must run for a reviewer on their own machine. What should it include?",
+"o": [
+"A README with prerequisites, one-command setup, sample data and a cleanup step",
+"Only a screenshot",
+"Your personal credentials",
+"A video with no code"
+],
+"ex": "Reproducibility means others can run it without guessing, and credentials must never be shared."
+},
+{
+"m": "interview",
+"d": 1,
+"q": "What is a good way to explain CI versus CD?",
+"o": [
+"CI merges and tests changes often, CD delivers verified builds to an environment automatically or on approval",
+"They are the same thing",
+"CI is only for testing databases",
+"CD means continuous documentation"
+],
+"ex": "CI integrates and verifies changes frequently, and CD extends the pipeline to deliver them."
+},
+{
+"m": "interview",
+"d": 2,
+"q": "An interviewer asks how you troubleshoot a server that suddenly became slow. What approach should you describe?",
+"o": [
+"Check what changed, then examine CPU, memory, disk, network and logs systematically",
+"Reboot immediately",
+"Reinstall the OS",
+"Add more servers at once"
+],
+"ex": "A systematic method that starts with what changed finds the cause rather than hiding it."
+},
+{
+"m": "interview",
+"d": 2,
+"q": "What should you do when asked about a tool you have only read about?",
+"o": [
+"Say so honestly and explain related hands-on experience and how you would learn it",
+"Claim expert knowledge",
+"Refuse to answer",
+"Describe a different tool as if it were the same"
+],
+"ex": "Honesty builds trust and related experience shows transferable skill."
 }
 ]

@@ -1,0 +1,1033 @@
+{
+ "pages": [
+  {
+   "concept": "Terraform providers, resources and the plan",
+   "title": "Providers, resources, plan",
+   "examples": [
+    "Terraform: three labelled machines on Hetzner",
+    "Run Terraform safely"
+   ],
+   "body": "A **provider** is a plugin that talks to one API, such as `hcloud` for Hetzner or `aws` for Amazon. A **resource** block declares one thing you want to exist, such as a server. `terraform init` downloads providers. `terraform plan` compares your code with the state and prints what it would create, change or destroy. `terraform apply` does it. Always read the plan: it is your last chance to see a surprise.",
+   "motion": {
+    "title": "Providers, resources, plan",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Config",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "terraform plan",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "apply",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cloud",
+      "icon": "cloud",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You describe resources in HCL.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "plan shows what would change.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "apply makes it so.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command previews changes?",
+    "code": "terraform ___",
+    "answers": [
+     [
+      "plan"
+     ]
+    ],
+    "hint": "Before apply."
+   }
+  },
+  {
+   "concept": "State, drift and refresh-only plans",
+   "title": "State and drift",
+   "examples": [
+    "Handle drift, replace, move and import"
+   ],
+   "body": "Terraform keeps a **state** file that maps your code to real objects. If someone changes a machine in the cloud console, reality has **drifted** from the state. `terraform plan` shows the difference. A **refresh-only** plan (`terraform plan -refresh-only`) updates the state to match reality without changing anything real, which is how you accept a change you decided to keep. Store state in a remote backend with locking when more than one person works, and never commit it to Git because it can contain secrets.",
+   "motion": {
+    "title": "State and drift",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "State file",
+      "icon": "db",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Real world",
+      "icon": "cloud",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Drift",
+      "icon": "bug",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "State records what Terraform made.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Someone changes the real thing by hand, and state no longer matches.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which flag compares state with reality without proposing changes to config?",
+    "code": "terraform plan -___-only",
+    "answers": [
+     [
+      "refresh"
+     ]
+    ],
+    "hint": "refresh-only."
+   }
+  },
+  {
+   "concept": "Variables, outputs and modules",
+   "title": "Variables, outputs, modules",
+   "examples": [
+    "Run Terraform safely",
+    "Ansible: inventory from Terraform's output"
+   ],
+   "body": "**Variables** make code reusable: they have types, defaults and a `sensitive` flag for tokens. **Outputs** print or export values, such as the machines' IP addresses, so other tools can use them. A **module** is a folder of Terraform code that you call with arguments, so \"three machines with these labels\" becomes one block you can reuse. Keep modules small and give them clear inputs.",
+   "motion": {
+    "title": "Variables, outputs, modules",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Variables",
+      "icon": "doc",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Module",
+      "icon": "box",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Outputs",
+      "icon": "key",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Variables feed a module.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Outputs hand values to the next tool.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Terraform block hands a value to other tools?",
+    "code": "___ \"ips\" { value = hcloud_server.n[*].ipv4_address }",
+    "answers": [
+     [
+      "output"
+     ]
+    ],
+    "hint": "Opposite of variable."
+   }
+  },
+  {
+   "concept": "Replacing, moving and importing resources",
+   "title": "Replace, move, import",
+   "examples": [
+    "Handle drift, replace, move and import"
+   ],
+   "body": "Changing some arguments, such as the image, forces a **replacement**: destroy then create. Use `terraform apply -replace=ADDRESS` to force a rebuild of one resource on purpose. When you rename a resource in code, Terraform sees a delete and a create unless you add a **`moved` block** that says the old address is the new one. When a resource already exists outside Terraform, an **`import` block** brings it under management with no manual state editing. Both are code you can review in a pull request.",
+   "motion": {
+    "title": "Replace, move, import",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Old resource",
+      "icon": "server",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "moved block",
+      "icon": "branch",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "New address",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Rename in code and Terraform wants to destroy and recreate.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A moved block keeps the same real resource.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which block tells Terraform a resource changed address?",
+    "code": "___ { from = a.x  to = a.y }",
+    "answers": [
+     [
+      "moved"
+     ]
+    ],
+    "hint": "Past tense of move."
+   }
+  },
+  {
+   "concept": "Ansible inventory, modules and playbooks",
+   "title": "Ansible inventory and playbooks",
+   "examples": [
+    "Ansible: inventory from Terraform's output"
+   ],
+   "body": "An **inventory** lists the machines and groups them. A **module** does one job idempotently, such as `apt`, `copy`, `service` or `command`. A **playbook** is a YAML file that says which modules to run on which hosts in what order. Ansible connects over SSH and needs nothing installed on the machines except Python.",
+   "motion": {
+    "title": "Ansible inventory and playbooks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Inventory",
+      "icon": "doc",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Playbook",
+      "icon": "code",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Hosts",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The inventory lists hosts.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A playbook lists tasks to run on them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which file lists the machines Ansible manages?",
+    "code": "ansible-playbook -i ___ site.yml",
+    "answers": [
+     [
+      "inventory",
+      "inventory.ini",
+      "hosts"
+     ]
+    ],
+    "hint": "Pass with -i."
+   }
+  },
+  {
+   "concept": "Idempotence and the `creates` guard",
+   "title": "Idempotence and creates",
+   "examples": [
+    "Role: control plane with a creates guard"
+   ],
+   "body": "An operation is **idempotent** if running it twice gives the same result as running it once. Most modules are: `apt: name=containerd state=present` does nothing the second time. The `command` and `shell` modules are not, so you guard them. `creates: /etc/kubernetes/admin.conf` skips `kubeadm init` if the file already exists, and `removes:` does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.",
+   "motion": {
+    "title": "Idempotence and creates",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Task",
+      "icon": "gear",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Check creates file",
+      "icon": "eye",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Skip or run",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A command task has no memory.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A creates guard skips it if the file exists, so a second run changes nothing.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which keyword stops a command task when a file exists?",
+    "code": "args: ___: /etc/kubernetes/admin.conf",
+    "answers": [
+     [
+      "creates"
+     ]
+    ],
+    "hint": "It names what the task creates."
+   }
+  },
+  {
+   "concept": "Handlers, check mode and diff",
+   "title": "Handlers, check mode, diff",
+   "examples": [
+    "The playbook and variable precedence"
+   ],
+   "body": "A **handler** is a task that runs only when another task reports a change, and only once at the end of the play: \"restart containerd, but only if the config file changed\". **Check mode** (`--check`) shows what would change without changing it, and `--diff` shows file differences. Together they are your plan for Ansible. Not every module supports check mode, so read the output with care.",
+   "motion": {
+    "title": "Handlers, check mode, diff",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Change",
+      "icon": "gear",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Notify handler",
+      "icon": "bell",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Restart once",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A task that changes something notifies a handler.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The handler runs once at the end.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which flag shows what would change without doing it?",
+    "code": "ansible-playbook site.yml --___",
+    "answers": [
+     [
+      "check"
+     ]
+    ],
+    "hint": "Plus --diff."
+   }
+  },
+  {
+   "concept": "Roles and variable precedence",
+   "title": "Roles and precedence",
+   "examples": [
+    "Role: prepare the nodes",
+    "Role: containerd and the Kubernetes packages",
+    "The playbook and variable precedence"
+   ],
+   "body": "A **role** is a folder with a standard layout (`tasks`, `handlers`, `templates`, `defaults`, `vars`, `files`) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with `-e`, which always win. Put sensible defaults in `defaults/main.yml` so users can override them, and keep `vars/main.yml` for values that should not change.",
+   "motion": {
+    "title": "Roles and precedence",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Role defaults",
+      "icon": "doc",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Inventory vars",
+      "icon": "doc",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Extra vars",
+      "icon": "key",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Role defaults are the weakest.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Inventory overrides them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which kind of variable has the highest precedence?",
+    "code": "-___ vars on the command line",
+    "answers": [
+     [
+      "e",
+      "extra"
+     ]
+    ],
+    "hint": "ansible-playbook -e."
+   }
+  },
+  {
+   "concept": "From VMs to a cluster, once by hand and then as roles",
+   "title": "VMs to cluster as roles",
+   "examples": [
+    "Role: control plane with a creates guard",
+    "Role: workers join once"
+   ],
+   "body": "Do each step once by hand first, so you understand it, then turn it into tasks. The sequence is: prepare nodes (swap, modules, sysctl), install containerd, install the Kubernetes packages, `kubeadm init` on the control plane with a `creates` guard, fetch the join command, `kubeadm join` on workers with a `creates` guard on `kubelet.conf`, install Cilium, and copy the kubeconfig to your laptop.",
+   "motion": {
+    "title": "VMs to cluster as roles",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Terraform VMs",
+      "icon": "cloud",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Ansible roles",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "kubeadm",
+      "icon": "k8s",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cluster",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Terraform makes the machines.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Roles prepare them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "kubeadm joins them into a cluster.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which tool creates the machines, and which configures them?",
+    "code": "Terraform creates, ___ configures.",
+    "answers": [
+     [
+      "ansible",
+      "Ansible"
+     ]
+    ],
+    "hint": "Playbooks and roles."
+   }
+  },
+  {
+   "concept": "Releasing an app from Git with Argo CD",
+   "title": "Argo CD",
+   "examples": [
+    "Install Cilium and Argo CD",
+    "Release an app from Git"
+   ],
+   "body": "**Argo CD** runs in the cluster and watches a Git repository. An **Application** object says \"this repository path should be deployed to this namespace\". If the cluster differs from Git, Argo CD shows it as out of sync, and with automated sync it fixes it. To release, you change a version in Git and merge. To roll back, you revert the commit. This is the pull model: the cluster pulls its desired state, so your laptop and your CI system never need cluster admin credentials.",
+   "motion": {
+    "title": "Argo CD",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Git repo",
+      "icon": "git",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Argo CD",
+      "icon": "robot",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Cluster",
+      "icon": "k8s",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You commit manifests to Git.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Argo CD syncs the cluster to match.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does Argo CD compare the cluster against?",
+    "code": "the desired state in ___",
+    "answers": [
+     [
+      "git",
+      "Git"
+     ]
+    ],
+    "hint": "GitOps."
+   }
+  },
+  {
+   "concept": "Certificate lifetimes, version skew and upgrades, as code",
+   "title": "Certificates, skew, upgrades",
+   "examples": [],
+   "body": "The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with `serial: 1`, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run `kubeadm certs check-expiration` as a task and fail the play if a certificate has less than thirty days left.",
+   "motion": {
+    "title": "Certificates, skew, upgrades",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Cert expiry",
+      "icon": "clock",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Version skew rules",
+      "icon": "cross",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Upgrade playbook",
+      "icon": "code",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Certificates expire on a date.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Components must stay within version skew.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Kubernetes certificates created by kubeadm expire after about how many year(s) by default?",
+    "code": "default lifetime: ___ year",
+    "answers": [
+     [
+      "1",
+      "one"
+     ]
+    ],
+    "hint": "Check with kubeadm certs check-expiration."
+   }
+  },
+  {
+   "concept": "Cost and cleanup",
+   "title": "Cost and cleanup",
+   "examples": [
+    "Rebuild everything and clean up",
+    "Local alternative with Multipass"
+   ],
+   "body": "Cloud machines bill by the hour. `terraform destroy` removes everything Terraform created, and you must check the provider console for anything left, such as volumes, IPs and snapshots. Put a calendar reminder to destroy lab clusters, and set a billing alert. The cleanup is part of the project, not an afterthought.",
+   "motion": {
+    "title": "Cost and cleanup",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Running cloud",
+      "icon": "dollar",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "terraform destroy",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Zero bill",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Cloud machines cost money every hour.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "destroy removes what Terraform created.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command removes all managed resources?",
+    "code": "terraform ___",
+    "answers": [
+     [
+      "destroy"
+     ]
+    ],
+    "hint": "Opposite of apply."
+   }
+  }
+ ]
+}

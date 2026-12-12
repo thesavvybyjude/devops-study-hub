@@ -87,7 +87,7 @@ The golden rule: **fit preprocessing on the training split only**, then apply it
 ### ETL and ELT pipelines
 **ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.
 
-A good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 9).
+A good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 11).
 
 - **DAG:** a directed acyclic graph of tasks and dependencies.
 - **Backfill:** rerun a pipeline for past dates.
@@ -147,6 +147,19 @@ Quality is measured, not assumed. Track **completeness** (share of non-null valu
 <!-- say: Track completeness, freshness and volume. | Alert when they move. | Minimise and protect personal data, then document the dataset. -->
 <!-- ex: 1 -->
 <!-- q: What do you call replacing a direct identifier such as an email with a random token? | row['email'] = ___(row['email'])  # token | pseudonymise | The data can be re-linked only with a separate key. -->
+
+### Data contracts and schema changes
+A **data contract** is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.
+
+- **Contract:** columns, types, nullability, meaning and freshness.
+- **Backward compatible:** adding an optional column.
+- **Breaking:** renaming, removing or retyping a column.
+- **Version:** store the schema version with every batch.
+
+<!-- flow: Producer publishes schema:doc|Consumer checks contract:check|Change is versioned:gear|Failures alert the owner:eye -->
+<!-- say: A contract says what columns and types a dataset promises. | Adding an optional column is safe, renaming one is breaking. | Store the schema version with the data so models can be traced. -->
+<!-- ex: 5 -->
+<!-- q: Renaming a column is a ___ change | change = '___'  # breaking or compatible | breaking | Consumers still expect the old name. -->
 
 ## Commands and examples
 ### Idempotent incremental ingestion with a watermark
@@ -261,6 +274,29 @@ leaky = m.groupby("user").agg(total_spend_all=("spend", "sum"))       # includes
 print(leaky)
 ```
 
+### Check a batch against a data contract
+Compare incoming columns and types with a contract and classify the change as compatible or breaking.
+```python
+contract = {"version": 2, "columns": {"user_id": "int", "country": "str", "amount": "float"}, "optional": {"coupon": "str"}}
+
+def check(batch_cols, contract):
+    problems, notes = [], []
+    for name, typ in contract["columns"].items():
+        if name not in batch_cols: problems.append(f"missing column {name}")
+        elif batch_cols[name] != typ: problems.append(f"{name} is {batch_cols[name]}, contract says {typ}")
+    for name in batch_cols:
+        if name not in contract["columns"] and name not in contract["optional"]:
+            notes.append(f"new column {name} (compatible if optional)")
+    return problems, notes
+
+good = {"user_id": "int", "country": "str", "amount": "float", "coupon": "str"}
+renamed = {"user_id": "int", "country_code": "str", "amount": "float"}
+retyped = {"user_id": "str", "country": "str", "amount": "float", "channel": "str"}
+for label, b in [("good", good), ("renamed column", renamed), ("retyped column", retyped)]:
+    p, n = check(b, contract)
+    print(f"{label}: {'OK' if not p else 'BREAKING'} {p} {n}")
+```
+
 ## Try it
 ### Lab 1: Build an idempotent loader
 Goal: load new rows safely.
@@ -315,7 +351,7 @@ Goal: automate it.
 ## Security notes
 - **Treat personal data as a liability** — minimise it, pseudonymise or anonymise it, encrypt at rest and in transit and limit access by role (see the Nigeria Data Protection Act 2023 and similar laws).
 - **Never put real production data in notebooks, repos or chats** — use samples or synthetic data for development.
-- **Keep credentials out of pipelines' code** — use a secret manager, not committed config (module 30).
+- **Keep credentials out of pipelines' code** — use a secret manager, not committed config (module 33).
 - **Validate untrusted input** — files and API data can be malformed or hostile; check types and sizes, and never build SQL from raw values.
 - **Beware data poisoning** — attackers who can write to your sources can bias a model; track provenance, review unusual changes and restrict who can write.
 - **Audit access and keep lineage** — know who read and changed what, and which data trained which model.
@@ -344,6 +380,15 @@ Goal: automate it.
 
 **Q:** What would you do before using a scraped or third-party dataset?
 **A:** Check its licence and terms, how it was collected, personal data content, known biases and whether I can reproduce or version it. I keep a datasheet for it.
+
+**Q:** What checks belong at data ingestion?
+**A:** Schema and type checks, null and range limits, duplicate detection, freshness and volume checks. A failing check should stop the pipeline and alert someone.
+
+**Q:** Why version datasets?
+**A:** A model is the result of code and data, so reproducing or debugging it needs the exact data used. Versioned snapshots and hashes make a model and its data traceable.
+
+**Q:** What is a feature store for?
+**A:** It serves the same computed features for training and for real-time prediction, which reduces training-serving skew and avoids duplicate work.
 
 ## Quiz
 ### Why keep the raw data untouched?
@@ -432,7 +477,7 @@ Goal: automate it.
 
 ## Go deeper
 - Module 52 (Python for AI) before this one and Module 54 (Machine Learning) after.
-- Module 30 (Secrets) and Module 36 (LLM security) for related controls.
+- Module 33 (Secrets) and Module 41 (LLM security) for related controls.
 - pandas documentation: https://pandas.pydata.org/docs/
 - Apache Parquet: https://parquet.apache.org/docs/
 - dbt documentation: https://docs.getdbt.com/

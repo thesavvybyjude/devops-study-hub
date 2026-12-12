@@ -529,7 +529,7 @@ Goal: stop leaks.
 - **Never updating the index** — stale answers → incremental re-ingestion and deletions.
 
 ## Security notes
-- **Indirect prompt injection** — a document can contain instructions aimed at the model; wrap retrieved text in data tags, strip wrapper-like text, give the model no powerful tools and validate output (module 65, module 36).
+- **Indirect prompt injection** — a document can contain instructions aimed at the model; wrap retrieved text in data tags, strip wrapper-like text, give the model no powerful tools and validate output (module 65, module 41).
 - **Data poisoning** — whoever can add documents can steer answers; restrict write access, review sources, keep provenance and re-test after corpus changes.
 - **Access-control bypass** — enforce user permissions inside retrieval, never in the prompt; test with users of different roles.
 - **Sensitive data in embeddings** — vectors can leak information about the text; do not embed secrets or unneeded personal data and protect the index like the documents themselves.
@@ -560,6 +560,18 @@ Goal: stop leaks.
 
 **Q:** How do you enforce document permissions in RAG?
 **A:** I store permissions as chunk metadata and apply a filter for the current user inside the vector and keyword search, so unauthorised text never enters the prompt. I test this with different roles and never rely on the model to withhold information.
+
+**Q:** What are the main components of a RAG pipeline?
+**A:** Ingestion and chunking, embeddings, an index, a retriever with optional reranking, a prompt that includes the retrieved context and a generator, plus evaluation and monitoring.
+
+**Q:** How does chunk size affect results?
+**A:** Small chunks are precise but lose context, and large chunks carry context but dilute relevance and cost more tokens. I test sizes and overlap against a question set.
+
+**Q:** How do you measure a RAG system?
+**A:** I measure retrieval separately, with recall of the right passage, and generation separately, with faithfulness to the sources and answer correctness, using a labelled question set.
+
+**Q:** RAG or fine-tuning for a company knowledge base?
+**A:** RAG, because the knowledge changes, needs citations and access control, and is cheaper to update. Fine-tuning suits style or format, not facts.
 
 ## Quiz
 ### What is the main benefit of RAG over relying on the model's memory?

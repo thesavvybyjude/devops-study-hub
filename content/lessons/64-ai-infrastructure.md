@@ -10,7 +10,7 @@ summary: The hardware and serving layer under AI. GPU memory arithmetic for weig
 ## Overview
 Module 62 built the API in front of a model and module 63 the process around it. This module covers what runs **underneath**: GPUs, memory, serving engines and the cost of generating tokens. You do not need to train a frontier model to need this. Anyone who self-hosts an open model, fine-tunes a small one, sizes a cluster or compares "rent an API" with "run it ourselves" needs the same few ideas: **memory arithmetic**, **the difference between prefill and decode**, **batching**, **quantization**, **parallelism** and **unit economics**.
 
-Docker and Kubernetes fundamentals are in modules 6 and 7 and are not repeated; this module adds only what is specific to accelerators (device plugins, GPU requests, node pools, scheduling). The distributed-training section covers the vocabulary and the memory math, not a full training course.
+Docker and Kubernetes fundamentals are in modules 6 and 8 and are not repeated; this module adds only what is specific to accelerators (device plugins, GPU requests, node pools, scheduling). The distributed-training section covers the vocabulary and the memory math, not a full training course.
 
 Sources behind this module: the PagedAttention and vLLM paper (Kwon et al.), the Orca paper on iteration-level scheduling, the ZeRO paper and PyTorch FSDP documentation for sharded training, surveys of efficient LLM inference and KV-cache management, and the 16-bytes-per-parameter accounting commonly used for mixed-precision Adam training. Text, code and exercises are written for this course. The runnable examples use NumPy and the standard library to model memory, batching, roofline limits, quantization error and cost; hardware numbers are **placeholders you must replace with your GPU's datasheet and your own measurements**. The `vllm`, Kubernetes and `nvidia-smi` snippets were written from documentation and were not run here because this workspace has no GPU.
 
@@ -139,7 +139,7 @@ Other levers: **smaller or distilled models**, **FlashAttention** kernels (exact
 ### The serving stack: engines, containers and GPUs on Kubernetes
 Choose a serving layer by need. **Hosted APIs** need no infrastructure. **Self-hosted engines** include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an **OpenAI-compatible HTTP API**, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.
 
-Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On **Kubernetes** (module 7) GPUs are a **schedulable resource** exposed by a **device plugin**: pods request `nvidia.com/gpu` in `resources.limits`, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a **GPU operator** manages drivers and the plugin. Whole GPUs are allocated by default; **MIG** or time-slicing can share a GPU, with weaker isolation. Plan **node pools** (a GPU pool that scales to zero when idle), **model cache volumes**, **readiness probes** that wait for the model to be loaded (starting can take minutes), **graceful shutdown** that drains streams, and **autoscaling** on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.
+Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On **Kubernetes** (module 8) GPUs are a **schedulable resource** exposed by a **device plugin**: pods request `nvidia.com/gpu` in `resources.limits`, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a **GPU operator** manages drivers and the plugin. Whole GPUs are allocated by default; **MIG** or time-slicing can share a GPU, with weaker isolation. Plan **node pools** (a GPU pool that scales to zero when idle), **model cache volumes**, **readiness probes** that wait for the model to be loaded (starting can take minutes), **graceful shutdown** that drains streams, and **autoscaling** on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.
 
 - **Choose hosted, self-hosted engine or generic server** by need.
 - **OpenAI-compatible endpoints** make backends swappable.
@@ -171,7 +171,7 @@ Operational realities: communication libraries (NCCL) and network topology decid
 ### Capacity, cost and the build-or-buy decision
 Estimate capacity from **measured** numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your **peak** traffic in input and output tokens per second, and a **target utilisation** (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with **hosted API prices** for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with **steady high volume**, **data-residency or privacy requirements**, **predictable workloads**, fine-tuned models and the need for control; hosted APIs win for **spiky or low volume**, rapid iteration and top-end quality you cannot match.
 
-Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor **GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request**, and alert on idle expensive hardware. Guard the **security** of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with `trust_remote_code` or unsafe pickle loading (modules 36 and 65).
+Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor **GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request**, and alert on idle expensive hardware. Guard the **security** of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with `trust_remote_code` or unsafe pickle loading (modules 41 and 65).
 
 - **Capacity = peak demand / measured throughput / target utilisation.**
 - **Cost per million tokens = GPU cost per token-hour of output.**
@@ -457,9 +457,9 @@ Goal: decide with evidence.
 
 ## Security notes
 - **Exposed inference engines** — a raw engine has no authentication or limits; keep it private behind your gateway (module 62) and network policies.
-- **Untrusted model files and code** — pickle-based checkpoints and `trust_remote_code` can execute arbitrary code; prefer safetensors, verify checksums and signatures and scan artifacts (module 36).
+- **Untrusted model files and code** — pickle-based checkpoints and `trust_remote_code` can execute arbitrary code; prefer safetensors, verify checksums and signatures and scan artifacts (module 41).
 - **Multi-tenant GPUs** — shared GPUs and caches can leak between tenants; prefer isolation by node or MIG, scope prefix caches per tenant and clear state between users.
-- **Driver and runtime patching** — GPU drivers, container runtimes and engines have security fixes; track them like any dependency (module 34).
+- **Driver and runtime patching** — GPU drivers, container runtimes and engines have security fixes; track them like any dependency (module 37).
 - **Model weights as assets** — restrict access to model storage, encrypt at rest and log downloads; leaked weights and fine-tuned models are intellectual property.
 - **Resource abuse** — unbounded context and output lengths let one user exhaust memory; enforce limits at the gateway and engine.
 
@@ -487,6 +487,15 @@ Goal: decide with evidence.
 
 **Q:** How do you run GPU workloads on Kubernetes?
 **A:** Install the device plugin or GPU operator, label and taint GPU nodes, request nvidia.com/gpu in limits, use a model cache volume, readiness probes that wait for model load, graceful shutdown and autoscaling on queue depth.
+
+**Q:** What takes GPU memory when serving an LLM?
+**A:** The model weights, the key-value cache that grows with context length and concurrent requests, and activations and overhead. Long prompts and large batches are common causes of out-of-memory errors.
+
+**Q:** What is quantisation and what does it cost?
+**A:** It stores weights at lower precision to save memory and often speed up inference, at the cost of some accuracy that I measure on my own tasks.
+
+**Q:** Why use continuous batching?
+**A:** It admits new requests into a running batch as others finish, so the GPU stays busy and throughput rises compared with waiting for a whole batch.
 
 ## Quiz
 ### What mostly limits single-stream decode speed?
@@ -574,7 +583,7 @@ Goal: decide with evidence.
 | Cost | Measure tokens per second, divide GPU price, compare with API, include idle and people time |
 
 ## Go deeper
-- Modules 6 and 7 (containers and Kubernetes), module 55 (deep learning and mixed precision), module 57 (LLMs, LoRA and fine-tuning), module 62 (gateways, limits and caching), module 63 (evaluation and monitoring), module 65 (securing models and supply chain).
+- Modules 6 and 8 (containers and Kubernetes), module 55 (deep learning and mixed precision), module 57 (LLMs, LoRA and fine-tuning), module 62 (gateways, limits and caching), module 63 (evaluation and monitoring), module 65 (securing models and supply chain).
 - Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention: https://arxiv.org/abs/2309.06180
 - Yu et al., Orca: A Distributed Serving System for Transformer-Based Generative Models (iteration-level scheduling).
 - Rajbhandari et al., ZeRO: Memory Optimizations Toward Training Trillion Parameter Models; PyTorch FSDP documentation.

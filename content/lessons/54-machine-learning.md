@@ -442,6 +442,18 @@ Goal: put the ML Test Score ideas into code.
 **Q:** Explain exploration versus exploitation.
 **A:** Exploration tries uncertain actions to learn about them, exploitation uses the action that looks best now. Too little exploration locks in a poor choice, too much wastes reward; epsilon-greedy and Thompson sampling manage the balance.
 
+**Q:** How do you choose a metric for a model?
+**A:** I start from the business cost of each kind of error, then pick a metric that reflects it, such as recall for catching rare fraud or precision when false alarms are expensive. I also track a simple baseline for comparison.
+
+**Q:** What is regularisation and which kinds exist?
+**A:** It penalises complexity to reduce overfitting. Ridge (L2) shrinks weights, Lasso (L1) can set some to zero, and elastic net mixes both.
+
+**Q:** When is a time-based split necessary?
+**A:** When rows are ordered in time or the model predicts the future. Training on the past and testing on later data avoids leaking future information.
+
+**Q:** How do you detect and treat multicollinearity?
+**A:** Check pairwise correlations and the variance inflation factor, then drop or combine redundant features, or use regularisation or a tree-based model.
+
 ## Quiz
 ### What is the main danger of judging a fraud model by accuracy when only 2% of cases are fraud?
 - [ ] Accuracy is too hard to compute

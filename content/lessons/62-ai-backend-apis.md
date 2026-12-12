@@ -151,7 +151,7 @@ A **semantic cache** returns a stored answer when a new question is *similar* en
 ### Authentication, authorisation, multi-tenancy and the OWASP API Top 10
 AI endpoints are APIs first, and the **OWASP API Security Top 10 (2023)** applies directly. **Broken object level authorization (API1)**: every handler that takes an id (a conversation, document, job) must check that this caller owns it; most data breaches in chat products are a missing check on `/conversations/{id}`. **Broken authentication (API2)**: use proven mechanisms (OAuth 2.0 or OpenID Connect for users, short-lived signed tokens, API keys that are hashed at rest, scoped and rotatable), never roll your own. **Broken object property level authorization (API3)**: return only the fields a caller may see and ignore client-supplied fields such as `role` or `tenant_id` (mass assignment). **Unrestricted resource consumption (API4)**: enforce the token, concurrency and spend limits from the previous section, request size limits and timeouts. **Broken function level authorization (API5)**: admin and tool-management routes need separate permissions. **Unrestricted access to sensitive business flows (API6)**: protect high-value flows such as refunds, password reset and bulk generation against automation. **Server-side request forgery (API7)**: if a tool or "fetch this URL" feature lets users or the model supply URLs, resolve and allowlist hosts and block internal addresses and cloud metadata endpoints. **Security misconfiguration (API8)**, **improper inventory management (API9)** (old versions and forgotten endpoints) and **unsafe consumption of APIs (API10)**: treat third-party and model responses as untrusted input, which in AI means **model output is untrusted**: validate structured output, escape it before putting it in HTML or SQL, never execute it and never let it choose recipients or URLs unchecked.
 
-For **multi-tenancy**, carry the tenant id from the authenticated token (never from the request body), apply it in every query and cache key, isolate vector-store filters (module 61), and log tenant ids for audit. Apply **least privilege** to provider keys (separate keys per environment and service, spend limits) and keep secrets in a secret manager. Store minimal personal data, redact it from logs, encrypt in transit and at rest, and follow the Nigeria Data Protection Act and the regulations of any market you serve. Add security headers, restrict CORS to known origins and run dependency and container scans in CI (modules 34 to 37).
+For **multi-tenancy**, carry the tenant id from the authenticated token (never from the request body), apply it in every query and cache key, isolate vector-store filters (module 61), and log tenant ids for audit. Apply **least privilege** to provider keys (separate keys per environment and service, spend limits) and keep secrets in a secret manager. Store minimal personal data, redact it from logs, encrypt in transit and at rest, and follow the Nigeria Data Protection Act and the regulations of any market you serve. Add security headers, restrict CORS to known origins and run dependency and container scans in CI (modules 37, 38, 41 and 42).
 
 - **BOLA first:** check ownership on every object id.
 - **Strong authentication:** OAuth/OIDC, hashed scoped keys.
@@ -167,7 +167,7 @@ For **multi-tenancy**, carry the tenant id from the authenticated token (never f
 ### Observability and operating the service
 You cannot run what you cannot see. Emit **structured logs** (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts and cost, and **redact** secrets and personal data (log prompts only where policy allows, with retention limits). Emit **metrics**: request rate, error rate by type, latency percentiles, **time to first token**, tokens per second, queue depth, job age, cache hit and wrong-hit rates, rate-limit rejections, provider error rates and spend per tenant. Use **distributed traces** (OpenTelemetry) that connect the API, retrieval, tool calls and model calls so you can see where a slow request spent its time. Define **service-level objectives** (for example 99 percent of requests start streaming within 2 seconds) and alert on **symptoms users feel** plus budget breaches, not only on CPU.
 
-Operate with the habits from earlier modules: configuration and secrets from the environment, **health and readiness endpoints** (readiness checks dependencies; liveness only checks the process), graceful shutdown that lets streams finish, containers with pinned base images (module 7), automated tests including contract tests and fault-injection tests, canary or blue-green deploys, and rollback plans. Version prompts and model aliases like code, and record them in each trace so a regression can be tied to a change. Keep a runbook for the three incidents you will see: provider outage, runaway spend and a leaked key. Module 63 covers evaluation and monitoring of model quality; module 64 covers serving your own models.
+Operate with the habits from earlier modules: configuration and secrets from the environment, **health and readiness endpoints** (readiness checks dependencies; liveness only checks the process), graceful shutdown that lets streams finish, containers with pinned base images (module 8), automated tests including contract tests and fault-injection tests, canary or blue-green deploys, and rollback plans. Version prompts and model aliases like code, and record them in each trace so a regression can be tied to a change. Keep a runbook for the three incidents you will see: provider outage, runaway spend and a leaked key. Module 63 covers evaluation and monitoring of model quality; module 64 covers serving your own models.
 
 - **Structured, redacted logs:** request id, tenant, model, tokens, cost.
 - **Metrics that matter:** TTFT, errors, queue depth, spend, cache wrong-hits.
@@ -608,6 +608,18 @@ Goal: apply the OWASP list.
 **Q:** How do you stop a runaway cost incident?
 **A:** Per-tenant and global budgets with alerts at thresholds, hard caps and a kill switch, `max_tokens` ceilings, concurrency limits, provider-side spend limits and a runbook for revoking keys quickly.
 
+**Q:** Why make LLM endpoints asynchronous or streaming?
+**A:** Generations take seconds, so streaming shows progress early and queues keep long jobs from holding connections or blocking workers.
+
+**Q:** What is an idempotency key?
+**A:** A client-supplied identifier that lets the server recognise a retried request and return the original result instead of repeating the work.
+
+**Q:** How do you control LLM API cost?
+**A:** Cache repeat requests, choose smaller models where quality allows, limit tokens, rate-limit per user, track cost per request and set budgets and alerts.
+
+**Q:** How do you handle provider outages?
+**A:** Use timeouts, retries with backoff and jitter, circuit breakers and a fallback model or graceful degraded response, and monitor error rates.
+
 ## Quiz
 ### Why is streaming useful for LLM responses?
 - [ ] It reduces the cost per token
@@ -694,7 +706,7 @@ Goal: apply the OWASP list.
 | Cost | Cascade models, cap output, budgets, kill switch |
 
 ## Go deeper
-- Module 57 (calling models), module 59 (RAG services), module 60 (agents and MCP servers), module 61 (vector stores), module 63 (monitoring quality), module 64 (serving models), modules 34 to 37 (securing pipelines and apps).
+- Module 57 (calling models), module 59 (RAG services), module 60 (agents and MCP servers), module 61 (vector stores), module 63 (monitoring quality), module 64 (serving models), modules 37, 38, 41 and 42 (securing pipelines and apps).
 - WHATWG HTML Living Standard, Server-sent events: https://html.spec.whatwg.org/multipage/server-sent-events.html
 - FastAPI documentation (streaming responses, dependencies, security) and Pydantic documentation.
 - OWASP API Security Top 10 (2023): https://owasp.org/API-Security/

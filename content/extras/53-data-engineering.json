@@ -318,7 +318,7 @@
    "examples": [
     "A tiny ETL job and a Parquet write"
    ],
-   "body": "**ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.\n\nA good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 9).",
+   "body": "**ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.\n\nA good pipeline is **a graph of small, idempotent steps** with dependencies. An **orchestrator** such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as **dbt** manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is **logged with row counts**, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 11).",
    "motion": {
     "title": "ETL and ELT pipelines",
     "nodes": [
@@ -726,6 +726,110 @@
      ]
     ],
     "hint": "The data can be re-linked only with a separate key."
+   }
+  },
+  {
+   "concept": "Data contracts and schema changes",
+   "title": "Data contracts and schema changes",
+   "examples": [
+    "Check a batch against a data contract"
+   ],
+   "body": "A **data contract** is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.",
+   "motion": {
+    "title": "Data contracts and schema changes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Producer publishes schema",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Consumer checks contract",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Change is versioned",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Failures alert the owner",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A contract says what columns and types a dataset promises.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Adding an optional column is safe, renaming one is breaking.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Store the schema version with the data so models can be traced.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Renaming a column is a ___ change",
+    "code": "change = '___'  # breaking or compatible",
+    "answers": [
+     [
+      "breaking"
+     ]
+    ],
+    "hint": "Consumers still expect the old name."
    }
   }
  ]

@@ -540,6 +540,18 @@ Goal: learn the protocol in practice.
 **Q:** When would you use multiple agents?
 **A:** When a measured problem justifies it: context that does not fit one agent, parallelisable subtasks or separation of duties. I use structured contracts, human checkpoints and caps because coordination multiplies failure modes.
 
+**Q:** What distinguishes an agent from a single LLM call?
+**A:** An agent runs a loop in which the model decides on actions, calls tools, observes results and continues until done, so it needs limits, state and error handling.
+
+**Q:** How do you keep an agent safe?
+**A:** Least-privilege tools, input treated as untrusted, step and cost limits, human approval for side effects, logging and tests with adversarial inputs.
+
+**Q:** What is the Model Context Protocol (MCP)?
+**A:** An open protocol that lets applications expose tools and data to models in a standard way, so one integration can work across clients.
+
+**Q:** How do you test an agent?
+**A:** I build scenario tests with expected tool calls and outcomes, check failure and recovery paths, replay recorded traces and track success rate, cost and steps over time.
+
 ## Quiz
 ### What best describes an agent compared with a workflow?
 - [ ] An agent never uses tools

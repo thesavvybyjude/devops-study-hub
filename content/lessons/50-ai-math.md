@@ -344,6 +344,18 @@ Goal: avoid leakage.
 **Q:** When would you use a graph in an AI or DevOps problem?
 **A:** Any time relationships matter: dependency order in a pipeline (a DAG), service calls, knowledge graphs, recommendations and social links.
 
+**Q:** Why do embeddings and similarity search depend on linear algebra?
+**A:** Embeddings are vectors, and comparing meaning becomes measuring angle or distance between them. Dot products, norms and matrix multiplication are the operations behind both similarity search and neural network layers.
+
+**Q:** What does the gradient tell you?
+**A:** It is the direction in which the loss increases fastest for each parameter. Moving the opposite way, scaled by the learning rate, lowers the loss.
+
+**Q:** What is the difference between probability and likelihood?
+**A:** Probability is how likely data is given fixed parameters. Likelihood treats the data as fixed and asks how plausible different parameter values are, which is what training maximises.
+
+**Q:** Why does a very high learning rate break training?
+**A:** The steps overshoot the minimum and the loss bounces or diverges. Too low a rate is safe but slow, so I try a range and watch the loss curve.
+
 ## Quiz
 ### What does the dot product of a weight vector and a feature vector produce?
 - [ ] A matrix

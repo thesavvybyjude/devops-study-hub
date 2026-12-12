@@ -251,9 +251,9 @@ Use it: log every run with MLflow from day one, so any result can be reproduced 
 - **MLflow:** open-source tracking and model registry.
 - **DVC:** Git-like versioning for data and pipelines.
 - **Model monitoring:** catch drift, latency spikes and failures.
-- **CI/CD pipelines:** automate test, build and deploy (modules 9 and 12).
+- **CI/CD pipelines:** automate test, build and deploy (modules 11 and 14).
 - **Model evaluation:** regression tests and LLM evals.
-- **Observability:** traces, logs and cost for LLM apps (modules 19 and 45).
+- **Observability:** traces, logs and cost for LLM apps (modules 23 and 25).
 
 **Full lesson:** module 63.
 
@@ -262,9 +262,9 @@ Package, orchestrate and scale models on GPUs and the cloud. Containers plus GPU
 
 Use it: learn Docker first, then one cloud. Most of this stage is what the earlier DevOps modules already teach, applied to heavier workloads.
 
-- **Docker:** package apps into reproducible containers (modules 7 and 41).
-- **Kubernetes:** orchestrate and autoscale containers (modules 17 and 42).
-- **Cloud computing:** rent compute, storage and managed services (modules 13 and 14).
+- **Docker:** package apps into reproducible containers (modules 8 and 10).
+- **Kubernetes:** orchestrate and autoscale containers (modules 20 and 22).
+- **Cloud computing:** rent compute, storage and managed services (modules 15 and 16).
 - **GPU infrastructure:** pick, schedule and share GPUs.
 - **Model serving:** low-latency inference endpoints.
 - **Distributed training:** split training across many GPUs.
@@ -276,7 +276,7 @@ Use it: learn Docker first, then one cloud. Most of this stage is what the earli
 ### Stage 17: AI security
 AI apps add new attack surfaces, so defend them from the start. Treat model input as untrusted, because the model cannot reliably tell data from instructions.
 
-Use it: red team your own app before users do, and keep the tests in CI (see modules 36 and 37).
+Use it: red team your own app before users do, and keep the tests in CI (see modules 41 and 42).
 
 - **Prompt injection defence:** stop inputs that hijack instructions.
 - **Data privacy:** protect personal data, secrets and user data.
@@ -380,7 +380,7 @@ Goal: aim the whole path at one project.
 - **Copying a roadmap without a goal** — no direction → choose the project the roadmap serves.
 
 ## Security notes
-- **Security is a stage, not a footer** — stage 17 (module 65) covers AI-specific risks, and the DevSecOps modules cover everything underneath (secrets in module 30, supply chain in module 31, containers in module 8, LLM security in module 36).
+- **Security is a stage, not a footer** — stage 17 (module 65) covers AI-specific risks, and the DevSecOps modules cover everything underneath (secrets in module 33, supply chain in module 34, containers in module 9, LLM security in module 41).
 - **Never publish live keys in your project repositories** — scan before every push.
 - **Only test systems you own** — practise prompt-injection and red-team exercises on your own apps.
 - **Keep sample data free of personal information** — use synthetic or public data for portfolio projects.
@@ -401,6 +401,24 @@ Goal: aim the whole path at one project.
 
 **Q:** What makes a good portfolio project?
 **A:** A working demo, a README with a diagram and run steps, an evaluation, a test for failure and a short note on what went wrong and how it was fixed.
+
+**Q:** Describe the path from raw data to a shipped AI feature.
+**A:** Frame the problem and a metric, collect and validate data, build a baseline, train or choose a model, evaluate on held-out data, wrap it in an API, deploy with monitoring and keep a rollback. Each stage has its own failure modes, which is why the stages are separate.
+
+**Q:** Why start with a baseline?
+**A:** A simple baseline sets the bar a complex model must beat and often turns out to be good enough. It also exposes data problems early and gives a fair comparison.
+
+**Q:** What is the difference between an ML model and an LLM application?
+**A:** A classic model is trained for one narrow task on your data. An LLM application mostly uses a pretrained general model through prompts, retrieval and tools, so the engineering work is in context, evaluation and safety rather than training.
+
+**Q:** When would you not use AI for a problem?
+**A:** When a simple rule, query or formula solves it reliably, when errors are too costly to tolerate without strong checks, or when there is no data or way to measure success.
+
+**Q:** What does an AI engineer own that a data scientist may not?
+**A:** The path to production: APIs, latency, cost, deployment, monitoring, security and keeping the system working as data and models change.
+
+**Q:** How do you keep up with fast-moving tools?
+**A:** I learn the stable ideas underneath (data, evaluation, retrieval, serving, security), treat tools as replaceable, and check claims by running small tests on my own data.
 
 ## Quiz
 ### How many stages does the path have?

@@ -361,27 +361,27 @@
   const TOOLS = [
     ['Core', 'git, curl, jq, make, unzip, tree', 'Version control and everyday shell tools', '01-06', 'apt'],
     ['Core', 'VS Code', 'Editor with YAML, Docker and Terraform extensions', 'all', 'snap / download'],
-    ['Containers', 'Docker Engine + Compose v2', 'Build and run containers', '07-08', 'Docker apt repo'],
-    ['Containers', 'Trivy', 'Scan images, IaC and repos for vulnerabilities', '08, 21', 'Aqua apt repo'],
-    ['Containers', 'hadolint', 'Lint Dockerfiles', '07', 'binary'],
-    ['CI/CD', 'GitHub CLI (gh)', 'Repos, PRs and Actions from the terminal', '06, 09', 'GitHub apt repo'],
-    ['CI/CD', 'act', 'Run GitHub Actions locally', '09', 'binary'],
-    ['Kubernetes', 'kubectl', 'Talk to any Kubernetes cluster', '17-18', 'Kubernetes apt repo'],
-    ['Kubernetes', 'kind', 'A real cluster inside Docker, free', '17-18', 'binary'],
-    ['Kubernetes', 'Helm', 'Package manager for Kubernetes', '17', 'script'],
-    ['Kubernetes', 'k9s', 'Terminal UI for clusters', '17', 'binary'],
-    ['IaC', 'Terraform (or OpenTofu)', 'Provision cloud infrastructure as code', '15', 'HashiCorp apt repo'],
-    ['IaC', 'Ansible', 'Configure servers with playbooks', '16', 'pipx'],
-    ['Cloud', 'AWS CLI v2', 'Manage AWS from the terminal', '13', 'official zip'],
-    ['Cloud', 'Azure CLI', 'Manage Azure', '14', 'Microsoft script'],
-    ['Security', 'gitleaks', 'Stop secrets reaching Git', '06, 21, 30', 'release binary'],
-    ['Security', 'Semgrep', 'Fast SAST rules for your code', '21, 29', 'pipx'],
-    ['Security', 'Syft + Grype', 'Generate an SBOM and scan it', '31', 'Anchore install script'],
-    ['Security', 'Cosign', 'Sign and verify container images', '31', 'release binary'],
-    ['IaC', 'Checkov', 'Policy checks for Terraform, K8s and Dockerfiles', '15, 21, 33', 'pipx'],
-    ['Observability', 'Prometheus + Grafana + Loki', 'A local monitoring stack (docker compose)', '19-20', 'setup/playground'],
-    ['Observability', 'k6', 'Load testing', '19-20', 'k6 apt repo'],
-    ['AI-native', 'Ollama', 'Run local LLMs for the AI triage labs', '25, 36-37', 'official script']];
+    ['Containers', 'Docker Engine + Compose v2', 'Build and run containers', '08-09', 'Docker apt repo'],
+    ['Containers', 'Trivy', 'Scan images, IaC and repos for vulnerabilities', '09, 29', 'Aqua apt repo'],
+    ['Containers', 'hadolint', 'Lint Dockerfiles', '08', 'binary'],
+    ['CI/CD', 'GitHub CLI (gh)', 'Repos, PRs and Actions from the terminal', '06, 11', 'GitHub apt repo'],
+    ['CI/CD', 'act', 'Run GitHub Actions locally', '11', 'binary'],
+    ['Kubernetes', 'kubectl', 'Talk to any Kubernetes cluster', '20-21', 'Kubernetes apt repo'],
+    ['Kubernetes', 'kind', 'A real cluster inside Docker, free', '20-21', 'binary'],
+    ['Kubernetes', 'Helm', 'Package manager for Kubernetes', '20', 'script'],
+    ['Kubernetes', 'k9s', 'Terminal UI for clusters', '20', 'binary'],
+    ['IaC', 'Terraform (or OpenTofu)', 'Provision cloud infrastructure as code', '17', 'HashiCorp apt repo'],
+    ['IaC', 'Ansible', 'Configure servers with playbooks', '18', 'pipx'],
+    ['Cloud', 'AWS CLI v2', 'Manage AWS from the terminal', '15', 'official zip'],
+    ['Cloud', 'Azure CLI', 'Manage Azure', '16', 'Microsoft script'],
+    ['Security', 'gitleaks', 'Stop secrets reaching Git', '06, 29, 33', 'release binary'],
+    ['Security', 'Semgrep', 'Fast SAST rules for your code', '29, 32', 'pipx'],
+    ['Security', 'Syft + Grype', 'Generate an SBOM and scan it', '34', 'Anchore install script'],
+    ['Security', 'Cosign', 'Sign and verify container images', '34', 'release binary'],
+    ['IaC', 'Checkov', 'Policy checks for Terraform, K8s and Dockerfiles', '17, 29, 36', 'pipx'],
+    ['Observability', 'Prometheus + Grafana + Loki', 'A local monitoring stack (docker compose)', '23-24', 'setup/playground'],
+    ['Observability', 'k6', 'Load testing', '23-24', 'k6 apt repo'],
+    ['AI-native', 'Ollama', 'Run local LLMs for the AI triage labs', '40-42', 'official script']];
   function setup() {
     main.innerHTML = `<article class="col" style="max-width:960px"><div class="crumb">Start here</div><h1>Set up your DevOps toolbox</h1>
     <p class="lead">One script installs the free tools this course uses on <b>Ubuntu 22.04/24.04</b> (or Ubuntu inside WSL2 on Windows). You won't need everything on day one: install the core tier now and add the rest when a module asks for it.</p>
@@ -397,7 +397,7 @@ bash install-devops-toolbox.sh core k8s   # only the tiers you name</code></pre>
     <h2>2. Check what you have</h2><div class="md"><pre><code>bash verify-toolbox.sh    # prints a ✓ or ✗ and the version for every tool</code></pre></div>
     <h2>3. What gets installed</h2><div class="md tool-t"><div class="tw"><table><thead><tr><th>Tier</th><th>Tool</th><th>What it's for</th><th>Modules</th><th>Source</th></tr></thead><tbody>${TOOLS.map(t => `<tr><td>${t[0]}</td><td><b>${esc(t[1])}</b></td><td>${esc(t[2])}</td><td>${t[3]}</td><td>${esc(t[4])}</td></tr>`).join('')}</tbody></table></div></div>
     <h2>Windows and macOS</h2><div class="md"><ul><li><b>Windows:</b> in PowerShell as admin run <code>wsl --install -d Ubuntu-24.04</code>, reboot, open Ubuntu, then run the script there. Install Docker Desktop with the WSL2 backend <i>or</i> let the script install Docker Engine inside WSL.</li><li><b>macOS:</b> install <a href="https://brew.sh">Homebrew</a>, then <code>brew install git jq gh kubectl kind helm k9s terraform ansible awscli azure-cli trivy gitleaks k6 hadolint</code> and Docker Desktop or Colima.</li><li><b>Low-spec laptop?</b> Core + Containers is enough for modules 1-12. Use a free cloud shell (GitHub Codespaces, Killercoda) for Kubernetes labs.</li></ul></div>
-    <h2>The monitoring playground</h2><div class="md"><p>Modules 19-20 use a small local stack. From <code>setup/playground</code> run <code>docker compose up -d</code>, then open Grafana at <code>http://localhost:3000</code> (admin / admin, you'll be asked to change it) and Prometheus at <code>http://localhost:9090</code>.</p></div>
+    <h2>The monitoring playground</h2><div class="md"><p>Modules 23-24 use a small local stack. From <code>setup/playground</code> run <code>docker compose up -d</code>, then open Grafana at <code>http://localhost:3000</code> (admin / admin, you'll be asked to change it) and Prometheus at <code>http://localhost:9090</code>.</p></div>
     <p><a class="btn" href="#${IDX[0].id}">Start module 1 ❯</a></p></article>`;
   }
 
