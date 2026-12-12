@@ -1,0 +1,836 @@
+{
+ "pages": [
+  {
+   "concept": "What AI frameworks give you, and what they cost",
+   "title": "What AI frameworks give you, and what they cost",
+   "examples": [
+    "What a framework abstracts: a pipe-style chain with retries, fallback and tracing"
+   ],
+   "body": "An AI framework packages common pieces so you do not rebuild them: **model wrappers** that unify provider APIs, **prompt templates**, **document loaders** and **text splitters**, **retriever and vector-store integrations**, **output parsers**, **tool and agent abstractions**, **memory helpers**, **evaluation and tracing hooks** and **graph or workflow engines** for multi-step flows. At the start of a project that saves days. The same practitioner write-ups that praise this speed describe the costs: layers of abstraction that hide the actual prompts and responses, which makes behaviour harder to debug; the temptation to add machinery when a simpler design would do; APIs and package layouts that change between releases; large dependency trees; and lock-in to the framework's mental model.\n\nAnthropic's agent guidance puts it directly: frameworks make it easy to start, but the extra layers can obscure the underlying prompts and responses, so start with the model provider's own API and use a framework only if you understand what it does under the hood. Practitioner reports for 2026 note a shift toward plain Python or lightweight agent SDKs for simple workflows, adopting heavier orchestration only when the complexity justifies it. A fair test before adopting a framework: **can I write the same thing in 100 lines of plain code?** If yes, and the pipeline is stable, plain code is cheaper to own. If you need durable multi-step state, human-in-the-loop pauses, many integrations or ready-made evaluation and tracing, a framework earns its place.",
+   "motion": {
+    "title": "What AI frameworks give you, and what they cost",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw SDK calls",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Spot repeated glue",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Adopt a framework for that part",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Keep control of prompts",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start by writing the raw model and retrieval calls yourself.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Notice which glue code you keep repeating.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Adopt a framework for that part, but keep the prompts visible.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do heavy abstraction layers make harder to see and debug?",
+    "code": "print(chain.get____())  # inspect what is really sent",
+    "answers": [
+     [
+      "prompt"
+     ]
+    ],
+    "hint": "The exact prompt sent to the model."
+   }
+  },
+  {
+   "concept": "The framework landscape and how to choose",
+   "title": "The framework landscape and how to choose",
+   "examples": [
+    "What a framework abstracts: a pipe-style chain with retries, fallback and tracing"
+   ],
+   "body": "Think in roles, not brands. **Orchestration frameworks** model multi-step flows: LangChain provides components and integrations, and LangGraph (from the same ecosystem) models agent workflows as graphs with state, branching, persistence and human-in-the-loop pauses. **Data and retrieval frameworks** such as LlamaIndex focus on ingesting varied document types, indexing and query engines; many teams use a data framework for retrieval and an orchestration framework for the application layer, and some skip both. **Haystack** offers pipeline components for search and RAG. **DSPy** treats prompts as programs with modules you can optimise against a metric rather than hand-tuning text. **Provider SDKs** (the official clients, plus lightweight agent SDKs) are the thinnest option. **Enterprise toolkits** such as Semantic Kernel suit teams in particular ecosystems. **Observability and evaluation platforms** (for example LangSmith, Langfuse, Arize Phoenix and open standards such as OpenTelemetry for traces) work across several of these.\n\nChoose with a short written decision record. Questions: what is the **main job** (retrieval-heavy, agent workflow, prompt optimisation, chat product)? Which **language and runtime** does the team use? How **stable** is the pipeline? How much **state and durability** do you need? What are the **licence, maintenance and security** records of the project (release cadence, open advisories, number of active maintainers)? How easy is it to **inspect and override** prompts? How **portable** is your code if you drop the framework? Prototype the same small task in two options and compare the lines of code, the clarity of traces and the pain of debugging a deliberately broken run. Revisit the decision when your needs change.",
+   "motion": {
+    "title": "The framework landscape and how to choose",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Define the job",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Prototype in two options",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare clarity and debugging",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Write the decision record",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Name the main job the framework must do.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Build the same small task in two options.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare traces and debugging, then record the decision.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which kind of written note records why you chose a tool?",
+    "code": "write_decision____('why this framework')",
+    "answers": [
+     [
+      "record"
+     ]
+    ],
+    "hint": "A short decision record."
+   }
+  },
+  {
+   "concept": "Using frameworks without being trapped",
+   "title": "Using frameworks without being trapped",
+   "examples": [
+    "Your own VectorStore interface, two backends and one conformance test"
+   ],
+   "body": "Adopt the **ports and adapters** (hexagonal) pattern. Define small interfaces your application depends on, such as `VectorStore.upsert/search/delete`, `Retriever.retrieve(query)`, `LLM.complete(messages)` and `Embedder.embed(texts)`. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A **conformance test suite** run against every adapter proves they behave the same (the example below does this for two storage backends).\n\nOperational rules for any framework: **pin exact versions** and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; **log the final prompt and raw model response** at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your **data model** (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch **supply-chain risk**: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 36), review any integration that runs code, and never run unreviewed community \"tools\" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.",
+   "motion": {
+    "title": "Using frameworks without being trapped",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "App code",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Your interface",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Adapter",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Framework or SDK",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Application code depends on your own small interface.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "An adapter translates to the framework or SDK.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Swapping tools means swapping the adapter.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which design pattern puts your own interfaces in front of tools so they can be swapped?",
+    "code": "class ___Adapter(VectorStore):",
+    "answers": [
+     [
+      "Qdrant"
+     ]
+    ],
+    "hint": "One adapter per backend."
+   }
+  },
+  {
+   "concept": "The vector database landscape",
+   "title": "The vector database landscape",
+   "examples": [
+    "Filtered search: post-filtering versus iterative scanning"
+   ],
+   "body": "Vector search comes in several shapes, and the right one depends on scale, team and existing infrastructure.\n\nVendor claims of \"fastest\" mean little without your data, your filters and your recall target. Differences that matter in practice: **filtering behaviour**, **hybrid search support**, **update and delete handling**, **consistency after writes**, **quantization options**, **multi-tenancy features**, **backup and restore**, **observability**, **licence** and **where the data is stored**.",
+   "motion": {
+    "title": "The vector database landscape",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prototype with a library",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Small production on Postgres",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Scale with a dedicated store",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Managed if ops is costly",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with an in-process library or embedded store.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Use PostgreSQL with pgvector when your data already lives there.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Move to a dedicated or managed store when scale demands it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which PostgreSQL extension adds vector similarity search?",
+    "code": "CREATE EXTENSION ___;",
+    "answers": [
+     [
+      "vector"
+     ]
+    ],
+    "hint": "It is the pgvector extension."
+   }
+  },
+  {
+   "concept": "Choosing a database and planning capacity",
+   "title": "Choosing a database and planning capacity",
+   "examples": [
+    "Capacity planning: memory by vector count, dimension and quantization"
+   ],
+   "body": "Decide with numbers. Write down: **number of vectors now and in 12 months**, **dimension**, **queries per second** and **latency target** (p95), **recall target**, **filter patterns** (which metadata fields, how selective), **update rate** (static corpus or constant churn), **tenancy model**, **availability needs** and **budget and team skill**. Then estimate memory. Raw float32 vectors need `N × d × 4` bytes; an HNSW graph adds roughly `N × (2·M × 4 + overhead)` bytes for neighbour links; add index and runtime overhead (30 percent is a reasonable starting guess) and multiply by replicas. One million 768-dimensional float32 vectors are about 3 GB raw, and HNSW with `M = 16` adds well under a gigabyte, so a single modest server holds them comfortably; a hundred million of the same vectors need hundreds of gigabytes, which is the point at which **quantization**, disk-based graphs or sharding become design decisions.\n\nReduce memory with **scalar quantization** (float16 or int8, 2 to 4 times smaller), **product quantization** (much smaller, more recall loss), **binary quantization** with re-scoring against the full vectors, and **lower-dimensional embeddings** (some models support truncating dimensions with small quality loss; verify). Keep the **original vectors on disk** for re-scoring the shortlist. Remember that HNSW generally wants the graph in RAM for good performance, and that pgvector's HNSW has had a dimension limit for the standard vector type (check the current documentation for the limit and for half-precision or other types that raise it). Capacity planning is arithmetic plus a **load test on your own data**: never trust a number you did not measure.",
+   "motion": {
+    "title": "Choosing a database and planning capacity",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Count vectors and dimension",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Estimate memory",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Pick quantization",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Load test",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Count how many vectors and how many dimensions.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Estimate raw memory plus graph overhead.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Choose quantization if needed, then load test.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many bytes does one float32 value need?",
+    "code": "bytes_per_value = ___",
+    "answers": [
+     [
+      "4"
+     ]
+    ],
+    "hint": "32 bits is 4 bytes."
+   }
+  },
+  {
+   "concept": "Filtered search, hybrid search and multi-tenancy",
+   "title": "Filtered search, hybrid search and multi-tenancy",
+   "examples": [
+    "Filtered search: post-filtering versus iterative scanning"
+   ],
+   "body": "Real queries almost always have filters: tenant, language, department, date range, access level. Filtering interacts with approximate indexes in three ways. **Pre-filtering** applies the filter first and searches only matching rows (exact and safe, but can be slow without a good index on the filter column). **Post-filtering** searches the index and then discards non-matching results, which can return **fewer than k results** or none when the filter is selective, because the nearest neighbours were not the ones that matched. **In-search (inline) filtering** checks the filter while traversing the index, which good dedicated databases implement and which works well for moderate selectivity. Research comparing strategies in PostgreSQL finds that the best approach depends on how selective the filter is, with exact or list-based indexes sometimes beating graph indexes when very few rows match. In pgvector, an HNSW query with the default `hnsw.ef_search` of 40 and a filter matching about 10 percent of rows returns only around four matching rows on average; since version 0.8.0 you can enable **iterative index scans** (`hnsw.iterative_scan` as `strict_order` or `relaxed_order`, bounded by `hnsw.max_scan_tuples`) so the scan continues until enough rows survive the filter. Relaxed order trades exact distance ordering for better recall, and you can re-sort the final results strictly.\n\n**Hybrid search** needs both a keyword path and a vector path (module 59): some databases fuse them internally, others expect you to run two queries and fuse in your application. **Multi-tenancy** has three common designs: a **separate collection or table per tenant** (strong isolation, many small indexes, operational overhead), a **shared collection with a tenant filter** (simple, relies on filter correctness and performance) and **partitioning** by tenant (a middle path). Whatever you choose, enforce the tenant filter **in the query layer in code** and test that one tenant can never retrieve another's chunks; a missing filter is a data breach.",
+   "motion": {
+    "title": "Filtered search, hybrid search and multi-tenancy",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Query plus filter",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Search index",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Too few matches?",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Scan more or filter first",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A query arrives with a metadata filter.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The index returns its nearest candidates.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "If too few match, scan further or filter first.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which filtering approach discards non-matching results after the index search?",
+    "code": "strategy = '___-filtering'",
+    "answers": [
+     [
+      "post"
+     ]
+    ],
+    "hint": "It can return fewer than k results."
+   }
+  },
+  {
+   "concept": "Operating a vector database: updates, migrations, backups and monitoring",
+   "title": "Operating a vector database: updates, migrations, backups and monitoring",
+   "examples": [
+    "Embedding-model migration: compare indexes before cutover"
+   ],
+   "body": "**Writes and deletes.** Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until then. Check how your database handles **upserts**, **tombstones**, **index rebuilds** and **consistency** (is a write searchable immediately or after a refresh?). Make ingestion **idempotent** with stable ids (module 59) and keep the source text and metadata in a system of record, so the vector index can always be **rebuilt** from it.\n\n**Embedding-model migrations** are the operation teams underestimate. Vectors from different models are not comparable, so a new model means re-embedding the whole corpus. Do it safely: add a **model-version field**, build the new index **alongside** the old one, **dual-write** new documents to both, run the evaluation set (and a shadow comparison on live queries) against the new index, and **cut over only when it wins** on recall and latency, keeping the old index for fast rollback. **Backups and recovery**: back up the database (snapshots or logical dumps) and test a restore; because the index can be rebuilt from the system of record, the critical backup is that source plus the embedding configuration. **Monitoring**: query latency percentiles, error rate, memory and disk, index size, recall measured periodically against a flat-search sample, and ingestion lag. Secure it: network isolation, TLS, authentication, per-service credentials, and encryption at rest, because vectors can leak information about the text they encode.",
+   "motion": {
+    "title": "Operating a vector database: updates, migrations, backups and monitoring",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "New embedding model",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Build second index",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare on test set",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cut over with rollback",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build the new index beside the old one.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compare both on your evaluation set and live traffic.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Cut over only if the new one wins, and keep the old for rollback.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Vectors from different embedding models are not what?",
+    "code": "if model_a != model_b: vectors_not___()",
+    "answers": [
+     [
+      "comparable"
+     ]
+    ],
+    "hint": "You must re-embed everything."
+   }
+  },
+  {
+   "concept": "Benchmarking and vendor evaluation honestly",
+   "title": "Benchmarking and vendor evaluation honestly",
+   "examples": [
+    "A latency harness: percentiles and concurrency"
+   ],
+   "body": "Public benchmarks are a starting point. For a real decision run your own: use **your vectors** (or realistic ones at the right dimension and distribution), **your filters** and **your query mix**. Fix the recall target first (for example recall@10 of 0.95 against exact search), then **tune each candidate to that recall** and compare **latency percentiles (p50, p95, p99), throughput at a target concurrency, memory, build time, update behaviour and cost**. Comparing latency at different recall levels is the classic benchmarking mistake. Warm up caches, discard the first runs, use the same hardware, report the variance over several runs and test filtered queries and concurrent writes, because many systems look good only on read-only, unfiltered queries.\n\nCount the **total cost of ownership**: infrastructure, managed fees, the time to operate and upgrade, backup storage and the migration cost if you leave. Check **exit options**: can you export vectors and metadata in a standard form? Review the **licence**, the **security posture** (authentication, encryption, audit logs), **data residency** and the **project's health** (maintenance, release cadence, open issues). Write the result as a decision record with the numbers, the date and the assumptions, so that the next person knows when to revisit it.",
+   "motion": {
+    "title": "Benchmarking and vendor evaluation honestly",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Fix recall target",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Tune each candidate",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Measure p95 and cost",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Record the decision",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Decide the recall target before comparing anything.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Tune each candidate to hit it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare latency, memory and cost and write down the decision.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which latency percentile is commonly used as a service-level target?",
+    "code": "target = p___ < 150  # ms",
+    "answers": [
+     [
+      "95"
+     ]
+    ],
+    "hint": "p95 means 95 percent of requests are faster."
+   }
+  }
+ ]
+}

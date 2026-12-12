@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Ingestion and chunking · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/ingestion-and-chunking.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Ingestion and chunking · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/ingestion-and-chunking.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ingestion and chunking · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Ingestion and chunking", "description": "Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/ingestion-and-chunking.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Ingestion and chunking", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/ingestion-and-chunking.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Ingestion and chunking</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record <strong>metadata</strong>: source, title, section path, author, date, version, language and access level. Then <strong>chunk</strong>: split documents into passages that each hold one idea and fit the embedding model's limit.</p>
+<p>Chunking strategies: <strong>fixed size</strong> with overlap (simple and predictable, but can cut a thought in half); <strong>structure-aware</strong> (split on headings, paragraphs, list items or code blocks, then merge small parts); <strong>sentence or semantic</strong> splitting (split where topic changes by embedding similarity, slower); and <strong>parent-child</strong> or small-to-big (search small chunks for precision, return the larger parent section for context). Studies of RAG pipelines show that simple structure-based chunking is often competitive and that chunking choices change retrieval quality noticeably, so test them on your questions rather than copying a number. Typical starting points are a few hundred tokens per chunk with 10 to 20 percent overlap, but tables, code and legal clauses need their own rules. <strong>Prepend context</strong> to each chunk (document title and section heading, or a short generated summary of where the chunk sits) so a passage like "it is due within 14 days" is not orphaned from its subject. Deduplicate near-identical chunks, keep a stable chunk id and version, and make ingestion <strong>idempotent</strong> so re-running it updates rather than duplicates.</p>
+<ul>
+<li><strong>Parsing and OCR:</strong> get clean text and keep structure.</li>
+<li><strong>Metadata:</strong> source, section, date, version, access level.</li>
+<li><strong>Chunking:</strong> fixed, structure-aware, semantic or parent-child.</li>
+<li><strong>Contextual prefix:</strong> title and heading added to each chunk.</li>
+<li><strong>Idempotent ingestion:</strong> re-running does not duplicate.</li>
+</ul>
+<!-- flow: Parse documents:doc|Split on structure:box|Add metadata and context:gear|Store chunks:db -->
+<!-- say: Parse each file and keep its structure. | Split on headings and paragraphs, with a little overlap. | Add metadata and a context prefix, then store the chunks. -->
+<!-- ex: 0 -->
+<!-- q: What do we call the words repeated at the boundary between neighbouring chunks? | chunk____ = 40  # words shared between neighbours | overlap | It keeps a thought from being cut in half. --></div>
+<p>Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record <strong>metadata</strong>: source, title, section path, author, date, version, language and access level. Then <strong>chunk</strong>: split documents into passages that each hold one idea and fit the embedding model's limit.</p>
+<p>Chunking strategies: <strong>fixed size</strong> with overlap (simple and predictable, but can cut a thought in half); <strong>structure-aware</strong> (split on headings, paragraphs, list items or code blocks, then merge small parts); <strong>sentence or semantic</strong> splitting (split where topic changes by embedding similarity, slower); and <strong>parent-child</strong> or small-to-big (search small chunks for precision, return the larger parent section for context). Studies of RAG pipelines show that simple structure-based chunking is often competitive and that chunking choices change retrieval quality noticeably, so test them on your questions rather than copying a number. Typical starting points are a few hundred tokens per chunk with 10 to 20 percent overlap, but tables, code and legal clauses need their own rules. <strong>Prepend context</strong> to each chunk (document title and section heading, or a short generated summary of where the chunk sits) so a passage like "it is due within 14 days" is not orphaned from its subject. Deduplicate near-identical chunks, keep a stable chunk id and version, and make ingestion <strong>idempotent</strong> so re-running it updates rather than duplicates.</p>
+<p class="flow"><b>The animation shows:</b> Parse documents → Split on structure → Add metadata and context → Store chunks. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Chunking: fixed with overlap, and structure-aware with a context prefix</h3><pre tabindex="0"><code class="language-python">import re
+
+def fixed_chunks(text, size=60, overlap=15):
+    words = text.split()
+    step = size - overlap
+    return [&quot; &quot;.join(words[i:i + size]) for i in range(0, max(1, len(words) - overlap), step)]
+
+def heading_chunks(md, max_words=45):
+    out = []
+    for section in re.split(r&quot;\n(?=#{1,3} )&quot;, md.strip()):
+        title = section.splitlines()[0].lstrip(&quot;# &quot;).strip()
+        body = &quot; &quot;.join(section.splitlines()[1:]).split()
+        for i in range(0, max(1, len(body)), max_words):
+            part = &quot; &quot;.join(body[i:i + max_words])
+            if part:
+                out.append({&quot;title&quot;: title, &quot;text&quot;: f&quot;{title}: {part}&quot;})   # prefix keeps the subject attached
+    return out
+
+doc = &quot;&quot;&quot;# Student Handbook
+## Fees
+Tuition is due within 14 days of the term start. Late payment attracts a penalty of 5 percent per week.
+Scholarship holders are exempt from the penalty while their case is under review.
+## Refunds
+Refunds are issued within 14 days after a withdrawal request is approved. It is paid to the original account.
+## Hostel
+Hostel allocation is announced one week before resumption. Residents must sign the conduct agreement.
+&quot;&quot;&quot;
+print(&quot;fixed chunks:&quot;, len(fixed_chunks(doc * 3)))
+for c in heading_chunks(doc):
+    print(&quot;-&quot;, c[&quot;text&quot;][:90])
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do we call the words repeated at the boundary between neighbouring chunks?</p><pre tabindex="0"><code>chunk____ = 40  # words shared between neighbours</code></pre><p class="hint">Hint: It keeps a thought from being cut in half.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/ingestion-and-chunking">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-rag-pipeline-and-when-to-use-it.html">❮ The RAG pipeline and when to use it</a><a rel="next" href="embeddings-similarity-and-what-can-go-wrong.html">Embeddings, similarity and what can go wrong ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

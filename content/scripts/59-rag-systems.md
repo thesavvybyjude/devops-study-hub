@@ -1,0 +1,28 @@
+---
+module: rag-systems
+title: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)
+length: 55
+hook_style: problem-first
+character: Halima
+---
+
+**Topic tag:** MODULE 59 / RAG-SYSTEMS
+
+| # | VO line | Pill label | Visual | Screen asset | Sec |
+|---|---|---|---|---|---|
+| 1 | The user asks a question. | THE RAG PIPELINE AND W | The Question node lights up | diagram: The RAG pipeline and when to use it | 5 |
+| 2 | Parse each file and keep its structure. | INGESTION AND CHUNKING | The Parse documents node lights up | diagram: Ingestion and chunking | 5 |
+| 3 | Each chunk is turned into a vector once. | EMBEDDINGS, SIMILARITY | The Chunk text node lights up | diagram: Embeddings, similarity and what can go wrong | 5 |
+| 4 | Vectors are organised into clusters or a graph. | APPROXIMATE NEAREST-NE | The All vectors node lights up | diagram: Approximate nearest-neighbour indexes | 5 |
+| 5 | Run keyword search and vector search side by side. | HYBRID SEARCH AND RANK | The Question node lights up | diagram: Hybrid search and rank fusion | 5 |
+| 6 | Hybrid search returns many candidates quickly. | RERANKING AND QUERY TR | The Top 50 candidates node lights up | diagram: Reranking and query transformation | 5 |
+| 7 | Wrap the best chunks in tags with ids. | GROUNDED GENERATION WI | The Ranked chunks node lights up | diagram: Grounded generation with citations | 5 |
+| 8 | Build a question set with known relevant chunks. | EVALUATING RAG: RETRIE | The Question set node lights up | diagram: Evaluating RAG: retrieval first, then the answer | 5 |
+| 9 | Know who is asking. | PRODUCTION RAG: ACCESS | The User identity node lights up | diagram: Production RAG: access, freshness, cost and failure handling | 5 |
+
+**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
+**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**Caption:** Module 59 of the Study Hub: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation).
+**On-screen terms:** the rag pipeline and when to use it, ingestion and chunking, embeddings, similarity and what can go wrong, approximate nearest-neighbour indexes, hybrid search and rank fusion, reranking and query transformation
+**Motion notes:**
+- Each beat reuses the matching motion diagram from the module.

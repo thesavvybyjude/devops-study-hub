@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Production RAG: access, freshness, cost and failure handling · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Access control is the first production requirement. Store each chunk&#x27;s permissions as metadata and filter at query time by the user&#x27;s identity, inside the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/production-rag-access-freshness-cost-and-failure.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Production RAG: access, freshness, cost and failure handling · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Access control is the first production requirement. Store each chunk&#x27;s permissions as metadata and filter at query time by the user&#x27;s identity, inside the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/production-rag-access-freshness-cost-and-failure.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Production RAG: access, freshness, cost and failure handling · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Access control is the first production requirement. Store each chunk&#x27;s permissions as metadata and filter at query time by the user&#x27;s identity, inside the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Production RAG: access, freshness, cost and failure handling", "description": "Access control is the first production requirement. Store each chunk's permissions as metadata and filter at query time by the user's identity, inside the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/production-rag-access-freshness-cost-and-failure.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Production RAG: access, freshness, cost and failure handling", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/production-rag-access-freshness-cost-and-failure.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Production RAG: access, freshness, cost and failure handling</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Access control</strong> is the first production requirement. Store each chunk's permissions as metadata and <strong>filter at query time by the user's identity</strong>, inside the search, before anything reaches the prompt; never rely on the model to hide documents it was shown. Respect deletions and legal holds, and log which sources were used. <strong>Freshness</strong>: schedule incremental re-ingestion, track document versions and hashes so only changed files are re-embedded, remove deleted documents from the index and show dates in citations. <strong>Cost and latency</strong>: cache embeddings and frequent answers where permitted, batch embedding calls, cap candidate counts, use prompt caching for stable instructions, choose smaller models for easy questions and measure p50 and p95 latency per stage.</p>
+<p>Design for failure. Handle empty retrieval ("I could not find this in the knowledge base"), contradictory sources (show both with dates), embedding or LLM outages (fall back to keyword search or a clear error), and prompts that ask for things outside the corpus. Keep a <strong>human feedback loop</strong>: thumbs, corrections and a review queue feed the test set. Protect against <strong>indirect prompt injection</strong> where a retrieved document contains malicious instructions, and against <strong>data poisoning</strong> where someone adds a misleading document: restrict who can write to the corpus, scan and review sources, keep provenance, and limit what tools the model can call (module 65). Finally, treat privacy: do not embed secrets or unnecessary personal data, and know where your embedding and generation providers process and store text.</p>
+<ul>
+<li><strong>Query-time permission filters:</strong> enforce access in the search itself.</li>
+<li><strong>Incremental updates:</strong> hashes and versions, delete what is removed.</li>
+<li><strong>Cost controls:</strong> caching, batching and bounded candidates.</li>
+<li><strong>Fallbacks:</strong> keyword search or a clear error when a component fails.</li>
+<li><strong>Corpus security:</strong> control writes and review sources.</li>
+</ul>
+<!-- flow: User identity:user|Filter by permission:lock|Search and answer:robot|Log and review:eye -->
+<!-- say: Know who is asking. | Filter the search by what that person may see. | Log sources and feedback for review. -->
+<!-- ex: 6 -->
+<!-- q: Where should document permissions be enforced in RAG? | results = index.search(q, ___=user.permissions) | filter | In the search itself, never left to the model. --></div>
+<p><strong>Access control</strong> is the first production requirement. Store each chunk's permissions as metadata and <strong>filter at query time by the user's identity</strong>, inside the search, before anything reaches the prompt; never rely on the model to hide documents it was shown. Respect deletions and legal holds, and log which sources were used. <strong>Freshness</strong>: schedule incremental re-ingestion, track document versions and hashes so only changed files are re-embedded, remove deleted documents from the index and show dates in citations. <strong>Cost and latency</strong>: cache embeddings and frequent answers where permitted, batch embedding calls, cap candidate counts, use prompt caching for stable instructions, choose smaller models for easy questions and measure p50 and p95 latency per stage.</p>
+<p>Design for failure. Handle empty retrieval ("I could not find this in the knowledge base"), contradictory sources (show both with dates), embedding or LLM outages (fall back to keyword search or a clear error), and prompts that ask for things outside the corpus. Keep a <strong>human feedback loop</strong>: thumbs, corrections and a review queue feed the test set. Protect against <strong>indirect prompt injection</strong> where a retrieved document contains malicious instructions, and against <strong>data poisoning</strong> where someone adds a misleading document: restrict who can write to the corpus, scan and review sources, keep provenance, and limit what tools the model can call (module 65). Finally, treat privacy: do not embed secrets or unnecessary personal data, and know where your embedding and generation providers process and store text.</p>
+<p class="flow"><b>The animation shows:</b> User identity → Filter by permission → Search and answer → Log and review. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>pgvector and an LLM call (not run here)</h3><p>Written from the pgvector and provider documentation; it needs PostgreSQL with the extension and an API key. Module 61 compares vector databases.</p>
+<pre tabindex="0"><code class="language-sql">-- PostgreSQL with pgvector
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE chunks (
+  id        text PRIMARY KEY,
+  doc_id    text NOT NULL,
+  content   text NOT NULL,
+  embedding vector(384) NOT NULL,                 -- set to your embedding model's dimension
+  allowed_groups text[] NOT NULL,
+  updated_at timestamptz DEFAULT now()
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);
+-- query: filter by permission inside the search, then take the nearest chunks
+-- SET hnsw.ef_search = 100;
+-- SELECT id, content, 1 - (embedding &lt;=&gt; $1) AS score FROM chunks
+--  WHERE allowed_groups &amp;&amp; $2 ORDER BY embedding &lt;=&gt; $1 LIMIT 20;
+</code></pre>
+<pre tabindex="0"><code class="language-python">import os
+EMBED_MODEL = os.environ.get(&quot;EMBED_MODEL&quot;, &quot;&lt;embedding-model-id&gt;&quot;)      # same model for chunks and queries
+LLM_MODEL = os.environ.get(&quot;LLM_MODEL&quot;, &quot;&lt;chat-model-id&gt;&quot;)
+
+def answer(question, user_groups, search, embed, llm):
+    q_vec = embed(question)                                    # your embedding call
+    hits = search(q_vec, groups=user_groups, k=20)             # filtered hybrid search
+    top = rerank(question, hits)[:5]                           # your reranker
+    if not top or top[0][&quot;score&quot;] &lt; 0.35:
+        return &quot;I could not find this in the knowledge base.&quot;
+    prompt, ids = build_prompt(question, top)                  # from the example above
+    reply = llm(prompt, model=LLM_MODEL, temperature=0, max_tokens=500)
+    return reply if all(i in ids for i in cited_ids(reply)) else &quot;I could not verify that answer against the sources.&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Where should document permissions be enforced in RAG?</p><pre tabindex="0"><code>results = index.search(q, ___=user.permissions)</code></pre><p class="hint">Hint: In the search itself, never left to the model.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/production-rag-access-freshness-cost-and-failure">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="evaluating-rag-retrieval-first-then-the-answer.html">❮ Evaluating RAG: retrieval first, then the answer</a><a rel="next" href="../ai-agents/workflows-versus-agents-and-when-to-use-which.html">Workflows versus agents, and when to use which ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

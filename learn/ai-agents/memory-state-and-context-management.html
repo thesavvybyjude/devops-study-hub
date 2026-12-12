@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Memory, state and context management · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="An agent has no memory beyond what is in its context, so &quot;memory&quot; is something you build. Working memory is the current conversation plus tool results; it…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/memory-state-and-context-management.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Memory, state and context management · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="An agent has no memory beyond what is in its context, so &quot;memory&quot; is something you build. Working memory is the current conversation plus tool results; it…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/memory-state-and-context-management.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Memory, state and context management · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="An agent has no memory beyond what is in its context, so &quot;memory&quot; is something you build. Working memory is the current conversation plus tool results; it…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Memory, state and context management", "description": "An agent has no memory beyond what is in its context, so \"memory\" is something you build. Working memory is the current conversation plus tool results; it…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/memory-state-and-context-management.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Memory, state and context management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/memory-state-and-context-management.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Memory, state and context management</h1>
+<p class="meta">Module 60 of 61 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An agent has no memory beyond what is in its context, so "memory" is something you build. <strong>Working memory</strong> is the current conversation plus tool results; it is limited by the context window (module 57), so long tasks need <strong>context management</strong>: truncate or drop bulky tool outputs after they have been used, summarise older turns, keep a structured <strong>scratchpad or notes</strong> (plan, facts found, decisions made) that you re-insert each turn, and store large artefacts (files, search results) outside the prompt and reference them by id. <strong>Long-term memory</strong> lives in a database or vector store and is fetched on demand: user preferences, past cases, learned facts. Store memories with <strong>provenance</strong> (where, when, who), <strong>expiry</strong>, and a way to <strong>correct or delete</strong> them, because wrong or stale memories are persistent errors and personal data in memory is regulated data.</p>
+<p>Be careful about <strong>what gets remembered</strong>. Do not store secrets, and do not let untrusted content write directly into long-term memory without review, since an injected instruction that is saved today will be read as a trusted fact tomorrow. Separate memory by user and tenant. For long-running agents, checkpoint state so a crash resumes instead of restarting, and log enough to reproduce a run: model version, prompts, tool outputs and random seeds where available.</p>
+<ul>
+<li><strong>Working memory:</strong> the context, kept small and relevant.</li>
+<li><strong>Scratchpad and plan:</strong> durable notes re-inserted each turn.</li>
+<li><strong>Long-term memory:</strong> retrieved when needed, with provenance and expiry.</li>
+<li><strong>Memory hygiene:</strong> no secrets, review untrusted writes, delete on request.</li>
+<li><strong>Checkpointing:</strong> resume after failure.</li>
+</ul>
+<!-- flow: Trim old tool output:gear|Summarise and keep notes:doc|Recall relevant memory:db|Continue the task:check -->
+<!-- say: Drop bulky tool output once it has been used. | Keep a short summary and structured notes. | Fetch long-term memory only when it is relevant. -->
+<!-- ex: 4 -->
+<!-- q: What should every stored memory carry so you can trust, correct or delete it? | memory = {'text': t, '___': source} | provenance | Where, when and who it came from. --></div>
+<p>An agent has no memory beyond what is in its context, so "memory" is something you build. <strong>Working memory</strong> is the current conversation plus tool results; it is limited by the context window (module 57), so long tasks need <strong>context management</strong>: truncate or drop bulky tool outputs after they have been used, summarise older turns, keep a structured <strong>scratchpad or notes</strong> (plan, facts found, decisions made) that you re-insert each turn, and store large artefacts (files, search results) outside the prompt and reference them by id. <strong>Long-term memory</strong> lives in a database or vector store and is fetched on demand: user preferences, past cases, learned facts. Store memories with <strong>provenance</strong> (where, when, who), <strong>expiry</strong>, and a way to <strong>correct or delete</strong> them, because wrong or stale memories are persistent errors and personal data in memory is regulated data.</p>
+<p>Be careful about <strong>what gets remembered</strong>. Do not store secrets, and do not let untrusted content write directly into long-term memory without review, since an injected instruction that is saved today will be read as a trusted fact tomorrow. Separate memory by user and tenant. For long-running agents, checkpoint state so a crash resumes instead of restarting, and log enough to reproduce a run: model version, prompts, tool outputs and random seeds where available.</p>
+<p class="flow"><b>The animation shows:</b> Trim old tool output → Summarise and keep notes → Recall relevant memory → Continue the task. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Memory with provenance, expiry and a context budget</h3><pre tabindex="0"><code class="language-python">import time
+
+class Memory:
+    def __init__(self): self.items = []
+    def add(self, text, source, user, ttl_s=3600, trusted=False):
+        self.items.append({&quot;text&quot;: text, &quot;source&quot;: source, &quot;user&quot;: user, &quot;expires&quot;: time.time() + ttl_s, &quot;trusted&quot;: trusted})
+    def recall(self, query, user, k=3):
+        now, words = time.time(), set(query.lower().split())
+        live = [m for m in self.items if m[&quot;user&quot;] == user and m[&quot;expires&quot;] &gt; now]        # per-user, not expired
+        scored = sorted(live, key=lambda m: -len(words &amp; set(m[&quot;text&quot;].lower().split())))
+        return [m for m in scored[:k] if words &amp; set(m[&quot;text&quot;].lower().split())]
+    def forget(self, user): self.items = [m for m in self.items if m[&quot;user&quot;] != user]
+
+def trim_context(messages, budget_tokens=60):
+    est = lambda m: len(m[&quot;content&quot;]) // 4 + 1
+    kept, used = [], 0
+    for m in reversed(messages):                         # keep the newest first
+        if used + est(m) &gt; budget_tokens: break
+        kept.append(m); used += est(m)
+    summary = {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: f&quot;[{len(messages) - len(kept)} older messages summarised]&quot;}
+    return ([summary] if len(kept) &lt; len(messages) else []) + list(reversed(kept))
+
+mem = Memory()
+mem.add(&quot;prefers replies in Hausa&quot;, &quot;chat 2026-11-02&quot;, &quot;cust-7&quot;, ttl_s=3600, trusted=True)
+mem.add(&quot;shipping address is Jos&quot;, &quot;form&quot;, &quot;cust-7&quot;, ttl_s=-1)                # already expired
+mem.add(&quot;prefers replies in Yoruba&quot;, &quot;chat 2026-11-02&quot;, &quot;cust-8&quot;, ttl_s=3600)
+print(mem.recall(&quot;which language does the customer prefer for replies&quot;, &quot;cust-7&quot;))
+msgs = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;x&quot; * 120} for _ in range(6)]
+print([m[&quot;content&quot;][:30] for m in trim_context(msgs)])
+mem.forget(&quot;cust-7&quot;); print(&quot;after forget:&quot;, mem.recall(&quot;language replies&quot;, &quot;cust-7&quot;))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What should every stored memory carry so you can trust, correct or delete it?</p><pre tabindex="0"><code>memory = {&#x27;text&#x27;: t, &#x27;___&#x27;: source}</code></pre><p class="hint">Hint: Where, when and who it came from.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/memory-state-and-context-management">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="designing-tools-the-model-can-use-the-agent-comp.html">❮ Designing tools the model can use (the agent-computer interface)</a><a rel="next" href="the-model-context-protocol-mcp.html">The Model Context Protocol (MCP) ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

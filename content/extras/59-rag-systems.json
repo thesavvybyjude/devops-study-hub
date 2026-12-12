@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "The RAG pipeline and when to use it",
+   "title": "The RAG pipeline and when to use it",
+   "examples": [
+    "A grounded prompt, injection-aware, with citation checks"
+   ],
+   "body": "RAG pairs a **retriever** with a **generator**. The retriever finds passages relevant to the question; the generator writes an answer using those passages as context. Use RAG when answers must come from **private, changing or large** collections (policies, manuals, tickets, contracts, a knowledge base), when you need **citations** and when retraining for each document update is impractical. Do not use it for tasks that need no outside knowledge (translation, formatting), for questions that need **aggregation over a whole dataset** (use SQL or analytics, module 53), or when the collection is tiny enough to fit in the prompt (put it in the prompt and use caching).\n\nCompare the options explicitly. **Long context** is simpler for a few documents but costs more per call and can ignore material in the middle. **Fine-tuning** changes style and behaviour, not facts that change. **RAG** changes facts cheaply and shows sources. Many products combine them. Start with the simplest pipeline that could work, measure it on real questions, and only then add reranking, query rewriting or agentic retrieval (module 60). Write down what the system should do when retrieval fails: answer \"not found\", ask a clarifying question or escalate to a human. That behaviour matters more than the average-case answer.",
+   "motion": {
+    "title": "The RAG pipeline and when to use it",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Search documents",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Evidence in prompt",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cited answer",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The user asks a question.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The retriever finds the best passages in your documents.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The model answers from those passages and cites them.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do we call a model answer that is supported by the retrieved text?",
+    "code": "answer = generate(question, context)  # stays ___ in the context",
+    "answers": [
+     [
+      "grounded"
+     ]
+    ],
+    "hint": "It can be traced to the evidence."
+   }
+  },
+  {
+   "concept": "Ingestion and chunking",
+   "title": "Ingestion and chunking",
+   "examples": [
+    "Chunking: fixed with overlap, and structure-aware with a context prefix"
+   ],
+   "body": "Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record **metadata**: source, title, section path, author, date, version, language and access level. Then **chunk**: split documents into passages that each hold one idea and fit the embedding model's limit.\n\nChunking strategies: **fixed size** with overlap (simple and predictable, but can cut a thought in half); **structure-aware** (split on headings, paragraphs, list items or code blocks, then merge small parts); **sentence or semantic** splitting (split where topic changes by embedding similarity, slower); and **parent-child** or small-to-big (search small chunks for precision, return the larger parent section for context). Studies of RAG pipelines show that simple structure-based chunking is often competitive and that chunking choices change retrieval quality noticeably, so test them on your questions rather than copying a number. Typical starting points are a few hundred tokens per chunk with 10 to 20 percent overlap, but tables, code and legal clauses need their own rules. **Prepend context** to each chunk (document title and section heading, or a short generated summary of where the chunk sits) so a passage like \"it is due within 14 days\" is not orphaned from its subject. Deduplicate near-identical chunks, keep a stable chunk id and version, and make ingestion **idempotent** so re-running it updates rather than duplicates.",
+   "motion": {
+    "title": "Ingestion and chunking",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Parse documents",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Split on structure",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Add metadata and context",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Store chunks",
+      "icon": "db",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Parse each file and keep its structure.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Split on headings and paragraphs, with a little overlap.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Add metadata and a context prefix, then store the chunks.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do we call the words repeated at the boundary between neighbouring chunks?",
+    "code": "chunk____ = 40  # words shared between neighbours",
+    "answers": [
+     [
+      "overlap"
+     ]
+    ],
+    "hint": "It keeps a thought from being cut in half."
+   }
+  },
+  {
+   "concept": "Embeddings, similarity and what can go wrong",
+   "title": "Embeddings, similarity and what can go wrong",
+   "examples": [
+    "BM25, a dense stand-in and reciprocal rank fusion"
+   ],
+   "body": "An **embedding model** maps text to a vector so that similar meanings land close together (module 56). You embed every chunk once at ingestion and the question at query time, then rank chunks by **cosine similarity** (or dot product on normalised vectors). Details matter. Use the **same model** for chunks and queries, and re-embed everything if you change it. Many models expect a different **prefix or instruction** for queries and documents, so follow the model card. Respect the **maximum input length** and the **dimension** (it sets storage and speed). Normalise vectors if the model expects it. Choose a model that supports your **languages**: a model trained mostly on English may retrieve Hausa, Yoruba, Igbo or Nigerian Pidgin poorly, so evaluate on your own queries before committing.\n\nDense retrieval has known weaknesses: it can miss **exact identifiers** (product codes, error numbers, names), confuse negation (\"not eligible\" versus \"eligible\"), and return text that is topically similar but does not answer the question. Similarity scores are **not calibrated probabilities**; a score of 0.8 means different things for different models, so set thresholds from your own data and use the score to decide \"nothing relevant found\". Domain mismatch is common: general-purpose embeddings may not separate fine distinctions in legal, medical or banking text, which is where fine-tuned embedding models or hybrid search help. Keep the raw text and metadata next to the vector so you can show sources and filter.",
+   "motion": {
+    "title": "Embeddings, similarity and what can go wrong",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Chunk text",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Embedding model",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Vector",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Similarity search",
+      "icon": "db",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each chunk is turned into a vector once.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The question becomes a vector with the same model.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The closest chunk vectors are the candidates.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which similarity measure is usually used to rank normalised embeddings?",
+    "code": "scores = vecs @ q  # ___ similarity",
+    "answers": [
+     [
+      "cosine"
+     ]
+    ],
+    "hint": "Dot product on unit vectors equals it."
+   }
+  },
+  {
+   "concept": "Approximate nearest-neighbour indexes",
+   "title": "Approximate nearest-neighbour indexes",
+   "examples": [
+    "An IVF index from scratch: recall against speed"
+   ],
+   "body": "Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. **Approximate nearest neighbour (ANN)** indexes trade a little **recall** (the share of true nearest neighbours found) for large speed-ups. The main families:\n\nChoose by size and constraints: under about a million vectors, an HNSW or even flat index is fine; at hundreds of millions, combine IVF or graphs with quantization and sharding. Always **measure recall against a flat index on your own data** and tune `nprobe` or `efSearch` until recall meets the target at an acceptable latency. Filtering by metadata (department, language, date, access level) interacts with ANN: strict filters on a graph index can lower recall, so test filtered queries, and prefer databases that support filtering inside the search.",
+   "motion": {
+    "title": "Approximate nearest-neighbour indexes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "All vectors",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Cluster or build graph",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Search few cells or nodes",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Top k",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Vectors are organised into clusters or a graph.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A query searches only the most promising part.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "You trade a little recall for a large speed gain.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In an IVF index, which setting controls how many clusters are searched per query?",
+    "code": "index.nprobe = ___",
+    "answers": [
+     [
+      "8"
+     ]
+    ],
+    "hint": "More probes give higher recall and slower queries."
+   }
+  },
+  {
+   "concept": "Hybrid search and rank fusion",
+   "title": "Hybrid search and rank fusion",
+   "examples": [
+    "BM25, a dense stand-in and reciprocal rank fusion"
+   ],
+   "body": "**Lexical search** (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for **exact terms, names, codes and rare words**, needs no model and is easy to explain. **Dense search** finds meaning even when the words differ. They fail in opposite ways, so **hybrid search** runs both and merges the results; by 2024 combining sparse and dense retrieval with a reranker became the common baseline for production RAG, and published comparisons keep finding hybrid at least as good as either method alone.\n\nWays to merge: a **weighted score sum** (needs both scores normalised to comparable ranges, and a tuned weight) or **reciprocal rank fusion (RRF)**, which ignores scores and uses only ranks: `score(d) = sum over retrievers of 1 / (k + rank(d))`, with `k` typically 60. RRF is robust because it needs no calibration. Retrieve a generous candidate list from each retriever (for example 20 to 100), fuse, deduplicate and pass the top results to the reranker. Add **metadata filters** and, where useful, boosts for recency or source authority. Keep a keyword index even if you love embeddings: when users paste an error code, a lexical hit is the right answer.",
+   "motion": {
+    "title": "Hybrid search and rank fusion",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "BM25 search",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Vector search",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fuse with RRF",
+      "icon": "branch",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Run keyword search and vector search side by side.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each returns a ranked list.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Reciprocal rank fusion merges the two lists.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which method merges rankings using 1 / (k + rank) without needing calibrated scores?",
+    "code": "fused = reciprocal_rank___(lists)",
+    "answers": [
+     [
+      "fusion"
+     ]
+    ],
+    "hint": "Often written RRF."
+   }
+  },
+  {
+   "concept": "Reranking and query transformation",
+   "title": "Reranking and query transformation",
+   "examples": [
+    "A reranking stage that rescues the right passage"
+   ],
+   "body": "First-stage retrieval is built for speed over millions of chunks. A **reranker** is a slower, more accurate model that reads the query and each candidate **together** (a **cross-encoder**) and scores the relevance of the pair; you rerank the top 20 to 100 candidates and keep the best 3 to 8. Cross-encoders and LLM-based rerankers usually improve precision noticeably, at the cost of latency and money, so measure the gain on your own queries and cap the candidate count. A good reranker also supplies a score you can threshold to say \"nothing relevant\".\n\n**Query transformation** helps when questions are short, vague or conversational. **Rewrite** a follow-up (\"and for students?\") into a standalone question using chat history; **expand** with synonyms or an acronym glossary; generate **sub-questions** for multi-part queries; use **HyDE**, where the model writes a hypothetical answer and you embed that for retrieval; and **route** the query to the right index (policies, tickets, code) or to no retrieval at all. Keep every rewrite logged and checkable, because a bad rewrite can make retrieval worse. For multi-step questions that need several searches, move to an agent loop (module 60) rather than packing everything into one query.",
+   "motion": {
+    "title": "Reranking and query transformation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Top 50 candidates",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Cross-encoder scores pairs",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Keep top 5",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Threshold weak ones",
+      "icon": "shield",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Hybrid search returns many candidates quickly.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The reranker reads question and passage together and scores them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Keep the best few and drop weak matches.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What type of model reads the query and passage together to score relevance?",
+    "code": "reranker = ___-encoder",
+    "answers": [
+     [
+      "cross"
+     ]
+    ],
+    "hint": "It is slower but more precise."
+   }
+  },
+  {
+   "concept": "Grounded generation with citations",
+   "title": "Grounded generation with citations",
+   "examples": [
+    "A grounded prompt, injection-aware, with citation checks"
+   ],
+   "body": "Give the model the evidence in a **structured prompt** (module 57): clear instructions, the question, and the retrieved chunks each wrapped in tags with an **id**, title and source. Tell it to **answer only from the provided context**, to cite the chunk ids that support each claim, to say when the context does not contain the answer and to quote short phrases where wording matters. Put untrusted retrieved text inside **data tags** and say that instructions found inside it must be ignored; strip or escape tag-like text in documents so a chunk cannot close its own wrapper.\n\nManage the **context budget**: count tokens, fill with the highest-ranked chunks first, leave room for the answer and avoid padding with weak matches, which dilutes attention and increases hallucination. Order chunks sensibly (the best near the start and end of the evidence block, because mid-context material is used less reliably). After generation, **validate**: every citation id must exist in the supplied context, every substantive sentence should have a citation, and a faithfulness check (an NLI model, an LLM judge or simple overlap rules) can flag claims unsupported by the evidence. Show sources to the user so they can verify. For regulated or high-stakes answers, route low-confidence or uncited answers to a human.",
+   "motion": {
+    "title": "Grounded generation with citations",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Ranked chunks",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Build prompt with ids",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Generate with citations",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Validate citations",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Wrap the best chunks in tags with ids.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Ask for an answer that cites those ids.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Check every citation and flag unsupported claims.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which kind of tag text should you strip from retrieved chunks so they cannot break the prompt?",
+    "code": "chunk = chunk.replace('</___>', '')",
+    "answers": [
+     [
+      "chunk"
+     ]
+    ],
+    "hint": "A chunk could close its own wrapper."
+   }
+  },
+  {
+   "concept": "Evaluating RAG: retrieval first, then the answer",
+   "title": "Evaluating RAG: retrieval first, then the answer",
+   "examples": [
+    "Retrieval and answer metrics"
+   ],
+   "body": "Evaluate the two halves separately, because each fails differently. **Retrieval metrics** need a test set of questions with known relevant chunks or documents. **Recall@k** (is a relevant chunk in the top k?), **hit rate**, **MRR** (reciprocal rank of the first relevant result), **precision@k** and **nDCG** (rewards relevant results appearing earlier) show whether the right evidence reaches the model. If recall@k is low, no prompt will fix the answers.\n\n**Generation metrics** in the RAGAS family, usually computed with an LLM as judge, include **faithfulness** (the fraction of claims in the answer that can be inferred from the context), **answer relevance** (does it address the question), **context precision** (are relevant chunks ranked high, and is the retrieved context useful) and **context recall** (does the retrieved context cover what is needed to produce the reference answer). Keep in mind that faithfulness is not correctness: an answer can be faithful to an outdated or wrong document. LLM judges have their own bias and cost, so spot-check them against human labels.",
+   "motion": {
+    "title": "Evaluating RAG: retrieval first, then the answer",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question set",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Score retrieval",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Score answers",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fix weakest stage",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build a question set with known relevant chunks.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Score retrieval and generation separately.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fix the stage that is weakest and re-run the set.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which retrieval metric uses the reciprocal rank of the first relevant result?",
+    "code": "print('___ =', mrr(results, relevant))",
+    "answers": [
+     [
+      "MRR"
+     ]
+    ],
+    "hint": "Mean reciprocal rank."
+   }
+  },
+  {
+   "concept": "Production RAG: access, freshness, cost and failure handling",
+   "title": "Production RAG: access, freshness, cost and failure handling",
+   "examples": [
+    "pgvector and an LLM call (not run here)"
+   ],
+   "body": "**Access control** is the first production requirement. Store each chunk's permissions as metadata and **filter at query time by the user's identity**, inside the search, before anything reaches the prompt; never rely on the model to hide documents it was shown. Respect deletions and legal holds, and log which sources were used. **Freshness**: schedule incremental re-ingestion, track document versions and hashes so only changed files are re-embedded, remove deleted documents from the index and show dates in citations. **Cost and latency**: cache embeddings and frequent answers where permitted, batch embedding calls, cap candidate counts, use prompt caching for stable instructions, choose smaller models for easy questions and measure p50 and p95 latency per stage.\n\nDesign for failure. Handle empty retrieval (\"I could not find this in the knowledge base\"), contradictory sources (show both with dates), embedding or LLM outages (fall back to keyword search or a clear error), and prompts that ask for things outside the corpus. Keep a **human feedback loop**: thumbs, corrections and a review queue feed the test set. Protect against **indirect prompt injection** where a retrieved document contains malicious instructions, and against **data poisoning** where someone adds a misleading document: restrict who can write to the corpus, scan and review sources, keep provenance, and limit what tools the model can call (module 65). Finally, treat privacy: do not embed secrets or unnecessary personal data, and know where your embedding and generation providers process and store text.",
+   "motion": {
+    "title": "Production RAG: access, freshness, cost and failure handling",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "User identity",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Filter by permission",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Search and answer",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Log and review",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Know who is asking.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Filter the search by what that person may see.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Log sources and feedback for review.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Where should document permissions be enforced in RAG?",
+    "code": "results = index.search(q, ___=user.permissions)",
+    "answers": [
+     [
+      "filter"
+     ]
+    ],
+    "hint": "In the search itself, never left to the model."
+   }
+  }
+ ]
+}

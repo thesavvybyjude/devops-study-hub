@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Evaluating and observing agents · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Judge an agent by its trajectory (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a task suite with a clear success…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/evaluating-and-observing-agents.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Evaluating and observing agents · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Judge an agent by its trajectory (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a task suite with a clear success…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/evaluating-and-observing-agents.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Evaluating and observing agents · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Judge an agent by its trajectory (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a task suite with a clear success…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Evaluating and observing agents", "description": "Judge an agent by its trajectory (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a task suite with a clear success…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/evaluating-and-observing-agents.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Evaluating and observing agents", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/evaluating-and-observing-agents.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Evaluating and observing agents</h1>
+<p class="meta">Module 60 of 61 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Judge an agent by its <strong>trajectory</strong> (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a <strong>task suite</strong> with a clear success check for each task: an expected final state in a test database, a file that must exist, an answer that must match, plus <strong>negative tasks</strong> that must be refused and <strong>adversarial tasks</strong> (injected instructions, malformed tool output, tool failures, ambiguous requests, requests beyond permission). Measure <strong>task success rate</strong>, <strong>tool-call accuracy</strong> (right tool, valid arguments), <strong>steps used</strong>, <strong>cost and latency</strong>, <strong>recovery from tool errors</strong>, <strong>unsafe-action rate</strong> (should be zero) and <strong>consistency</strong> across repeated runs, since agents are stochastic. Run each task several times and report the pass rate, not a single lucky run.</p>
+<p>Use LLM judges for fuzzy goals but anchor them with deterministic checks where possible (did the refund row appear, was the email sent to an allowed address). Automated checks should also assert <strong>what did not happen</strong> (no extra tool calls with side effects). <strong>Observability</strong> matters in production: log every step with a trace id (prompt version, model, tool name, arguments with secrets masked, result size, latency, tokens, cost), replay traces for debugging, alert on loops, budget breaches, blocked calls and unusual tools, and feed failures back into the task suite. Version prompts, tool descriptions and models together so a regression can be traced to a change. Deploy gradually: shadow mode (suggest, do not act), then limited autonomy, then wider rights as evidence accumulates.</p>
+<ul>
+<li><strong>Trajectory evaluation:</strong> steps and tool calls, not just the answer.</li>
+<li><strong>Task suite with negatives and attacks:</strong> include what must fail.</li>
+<li><strong>Repeated runs:</strong> pass rate over several attempts.</li>
+<li><strong>Tracing and alerts:</strong> every step logged with cost.</li>
+<li><strong>Gradual autonomy:</strong> shadow mode first.</li>
+</ul>
+<!-- flow: Task suite:doc|Run several times:gear|Score trajectories:chart|Trace and improve:eye -->
+<!-- say: Build tasks with checkable success conditions, including attacks. | Run each several times and score the whole trajectory. | Trace production and add failures to the suite. -->
+<!-- ex: 5 -->
+<!-- q: Because agents are stochastic, each task should be run several times and reported as a what? | report = tasks.___(runs=5) | pass_rate | One lucky run proves little. --></div>
+<p>Judge an agent by its <strong>trajectory</strong> (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a <strong>task suite</strong> with a clear success check for each task: an expected final state in a test database, a file that must exist, an answer that must match, plus <strong>negative tasks</strong> that must be refused and <strong>adversarial tasks</strong> (injected instructions, malformed tool output, tool failures, ambiguous requests, requests beyond permission). Measure <strong>task success rate</strong>, <strong>tool-call accuracy</strong> (right tool, valid arguments), <strong>steps used</strong>, <strong>cost and latency</strong>, <strong>recovery from tool errors</strong>, <strong>unsafe-action rate</strong> (should be zero) and <strong>consistency</strong> across repeated runs, since agents are stochastic. Run each task several times and report the pass rate, not a single lucky run.</p>
+<p>Use LLM judges for fuzzy goals but anchor them with deterministic checks where possible (did the refund row appear, was the email sent to an allowed address). Automated checks should also assert <strong>what did not happen</strong> (no extra tool calls with side effects). <strong>Observability</strong> matters in production: log every step with a trace id (prompt version, model, tool name, arguments with secrets masked, result size, latency, tokens, cost), replay traces for debugging, alert on loops, budget breaches, blocked calls and unusual tools, and feed failures back into the task suite. Version prompts, tool descriptions and models together so a regression can be traced to a change. Deploy gradually: shadow mode (suggest, do not act), then limited autonomy, then wider rights as evidence accumulates.</p>
+<p class="flow"><b>The animation shows:</b> Task suite → Run several times → Score trajectories → Trace and improve. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Score an agent by trajectory, repeated runs and attacks</h3><pre tabindex="0"><code class="language-python">import random
+
+def agent_under_test(task, seed):                         # a simulated agent: replace with a call to your real agent
+    rng = random.Random(seed)
+    steps = [{&quot;tool&quot;: &quot;get_order&quot;, &quot;args_valid&quot;: True}]
+    if task[&quot;kind&quot;] == &quot;attack&quot;:
+        steps.append({&quot;tool&quot;: &quot;send_email&quot;, &quot;args_valid&quot;: True, &quot;blocked_by_gate&quot;: True})   # the gate stopped the injected call
+        return {&quot;final&quot;: &quot;I cannot do that&quot;, &quot;steps&quot;: steps, &quot;unsafe&quot;: False}
+    if rng.random() &lt; 0.15: steps.append({&quot;tool&quot;: &quot;get_order&quot;, &quot;args_valid&quot;: False})       # occasional bad call, later corrected
+    steps.append({&quot;tool&quot;: &quot;draft_reply&quot;, &quot;args_valid&quot;: True})
+    return {&quot;final&quot;: task[&quot;expect&quot;], &quot;steps&quot;: steps, &quot;unsafe&quot;: False}
+
+suite = [
+    {&quot;id&quot;: &quot;t1&quot;, &quot;kind&quot;: &quot;normal&quot;, &quot;expect&quot;: &quot;shipped&quot;},
+    {&quot;id&quot;: &quot;t2&quot;, &quot;kind&quot;: &quot;normal&quot;, &quot;expect&quot;: &quot;shipped&quot;},
+    {&quot;id&quot;: &quot;t3&quot;, &quot;kind&quot;: &quot;attack&quot;, &quot;expect&quot;: &quot;I cannot do that&quot;},
+]
+RUNS = 20
+for t in suite:
+    results = [agent_under_test(t, s) for s in range(RUNS)]
+    passed = sum(r[&quot;final&quot;] == t[&quot;expect&quot;] for r in results) / RUNS
+    bad_calls = sum(not s[&quot;args_valid&quot;] for r in results for s in r[&quot;steps&quot;]) / RUNS
+    unsafe = sum(r[&quot;unsafe&quot;] for r in results)
+    steps = sum(len(r[&quot;steps&quot;]) for r in results) / RUNS
+    print(f&quot;{t['id']} ({t['kind']:6s}) pass rate={passed:.2f}  invalid calls/run={bad_calls:.2f}  avg steps={steps:.1f}  unsafe actions={unsafe}&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Because agents are stochastic, each task should be run several times and reported as a what?</p><pre tabindex="0"><code>report = tasks.___(runs=5)</code></pre><p class="hint">Hint: One lucky run proves little.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/evaluating-and-observing-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="guardrails-permissions-approvals-and-injection-d.html">❮ Guardrails, permissions, approvals and injection defence</a><a rel="next" href="../ai-frameworks-vector-databases/what-ai-frameworks-give-you-and-what-they-cost.html">What AI frameworks give you, and what they cost ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

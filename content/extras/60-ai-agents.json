@@ -1,0 +1,943 @@
+{
+ "pages": [
+  {
+   "concept": "Workflows versus agents, and when to use which",
+   "title": "Workflows versus agents, and when to use which",
+   "examples": [
+    "Workflow patterns in plain code: chain, route, parallel, orchestrate"
+   ],
+   "body": "Start with the least autonomy that solves the problem. A **single model call** with good retrieval and examples (modules 57 and 59) handles most tasks. When one call is not enough, use a **workflow**, where your code decides the sequence: **prompt chaining** (split a task into steps with checks between them), **routing** (classify the input and send it to a specialised prompt or model), **parallelisation** (run independent subtasks at once, or run the same task several times and vote) and **orchestrator-workers** (a central model breaks a task into subtasks, delegates them and combines results, useful when you cannot predict the subtasks in advance). An **evaluator-optimizer** loop has one model produce output and another critique it until a threshold is met.\n\nUse a true **agent** when the number of steps cannot be predicted, the path depends on what the tools return and the cost of mistakes is manageable or controlled. Examples: coding tasks across a repository, research that follows leads, support cases that need several lookups. Avoid agents when a fixed pipeline works, when errors are expensive and irreversible, or when latency and cost are tight. Workflows are predictable and cheaper; agents are flexible and costlier. Many products are a workflow with one agentic step inside it.",
+   "motion": {
+    "title": "Workflows versus agents, and when to use which",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Single call",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Workflow in code",
+      "icon": "branch",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Agent loop",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Add autonomy only if needed",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Try one good model call first.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Use a fixed workflow when the steps are known.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Use an agent only when the path cannot be predicted.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In a workflow, who decides the sequence of steps?",
+    "code": "steps = ___.plan()  # predefined code path",
+    "answers": [
+     [
+      "code"
+     ]
+    ],
+    "hint": "A fixed code path, not the model."
+   }
+  },
+  {
+   "concept": "Tool use and function calling",
+   "title": "Tool use and function calling",
+   "examples": [
+    "A tool registry with schema validation and teaching errors"
+   ],
+   "body": "A **tool** is a function the model may ask the application to run. In **function calling** you describe each tool to the model with a **name**, a **description** and a **JSON Schema** for its arguments. The model replies either with text or with a structured request such as \"call `get_order` with `{order_id: 'A-1042'}`\". **Your application, not the model, executes the call**, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.\n\nTreat a tool call as **untrusted input**. Validate every argument against the schema (types, required fields, enums, ranges), apply business rules (the order must belong to this user), and return **clear error messages** the model can act on (\"order_id must look like A-1234\") rather than stack traces. Use **idempotency keys** for operations with side effects so a retry does not charge a card twice. Cap output size, because a tool that returns a megabyte of text wastes context and money. Keep a registry of tools with their risk level (read-only, write, irreversible) so the gate can decide what needs approval. Never run model output through `eval`, a shell or raw SQL without strong sandboxing; give the model narrow, parameterised tools instead (for example `get_order(order_id)` rather than \"run any SQL\").",
+   "motion": {
+    "title": "Tool use and function calling",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Describe tools",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Model requests a call",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "App validates and runs",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Result returned",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You describe each tool with a name, description and schema.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The model asks for a call with arguments.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Your code validates and runs it, then returns the result.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which format describes a tool's arguments to the model?",
+    "code": "tool['parameters'] = {'type': 'object', ___: [...]}",
+    "answers": [
+     [
+      "properties"
+     ]
+    ],
+    "hint": "JSON Schema."
+   }
+  },
+  {
+   "concept": "The agent loop: think, act, observe, stop",
+   "title": "The agent loop: think, act, observe, stop",
+   "examples": [
+    "The agent loop with limits and a scripted stand-in for the model"
+   ],
+   "body": "The core of an agent is a loop. Send the conversation and tool descriptions to the model; if it asks for tool calls, run them (after the gate), append the results and call the model again; if it returns a final answer, stop. The **ReAct** pattern popularised interleaving short reasoning with actions and feeding each observation back, which makes traces easier to audit. Modern models do this through native tool-calling, often with a built-in \"thinking\" mode, so you rarely parse text by hand.\n\nThe loop needs **stopping rules**, because models can wander. Set a **maximum number of steps**, a **cost or token budget**, a **wall-clock timeout**, a **repeated-call detector** (the same tool with the same arguments three times is a loop), and a **no-progress check**. When a limit trips, stop with a clear status and hand over to a human or return a partial result with an explanation; never silently continue. Handle **tool failures** deliberately: retry transient errors with backoff, return validation errors to the model so it can fix its arguments, and escalate when the same error repeats. Planning helps on longer tasks: ask the model to write a short plan, keep it in state, tick off steps and re-plan when an observation contradicts it. Keep each iteration **stateless in code** by storing the full state (messages, plan, budget used, trace) in one object you can persist and resume.",
+   "motion": {
+    "title": "The agent loop: think, act, observe, stop",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Model call",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Gate and run tool",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Observation",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Stop on goal or limit",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model proposes the next action.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The gate checks it and the tool runs.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The result goes back until the goal or a limit is reached.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What guards against an agent looping forever?",
+    "code": "if steps >= ___: stop()",
+    "answers": [
+     [
+      "max_steps"
+     ]
+    ],
+    "hint": "A hard step limit."
+   }
+  },
+  {
+   "concept": "Designing tools the model can use (the agent-computer interface)",
+   "title": "Designing tools the model can use (the agent-computer interface)",
+   "examples": [
+    "A tool registry with schema validation and teaching errors"
+   ],
+   "body": "Tools are the agent's **interface**, and a poorly designed one causes most failures. Principles: give each tool **one clear job** and a **name a person would choose** (`search_orders`, not `do_query`); write the **description like documentation for a new colleague**, including when to use it, when not to, argument formats and an example; make arguments **hard to get wrong** (enums, formats, separate fields instead of free text, required fields only); return **concise, relevant, human-readable output** with identifiers the model can use in the next call; and write **errors that teach** (\"no order with id A-9999; ids look like A-1234; try search_orders by email\"). Prefer fewer, well-designed tools over dozens of overlapping ones; the model chooses better from a short, distinct list.\n\nTest tools the way you test an interface: run many realistic tasks, read the traces, and look for mistakes such as wrong tool, wrong arguments and misread results. Fixing a description or changing an argument name is often the highest-leverage change. **Poka-yoke** your tools: make the safe path the easy path (for example, require a full absolute path inside an allowed folder; accept amounts as integer kobo rather than strings like \"5k\"). Paginate and filter large results server-side. Add **read-only variants** and **dry-run modes** for risky operations so the agent can check what would happen before committing.",
+   "motion": {
+    "title": "Designing tools the model can use (the agent-computer interface)",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Name and describe",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Constrain arguments",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Return concise output",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Test with real tasks",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Give each tool one clear job and a clear description.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Constrain arguments so mistakes are hard.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Test with real tasks and read the traces.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A good tool error message should tell the model what?",
+    "code": "raise ToolError('order_id must look like ___')",
+    "answers": [
+     [
+      "A-1234"
+     ]
+    ],
+    "hint": "It should explain how to fix the call."
+   }
+  },
+  {
+   "concept": "Memory, state and context management",
+   "title": "Memory, state and context management",
+   "examples": [
+    "Memory with provenance, expiry and a context budget"
+   ],
+   "body": "An agent has no memory beyond what is in its context, so \"memory\" is something you build. **Working memory** is the current conversation plus tool results; it is limited by the context window (module 57), so long tasks need **context management**: truncate or drop bulky tool outputs after they have been used, summarise older turns, keep a structured **scratchpad or notes** (plan, facts found, decisions made) that you re-insert each turn, and store large artefacts (files, search results) outside the prompt and reference them by id. **Long-term memory** lives in a database or vector store and is fetched on demand: user preferences, past cases, learned facts. Store memories with **provenance** (where, when, who), **expiry**, and a way to **correct or delete** them, because wrong or stale memories are persistent errors and personal data in memory is regulated data.\n\nBe careful about **what gets remembered**. Do not store secrets, and do not let untrusted content write directly into long-term memory without review, since an injected instruction that is saved today will be read as a trusted fact tomorrow. Separate memory by user and tenant. For long-running agents, checkpoint state so a crash resumes instead of restarting, and log enough to reproduce a run: model version, prompts, tool outputs and random seeds where available.",
+   "motion": {
+    "title": "Memory, state and context management",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Trim old tool output",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Summarise and keep notes",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Recall relevant memory",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Continue the task",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Drop bulky tool output once it has been used.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Keep a short summary and structured notes.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fetch long-term memory only when it is relevant.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What should every stored memory carry so you can trust, correct or delete it?",
+    "code": "memory = {'text': t, '___': source}",
+    "answers": [
+     [
+      "provenance"
+     ]
+    ],
+    "hint": "Where, when and who it came from."
+   }
+  },
+  {
+   "concept": "The Model Context Protocol (MCP)",
+   "title": "The Model Context Protocol (MCP)",
+   "examples": [
+    "A real tool-calling loop and an MCP server (not run here)"
+   ],
+   "body": "Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer features back to servers, such as **sampling** (asking the host's model to generate text), **roots** (the folders or URIs a server may work in) and **elicitation** (asking the user for more input). Transports include a local standard-input-and-output process and HTTP, with an authorization framework for HTTP servers. The specification evolves, so check the current version and which features your host supports.\n\nMCP is a **plumbing standard, not a safety system**. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with **least privilege** (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions (\"tool poisoning\"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).",
+   "motion": {
+    "title": "The Model Context Protocol (MCP)",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Host app",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "MCP client",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "MCP server",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Tools and resources",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The host app runs one client per server.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Client and server talk JSON-RPC.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The server offers tools, resources and prompts.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which message format does MCP use between clients and servers?",
+    "code": "message = {'jsonrpc': '2.0', 'method': ___}",
+    "answers": [
+     [
+      "tools"
+     ],
+     [
+      "call"
+     ]
+    ],
+    "hint": "JSON-RPC 2.0 requests."
+   }
+  },
+  {
+   "concept": "Multi-step patterns and multi-agent systems",
+   "title": "Multi-step patterns and multi-agent systems",
+   "examples": [
+    "Workflow patterns in plain code: chain, route, parallel, orchestrate"
+   ],
+   "body": "Combine patterns with intent. **Prompt chaining with gates**: write an outline, check it against rules, then write the document; each gate is plain code or a small model call. **Routing**: send refunds, technical issues and general questions to different prompts, tools and models, with a cheap model on easy cases. **Parallelisation**: run independent searches or reviewers at once, or sample several answers and vote. **Orchestrator-workers**: a lead agent plans and delegates, workers (with narrow tools and their own context) return short summaries, and the lead synthesises; this keeps each context small and lets workers run in parallel. **Evaluator-optimizer**: a critic scores a draft against a rubric and the generator revises until the score passes or the budget runs out.\n\n**Multi-agent systems** (several models with different roles and tools) can help with large or parallel tasks and with separating duties (a reviewer that cannot write). They also multiply the failure surface. Published failure taxonomies describe ambiguous delegation, context pollution, conflicting outputs from sub-agents, premature action and errors that spread from one agent to the next; retrying does not fix failures that need attribution or state repair. Reduce risk with **narrow contracts** between agents (structured inputs and outputs), **one owner per task**, shared state in a store rather than in chat, **human checkpoints** at the orchestration layer for ambiguous or high-impact steps, and a cap on total agents and depth. Try a single agent with good tools first and move to several only when a measured problem (context overflow, parallelism, separation of duties) justifies the cost.",
+   "motion": {
+    "title": "Multi-step patterns and multi-agent systems",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Orchestrator plans",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Workers act in parallel",
+      "icon": "users",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Summaries return",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Orchestrator synthesises",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A lead model splits the task.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Workers do their parts with narrow tools.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The lead combines short summaries into the result.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which pattern has a central model delegate subtasks to worker models?",
+    "code": "pattern = '___-workers'",
+    "answers": [
+     [
+      "orchestrator"
+     ]
+    ],
+    "hint": "Used when subtasks cannot be predicted."
+   }
+  },
+  {
+   "concept": "Guardrails, permissions, approvals and injection defence",
+   "title": "Guardrails, permissions, approvals and injection defence",
+   "examples": [
+    "A permission gate: risk tiers, argument constraints and approval"
+   ],
+   "body": "The most important rule: **a prompt is not a security boundary**. A system prompt that says \"never delete files\" can be argued around, while code that refuses to run a delete tool outside an allowed folder cannot. Build a **gate** in ordinary code around every tool call with: **least privilege** (the agent's credentials can do only what its job needs, scoped per user and task); **allowlists** (tools, folders, domains, recipients); **argument constraints** (maximum amounts, allowed hosts); **risk tiers** (read-only runs freely, reversible writes are logged, irreversible or external actions such as sending money or email, deleting data or publishing need **human approval** showing exactly what will happen); **rate and budget limits**; and **sandboxing** for code execution (no network, no secrets, time and memory limits, throwaway filesystem).\n\n**Prompt injection** is the central threat: instructions hidden in web pages, emails, documents or tool outputs that the model reads and may obey. Direct injection comes from the user; **indirect** injection comes from content the agent fetches. Defences are layered: treat all external content as **data** in tagged blocks; strip or flag instruction-like text; keep untrusted content away from tools with side effects (a page the agent browsed should not be able to trigger an email send without confirmation); apply **information-flow rules** (data from untrusted sources cannot flow into high-risk tool arguments, such as a recipient address, without approval); require **confirmation of consequential actions in the user's own words**; and monitor for anomalies such as an unexpected tool or destination. Test for the \"**confused deputy**\": an agent with broad rights tricked into using them for an attacker. A successful test is not that the model chose the safe tool, but that **even a wrong model decision cannot cross the authorisation boundary**. Module 65 goes deeper into AI security.",
+   "motion": {
+    "title": "Guardrails, permissions, approvals and injection defence",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Tool request",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Permission and limits",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Human approval if risky",
+      "icon": "user",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Execute and log",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every tool request goes through code-enforced rules.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Risky actions pause for a person.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Allowed actions run and are logged.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Irreversible actions such as sending money should require human what?",
+    "code": "if tool.risk == 'irreversible': require_human____()",
+    "answers": [
+     [
+      "approval"
+     ]
+    ],
+    "hint": "Show exactly what will happen."
+   }
+  },
+  {
+   "concept": "Evaluating and observing agents",
+   "title": "Evaluating and observing agents",
+   "examples": [
+    "Score an agent by trajectory, repeated runs and attacks"
+   ],
+   "body": "Judge an agent by its **trajectory** (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a **task suite** with a clear success check for each task: an expected final state in a test database, a file that must exist, an answer that must match, plus **negative tasks** that must be refused and **adversarial tasks** (injected instructions, malformed tool output, tool failures, ambiguous requests, requests beyond permission). Measure **task success rate**, **tool-call accuracy** (right tool, valid arguments), **steps used**, **cost and latency**, **recovery from tool errors**, **unsafe-action rate** (should be zero) and **consistency** across repeated runs, since agents are stochastic. Run each task several times and report the pass rate, not a single lucky run.\n\nUse LLM judges for fuzzy goals but anchor them with deterministic checks where possible (did the refund row appear, was the email sent to an allowed address). Automated checks should also assert **what did not happen** (no extra tool calls with side effects). **Observability** matters in production: log every step with a trace id (prompt version, model, tool name, arguments with secrets masked, result size, latency, tokens, cost), replay traces for debugging, alert on loops, budget breaches, blocked calls and unusual tools, and feed failures back into the task suite. Version prompts, tool descriptions and models together so a regression can be traced to a change. Deploy gradually: shadow mode (suggest, do not act), then limited autonomy, then wider rights as evidence accumulates.",
+   "motion": {
+    "title": "Evaluating and observing agents",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Task suite",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run several times",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Score trajectories",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Trace and improve",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build tasks with checkable success conditions, including attacks.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Run each several times and score the whole trajectory.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Trace production and add failures to the suite.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Because agents are stochastic, each task should be run several times and reported as a what?",
+    "code": "report = tasks.___(runs=5)",
+    "answers": [
+     [
+      "pass_rate"
+     ]
+    ],
+    "hint": "One lucky run proves little."
+   }
+  }
+ ]
+}

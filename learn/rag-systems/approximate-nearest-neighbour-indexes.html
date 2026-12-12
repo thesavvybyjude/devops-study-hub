@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Approximate nearest-neighbour indexes · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. Approximate…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/approximate-nearest-neighbour-indexes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Approximate nearest-neighbour indexes · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. Approximate…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/approximate-nearest-neighbour-indexes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Approximate nearest-neighbour indexes · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. Approximate…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Approximate nearest-neighbour indexes", "description": "Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. Approximate…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/approximate-nearest-neighbour-indexes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Approximate nearest-neighbour indexes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/approximate-nearest-neighbour-indexes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Approximate nearest-neighbour indexes</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. <strong>Approximate nearest neighbour (ANN)</strong> indexes trade a little <strong>recall</strong> (the share of true nearest neighbours found) for large speed-ups. The main families:</p>
+<ul>
+<li><strong>Flat (brute force):</strong> exact, simple, the baseline and the way to measure the recall of other indexes.</li>
+<li><strong>IVF (inverted file):</strong> cluster vectors with k-means into <code>nlist</code> cells. At query time search only the <code>nprobe</code> nearest cells. More probes give higher recall and more work.</li>
+<li><strong>HNSW (hierarchical navigable small world graph):</strong> vectors are nodes in a layered graph; search enters at the top, greedily walks to closer nodes and descends to the bottom layer. Key parameters: <strong>M</strong> (links per node; higher means better recall and more memory), <strong>efConstruction</strong> (candidates examined while building; higher gives a better graph and slower build) and <strong>efSearch</strong> (candidates examined per query; higher gives better recall and slower queries). HNSW is the default in many databases because it gives high recall at low latency, but it keeps the graph in memory and deletes and heavy updates need care.</li>
+<li><strong>Quantization:</strong> <strong>product quantization (PQ)</strong> and <strong>scalar quantization</strong> compress vectors to a few bytes or one byte per dimension, cutting memory (often by 4 times to 32 times) at some recall cost; <strong>binary quantization</strong> and re-scoring with the original vectors are common tricks.</li>
+<li><strong>Disk-based graphs (for example DiskANN):</strong> keep compressed vectors in memory and the graph on SSD for very large collections.</li>
+</ul>
+<p>Choose by size and constraints: under about a million vectors, an HNSW or even flat index is fine; at hundreds of millions, combine IVF or graphs with quantization and sharding. Always <strong>measure recall against a flat index on your own data</strong> and tune <code>nprobe</code> or <code>efSearch</code> until recall meets the target at an acceptable latency. Filtering by metadata (department, language, date, access level) interacts with ANN: strict filters on a graph index can lower recall, so test filtered queries, and prefer databases that support filtering inside the search.</p>
+<ul>
+<li><strong>Recall@k versus latency:</strong> the central ANN trade-off.</li>
+<li><strong>IVF <code>nlist</code> and <code>nprobe</code>:</strong> cells and cells searched.</li>
+<li><strong>HNSW <code>M</code>, <code>efConstruction</code>, <code>efSearch</code>:</strong> graph degree, build width, query width.</li>
+<li><strong>PQ and scalar quantization:</strong> smaller vectors, a little less accuracy.</li>
+<li><strong>Filtered search:</strong> test recall with filters on.</li>
+</ul>
+<!-- flow: All vectors:db|Cluster or build graph:gear|Search few cells or nodes:chart|Top k:check -->
+<!-- say: Vectors are organised into clusters or a graph. | A query searches only the most promising part. | You trade a little recall for a large speed gain. -->
+<!-- ex: 3 -->
+<!-- q: In an IVF index, which setting controls how many clusters are searched per query? | index.nprobe = ___ | 8 | More probes give higher recall and slower queries. --></div>
+<p>Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. <strong>Approximate nearest neighbour (ANN)</strong> indexes trade a little <strong>recall</strong> (the share of true nearest neighbours found) for large speed-ups. The main families:</p>
+<p>Choose by size and constraints: under about a million vectors, an HNSW or even flat index is fine; at hundreds of millions, combine IVF or graphs with quantization and sharding. Always <strong>measure recall against a flat index on your own data</strong> and tune <code>nprobe</code> or <code>efSearch</code> until recall meets the target at an acceptable latency. Filtering by metadata (department, language, date, access level) interacts with ANN: strict filters on a graph index can lower recall, so test filtered queries, and prefer databases that support filtering inside the search.</p>
+<p class="flow"><b>The animation shows:</b> All vectors → Cluster or build graph → Search few cells or nodes → Top k. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An IVF index from scratch: recall against speed</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(0)
+n, d, nlist = 20_000, 32, 64
+centres = rng.normal(size=(50, d)) * 3
+X = (centres[rng.integers(0, 50, n)] + rng.normal(size=(n, d))).astype(&quot;float32&quot;)
+X /= np.linalg.norm(X, axis=1, keepdims=True)
+
+def kmeans(X, k, iters=8):
+    C = X[rng.choice(len(X), k, replace=False)].copy()
+    for _ in range(iters):
+        assign = (X @ C.T).argmax(1)                         # cosine on unit vectors
+        for j in range(k):
+            members = X[assign == j]
+            if len(members): C[j] = members.mean(0)
+        C /= np.linalg.norm(C, axis=1, keepdims=True) + 1e-9
+    return C, (X @ C.T).argmax(1)
+
+C, assign = kmeans(X, nlist)
+cells = [np.where(assign == j)[0] for j in range(nlist)]
+
+def exact(q, k=10): return set(np.argsort(-(X @ q))[:k])
+
+def ivf(q, nprobe, k=10):
+    probe = np.argsort(-(C @ q))[:nprobe]
+    cand = np.concatenate([cells[j] for j in probe])
+    top = cand[np.argsort(-(X[cand] @ q))[:k]]
+    return set(top), len(cand)
+
+queries = X[rng.choice(n, 100, replace=False)] + rng.normal(scale=0.02, size=(100, d)).astype(&quot;float32&quot;)
+queries /= np.linalg.norm(queries, axis=1, keepdims=True)
+for nprobe in (1, 2, 4, 8, 16):
+    rec, scanned = [], []
+    for q in queries:
+        got, c = ivf(q, nprobe); rec.append(len(got &amp; exact(q)) / 10); scanned.append(c / n)
+    print(f&quot;nprobe={nprobe:2d}  recall@10={np.mean(rec):.2f}  vectors scanned={100 * np.mean(scanned):4.1f}%&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In an IVF index, which setting controls how many clusters are searched per query?</p><pre tabindex="0"><code>index.nprobe = ___</code></pre><p class="hint">Hint: More probes give higher recall and slower queries.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/approximate-nearest-neighbour-indexes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="embeddings-similarity-and-what-can-go-wrong.html">❮ Embeddings, similarity and what can go wrong</a><a rel="next" href="hybrid-search-and-rank-fusion.html">Hybrid search and rank fusion ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

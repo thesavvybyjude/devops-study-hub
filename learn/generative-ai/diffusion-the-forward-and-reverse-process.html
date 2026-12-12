@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Diffusion: the forward and reverse process · AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance) · DevOps Study Hub</title>
+<meta name="description" content="Diffusion has two halves. The forward process gradually adds Gaussian noise to a clean sample x0 over T steps according to a noise schedule betat. A…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/diffusion-the-forward-and-reverse-process.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Diffusion: the forward and reverse process · AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance) · DevOps Study Hub">
+<meta property="og:description" content="Diffusion has two halves. The forward process gradually adds Gaussian noise to a clean sample x0 over T steps according to a noise schedule betat. A…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/diffusion-the-forward-and-reverse-process.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Diffusion: the forward and reverse process · AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance) · DevOps Study Hub">
+<meta name="twitter:description" content="Diffusion has two halves. The forward process gradually adds Gaussian noise to a clean sample x0 over T steps according to a noise schedule betat. A…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Diffusion: the forward and reverse process", "description": "Diffusion has two halves. The forward process gradually adds Gaussian noise to a clean sample x0 over T steps according to a noise schedule betat. A…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/diffusion-the-forward-and-reverse-process.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/"}, {"@type": "ListItem", "position": 4, "name": "Diffusion: the forward and reverse process", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/generative-ai/diffusion-the-forward-and-reverse-process.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">58. AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)</a></nav>
+<article><h1>Diffusion: the forward and reverse process</h1>
+<p class="meta">Module 58 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Diffusion has two halves. The <strong>forward process</strong> gradually adds Gaussian noise to a clean sample <code>x0</code> over <code>T</code> steps according to a <strong>noise schedule</strong> <code>beta_t</code>. A useful property lets you jump to any step directly: <code>x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps</code>, where <code>eps</code> is standard normal noise and <code>abar_t</code> is the running product of <code>(1 - beta_s)</code>. Early steps keep most of the signal, late steps leave almost pure noise. The <strong>signal-to-noise ratio</strong> <code>abar_t / (1 - abar_t)</code> falls as <code>t</code> grows, and the schedule (linear, cosine, and others) decides how quickly.</p>
+<p>The <strong>reverse process</strong> is learned. A neural network (a U-Net or a transformer) takes the noisy sample <code>x_t</code> and the step <code>t</code> (plus any condition such as text) and <strong>predicts the noise</strong> <code>eps</code> (or equivalently the clean sample or a "velocity"). The training loss is simply the mean squared error between the predicted and the true noise on randomly noised training samples. To generate, start from pure noise <code>x_T</code> and repeat for <code>t = T</code> down to 1: predict the noise, compute the slightly cleaner <code>x_{t-1}</code> with the DDPM update (which also adds a little fresh noise), and continue. Faster <strong>samplers</strong> (DDIM, DPM-Solver and others) follow the same learned model with fewer steps, trading a little quality for speed. More steps usually improve fidelity up to a point; the number is a cost-quality dial. The seed fixes the starting noise, which is why the same prompt, model, settings and seed reproduce an image.</p>
+<ul>
+<li><strong>Forward process:</strong> add noise on a schedule.</li>
+<li><strong>Noise prediction:</strong> the network learns to estimate <code>eps</code> from <code>x_t</code> and <code>t</code>.</li>
+<li><strong>Reverse sampling:</strong> start from noise and denoise step by step.</li>
+<li><strong>Sampler and steps:</strong> how many denoising steps and which solver.</li>
+<li><strong>Seed:</strong> determines the initial noise and so the repeatability.</li>
+</ul>
+<!-- flow: Clean image:img|Add noise stepwise:fire|Network predicts noise:robot|Remove noise stepwise:check -->
+<!-- say: Training adds noise to clean data at random steps. | The network learns to predict that noise. | Generation runs the process backwards from pure noise. -->
+<!-- ex: 0,1 -->
+<!-- q: What does the denoising network usually predict? | loss = mse(model(x_t, t), ___) | noise | The loss compares predicted and true noise. --></div>
+<p>Diffusion has two halves. The <strong>forward process</strong> gradually adds Gaussian noise to a clean sample <code>x0</code> over <code>T</code> steps according to a <strong>noise schedule</strong> <code>beta_t</code>. A useful property lets you jump to any step directly: <code>x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps</code>, where <code>eps</code> is standard normal noise and <code>abar_t</code> is the running product of <code>(1 - beta_s)</code>. Early steps keep most of the signal, late steps leave almost pure noise. The <strong>signal-to-noise ratio</strong> <code>abar_t / (1 - abar_t)</code> falls as <code>t</code> grows, and the schedule (linear, cosine, and others) decides how quickly.</p>
+<p>The <strong>reverse process</strong> is learned. A neural network (a U-Net or a transformer) takes the noisy sample <code>x_t</code> and the step <code>t</code> (plus any condition such as text) and <strong>predicts the noise</strong> <code>eps</code> (or equivalently the clean sample or a "velocity"). The training loss is simply the mean squared error between the predicted and the true noise on randomly noised training samples. To generate, start from pure noise <code>x_T</code> and repeat for <code>t = T</code> down to 1: predict the noise, compute the slightly cleaner <code>x_{t-1}</code> with the DDPM update (which also adds a little fresh noise), and continue. Faster <strong>samplers</strong> (DDIM, DPM-Solver and others) follow the same learned model with fewer steps, trading a little quality for speed. More steps usually improve fidelity up to a point; the number is a cost-quality dial. The seed fixes the starting noise, which is why the same prompt, model, settings and seed reproduce an image.</p>
+<p class="flow"><b>The animation shows:</b> Clean image → Add noise stepwise → Network predicts noise → Remove noise stepwise. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Reverse diffusion with an exact denoiser, on data we can solve</h3><p>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network.</p>
+<pre tabindex="0"><code class="language-python">import numpy as np
+
+T = 1000
+betas = np.linspace(1e-4, 0.02, T)
+alphas = 1.0 - betas
+abar = np.cumprod(alphas)
+MU, SIGMA = 3.0, 0.5                                  # the data distribution we want to recover
+
+def eps_hat(x, t):
+    # the optimal noise prediction when x0 ~ N(MU, SIGMA^2)
+    return np.sqrt(1 - abar[t]) * (x - np.sqrt(abar[t]) * MU) / (abar[t] * SIGMA**2 + 1 - abar[t])
+
+rng = np.random.default_rng(1)
+x = rng.standard_normal(50_000)                       # start from pure noise
+for t in range(T - 1, -1, -1):
+    mean = (x - betas[t] / np.sqrt(1 - abar[t]) * eps_hat(x, t)) / np.sqrt(alphas[t])
+    noise = rng.standard_normal(x.shape) if t &gt; 0 else 0.0
+    x = mean + np.sqrt(betas[t]) * noise              # DDPM update, sigma_t^2 = beta_t
+print(f&quot;generated: mean={x.mean():.3f} std={x.std():.3f}   target: mean={MU} std={SIGMA}&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does the denoising network usually predict?</p><pre tabindex="0"><code>loss = mse(model(x_t, t), ___)</code></pre><p class="hint">Hint: The loss compares predicted and true noise.</p>
+<p class="cta"><a class="btn" href="../../#generative-ai/diffusion-the-forward-and-reverse-process">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-families-of-generative-models.html">❮ The families of generative models</a><a rel="next" href="latent-diffusion-and-classifier-free-guidance.html">Latent diffusion and classifier-free guidance ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,837 @@
+{
+ "pages": [
+  {
+   "concept": "The families of generative models",
+   "title": "The families of generative models",
+   "examples": [
+    "Forward diffusion: noise a signal and watch the signal-to-noise ratio fall"
+   ],
+   "body": "A generative model learns the **distribution** of its training data so it can sample new examples. **Autoregressive models** generate one token at a time conditioned on everything before; language models (module 57) are the main example, and the same idea works for image tokens and audio codec tokens. **Diffusion models** start from random noise and remove it in many small steps, guided by a learned denoiser; they dominate image, video and audio generation because they are stable to train and produce high quality. **Variational autoencoders (VAEs)** learn to compress data into a small latent code and decode it back; they are the compressors inside latent diffusion. **Generative adversarial networks (GANs)** train a generator against a discriminator and produce sharp images in one pass, but are harder to train and can miss parts of the data (mode collapse). **Flow-matching and rectified-flow models** are close relatives of diffusion that learn a direct path from noise to data and often need fewer steps.\n\nChoose by the job. Text and code: autoregressive transformers. Photos, art, video and music: diffusion or flow models, usually in a latent space. Fast single-pass tasks (super-resolution, some filters): GAN-style or distilled models. Compression and editing: VAEs and their codes. A product often chains several: a language model writes a prompt, a diffusion model draws the image, an upscaler sharpens it, a captioning model describes it for accessibility and a classifier screens it. Each link adds cost, latency and failure modes, so evaluate the chain, not only the parts.",
+   "motion": {
+    "title": "The families of generative models",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Learn the distribution",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Sample from it",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Decode",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Check output",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A generative model learns what data looks like.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It samples something new from that learned pattern.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Then you decode and check the result.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which family removes noise from a random start in many small steps?",
+    "code": "model = ___Model()  # many small denoising steps",
+    "answers": [
+     [
+      "Diffusion"
+     ]
+    ],
+    "hint": "Start from noise and refine."
+   }
+  },
+  {
+   "concept": "Diffusion: the forward and reverse process",
+   "title": "Diffusion: the forward and reverse process",
+   "examples": [
+    "Forward diffusion: noise a signal and watch the signal-to-noise ratio fall",
+    "Reverse diffusion with an exact denoiser, on data we can solve"
+   ],
+   "body": "Diffusion has two halves. The **forward process** gradually adds Gaussian noise to a clean sample `x0` over `T` steps according to a **noise schedule** `beta_t`. A useful property lets you jump to any step directly: `x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps`, where `eps` is standard normal noise and `abar_t` is the running product of `(1 - beta_s)`. Early steps keep most of the signal, late steps leave almost pure noise. The **signal-to-noise ratio** `abar_t / (1 - abar_t)` falls as `t` grows, and the schedule (linear, cosine, and others) decides how quickly.\n\nThe **reverse process** is learned. A neural network (a U-Net or a transformer) takes the noisy sample `x_t` and the step `t` (plus any condition such as text) and **predicts the noise** `eps` (or equivalently the clean sample or a \"velocity\"). The training loss is simply the mean squared error between the predicted and the true noise on randomly noised training samples. To generate, start from pure noise `x_T` and repeat for `t = T` down to 1: predict the noise, compute the slightly cleaner `x_{t-1}` with the DDPM update (which also adds a little fresh noise), and continue. Faster **samplers** (DDIM, DPM-Solver and others) follow the same learned model with fewer steps, trading a little quality for speed. More steps usually improve fidelity up to a point; the number is a cost-quality dial. The seed fixes the starting noise, which is why the same prompt, model, settings and seed reproduce an image.",
+   "motion": {
+    "title": "Diffusion: the forward and reverse process",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Clean image",
+      "icon": "img",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add noise stepwise",
+      "icon": "fire",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Network predicts noise",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Remove noise stepwise",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Training adds noise to clean data at random steps.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The network learns to predict that noise.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Generation runs the process backwards from pure noise.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the denoising network usually predict?",
+    "code": "loss = mse(model(x_t, t), ___)",
+    "answers": [
+     [
+      "noise"
+     ]
+    ],
+    "hint": "The loss compares predicted and true noise."
+   }
+  },
+  {
+   "concept": "Latent diffusion and classifier-free guidance",
+   "title": "Latent diffusion and classifier-free guidance",
+   "examples": [
+    "Classifier-free guidance as a vector mix"
+   ],
+   "body": "Working on full-resolution pixels is expensive. **Latent diffusion** (the idea behind Stable Diffusion) first trains a VAE to compress images into a much smaller **latent** tensor, runs diffusion in that latent space, and uses the VAE decoder to turn the final latent back into pixels. The reported gain is a large cut in compute for training and generation with little quality loss. A typical pipeline has a **text encoder** (such as a CLIP or T5 model) that turns the prompt into embeddings, a **denoiser** that attends to those embeddings through cross-attention, a **scheduler** that implements the sampler, and the **VAE decoder**.\n\n**Classifier-free guidance (CFG)** makes the image follow the prompt more closely. During training the condition (the prompt) is randomly dropped, so one network learns both conditional and unconditional noise prediction. At sampling time you run both and extrapolate: `eps = eps_uncond + w * (eps_cond - eps_uncond)`, where `w` is the **guidance scale**. At `w = 1` you get the plain conditional model; higher values follow the prompt more strongly, but too high produces oversaturated, less diverse or distorted images, so typical values sit in a middle range that depends on the model. Guidance doubles the network evaluations per step. A **negative prompt** replaces the unconditional branch with a description of what to avoid, pushing the image away from it. Some newer distilled models are trained to need little or no guidance, so check the model's documentation rather than copying settings between models.",
+   "motion": {
+    "title": "Latent diffusion and classifier-free guidance",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prompt embedding",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Denoise in latent space",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Guide with CFG",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "VAE decode",
+      "icon": "img",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The prompt becomes embeddings.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The denoiser works on a small latent and is steered by guidance.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The VAE decoder turns the final latent into pixels.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does a higher classifier-free guidance scale do?",
+    "code": "image = pipe(prompt, guidance_scale=___)  # follows the prompt more",
+    "answers": [
+     [
+      "7.5"
+     ]
+    ],
+    "hint": "Moderate values are typical."
+   }
+  },
+  {
+   "concept": "Controlling image generation",
+   "title": "Controlling image generation",
+   "examples": [
+    "Diffusers, a vision model and Whisper (not run here)"
+   ],
+   "body": "Plain text prompts give limited control, so practical systems add more. **Prompt craft**: describe subject, style, composition, lighting and medium in plain words, put the most important items first, use a **negative prompt** for unwanted features and test one change at a time with a fixed seed. **Image-to-image** starts denoising from a noised version of an existing image; a **strength** setting decides how far the result may drift from the original (low keeps the layout, high changes more). **Inpainting** regenerates only a masked region, for removing objects or fixing parts. **Outpainting** extends an image. **Upscaling** models add detail at higher resolution.\n\nFor precise structure use **conditioning adapters** in the **ControlNet** family, which take an edge map, depth map or pose skeleton and force the layout to match it. For a consistent character, product or style, train a **LoRA** (module 57's technique applied to the denoiser) on a few dozen images, or use image-prompt adapters; full fine-tuning methods such as DreamBooth exist but need more care. For video, models add a time dimension and temporal attention, and are far more expensive; the practical pipelines are text-to-video, image-to-video and video-to-video, with short clips and visible artefacts to check (flicker, warped hands, inconsistent objects). Always version the pipeline: model, adapters, scheduler, steps, guidance, seed and resolution, so a result can be reproduced and improved.",
+   "motion": {
+    "title": "Controlling image generation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Choose control",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Set strength and seed",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Generate",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Review and version",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pick the control that fits: prompt, image, mask or structure.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Set strength, steps and a fixed seed.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Review the result and record every setting.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which technique regenerates only a masked region of an image?",
+    "code": "pipe = ___Pipeline(...)  # fill the masked area",
+    "answers": [
+     [
+      "Inpaint"
+     ]
+    ],
+    "hint": "Inpainting."
+   }
+  },
+  {
+   "concept": "Vision-language models: reading images",
+   "title": "Vision-language models: reading images",
+   "examples": [
+    "Image tokens and cost for a vision-language model"
+   ],
+   "body": "A **vision-language model (VLM)**, also called a multimodal LLM, accepts images (and sometimes video or documents) with text and replies in text. A common design has a **vision encoder** (a vision transformer, often trained with CLIP-style contrastive learning on image-text pairs) that turns the image into patch features, a **projector** that maps them into the language model's embedding space, and the **language model** that treats the projected patches like extra tokens. Training uses large image-caption sets, then instruction data with questions and answers about images.\n\nUses: describing images for accessibility, reading charts and screenshots, extracting fields from invoices and forms, answering questions about documents, inspecting product photos and, with care, helping to read handwriting. Limits: the model can **miss small text or fine detail**, miscount objects, misread charts and **hallucinate** content that is not there; it may also reveal or infer sensitive information about people in images. An image costs tokens: larger or higher-detail images are split into more patches, so cost and latency grow with resolution and with the number of images, and context limits apply. Practical rules: send the smallest image that still shows the needed detail, crop to the region of interest, ask specific questions, request structured output and validate it (module 57), keep a human check for anything that matters, and do not use a VLM to identify private individuals from their faces. OCR engines remain more reliable and cheaper for clean printed text, and the best pipelines often combine OCR with a language model.",
+   "motion": {
+    "title": "Vision-language models: reading images",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Image",
+      "icon": "img",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Vision encoder",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Projector to LLM space",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Text answer",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The vision encoder turns an image into patch features.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A projector maps them into the language model's space.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The language model answers using text and those patches.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "An image sent to a vision-language model is split into many what?",
+    "code": "tokens = model.encode_image(img)  # many ___",
+    "answers": [
+     [
+      "patches"
+     ]
+    ],
+    "hint": "Cost grows with how many."
+   }
+  },
+  {
+   "concept": "Speech and audio: recognition and synthesis",
+   "title": "Speech and audio: recognition and synthesis",
+   "examples": [
+    "Word error rate for speech recognition"
+   ],
+   "body": "**Automatic speech recognition (ASR)** turns audio into text. Whisper-style models are encoder-decoder transformers trained on a very large, varied, multilingual set of labelled audio; they work from a log-Mel spectrogram of 30-second windows, handle accents and background noise reasonably well, can translate to English and can output timestamps, but can still **hallucinate text during silence**, mis-transcribe names, drop low-resource languages or dialects and mix languages. Check accuracy on your own audio and measure **word error rate (WER)**: substitutions plus deletions plus insertions, divided by the number of reference words. Improvements: clean audio (good microphone, noise reduction), voice-activity detection to cut silence, a **glossary** of names and terms for post-correction, domain fine-tuning and human review for anything published.\n\n**Text-to-speech (TTS)** turns text into audio, usually in two stages: a model predicts an acoustic representation (a spectrogram or codec tokens) and a **vocoder** or codec decoder produces the waveform. Quality depends on the voice, language and text normalisation (numbers, abbreviations, names). Voice cloning raises serious consent and fraud questions: only clone a voice with the speaker's explicit permission, disclose synthetic voices and never use them to impersonate. Music and sound generation use similar diffusion or token-based methods. A voice assistant chains speech recognition, a language model and speech synthesis; **latency** is the main design problem, so stream every stage, use short responses and handle interruptions. Store audio carefully because it is biometric and personal data.",
+   "motion": {
+    "title": "Speech and audio: recognition and synthesis",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Audio",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Speech recognition",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Language model",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Speech synthesis",
+      "icon": "users",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Audio is converted to text by a speech model.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A language model decides what to say.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A speech model turns the answer back into audio.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric measures transcription errors per reference word?",
+    "code": "score = ___(reference, hypothesis)",
+    "answers": [
+     [
+      "wer"
+     ]
+    ],
+    "hint": "Word error rate."
+   }
+  },
+  {
+   "concept": "Evaluating generative output",
+   "title": "Evaluating generative output",
+   "examples": [
+    "Compute FID from feature vectors"
+   ],
+   "body": "There is no single correct image or paragraph, so you combine several signals. **Distribution metrics** compare many generated samples with real ones. **Fréchet Inception Distance (FID)** fits a Gaussian to feature vectors of real images and another to generated images and measures the distance between them: `||mu1 - mu2||^2 + Tr(S1 + S2 - 2 (S1 S2)^(1/2))`. Lower is better. It needs thousands of samples, depends on the feature extractor and image preprocessing, and can miss problems such as prompt mismatch; **KID** is an unbiased variant that works better with few samples. **CLIP score** measures how well an image matches its prompt by the cosine similarity of CLIP embeddings; it is useful for prompt alignment but is blind to many errors such as extra fingers or wrong counts and can be gamed.\n\nAdd **task checks** (does the image contain the logo, is the text legible, is the aspect ratio right), **VQA-based or VLM-based judges** for counting and attributes (with the judge model's own errors in mind), **diversity** measures, **safety classifiers** and, above all, **human evaluation**: side-by-side preference tests with clear instructions and enough raters. Published research on watermarking and generation notes that none of the automatic metrics fully replaces human judgement, especially on real generated content. Keep a fixed **prompt set** for regression testing, vary seeds, track cost and latency per asset and review failures by category (anatomy, text rendering, brand safety, bias). For audio use WER, speaker similarity and listening tests; for video add temporal consistency checks.",
+   "motion": {
+    "title": "Evaluating generative output",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Fixed prompt set",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Generate with seeds",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Score FID and CLIP",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Human review",
+      "icon": "users",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Keep a fixed set of prompts.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Generate several seeds per prompt and compute metrics.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Always confirm with human review.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric compares Gaussian statistics of real and generated image features?",
+    "code": "fid = ___(real_feats, fake_feats)",
+    "answers": [
+     [
+      "FID"
+     ]
+    ],
+    "hint": "Lower is better."
+   }
+  },
+  {
+   "concept": "Safety, provenance, watermarking and licensing",
+   "title": "Safety, provenance, watermarking and licensing",
+   "examples": [
+    "Diffusers, a vision model and Whisper (not run here)"
+   ],
+   "body": "Generated media can mislead, harass or infringe. Build controls in layers. **Input controls**: block prompts that ask for sexual content involving minors, non-consensual or sexual images of real people, targeted harassment, instructions for violence or impersonation of real individuals for deception. **Output controls**: safety classifiers on images and audio, face and brand checks and human review for sensitive uses. **Provenance**: record how content was made. **C2PA content credentials** attach signed metadata about origin and edits to a file, but metadata can be stripped when a file is re-saved or screenshotted. **Invisible watermarks** (such as Google's SynthID or research schemes) embed a signal in the pixels or audio themselves, designed to survive common edits; research papers report that quality impact can be negligible, while robustness against determined attacks and the risk of forgery remain open problems, so treat watermarking as one layer, not proof. Also add a **visible label** such as \"AI-generated\" where people could be misled, and keep generation logs (prompt, model version, seed, user, time) so you can investigate misuse.\n\n**Legal and ethical checks.** Read each model's **licence** (commercial use, output ownership, attribution, restrictions) and the terms of any dataset used for fine-tuning. Copyright law on training data and on generated outputs differs by country and is still changing, so ask a qualified lawyer for commercial decisions. Do not fine-tune on people's images, voices or artwork without permission; obtain **consent** and respect **personality and privacy rights** (in Nigeria, the Nigeria Data Protection Act applies to personal data such as faces and voices). Test for **bias**: image models can reflect stereotypes in professions, skin tones and cultures, so review outputs for the audiences you serve and write prompts and filters that avoid harm. Disclose synthetic media honestly, never present a generated image as a real photograph in news, evidence or testimonials.",
+   "motion": {
+    "title": "Safety, provenance, watermarking and licensing",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Screen the prompt",
+      "icon": "shield",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Generate",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Classify output",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Label and log",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Screen the request before generating.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Check the output with classifiers and review.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Label it as AI-generated and keep a record.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Signed metadata that records how a file was made is called content ___",
+    "code": "add_c2pa(file, ___='ai-generated')",
+    "answers": [
+     [
+      "credentials"
+     ]
+    ],
+    "hint": "Provenance metadata can be stripped, so it is one layer."
+   }
+  }
+ ]
+}

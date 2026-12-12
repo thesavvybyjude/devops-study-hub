@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Using frameworks without being trapped · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub</title>
+<meta name="description" content="Adopt the ports and adapters (hexagonal) pattern. Define small interfaces your application depends on, such as VectorStore.upsert/search/delete…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/using-frameworks-without-being-trapped.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Using frameworks without being trapped · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub">
+<meta property="og:description" content="Adopt the ports and adapters (hexagonal) pattern. Define small interfaces your application depends on, such as VectorStore.upsert/search/delete…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/using-frameworks-without-being-trapped.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Using frameworks without being trapped · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub">
+<meta name="twitter:description" content="Adopt the ports and adapters (hexagonal) pattern. Define small interfaces your application depends on, such as VectorStore.upsert/search/delete…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Using frameworks without being trapped", "description": "Adopt the ports and adapters (hexagonal) pattern. Define small interfaces your application depends on, such as VectorStore.upsert/search/delete…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/using-frameworks-without-being-trapped.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}, {"@type": "ListItem", "position": 4, "name": "Using frameworks without being trapped", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/using-frameworks-without-being-trapped.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">61. AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)</a></nav>
+<article><h1>Using frameworks without being trapped</h1>
+<p class="meta">Module 61 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Adopt the <strong>ports and adapters</strong> (hexagonal) pattern. Define small interfaces your application depends on, such as <code>VectorStore.upsert/search/delete</code>, <code>Retriever.retrieve(query)</code>, <code>LLM.complete(messages)</code> and <code>Embedder.embed(texts)</code>. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A <strong>conformance test suite</strong> run against every adapter proves they behave the same (the example below does this for two storage backends).</p>
+<p>Operational rules for any framework: <strong>pin exact versions</strong> and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; <strong>log the final prompt and raw model response</strong> at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your <strong>data model</strong> (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch <strong>supply-chain risk</strong>: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 36), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.</p>
+<ul>
+<li><strong>Ports and adapters:</strong> your interfaces, replaceable implementations.</li>
+<li><strong>Conformance tests:</strong> the same behavioural tests for every backend.</li>
+<li><strong>Pinned versions and lock files:</strong> deliberate upgrades with evaluation.</li>
+<li><strong>Boundary logging:</strong> see the real prompt and response.</li>
+<li><strong>Supply-chain hygiene:</strong> hashes, scanning, official packages only.</li>
+</ul>
+<!-- flow: App code:code|Your interface:box|Adapter:gear|Framework or SDK:server -->
+<!-- say: Application code depends on your own small interface. | An adapter translates to the framework or SDK. | Swapping tools means swapping the adapter. -->
+<!-- ex: 0 -->
+<!-- q: Which design pattern puts your own interfaces in front of tools so they can be swapped? | class ___Adapter(VectorStore): | Qdrant | One adapter per backend. --></div>
+<p>Adopt the <strong>ports and adapters</strong> (hexagonal) pattern. Define small interfaces your application depends on, such as <code>VectorStore.upsert/search/delete</code>, <code>Retriever.retrieve(query)</code>, <code>LLM.complete(messages)</code> and <code>Embedder.embed(texts)</code>. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A <strong>conformance test suite</strong> run against every adapter proves they behave the same (the example below does this for two storage backends).</p>
+<p>Operational rules for any framework: <strong>pin exact versions</strong> and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; <strong>log the final prompt and raw model response</strong> at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your <strong>data model</strong> (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch <strong>supply-chain risk</strong>: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 36), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.</p>
+<p class="flow"><b>The animation shows:</b> App code → Your interface → Adapter → Framework or SDK. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Your own VectorStore interface, two backends and one conformance test</h3><pre tabindex="0"><code class="language-python">import json, sqlite3
+from abc import ABC, abstractmethod
+import numpy as np
+
+class VectorStore(ABC):
+    @abstractmethod
+    def upsert(self, id, vector, metadata): ...
+    @abstractmethod
+    def delete(self, id): ...
+    @abstractmethod
+    def search(self, vector, k=3, where=None): ...
+
+def _rank(rows, vector, k, where):
+    q = np.asarray(vector, dtype=&quot;float32&quot;); q = q / np.linalg.norm(q)
+    hits = []
+    for id, v, meta in rows:
+        if where and any(meta.get(a) != b for a, b in where.items()):
+            continue
+        hits.append((float(v @ q / np.linalg.norm(v)), id))
+    return [(i, round(s, 3)) for s, i in sorted(hits, reverse=True)[:k]]
+
+class MemoryStore(VectorStore):
+    def __init__(self): self.rows = {}
+    def upsert(self, id, vector, metadata): self.rows[id] = (np.asarray(vector, dtype=&quot;float32&quot;), dict(metadata))
+    def delete(self, id): self.rows.pop(id, None)
+    def search(self, vector, k=3, where=None):
+        return _rank([(i, v, m) for i, (v, m) in self.rows.items()], vector, k, where)
+
+class SqliteStore(VectorStore):
+    def __init__(self):
+        self.db = sqlite3.connect(&quot;:memory:&quot;)
+        self.db.execute(&quot;create table t(id text primary key, vec blob, meta text)&quot;)
+    def upsert(self, id, vector, metadata):
+        self.db.execute(&quot;insert or replace into t values (?,?,?)&quot;, (id, np.asarray(vector, dtype=&quot;float32&quot;).tobytes(), json.dumps(metadata)))
+    def delete(self, id): self.db.execute(&quot;delete from t where id=?&quot;, (id,))
+    def search(self, vector, k=3, where=None):
+        rows = [(i, np.frombuffer(b, dtype=&quot;float32&quot;), json.loads(m)) for i, b, m in self.db.execute(&quot;select id, vec, meta from t&quot;)]
+        return _rank(rows, vector, k, where)
+
+def conformance(store, name):
+    store.upsert(&quot;a&quot;, [1, 0, 0], {&quot;tenant&quot;: &quot;t1&quot;})
+    store.upsert(&quot;b&quot;, [0.9, 0.1, 0], {&quot;tenant&quot;: &quot;t2&quot;})
+    store.upsert(&quot;c&quot;, [0, 1, 0], {&quot;tenant&quot;: &quot;t1&quot;})
+    assert store.search([1, 0, 0], k=1)[0][0] == &quot;a&quot;, &quot;nearest neighbour&quot;
+    assert [i for i, _ in store.search([1, 0, 0], k=3, where={&quot;tenant&quot;: &quot;t1&quot;})] == [&quot;a&quot;, &quot;c&quot;], &quot;filter must be respected&quot;
+    store.upsert(&quot;a&quot;, [0, 0, 1], {&quot;tenant&quot;: &quot;t1&quot;})                                   # overwrite
+    assert store.search([1, 0, 0], k=1)[0][0] == &quot;b&quot;, &quot;upsert overwrites&quot;
+    store.delete(&quot;b&quot;)
+    assert &quot;b&quot; not in [i for i, _ in store.search([1, 0, 0], k=5)], &quot;delete removes&quot;
+    assert {i for i, _ in store.search([1, 0, 0], k=5, where={&quot;tenant&quot;: &quot;t1&quot;})} &lt;= {&quot;a&quot;, &quot;c&quot;}, &quot;tenant isolation&quot;
+    print(f&quot;{name}: 5 conformance checks passed&quot;)
+
+for cls in (MemoryStore, SqliteStore):
+    conformance(cls(), cls.__name__)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which design pattern puts your own interfaces in front of tools so they can be swapped?</p><pre tabindex="0"><code>class ___Adapter(VectorStore):</code></pre><p class="hint">Hint: One adapter per backend.</p>
+<p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/using-frameworks-without-being-trapped">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-framework-landscape-and-how-to-choose.html">❮ The framework landscape and how to choose</a><a rel="next" href="the-vector-database-landscape.html">The vector database landscape ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

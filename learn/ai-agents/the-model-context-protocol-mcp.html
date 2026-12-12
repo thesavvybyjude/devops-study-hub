@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The Model Context Protocol (MCP) · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Every team wiring tools to models used to write custom glue for each application. The Model Context Protocol (MCP) standardises it, in the spirit of the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-model-context-protocol-mcp.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The Model Context Protocol (MCP) · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Every team wiring tools to models used to write custom glue for each application. The Model Context Protocol (MCP) standardises it, in the spirit of the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-model-context-protocol-mcp.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Model Context Protocol (MCP) · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Every team wiring tools to models used to write custom glue for each application. The Model Context Protocol (MCP) standardises it, in the spirit of the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The Model Context Protocol (MCP)", "description": "Every team wiring tools to models used to write custom glue for each application. The Model Context Protocol (MCP) standardises it, in the spirit of the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-model-context-protocol-mcp.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "The Model Context Protocol (MCP)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-model-context-protocol-mcp.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>The Model Context Protocol (MCP)</h1>
+<p class="meta">Module 60 of 61 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Every team wiring tools to models used to write custom glue for each application. The <strong>Model Context Protocol (MCP)</strong> standardises it, in the spirit of the Language Server Protocol for editors. In MCP a <strong>host</strong> (the LLM application) creates <strong>clients</strong>, each connected to a <strong>server</strong> that offers capabilities over <strong>JSON-RPC 2.0</strong>. Servers can offer <strong>tools</strong> (functions the model may call), <strong>resources</strong> (data and context, such as files or records) and <strong>prompts</strong> (templated messages and workflows). Clients can offer features back to servers, such as <strong>sampling</strong> (asking the host's model to generate text), <strong>roots</strong> (the folders or URIs a server may work in) and <strong>elicitation</strong> (asking the user for more input). Transports include a local standard-input-and-output process and HTTP, with an authorization framework for HTTP servers. The specification evolves, so check the current version and which features your host supports.</p>
+<p>MCP is a <strong>plumbing standard, not a safety system</strong>. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with <strong>least privilege</strong> (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions ("tool poisoning"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).</p>
+<ul>
+<li><strong>Host, client, server:</strong> the three roles in MCP.</li>
+<li><strong>Tools, resources, prompts:</strong> what a server can offer.</li>
+<li><strong>Transports and auth:</strong> local processes or HTTP with authorization.</li>
+<li><strong>User consent:</strong> a core requirement, not an option.</li>
+<li><strong>Least privilege and review:</strong> treat servers as code you are running.</li>
+</ul>
+<!-- flow: Host app:server|MCP client:net|MCP server:box|Tools and resources:gear -->
+<!-- say: The host app runs one client per server. | Client and server talk JSON-RPC. | The server offers tools, resources and prompts. -->
+<!-- ex: 6 -->
+<!-- q: Which message format does MCP use between clients and servers? | message = {'jsonrpc': '2.0', 'method': ___} | tools/call | JSON-RPC 2.0 requests. --></div>
+<p>Every team wiring tools to models used to write custom glue for each application. The <strong>Model Context Protocol (MCP)</strong> standardises it, in the spirit of the Language Server Protocol for editors. In MCP a <strong>host</strong> (the LLM application) creates <strong>clients</strong>, each connected to a <strong>server</strong> that offers capabilities over <strong>JSON-RPC 2.0</strong>. Servers can offer <strong>tools</strong> (functions the model may call), <strong>resources</strong> (data and context, such as files or records) and <strong>prompts</strong> (templated messages and workflows). Clients can offer features back to servers, such as <strong>sampling</strong> (asking the host's model to generate text), <strong>roots</strong> (the folders or URIs a server may work in) and <strong>elicitation</strong> (asking the user for more input). Transports include a local standard-input-and-output process and HTTP, with an authorization framework for HTTP servers. The specification evolves, so check the current version and which features your host supports.</p>
+<p>MCP is a <strong>plumbing standard, not a safety system</strong>. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with <strong>least privilege</strong> (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions ("tool poisoning"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).</p>
+<p class="flow"><b>The animation shows:</b> Host app → MCP client → MCP server → Tools and resources. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A real tool-calling loop and an MCP server (not run here)</h3><p>Written from documentation. SDK names and message formats change, so use your provider's current guide and the current MCP SDK.</p>
+<pre tabindex="0"><code class="language-python">import os
+MODEL = os.environ.get(&quot;LLM_MODEL&quot;, &quot;&lt;chat-model-id&gt;&quot;)
+
+def agent(client, goal, tools, registry, gate, max_steps=8):
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: goal}]
+    for _ in range(max_steps):
+        reply = client.messages.create(model=MODEL, max_tokens=1000, tools=tools, messages=messages)   # provider SDK call
+        messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: reply.content})
+        calls = [b for b in reply.content if b.type == &quot;tool_use&quot;]
+        if not calls:
+            return &quot;&quot;.join(b.text for b in reply.content if b.type == &quot;text&quot;)
+        results = []
+        for c in calls:
+            ok, why = gate(c.name, c.input)                         # permissions and approval, in code
+            out = registry[c.name](**c.input) if ok else f&quot;BLOCKED: {why}&quot;
+            results.append({&quot;type&quot;: &quot;tool_result&quot;, &quot;tool_use_id&quot;: c.id, &quot;content&quot;: str(out)[:4000]})
+        messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: results})
+    return &quot;Stopped: step limit reached&quot;
+
+# A minimal MCP server (official Python SDK: pip install mcp). Check the SDK docs for current names.
+# from mcp.server.fastmcp import FastMCP
+# mcp = FastMCP(&quot;shop-orders&quot;)
+# @mcp.tool()
+# def get_order(order_id: str) -&gt; dict:
+#     &quot;&quot;&quot;Look up one order by id such as A-1234. Read-only.&quot;&quot;&quot;
+#     return lookup_order(order_id)            # validate, authorise per user, return a small result
+# if __name__ == &quot;__main__&quot;:
+#     mcp.run()
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which message format does MCP use between clients and servers?</p><pre tabindex="0"><code>message = {&#x27;jsonrpc&#x27;: &#x27;2.0&#x27;, &#x27;method&#x27;: ___}</code></pre><p class="hint">Hint: JSON-RPC 2.0 requests.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/the-model-context-protocol-mcp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="memory-state-and-context-management.html">❮ Memory, state and context management</a><a rel="next" href="multi-step-patterns-and-multi-agent-systems.html">Multi-step patterns and multi-agent systems ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Hybrid search and rank fusion · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Lexical search (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for exact terms, names…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/hybrid-search-and-rank-fusion.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Hybrid search and rank fusion · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Lexical search (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for exact terms, names…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/hybrid-search-and-rank-fusion.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hybrid search and rank fusion · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Lexical search (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for exact terms, names…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Hybrid search and rank fusion", "description": "Lexical search (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for exact terms, names…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/hybrid-search-and-rank-fusion.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Hybrid search and rank fusion", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/hybrid-search-and-rank-fusion.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Hybrid search and rank fusion</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Lexical search</strong> (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for <strong>exact terms, names, codes and rare words</strong>, needs no model and is easy to explain. <strong>Dense search</strong> finds meaning even when the words differ. They fail in opposite ways, so <strong>hybrid search</strong> runs both and merges the results; by 2024 combining sparse and dense retrieval with a reranker became the common baseline for production RAG, and published comparisons keep finding hybrid at least as good as either method alone.</p>
+<p>Ways to merge: a <strong>weighted score sum</strong> (needs both scores normalised to comparable ranges, and a tuned weight) or <strong>reciprocal rank fusion (RRF)</strong>, which ignores scores and uses only ranks: <code>score(d) = sum over retrievers of 1 / (k + rank(d))</code>, with <code>k</code> typically 60. RRF is robust because it needs no calibration. Retrieve a generous candidate list from each retriever (for example 20 to 100), fuse, deduplicate and pass the top results to the reranker. Add <strong>metadata filters</strong> and, where useful, boosts for recency or source authority. Keep a keyword index even if you love embeddings: when users paste an error code, a lexical hit is the right answer.</p>
+<ul>
+<li><strong>BM25:</strong> term-frequency scoring with length normalisation.</li>
+<li><strong>Dense plus sparse:</strong> semantic meaning and exact match together.</li>
+<li><strong>RRF:</strong> fuse rankings without calibrating scores.</li>
+<li><strong>Candidate pools:</strong> retrieve wide, then narrow.</li>
+<li><strong>Filters and boosts:</strong> access, language, date, authority.</li>
+</ul>
+<!-- flow: Question:user|BM25 search:gear|Vector search:chart|Fuse with RRF:branch -->
+<!-- say: Run keyword search and vector search side by side. | Each returns a ranked list. | Reciprocal rank fusion merges the two lists. -->
+<!-- ex: 1 -->
+<!-- q: Which method merges rankings using 1 / (k + rank) without needing calibrated scores? | fused = reciprocal_rank___(lists) | fusion | Often written RRF. --></div>
+<p><strong>Lexical search</strong> (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for <strong>exact terms, names, codes and rare words</strong>, needs no model and is easy to explain. <strong>Dense search</strong> finds meaning even when the words differ. They fail in opposite ways, so <strong>hybrid search</strong> runs both and merges the results; by 2024 combining sparse and dense retrieval with a reranker became the common baseline for production RAG, and published comparisons keep finding hybrid at least as good as either method alone.</p>
+<p>Ways to merge: a <strong>weighted score sum</strong> (needs both scores normalised to comparable ranges, and a tuned weight) or <strong>reciprocal rank fusion (RRF)</strong>, which ignores scores and uses only ranks: <code>score(d) = sum over retrievers of 1 / (k + rank(d))</code>, with <code>k</code> typically 60. RRF is robust because it needs no calibration. Retrieve a generous candidate list from each retriever (for example 20 to 100), fuse, deduplicate and pass the top results to the reranker. Add <strong>metadata filters</strong> and, where useful, boosts for recency or source authority. Keep a keyword index even if you love embeddings: when users paste an error code, a lexical hit is the right answer.</p>
+<p class="flow"><b>The animation shows:</b> Question → BM25 search → Vector search → Fuse with RRF. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which method merges rankings using 1 / (k + rank) without needing calibrated scores?</p><pre tabindex="0"><code>fused = reciprocal_rank___(lists)</code></pre><p class="hint">Hint: Often written RRF.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/hybrid-search-and-rank-fusion">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="approximate-nearest-neighbour-indexes.html">❮ Approximate nearest-neighbour indexes</a><a rel="next" href="reranking-and-query-transformation.html">Reranking and query transformation ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

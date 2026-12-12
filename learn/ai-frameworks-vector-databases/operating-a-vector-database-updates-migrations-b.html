@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Operating a vector database: updates, migrations, backups and monitoring · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub</title>
+<meta name="description" content="Writes and deletes. Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/operating-a-vector-database-updates-migrations-b.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Operating a vector database: updates, migrations, backups and monitoring · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub">
+<meta property="og:description" content="Writes and deletes. Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/operating-a-vector-database-updates-migrations-b.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Operating a vector database: updates, migrations, backups and monitoring · AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark) · DevOps Study Hub">
+<meta name="twitter:description" content="Writes and deletes. Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Operating a vector database: updates, migrations, backups and monitoring", "description": "Writes and deletes. Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/operating-a-vector-database-updates-migrations-b.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/"}, {"@type": "ListItem", "position": 4, "name": "Operating a vector database: updates, migrations, backups and monitoring", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-frameworks-vector-databases/operating-a-vector-database-updates-migrations-b.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">61. AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)</a></nav>
+<article><h1>Operating a vector database: updates, migrations, backups and monitoring</h1>
+<p class="meta">Module 61 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Writes and deletes.</strong> Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until then. Check how your database handles <strong>upserts</strong>, <strong>tombstones</strong>, <strong>index rebuilds</strong> and <strong>consistency</strong> (is a write searchable immediately or after a refresh?). Make ingestion <strong>idempotent</strong> with stable ids (module 59) and keep the source text and metadata in a system of record, so the vector index can always be <strong>rebuilt</strong> from it.</p>
+<p><strong>Embedding-model migrations</strong> are the operation teams underestimate. Vectors from different models are not comparable, so a new model means re-embedding the whole corpus. Do it safely: add a <strong>model-version field</strong>, build the new index <strong>alongside</strong> the old one, <strong>dual-write</strong> new documents to both, run the evaluation set (and a shadow comparison on live queries) against the new index, and <strong>cut over only when it wins</strong> on recall and latency, keeping the old index for fast rollback. <strong>Backups and recovery</strong>: back up the database (snapshots or logical dumps) and test a restore; because the index can be rebuilt from the system of record, the critical backup is that source plus the embedding configuration. <strong>Monitoring</strong>: query latency percentiles, error rate, memory and disk, index size, recall measured periodically against a flat-search sample, and ingestion lag. Secure it: network isolation, TLS, authentication, per-service credentials, and encryption at rest, because vectors can leak information about the text they encode.</p>
+<ul>
+<li><strong>Rebuildable index:</strong> the system of record is the source of truth.</li>
+<li><strong>Model-version field and dual indexes:</strong> safe embedding migrations.</li>
+<li><strong>Cutover gate:</strong> switch only when the new index wins.</li>
+<li><strong>Backups and restore tests:</strong> practice recovery.</li>
+<li><strong>Monitoring and security:</strong> latency, memory, recall drift, access control.</li>
+</ul>
+<!-- flow: New embedding model:robot|Build second index:db|Compare on test set:chart|Cut over with rollback:check -->
+<!-- say: Build the new index beside the old one. | Compare both on your evaluation set and live traffic. | Cut over only if the new one wins, and keep the old for rollback. -->
+<!-- ex: 4 -->
+<!-- q: Vectors from different embedding models are not what? | if model_a != model_b: vectors_not___() | comparable | You must re-embed everything. --></div>
+<p><strong>Writes and deletes.</strong> Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until then. Check how your database handles <strong>upserts</strong>, <strong>tombstones</strong>, <strong>index rebuilds</strong> and <strong>consistency</strong> (is a write searchable immediately or after a refresh?). Make ingestion <strong>idempotent</strong> with stable ids (module 59) and keep the source text and metadata in a system of record, so the vector index can always be <strong>rebuilt</strong> from it.</p>
+<p><strong>Embedding-model migrations</strong> are the operation teams underestimate. Vectors from different models are not comparable, so a new model means re-embedding the whole corpus. Do it safely: add a <strong>model-version field</strong>, build the new index <strong>alongside</strong> the old one, <strong>dual-write</strong> new documents to both, run the evaluation set (and a shadow comparison on live queries) against the new index, and <strong>cut over only when it wins</strong> on recall and latency, keeping the old index for fast rollback. <strong>Backups and recovery</strong>: back up the database (snapshots or logical dumps) and test a restore; because the index can be rebuilt from the system of record, the critical backup is that source plus the embedding configuration. <strong>Monitoring</strong>: query latency percentiles, error rate, memory and disk, index size, recall measured periodically against a flat-search sample, and ingestion lag. Secure it: network isolation, TLS, authentication, per-service credentials, and encryption at rest, because vectors can leak information about the text they encode.</p>
+<p class="flow"><b>The animation shows:</b> New embedding model → Build second index → Compare on test set → Cut over with rollback. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Embedding-model migration: compare indexes before cutover</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(1)
+n, dz, d_old, d_new, nq, k = 4000, 24, 48, 64, 200, 10
+Z = rng.normal(size=(n, dz))                                   # the &quot;true meaning&quot; of each document
+Zq = Z[rng.choice(n, nq, replace=False)] + rng.normal(scale=0.3, size=(nq, dz))
+A, B = rng.normal(size=(dz, d_old)), rng.normal(size=(dz, d_new))
+old = lambda Zx: Zx @ A + rng.normal(scale=2.0, size=(len(Zx), d_old))      # a noisier model
+new = lambda Zx: Zx @ B + rng.normal(scale=0.7, size=(len(Zx), d_new))      # a better model
+unit = lambda M: M / np.linalg.norm(M, axis=1, keepdims=True)
+D_old, D_new, Q_old, Q_new = unit(old(Z)), unit(new(Z)), unit(old(Zq)), unit(new(Zq))
+
+topk = lambda D, Q: np.argsort(-(Q @ D.T), axis=1)[:, :k]
+truth, r_old, r_new = topk(unit(Z), unit(Zq)), topk(D_old, Q_old), topk(D_new, Q_new)
+recall = lambda r: np.mean([len(set(a) &amp; set(b)) / k for a, b in zip(r, truth)])
+overlap = np.mean([len(set(a) &amp; set(b)) / k for a, b in zip(r_old, r_new)])
+print(f&quot;recall@{k} old index: {recall(r_old):.2f}   new index: {recall(r_new):.2f}   old/new result overlap: {overlap:.2f}&quot;)
+latency_ok = True                                              # measure p95 for the new index in a real system
+print(&quot;cutover:&quot;, &quot;YES, keep the old index for rollback&quot; if recall(r_new) &gt; recall(r_old) and latency_ok else &quot;NO, keep the old index&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Vectors from different embedding models are not what?</p><pre tabindex="0"><code>if model_a != model_b: vectors_not___()</code></pre><p class="hint">Hint: You must re-embed everything.</p>
+<p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/operating-a-vector-database-updates-migrations-b">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="filtered-search-hybrid-search-and-multi-tenancy.html">❮ Filtered search, hybrid search and multi-tenancy</a><a rel="next" href="benchmarking-and-vendor-evaluation-honestly.html">Benchmarking and vendor evaluation honestly ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

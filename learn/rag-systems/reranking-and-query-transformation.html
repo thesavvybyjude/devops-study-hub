@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reranking and query transformation · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="First-stage retrieval is built for speed over millions of chunks. A reranker is a slower, more accurate model that reads the query and each candidate…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/reranking-and-query-transformation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reranking and query transformation · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="First-stage retrieval is built for speed over millions of chunks. A reranker is a slower, more accurate model that reads the query and each candidate…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/reranking-and-query-transformation.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reranking and query transformation · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="First-stage retrieval is built for speed over millions of chunks. A reranker is a slower, more accurate model that reads the query and each candidate…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reranking and query transformation", "description": "First-stage retrieval is built for speed over millions of chunks. A reranker is a slower, more accurate model that reads the query and each candidate…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/reranking-and-query-transformation.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Reranking and query transformation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/reranking-and-query-transformation.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Reranking and query transformation</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>First-stage retrieval is built for speed over millions of chunks. A <strong>reranker</strong> is a slower, more accurate model that reads the query and each candidate <strong>together</strong> (a <strong>cross-encoder</strong>) and scores the relevance of the pair; you rerank the top 20 to 100 candidates and keep the best 3 to 8. Cross-encoders and LLM-based rerankers usually improve precision noticeably, at the cost of latency and money, so measure the gain on your own queries and cap the candidate count. A good reranker also supplies a score you can threshold to say "nothing relevant".</p>
+<p><strong>Query transformation</strong> helps when questions are short, vague or conversational. <strong>Rewrite</strong> a follow-up ("and for students?") into a standalone question using chat history; <strong>expand</strong> with synonyms or an acronym glossary; generate <strong>sub-questions</strong> for multi-part queries; use <strong>HyDE</strong>, where the model writes a hypothetical answer and you embed that for retrieval; and <strong>route</strong> the query to the right index (policies, tickets, code) or to no retrieval at all. Keep every rewrite logged and checkable, because a bad rewrite can make retrieval worse. For multi-step questions that need several searches, move to an agent loop (module 60) rather than packing everything into one query.</p>
+<ul>
+<li><strong>Cross-encoder reranker:</strong> scores the query and passage together.</li>
+<li><strong>Candidate limit:</strong> rerank a bounded list.</li>
+<li><strong>Rewrite and expand:</strong> make the question searchable.</li>
+<li><strong>HyDE and sub-questions:</strong> other retrieval-friendly forms of the query.</li>
+<li><strong>Routing:</strong> choose the right source, or none.</li>
+</ul>
+<!-- flow: Top 50 candidates:db|Cross-encoder scores pairs:robot|Keep top 5:check|Threshold weak ones:shield -->
+<!-- say: Hybrid search returns many candidates quickly. | The reranker reads question and passage together and scores them. | Keep the best few and drop weak matches. -->
+<!-- ex: 2 -->
+<!-- q: What type of model reads the query and passage together to score relevance? | reranker = ___-encoder | cross | It is slower but more precise. --></div>
+<p>First-stage retrieval is built for speed over millions of chunks. A <strong>reranker</strong> is a slower, more accurate model that reads the query and each candidate <strong>together</strong> (a <strong>cross-encoder</strong>) and scores the relevance of the pair; you rerank the top 20 to 100 candidates and keep the best 3 to 8. Cross-encoders and LLM-based rerankers usually improve precision noticeably, at the cost of latency and money, so measure the gain on your own queries and cap the candidate count. A good reranker also supplies a score you can threshold to say "nothing relevant".</p>
+<p><strong>Query transformation</strong> helps when questions are short, vague or conversational. <strong>Rewrite</strong> a follow-up ("and for students?") into a standalone question using chat history; <strong>expand</strong> with synonyms or an acronym glossary; generate <strong>sub-questions</strong> for multi-part queries; use <strong>HyDE</strong>, where the model writes a hypothetical answer and you embed that for retrieval; and <strong>route</strong> the query to the right index (policies, tickets, code) or to no retrieval at all. Keep every rewrite logged and checkable, because a bad rewrite can make retrieval worse. For multi-step questions that need several searches, move to an agent loop (module 60) rather than packing everything into one query.</p>
+<p class="flow"><b>The animation shows:</b> Top 50 candidates → Cross-encoder scores pairs → Keep top 5 → Threshold weak ones. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A reranking stage that rescues the right passage</h3><p>A small hand-written scorer stands in for a cross-encoder to show the two-stage shape: retrieve wide, rescore pairs, keep a few.</p>
+<pre tabindex="0"><code class="language-python">import re
+
+def toks(s): return re.findall(r&quot;[a-z0-9]+&quot;, s.lower())
+
+def pair_score(query, passage):
+    q, p = toks(query), toks(passage)
+    coverage = sum(w in p for w in set(q)) / len(set(q))                     # how many query words appear
+    phrase = sum(&quot; &quot;.join(q[i:i + 2]) in &quot; &quot;.join(p) for i in range(len(q) - 1)) / max(1, len(q) - 1)
+    return 0.7 * coverage + 0.3 * phrase                                      # stand-in for a cross-encoder score
+
+query = &quot;refund window for withdrawn students&quot;
+candidates = [                                  # as if returned by first-stage search, in this order
+    &quot;Students may withdraw from a course within the first two weeks.&quot;,
+    &quot;The refund window for withdrawn students is 14 days after approval.&quot;,
+    &quot;Students receive a library card on registration.&quot;,
+    &quot;Refund requests are reviewed by the bursary.&quot;,
+]
+first_stage = sorted(range(len(candidates)), key=lambda i: i)              # pretend this order came from vector search
+reranked = sorted(first_stage, key=lambda i: -pair_score(query, candidates[i]))
+print(&quot;first-stage order:&quot;, first_stage)
+print(&quot;reranked order   :&quot;, reranked)
+for i in reranked[:2]:
+    print(f&quot;  {pair_score(query, candidates[i]):.2f}  {candidates[i]}&quot;)
+THRESHOLD = 0.35
+print(&quot;kept after threshold:&quot;, [i for i in reranked if pair_score(query, candidates[i]) &gt;= THRESHOLD])
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What type of model reads the query and passage together to score relevance?</p><pre tabindex="0"><code>reranker = ___-encoder</code></pre><p class="hint">Hint: It is slower but more precise.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/reranking-and-query-transformation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="hybrid-search-and-rank-fusion.html">❮ Hybrid search and rank fusion</a><a rel="next" href="grounded-generation-with-citations.html">Grounded generation with citations ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

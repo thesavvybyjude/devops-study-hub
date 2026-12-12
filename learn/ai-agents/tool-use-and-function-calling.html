@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Tool use and function calling · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="A tool is a function the model may ask the application to run. In function calling you describe each tool to the model with a name, a description and a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/tool-use-and-function-calling.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Tool use and function calling · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="A tool is a function the model may ask the application to run. In function calling you describe each tool to the model with a name, a description and a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/tool-use-and-function-calling.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tool use and function calling · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="A tool is a function the model may ask the application to run. In function calling you describe each tool to the model with a name, a description and a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Tool use and function calling", "description": "A tool is a function the model may ask the application to run. In function calling you describe each tool to the model with a name, a description and a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/tool-use-and-function-calling.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Tool use and function calling", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/tool-use-and-function-calling.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Tool use and function calling</h1>
+<p class="meta">Module 60 of 61 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>tool</strong> is a function the model may ask the application to run. In <strong>function calling</strong> you describe each tool to the model with a <strong>name</strong>, a <strong>description</strong> and a <strong>JSON Schema</strong> for its arguments. The model replies either with text or with a structured request such as "call <code>get_order</code> with <code>{order_id: 'A-1042'}</code>". <strong>Your application, not the model, executes the call</strong>, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.</p>
+<p>Treat a tool call as <strong>untrusted input</strong>. Validate every argument against the schema (types, required fields, enums, ranges), apply business rules (the order must belong to this user), and return <strong>clear error messages</strong> the model can act on ("order_id must look like A-1234") rather than stack traces. Use <strong>idempotency keys</strong> for operations with side effects so a retry does not charge a card twice. Cap output size, because a tool that returns a megabyte of text wastes context and money. Keep a registry of tools with their risk level (read-only, write, irreversible) so the gate can decide what needs approval. Never run model output through <code>eval</code>, a shell or raw SQL without strong sandboxing; give the model narrow, parameterised tools instead (for example <code>get_order(order_id)</code> rather than "run any SQL").</p>
+<ul>
+<li><strong>Tool definition:</strong> name, description, argument schema.</li>
+<li><strong>Application executes:</strong> the model only proposes calls.</li>
+<li><strong>Validation and error messages:</strong> reject bad arguments helpfully.</li>
+<li><strong>Idempotency:</strong> safe retries for side effects.</li>
+<li><strong>No raw eval or shell:</strong> narrow tools instead.</li>
+</ul>
+<!-- flow: Describe tools:doc|Model requests a call:robot|App validates and runs:gear|Result returned:check -->
+<!-- say: You describe each tool with a name, description and schema. | The model asks for a call with arguments. | Your code validates and runs it, then returns the result. -->
+<!-- ex: 0 -->
+<!-- q: Which format describes a tool's arguments to the model? | tool['parameters'] = {'type': 'object', ___: [...]} | properties | JSON Schema. --></div>
+<p>A <strong>tool</strong> is a function the model may ask the application to run. In <strong>function calling</strong> you describe each tool to the model with a <strong>name</strong>, a <strong>description</strong> and a <strong>JSON Schema</strong> for its arguments. The model replies either with text or with a structured request such as "call <code>get_order</code> with <code>{order_id: 'A-1042'}</code>". <strong>Your application, not the model, executes the call</strong>, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.</p>
+<p>Treat a tool call as <strong>untrusted input</strong>. Validate every argument against the schema (types, required fields, enums, ranges), apply business rules (the order must belong to this user), and return <strong>clear error messages</strong> the model can act on ("order_id must look like A-1234") rather than stack traces. Use <strong>idempotency keys</strong> for operations with side effects so a retry does not charge a card twice. Cap output size, because a tool that returns a megabyte of text wastes context and money. Keep a registry of tools with their risk level (read-only, write, irreversible) so the gate can decide what needs approval. Never run model output through <code>eval</code>, a shell or raw SQL without strong sandboxing; give the model narrow, parameterised tools instead (for example <code>get_order(order_id)</code> rather than "run any SQL").</p>
+<p class="flow"><b>The animation shows:</b> Describe tools → Model requests a call → App validates and runs → Result returned. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A tool registry with schema validation and teaching errors</h3><pre tabindex="0"><code class="language-python">import re
+
+class ToolError(Exception):
+    pass
+
+TOOLS = {}
+
+def tool(name, description, params, risk=&quot;read&quot;):
+    def wrap(fn):
+        TOOLS[name] = {&quot;fn&quot;: fn, &quot;description&quot;: description, &quot;params&quot;: params, &quot;risk&quot;: risk}
+        return fn
+    return wrap
+
+def validate(schema, args):
+    props, required = schema[&quot;properties&quot;], schema.get(&quot;required&quot;, [])
+    for k in required:
+        if k not in args: raise ToolError(f&quot;missing required argument '{k}'&quot;)
+    for k, v in args.items():
+        if k not in props: raise ToolError(f&quot;unknown argument '{k}'; allowed: {sorted(props)}&quot;)
+        spec = props[k]
+        if spec[&quot;type&quot;] == &quot;string&quot; and not isinstance(v, str): raise ToolError(f&quot;'{k}' must be a string&quot;)
+        if spec[&quot;type&quot;] == &quot;integer&quot; and (not isinstance(v, int) or isinstance(v, bool)): raise ToolError(f&quot;'{k}' must be an integer&quot;)
+        if &quot;enum&quot; in spec and v not in spec[&quot;enum&quot;]: raise ToolError(f&quot;'{k}' must be one of {spec['enum']}&quot;)
+        if &quot;pattern&quot; in spec and not re.fullmatch(spec[&quot;pattern&quot;], v): raise ToolError(f&quot;'{k}' must look like {spec['example']}&quot;)
+        if &quot;minimum&quot; in spec and v &lt; spec[&quot;minimum&quot;]: raise ToolError(f&quot;'{k}' must be at least {spec['minimum']}&quot;)
+        if &quot;maximum&quot; in spec and v &gt; spec[&quot;maximum&quot;]: raise ToolError(f&quot;'{k}' must be at most {spec['maximum']}&quot;)
+
+ORDERS = {&quot;A-1042&quot;: {&quot;status&quot;: &quot;shipped&quot;, &quot;total_kobo&quot;: 1_250_000, &quot;email&quot;: &quot;ada@example.com&quot;}}
+
+@tool(&quot;get_order&quot;, &quot;Look up one order by id. Use when the customer gives an order id. Returns status and total.&quot;,
+      {&quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;order_id&quot;],
+       &quot;properties&quot;: {&quot;order_id&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;pattern&quot;: r&quot;A-\d{4}&quot;, &quot;example&quot;: &quot;A-1234&quot;}}})
+def get_order(order_id):
+    if order_id not in ORDERS: raise ToolError(f&quot;no order {order_id}; ids look like A-1234&quot;)
+    return ORDERS[order_id]
+
+def run_tool(name, args):
+    if name not in TOOLS: return f&quot;ERROR: unknown tool '{name}'; available: {sorted(TOOLS)}&quot;
+    try:
+        validate(TOOLS[name][&quot;params&quot;], args)
+        return TOOLS[name][&quot;fn&quot;](**args)
+    except ToolError as e:
+        return f&quot;ERROR: {e}&quot;
+
+print(run_tool(&quot;get_order&quot;, {&quot;order_id&quot;: &quot;A-1042&quot;}))
+print(run_tool(&quot;get_order&quot;, {&quot;order_id&quot;: &quot;1042&quot;}))
+print(run_tool(&quot;get_order&quot;, {&quot;order_id&quot;: &quot;A-9999&quot;}))
+print(run_tool(&quot;get_order&quot;, {&quot;id&quot;: &quot;A-1042&quot;}))
+print(run_tool(&quot;delete_everything&quot;, {}))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which format describes a tool&#x27;s arguments to the model?</p><pre tabindex="0"><code>tool[&#x27;parameters&#x27;] = {&#x27;type&#x27;: &#x27;object&#x27;, ___: [...]}</code></pre><p class="hint">Hint: JSON Schema.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/tool-use-and-function-calling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="workflows-versus-agents-and-when-to-use-which.html">❮ Workflows versus agents, and when to use which</a><a rel="next" href="the-agent-loop-think-act-observe-stop.html">The agent loop: think, act, observe, stop ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

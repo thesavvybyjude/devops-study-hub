@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Evaluating RAG: retrieval first, then the answer · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Evaluate the two halves separately, because each fails differently. Retrieval metrics need a test set of questions with known relevant chunks or…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/evaluating-rag-retrieval-first-then-the-answer.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Evaluating RAG: retrieval first, then the answer · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Evaluate the two halves separately, because each fails differently. Retrieval metrics need a test set of questions with known relevant chunks or…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/evaluating-rag-retrieval-first-then-the-answer.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Evaluating RAG: retrieval first, then the answer · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Evaluate the two halves separately, because each fails differently. Retrieval metrics need a test set of questions with known relevant chunks or…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Evaluating RAG: retrieval first, then the answer", "description": "Evaluate the two halves separately, because each fails differently. Retrieval metrics need a test set of questions with known relevant chunks or…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/evaluating-rag-retrieval-first-then-the-answer.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Evaluating RAG: retrieval first, then the answer", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/evaluating-rag-retrieval-first-then-the-answer.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Evaluating RAG: retrieval first, then the answer</h1>
+<p class="meta">Module 59 of 61 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Evaluate the two halves separately, because each fails differently. <strong>Retrieval metrics</strong> need a test set of questions with known relevant chunks or documents. <strong>Recall@k</strong> (is a relevant chunk in the top k?), <strong>hit rate</strong>, <strong>MRR</strong> (reciprocal rank of the first relevant result), <strong>precision@k</strong> and <strong>nDCG</strong> (rewards relevant results appearing earlier) show whether the right evidence reaches the model. If recall@k is low, no prompt will fix the answers.</p>
+<p><strong>Generation metrics</strong> in the RAGAS family, usually computed with an LLM as judge, include <strong>faithfulness</strong> (the fraction of claims in the answer that can be inferred from the context), <strong>answer relevance</strong> (does it address the question), <strong>context precision</strong> (are relevant chunks ranked high, and is the retrieved context useful) and <strong>context recall</strong> (does the retrieved context cover what is needed to produce the reference answer). Keep in mind that faithfulness is not correctness: an answer can be faithful to an outdated or wrong document. LLM judges have their own bias and cost, so spot-check them against human labels.</p>
+<p>Build the test set from real questions, add hard cases (paraphrases, exact codes, multi-part, out-of-scope questions that should be refused and permission-restricted ones), label relevant chunks and expected answers, and keep it in version control. Run it on every change to the parser, chunker, embedding model, index settings, prompt or model, and record scores, latency and cost. In production, log the question, retrieved chunk ids and scores, the prompt version, the answer and user feedback so failures become new test cases. Diagnose with the <strong>symptom table</strong>: vague answers suggest chunks too big or missing context; missing answers with relevant text in the index suggest a retrieval or query problem; confident wrong answers suggest weak chunks plus no "not found" rule; a correct chunk retrieved but ignored suggests prompt or context ordering problems.</p>
+<ul>
+<li><strong>Recall@k, MRR, nDCG:</strong> retrieval quality.</li>
+<li><strong>Faithfulness and answer relevance:</strong> generation quality.</li>
+<li><strong>Context precision and recall:</strong> usefulness and coverage of retrieved text.</li>
+<li><strong>Hard-case test set:</strong> paraphrase, codes, out-of-scope, restricted.</li>
+<li><strong>Symptom-driven debugging:</strong> fix the stage that failed.</li>
+</ul>
+<!-- flow: Question set:doc|Score retrieval:chart|Score answers:check|Fix weakest stage:gear -->
+<!-- say: Build a question set with known relevant chunks. | Score retrieval and generation separately. | Fix the stage that is weakest and re-run the set. -->
+<!-- ex: 5 -->
+<!-- q: Which retrieval metric uses the reciprocal rank of the first relevant result? | print('___ =', mrr(results, relevant)) | MRR | Mean reciprocal rank. --></div>
+<p>Evaluate the two halves separately, because each fails differently. <strong>Retrieval metrics</strong> need a test set of questions with known relevant chunks or documents. <strong>Recall@k</strong> (is a relevant chunk in the top k?), <strong>hit rate</strong>, <strong>MRR</strong> (reciprocal rank of the first relevant result), <strong>precision@k</strong> and <strong>nDCG</strong> (rewards relevant results appearing earlier) show whether the right evidence reaches the model. If recall@k is low, no prompt will fix the answers.</p>
+<p><strong>Generation metrics</strong> in the RAGAS family, usually computed with an LLM as judge, include <strong>faithfulness</strong> (the fraction of claims in the answer that can be inferred from the context), <strong>answer relevance</strong> (does it address the question), <strong>context precision</strong> (are relevant chunks ranked high, and is the retrieved context useful) and <strong>context recall</strong> (does the retrieved context cover what is needed to produce the reference answer). Keep in mind that faithfulness is not correctness: an answer can be faithful to an outdated or wrong document. LLM judges have their own bias and cost, so spot-check them against human labels.</p>
+<p class="flow"><b>The animation shows:</b> Question set → Score retrieval → Score answers → Fix weakest stage. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Retrieval and answer metrics</h3><pre tabindex="0"><code class="language-python">import math, re
+
+def recall_at_k(ranked, relevant, k):  return len(set(ranked[:k]) &amp; relevant) / len(relevant)
+def mrr(ranked, relevant):             return next((1 / r for r, d in enumerate(ranked, 1) if d in relevant), 0.0)
+def ndcg_at_k(ranked, relevant, k):
+    dcg = sum(1 / math.log2(r + 1) for r, d in enumerate(ranked[:k], 1) if d in relevant)
+    ideal = sum(1 / math.log2(r + 1) for r in range(1, min(k, len(relevant)) + 1))
+    return dcg / ideal
+def context_precision(ranked, relevant, k):                       # rewards relevant chunks that are ranked high
+    hits, total = 0, 0.0
+    for r, d in enumerate(ranked[:k], 1):
+        if d in relevant:
+            hits += 1; total += hits / r
+    return total / max(1, min(k, len(relevant)))
+
+def crude_faithfulness(answer, context):                          # a rough overlap proxy, not a substitute for a judge model
+    ctx = set(re.findall(r&quot;[a-z0-9]+&quot;, context.lower()))
+    sents = [s for s in re.split(r&quot;(?&lt;=[.!?])\s+&quot;, answer) if s.strip()]
+    ok = sum(len(set(re.findall(r&quot;[a-z0-9]+&quot;, s.lower())) &amp; ctx) / max(1, len(set(re.findall(r&quot;[a-z0-9]+&quot;, s.lower())))) &gt;= 0.6 for s in sents)
+    return ok / len(sents)
+
+tests = [  # question id -&gt; (system ranking of chunk ids, relevant chunk ids)
+    ([&quot;c3&quot;, &quot;c9&quot;, &quot;c1&quot;, &quot;c4&quot;], {&quot;c1&quot;}),
+    ([&quot;c2&quot;, &quot;c7&quot;, &quot;c5&quot;, &quot;c1&quot;], {&quot;c2&quot;, &quot;c5&quot;}),
+    ([&quot;c8&quot;, &quot;c6&quot;, &quot;c4&quot;, &quot;c2&quot;], {&quot;c9&quot;}),                            # the right chunk was never retrieved
+]
+for name, f in ((&quot;recall@3&quot;, lambda r, rel: recall_at_k(r, rel, 3)), (&quot;MRR&quot;, mrr), (&quot;nDCG@4&quot;, lambda r, rel: ndcg_at_k(r, rel, 4)),
+                (&quot;ctx precision@4&quot;, lambda r, rel: context_precision(r, rel, 4))):
+    print(f&quot;{name:16s}&quot;, round(sum(f(r, rel) for r, rel in tests) / len(tests), 3))
+ctx = &quot;Refunds are issued within 14 days after a withdrawal request is approved.&quot;
+print(&quot;faithful answer  :&quot;, crude_faithfulness(&quot;Refunds are issued within 14 days after approval.&quot;, ctx))
+print(&quot;unsupported claim:&quot;, crude_faithfulness(&quot;Refunds are issued within 14 days. Students also receive a free laptop.&quot;, ctx))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which retrieval metric uses the reciprocal rank of the first relevant result?</p><pre tabindex="0"><code>print(&#x27;___ =&#x27;, mrr(results, relevant))</code></pre><p class="hint">Hint: Mean reciprocal rank.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/evaluating-rag-retrieval-first-then-the-answer">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="grounded-generation-with-citations.html">❮ Grounded generation with citations</a><a rel="next" href="production-rag-access-freshness-cost-and-failure.html">Production RAG: access, freshness, cost and failure handling ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
