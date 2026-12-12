@@ -34,7 +34,12 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 - **A video script for every module**, written for short animated explainers
 - **Works offline** once opened (installable as an app), and loads fast: home page about 190 KB, diagrams load only when a page needs them
 - **Feedback on every lesson**: 👍/👎, report a problem, suggest an improvement, flag wrong content, or edit the lesson on GitHub. Anything that breaks is captured and can be reported in one click. See [docs/FEEDBACK_SETUP.md](docs/FEEDBACK_SETUP.md)
+- **Progress that survives a cleared browser**: no accounts, so everything lives in your browser; the Share page has a **Keep your progress safe** card that saves it to one JSON file and restores it on any device
 - **Share your progress**: a daily tracker with streaks, post drafts for X and LinkedIn, and a checker that flags AI-sounding filler and leaked secrets before you post
+
+## Adding a track (Markdown first)
+
+Every lesson is a plain `.md` file in `content/lessons/`, so the course reads fine on GitHub without the site. To add a track such as Oracle Cloud, drop new numbered `.md` files there with the frontmatter and section layout of an existing lesson, then run `python3 tools/build.py`. The site, exercises, quiz data, search index and pre-rendered pages are generated from those files.
 
 ## The curriculum
 
