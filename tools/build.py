@@ -17,7 +17,7 @@ C = os.path.join(ROOT, 'content')
 OUT = os.path.join(ROOT, 'data')
 # Curriculum order of groups: a module's place in the course is (group, order).
 GROUPS = ['Start here', 'Foundations', 'Containers', 'CI/CD', 'Cloud & IaC', 'Kubernetes', 'Operate',
-          'Security', 'DevSecOps Track', 'AI-Native', 'Scale', 'Practice', 'Bonus Engineering']
+          'Security', 'DevSecOps Track', 'AI-Native', 'AI Engineering Path', 'Scale', 'Practice', 'Bonus Engineering']
 REQ = ['Overview', 'Why it matters', 'Diagram', 'Core concepts', 'Commands and examples', 'Try it',
        'Common mistakes', 'Security notes', 'Interview questions', 'Quiz', 'Cheat sheet', 'Go deeper']
 

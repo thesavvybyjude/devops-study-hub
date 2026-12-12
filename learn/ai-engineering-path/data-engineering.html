@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 4: Data engineering · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub</title>
+<meta name="description" content="Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality. Use it: build one ETL pipeline end to end…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/data-engineering.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Stage 4: Data engineering · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub">
+<meta property="og:description" content="Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality. Use it: build one ETL pipeline end to end…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/data-engineering.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 4: Data engineering · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub">
+<meta name="twitter:description" content="Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality. Use it: build one ETL pipeline end to end…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 4: Data engineering", "description": "Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality. Use it: build one ETL pipeline end to end…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/data-engineering.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Engineering Path: 18 Stages from Math to Shipped Projects", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Engineering Path: 18 Stages from Math to Shipped Projects", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/"}, {"@type": "ListItem", "position": 4, "name": "Data engineering", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/data-engineering.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
+<article><h1>Stage 4: Data engineering</h1>
+<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality.</p>
+<p>Use it: build one ETL pipeline end to end: pull data, clean it, load it somewhere queryable and run it on a schedule.</p>
+<ul>
+<li><strong>Data collection:</strong> pull from APIs, scraping (where allowed), databases and logs.</li>
+<li><strong>Data cleaning:</strong> fix missing values, duplicates and outliers.</li>
+<li><strong>Data preprocessing:</strong> scale, encode and split into train and test sets without leaking test data into training.</li>
+<li><strong>ETL and ELT pipelines:</strong> extract, transform and load on a schedule; ELT loads first and transforms inside the warehouse.</li>
+<li><strong>Data warehousing:</strong> central analytics storage such as BigQuery or Snowflake.</li>
+<li><strong>Feature engineering:</strong> build inputs that make patterns easier to learn.</li>
+</ul></div>
+<p>Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality.</p>
+<p>Use it: build one ETL pipeline end to end: pull data, clean it, load it somewhere queryable and run it on a schedule.</p>
+<p class="flow"><b>The animation shows:</b> Collect → Clean → Load → Features. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Stage 4: A tiny ETL job</h3><p>Extract from text, transform, load into a table. The <code>INSERT OR REPLACE</code> makes it safe to run twice.</p>
+<pre tabindex="0"><code class="language-python">import csv, io, sqlite3
+
+RAW = &quot;id,name,score\n1, Ada ,90\n2,Tunde,\n3,Ngozi,75\n&quot;
+
+def extract(text):
+    return list(csv.DictReader(io.StringIO(text)))
+
+def transform(rows):
+    out = []
+    for r in rows:
+        if not r[&quot;score&quot;]:
+            continue                       # drop rows with a missing score
+        out.append((int(r[&quot;id&quot;]), r[&quot;name&quot;].strip(), float(r[&quot;score&quot;])))
+    return out
+
+def load(rows, db):
+    db.execute(&quot;CREATE TABLE IF NOT EXISTS result (id INTEGER PRIMARY KEY, name TEXT, score REAL)&quot;)
+    db.executemany(&quot;INSERT OR REPLACE INTO result VALUES (?, ?, ?)&quot;, rows)
+    db.commit()
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+load(transform(extract(RAW)), db)
+load(transform(extract(RAW)), db)          # run twice: still two rows
+print(db.execute(&quot;SELECT * FROM result&quot;).fetchall())
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>On which data should you fit a scaler?</p><pre tabindex="0"><code>scaler.fit(___)</code></pre><p class="hint">Hint: Never the test set.</p>
+<p class="cta"><a class="btn" href="../../#ai-engineering-path/data-engineering">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="python-for-ai.html">❮ Python for AI</a><a rel="next" href="machine-learning.html">Machine learning ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

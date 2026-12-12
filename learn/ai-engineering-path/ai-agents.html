@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 11: AI agents · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub</title>
+<meta name="description" content="An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/ai-agents.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Stage 11: AI agents · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub">
+<meta property="og:description" content="An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/ai-agents.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 11: AI agents · AI Engineering Path: 18 Stages from Math to Shipped Projects · DevOps Study Hub">
+<meta name="twitter:description" content="An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 11: AI agents", "description": "An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/ai-agents.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Engineering Path: 18 Stages from Math to Shipped Projects", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Engineering Path: 18 Stages from Math to Shipped Projects", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/"}, {"@type": "ListItem", "position": 4, "name": "AI agents", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-engineering-path/ai-agents.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">49. AI Engineering Path: 18 Stages from Math to Shipped Projects</a></nav>
+<article><h1>Stage 11: AI agents</h1>
+<p class="meta">Module 49 of 49 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and approvals.</p>
+<p>Use it: start with one agent and two tools. Add a step limit and a human approval for anything that changes the outside world before adding more agents.</p>
+<ul>
+<li><strong>Agent architecture:</strong> LLM plus tools plus memory plus a control loop.</li>
+<li><strong>Tool calling:</strong> let the model choose and use external tools.</li>
+<li><strong>Function calling:</strong> structured JSON arguments for your code.</li>
+<li><strong>Agent memory:</strong> short-term context and long-term storage.</li>
+<li><strong>Planning and reasoning:</strong> break goals into steps (the ReAct pattern).</li>
+<li><strong>Multi-agent systems:</strong> specialist agents that collaborate.</li>
+<li><strong>MCP:</strong> a standard protocol to connect tools and data to models.</li>
+<li><strong>Agent orchestration:</strong> control flow, retries and human approval.</li>
+</ul></div>
+<p>An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and approvals.</p>
+<p>Use it: start with one agent and two tools. Add a step limit and a human approval for anything that changes the outside world before adding more agents.</p>
+<p class="flow"><b>The animation shows:</b> Think → Call tool → Observe → Repeat or stop. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Stage 11: An agent loop with two tools</h3><p>The "model" is a scripted stub so the loop runs offline. Notice the step limit and the approval gate. The real model call goes where <code>fake_model</code> is.</p>
+<pre tabindex="0"><code class="language-python">import json
+from datetime import datetime, timezone
+
+def get_time():
+    return datetime.now(timezone.utc).isoformat(timespec=&quot;seconds&quot;)
+
+def add(a, b):
+    return a + b
+
+TOOLS = {&quot;get_time&quot;: get_time, &quot;add&quot;: add}
+NEEDS_APPROVAL = set()                      # tools that change the outside world go here
+
+SCRIPT = [
+    {&quot;tool&quot;: &quot;add&quot;, &quot;args&quot;: {&quot;a&quot;: 2, &quot;b&quot;: 3}},
+    {&quot;final&quot;: &quot;The sum is 5.&quot;},
+]
+
+def fake_model(messages):                   # replace with a real LLM call that returns a tool call or a final answer
+    return SCRIPT[sum(1 for m in messages if m[&quot;role&quot;] == &quot;tool&quot;)]
+
+def run(question, max_steps=5):
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: question}]
+    for _ in range(max_steps):              # a hard limit stops runaway loops
+        step = fake_model(messages)
+        if &quot;final&quot; in step:
+            return step[&quot;final&quot;]
+        name = step[&quot;tool&quot;]
+        if name not in TOOLS:
+            return f&quot;Refused: unknown tool {name}&quot;
+        if name in NEEDS_APPROVAL and input(f&quot;Allow {name}? [y/N] &quot;).lower() != &quot;y&quot;:
+            return &quot;Stopped: not approved&quot;
+        result = TOOLS[name](**step[&quot;args&quot;])
+        messages.append({&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: json.dumps({name: result})})
+    return &quot;Stopped: step limit reached&quot;
+
+print(run(&quot;What is 2 plus 3?&quot;))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What should always bound an agent loop?</p><pre tabindex="0"><code>for step in range(___):   # a hard limit</code></pre><p class="hint">Hint: A constant that caps the steps.</p>
+<p class="cta"><a class="btn" href="../../#ai-engineering-path/ai-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rag-systems.html">❮ RAG systems</a><a rel="next" href="ai-frameworks.html">AI frameworks ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
