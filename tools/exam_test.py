@@ -33,7 +33,7 @@ async def main():
         pg.on('dialog',lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(B+'#exams'); await pg.wait_for_selector('.xcard')
         check(await pg.locator('.xcard').count()==6,'hub shows 6 certificate cards')
-        check(await pg.locator('.tw >> nth=0').locator('tbody tr').count()==40,'hub lists 40 module exams')
+        check(await pg.locator('.tw >> nth=0').locator('tbody tr').count()==48,'hub lists 48 module exams')
         check('Locked' in await pg.inner_text('.xcard:last-child'),'capstone is locked at the start')
         # module exam: pass
         await pg.goto(B+'#exam/m-docker'); await pg.click('#go'); await pg.wait_for_selector('#qh')

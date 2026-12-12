@@ -1,0 +1,830 @@
+{
+ "pages": [
+  {
+   "concept": "A container is a process in a box",
+   "title": "A process in a box",
+   "examples": [],
+   "body": "Run `sleep 300` in a container and look at the host with `ps`: you will see it as a normal process with a normal host PID. The \"container\" is the set of restrictions the kernel applies to it. There is no second kernel, which is why containers start in milliseconds and also why a kernel bug can affect every container on the host.\n\nThree questions describe any box: what can the process see (namespaces), what may it use (cgroups) and what is its filesystem (the root folder). The rest of this module answers them one by one.",
+   "motion": {
+    "title": "A process in a box",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Program",
+      "icon": "code",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Process",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Box limits",
+      "icon": "lock",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You start a program and the kernel makes a process.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Namespaces and cgroups wrap that process, so it sees and uses less.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Linux tool starts a process in new namespaces?",
+    "code": "sudo ___ --pid --fork --mount-proc bash",
+    "answers": [
+     [
+      "unshare"
+     ]
+    ],
+    "hint": "It means 'un-share' with the host."
+   }
+  },
+  {
+   "concept": "Namespaces: what the process can see",
+   "title": "Namespaces",
+   "examples": [
+    "Make a new process tree and hostname",
+    "Inspect the namespaces of a running container"
+   ],
+   "body": "A **namespace** gives a process its own private view of one kind of system resource. Linux has several: `pid` (process IDs), `mnt` (mounts), `net` (network devices and routes), `uts` (hostname), `ipc` (shared memory), `user` (user IDs) and `cgroup`. A process in a new `pid` namespace sees itself as PID 1 and cannot see the host's processes at all.\n\nYou create namespaces with the `unshare` command or the `clone` system call. See what a process belongs to with `ls -l /proc/<pid>/ns`: each entry is a namespace, and two processes sharing the same number share that view.",
+   "motion": {
+    "title": "Namespaces",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Host view",
+      "icon": "globe",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "New namespace",
+      "icon": "box",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Own PIDs and hostname",
+      "icon": "terminal",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "unshare asks the kernel for a new namespace.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Inside it the process sees its own PID 1 and hostname.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which file lists a process's namespaces?",
+    "code": "ls -l /proc/$$/___",
+    "answers": [
+     [
+      "ns"
+     ]
+    ],
+    "hint": "Each link is one namespace."
+   }
+  },
+  {
+   "concept": "Root folder: chroot and pivot_root",
+   "title": "chroot and pivot_root",
+   "examples": [
+    "Build a tiny root filesystem from an image",
+    "Enter it with chroot and then a real box"
+   ],
+   "body": "`chroot` changes the folder a process treats as `/`. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.\n\n`chroot` alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with `pivot_root`, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, `chroot` is enough.",
+   "motion": {
+    "title": "chroot and pivot_root",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Host root",
+      "icon": "disk",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "New root",
+      "icon": "box",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Process",
+      "icon": "gear",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You unpack a small root filesystem into a folder.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "chroot or pivot_root makes that folder the process's /.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command changes the apparent root directory?",
+    "code": "sudo ___ ./rootfs /bin/sh",
+    "answers": [
+     [
+      "chroot"
+     ]
+    ],
+    "hint": "It has root in the name."
+   }
+  },
+  {
+   "concept": "cgroups: what the process may use",
+   "title": "cgroups",
+   "examples": [
+    "Limit memory and see the OOM kill",
+    "Write cgroup limits by hand (cgroup v2)"
+   ],
+   "body": "**Control groups** (cgroups) limit and count resources. The version 2 hierarchy lives in `/sys/fs/cgroup`. You make a folder, write limits into files such as `memory.max`, `cpu.max` and `pids.max`, and move a process in by writing its PID to `cgroup.procs`. The kernel enforces the limits: a process over `memory.max` is killed by the out-of-memory killer, and a process over its `cpu.max` is slowed down, not killed.\n\nDocker flags are just these files: `--memory=256m` writes `memory.max`, `--cpus=0.5` writes `cpu.max` and `--pids-limit=100` writes `pids.max`. Kubernetes resource limits end up in the same place.",
+   "motion": {
+    "title": "cgroups",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Process",
+      "icon": "gear",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "cgroup",
+      "icon": "chart",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Limit hit",
+      "icon": "fire",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The process is placed in a cgroup with a memory limit.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "When it goes over the limit the kernel kills it with exit code 137.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which exit code means the process was killed with SIGKILL, often by the OOM killer?",
+    "code": "echo 128+9 = ___",
+    "answers": [
+     [
+      "137"
+     ]
+    ],
+    "hint": "128 plus the signal number."
+   }
+  },
+  {
+   "concept": "Capabilities, seccomp and users",
+   "title": "Capabilities, seccomp, users",
+   "examples": [],
+   "body": "Root inside a container is not all-powerful on purpose. **Capabilities** split root's power into about forty pieces, and container runtimes drop most of them by default. **seccomp** is a filter that blocks dangerous system calls. A **user namespace** can map root inside to a harmless user outside, so a breakout lands as a nobody.\n\nFor a safe default, run as a non-root user, drop all capabilities and add back only what you need, and keep the default seccomp profile on. Never run `--privileged` outside a throwaway lab.",
+   "motion": {
+    "title": "Capabilities, seccomp, users",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Root in box",
+      "icon": "user",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Dropped caps",
+      "icon": "lock",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Syscall filter",
+      "icon": "shield",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Root inside a container is not full host root.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Capabilities are dropped and seccomp blocks risky system calls.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Docker flag drops all capabilities?",
+    "code": "docker run --cap-drop=___ alpine",
+    "answers": [
+     [
+      "ALL",
+      "all"
+     ]
+    ],
+    "hint": "Then add back only what is needed."
+   }
+  },
+  {
+   "concept": "Images and layers: overlayfs",
+   "title": "Images and layers",
+   "examples": [
+    "Stack layers with overlayfs",
+    "Look inside an image"
+   ],
+   "body": "An image is a stack of read-only layers, each one a tarball of file changes, plus a small JSON file that lists them and the default command. When a container starts, the runtime mounts the layers with **overlayfs**: lower read-only layers and an upper writable layer on top. Reading a file finds it in the topmost layer that has it. Writing copies the file up into the writable layer first (copy-on-write). Deleting a file hides it with a marker called a whiteout.\n\nThis is why layers are shared between images, why deleting a big file in a later `RUN` does not shrink the image and why a container's own writes disappear when it is removed.",
+   "motion": {
+    "title": "Images and layers",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Base layer",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Layer 2",
+      "icon": "disk",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Writable layer",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Merged view",
+      "icon": "box",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Image layers are read-only and stacked.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A writable layer sits on top.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "overlayfs shows them as one merged folder.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which filesystem type stacks layers into one view?",
+    "code": "mount -t ___ overlay -o lowerdir=...",
+    "answers": [
+     [
+      "overlay",
+      "overlayfs"
+     ]
+    ],
+    "hint": "The type is named after the idea."
+   }
+  },
+  {
+   "concept": "Container networking by hand",
+   "title": "Networking by hand",
+   "examples": [
+    "Connect a namespace to the host with a veth pair",
+    "Give it internet with NAT, then clean up"
+   ],
+   "body": "A container's network is a **network namespace** plus a virtual cable. A `veth` pair is two linked virtual network cards: whatever goes into one comes out of the other. Put one end inside the container's namespace, plug the other into a **bridge** on the host (Docker's `docker0` is exactly that) and give each side an IP. The container reaches the internet through **NAT**: the host rewrites the source address with a masquerade rule, and sends replies back.\n\nPort publishing (`-p 8080:80`) is one more NAT rule, a DNAT that sends traffic for host port 8080 to the container's IP and port 80.",
+   "motion": {
+    "title": "Networking by hand",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Container ns",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "veth pair",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Bridge",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Host NAT",
+      "icon": "globe",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A veth pair is a virtual cable with one end in the namespace.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The other end joins a bridge on the host.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "NAT lets the container reach the internet.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which interface type is a virtual cable with two ends?",
+    "code": "ip link add a type ___ peer name b",
+    "answers": [
+     [
+      "veth"
+     ]
+    ],
+    "hint": "Short for virtual ethernet."
+   }
+  },
+  {
+   "concept": "The runtime chain: dockerd, containerd and runc",
+   "title": "The runtime chain",
+   "examples": [
+    "Run a container with runc directly",
+    "See which program started your container"
+   ],
+   "body": "After `docker run`, the CLI asks `dockerd`. The daemon asks `containerd` to manage the container. `containerd` starts a small `containerd-shim` process for it, and the shim calls `runc`. `runc` reads an **OCI bundle**, which is a folder with a `rootfs/` and a `config.json` describing namespaces, mounts, cgroup limits and the command, creates the box and starts your process. Then `runc` exits, and the shim stays as the parent so the container survives a daemon restart.\n\nKubernetes talks to `containerd` (or CRI-O) directly through the CRI, with no Docker daemon in between. That is why `docker ps` shows nothing on a modern Kubernetes node and you use `crictl ps` instead.",
+   "motion": {
+    "title": "The runtime chain",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "dockerd",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "containerd",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "shim",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "runc",
+      "icon": "container",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "dockerd asks containerd to run a container.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "containerd starts a shim for it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "runc sets up namespaces and cgroups, then exits.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which low-level tool creates the container process from an OCI bundle?",
+    "code": "sudo ___ run mybox",
+    "answers": [
+     [
+      "runc"
+     ]
+    ],
+    "hint": "Docker and containerd both call it."
+   }
+  },
+  {
+   "concept": "Reading a failure from the box",
+   "title": "Reading a failure",
+   "examples": [
+    "Inspect the namespaces of a running container",
+    "Limit memory and see the OOM kill"
+   ],
+   "body": "Most container failures map to one part of the box. Exit code 137 is SIGKILL, often the OOM killer, so check `docker inspect` for `OOMKilled` and the cgroup memory limit. Exit code 143 is SIGTERM, a clean stop. A process that cannot bind a port may be in a different network namespace than you think. \"No space left on device\" can be the overlay's disk or an inode shortage. A process that ignores `docker stop` is probably PID 1 without a signal handler, so use `--init`.\n\nWhen you do not know which part, check them in order: namespaces (`ls -l /proc/<pid>/ns`), cgroup limits (`cat /sys/fs/cgroup/.../memory.max`), mounts (`findmnt`) and network (`nsenter -t <pid> -n ip a`).",
+   "motion": {
+    "title": "Reading a failure",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Symptom",
+      "icon": "bug",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check limits",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check namespace",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cause",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from the symptom such as exit 137 or a missing network.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Look at limits, then at what the process can see.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The box explains the failure.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A container dies with exit code 137. Which signal killed it?",
+    "code": "137 = 128 + ___ (SIGKILL)",
+    "answers": [
+     [
+      "9"
+     ]
+    ],
+    "hint": "SIGKILL is signal number 9."
+   }
+  }
+ ]
+}

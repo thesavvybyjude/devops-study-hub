@@ -1,0 +1,1150 @@
+{
+ "pages": [
+  {
+   "concept": "Metrics, time series and labels",
+   "title": "Metrics and labels",
+   "examples": [
+    "A local stack: Prometheus, Alertmanager, Grafana and Loki",
+    "Prometheus config and an alert rule file"
+   ],
+   "body": "A **metric** is a number measured over time. Each combination of a metric name and a set of **labels** is one **time series**: `http_requests_total{service=\"shop\",status=\"500\"}` is a different series from the one with `status=\"200\"`. Prometheus **scrapes** (pulls) the `/metrics` page of each target every few seconds and stores the samples. Labels are the power and the danger: they let you slice data by service or pod, but every new label value creates a new series, so never use user IDs or request IDs as labels (this is called high cardinality and it can crash the server).",
+   "motion": {
+    "title": "Metrics and labels",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Target",
+      "icon": "server",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Prometheus scrape",
+      "icon": "chart",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Series with labels",
+      "icon": "db",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Prometheus pulls /metrics on a schedule.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each label combination is its own series.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which property of labels can crash Prometheus if values are unbounded?",
+    "code": "high ___",
+    "answers": [
+     [
+      "cardinality"
+     ]
+    ],
+    "hint": "Many unique values."
+   }
+  },
+  {
+   "concept": "Metric types: counter, gauge and histogram",
+   "title": "Counter, gauge, histogram",
+   "examples": [],
+   "body": "A **counter** only goes up (requests served, errors) and resets when a process restarts. A **gauge** goes up and down (memory in use, queue length). A **histogram** counts observations in buckets (how many requests took under 0.1 s, under 0.5 s and so on) and is what you use to compute latency percentiles. A raw counter value means little. What matters is how fast it changes, which is what `rate()` gives you.",
+   "motion": {
+    "title": "Counter, gauge, histogram",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Counter",
+      "icon": "chart",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Gauge",
+      "icon": "chart",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Histogram",
+      "icon": "chart",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A counter only goes up.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A gauge goes up and down.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric type only ever goes up (until a restart)?",
+    "code": "A ___ only increases",
+    "answers": [
+     [
+      "counter"
+     ]
+    ],
+    "hint": "Requests served."
+   }
+  },
+  {
+   "concept": "PromQL: instant vectors, range vectors and rate",
+   "title": "PromQL basics",
+   "examples": [
+    "PromQL: first queries"
+   ],
+   "body": "A selector like `http_requests_total{service=\"shop\"}` returns an **instant vector**: the latest value of every matching series. Adding a window like `[5m]` makes it a **range vector**: the last five minutes of samples per series. Functions such as `rate()` and `increase()` take a range vector. `rate(http_requests_total[5m])` is the per-second average speed over five minutes, calculated per series and tolerant of counter resets. Use a window of at least four times the scrape interval.",
+   "motion": {
+    "title": "PromQL basics",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Counter",
+      "icon": "chart",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "rate over 5m",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Per-second speed",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A raw counter only grows.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "rate turns it into a speed.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which function turns a counter into per-second speed?",
+    "code": "___(http_requests_total[5m])",
+    "answers": [
+     [
+      "rate"
+     ]
+    ],
+    "hint": "Not increase."
+   }
+  },
+  {
+   "concept": "Aggregation: sum, by and without",
+   "title": "Aggregation",
+   "examples": [
+    "PromQL: first queries",
+    "PromQL for errors, latency and saturation"
+   ],
+   "body": "One service has many pods, so you aggregate. `sum(rate(http_requests_total[5m]))` is the total request rate. `sum by (service) (...)` keeps one result per service. `sum without (pod) (...)` removes only the pod label and keeps the rest. Other aggregations are `avg`, `max`, `min`, `count` and `topk`. A common error rate is a ratio of two sums: errors divided by all requests, aggregated the same way on both sides.",
+   "motion": {
+    "title": "Aggregation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Many pods",
+      "icon": "pod",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "sum by service",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "One number",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each pod has its own series.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "sum by (service) combines them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which keyword keeps only the listed labels in an aggregation?",
+    "code": "sum ___ (service) (rate(x[5m]))",
+    "answers": [
+     [
+      "by"
+     ]
+    ],
+    "hint": "Opposite of without."
+   }
+  },
+  {
+   "concept": "Quantiles from histograms",
+   "title": "Quantiles",
+   "examples": [
+    "PromQL for errors, latency and saturation"
+   ],
+   "body": "`histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))` computes the 95th-percentile latency: the time that 95% of requests are faster than. The `le` label (\"less than or equal\") must be kept when you aggregate. Percentiles matter more than averages because a few slow requests ruin the experience while hardly moving the mean. The quality of the answer depends on the bucket boundaries, so choose buckets around your latency goal.",
+   "motion": {
+    "title": "Quantiles",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Buckets",
+      "icon": "chart",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "histogram_quantile",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "p95 latency",
+      "icon": "clock",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Buckets count requests under each time.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "histogram_quantile estimates the percentile.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which label must stay in the sum for histogram_quantile?",
+    "code": "sum by (___) (rate(x_bucket[5m]))",
+    "answers": [
+     [
+      "le"
+     ]
+    ],
+    "hint": "Less than or equal."
+   }
+  },
+  {
+   "concept": "Recording rules and alert rules",
+   "title": "Recording and alert rules",
+   "examples": [
+    "Prometheus config and an alert rule file"
+   ],
+   "body": "A **recording rule** pre-computes an expensive query and stores the result as a new series, such as `job:http_errors:ratio5m`, so dashboards and alerts stay fast. An **alert rule** is a PromQL expression plus a `for:` duration, labels and annotations. The `for` clause means the condition must hold continuously before the alert fires, which filters out spikes. Prometheus evaluates rules and sends firing alerts to Alertmanager.",
+   "motion": {
+    "title": "Recording and alert rules",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "PromQL rule",
+      "icon": "code",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "for: 5m",
+      "icon": "clock",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Firing alert",
+      "icon": "bell",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The expression must stay true for the for duration.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Then the alert fires to Alertmanager.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which alert rule field requires the condition to persist?",
+    "code": "___: 5m",
+    "answers": [
+     [
+      "for"
+     ]
+    ],
+    "hint": "A duration."
+   }
+  },
+  {
+   "concept": "What to alert on",
+   "title": "What to alert on",
+   "examples": [],
+   "body": "Alert on **symptoms users feel**: error rate, latency, and \"is it up and answering\". Use causes (CPU, disk) as warnings or dashboard material, except when they predict a certain outage (a disk that will be full in four hours). Every alert should say what is wrong, how bad it is, where to look and what to do first, and should link to a runbook. If an alert fires and nobody needs to act, delete or fix it.",
+   "motion": {
+    "title": "What to alert on",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "User symptom",
+      "icon": "users",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Runbook",
+      "icon": "doc",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Alert on what users feel.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Every alert links to a runbook.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Should you page on high CPU or on user-facing errors?",
+    "code": "Alert on ___ that users feel",
+    "answers": [
+     [
+      "symptoms",
+      "errors",
+      "symptom"
+     ]
+    ],
+    "hint": "Not causes."
+   }
+  },
+  {
+   "concept": "Alertmanager: routing, grouping, inhibition and silences",
+   "title": "Alertmanager",
+   "examples": [
+    "Alertmanager routing, grouping and inhibition",
+    "Generate traffic and watch an alert fire",
+    "Silence an alert and test routing"
+   ],
+   "body": "Alertmanager receives alerts and decides who hears about them. A **route** tree matches labels (`severity=page` goes to the on-call phone, `severity=warning` goes to chat). **group_by** merges related alerts into one message so a failing cluster does not send two hundred notifications. **group_wait**, **group_interval** and **repeat_interval** control how long it waits to batch, how often it sends updates and how often it repeats. **Inhibition** mutes lower-level alerts when a higher-level one is firing (do not page for every pod when the whole node is down). A **silence** mutes matching alerts for a set time during planned maintenance. Test the config with `amtool`.",
+   "motion": {
+    "title": "Alertmanager",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Alert",
+      "icon": "bell",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Route tree",
+      "icon": "branch",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Group and inhibit",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Receiver",
+      "icon": "users",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Alerts match a route by label.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "They are grouped and lower ones can be inhibited.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The receiver gets one message.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which tool tests Alertmanager routing and silences?",
+    "code": "___ config routes test",
+    "answers": [
+     [
+      "amtool"
+     ]
+    ],
+    "hint": "Alert manager tool."
+   }
+  },
+  {
+   "concept": "Logs with LogQL",
+   "title": "LogQL",
+   "examples": [
+    "Send logs to Loki and query them with LogQL"
+   ],
+   "body": "**Loki** stores logs indexed only by labels, so searching is a two-step: a stream selector chooses the logs, then filters narrow them. `{app=\"shop\"} |= \"error\"` keeps lines containing \"error\". `| json` parses JSON lines into labels so you can filter `| level=\"error\"` or `| status >= 500`. A metric query such as `sum by (app) (rate({namespace=\"prod\"} |= \"error\" [5m]))` turns logs into a rate you can graph or alert on. Keep label sets small and put detail in the log line.",
+   "motion": {
+    "title": "LogQL",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Stream selector",
+      "icon": "eye",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Line filter",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Matching lines",
+      "icon": "doc",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Choose logs by labels.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Filter lines with |= or parse with json.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which operator keeps log lines that contain a text?",
+    "code": "{app=\"shop\"} ___ \"error\"",
+    "answers": [
+     [
+      "|="
+     ]
+    ],
+    "hint": "Pipe equals."
+   }
+  },
+  {
+   "concept": "Traces and correlation",
+   "title": "Traces",
+   "examples": [
+    "Instrument an app with traces (OpenTelemetry)"
+   ],
+   "body": "A **trace** follows one request through many services. It is made of **spans**: one per operation, with a start, a duration, a parent and attributes. A trace ID is passed between services in a header (the W3C `traceparent` header is the standard) so all spans join up. **OpenTelemetry** is the common standard and set of libraries for producing traces, metrics and logs. Put the trace ID in every log line, and you can jump from a slow request in a metric to its trace and from the trace to its logs.",
+   "motion": {
+    "title": "Traces",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Request",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Span A",
+      "icon": "clock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Span B",
+      "icon": "clock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Trace ID",
+      "icon": "key",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A request passes through services.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each operation is a span with timing.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A trace ID joins them and the logs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which header carries the W3C trace context?",
+    "code": "___",
+    "answers": [
+     [
+      "traceparent"
+     ]
+    ],
+    "hint": "One word, lowercase."
+   }
+  },
+  {
+   "concept": "The USE and RED methods",
+   "title": "USE and RED",
+   "examples": [],
+   "body": "The **USE method** checks every resource with three questions: **U**tilization (how busy), **S**aturation (how much work is waiting) and **E**rrors. Apply it to CPU, memory, disk and network. The **RED method** checks every service: **R**ate, **E**rrors and **D**uration. USE finds machine bottlenecks and RED finds user-facing symptoms. Between them, you can say which part is limited and whether users feel it.",
+   "motion": {
+    "title": "USE and RED",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Resource",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "USE",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Service",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "RED",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "USE asks utilization, saturation, errors.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Apply it to resources.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "RED asks rate, errors, duration for services.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the S in USE stand for?",
+    "code": "Utilization, ___, Errors",
+    "answers": [
+     [
+      "Saturation",
+      "saturation"
+     ]
+    ],
+    "hint": "Work waiting."
+   }
+  },
+  {
+   "concept": "Investigating an incident with metrics",
+   "title": "Investigating with metrics",
+   "examples": [
+    "Generate traffic and watch an alert fire"
+   ],
+   "body": "Work in a fixed order. Start with the user-facing symptom (RED for the service). Find when it started and what else changed at that time (a deploy, a config change, a traffic spike). Narrow by label: which pod, which route, which dependency. Check the resource layer with USE. Then jump to logs and traces for the exact failing request. Write down each finding as you go, and when the cause is clear, fix it and confirm the metric recovers.",
+   "motion": {
+    "title": "Investigating with metrics",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Symptom",
+      "icon": "bug",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "What changed",
+      "icon": "clock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Narrow by label",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Logs and traces",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start at the user symptom.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Find what changed at that time.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Narrow by label then read logs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the first question after you see the symptom?",
+    "code": "What ___ recently?",
+    "answers": [
+     [
+      "changed"
+     ]
+    ],
+    "hint": "Deploys and config."
+   }
+  },
+  {
+   "concept": "Watching Kubernetes with USE",
+   "title": "Watching Kubernetes",
+   "examples": [
+    "Kubernetes USE queries"
+   ],
+   "body": "In Kubernetes, **node_exporter** gives machine metrics and **kube-state-metrics** gives the state of objects (restarts, pending pods, deployments not ready). Useful signals: container restarts, pods stuck pending, CPU throttling (a container hitting its CPU limit), memory near its limit, node disk pressure and network errors. For each resource ask the USE questions and confirm with a query.",
+   "motion": {
+    "title": "Watching Kubernetes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "node_exporter",
+      "icon": "server",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "kube-state-metrics",
+      "icon": "k8s",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "USE queries",
+      "icon": "chart",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Node metrics show machine USE.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "kube-state-metrics shows object state like restarts.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which exporter gives the state of Kubernetes objects such as restarts?",
+    "code": "___-state-metrics",
+    "answers": [
+     [
+      "kube"
+     ]
+    ],
+    "hint": "kube-state-metrics."
+   }
+  }
+ ]
+}

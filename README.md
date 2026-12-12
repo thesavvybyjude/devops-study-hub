@@ -20,10 +20,11 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 
 ## What you get
 
-- **40 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus two bonus engineering modules: system design and spec-driven development
-- **505 short pages**, one idea each, in the W3Schools style
-- **Exams and certificates**: a timed exam for every module and six certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 548 questions. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
+- **48 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a monitoring deep dive, an on-call shift with a final practical, career and interviews, and ten pet projects
+- **609 short pages**, one idea each, in the W3Schools style
+- **Exams and certificates**: a timed exam for every module and six certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 628 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
+- **Sandbox simulators** that run in the page with nothing to install: a toy Linux shell, Docker, Kubernetes with kubectl and Helm, a network with hidden faults to diagnose, Git with merge conflicts and a CI pipeline, a Kanban flow lab, an editor-keys drill, a spaced-repetition review queue and built-in docs. They are simplified on purpose and are not real machines
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
@@ -76,7 +77,7 @@ bash setup/verify-toolbox.sh
 
 ## Publishing (automated)
 
-Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check in light and dark, opens all 880 routes in a headless browser, runs an end-to-end test of the exam and certificate flow, validates the 548-question bank, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
+Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check in light and dark, opens all 1,070 routes in a headless browser, runs an end-to-end test of the exam and certificate flow, drives every sandbox simulator, validates the 628-question bank, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
 
 ```bash
 tools/publish.sh "what changed"     # build + check + commit + push in one command

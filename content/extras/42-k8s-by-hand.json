@@ -1,0 +1,1331 @@
+{
+ "pages": [
+  {
+   "concept": "The layers of a cluster",
+   "title": "Layers of a cluster",
+   "examples": [
+    "Local cluster for the add-on labs"
+   ],
+   "body": "From the bottom: the machine (kernel, swap off, clock in sync), the container runtime (containerd), the kubelet (the node agent), the control plane (API server, etcd, scheduler, controller manager), the network (a CNI plugin such as Cilium) and then add-ons and workloads. When something breaks, check from the bottom up. A pod stuck in `Pending` is a scheduler or capacity problem, but a node that is `NotReady` is almost always the kubelet, the runtime or the network.",
+   "motion": {
+    "title": "Layers of a cluster",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Hardware",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "OS and runtime",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Control plane",
+      "icon": "k8s",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Workloads",
+      "icon": "pod",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Machines run an operating system and a container runtime.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The control plane stores and decides.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Workloads run on the nodes.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which component stores all cluster state?",
+    "code": "The key-value store named ___",
+    "answers": [
+     [
+      "etcd"
+     ]
+    ],
+    "hint": "It is the cluster's database."
+   }
+  },
+  {
+   "concept": "The reconcile loop and operators",
+   "title": "Reconcile loop",
+   "examples": [],
+   "body": "Every Kubernetes controller does the same thing forever: read the desired state from the API server, look at reality, and act to make them match. A Deployment controller creates ReplicaSets, a ReplicaSet controller creates pods, the scheduler picks a node for each pod, and the kubelet on that node starts the containers. An **operator** is a controller you write or install for your own kind of object, such as a database, using a CustomResourceDefinition.\n\nThis is why you do not \"run\" things in Kubernetes. You write down what you want and controllers keep working until it is true, including after a crash.",
+   "motion": {
+    "title": "Reconcile loop",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Desired state",
+      "icon": "doc",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Controller",
+      "icon": "robot",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Actual state",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You declare what you want.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A controller compares it with what exists and acts until they match.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the name for the loop that moves actual state toward desired state?",
+    "code": "the ___ loop",
+    "answers": [
+     [
+      "reconcile",
+      "reconciliation",
+      "control"
+     ]
+    ],
+    "hint": "Controllers do this forever."
+   }
+  },
+  {
+   "concept": "Nodes, the scheduler and the kubelet",
+   "title": "Scheduler and kubelet",
+   "examples": [],
+   "body": "The **scheduler** watches for pods with no node, filters out nodes that cannot run them (not enough CPU or memory, taints without tolerations, wrong labels) and scores the rest. It writes only one thing: the chosen node name. The **kubelet** on that node sees a pod assigned to it, asks the runtime to pull images and start containers, runs probes and reports status back.\n\nBecause the kubelet talks to the runtime through the CRI, the same kubelet works with containerd or CRI-O.",
+   "motion": {
+    "title": "Scheduler and kubelet",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Pod",
+      "icon": "pod",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Scheduler",
+      "icon": "brain",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Node",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Kubelet",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A new Pod has no node.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The scheduler picks a node that fits.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The kubelet on that node starts the containers.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which component decides which node a new Pod runs on?",
+    "code": "The ___ picks the node.",
+    "answers": [
+     [
+      "scheduler",
+      "kube-scheduler"
+     ]
+    ],
+    "hint": "It is not the kubelet."
+   }
+  },
+  {
+   "concept": "Static pods and how the control plane starts",
+   "title": "Static pods",
+   "examples": [
+    "Look at the static pods and the certificates"
+   ],
+   "body": "A **static pod** is defined by a YAML file in a folder on the node, `/etc/kubernetes/manifests` by default, and is run by the kubelet itself with no help from the API server. `kubeadm` writes manifests for `kube-apiserver`, `kube-controller-manager`, `kube-scheduler` and `etcd` there. The kubelet starts them, and then it registers read-only \"mirror pods\" in the API so you can see them with `kubectl`.\n\nTwo consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.",
+   "motion": {
+    "title": "Static pods",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Manifest file",
+      "icon": "doc",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Kubelet",
+      "icon": "gear",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Control plane pod",
+      "icon": "k8s",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "kubeadm writes manifests in /etc/kubernetes/manifests.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The kubelet starts them without an API server.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which folder holds static pod manifests?",
+    "code": "ls /etc/kubernetes/___",
+    "answers": [
+     [
+      "manifests"
+     ]
+    ],
+    "hint": "Plural."
+   }
+  },
+  {
+   "concept": "Certificates and the PKI",
+   "title": "Certificates and PKI",
+   "examples": [
+    "Look at the static pods and the certificates"
+   ],
+   "body": "A kubeadm cluster is held together by certificates under `/etc/kubernetes/pki`: a cluster CA, the API server's serving certificate, client certificates for the kubelet and the other components, and a separate CA for etcd. Components trust each other because the certificates chain to a CA they know. The kubeconfig files in `/etc/kubernetes` embed client certificates, including `admin.conf` for the cluster admin.\n\nLeaf certificates last one year by default and the CAs ten years. `kubeadm upgrade` renews the leaf certificates as part of the upgrade, so a cluster that is upgraded at least once a year never hits an expiry. Check with `kubeadm certs check-expiration` and renew with `kubeadm certs renew all`.",
+   "motion": {
+    "title": "Certificates and PKI",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "CA",
+      "icon": "key",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "API server cert",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Client cert",
+      "icon": "user",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Trusted call",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A cluster CA signs every certificate.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Components present certificates to prove who they are.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Expired certificates break the cluster.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which kubeadm command checks certificate expiry?",
+    "code": "kubeadm certs ___",
+    "answers": [
+     [
+      "check-expiration"
+     ]
+    ],
+    "hint": "It lists dates."
+   }
+  },
+  {
+   "concept": "Bootstrapping with kubeadm",
+   "title": "Bootstrapping with kubeadm",
+   "examples": [
+    "Prepare every machine for kubeadm",
+    "Install the Kubernetes packages",
+    "Initialise the control plane",
+    "Join the workers"
+   ],
+   "body": "`kubeadm init` on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a `kubeadm join` command with a bootstrap token. On each worker, `kubeadm join` uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.\n\nPre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run `kubeadm reset` before trying again.",
+   "motion": {
+    "title": "Bootstrapping with kubeadm",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prepare nodes",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "kubeadm init",
+      "icon": "k8s",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Join workers",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Ready cluster",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Swap off, modules loaded, runtime configured.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "kubeadm init creates the control plane.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Workers join with a token.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command creates the first control-plane node?",
+    "code": "sudo kubeadm ___",
+    "answers": [
+     [
+      "init"
+     ]
+    ],
+    "hint": "The opposite of join."
+   }
+  },
+  {
+   "concept": "Pod networking with Cilium",
+   "title": "Pod networking with Cilium",
+   "examples": [
+    "Install the Cilium network"
+   ],
+   "body": "A new cluster has nodes but no pod network, so nodes stay `NotReady` and CoreDNS stays `Pending`. A CNI plugin supplies the network: every pod gets an IP, and pods on different nodes can reach each other without NAT. **Cilium** does this with eBPF programs in the kernel, replaces much of `kube-proxy` if you ask it to, and enforces NetworkPolicy. You install it with its CLI or Helm, then check with `cilium status` and its connectivity test.",
+   "motion": {
+    "title": "Pod networking with Cilium",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Pod A",
+      "icon": "pod",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Cilium",
+      "icon": "net",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Pod B",
+      "icon": "pod",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pods need addresses and routes between nodes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A CNI plugin like Cilium provides them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does CNI stand for?",
+    "code": "Container ___ Interface",
+    "answers": [
+     [
+      "Network",
+      "network"
+     ]
+    ],
+    "hint": "It is about connections."
+   }
+  },
+  {
+   "concept": "Gateway API for traffic from outside",
+   "title": "Gateway API",
+   "examples": [
+    "Local cluster for the add-on labs",
+    "Install the Gateway API and a route"
+   ],
+   "body": "The **Gateway API** is the newer, more expressive way to bring traffic into a cluster than Ingress. A **GatewayClass** names the controller, a **Gateway** opens listeners (ports and hostnames) and **HTTPRoute** objects attach to a Gateway and send paths or hosts to Services. Roles are split: the platform team owns the Gateway, application teams own their routes. Gateway API objects are only definitions: you must also install a controller that implements them.",
+   "motion": {
+    "title": "Gateway API",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Gateway",
+      "icon": "lb",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "HTTPRoute",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Service",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Traffic arrives at a Gateway.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "An HTTPRoute matches hosts and paths.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It forwards to a Service.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which resource attaches routing rules to a Gateway?",
+    "code": "kind: ___",
+    "answers": [
+     [
+      "HTTPRoute"
+     ]
+    ],
+    "hint": "It is for HTTP."
+   }
+  },
+  {
+   "concept": "Helm for applications",
+   "title": "Helm",
+   "examples": [
+    "Install an application with Helm"
+   ],
+   "body": "**Helm** packages a set of Kubernetes manifests as a **chart** with values you can override, and tracks each install as a **release** with a revision history. `helm install` renders templates with your values and applies them, `helm upgrade` makes a new revision and `helm rollback` returns to an older one. Always read what a chart will create with `helm template` and pin the chart version.",
+   "motion": {
+    "title": "Helm",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Chart",
+      "icon": "box",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Values",
+      "icon": "doc",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Release",
+      "icon": "k8s",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A chart is a template package.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Values fill it in and Helm installs a release you can upgrade or roll back.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command reverts a release?",
+    "code": "helm ___ myapp 1",
+    "answers": [
+     [
+      "rollback"
+     ]
+    ],
+    "hint": "Opposite of upgrade."
+   }
+  },
+  {
+   "concept": "StatefulSets and persistent data",
+   "title": "StatefulSets",
+   "examples": [
+    "Run a database in a StatefulSet"
+   ],
+   "body": "A **StatefulSet** runs pods that need a stable identity: names `db-0`, `db-1`, a headless Service that gives each pod a stable DNS name and a `volumeClaimTemplates` section that gives each pod its own PersistentVolumeClaim that survives restarts. Pods start and stop in order. Use one for a database or anything with local state, and remember that a StatefulSet running one database pod is not a backup strategy.",
+   "motion": {
+    "title": "StatefulSets",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "StatefulSet",
+      "icon": "db",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Pod db-0",
+      "icon": "pod",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Volume claim",
+      "icon": "disk",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each Pod gets a stable name.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each also gets its own volume that stays after restarts.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which StatefulSet field creates one volume per Pod?",
+    "code": "___Templates",
+    "answers": [
+     [
+      "volumeClaim"
+     ]
+    ],
+    "hint": "volumeClaimTemplates."
+   }
+  },
+  {
+   "concept": "Access rights with RBAC",
+   "title": "RBAC",
+   "examples": [
+    "Give a user read access only"
+   ],
+   "body": "RBAC answers \"who may do what to which objects\". A **Role** lists allowed verbs on resources in one namespace and a **RoleBinding** gives it to users, groups or ServiceAccounts. **ClusterRole** and **ClusterRoleBinding** work cluster-wide. You test rules with `kubectl auth can-i VERB RESOURCE --as USER -n NAMESPACE`. Start with no rights and add the smallest set.",
+   "motion": {
+    "title": "RBAC",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "User",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "RoleBinding",
+      "icon": "key",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Role",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Allowed verbs",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A RoleBinding links a user to a Role.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The Role lists verbs on resources.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The result is allowed verbs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command checks what a user may do?",
+    "code": "kubectl auth ___ get pods --as dev",
+    "answers": [
+     [
+      "can-i"
+     ]
+    ],
+    "hint": "Can I?"
+   }
+  },
+  {
+   "concept": "etcd backup and restore",
+   "title": "etcd backup and restore",
+   "examples": [
+    "Take an etcd snapshot",
+    "Restore etcd from a snapshot"
+   ],
+   "body": "etcd holds all cluster state: every object you created. If you lose it, you lose the cluster. A **snapshot** is a point-in-time copy made with `etcdctl snapshot save`, and a **restore** with `etcdutl snapshot restore` builds a new data directory from it, which you then point the etcd static pod at. Take snapshots on a schedule, copy them off the node and rehearse a restore on a spare cluster. A backup you never restored is only a hope.",
+   "motion": {
+    "title": "etcd backup and restore",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "etcd",
+      "icon": "db",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Snapshot",
+      "icon": "disk",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Restore",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "etcdctl snapshot save writes a file.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Restore builds a new data directory from it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which etcdctl subcommand saves a backup?",
+    "code": "etcdctl snapshot ___ backup.db",
+    "answers": [
+     [
+      "save"
+     ]
+    ],
+    "hint": "Opposite of restore."
+   }
+  },
+  {
+   "concept": "Upgrading a cluster node by node",
+   "title": "Upgrading node by node",
+   "examples": [
+    "Upgrade the control plane",
+    "Upgrade a worker"
+   ],
+   "body": "Kubernetes releases a new minor version about three times a year and supports each for roughly a year. You upgrade **one minor version at a time**: control plane first, then workers. The **version skew** rules say the kubelet may be older than the API server by a few minor versions (check the current policy), never newer, and `kubectl` may be one minor version either side.\n\nFor each node: upgrade the `kubeadm` package, run `kubeadm upgrade apply` (first control plane node) or `kubeadm upgrade node` (others), **drain** the node so workloads move away, upgrade `kubelet` and `kubectl`, restart the kubelet and **uncordon** the node. Read the release notes for removed APIs first.",
+   "motion": {
+    "title": "Upgrading node by node",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Control plane",
+      "icon": "k8s",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Drain node",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Upgrade kubelet",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Uncordon",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Upgrade the control plane first.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Drain each worker, upgrade it, then uncordon.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Never skip minor versions.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command moves Pods off a node?",
+    "code": "kubectl ___ node1 --ignore-daemonsets",
+    "answers": [
+     [
+      "drain"
+     ]
+    ],
+    "hint": "Then uncordon."
+   }
+  },
+  {
+   "concept": "Breaking it on purpose",
+   "title": "Breaking it on purpose",
+   "examples": [
+    "Break the cluster on purpose"
+   ],
+   "body": "You learn most by causing failures in a lab: stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate by changing the clock, remove a CNI file, change a control plane flag to something invalid. For each, write down the symptom you see first, the layer it lives in, the evidence that confirms it and the fix. That table is your troubleshooting map.",
+   "motion": {
+    "title": "Breaking it on purpose",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Break one thing",
+      "icon": "bug",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Observe",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Repair",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Notes",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Stop a component or expire a certificate in a lab.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Read the symptoms.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fix it and write the cause.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the first thing to write down after you break a lab cluster?",
+    "code": "Write the ___ you saw before you fix it.",
+    "answers": [
+     [
+      "symptom",
+      "symptoms",
+      "error",
+      "errors"
+     ]
+    ],
+    "hint": "What it looked like."
+   }
+  }
+ ]
+}

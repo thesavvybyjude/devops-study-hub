@@ -1,0 +1,1052 @@
+{
+ "pages": [
+  {
+   "concept": "The path of a URL",
+   "title": "Path of a URL",
+   "examples": [],
+   "body": "Opening a URL does eight things in order. The browser asks DNS for the IP address. It decides whether that IP is on its own network or behind a gateway. It uses ARP to learn the hardware address of the next machine. It opens a TCP connection to the port. It starts TLS and checks the certificate. It sends an HTTP request. A proxy or load balancer may forward the request to an application, which may ask a database. A failure at step N makes every later step impossible, so you always test in order.",
+   "motion": {
+    "title": "Path of a URL",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "DNS",
+      "icon": "globe",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Route and ARP",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "TCP and TLS",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "HTTP app",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The name becomes an IP address.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The packet finds its next hop.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A secure connection carries the request.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which step turns a name into an IP address?",
+    "code": "The first step is ___",
+    "answers": [
+     [
+      "dns",
+      "DNS"
+     ]
+    ],
+    "hint": "Domain Name System."
+   }
+  },
+  {
+   "concept": "Links, MAC addresses and ARP",
+   "title": "ARP",
+   "examples": [
+    "See your link, address and route",
+    "Read the neighbour table and test ARP"
+   ],
+   "body": "On your local network, machines are reached by **MAC address**, a hardware address on the network card. IP addresses say where a packet is going overall, but the next hop on the wire needs a MAC. **ARP** (Address Resolution Protocol) asks the local network \"who has IP 192.168.1.1?\" and the owner replies with its MAC. The answer is kept for a short time in the **neighbour table**, shown with `ip neigh`.\n\nARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and `FAILED` or `INCOMPLETE` in `ip neigh` means nobody answered on that link.",
+   "motion": {
+    "title": "ARP",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "IP address",
+      "icon": "net",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "ARP request",
+      "icon": "bell",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "MAC address",
+      "icon": "laptop",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Who has this IP?",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The owner replies with its MAC.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command shows the neighbour (ARP) table?",
+    "code": "ip ___",
+    "answers": [
+     [
+      "neigh",
+      "neighbour",
+      "neighbor"
+     ]
+    ],
+    "hint": "Short for neighbour."
+   }
+  },
+  {
+   "concept": "IP addresses, subnets and the routing table",
+   "title": "IP and routing",
+   "examples": [
+    "See your link, address and route"
+   ],
+   "body": "An IP address with a prefix, such as `192.168.1.25/24`, says which addresses are on the same network (here `192.168.1.0` to `192.168.1.255`). To reach any other address the machine sends the packet to a **gateway** listed in the **routing table**. `ip route` shows it. The line starting `default via` is the gateway for everything else. `ip route get 8.8.8.8` shows exactly which interface, gateway and source address will be used.\n\nTypical faults: no default route (you can reach the local network but nothing else), a route that points to a dead gateway, and overlapping subnets (for example a VPN using the same range as your home network).",
+   "motion": {
+    "title": "IP and routing",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Destination",
+      "icon": "globe",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Routing table",
+      "icon": "doc",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Gateway",
+      "icon": "net",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The machine looks up the destination.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "If it is not local, it uses the default gateway.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command shows the route a packet will take?",
+    "code": "ip route ___ 1.1.1.1",
+    "answers": [
+     [
+      "get"
+     ]
+    ],
+    "hint": "Ask for one destination."
+   }
+  },
+  {
+   "concept": "DHCP: where an address comes from",
+   "title": "DHCP",
+   "examples": [
+    "Watch DHCP happen"
+   ],
+   "body": "Most machines get their address, gateway and DNS server from a **DHCP** server. The exchange has four steps called DORA: the client broadcasts **D**iscover, a server replies with **O**ffer, the client sends **R**equest for that offer and the server sends **A**cknowledge. The address is leased for a time and renewed halfway through.\n\nWhen DHCP fails you see an address starting with `169.254` (a link-local address the machine gave itself), a missing default route or the wrong DNS server. Check the logs with `journalctl -u systemd-networkd` or `NetworkManager`, watch the exchange with `tcpdump -ni any port 67 or port 68`, and remember that a rogue second DHCP server on the network can hand out bad settings.",
+   "motion": {
+    "title": "DHCP",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Discover",
+      "icon": "bell",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Offer",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Request",
+      "icon": "bell",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Acknowledge",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Client broadcasts Discover.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Server answers with an Offer.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Client requests it and the server acknowledges.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the first D in DORA stand for?",
+    "code": "___ (client broadcast)",
+    "answers": [
+     [
+      "Discover",
+      "discover"
+     ]
+    ],
+    "hint": "Then Offer."
+   }
+  },
+  {
+   "concept": "DNS: names to addresses",
+   "title": "DNS",
+   "examples": [
+    "Check the DNS step"
+   ],
+   "body": "The resolver in your machine asks a configured DNS server, which may ask others, until it finds the record. `dig example.com` shows the answer, the server that gave it and the time taken. `dig +trace` shows the whole walk from the root servers. Common faults: the wrong resolver in `/etc/resolv.conf`, a record that was changed but is still cached (the **TTL** tells you how long), a missing record and a split-horizon setup where inside and outside answers differ.\n\nAlways test with `dig @8.8.8.8 name` and `dig @your-resolver name` to tell whether the problem is the record or your resolver.",
+   "motion": {
+    "title": "DNS",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Resolver",
+      "icon": "server",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Root and TLD",
+      "icon": "globe",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Answer",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The resolver asks upward if it does not know.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It returns the record and caches it for the TTL.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which tool traces DNS from the root?",
+    "code": "dig +___ example.com",
+    "answers": [
+     [
+      "trace"
+     ]
+    ],
+    "hint": "It follows the chain."
+   }
+  },
+  {
+   "concept": "TCP, ports and what \"connection refused\" means",
+   "title": "TCP and ports",
+   "examples": [
+    "Test a port, a listener and a refusal"
+   ],
+   "body": "A TCP connection starts with a three-way handshake. The three most common results are different problems. **Connection refused** means the machine answered and nothing listens on that port (or a firewall actively rejected it). **Timeout** means no answer at all, usually a firewall that drops packets or a wrong route. **Reset** means a connection was open and one side closed it abruptly.\n\n`ss -tlnp` lists what is listening locally and which program owns it. `nc -vz host port` or `curl -v telnet://host:port` tests whether a port accepts connections from where you stand.",
+   "motion": {
+    "title": "TCP and ports",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "SYN",
+      "icon": "bell",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Server port",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client sends a SYN.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A listener answers; no listener means refused, no answer means timeout.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command lists listening TCP ports?",
+    "code": "ss -___",
+    "answers": [
+     [
+      "tlnp",
+      "tln",
+      "ltn",
+      "tl"
+     ]
+    ],
+    "hint": "t l n p."
+   }
+  },
+  {
+   "concept": "NAT and the firewall",
+   "title": "NAT and firewall",
+   "examples": [
+    "Look at NAT and firewall rules"
+   ],
+   "body": "Your home or cloud network usually has private addresses, and a router rewrites them to one public address with **NAT**. For incoming traffic, a **port forward** or **DNAT** rule maps a public port to a private machine. On Linux, rules live in netfilter, shown by `nft list ruleset` or `iptables -t nat -L -n -v`, and the **conntrack** table (`conntrack -L`) remembers active connections. A packet counter that does not move in a rule tells you the traffic never reached it.\n\nThink of a firewall as a list read from top to bottom, with the first match winning. A single rule in the wrong order explains many \"it works from here but not from there\" faults.",
+   "motion": {
+    "title": "NAT and firewall",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Private host",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "NAT router",
+      "icon": "lb",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Public internet",
+      "icon": "globe",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The router rewrites the source address.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Conntrack remembers the connection for the reply.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which table remembers active connections on Linux netfilter?",
+    "code": "___ table",
+    "answers": [
+     [
+      "conntrack"
+     ]
+    ],
+    "hint": "Connection tracking."
+   }
+  },
+  {
+   "concept": "TLS and certificates",
+   "title": "TLS and certificates",
+   "examples": [
+    "Inspect a TLS certificate"
+   ],
+   "body": "TLS encrypts the connection and proves who the server is. The server sends a certificate, and the client checks that it names the right host, is not expired, and chains to a trusted authority. `openssl s_client -connect host:443 -servername host` shows the chain and dates, and `curl -v` shows the handshake. Typical faults: an expired certificate, a certificate for another name, a missing intermediate certificate, a wrong system clock and a proxy that terminates TLS with its own certificate.",
+   "motion": {
+    "title": "TLS and certificates",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client hello",
+      "icon": "bell",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Certificate",
+      "icon": "lock",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Verified",
+      "icon": "check",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The server sends its certificate.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The client checks name, dates and chain.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which tool opens a raw TLS connection to inspect a certificate?",
+    "code": "openssl ___ -connect host:443",
+    "answers": [
+     [
+      "s_client"
+     ]
+    ],
+    "hint": "s underscore client."
+   }
+  },
+  {
+   "concept": "HTTP, proxies and the 502 versus 504 split",
+   "title": "502 versus 504",
+   "examples": [
+    "Time every step of an HTTP request"
+   ],
+   "body": "HTTP status codes tell you who is complaining. 4xx means the request was wrong (401 and 403 are about identity and permission, 404 is not found, 429 is too many requests). 5xx means the server side failed. When a proxy or load balancer sits in front, two codes matter: **502 Bad Gateway** means the proxy could not get a valid reply from the application (it refused, crashed or sent garbage), and **504 Gateway Timeout** means the application was too slow and the proxy gave up waiting. A 502 usually points to a crashed or unreachable app. A 504 points to a slow app, a slow database or a proxy timeout set too low.",
+   "motion": {
+    "title": "502 versus 504",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Proxy",
+      "icon": "lb",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "App",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The proxy forwards the request.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "502 means a bad or refused reply; 504 means it timed out.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which code means the upstream was too slow?",
+    "code": "HTTP ___",
+    "answers": [
+     [
+      "504"
+     ]
+    ],
+    "hint": "Gateway timeout."
+   }
+  },
+  {
+   "concept": "VPNs and tunnels",
+   "title": "VPNs and tunnels",
+   "examples": [
+    "A minimal WireGuard tunnel"
+   ],
+   "body": "A VPN or tunnel wraps traffic inside other traffic. **WireGuard** is a small, fast example: each side has a key pair, lists the other side's public key and the addresses it may send, and a virtual interface carries the traffic. Failures follow a pattern: no handshake (a firewall blocks the UDP port or a key is wrong), a handshake but no traffic (wrong `AllowedIPs` or a missing route), and slowness from a smaller **MTU** that makes packets fragment. `wg show` prints the latest handshake time, which is the first thing to check.",
+   "motion": {
+    "title": "VPNs and tunnels",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Peer A",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "WireGuard tunnel",
+      "icon": "lock",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Peer B",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each side knows the other's public key.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Traffic for AllowedIPs goes through the tunnel.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command shows the latest handshake?",
+    "code": "sudo wg ___",
+    "answers": [
+     [
+      "show"
+     ]
+    ],
+    "hint": "It prints peers."
+   }
+  },
+  {
+   "concept": "A layer-by-layer method",
+   "title": "Layer-by-layer method",
+   "examples": [
+    "A small triage script"
+   ],
+   "body": "Work from the bottom. First the link (`ip link`: is the interface up with a carrier?). Then the address and route (`ip addr`, `ip route get`). Then the neighbour (`ip neigh`). Then DNS (`dig`). Then TCP (`nc`, `ss`). Then TLS (`openssl s_client`). Then HTTP (`curl -v`). Then the proxy and the application logs. At every step write down what you expected, what you saw and what you concluded. When two steps both look fine and the result is still wrong, compare with a working machine and find the one difference.",
+   "motion": {
+    "title": "Layer-by-layer method",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Link",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Address and route",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "DNS and port",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "App",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Test the lowest layer first.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Move up one layer at a time.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Stop at the first failure.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In which direction do you test the layers?",
+    "code": "Start at the ___ (link) and go up",
+    "answers": [
+     [
+      "bottom",
+      "lowest"
+     ]
+    ],
+    "hint": "Not from the application."
+   }
+  },
+  {
+   "concept": "Capturing packets with tcpdump",
+   "title": "tcpdump",
+   "examples": [
+    "Capture and read a handshake"
+   ],
+   "body": "When commands disagree with your theory, look at the wire. `tcpdump -ni eth0 host 10.0.0.5 and port 443` prints packets, and `-w file.pcap` saves them to open in Wireshark. Read the pattern: a SYN with no SYN-ACK means the packet is lost or dropped, a SYN-ACK that never gets an ACK points to asymmetric routing, and a RST is an active refusal. Capture the smallest filter you can, for the shortest time, on a system you are allowed to inspect, and remember that captures can contain private data.",
+   "motion": {
+    "title": "tcpdump",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Filter",
+      "icon": "eye",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "tcpdump",
+      "icon": "terminal",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Flags",
+      "icon": "doc",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with a narrow filter.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Read the TCP flags: SYN, SYN-ACK, RST.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which flag writes packets to a file?",
+    "code": "tcpdump -i any -___ out.pcap",
+    "answers": [
+     [
+      "w"
+     ]
+    ],
+    "hint": "w for write."
+   }
+  }
+ ]
+}

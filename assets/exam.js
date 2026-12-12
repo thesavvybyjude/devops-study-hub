@@ -13,8 +13,8 @@
   /* the certificate exams: scope, length, time and pass mark */
   const ALL = null;
   const CERTS = [
-    { id: 'foundations', title: 'DevOps Foundations', level: 'Associate', n: 30, mins: 40, pass: 70, mods: ['intro', 'roadmap', 'linux', 'networking', 'scripting', 'git', 'docker'], blurb: 'Linux, networking, scripting, Git and Docker: the ground every other skill stands on.' },
-    { id: 'delivery', title: 'CI/CD, Cloud and Kubernetes Practitioner', level: 'Practitioner', n: 40, mins: 55, pass: 70, mods: ['cicd', 'jenkins', 'gitlab', 'releases-gitops', 'aws', 'cloud-other', 'terraform', 'ansible', 'kubernetes', 'observability', 'sre'], blurb: 'Pipelines, releases, cloud, infrastructure as code, Kubernetes, monitoring and reliability.' },
+    { id: 'foundations', title: 'DevOps Foundations', level: 'Associate', n: 30, mins: 40, pass: 70, mods: ['intro', 'roadmap', 'linux', 'networking', 'scripting', 'git', 'docker', 'containers-scratch', 'network-troubleshooting'], blurb: 'Linux, networking, scripting, Git and Docker: the ground every other skill stands on.' },
+    { id: 'delivery', title: 'CI/CD, Cloud and Kubernetes Practitioner', level: 'Practitioner', n: 40, mins: 55, pass: 70, mods: ['cicd', 'jenkins', 'gitlab', 'releases-gitops', 'aws', 'cloud-other', 'terraform', 'ansible', 'kubernetes', 'observability', 'sre', 'k8s-by-hand', 'iac-cluster', 'monitoring-deep', 'oncall-final'], blurb: 'Pipelines, releases, cloud, infrastructure as code, Kubernetes, monitoring and reliability.' },
     { id: 'devsecops', title: 'DevSecOps Practitioner', level: 'Practitioner', n: 40, mins: 55, pass: 75, mods: ['container-security', 'k8s-security', 'devsecops', 'security-foundations', 'threat-modeling', 'secure-code', 'secrets-mgmt', 'supply-chain', 'dast', 'policy-as-code', 'runtime-soc', 'incident-compliance', 'devsecops-capstone'], blurb: 'Security built into the pipeline: threat models, SAST and DAST, secrets, supply chain, policy as code, runtime and incident response.' },
     { id: 'ai-native', title: 'AI-Native Security', level: 'Specialist', n: 20, mins: 30, pass: 75, mods: ['ai-devops', 'llm-security', 'ai-native-devsecops'], blurb: 'Working with AI agents safely, and defending systems that contain language models.' },
     { id: 'design', title: 'Engineering Design: Systems and Specs', level: 'Specialist', n: 30, mins: 40, pass: 70, mods: ['enterprise', 'architecture', 'system-design', 'spec-driven-dev'], blurb: 'Architecture, system design (estimates, caching, queues, limits) and spec-driven development.' },
@@ -311,5 +311,34 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
     $('#vf').onsubmit = e => { e.preventDefault(); check(); }; if (code) check();
   }
 
-  window.Exam = { hub, run, certs: certsPage, verify, _sha256: sha256, _code: codeFor, CERTS };
+
+  /* ---------- placement check: 8 quick questions, no timer, no certificate ---------- */
+  async function placement(id) {
+    const main = D().main, m = D().IDX().find(x => x.id === id);
+    if (!m) return hub();
+    document.title = 'Placement check · ' + m.title + ' · DevOps Study Hub';
+    main.innerHTML = '<div class="col"><p>Loading…</p></div>';
+    let bk; try { bk = await bank(); } catch (e) { main.innerHTML = '<div class="col"><p>Could not load the question bank.</p></div>'; return; }
+    const r = rng((Date.now() ^ seedOf('place' + id)) >>> 0);
+    const qs = shuffle(Object.values(bk).filter(q => q.m === id), r).slice(0, 8);
+    const att = { seed: (Date.now() & 0xffff) >>> 0 }, V = qs.map(q => { const perm = shuffle(q.o.map((_, i) => i), rng(att.seed ^ seedOf(q.i))); return { q, perm, right: perm.indexOf(q.a) }; });
+    const crumb = `<div class="crumb"><a href="#${m.id}">${+m.order}. ${esc(m.title)}</a> › Placement check</div>`;
+    main.innerHTML = `<article class="col">${crumb}<h1>Where should you start in "${esc(m.title)}"?</h1>
+      <p class="lead">Eight questions, no timer, nothing is saved or scored for a certificate. Pick the best answer for each, and you get a suggested starting point: Beginner, Intermediate or Experienced.</p>
+      <form id="pf">${V.map((v, i) => `<fieldset class="qq"><legend><small class="xq">Question ${i + 1} of ${V.length}</small> ${inl(v.q.q)}</legend>${v.perm.map((oi, k) => `<label class="op"><input type="radio" name="q${i}" value="${k}"> <b>${'ABCD'[k] || k + 1}</b> ${inl(v.q.o[oi])}</label>`).join('')}</fieldset>`).join('')}
+      <div class="btns"><button class="btn" type="submit">See my starting point ❯</button><a class="btn ghost" href="#${m.id}">Skip, start from page one</a></div></form><div id="pres" aria-live="polite"></div></article>`;
+    $('#pf').onsubmit = e => {
+      e.preventDefault();
+      const fd = new FormData($('#pf')); let ok = 0; const miss = [];
+      V.forEach((v, i) => { const a = fd.get('q' + i); if (a !== null && +a === v.right) ok++; else miss.push(v); });
+      const lvl = ok >= 7 ? ['Experienced', 'You know most of this. Skim the pages, do the labs, then take the module exam.', '#exam/m-' + m.id, 'Take the module exam']
+        : ok >= 4 ? ['Intermediate', 'You have the basics. Start with the pages for the topics you missed below, then do the labs.', '#' + m.id, 'Open the module']
+        : ['Beginner', 'Start at page one and go in order. Do each exercise before you move on.', '#' + (m.pages[0] ? m.id + '/' + m.pages[0][0] : m.id), 'Start at page one'];
+      $('#pres').innerHTML = `<div class="xres"><h2>${ok} of ${V.length} · ${lvl[0]}</h2><p>${lvl[1]}</p>${miss.length ? `<h3>What you missed</h3>${miss.map(v => `<div class="qq"><b>${inl(v.q.q)}</b><p class="why">${inl(v.q.e)}</p></div>`).join('')}` : ''}
+        <div class="btns"><a class="btn" href="${lvl[2]}">${lvl[3]} ❯</a><button class="btn ghost" id="pagain">Try different questions</button></div></div>`;
+      $('#pagain').onclick = () => placement(id); $('#pres').scrollIntoView({ behavior: 'smooth' });
+    };
+  }
+
+  window.Exam = { hub, run, placement, certs: certsPage, verify, _sha256: sha256, _code: codeFor, CERTS };
 })();
