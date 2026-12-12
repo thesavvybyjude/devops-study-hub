@@ -3,7 +3,7 @@ id: git
 title: Git & GitHub
 group: Foundations
 order: 06
-level: beginner → advanced
+level: beginner → intermediate
 time: 9h
 summary: Track every change to your code with Git, collaborate through GitHub pull requests, and lock the repository down so secrets and bad merges never reach production.
 ---

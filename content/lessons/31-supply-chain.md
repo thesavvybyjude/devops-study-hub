@@ -3,7 +3,7 @@ id: supply-chain
 title: Software Supply Chain Security
 group: DevSecOps Track
 order: 31
-level: beginner → advanced
+level: intermediate → advanced
 time: 9h
 summary: Prove what is inside your software, who built it and that nobody changed it on the way to production, using SBOMs, Grype, SLSA provenance, Cosign signing and admission policy.
 ---

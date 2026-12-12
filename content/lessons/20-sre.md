@@ -3,7 +3,7 @@ id: sre
 title: SRE, Incidents & Troubleshooting
 group: Operate
 order: 20
-level: beginner → advanced
+level: intermediate → advanced
 time: 9h
 summary: How to keep a running service reliable, respond calmly when it breaks, find the cause with a repeatable method, and learn from it without blame.
 ---

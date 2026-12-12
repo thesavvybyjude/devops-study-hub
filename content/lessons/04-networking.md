@@ -3,7 +3,7 @@ id: networking
 title: Networking Essentials
 group: Foundations
 order: 04
-level: beginner → advanced
+level: beginner → intermediate
 time: 9h
 summary: How computers find and talk to each other (IP, subnets, DNS, TCP, ports, TLS, firewalls) and how that carries into Docker, Kubernetes and cloud VPCs.
 ---

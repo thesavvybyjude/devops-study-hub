@@ -3,7 +3,7 @@ id: spec-driven-dev
 title: "Bonus: Spec-Driven Development with AI Agents"
 group: Bonus Engineering
 order: 40
-level: beginner → advanced
+level: intermediate
 time: 16h
 summary: Write the spec before the code, so people, tests and AI coding agents all build the same thing, with testable requirements, design docs, decision records, API contracts, a traceability check and a review routine for agent-written code.
 ---

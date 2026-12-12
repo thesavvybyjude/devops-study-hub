@@ -664,7 +664,7 @@ Goal: ship prompt changes safely.
 | Judges | Swap order, different family, pinned version, calibrate with humans |
 
 ## Go deeper
-- Module 53 (data validation), module 54 (evaluation and the ML Test Score), modules 5 to 9 (CI/CD and automation), module 59 (RAG evaluation), module 62 (traces, logging and budgets), module 64 (serving), module 65 (AI security).
+- Module 53 (data validation), module 54 (evaluation and the ML Test Score), module 5 (shell automation) and modules 9 to 12 (CI/CD and releases), module 59 (RAG evaluation), module 62 (traces, logging and budgets), module 64 (serving), module 65 (AI security).
 - Google Cloud, MLOps: Continuous delivery and automation pipelines in machine learning: https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
 - Microsoft Azure Architecture Center, MLOps maturity model: https://learn.microsoft.com/azure/architecture/ai-ml/guide/mlops-maturity-model
 - Zinkevich, Rules of Machine Learning; Breck et al., The ML Test Score; Sculley et al., Hidden Technical Debt in Machine Learning Systems.

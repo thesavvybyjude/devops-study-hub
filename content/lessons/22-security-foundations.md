@@ -3,7 +3,7 @@ id: security-foundations
 title: Security Foundations (Security+)
 group: Security
 order: 22
-level: beginner → advanced
+level: beginner → intermediate
 time: 14h
 summary: The core security ideas behind CompTIA Security+ SY0-701, each tied to the place it shows up in a DevOps pipeline, so you can pass the exam and apply the same ideas to real systems.
 ---

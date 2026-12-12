@@ -3,7 +3,7 @@ id: container-security
 title: Container Security
 group: Containers
 order: 08
-level: beginner → advanced
+level: intermediate → advanced
 time: 8h
 summary: How to build, scan, sign, run and orchestrate containers so that a bug in one app does not become a breach of the whole host or cluster.
 ---

@@ -3,7 +3,7 @@ id: roadmap
 title: Roadmap & Career Path
 group: Start here
 order: 02
-level: beginner → advanced
+level: beginner
 time: 4h
 summary: A map of the whole DevOps Hub in the order to study it, with a 6-month minimum path, certification advice, project and portfolio steps, and how to turn the skills into a DevOps, SRE, platform or DevSecOps job.
 ---

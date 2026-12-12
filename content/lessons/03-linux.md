@@ -3,7 +3,7 @@ id: linux
 title: Linux for DevOps
 group: Foundations
 order: 03
-level: beginner → advanced
+level: beginner → intermediate
 time: 12h
 summary: The Linux commands, permissions, services, networking and troubleshooting habits that every server, container and CI runner you will ever operate depends on.
 ---

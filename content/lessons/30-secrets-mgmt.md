@@ -3,7 +3,7 @@ id: secrets-mgmt
 title: Secrets Management & Zero Trust
 group: DevSecOps Track
 order: 30
-level: beginner → advanced
+level: intermediate → advanced
 time: 10h
 summary: How to keep passwords, tokens and API keys out of code, stop trusting anything by default, and replace long-lived keys with short-lived ones that expire on their own.
 ---

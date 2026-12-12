@@ -3,7 +3,7 @@ id: secure-code
 title: Secure Coding, SAST & SCA
 group: DevSecOps Track
 order: 29
-level: beginner → advanced
+level: intermediate
 time: 9h
 summary: Find and fix security bugs in your own code and your dependencies, from the editor to the pipeline gate, and use AI to speed up triage while a human approves every fix.
 ---

@@ -3,7 +3,7 @@ id: intro
 title: DevOps Introduction & Culture
 group: Start here
 order: 01
-level: beginner → intermediate
+level: beginner
 time: 6h
 summary: DevOps is a way for developers and operations people to share ownership and automate the road from code to production so software ships faster and breaks less.
 ---

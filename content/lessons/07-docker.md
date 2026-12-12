@@ -3,7 +3,7 @@ id: docker
 title: Docker & Compose
 group: Containers
 order: 07
-level: beginner → advanced
+level: beginner → intermediate
 time: 10h
 summary: Package an app and everything it needs into an image that runs the same on every machine, then wire several containers together with Compose, safely.
 ---

@@ -3,7 +3,7 @@ id: gitlab
 title: GitLab CI & Other Pipelines
 group: CI/CD
 order: 11
-level: beginner → advanced
+level: intermediate
 time: 10h
 summary: Write a .gitlab-ci.yml that builds, tests, scans and deploys your app on every push, then see how the same ideas look in Jenkins, Azure Pipelines and GitHub Actions.
 ---

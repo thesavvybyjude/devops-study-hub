@@ -3,7 +3,7 @@ id: ansible
 title: Ansible & Configuration Management
 group: Cloud & IaC
 order: 16
-level: beginner → advanced
+level: intermediate
 time: 9h
 summary: Ansible lets you describe how servers should be set up in YAML and then applies it safely over SSH to one machine or a thousand, as many times as you like.
 ---

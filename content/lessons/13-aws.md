@@ -3,7 +3,7 @@ id: aws
 title: AWS for DevOps
 group: Cloud & IaC
 order: 13
-level: beginner → advanced
+level: beginner → intermediate
 time: 12h
 summary: Learn the handful of AWS services a DevOps engineer uses every day (IAM, VPC, EC2, S3, ECR, CloudWatch, EKS) and how to build, secure and ship an app on them from the command line and from CI.
 ---

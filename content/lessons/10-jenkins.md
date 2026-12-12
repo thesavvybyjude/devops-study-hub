@@ -3,7 +3,7 @@ id: jenkins
 title: Jenkins
 group: CI/CD
 order: 10
-level: beginner → advanced
+level: intermediate
 time: 8h
 summary: Run your own free automation server that builds, tests, scans and ships your code on every push, with the whole pipeline written as code in a Jenkinsfile.
 ---

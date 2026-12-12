@@ -3,7 +3,7 @@ id: k8s-security
 title: Kubernetes Security
 group: Kubernetes
 order: 18
-level: beginner → advanced
+level: advanced
 time: 9h
 summary: Lock down a Kubernetes cluster with RBAC, Secrets handling, NetworkPolicies, Pod Security and admission policies so one mistake cannot become a full compromise.
 ---

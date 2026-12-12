@@ -3,7 +3,7 @@ id: devsecops-capstone
 title: "Capstone: Secure Pipeline to Kubernetes"
 group: DevSecOps Track
 order: 38
-level: beginner → advanced
+level: advanced
 time: 14h
 summary: Build one small app and wrap it in a secure pipeline with a threat model, secret and code scanning, an SBOM, image signing, DAST on your own container, policy as code and an AI review step, then write it up for your portfolio.
 ---

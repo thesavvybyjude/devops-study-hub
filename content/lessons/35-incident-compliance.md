@@ -3,7 +3,7 @@ id: incident-compliance
 title: Incident Response & Compliance as Code
 group: DevSecOps Track
 order: 35
-level: beginner → advanced
+level: advanced
 time: 10h
 summary: How to handle a security incident calmly like a real SOC, then turn audit and privacy duties into automated checks and evidence that your pipeline produces by itself.
 ---

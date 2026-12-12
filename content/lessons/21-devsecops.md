@@ -3,7 +3,7 @@ id: devsecops
 title: DevSecOps Pipeline
 group: Security
 order: 21
-level: beginner → advanced
+level: intermediate
 time: 12h
 summary: How to build security checks into every stage of a delivery pipeline, from the first commit to production, so problems are caught early and automatically.
 ---

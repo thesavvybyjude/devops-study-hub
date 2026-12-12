@@ -3,7 +3,7 @@ id: policy-as-code
 title: IaC Security & Policy as Code
 group: DevSecOps Track
 order: 33
-level: beginner → advanced
+level: intermediate → advanced
 time: 9h
 summary: Write your security rules as code and let machines enforce them on Terraform, on the plan, at the Kubernetes door and across a live cloud account.
 ---

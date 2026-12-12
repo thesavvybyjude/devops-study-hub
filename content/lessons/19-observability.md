@@ -3,7 +3,7 @@ id: observability
 title: Monitoring, Logging & Observability
 group: Operate
 order: 19
-level: beginner → advanced
+level: intermediate → advanced
 time: 12h
 summary: Learn to see what your running system is doing with uptime checks, metrics, logs, traces and alerts, so you find problems before users do and fix them fast.
 ---

@@ -3,7 +3,7 @@ id: terraform
 title: Terraform & Infrastructure as Code
 group: Cloud & IaC
 order: 15
-level: beginner → advanced
+level: intermediate
 time: 10h
 summary: Describe servers, networks and containers in version-controlled code, preview every change, and let Terraform build and track them for you.
 ---

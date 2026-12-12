@@ -3,7 +3,7 @@ id: cicd
 title: CI/CD & GitHub Actions
 group: CI/CD
 order: 09
-level: beginner → advanced
+level: beginner → intermediate
 time: 12h
 summary: Automate build, test, scan and deploy with GitHub Actions (plus Jenkins and GitOps), so every push is checked by a robot and only safe code reaches production.
 ---

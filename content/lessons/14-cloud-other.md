@@ -3,7 +3,7 @@ id: cloud-other
 title: Azure, GCP & Serverless
 group: Cloud & IaC
 order: 14
-level: beginner → advanced
+level: intermediate
 time: 9h
 summary: Learn how Azure and Google Cloud map to AWS, and how to run code without managing servers using Lambda, Azure Functions and Cloud Run.
 ---

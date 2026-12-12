@@ -3,7 +3,7 @@ id: enterprise
 title: Enterprise DevOps, ITIL & Metrics
 group: Scale
 order: 23
-level: beginner → advanced
+level: intermediate
 time: 8h
 summary: How DevOps works inside big, regulated organisations: change control and ITIL without the bureaucracy, audit trails from the pipeline, and the metrics that tell you whether delivery is really improving.
 ---

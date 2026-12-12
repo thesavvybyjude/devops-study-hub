@@ -3,7 +3,7 @@ id: scripting
 title: Shell Scripting & Automation
 group: Foundations
 order: 05
-level: beginner → advanced
+level: beginner → intermediate
 time: 8h
 summary: Write safe, readable Bash scripts that automate repeated server and cloud tasks, run them on a schedule, and call APIs.
 ---

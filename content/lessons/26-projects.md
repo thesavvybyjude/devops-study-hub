@@ -3,7 +3,7 @@ id: projects
 title: Projects & Capstones
 group: Practice
 order: 26
-level: beginner → advanced
+level: intermediate → advanced
 time: 40h
 summary: Turn everything in the course into one proven, documented, secured and monitored application, built in ten staged projects with a "proof it works" check for each, ending in a capstone you can demo in an interview.
 ---
@@ -722,6 +722,7 @@ Goal: assemble projects 1 to 9 into one pipeline and document it as if for a hir
 | `verify.sh` | One script running every proof after each change |
 
 ## Go deeper
+- Module 48 (Ten Pet Projects) gives smaller builds on real machines, and module 66 (Real-World Projects) gives the AI-flavoured equivalents; use this module for the capstone-sized pipelines.
 - Securing DevOps: Security in the Cloud (Julien Vehent) — practical pipeline, logging, detection and incident case studies, and why a missed control becomes a breach.
 - DevOps for Finance: Reducing Risk Through Continuous Delivery — how continuous delivery and audit trails reduce risk in regulated settings.
 - Effective DevOps with AWS (Nathaniel Felsen) — building an AWS delivery pipeline, infrastructure as code and monitoring step by step.

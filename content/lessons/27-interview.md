@@ -3,7 +3,7 @@ id: interview
 title: Interview Prep
 group: Practice
 order: 27
-level: beginner → advanced
+level: intermediate
 time: 12h
 summary: Turn everything you have learned into interview performance: a strategy for each round, a repeatable method for troubleshooting and system design scenarios, behavioural answers in STAR form, and a mixed question bank to drill.
 ---
@@ -641,6 +641,7 @@ Goal: take the running project app (a small status board: web, API, database) th
 | Evidence portfolio | Working repo, diagram, runbook, postmortem, no secrets in history |
 
 ## Go deeper
+- Module 47 (Career: Interviews, CV and the Job Hunt) covers the CV, portfolio and job search around these questions.
 - The Phoenix Project (Gene Kim, Kevin Behr, George Spafford) — the story behind DevOps culture, work in progress, bottlenecks and unplanned work; interviews often assume you know it.
 - DevOps Troubleshooting: Linux Server Best Practices — the divide-the-problem method, "what changed", resisting reboots, load average, disks, DNS and postmortem habits.
 - Axel DevOps Runbook — a real runbook showing scope split, scale-correctly-on-one-box thinking, two restart layers and what to do at 3 AM.

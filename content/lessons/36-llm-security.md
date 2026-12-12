@@ -3,7 +3,7 @@ id: llm-security
 title: LLM & AI Application Security
 group: AI-Native
 order: 36
-level: beginner → advanced
+level: intermediate → advanced
 time: 12h
 summary: Learn how LLM apps, agents and MCP tools get abused, and how to defend them with privilege limits, approval gates, output validation, supply-chain checks, red-team tests of your own app and monitoring.
 ---
@@ -856,6 +856,7 @@ Goal: connect the lesson to the running project idea (one app taken through the 
 | `llm_tool_denied_total` | Example metric counting refused tool calls, alert on spikes |
 
 ## Go deeper
+- Module 65 (AI Security) goes further on adversarial ML, poisoning, privacy and model supply chain; module 37 shows the AI-native DevSecOps workflow built on this lesson.
 - P10 | Devops vs DevSecOps vs MLOps vs LLMOps vs AIOps | Explained Simply (video) — the vocabulary: where DevSecOps, LLMOps and guardrails fit, and why shift-left checks matter.
 - P10 | Full Stack AI DevOps Course + Real Projects, EmbarkX (video) — the pipeline context (Docker, Kubernetes, CI/CD) that your AI security controls plug into.
 - DevSecOps Masterclass 2026 playlist titles (no captions; titles used only as the syllabus) — the LLM Security and Prompt Injection (defence only) topics, plus the neighbouring secrets, SBOM, container and runtime lessons.

@@ -3,7 +3,7 @@ id: threat-modeling
 title: Threat Modeling & Security Requirements
 group: DevSecOps Track
 order: 28
-level: beginner → advanced
+level: intermediate
 time: 8h
 summary: How to draw a system, list what could go wrong, rank it, and turn the result into security requirements, tickets and tests, with AI as a fast but untrusted assistant.
 ---

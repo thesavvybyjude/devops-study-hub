@@ -3,7 +3,7 @@ id: system-design
 title: "Bonus: System Design, Project by Project"
 group: Bonus Engineering
 order: 39
-level: beginner → advanced
+level: intermediate → advanced
 time: 24h
 summary: Learn to design systems the way working engineers do, with one seven-step method, back-of-the-envelope numbers, the twelve building blocks, two worked designs and a 31-day project map built around a real service you run yourself.
 ---

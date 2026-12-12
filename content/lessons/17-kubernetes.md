@@ -3,7 +3,7 @@ id: kubernetes
 title: Kubernetes
 group: Kubernetes
 order: 17
-level: beginner → advanced
+level: intermediate → advanced
 time: 14h
 summary: Kubernetes runs your containers across many machines and keeps them healthy, scaled and reachable by continuously matching the state you declare in YAML.
 ---

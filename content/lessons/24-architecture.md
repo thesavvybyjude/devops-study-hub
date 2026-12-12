@@ -3,7 +3,7 @@ id: architecture
 title: Microservices, APIs & Edge
 group: Scale
 order: 24
-level: beginner → advanced
+level: intermediate → advanced
 time: 10h
 summary: How to split an app into small services, put one safe front door in front of them (reverse proxy, Ingress, API gateway), and keep traffic between them encrypted and observable.
 ---

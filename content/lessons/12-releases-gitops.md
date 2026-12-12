@@ -3,7 +3,7 @@ id: releases-gitops
 title: Release Strategies & GitOps
 group: CI/CD
 order: 12
-level: beginner → advanced
+level: intermediate → advanced
 time: 9h
 summary: Ship new versions to users safely with rolling, blue-green and canary releases, and let Git plus a controller like Argo CD keep the cluster exactly matching what you committed.
 ---

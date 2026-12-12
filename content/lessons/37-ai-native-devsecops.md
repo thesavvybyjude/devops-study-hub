@@ -3,7 +3,7 @@ id: ai-native-devsecops
 title: The AI-Native DevSecOps Engineer
 group: AI-Native
 order: 37
-level: beginner → advanced
+level: advanced
 time: 12h
 summary: Learn to secure the software lifecycle with AI as a working tool (triage, review, drafting, agents with human approval) while also securing the AI tools you use.
 ---

@@ -3,7 +3,7 @@ id: runtime-soc
 title: Runtime Security, Detection & SOC
 group: DevSecOps Track
 order: 34
-level: beginner → advanced
+level: advanced
 time: 10h
 summary: Watch running containers with Falco, send alerts to a small Loki and Grafana SOC, track scanner findings in DefectDojo, and use AI to draft triage notes that a human signs off.
 ---

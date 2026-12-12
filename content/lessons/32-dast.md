@@ -3,7 +3,7 @@ id: dast
 title: DAST & API Security
 group: DevSecOps Track
 order: 32
-level: beginner → advanced
+level: intermediate
 time: 8h
 summary: Scan your own running web app and API with OWASP ZAP, read and triage the findings, fix the real ones, and make the scan a gate in CI.
 ---
