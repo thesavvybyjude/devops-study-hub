@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Text processing and normalisation · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub</title>
+<meta name="description" content="Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. Normalisation makes…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/text-processing-and-normalisation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Text processing and normalisation · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub">
+<meta property="og:description" content="Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. Normalisation makes…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/text-processing-and-normalisation.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Text processing and normalisation · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub">
+<meta name="twitter:description" content="Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. Normalisation makes…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Text processing and normalisation", "description": "Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. Normalisation makes…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/text-processing-and-normalisation.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}, {"@type": "ListItem", "position": 4, "name": "Text processing and normalisation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/text-processing-and-normalisation.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
+<article><h1>Text processing and normalisation</h1>
+<p class="meta">Module 56 of 57 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. <strong>Normalisation</strong> makes equal things look equal: Unicode normalisation (NFC or NFKC), lowercasing where case carries no meaning, stripping markup, collapsing whitespace and handling numbers and URLs consistently. <strong>Regular expressions</strong> extract and clean patterns (emails, phone numbers, dates). Older pipelines removed <strong>stop words</strong> and applied <strong>stemming</strong> (chopping suffixes) or <strong>lemmatisation</strong> (dictionary base forms); modern transformer pipelines usually keep the text almost raw, because the model learns from context and aggressive cleaning throws away signal ("not good" must not become "good").</p>
+<p>Decide cleaning from the task and the model: classic bag-of-words models benefit from lowercasing and light normalisation; transformers prefer minimal changes and their own tokenizer. Always <strong>keep the original text</strong> alongside the cleaned version, apply exactly the same steps at training and serving time and be careful with personal data (names, phone numbers, account numbers) that should be masked before text reaches logs or third-party services. Know your languages: accents and diacritics carry meaning in Yoruba and many other languages, so stripping them can change words.</p>
+<ul>
+<li><strong>Unicode normalisation:</strong> one canonical form for each character.</li>
+<li><strong>Regex:</strong> pattern matching for extraction and cleanup.</li>
+<li><strong>Stop words, stemming, lemmatisation:</strong> classic reductions, often unnecessary now.</li>
+<li><strong>PII masking:</strong> replace names and numbers before storing or sending text.</li>
+<li><strong>Language identification:</strong> detect the language before choosing a model.</li>
+</ul>
+<!-- flow: Raw text:doc|Normalise Unicode:gear|Mask personal data:lock|Clean text:check -->
+<!-- say: Raw text arrives with noise. | Normalise Unicode and whitespace. | Mask personal data and keep the original. -->
+<!-- ex: 0 -->
+<!-- q: Which Unicode normalisation form is the usual canonical choice for text? | unicodedata.normalize('___', text) | NFC | It composes characters into a single code point. --></div>
+<p>Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. <strong>Normalisation</strong> makes equal things look equal: Unicode normalisation (NFC or NFKC), lowercasing where case carries no meaning, stripping markup, collapsing whitespace and handling numbers and URLs consistently. <strong>Regular expressions</strong> extract and clean patterns (emails, phone numbers, dates). Older pipelines removed <strong>stop words</strong> and applied <strong>stemming</strong> (chopping suffixes) or <strong>lemmatisation</strong> (dictionary base forms); modern transformer pipelines usually keep the text almost raw, because the model learns from context and aggressive cleaning throws away signal ("not good" must not become "good").</p>
+<p>Decide cleaning from the task and the model: classic bag-of-words models benefit from lowercasing and light normalisation; transformers prefer minimal changes and their own tokenizer. Always <strong>keep the original text</strong> alongside the cleaned version, apply exactly the same steps at training and serving time and be careful with personal data (names, phone numbers, account numbers) that should be masked before text reaches logs or third-party services. Know your languages: accents and diacritics carry meaning in Yoruba and many other languages, so stripping them can change words.</p>
+<p class="flow"><b>The animation shows:</b> Raw text → Normalise Unicode → Mask personal data → Clean text. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Normalise text safely</h3><pre tabindex="0"><code class="language-python">import re
+import unicodedata
+
+def normalise(text: str) -&gt; str:
+    text = unicodedata.normalize(&quot;NFC&quot;, text)          # one canonical form per character
+    text = re.sub(r&quot;&lt;[^&gt;]+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags
+    text = re.sub(r&quot;https?://\S+&quot;, &quot;&lt;URL&gt;&quot;, text)      # replace links
+    text = re.sub(r&quot;\b\d{10,}\b&quot;, &quot;&lt;NUM&gt;&quot;, text)       # mask long numbers (phone, account)
+    return re.sub(r&quot;\s+&quot;, &quot; &quot;, text).strip()
+
+raw = &quot;Ẹ káàbọ̀!  Call 08012345678 or visit https://example.com/help &lt;b&gt;now&lt;/b&gt;&quot;
+print(normalise(raw))
+print(len(raw.encode(&quot;utf-8&quot;)), &quot;bytes vs&quot;, len(raw), &quot;characters&quot;)     # bytes matter for byte-level tokenizers
+a, b = &quot;é&quot;, &quot;é&quot;                                                    # two ways to write the same letter
+print(a == b, unicodedata.normalize(&quot;NFC&quot;, a) == unicodedata.normalize(&quot;NFC&quot;, b))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which Unicode normalisation form is the usual canonical choice for text?</p><pre tabindex="0"><code>unicodedata.normalize(&#x27;___&#x27;, text)</code></pre><p class="hint">Hint: It composes characters into a single code point.</p>
+<p class="cta"><a class="btn" href="../../#nlp-essentials/text-processing-and-normalisation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../deep-learning/gpus-memory-and-good-practice.html">❮ GPUs, memory and good practice</a><a rel="next" href="tokenization-from-words-to-subwords.html">Tokenization: from words to subwords ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

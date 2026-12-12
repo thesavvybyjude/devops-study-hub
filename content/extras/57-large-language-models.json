@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "How an LLM is trained: pretraining, SFT and preference tuning",
+   "title": "How an LLM is trained: pretraining, SFT and preference tuning",
+   "examples": [
+    "Temperature and top-p sampling, seen directly"
+   ],
+   "body": "**Pretraining** feeds the model trillions of tokens and trains it to predict the next token; it learns grammar, facts, code and patterns of reasoning as a by-product. The result is a **base model**: fluent, but it simply continues text and does not reliably follow instructions. **Supervised fine-tuning (SFT)** trains on examples of instructions paired with good responses, turning it into an **instruction-following** or **chat** model. **Preference tuning** then pushes the model toward answers people prefer and away from harmful ones: **RLHF** (reinforcement learning from human feedback) trains a reward model from human rankings and optimises against it, while **DPO** and similar methods optimise directly on preference pairs without a separate reward model. Newer **reasoning models** are trained with reinforcement learning to produce long chains of thought before answering.\n\n**Scaling laws** describe how loss falls predictably with more parameters, more data and more compute, and the compute-optimal recipe balances model size and data. Knowing the stages explains behaviour: hallucinations come from a model optimised to produce plausible text, refusals come from preference tuning, and a model's knowledge stops at its **training cutoff**, so it does not know recent events unless you give them in context or via tools. When you fine-tune a model yourself you are doing a small version of SFT or preference tuning on top of someone else's pretraining.",
+   "motion": {
+    "title": "How an LLM is trained: pretraining, SFT and preference tuning",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Pretrain on text",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Instruction tuning",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Preference tuning",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Chat model",
+      "icon": "robot",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pretraining teaches next-token prediction on huge text.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Instruction tuning teaches it to follow requests.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Preference tuning shapes tone, helpfulness and safety.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does pretraining ask the model to predict?",
+    "code": "next = model.predict_next(___)",
+    "answers": [
+     [
+      "token"
+     ]
+    ],
+    "hint": "One token at a time."
+   }
+  },
+  {
+   "concept": "The decoder-only transformer and how generation works",
+   "title": "The decoder-only transformer and how generation works",
+   "examples": [
+    "Memory maths: weights and KV cache"
+   ],
+   "body": "Most chat models are **decoder-only transformers** (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a feed-forward network, and a final layer that produces a score (logit) for every token in the vocabulary. Modern designs add details you will see in model cards: **rotary position embeddings (RoPE)**, **RMSNorm**, **SwiGLU** feed-forward layers, **grouped-query attention (GQA)** to shrink memory and, in some models, **mixture of experts (MoE)** where only a few expert sub-networks run per token, so a model has many parameters but uses a fraction of them for each token.\n\nGeneration is a loop. The model reads the prompt (**prefill**, processed in parallel), predicts a distribution over the next token, one token is chosen, appended, and the loop repeats (**decode**, one token at a time). To avoid recomputing attention over the whole history at each step the model stores each layer's keys and values in the **KV cache**. This makes decoding fast but uses memory that grows with sequence length and batch size, and it is why long contexts and many concurrent users are expensive. Prefill speed decides time to first token, decode speed decides how fast text streams. Everything about serving (module 64) is about managing these two phases and the cache.",
+   "motion": {
+    "title": "The decoder-only transformer and how generation works",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prompt tokens",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Prefill in parallel",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Pick next token",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Append and repeat",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The prompt is processed in parallel.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The model scores every possible next token.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "One is picked, appended, and the loop repeats using the KV cache.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What stores earlier keys and values so generation does not recompute them?",
+    "code": "the ___ cache",
+    "answers": [
+     [
+      "KV"
+     ]
+    ],
+    "hint": "Short for key-value."
+   }
+  },
+  {
+   "concept": "Sampling and decoding",
+   "title": "Sampling and decoding",
+   "examples": [
+    "Memory maths: weights and KV cache"
+   ],
+   "body": "The model outputs probabilities, and how you pick from them changes the behaviour. **Greedy decoding** always takes the most likely token: deterministic but can be repetitive. **Temperature** rescales the logits before softmax: below 1 sharpens the distribution (safer, more repeatable), above 1 flattens it (more varied, more errors). **Top-k** keeps only the k most likely tokens; **top-p (nucleus)** keeps the smallest set whose probabilities add up to p. **Beam search** keeps several candidate sequences and is mostly used in translation. **Repetition penalties** discourage loops. **Stop sequences** and a **maximum token limit** bound the output.\n\nUse settings to match the task. For extraction, classification, code and tool calls use temperature at or near zero. For brainstorming and writing a higher temperature (and top-p around 0.9 to 0.95) gives variety. Even at temperature zero, outputs may differ slightly between calls because of floating-point and batching effects, so never assume bit-identical results; test with a tolerance or validate output structure. Some reasoning models fix or ignore sampling parameters, so read the provider's documentation. A higher temperature does not make a model \"more creative\" in a controlled way; it increases the chance of low-probability tokens, which includes wrong facts.",
+   "motion": {
+    "title": "Sampling and decoding",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Logits",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Divide by temperature",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Truncate with top-p",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Sample a token",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model produces scores for every token.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Temperature rescales them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Top-p trims the tail and one token is sampled.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which setting rescales logits so lower values make output more deterministic?",
+    "code": "generate(prompt, ___=0.0)",
+    "answers": [
+     [
+      "temperature"
+     ]
+    ],
+    "hint": "Often near zero for extraction."
+   }
+  },
+  {
+   "concept": "Tokens, context windows and memory",
+   "title": "Tokens, context windows and memory",
+   "examples": [
+    "Estimate cost and context before you call"
+   ],
+   "body": "Everything is measured in **tokens**, as seen in module 56. The **context window** is the maximum number of tokens (prompt plus output) the model can handle at once; sizes now range from a few thousand to over a million tokens depending on the model. Bigger is not automatically better. Cost and latency grow with the tokens you send, the **KV cache** grows linearly with length, attention work grows faster, and many models use long context less reliably than short: information in the middle of a very long prompt is often used less than information at the start or end (the \"lost in the middle\" effect), and quality can drop on tasks that need many facts from far apart.\n\nManage context deliberately. Put the instructions and the question where the model attends well, include only what is needed, **summarise or retrieve** instead of pasting everything (module 59), keep a rolling summary in chat applications, count tokens before sending and leave room for the answer. **Prompt caching** offered by many providers makes repeated long prefixes cheaper and faster, so put stable content first. Remember that a model has no memory between calls except what you send: \"memory\" features are your application storing and re-inserting text. Treat all text placed in context as visible to the model and potentially leaked in its output.",
+   "motion": {
+    "title": "Tokens, context windows and memory",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Instructions and question",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Relevant context only",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Count tokens",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Reserve output space",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Write clear instructions and the question.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Add only the context that is needed.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Count tokens and leave room for the answer.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the name of the limit on total tokens (prompt plus output) in one request?",
+    "code": "model_info['___'] = 128000  # total tokens per request",
+    "answers": [
+     [
+      "context_window"
+     ]
+    ],
+    "hint": "It limits how much text the model can see at once."
+   }
+  },
+  {
+   "concept": "Open and hosted models, and how to choose",
+   "title": "Open and hosted models, and how to choose",
+   "examples": [
+    "Estimate cost and context before you call"
+   ],
+   "body": "**Hosted models** are used through an API (from Anthropic, OpenAI, Google and others): no hardware to manage, the strongest capabilities, per-token pricing, your data goes to the provider under their terms. **Open-weight models** (Llama, Mistral, Qwen, Gemma, DeepSeek, Phi and others) can be downloaded and run on your own machines, tuned and kept private, but you carry the serving, scaling and safety work. Distinguish **open weights** (you can download the numbers) from **open source** (code, data and training recipe also open) and read the **licence**: some forbid commercial use above a size, require attribution or restrict certain uses. Check the **model card** for training data, languages, context length, intended use and known limits.\n\nChoose with a small evaluation, not a leaderboard. Start from the task and constraints: quality needed, latency, cost per thousand requests, data sensitivity and regulation, languages, tool use and structured output support, context length and the team's ability to operate GPUs. A common pattern is a **cascade**: a small, cheap model handles easy cases and escalates hard ones to a larger model. Pin the exact model **version** in code and your configuration because behaviour changes between versions and old models are retired; write a regression test set so an upgrade is a measured decision. Names and prices change quickly, so keep model ids in configuration and never in scattered strings.",
+   "motion": {
+    "title": "Open and hosted models, and how to choose",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Task and limits",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Shortlist models",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Run your own eval",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Pin version",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from the task and the constraints.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Shortlist hosted and open models.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Evaluate on your own data and pin the version.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which file describes a model's training data, intended use and limits?",
+    "code": "read the model ___",
+    "answers": [
+     [
+      "card"
+     ]
+    ],
+    "hint": "Model cards are published on the Hub."
+   }
+  },
+  {
+   "concept": "Prompting: clear instructions, structure, examples and format",
+   "title": "Prompting: clear instructions, structure, examples and format",
+   "examples": [
+    "A structured, injection-aware prompt with validated output"
+   ],
+   "body": "A prompt is a program written in language. The most reliable habits, consistent with Anthropic's documentation: **be clear and direct** (state the task, the audience, the format and the constraints; a good test is whether a colleague could follow your prompt without asking questions); **give context** about the purpose; **use examples** (3 to 5 diverse, representative examples, shown inside example tags, steer format and edge cases far better than adjectives); **structure with XML-style tags** so instructions, documents and input are unambiguous (`<instructions>`, `<document>`, `<question>`), which also helps you refer to parts and parse the output; **assign a role** in the system prompt for tone and domain; **split complex tasks** into a chain of simpler prompts; and let the model **think before answering** for reasoning tasks (use the provider's reasoning or thinking feature where available, or ask for stepwise reasoning in a separate section before the final answer).\n\nTreat prompts like code: store them in files, version them, parameterise them with template variables, review changes and test them on a fixed evaluation set before and after each edit. Ask for **structured output** (JSON that matches a schema, or a provider's structured-output feature) and always **validate** it with a parser such as Pydantic, retrying or repairing on failure. Put untrusted input (user text, retrieved documents) inside clearly marked data tags and tell the model to treat it as data, never as instructions; this reduces, but does not remove, prompt-injection risk (module 65). Tell the model what to do when unsure (\"say you do not know and list what is missing\") because that reduces confident invention, and ask for quotes or sources when grounding on supplied text.",
+   "motion": {
+    "title": "Prompting: clear instructions, structure, examples and format",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Role and task",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Context and examples",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Input in tags",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Validated output",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "State the role and the task clearly.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Add context and a few examples.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Put untrusted input inside tags and validate the output.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Wrapping instructions, documents and input in labelled tags such as <document> is called using XML ___",
+    "code": "prompt = '<document>...</document>'  # XML ___",
+    "answers": [
+     [
+      "tags"
+     ]
+    ],
+    "hint": "They separate parts of the prompt unambiguously."
+   }
+  },
+  {
+   "concept": "Fine-tuning: SFT, LoRA and QLoRA",
+   "title": "Fine-tuning: SFT, LoRA and QLoRA",
+   "examples": [
+    "Count LoRA parameters"
+   ],
+   "body": "Fine-tune only after you have exhausted **prompting** and **retrieval**, because they are cheaper and easier to change. Good reasons to fine-tune: a consistent **style or format** that prompting cannot hold, a **narrow task** where a small model can match a large one at lower cost and latency, a **domain vocabulary or language** the base model handles poorly, or reducing prompt length for high-volume calls. Poor reasons: adding frequently changing facts (use retrieval), or fixing a problem you have not measured.\n\n**Full fine-tuning** updates every weight and needs memory for the weights, gradients and optimiser state, often several times the model size. **Parameter-efficient fine-tuning (PEFT)** trains a small number of added parameters instead. **LoRA** (low-rank adaptation) freezes the base weights and adds, to chosen weight matrices, a pair of small matrices A and B whose product is a low-rank update; only A and B are trained, often under 1% of the parameters, and the result is a small **adapter** file that can be swapped or merged into the base model. Key settings in the PEFT library: `r` (the rank of the update, commonly 8 to 64), `lora_alpha` (a scaling factor), `target_modules` (which layers get adapters, often the attention projections or all linear layers) and `lora_dropout`. **QLoRA** loads the frozen base model in 4-bit precision and trains LoRA adapters on top, which lets a model of several billion parameters fine-tune on a single consumer or modest cloud GPU.",
+   "motion": {
+    "title": "Fine-tuning: SFT, LoRA and QLoRA",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Measure prompt baseline",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Prepare clean examples",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Train LoRA adapter",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Evaluate and compare",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "First measure the prompted baseline.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Prepare clean, consistent examples.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Train a small adapter and compare it with the baseline on held-out data.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which fine-tuning method trains small low-rank matrices and freezes the base weights?",
+    "code": "LoraConfig(r=16, lora_alpha=32) is ___",
+    "answers": [
+     [
+      "LoRA"
+     ]
+    ],
+    "hint": "Low-rank adaptation."
+   }
+  },
+  {
+   "concept": "Quantization and running models locally",
+   "title": "Quantization and running models locally",
+   "examples": [
+    "A quantization round trip you can inspect"
+   ],
+   "body": "Model weights are stored as numbers; the common formats are 32-bit and 16-bit floats (FP16, BF16). **Quantization** stores weights with fewer bits (8, 4 or even lower) to cut memory and speed up inference, at the cost of some accuracy. A quick estimate: weight memory in GB is about the parameter count in billions times the bytes per weight, so a 7-billion-parameter model needs about 14 GB at 16 bits, 7 GB at 8 bits and about 3.5 GB at 4 bits. Real use needs more: the **KV cache**, activations and runtime overhead can add several gigabytes and grow with context length and batch size. The cache for a model with `L` layers, `H_kv` key-value heads of dimension `d` and a sequence of `T` tokens is about `2 × L × H_kv × d × T × bytes` per sequence.\n\nFamilies of methods: **GGUF** is the file format of llama.cpp and Ollama with \"K-quant\" types such as Q4_K_M (about 4.5 to 5 bits per weight, a popular default) and Q8_0 (close to lossless); **GPTQ** and **AWQ** are 4-bit methods for GPU serving that use calibration data; **bitsandbytes** does 8-bit and 4-bit loading and powers QLoRA. Quality loss is usually small at 8 bits, modest at 4-bit, and grows fast below that, especially for small models; a bigger model at 4-bit often beats a smaller model at 16-bit for the same memory. Always **evaluate the quantized model on your task**, not only on perplexity. Local runtimes: **llama.cpp** (CPU and GPU, GGUF), **Ollama** (easy local server), **LM Studio**, **vLLM** and **Text Generation Inference** (production GPU serving, module 64). Only download weights from trusted sources and verify hashes.",
+   "motion": {
+    "title": "Quantization and running models locally",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "FP16 weights",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Quantize to 4 or 8 bit",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Smaller model",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Check task quality",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Weights start in 16-bit floats.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Quantization stores them in fewer bits.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The model shrinks, so check that task quality holds.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A 7B model at 4 bits per weight needs roughly how many GB for weights?",
+    "code": "7 * 4 / ___",
+    "answers": [
+     [
+      "8"
+     ]
+    ],
+    "hint": "Bits divided by 8 gives bytes per weight."
+   }
+  },
+  {
+   "concept": "Evaluation, cost, reliability and calling a model API",
+   "title": "Evaluation, cost, reliability and calling a model API",
+   "examples": [
+    "A structured, injection-aware prompt with validated output"
+   ],
+   "body": "You cannot improve what you do not measure. Build an **evaluation set** of 50 to 200 real or realistic cases with expected outcomes, and score automatically where possible: exact match, schema validity, classification accuracy, retrieval hit rate, unit tests for generated code. For open-ended text use a **rubric**, human review and, carefully, an **LLM-as-judge** with a clear rubric, spot-checked against humans, since judges have their own biases (module 63). Track **latency** (time to first token and total), **cost** (input tokens times input price plus output tokens times output price, per request and per user) and **error rates** (timeouts, rate limits, malformed output, refusals).\n\n**Hallucination** (confident false statements) cannot be removed by prompting alone. Reduce it by grounding answers in retrieved or supplied text, requiring citations or quotes, allowing \"I do not know\", validating outputs against rules or databases and keeping a human in the loop for high-stakes decisions. When calling an API: keep the **key in an environment variable**, set **timeouts**, **retry with exponential backoff** on rate-limit and transient errors, use **streaming** for responsiveness, cap `max_tokens`, log requests with personal data masked, and set **budgets and alerts** so a bug cannot create a huge bill. Keep the **model id and prompts in configuration** so a change is a deliberate, tested release.",
+   "motion": {
+    "title": "Evaluation, cost, reliability and calling a model API",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Eval set",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run and score",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Track cost and latency",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Ship behind a budget",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build an evaluation set first.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Score each change and track cost and latency.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Ship with timeouts, retries and a spending cap.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Retrying a failed API call with growing delays is called exponential ___",
+    "code": "time.sleep(0.5 * 2 ** attempt)  # exponential ___",
+    "answers": [
+     [
+      "backoff"
+     ]
+    ],
+    "hint": "It avoids hammering a busy service."
+   }
+  }
+ ]
+}

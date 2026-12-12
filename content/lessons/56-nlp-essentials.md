@@ -1,0 +1,510 @@
+---
+id: nlp-essentials
+title: "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)"
+group: AI Engineering Path
+order: 56
+level: intermediate
+time: 22h
+summary: How machines read text. Cleaning and normalising text, tokenization from words to subwords (BPE, WordPiece), counting methods (bag of words, TF-IDF), embeddings and cosine similarity, text classification, named entity recognition, semantic search and how to evaluate language tasks, including low-resource languages.
+---
+## Overview
+Natural language processing (NLP) turns text into something a program can compare, classify, search and generate. Every language model in module 57 sits on the ideas here, so this module is the bridge between deep learning (module 55) and large language models.
+
+The pipeline has a clear order. **Text processing** cleans and normalises raw strings. **Tokenization** cuts them into units a model can index. **Representation** turns tokens into numbers: first by counting (bag of words, TF-IDF), then by learning **embeddings**, where meaning becomes direction in a vector space. **Tasks** sit on top: classification, named entity recognition (NER), semantic search and question answering. **Evaluation** tells you whether any of it works.
+
+The sources behind this module: the Hugging Face LLM course (tokenizers: BPE, WordPiece and Unigram; transformers pipelines), the Hugging Face Transformers documentation, Jurafsky and Martin's *Speech and Language Processing* (3rd edition draft, chapters on embeddings and text classification) and the scikit-learn text feature guide. The explanations, code and exercises are written for this course. The NumPy and scikit-learn examples run anywhere; the Hugging Face snippets are written from the documentation and were not run here.
+
+## Why it matters
+**Before:** a team builds a keyword search for support tickets. "refund" finds tickets, but "I want my money back" finds nothing, and the model they train on tickets fails on Pidgin and Hausa messages because the tokenizer shreds them into single letters.
+
+**After:** the team uses embeddings so meaning matches, picks a tokenizer and model that cover their languages, measures F1 per language and keeps a TF-IDF baseline to prove the neural model earns its cost.
+
+**Real-world example:** a bank classifies incoming customer messages (card issue, loan, complaint, fraud). A TF-IDF with logistic regression baseline reaches a solid score in minutes and runs on a CPU. A fine-tuned small transformer adds a few points on messages with typos and code-switching, and the team decides together whether the gain justifies the cost.
+
+## Diagram
+```mermaid
+flowchart LR
+    A[Raw text] --> B[Normalise<br/>and clean]
+    B --> C[Tokenize<br/>subwords]
+    C --> D[Represent<br/>TF-IDF or embeddings]
+    D --> E[Task head<br/>classify, tag, search]
+    E --> F[Evaluate<br/>per class and language]
+    F -.-> B
+```
+Text becomes tokens, tokens become vectors, vectors feed a task, and evaluation points back to what to fix.
+
+## Core concepts
+### Text processing and normalisation
+Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. **Normalisation** makes equal things look equal: Unicode normalisation (NFC or NFKC), lowercasing where case carries no meaning, stripping markup, collapsing whitespace and handling numbers and URLs consistently. **Regular expressions** extract and clean patterns (emails, phone numbers, dates). Older pipelines removed **stop words** and applied **stemming** (chopping suffixes) or **lemmatisation** (dictionary base forms); modern transformer pipelines usually keep the text almost raw, because the model learns from context and aggressive cleaning throws away signal ("not good" must not become "good").
+
+Decide cleaning from the task and the model: classic bag-of-words models benefit from lowercasing and light normalisation; transformers prefer minimal changes and their own tokenizer. Always **keep the original text** alongside the cleaned version, apply exactly the same steps at training and serving time and be careful with personal data (names, phone numbers, account numbers) that should be masked before text reaches logs or third-party services. Know your languages: accents and diacritics carry meaning in Yoruba and many other languages, so stripping them can change words.
+
+- **Unicode normalisation:** one canonical form for each character.
+- **Regex:** pattern matching for extraction and cleanup.
+- **Stop words, stemming, lemmatisation:** classic reductions, often unnecessary now.
+- **PII masking:** replace names and numbers before storing or sending text.
+- **Language identification:** detect the language before choosing a model.
+
+<!-- flow: Raw text:doc|Normalise Unicode:gear|Mask personal data:lock|Clean text:check -->
+<!-- say: Raw text arrives with noise. | Normalise Unicode and whitespace. | Mask personal data and keep the original. -->
+<!-- ex: 0 -->
+<!-- q: Which Unicode normalisation form is the usual canonical choice for text? | unicodedata.normalize('___', text) | NFC | It composes characters into a single code point. -->
+
+### Tokenization: from words to subwords
+A model works on integers, so text must be cut into **tokens** and mapped to ids through a **vocabulary**. Word-level tokenization has a huge vocabulary and no answer for unseen words; character-level has a tiny vocabulary but very long sequences. **Subword tokenization** is the middle path and is used by almost every modern model: frequent words stay whole, rare words split into pieces, and nothing is ever unknown. The three families in the Hugging Face documentation are **BPE** (byte-pair encoding: start from characters or bytes and repeatedly merge the most frequent adjacent pair), **WordPiece** (like BPE but chooses merges by how informative they are; used by BERT) and **Unigram** (start big and prune pieces by likelihood; used with **SentencePiece** in many multilingual models). **Byte-level BPE** (GPT-2 and later) works on raw bytes, so any text can be encoded.
+
+Tokenization has real consequences. Prices, context limits and speed are counted in tokens, not words. A tokenizer trained mostly on English may split Yoruba, Hausa, Igbo or Nigerian Pidgin into many more tokens per word (higher **fertility**), which costs more, fits less in the context window and often lowers quality. Tokenization quirks also explain odd model failures with spelling, arithmetic and code. **Special tokens** (start, end, padding, separators and chat-role markers) must match what the model was trained with; using the wrong template quietly degrades results. Always load the tokenizer that belongs to the model.
+
+- **Vocabulary:** the list of tokens and their ids (typically 30,000 to 250,000).
+- **Merge rules:** the learned steps BPE applies to build tokens.
+- **Special tokens:** padding, end-of-sequence, chat markers.
+- **Fertility:** average tokens per word; a proxy for cost and quality in a language.
+- **Padding and truncation:** make batches equal length and respect the maximum length.
+
+<!-- flow: Characters:code|Count frequent pairs:chart|Merge into tokens:gear|Token ids:check -->
+<!-- say: Start from characters or bytes. | Count the most frequent adjacent pair. | Merge it into a new token and repeat. -->
+<!-- ex: 1 -->
+<!-- q: Which subword algorithm repeatedly merges the most frequent adjacent pair? | ___ tokenizer | BPE | Byte-pair encoding. -->
+
+### Counting representations: bag of words and TF-IDF
+Before embeddings, text was a **bag of words**: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add **n-grams** (pairs and triples of words) to capture a little order, such as "not good". **TF-IDF** improves raw counts: **term frequency** says how often a word appears in this document, **inverse document frequency** down-weights words that appear in almost every document (like "the"), so rare, informative words stand out. The vectors are **sparse** (mostly zeros) and have one dimension per word, so they are large but cheap to compute.
+
+These methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent **baseline**: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: "car" and "automobile" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use `TfidfVectorizer` in scikit-learn, put it in a `Pipeline` with the classifier to avoid leakage (module 52) and tune `ngram_range`, `min_df` and `max_features`.
+
+- **Bag of words:** counts per vocabulary word.
+- **n-gram:** a run of n consecutive tokens.
+- **TF-IDF:** frequency in the document weighted by rarity across documents.
+- **Sparse matrix:** stores only non-zero entries.
+- **Baseline value:** cheap, transparent and hard to beat by much on simple tasks.
+
+<!-- flow: Documents:doc|Count words:chart|Weight by rarity:gear|Sparse vectors:check -->
+<!-- say: Documents are split into words. | Words are counted. | TF-IDF down-weights words that appear everywhere. -->
+<!-- ex: 2 -->
+<!-- q: Which scikit-learn class turns documents into TF-IDF vectors? | from sklearn.feature_extraction.text import ___Vectorizer | Tfidf | It combines term frequency and inverse document frequency. -->
+
+### Embeddings and similarity
+An **embedding** is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. **Static** word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. **Contextual** embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. **Sentence and document embeddings** (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).
+
+Compare vectors with **cosine similarity**: the dot product of the vectors after dividing by their lengths, which depends only on direction. Higher means closer in meaning. Practical points: use the same model for queries and documents, normalise vectors if the model expects it, remember that embeddings from different models are not comparable, and check the model's language coverage and maximum input length. Embeddings can encode **bias** from their training text, and they can leak information about the text they were built from, so treat stored embeddings of private text as sensitive data too. Classic **LSA** (SVD on TF-IDF) is a tiny, runnable example of the same idea.
+
+- **Dense vector:** every dimension holds a value; typical sizes 384 to 3072.
+- **Cosine similarity:** angle between vectors; 1 is the same direction.
+- **Static versus contextual:** one vector per word, versus one per word in context.
+- **Sentence embedding:** one vector for a whole text.
+- **Dimensionality and cost:** more dimensions cost more storage and search time.
+
+<!-- flow: Text:doc|Embedding model:robot|Vector:chart|Nearest neighbours:check -->
+<!-- say: Text goes into an embedding model. | It comes out as a vector. | Similar meanings land near each other. -->
+<!-- ex: 3 -->
+<!-- q: Which measure compares the direction of two embedding vectors? | ___ similarity | cosine | Dot product divided by the lengths. -->
+
+### Text classification
+**Text classification** assigns a label to a text: topic, sentiment, intent, spam, language, urgency, toxicity. The progression is a good habit for every project. **Step one:** a rule or keyword baseline. **Step two:** TF-IDF with logistic regression or a linear SVM. **Step three:** embeddings from a pretrained model with a simple classifier on top. **Step four:** fine-tune a small transformer (module 57 covers fine-tuning). **Step five:** only if needed, prompt a large language model with examples and compare. Each step must beat the previous one on a held-out set before you accept its extra cost.
+
+Details that decide success: label quality (have two people label a sample and measure agreement, such as Cohen's kappa), class imbalance (use macro F1, per-class recall and a confusion matrix), duplicates between train and test (a common leak in text), domain shift (a model trained on tweets may fail on emails) and **calibration** so a confidence score means something. Look at the errors: they usually reveal ambiguous labels, missing classes or sarcasm and code-switching the model never saw. For multi-label problems (a ticket can be about billing and about delivery) use one sigmoid output per label rather than a single softmax.
+
+- **Macro F1:** the average F1 across classes; fair to small classes.
+- **Inter-annotator agreement:** how consistently humans label the data.
+- **Multi-label versus multi-class:** many labels per text, or exactly one.
+- **Data leakage in text:** near-duplicate messages across splits.
+- **Few-shot prompting:** a language model labels from a handful of examples.
+
+<!-- flow: Keyword baseline:doc|TF-IDF classifier:chart|Embeddings or fine-tune:robot|Compare on held-out:check -->
+<!-- say: Begin with a keyword baseline. | Move up through TF-IDF to embeddings and fine-tuning. | Keep a step only if it wins on held-out data. -->
+<!-- ex: 2 -->
+<!-- q: Which metric averages F1 across classes so small classes count equally? | f1_score(y, p, average='___') | macro | It does not weight by class size. -->
+
+### Named entity recognition and sequence labelling
+**Sequence labelling** gives a label to every token. **Named entity recognition (NER)** finds spans such as people, organisations, places, dates and amounts; **part-of-speech tagging** labels grammar roles. The standard encoding is **BIO tags**: `B-PER` begins a person entity, `I-PER` continues it, `O` is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).
+
+Evaluate NER at the **entity level**, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the `seqeval` library computes. For business extraction (invoice numbers, dates, amounts) combine **rules and models**: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.
+
+- **BIO tagging:** begin, inside, outside labels per token.
+- **Entity-level F1:** counts an entity only if type and span match.
+- **Label alignment:** map word labels to subword tokens.
+- **Rules plus models:** regex for formats, models for variation.
+- **Validation:** parse and check extracted values.
+
+<!-- flow: Tokens:code|Predict BIO tags:robot|Join into spans:gear|Validate entities:check -->
+<!-- say: The model tags every token. | Tags are joined into entity spans. | Validators check formats such as dates and amounts. -->
+<!-- ex: 4 -->
+<!-- q: In BIO tagging, which prefix marks the first token of an entity? | tag = '___-PER' | B | It stands for begin. -->
+
+### Semantic search and question answering
+**Lexical search** (BM25, the improved cousin of TF-IDF) matches words. **Semantic search** embeds the query and the documents and ranks by cosine similarity, so "I want my money back" finds "refund policy". The two have complementary strengths: lexical search is better for exact names, codes and rare terms, semantic search for paraphrase and intent. **Hybrid search** combines both scores and is a strong default; a **reranker** (a cross-encoder that reads the query and a candidate together) then reorders the top results for higher precision. This is the retrieval half of RAG (module 59), and the vector storage side is in module 61.
+
+Build it in stages: split documents into sensible **chunks**, embed each chunk once, store the vectors and search with a nearest-neighbour index (exact for small sets, approximate for large). Evaluate with a small labelled set of queries and the right passage for each, measuring **recall@k** (is the right passage in the top k?) and **MRR** (how high is it?). **Extractive question answering** finds an answer span inside a passage; **generative** question answering lets a language model write the answer from retrieved text. Retrieval quality limits answer quality, so measure retrieval separately before blaming the generator.
+
+- **BM25:** the standard lexical ranking function.
+- **Hybrid search:** combine lexical and semantic scores.
+- **Reranker (cross-encoder):** reads query and passage together for precise ordering.
+- **recall@k and MRR:** whether and how high the right result appears.
+- **Chunking:** splitting documents into searchable pieces.
+
+<!-- flow: Query:doc|Embed query:robot|Nearest chunks:chart|Rerank and answer:check -->
+<!-- say: The query is embedded. | Nearest chunks are found by cosine similarity. | A reranker orders them and an answer is built from the best. -->
+<!-- ex: 3 -->
+<!-- q: Which metric asks whether the right passage appears in the top k results? | ___@k | recall | It measures coverage of the correct answer. -->
+
+### Evaluating language tasks and working across languages
+Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: **ROUGE** and **BLEU** compare overlap with a reference but are crude; add **human review**, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the **per-slice** numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.
+
+Low-resource and code-switched text needs deliberate care. Nigeria alone has hundreds of languages; English, Pidgin, Hausa, Yoruba and Igbo often appear in one message. Check what the tokenizer and model were trained on, measure fertility on your text, collect a small labelled test set in each language you serve (even a few hundred examples is revealing), and prefer multilingual or Africa-focused models when they exist (for example multilingual encoders and community models trained on African languages). Respect licences and consent when collecting language data, and involve native speakers in labelling. Treat model confidence with suspicion on languages it has seen rarely.
+
+- **ROUGE and BLEU:** n-gram overlap with a reference text.
+- **nDCG:** ranking quality with graded relevance.
+- **Slice analysis:** metrics by language and segment.
+- **Code-switching:** mixing languages within a sentence.
+- **Native-speaker review:** the most reliable check for low-resource languages.
+
+<!-- flow: Choose metrics:chart|Slice by language:users|Add human review:eye|Fix the weakest slice:check -->
+<!-- say: Choose a metric for each task. | Report it by language and segment. | Add human review and fix the weakest slice. -->
+<!-- ex: 5 -->
+<!-- q: Reporting metrics for each language or customer group separately is called ___ analysis | analysis = '___'  # per-group metrics | slice | An average can hide a weak slice. -->
+
+## Commands and examples
+### Normalise text safely
+```python
+import re
+import unicodedata
+
+def normalise(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)          # one canonical form per character
+    text = re.sub(r"<[^>]+>", " ", text)               # drop HTML tags
+    text = re.sub(r"https?://\S+", "<URL>", text)      # replace links
+    text = re.sub(r"\b\d{10,}\b", "<NUM>", text)       # mask long numbers (phone, account)
+    return re.sub(r"\s+", " ", text).strip()
+
+raw = "Ẹ káàbọ̀!  Call 08012345678 or visit https://example.com/help <b>now</b>"
+print(normalise(raw))
+print(len(raw.encode("utf-8")), "bytes vs", len(raw), "characters")     # bytes matter for byte-level tokenizers
+a, b = "é", "é"                                                    # two ways to write the same letter
+print(a == b, unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
+```
+
+### Byte-pair encoding from scratch
+```python
+from collections import Counter
+
+corpus = "low low low low low lower lower newest newest newest newest newest newest widest widest widest".split()
+words = Counter(tuple(w) + ("</w>",) for w in corpus)       # each word as a tuple of symbols
+
+def pair_counts(words):
+    pairs = Counter()
+    for symbols, freq in words.items():
+        for a, b in zip(symbols, symbols[1:]):
+            pairs[(a, b)] += freq
+    return pairs
+
+def merge(words, pair):
+    out = Counter()
+    for symbols, freq in words.items():
+        s, i = [], 0
+        while i < len(symbols):
+            if i < len(symbols) - 1 and (symbols[i], symbols[i + 1]) == pair:
+                s.append(symbols[i] + symbols[i + 1]); i += 2
+            else:
+                s.append(symbols[i]); i += 1
+        out[tuple(s)] += freq
+    return out
+
+merges = []
+for _ in range(8):
+    best = pair_counts(words).most_common(1)[0][0]
+    merges.append(best); words = merge(words, best)
+print("learned merges:", merges)
+print("words as tokens:", [[t.replace("</w>", "_") for t in k] for k in words])
+```
+
+### TF-IDF classifier as a baseline
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+
+texts = [
+    "my card was declined at the shop", "card blocked after payment failed", "atm kept my card",
+    "i want a refund for the double charge", "please reverse the duplicate debit", "money was charged twice",
+    "how do i apply for a loan", "what is the interest rate on loans", "loan repayment period options",
+    "someone hacked my account", "suspicious transfer i did not make", "fraud alert on my account",
+] * 4
+labels = (["card"] * 3 + ["refund"] * 3 + ["loan"] * 3 + ["fraud"] * 3) * 4
+
+Xtr, Xte, ytr, yte = train_test_split(texts, labels, test_size=0.25, stratify=labels, random_state=0)
+clf = make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True), LogisticRegression(max_iter=300))
+clf.fit(Xtr, ytr)
+print(classification_report(yte, clf.predict(Xte), zero_division=0))
+vec, lr = clf.named_steps["tfidfvectorizer"], clf.named_steps["logisticregression"]
+top = vec.get_feature_names_out()[lr.coef_[list(lr.classes_).index("fraud")].argsort()[-5:]]
+print("words driving 'fraud':", list(top))
+print(clf.predict(["a suspicious transfer left my account"]))
+```
+The sample is tiny and repeated, so the scores are only a demo. Real work needs real, de-duplicated data.
+
+### Embeddings by LSA and cosine search
+A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD.
+```python
+import numpy as np
+from sklearn.decomposition import TruncatedSVD
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.preprocessing import normalize
+
+docs = [
+    "refund policy for returned items", "how to get your money back after a return",
+    "reset your password from the login page", "forgot password and cannot sign in",
+    "delivery takes three to five working days", "track your parcel and delivery status",
+]
+tfidf = TfidfVectorizer().fit(docs)
+svd = TruncatedSVD(n_components=3, random_state=0).fit(tfidf.transform(docs))
+embed = lambda texts: normalize(svd.transform(tfidf.transform(texts)))      # unit-length vectors
+D = embed(docs)
+
+for q in ["i need my money back", "cannot log in"]:
+    sims = D @ embed([q]).ravel()                      # cosine similarity (vectors are normalised)
+    best = np.argsort(-sims)[:2]
+    print(q, "->", [(docs[i], round(float(sims[i]), 2)) for i in best])
+```
+
+### Entity recognition baseline and entity-level scoring
+```python
+import re
+
+text = "Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03."
+patterns = {"MONEY": r"NGN\s?[\d,]+", "DATE": r"\d{4}-\d{2}-\d{2}", "PER": r"\b(?:Ada|Tunde Bello)\b", "LOC": r"\bJos\b"}
+pred = {(m.start(), m.end(), label) for label, p in patterns.items() for m in re.finditer(p, text)}
+gold = {(0, 3, "PER"), (9, 19, "MONEY"), (23, 34, "PER"), (38, 41, "LOC"), (45, 55, "DATE")}
+
+tp = len(pred & gold); precision = tp / len(pred); recall = tp / len(gold)
+f1 = 2 * precision * recall / (precision + recall)
+print({e: text[s:t] for s, t, e in sorted(pred)})
+print(f"entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}")      # exact span and type must match
+
+```
+
+### Retrieval metrics: recall@k and MRR
+```python
+def recall_at_k(ranked, relevant, k):
+    return int(any(r in relevant for r in ranked[:k]))
+
+def mrr(ranked, relevant):
+    for i, r in enumerate(ranked, 1):
+        if r in relevant:
+            return 1 / i
+    return 0.0
+
+# for each query: the ranked document ids the system returned and the set that is correct
+runs = [
+    (["d3", "d1", "d7"], {"d1"}),
+    (["d2", "d9", "d4"], {"d4"}),
+    (["d5", "d6", "d8"], {"d1"}),          # a miss
+]
+for k in (1, 3):
+    print(f"recall@{k}:", sum(recall_at_k(r, rel, k) for r, rel in runs) / len(runs))
+print("MRR:", round(sum(mrr(r, rel) for r, rel in runs) / len(runs), 3))
+```
+
+### Hugging Face pipelines (not run here)
+Written from the Transformers documentation; model ids are placeholders to replace with ones you have checked for language coverage and licence. Needs `pip install transformers torch sentence-transformers`.
+```python
+from transformers import AutoTokenizer, pipeline
+from sentence_transformers import SentenceTransformer, util
+
+MODEL = "<your-multilingual-model-id>"
+tok = AutoTokenizer.from_pretrained(MODEL)
+for text in ["How are you today?", "<a sentence in Yoruba, Hausa or Pidgin>"]:
+    ids = tok(text)["input_ids"]
+    print(len(text.split()), "words ->", len(ids), "tokens")        # fertility check for your languages
+
+clf = pipeline("text-classification", model="<your-classifier-id>")
+ner = pipeline("token-classification", model="<your-ner-id>", aggregation_strategy="simple")
+print(clf("my card was declined"), ner("Ada paid Tunde in Jos"))
+
+emb = SentenceTransformer("<your-embedding-model-id>")
+docs = ["refund policy", "reset password"]
+scores = util.cos_sim(emb.encode("I want my money back"), emb.encode(docs))
+print(scores)
+```
+
+## Try it
+### Lab 1: Count the tokens you pay for
+Goal: see tokenization costs.
+1. Take ten sentences in English and ten in a language you use (Pidgin, Hausa, Yoruba or Igbo).
+2. Count words and tokens with a tokenizer of your chosen model.
+3. Compute tokens per word for each group.
+
+**Verify:** you can state the fertility for both languages and what it means for cost and context length.
+
+### Lab 2: Beat a keyword baseline
+Goal: earn each step up in complexity.
+1. Label 200 short messages into four classes (write them yourself or use a public dataset).
+2. Score a keyword rule, TF-IDF with logistic regression and embeddings with a classifier using macro F1.
+3. Print the confusion matrix for the best one.
+
+**Verify:** each step is compared on the same held-out data, and you can name the confusions.
+
+### Lab 3: Write BPE
+Goal: demystify tokenizers.
+1. Run the BPE example on your own small corpus.
+2. Add a function that encodes a new word using the learned merges in order.
+
+**Verify:** common words become one token and rare words split into pieces.
+
+### Lab 4: Search that understands meaning
+Goal: a working semantic search.
+1. Take 50 FAQ answers, embed each (LSA here or a sentence-embedding model) and search with ten paraphrased questions.
+2. Compute recall@3 and MRR.
+
+**Verify:** you have two numbers and a list of questions that failed with a guess at why.
+
+### Lab 5: Entity extraction with validation
+Goal: combine rules and checks.
+1. Extract dates, amounts and names from ten receipts or messages.
+2. Validate dates with a parser and amounts with a range.
+3. Score at entity level against your own gold labels.
+
+**Verify:** invalid extractions are flagged, not passed on silently.
+
+### Lab 6: Per-language report
+Goal: expose hidden weaknesses.
+1. Evaluate any classifier on separate test sets for each language you serve.
+2. Report the metric per language.
+
+**Verify:** you can name the weakest language and one concrete step to improve it.
+
+## Common mistakes
+- **Over-cleaning for transformers** — stripping punctuation or stop words removes signal → use minimal cleaning and the model's own tokenizer.
+- **Mismatched tokenizer and model** — silent quality loss → always load both from the same model id.
+- **Skipping the TF-IDF baseline** — you cannot tell if a big model helps → baseline first.
+- **Duplicate texts across train and test** — inflated scores → de-duplicate before splitting.
+- **Reporting only an average** — a weak language or class hides → report per slice.
+- **Comparing embeddings from different models** — the numbers mean nothing → use one model for queries and documents.
+- **Judging search by looking at a few examples** — misleading → build a labelled query set and measure recall@k.
+- **Sending raw personal text to third-party APIs** — a privacy risk → mask or avoid it, and check terms.
+
+## Security notes
+- **Mask personal data before logging or sending text out** — names, phone numbers and account numbers in prompts and logs are a breach waiting to happen; follow the Nigeria Data Protection Act and similar laws.
+- **Embeddings are not anonymous** — vectors of private text can leak information; store and protect them like the source.
+- **Prompt injection in retrieved text** — a document can contain instructions aimed at a model that reads it later; treat retrieved text as data (module 65).
+- **Poisoned or biased training text** — scraped data may contain hidden triggers and stereotypes; review sources and test on sensitive slices.
+- **Model downloads** — pin model versions and hashes, prefer safe weight formats and check licences (module 31).
+- **Toxic or harmful content** — classification systems used for moderation need appeal paths and human review.
+
+## Interview questions
+**Q:** Why do modern models use subword tokenization?
+**A:** It keeps the vocabulary manageable while avoiding unknown words: frequent words stay whole and rare words split into pieces. It balances the huge vocabulary of word-level and the very long sequences of character-level approaches.
+
+**Q:** Explain TF-IDF.
+**A:** Term frequency counts a word in a document, and inverse document frequency down-weights words that appear in many documents. The product highlights words that are frequent here and rare elsewhere.
+
+**Q:** Why can a TF-IDF baseline still be worth running?
+**A:** It is fast, cheap, transparent and often within a few points of heavier models. It also tells me whether a neural model is really adding value.
+
+**Q:** What is cosine similarity and why is it used for embeddings?
+**A:** It is the dot product of normalised vectors, so it depends on direction, not length. Embedding models are trained so that direction encodes meaning.
+
+**Q:** How do you evaluate a semantic search system?
+**A:** With a labelled set of queries and the correct passages, measuring recall@k, MRR and nDCG, separately from answer quality, and inspecting the failures.
+
+**Q:** What are BIO tags?
+**A:** A labelling scheme for entities: B for the first token of an entity, I for continuing tokens and O for outside. Entity-level evaluation then requires the type and the whole span to match.
+
+**Q:** Why does the language of your users matter for tokenization?
+**A:** Tokenizers trained mainly on English split other languages into more tokens, which raises cost, fills the context window sooner and often lowers quality. I measure tokens per word on my own languages and test per language.
+
+**Q:** When would you choose hybrid search?
+**A:** When queries mix exact terms such as product codes and names with natural language. Lexical scores handle the exact matches and embeddings handle paraphrase, and a reranker polishes the top results.
+
+## Quiz
+### What problem does subword tokenization solve?
+- [ ] It removes the need for a model
+- [x] It avoids unknown words while keeping vocabulary and sequence length manageable
+- [ ] It translates text
+- [ ] It encrypts text
+> Frequent words stay whole and rare words split into pieces.
+
+### What does BPE do repeatedly?
+- [ ] Removes the rarest word
+- [x] Merges the most frequent adjacent pair of symbols into a new token
+- [ ] Sorts the vocabulary
+- [ ] Deletes stop words
+> That is how the vocabulary is built.
+
+### Why is "not good" a problem for bag of words without n-grams?
+- [ ] It has too many letters
+- [x] Word order is lost, so "not" and "good" are counted separately
+- [ ] It contains a stop word
+- [ ] It is too long
+> n-grams or contextual models capture the negation.
+
+### What does the IDF part of TF-IDF do?
+- [ ] Counts the words
+- [x] Down-weights words that appear in many documents
+- [ ] Removes numbers
+- [ ] Sorts documents
+> Common words carry less information.
+
+### Why must the same embedding model be used for queries and documents?
+- [ ] To save disk space
+- [x] Vectors from different models live in different spaces and cannot be compared
+- [ ] It is a licence rule
+- [ ] Models only accept one language
+> Cosine similarity only makes sense within one embedding space.
+
+### Which metric is best for a classifier with a rare but important class?
+- [ ] Accuracy alone
+- [x] Per-class recall and macro F1 with a confusion matrix
+- [ ] Training loss
+- [ ] Number of parameters
+> Accuracy hides failure on the rare class.
+
+### What makes NER evaluation entity-level?
+- [ ] Counting correct tokens
+- [x] An entity counts only if both its type and its exact span match
+- [ ] Averaging over sentences
+- [ ] Ignoring the O tag
+> It is stricter than token-level accuracy.
+
+### What does a reranker add to search?
+- [ ] Cheaper storage
+- [x] A more precise ordering of the top candidates by reading query and passage together
+- [ ] Faster indexing
+- [ ] Translation
+> It is usually applied to a short list from the first search.
+
+### Why measure tokens per word in your own languages?
+- [ ] Words are always one token
+- [x] A tokenizer built mostly on English can split other languages into many tokens, raising cost and lowering quality
+- [ ] To count characters
+- [ ] To choose a font
+> Fertility is a quick check on language coverage.
+
+### Which is a safe handling of personal data in text pipelines?
+- [ ] Log every raw message
+- [x] Mask names and numbers before logging or sending text to external services
+- [ ] Store embeddings publicly
+- [ ] Share the dataset by email
+> Embeddings and logs can expose private information.
+
+## Cheat sheet
+| Task | Method | Metric |
+|---|---|---|
+| Clean text | Unicode NFC, light regex, keep original | Manual check |
+| Tokenize | Model's own subword tokenizer | Tokens per word |
+| Baseline classify | TF-IDF plus logistic regression | Macro F1 |
+| Better classify | Embeddings or fine-tuned small transformer | Macro F1 per class |
+| Tag entities | BIO tags, rules plus model, validators | Entity-level F1 |
+| Search | BM25, embeddings, hybrid, reranker | recall@k, MRR, nDCG |
+| Compare vectors | Cosine similarity, same model | n/a |
+| Summarise or translate | Model plus human review | ROUGE, BLEU, rubric |
+| Languages | Test each language separately | Per-slice score |
+
+## Go deeper
+- Module 55 (Deep Learning) before this one and Module 57 (Large Language Models) after.
+- Hugging Face LLM course, tokenizers and NLP tasks: https://huggingface.co/learn/llm-course
+- Hugging Face Transformers, summary of the tokenizers: https://huggingface.co/docs/transformers/tokenizer_summary
+- Jurafsky and Martin, Speech and Language Processing (3rd ed. draft, free): https://web.stanford.edu/~jurafsky/slp3/
+- scikit-learn, text feature extraction: https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction
+- Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (BPE for NLP, 2016).
+- Devlin et al., BERT (2018), and Reimers and Gurevych, Sentence-BERT (2019).

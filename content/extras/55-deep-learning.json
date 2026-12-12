@@ -1,0 +1,836 @@
+{
+ "pages": [
+  {
+   "concept": "Neurons, layers and backpropagation",
+   "title": "Neurons, layers and backpropagation",
+   "examples": [
+    "A neural network and backpropagation in NumPy"
+   ],
+   "body": "A **neuron** computes a weighted sum of its inputs plus a bias, then passes it through an **activation function**. A **layer** is many neurons side by side; a **network** stacks layers. Without activations a stack of layers collapses into one linear map, so activations (ReLU, GELU, tanh, sigmoid, softmax at the output) are what let a network model curved, complex relationships. The **universal approximation theorem** says a wide enough network can approximate almost any function, but it does not say how easily it can be learned.\n\nTraining needs a **loss** (mean squared error for numbers, **cross-entropy** for classes) and **gradients**. **Backpropagation** applies the chain rule layer by layer, from the loss back to every weight, reusing intermediate results so the cost is about that of the forward pass. Each weight then moves a small step against its gradient (gradient descent, module 50). Frameworks do this automatically (**autograd**), but building one network by hand in NumPy is the best way to demystify it. A key test: a correct implementation can **overfit a tiny dataset to near-zero loss**; if it cannot, there is a bug.",
+   "motion": {
+    "title": "Neurons, layers and backpropagation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Inputs",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Weighted sum and activation",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Loss",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Gradients back to weights",
+      "icon": "robot",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Inputs flow through weighted sums and activations.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The loss measures the error.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The chain rule sends gradients back to every weight.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which algorithm applies the chain rule backwards through a network to get every gradient?",
+    "code": "loss.___()",
+    "answers": [
+     [
+      "backward"
+     ]
+    ],
+    "hint": "PyTorch exposes it as backward."
+   }
+  },
+  {
+   "concept": "Training craft: initialisation, normalisation, regularisation and optimisers",
+   "title": "Training craft: initialisation, normalisation, regularisation and optimisers",
+   "examples": [
+    "A neural network and backpropagation in NumPy"
+   ],
+   "body": "Training deep networks is mostly about keeping signals and gradients healthy. **Initialisation** (Xavier/Glorot for tanh, He/Kaiming for ReLU) sets starting weights so activations neither vanish nor explode. **Normalisation** layers (BatchNorm for CNNs, **LayerNorm** for transformers) keep activations well scaled and make training faster and steadier. **Residual (skip) connections** let gradients flow around layers, which is what made very deep networks trainable (ResNet) and is used in every transformer.\n\nFight overfitting with **more data**, **data augmentation** (flips, crops, noise), **dropout** (randomly zero activations during training), **weight decay** (a penalty on large weights) and **early stopping**. Choose the **optimiser**: SGD with momentum is a strong classic; **Adam** and **AdamW** adapt step sizes per weight and are the usual default (AdamW decouples weight decay). A **learning rate schedule** (warm-up then cosine or linear decay) usually matters more than the optimiser. Practical tools: **gradient clipping** against exploding gradients, **mixed precision** (float16 or bfloat16) for speed and memory, and **gradient accumulation** to simulate large batches. Debug by overfitting one batch, checking the initial loss is about `ln(num_classes)`, and plotting training and validation loss together.",
+   "motion": {
+    "title": "Training craft: initialisation, normalisation, regularisation and optimisers",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Healthy init",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Normalise and skip",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Regularise",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Schedule the learning rate",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from a sensible initialisation.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Add normalisation and skip connections.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Regularise, then schedule the learning rate.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which layer randomly zeroes activations during training to reduce overfitting?",
+    "code": "nn.___(p=0.1)",
+    "answers": [
+     [
+      "Dropout"
+     ]
+    ],
+    "hint": "It is active only in training mode."
+   }
+  },
+  {
+   "concept": "Convolutional neural networks (CNNs) for images",
+   "title": "Convolutional neural networks (CNNs) for images",
+   "examples": [
+    "A convolution and max pooling in NumPy"
+   ],
+   "body": "An image is a grid of pixels; a fully connected network would need millions of weights and ignore spatial structure. A **convolution** slides a small filter (kernel) across the image and computes a dot product at each position. The same weights are reused everywhere (**weight sharing**), so the layer detects a pattern wherever it appears (**translation equivariance**) with few parameters. Early layers learn edges and textures, deeper layers learn shapes and parts. **Pooling** (max or average) shrinks the map and adds a little invariance; **stride** and **padding** control the output size.\n\nLandmark designs: LeNet and AlexNet (the deep learning breakthrough on ImageNet), VGG (stacks of small filters), **ResNet** (residual blocks, still a strong baseline), EfficientNet and ConvNeXt. For most real projects you do not train from scratch: you take a **pretrained** model, replace the final layer and **fine-tune** (transfer learning). Beyond classification, CNN-style networks do **object detection** (YOLO), **segmentation** (U-Net) and feature extraction. Vision transformers (ViT) now compete with and often replace CNNs, but CNNs remain efficient and a good first choice for small image tasks.",
+   "motion": {
+    "title": "Convolutional neural networks (CNNs) for images",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Image pixels",
+      "icon": "img",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Convolution filters",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Pooling",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Class scores",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Filters slide across the image to find patterns.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Pooling shrinks the maps.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Later layers combine parts into a class score.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you call reusing a pretrained network and training only a new head or the last layers?",
+    "code": "___ learning",
+    "answers": [
+     [
+      "transfer"
+     ]
+    ],
+    "hint": "Used when you have little data."
+   }
+  },
+  {
+   "concept": "Recurrent networks, LSTM and GRU",
+   "title": "Recurrent networks, LSTM and GRU",
+   "examples": [
+    "Why plain RNNs forget: the gradient across many steps"
+   ],
+   "body": "Text, audio and sensor streams are **sequences** where order and context matter. A **recurrent neural network (RNN)** reads one step at a time and keeps a **hidden state** that carries information forward; the same weights are applied at every step. Training uses backpropagation through time, and plain RNNs struggle with long sequences because gradients shrink (vanish) or blow up across many steps. **LSTM** and **GRU** cells add **gates** that decide what to keep, write and forget, which lets them remember over longer spans. Sequence-to-sequence models (an encoder RNN and a decoder RNN) powered the first neural translation systems, and adding an attention mechanism let the decoder look back at all encoder states instead of one compressed vector.\n\nRNNs are inherently sequential, so they train slowly on modern hardware and still forget very distant context. That is why transformers took over language. RNN-like ideas live on in state-space models (Mamba) and are still a sensible small, low-latency choice for streaming signals and tiny devices. Understanding them explains why attention was invented.",
+   "motion": {
+    "title": "Recurrent networks, LSTM and GRU",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Token at step t",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Update hidden state",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Carry memory forward",
+      "icon": "disk",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Predict next",
+      "icon": "robot",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "At each step the RNN reads one item.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It updates a hidden state.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "That state carries memory to the next step.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which recurrent cell type adds gates to keep or forget memory over long spans?",
+    "code": "nn.___(input_size, hidden_size)",
+    "answers": [
+     [
+      "LSTM"
+     ]
+    ],
+    "hint": "Long short-term memory."
+   }
+  },
+  {
+   "concept": "Attention and the transformer",
+   "title": "Attention and the transformer",
+   "examples": [
+    "Scaled dot-product attention with a causal mask"
+   ],
+   "body": "**Attention** lets a model weigh which parts of the input matter for each output. Each token makes a **query**, a **key** and a **value** vector. A token's output is a weighted average of all values, where the weight comes from how well its query matches each key: `softmax(Q·Kᵀ / √d) · V`. This is **scaled dot-product attention**, and the √d keeps the scores in a range where softmax gradients stay healthy. **Multi-head attention** runs several attention operations in parallel so different heads can specialise (syntax, position, topic). Because attention has no built-in order, **positional encodings** (sinusoidal, learned or rotary) tell the model where each token sits.\n\nThe **transformer** (Vaswani et al., 2017, *Attention Is All You Need*) stacks blocks of multi-head attention and a feed-forward network, each wrapped with residual connections and layer normalisation. All positions are processed in parallel, which is why transformers train fast on GPUs and scale to huge sizes. The **encoder** (bidirectional, like BERT) suits understanding tasks; the **decoder** (causal masked, like GPT) predicts the next token and generates text; encoder-decoder models (T5) translate and summarise. A **causal mask** hides future tokens so generation cannot cheat. The cost of attention grows with the square of the sequence length, which motivates efficient variants such as FlashAttention, grouped-query attention and long-context tricks covered in module 57.",
+   "motion": {
+    "title": "Attention and the transformer",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Tokens to Q K V",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Score and softmax",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Weighted values",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Next layer",
+      "icon": "robot",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each token produces a query, key and value.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Scores come from query-key matches, then softmax.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The output is a weighted blend of values.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In scaled dot-product attention, scores are divided by the square root of what?",
+    "code": "scores = q @ k.T / ___(d)",
+    "answers": [
+     [
+      "sqrt"
+     ]
+    ],
+    "hint": "It keeps scores in a stable range."
+   }
+  },
+  {
+   "concept": "PyTorch: tensors, autograd and the training loop",
+   "title": "PyTorch: tensors, autograd and the training loop",
+   "examples": [
+    "The PyTorch training loop (not run here)"
+   ],
+   "body": "**PyTorch** is the dominant framework for research and for most production work on language models. Its parts: **tensors** (NumPy-like arrays that can live on a GPU), **autograd** (records operations and computes gradients), **`nn.Module`** (a model with parameters), **`Dataset` and `DataLoader`** (batches, shuffling, parallel loading), **loss functions** and **optimisers** (`torch.optim`). The official tutorials teach exactly this path: tensors, datasets and dataloaders, transforms, building the model, autograd, optimisation, then saving and loading.\n\nThe standard loop: for each batch, move data to the device, zero the gradients, run the forward pass, compute the loss, call `loss.backward()`, then `optimizer.step()`. Remember `model.train()` and `model.eval()` (they change dropout and batch-norm behaviour) and wrap evaluation in `torch.no_grad()`. Save the model's `state_dict` rather than the whole object, and track a **checkpoint** with the optimiser state and epoch so you can resume. Use `torch.compile`, mixed precision (`torch.autocast`) and a learning rate scheduler once the basic loop is correct. Libraries such as PyTorch Lightning, Hugging Face Accelerate and the Hugging Face `Trainer` remove boilerplate, but know the raw loop first so you can debug it.",
+   "motion": {
+    "title": "PyTorch: tensors, autograd and the training loop",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "DataLoader batch",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Forward and loss",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "backward",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "optimizer.step",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The loader hands over a batch.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Forward pass and loss.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "backward, then the optimizer updates the weights.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which call clears accumulated gradients before the next backward pass?",
+    "code": "optimizer.___()",
+    "answers": [
+     [
+      "zero_grad"
+     ]
+    ],
+    "hint": "PyTorch adds new gradients to old ones."
+   }
+  },
+  {
+   "concept": "TensorFlow, Keras, JAX and choosing a framework",
+   "title": "TensorFlow, Keras, JAX and choosing a framework",
+   "examples": [
+    "Transfer learning with a pretrained CNN, and the Keras equivalent (not run here)"
+   ],
+   "body": "**TensorFlow** with its high-level **Keras** API is the other major framework, strong in production tooling (TensorFlow Serving, TFLite for mobile and edge, TensorFlow.js for browsers). Keras 3 now runs on top of TensorFlow, PyTorch or JAX, so the same model code can target different backends. Keras gives a concise `model.fit()` workflow: define layers, `compile` with an optimiser and loss, then `fit`. **JAX** offers NumPy-style code with automatic differentiation, JIT compilation and easy vectorisation and parallelism; it is popular in research and large-scale training.\n\nHow to choose: for learning, jobs and the open-source language model ecosystem (Hugging Face, vLLM, most papers) use **PyTorch**. Choose Keras for quick, readable prototypes and when your deployment target is the TensorFlow ecosystem. Consider JAX for research that needs fine control over compilation and TPUs. Whatever you pick, learn the concepts once; the frameworks differ in syntax far more than in ideas. To move a model between frameworks and runtimes use **ONNX**, and for fast CPU or edge inference use ONNX Runtime or TFLite (module 64).",
+   "motion": {
+    "title": "TensorFlow, Keras, JAX and choosing a framework",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Define layers",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compile loss and optimizer",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "fit on data",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Export for serving",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Define the layers.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compile with a loss and an optimizer.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fit, then export the model for serving.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Keras method trains the model on data?",
+    "code": "model.___(x, y, epochs=5)",
+    "answers": [
+     [
+      "fit"
+     ]
+    ],
+    "hint": "Called after compile."
+   }
+  },
+  {
+   "concept": "GPUs, memory and good practice",
+   "title": "GPUs, memory and good practice",
+   "examples": [
+    "GPU checks and a safe memory habit"
+   ],
+   "body": "Neural networks are mostly matrix multiplications, and **GPUs** do thousands of them in parallel, so training on a GPU can be tens of times faster than on a CPU. Key facts: the model weights, the activations saved for backprop, the gradients and the optimiser state all sit in **GPU memory (VRAM)**, and running out causes the familiar **out-of-memory error**. Reduce memory with a smaller batch, **mixed precision** (bfloat16 or float16), **gradient accumulation**, **gradient checkpointing** (recompute activations instead of storing them) and, for large models, sharding across several GPUs. Keep the **data loader** fast (parallel workers, pinned memory) so the GPU is never waiting. `nvidia-smi` shows memory use and utilisation; a GPU stuck below full utilisation usually means a data bottleneck.\n\nGood practice scales with project size: fix **random seeds**, log the **learning rate and loss curves** (TensorBoard or Weights and Biases, module 63), **checkpoint** regularly, **overfit a small batch first**, change one thing at a time, and keep a **validation set** that is never used for training. Start with a small model and dataset to iterate fast. Be honest about cost: training large models is expensive, so prefer fine-tuning and pretrained weights (module 57), and check the licence of any weights and datasets.",
+   "motion": {
+    "title": "GPUs, memory and good practice",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Small model first",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check GPU memory",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Mixed precision",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Checkpoint and resume",
+      "icon": "disk",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with a small model and a small dataset.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Watch GPU memory and utilisation.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Use mixed precision and checkpoints for bigger runs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which command line tool shows GPU memory use and utilisation on NVIDIA machines?",
+    "code": "$ ___-smi",
+    "answers": [
+     [
+      "nvidia"
+     ]
+    ],
+    "hint": "It lists processes and memory."
+   }
+  }
+ ]
+}

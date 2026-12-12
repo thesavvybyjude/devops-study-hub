@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>GPUs, memory and good practice · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub</title>
+<meta name="description" content="Neural networks are mostly matrix multiplications, and GPUs do thousands of them in parallel, so training on a GPU can be tens of times faster than on a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/gpus-memory-and-good-practice.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="GPUs, memory and good practice · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub">
+<meta property="og:description" content="Neural networks are mostly matrix multiplications, and GPUs do thousands of them in parallel, so training on a GPU can be tens of times faster than on a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/gpus-memory-and-good-practice.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GPUs, memory and good practice · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub">
+<meta name="twitter:description" content="Neural networks are mostly matrix multiplications, and GPUs do thousands of them in parallel, so training on a GPU can be tens of times faster than on a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "GPUs, memory and good practice", "description": "Neural networks are mostly matrix multiplications, and GPUs do thousands of them in parallel, so training on a GPU can be tens of times faster than on a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/gpus-memory-and-good-practice.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/"}, {"@type": "ListItem", "position": 4, "name": "GPUs, memory and good practice", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/gpus-memory-and-good-practice.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">55. AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)</a></nav>
+<article><h1>GPUs, memory and good practice</h1>
+<p class="meta">Module 55 of 57 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Neural networks are mostly matrix multiplications, and <strong>GPUs</strong> do thousands of them in parallel, so training on a GPU can be tens of times faster than on a CPU. Key facts: the model weights, the activations saved for backprop, the gradients and the optimiser state all sit in <strong>GPU memory (VRAM)</strong>, and running out causes the familiar <strong>out-of-memory error</strong>. Reduce memory with a smaller batch, <strong>mixed precision</strong> (bfloat16 or float16), <strong>gradient accumulation</strong>, <strong>gradient checkpointing</strong> (recompute activations instead of storing them) and, for large models, sharding across several GPUs. Keep the <strong>data loader</strong> fast (parallel workers, pinned memory) so the GPU is never waiting. <code>nvidia-smi</code> shows memory use and utilisation; a GPU stuck below full utilisation usually means a data bottleneck.</p>
+<p>Good practice scales with project size: fix <strong>random seeds</strong>, log the <strong>learning rate and loss curves</strong> (TensorBoard or Weights and Biases, module 63), <strong>checkpoint</strong> regularly, <strong>overfit a small batch first</strong>, change one thing at a time, and keep a <strong>validation set</strong> that is never used for training. Start with a small model and dataset to iterate fast. Be honest about cost: training large models is expensive, so prefer fine-tuning and pretrained weights (module 57), and check the licence of any weights and datasets.</p>
+<ul>
+<li><strong>VRAM:</strong> GPU memory that holds weights, activations, gradients and optimiser state.</li>
+<li><strong>Mixed precision:</strong> lower-precision math for speed and memory.</li>
+<li><strong>Gradient checkpointing:</strong> trade compute for memory.</li>
+<li><strong>Data loader workers:</strong> parallel loading so the GPU stays busy.</li>
+<li><strong>Checkpointing:</strong> save progress so a crash does not lose a run.</li>
+</ul>
+<!-- flow: Small model first:gear|Check GPU memory:eye|Mixed precision:chart|Checkpoint and resume:disk -->
+<!-- say: Start with a small model and a small dataset. | Watch GPU memory and utilisation. | Use mixed precision and checkpoints for bigger runs. -->
+<!-- ex: 6 -->
+<!-- q: Which command line tool shows GPU memory use and utilisation on NVIDIA machines? | $ ___-smi | nvidia | It lists processes and memory. --></div>
+<p>Neural networks are mostly matrix multiplications, and <strong>GPUs</strong> do thousands of them in parallel, so training on a GPU can be tens of times faster than on a CPU. Key facts: the model weights, the activations saved for backprop, the gradients and the optimiser state all sit in <strong>GPU memory (VRAM)</strong>, and running out causes the familiar <strong>out-of-memory error</strong>. Reduce memory with a smaller batch, <strong>mixed precision</strong> (bfloat16 or float16), <strong>gradient accumulation</strong>, <strong>gradient checkpointing</strong> (recompute activations instead of storing them) and, for large models, sharding across several GPUs. Keep the <strong>data loader</strong> fast (parallel workers, pinned memory) so the GPU is never waiting. <code>nvidia-smi</code> shows memory use and utilisation; a GPU stuck below full utilisation usually means a data bottleneck.</p>
+<p>Good practice scales with project size: fix <strong>random seeds</strong>, log the <strong>learning rate and loss curves</strong> (TensorBoard or Weights and Biases, module 63), <strong>checkpoint</strong> regularly, <strong>overfit a small batch first</strong>, change one thing at a time, and keep a <strong>validation set</strong> that is never used for training. Start with a small model and dataset to iterate fast. Be honest about cost: training large models is expensive, so prefer fine-tuning and pretrained weights (module 57), and check the licence of any weights and datasets.</p>
+<p class="flow"><b>The animation shows:</b> Small model first → Check GPU memory → Mixed precision → Checkpoint and resume. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>GPU checks and a safe memory habit</h3><p>Standard NVIDIA commands; the Python lines need PyTorch with CUDA.</p>
+<pre tabindex="0"><code class="language-bash">nvidia-smi                                   # memory, utilisation and processes
+watch -n 1 nvidia-smi                        # live view while training
+python - &lt;&lt;'PY'
+import torch
+print(torch.cuda.is_available(), torch.cuda.device_count())
+if torch.cuda.is_available():
+    print(torch.cuda.get_device_name(0), round(torch.cuda.memory_allocated() / 1e6), &quot;MB allocated&quot;)
+PY
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which command line tool shows GPU memory use and utilisation on NVIDIA machines?</p><pre tabindex="0"><code>$ ___-smi</code></pre><p class="hint">Hint: It lists processes and memory.</p>
+<p class="cta"><a class="btn" href="../../#deep-learning/gpus-memory-and-good-practice">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="tensorflow-keras-jax-and-choosing-a-framework.html">❮ TensorFlow, Keras, JAX and choosing a framework</a><a rel="next" href="../nlp-essentials/text-processing-and-normalisation.html">Text processing and normalisation ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

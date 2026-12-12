@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Recurrent networks, LSTM and GRU · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub</title>
+<meta name="description" content="Text, audio and sensor streams are sequences where order and context matter. A recurrent neural network (RNN) reads one step at a time and keeps a hidden…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/recurrent-networks-lstm-and-gru.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Recurrent networks, LSTM and GRU · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub">
+<meta property="og:description" content="Text, audio and sensor streams are sequences where order and context matter. A recurrent neural network (RNN) reads one step at a time and keeps a hidden…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/recurrent-networks-lstm-and-gru.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Recurrent networks, LSTM and GRU · AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch) · DevOps Study Hub">
+<meta name="twitter:description" content="Text, audio and sensor streams are sequences where order and context matter. A recurrent neural network (RNN) reads one step at a time and keeps a hidden…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Recurrent networks, LSTM and GRU", "description": "Text, audio and sensor streams are sequences where order and context matter. A recurrent neural network (RNN) reads one step at a time and keeps a hidden…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/recurrent-networks-lstm-and-gru.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/"}, {"@type": "ListItem", "position": 4, "name": "Recurrent networks, LSTM and GRU", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/deep-learning/recurrent-networks-lstm-and-gru.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">55. AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)</a></nav>
+<article><h1>Recurrent networks, LSTM and GRU</h1>
+<p class="meta">Module 55 of 57 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Text, audio and sensor streams are <strong>sequences</strong> where order and context matter. A <strong>recurrent neural network (RNN)</strong> reads one step at a time and keeps a <strong>hidden state</strong> that carries information forward; the same weights are applied at every step. Training uses backpropagation through time, and plain RNNs struggle with long sequences because gradients shrink (vanish) or blow up across many steps. <strong>LSTM</strong> and <strong>GRU</strong> cells add <strong>gates</strong> that decide what to keep, write and forget, which lets them remember over longer spans. Sequence-to-sequence models (an encoder RNN and a decoder RNN) powered the first neural translation systems, and adding an attention mechanism let the decoder look back at all encoder states instead of one compressed vector.</p>
+<p>RNNs are inherently sequential, so they train slowly on modern hardware and still forget very distant context. That is why transformers took over language. RNN-like ideas live on in state-space models (Mamba) and are still a sensible small, low-latency choice for streaming signals and tiny devices. Understanding them explains why attention was invented.</p>
+<ul>
+<li><strong>Hidden state:</strong> the memory passed from step to step.</li>
+<li><strong>Backpropagation through time:</strong> unroll the loop and apply the chain rule.</li>
+<li><strong>Gates (LSTM, GRU):</strong> learned switches that control memory.</li>
+<li><strong>Gradient clipping:</strong> a standard fix for exploding gradients in RNNs.</li>
+<li><strong>Teacher forcing:</strong> feed the true previous token while training a decoder.</li>
+</ul>
+<!-- flow: Token at step t:doc|Update hidden state:gear|Carry memory forward:disk|Predict next:robot -->
+<!-- say: At each step the RNN reads one item. | It updates a hidden state. | That state carries memory to the next step. -->
+<!-- ex: 2 -->
+<!-- q: Which recurrent cell type adds gates to keep or forget memory over long spans? | nn.___(input_size, hidden_size) | LSTM | Long short-term memory. --></div>
+<p>Text, audio and sensor streams are <strong>sequences</strong> where order and context matter. A <strong>recurrent neural network (RNN)</strong> reads one step at a time and keeps a <strong>hidden state</strong> that carries information forward; the same weights are applied at every step. Training uses backpropagation through time, and plain RNNs struggle with long sequences because gradients shrink (vanish) or blow up across many steps. <strong>LSTM</strong> and <strong>GRU</strong> cells add <strong>gates</strong> that decide what to keep, write and forget, which lets them remember over longer spans. Sequence-to-sequence models (an encoder RNN and a decoder RNN) powered the first neural translation systems, and adding an attention mechanism let the decoder look back at all encoder states instead of one compressed vector.</p>
+<p>RNNs are inherently sequential, so they train slowly on modern hardware and still forget very distant context. That is why transformers took over language. RNN-like ideas live on in state-space models (Mamba) and are still a sensible small, low-latency choice for streaming signals and tiny devices. Understanding them explains why attention was invented.</p>
+<p class="flow"><b>The animation shows:</b> Token at step t → Update hidden state → Carry memory forward → Predict next. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Why plain RNNs forget: the gradient across many steps</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(1)
+H = 16
+for scale in (0.5, 1.0, 1.5):
+    W = rng.normal(0, 1, (H, H)); W *= scale / max(abs(np.linalg.eigvals(W)))   # set the largest eigenvalue magnitude
+    g = np.ones(H)
+    for t in range(50):                      # gradient flowing back through 50 time steps (linear case)
+        g = W.T @ g
+    print(f&quot;recurrent weight scale {scale}: gradient norm after 50 steps = {np.linalg.norm(g):.3g}&quot;)
+# scale below 1 vanishes, above 1 explodes; LSTM gates and clipping are the fixes.
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which recurrent cell type adds gates to keep or forget memory over long spans?</p><pre tabindex="0"><code>nn.___(input_size, hidden_size)</code></pre><p class="hint">Hint: Long short-term memory.</p>
+<p class="cta"><a class="btn" href="../../#deep-learning/recurrent-networks-lstm-and-gru">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="convolutional-neural-networks-cnns-for-images.html">❮ Convolutional neural networks (CNNs) for images</a><a rel="next" href="attention-and-the-transformer.html">Attention and the transformer ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

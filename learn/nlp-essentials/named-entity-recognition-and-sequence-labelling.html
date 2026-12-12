@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Named entity recognition and sequence labelling · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub</title>
+<meta name="description" content="Sequence labelling gives a label to every token. Named entity recognition (NER) finds spans such as people, organisations, places, dates and amounts…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/named-entity-recognition-and-sequence-labelling.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Named entity recognition and sequence labelling · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub">
+<meta property="og:description" content="Sequence labelling gives a label to every token. Named entity recognition (NER) finds spans such as people, organisations, places, dates and amounts…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/named-entity-recognition-and-sequence-labelling.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Named entity recognition and sequence labelling · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · DevOps Study Hub">
+<meta name="twitter:description" content="Sequence labelling gives a label to every token. Named entity recognition (NER) finds spans such as people, organisations, places, dates and amounts…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Named entity recognition and sequence labelling", "description": "Sequence labelling gives a label to every token. Named entity recognition (NER) finds spans such as people, organisations, places, dates and amounts…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/named-entity-recognition-and-sequence-labelling.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}, {"@type": "ListItem", "position": 4, "name": "Named entity recognition and sequence labelling", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/named-entity-recognition-and-sequence-labelling.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
+<article><h1>Named entity recognition and sequence labelling</h1>
+<p class="meta">Module 56 of 57 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Sequence labelling</strong> gives a label to every token. <strong>Named entity recognition (NER)</strong> finds spans such as people, organisations, places, dates and amounts; <strong>part-of-speech tagging</strong> labels grammar roles. The standard encoding is <strong>BIO tags</strong>: <code>B-PER</code> begins a person entity, <code>I-PER</code> continues it, <code>O</code> is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).</p>
+<p>Evaluate NER at the <strong>entity level</strong>, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the <code>seqeval</code> library computes. For business extraction (invoice numbers, dates, amounts) combine <strong>rules and models</strong>: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.</p>
+<ul>
+<li><strong>BIO tagging:</strong> begin, inside, outside labels per token.</li>
+<li><strong>Entity-level F1:</strong> counts an entity only if type and span match.</li>
+<li><strong>Label alignment:</strong> map word labels to subword tokens.</li>
+<li><strong>Rules plus models:</strong> regex for formats, models for variation.</li>
+<li><strong>Validation:</strong> parse and check extracted values.</li>
+</ul>
+<!-- flow: Tokens:code|Predict BIO tags:robot|Join into spans:gear|Validate entities:check -->
+<!-- say: The model tags every token. | Tags are joined into entity spans. | Validators check formats such as dates and amounts. -->
+<!-- ex: 4 -->
+<!-- q: In BIO tagging, which prefix marks the first token of an entity? | tag = '___-PER' | B | It stands for begin. --></div>
+<p><strong>Sequence labelling</strong> gives a label to every token. <strong>Named entity recognition (NER)</strong> finds spans such as people, organisations, places, dates and amounts; <strong>part-of-speech tagging</strong> labels grammar roles. The standard encoding is <strong>BIO tags</strong>: <code>B-PER</code> begins a person entity, <code>I-PER</code> continues it, <code>O</code> is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).</p>
+<p>Evaluate NER at the <strong>entity level</strong>, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the <code>seqeval</code> library computes. For business extraction (invoice numbers, dates, amounts) combine <strong>rules and models</strong>: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.</p>
+<p class="flow"><b>The animation shows:</b> Tokens → Predict BIO tags → Join into spans → Validate entities. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Entity recognition baseline and entity-level scoring</h3><pre tabindex="0"><code class="language-python">import re
+
+text = &quot;Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03.&quot;
+patterns = {&quot;MONEY&quot;: r&quot;NGN\s?[\d,]+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;, &quot;PER&quot;: r&quot;\b(?:Ada|Tunde Bello)\b&quot;, &quot;LOC&quot;: r&quot;\bJos\b&quot;}
+pred = {(m.start(), m.end(), label) for label, p in patterns.items() for m in re.finditer(p, text)}
+gold = {(0, 3, &quot;PER&quot;), (9, 19, &quot;MONEY&quot;), (23, 34, &quot;PER&quot;), (38, 41, &quot;LOC&quot;), (45, 55, &quot;DATE&quot;)}
+
+tp = len(pred &amp; gold); precision = tp / len(pred); recall = tp / len(gold)
+f1 = 2 * precision * recall / (precision + recall)
+print({e: text[s:t] for s, t, e in sorted(pred)})
+print(f&quot;entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}&quot;)      # exact span and type must match
+
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In BIO tagging, which prefix marks the first token of an entity?</p><pre tabindex="0"><code>tag = &#x27;___-PER&#x27;</code></pre><p class="hint">Hint: It stands for begin.</p>
+<p class="cta"><a class="btn" href="../../#nlp-essentials/named-entity-recognition-and-sequence-labelling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="text-classification.html">❮ Text classification</a><a rel="next" href="semantic-search-and-question-answering.html">Semantic search and question answering ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

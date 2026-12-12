@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The decoder-only transformer and how generation works · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub</title>
+<meta name="description" content="Most chat models are decoder-only transformers (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/the-decoder-only-transformer-and-how-generation-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The decoder-only transformer and how generation works · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub">
+<meta property="og:description" content="Most chat models are decoder-only transformers (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/the-decoder-only-transformer-and-how-generation-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The decoder-only transformer and how generation works · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub">
+<meta name="twitter:description" content="Most chat models are decoder-only transformers (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The decoder-only transformer and how generation works", "description": "Most chat models are decoder-only transformers (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/the-decoder-only-transformer-and-how-generation-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}, {"@type": "ListItem", "position": 4, "name": "The decoder-only transformer and how generation works", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/the-decoder-only-transformer-and-how-generation-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
+<article><h1>The decoder-only transformer and how generation works</h1>
+<p class="meta">Module 57 of 57 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Most chat models are <strong>decoder-only transformers</strong> (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a feed-forward network, and a final layer that produces a score (logit) for every token in the vocabulary. Modern designs add details you will see in model cards: <strong>rotary position embeddings (RoPE)</strong>, <strong>RMSNorm</strong>, <strong>SwiGLU</strong> feed-forward layers, <strong>grouped-query attention (GQA)</strong> to shrink memory and, in some models, <strong>mixture of experts (MoE)</strong> where only a few expert sub-networks run per token, so a model has many parameters but uses a fraction of them for each token.</p>
+<p>Generation is a loop. The model reads the prompt (<strong>prefill</strong>, processed in parallel), predicts a distribution over the next token, one token is chosen, appended, and the loop repeats (<strong>decode</strong>, one token at a time). To avoid recomputing attention over the whole history at each step the model stores each layer's keys and values in the <strong>KV cache</strong>. This makes decoding fast but uses memory that grows with sequence length and batch size, and it is why long contexts and many concurrent users are expensive. Prefill speed decides time to first token, decode speed decides how fast text streams. Everything about serving (module 64) is about managing these two phases and the cache.</p>
+<ul>
+<li><strong>Logits and softmax:</strong> raw scores turned into probabilities over the vocabulary.</li>
+<li><strong>Prefill and decode:</strong> read the prompt in parallel, then generate token by token.</li>
+<li><strong>KV cache:</strong> stored keys and values for earlier tokens.</li>
+<li><strong>GQA and MoE:</strong> designs that cut memory or compute per token.</li>
+<li><strong>Autoregressive:</strong> each token depends on all previous ones.</li>
+</ul>
+<!-- flow: Prompt tokens:doc|Prefill in parallel:gear|Pick next token:robot|Append and repeat:check -->
+<!-- say: The prompt is processed in parallel. | The model scores every possible next token. | One is picked, appended, and the loop repeats using the KV cache. -->
+<!-- ex: 1 -->
+<!-- q: What stores earlier keys and values so generation does not recompute them? | the ___ cache | KV | Short for key-value. --></div>
+<p>Most chat models are <strong>decoder-only transformers</strong> (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a feed-forward network, and a final layer that produces a score (logit) for every token in the vocabulary. Modern designs add details you will see in model cards: <strong>rotary position embeddings (RoPE)</strong>, <strong>RMSNorm</strong>, <strong>SwiGLU</strong> feed-forward layers, <strong>grouped-query attention (GQA)</strong> to shrink memory and, in some models, <strong>mixture of experts (MoE)</strong> where only a few expert sub-networks run per token, so a model has many parameters but uses a fraction of them for each token.</p>
+<p>Generation is a loop. The model reads the prompt (<strong>prefill</strong>, processed in parallel), predicts a distribution over the next token, one token is chosen, appended, and the loop repeats (<strong>decode</strong>, one token at a time). To avoid recomputing attention over the whole history at each step the model stores each layer's keys and values in the <strong>KV cache</strong>. This makes decoding fast but uses memory that grows with sequence length and batch size, and it is why long contexts and many concurrent users are expensive. Prefill speed decides time to first token, decode speed decides how fast text streams. Everything about serving (module 64) is about managing these two phases and the cache.</p>
+<p class="flow"><b>The animation shows:</b> Prompt tokens → Prefill in parallel → Pick next token → Append and repeat. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Memory maths: weights and KV cache</h3><pre tabindex="0"><code class="language-python">def weights_gb(params_billion, bits):
+    return params_billion * 1e9 * bits / 8 / 1e9
+
+def kv_cache_gb(layers, kv_heads, head_dim, tokens, batch=1, bytes_per=2):
+    return 2 * layers * kv_heads * head_dim * tokens * batch * bytes_per / 1e9
+
+# an illustrative 8B-class model: 32 layers, 8 KV heads, head dimension 128
+for bits in (16, 8, 4):
+    print(f&quot;8B weights at {bits:&gt;2} bits: {weights_gb(8, bits):5.1f} GB&quot;)
+for T in (4_000, 32_000, 128_000):
+    print(f&quot;KV cache for {T:&gt;7,} tokens, batch 1: {kv_cache_gb(32, 8, 128, T):5.1f} GB   batch 8: {kv_cache_gb(32, 8, 128, T, 8):6.1f} GB&quot;)
+need = weights_gb(8, 4) + kv_cache_gb(32, 8, 128, 32_000) + 1.0           # plus about 1 GB of overhead
+print(f&quot;4-bit 8B model with a 32k context needs roughly {need:.1f} GB of memory&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What stores earlier keys and values so generation does not recompute them?</p><pre tabindex="0"><code>the ___ cache</code></pre><p class="hint">Hint: Short for key-value.</p>
+<p class="cta"><a class="btn" href="../../#large-language-models/the-decoder-only-transformer-and-how-generation-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-an-llm-is-trained-pretraining-sft-and-prefer.html">❮ How an LLM is trained: pretraining, SFT and preference tuning</a><a rel="next" href="sampling-and-decoding.html">Sampling and decoding ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

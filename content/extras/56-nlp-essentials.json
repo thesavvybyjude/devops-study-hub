@@ -1,0 +1,836 @@
+{
+ "pages": [
+  {
+   "concept": "Text processing and normalisation",
+   "title": "Text processing and normalisation",
+   "examples": [
+    "Normalise text safely"
+   ],
+   "body": "Real text is messy: mixed case, accents, emoji, HTML, URLs, typos, repeated spaces and different Unicode forms of the same character. **Normalisation** makes equal things look equal: Unicode normalisation (NFC or NFKC), lowercasing where case carries no meaning, stripping markup, collapsing whitespace and handling numbers and URLs consistently. **Regular expressions** extract and clean patterns (emails, phone numbers, dates). Older pipelines removed **stop words** and applied **stemming** (chopping suffixes) or **lemmatisation** (dictionary base forms); modern transformer pipelines usually keep the text almost raw, because the model learns from context and aggressive cleaning throws away signal (\"not good\" must not become \"good\").\n\nDecide cleaning from the task and the model: classic bag-of-words models benefit from lowercasing and light normalisation; transformers prefer minimal changes and their own tokenizer. Always **keep the original text** alongside the cleaned version, apply exactly the same steps at training and serving time and be careful with personal data (names, phone numbers, account numbers) that should be masked before text reaches logs or third-party services. Know your languages: accents and diacritics carry meaning in Yoruba and many other languages, so stripping them can change words.",
+   "motion": {
+    "title": "Text processing and normalisation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw text",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Normalise Unicode",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Mask personal data",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Clean text",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Raw text arrives with noise.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Normalise Unicode and whitespace.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Mask personal data and keep the original.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Unicode normalisation form is the usual canonical choice for text?",
+    "code": "unicodedata.normalize('___', text)",
+    "answers": [
+     [
+      "NFC"
+     ]
+    ],
+    "hint": "It composes characters into a single code point."
+   }
+  },
+  {
+   "concept": "Tokenization: from words to subwords",
+   "title": "Tokenization: from words to subwords",
+   "examples": [
+    "Byte-pair encoding from scratch"
+   ],
+   "body": "A model works on integers, so text must be cut into **tokens** and mapped to ids through a **vocabulary**. Word-level tokenization has a huge vocabulary and no answer for unseen words; character-level has a tiny vocabulary but very long sequences. **Subword tokenization** is the middle path and is used by almost every modern model: frequent words stay whole, rare words split into pieces, and nothing is ever unknown. The three families in the Hugging Face documentation are **BPE** (byte-pair encoding: start from characters or bytes and repeatedly merge the most frequent adjacent pair), **WordPiece** (like BPE but chooses merges by how informative they are; used by BERT) and **Unigram** (start big and prune pieces by likelihood; used with **SentencePiece** in many multilingual models). **Byte-level BPE** (GPT-2 and later) works on raw bytes, so any text can be encoded.\n\nTokenization has real consequences. Prices, context limits and speed are counted in tokens, not words. A tokenizer trained mostly on English may split Yoruba, Hausa, Igbo or Nigerian Pidgin into many more tokens per word (higher **fertility**), which costs more, fits less in the context window and often lowers quality. Tokenization quirks also explain odd model failures with spelling, arithmetic and code. **Special tokens** (start, end, padding, separators and chat-role markers) must match what the model was trained with; using the wrong template quietly degrades results. Always load the tokenizer that belongs to the model.",
+   "motion": {
+    "title": "Tokenization: from words to subwords",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Characters",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Count frequent pairs",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Merge into tokens",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Token ids",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from characters or bytes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Count the most frequent adjacent pair.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Merge it into a new token and repeat.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which subword algorithm repeatedly merges the most frequent adjacent pair?",
+    "code": "___ tokenizer",
+    "answers": [
+     [
+      "BPE"
+     ]
+    ],
+    "hint": "Byte-pair encoding."
+   }
+  },
+  {
+   "concept": "Counting representations: bag of words and TF-IDF",
+   "title": "Counting representations: bag of words and TF-IDF",
+   "examples": [
+    "TF-IDF classifier as a baseline"
+   ],
+   "body": "Before embeddings, text was a **bag of words**: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add **n-grams** (pairs and triples of words) to capture a little order, such as \"not good\". **TF-IDF** improves raw counts: **term frequency** says how often a word appears in this document, **inverse document frequency** down-weights words that appear in almost every document (like \"the\"), so rare, informative words stand out. The vectors are **sparse** (mostly zeros) and have one dimension per word, so they are large but cheap to compute.\n\nThese methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent **baseline**: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: \"car\" and \"automobile\" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use `TfidfVectorizer` in scikit-learn, put it in a `Pipeline` with the classifier to avoid leakage (module 52) and tune `ngram_range`, `min_df` and `max_features`.",
+   "motion": {
+    "title": "Counting representations: bag of words and TF-IDF",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Documents",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Count words",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Weight by rarity",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Sparse vectors",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Documents are split into words.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Words are counted.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "TF-IDF down-weights words that appear everywhere.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which scikit-learn class turns documents into TF-IDF vectors?",
+    "code": "from sklearn.feature_extraction.text import ___Vectorizer",
+    "answers": [
+     [
+      "Tfidf"
+     ]
+    ],
+    "hint": "It combines term frequency and inverse document frequency."
+   }
+  },
+  {
+   "concept": "Embeddings and similarity",
+   "title": "Embeddings and similarity",
+   "examples": [
+    "Embeddings by LSA and cosine search"
+   ],
+   "body": "An **embedding** is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. **Static** word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. **Contextual** embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so \"bank\" in \"river bank\" and \"bank account\" differ. **Sentence and document embeddings** (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).\n\nCompare vectors with **cosine similarity**: the dot product of the vectors after dividing by their lengths, which depends only on direction. Higher means closer in meaning. Practical points: use the same model for queries and documents, normalise vectors if the model expects it, remember that embeddings from different models are not comparable, and check the model's language coverage and maximum input length. Embeddings can encode **bias** from their training text, and they can leak information about the text they were built from, so treat stored embeddings of private text as sensitive data too. Classic **LSA** (SVD on TF-IDF) is a tiny, runnable example of the same idea.",
+   "motion": {
+    "title": "Embeddings and similarity",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Text",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Embedding model",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Vector",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Nearest neighbours",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Text goes into an embedding model.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It comes out as a vector.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Similar meanings land near each other.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which measure compares the direction of two embedding vectors?",
+    "code": "___ similarity",
+    "answers": [
+     [
+      "cosine"
+     ]
+    ],
+    "hint": "Dot product divided by the lengths."
+   }
+  },
+  {
+   "concept": "Text classification",
+   "title": "Text classification",
+   "examples": [
+    "TF-IDF classifier as a baseline"
+   ],
+   "body": "**Text classification** assigns a label to a text: topic, sentiment, intent, spam, language, urgency, toxicity. The progression is a good habit for every project. **Step one:** a rule or keyword baseline. **Step two:** TF-IDF with logistic regression or a linear SVM. **Step three:** embeddings from a pretrained model with a simple classifier on top. **Step four:** fine-tune a small transformer (module 57 covers fine-tuning). **Step five:** only if needed, prompt a large language model with examples and compare. Each step must beat the previous one on a held-out set before you accept its extra cost.\n\nDetails that decide success: label quality (have two people label a sample and measure agreement, such as Cohen's kappa), class imbalance (use macro F1, per-class recall and a confusion matrix), duplicates between train and test (a common leak in text), domain shift (a model trained on tweets may fail on emails) and **calibration** so a confidence score means something. Look at the errors: they usually reveal ambiguous labels, missing classes or sarcasm and code-switching the model never saw. For multi-label problems (a ticket can be about billing and about delivery) use one sigmoid output per label rather than a single softmax.",
+   "motion": {
+    "title": "Text classification",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Keyword baseline",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "TF-IDF classifier",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Embeddings or fine-tune",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Compare on held-out",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Begin with a keyword baseline.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Move up through TF-IDF to embeddings and fine-tuning.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Keep a step only if it wins on held-out data.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric averages F1 across classes so small classes count equally?",
+    "code": "f1_score(y, p, average='___')",
+    "answers": [
+     [
+      "macro"
+     ]
+    ],
+    "hint": "It does not weight by class size."
+   }
+  },
+  {
+   "concept": "Named entity recognition and sequence labelling",
+   "title": "Named entity recognition and sequence labelling",
+   "examples": [
+    "Entity recognition baseline and entity-level scoring"
+   ],
+   "body": "**Sequence labelling** gives a label to every token. **Named entity recognition (NER)** finds spans such as people, organisations, places, dates and amounts; **part-of-speech tagging** labels grammar roles. The standard encoding is **BIO tags**: `B-PER` begins a person entity, `I-PER` continues it, `O` is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).\n\nEvaluate NER at the **entity level**, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the `seqeval` library computes. For business extraction (invoice numbers, dates, amounts) combine **rules and models**: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.",
+   "motion": {
+    "title": "Named entity recognition and sequence labelling",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Tokens",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Predict BIO tags",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Join into spans",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Validate entities",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model tags every token.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Tags are joined into entity spans.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Validators check formats such as dates and amounts.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In BIO tagging, which prefix marks the first token of an entity?",
+    "code": "tag = '___-PER'",
+    "answers": [
+     [
+      "B"
+     ]
+    ],
+    "hint": "It stands for begin."
+   }
+  },
+  {
+   "concept": "Semantic search and question answering",
+   "title": "Semantic search and question answering",
+   "examples": [
+    "Embeddings by LSA and cosine search"
+   ],
+   "body": "**Lexical search** (BM25, the improved cousin of TF-IDF) matches words. **Semantic search** embeds the query and the documents and ranks by cosine similarity, so \"I want my money back\" finds \"refund policy\". The two have complementary strengths: lexical search is better for exact names, codes and rare terms, semantic search for paraphrase and intent. **Hybrid search** combines both scores and is a strong default; a **reranker** (a cross-encoder that reads the query and a candidate together) then reorders the top results for higher precision. This is the retrieval half of RAG (module 59), and the vector storage side is in module 61.\n\nBuild it in stages: split documents into sensible **chunks**, embed each chunk once, store the vectors and search with a nearest-neighbour index (exact for small sets, approximate for large). Evaluate with a small labelled set of queries and the right passage for each, measuring **recall@k** (is the right passage in the top k?) and **MRR** (how high is it?). **Extractive question answering** finds an answer span inside a passage; **generative** question answering lets a language model write the answer from retrieved text. Retrieval quality limits answer quality, so measure retrieval separately before blaming the generator.",
+   "motion": {
+    "title": "Semantic search and question answering",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Query",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Embed query",
+      "icon": "robot",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Nearest chunks",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Rerank and answer",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The query is embedded.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Nearest chunks are found by cosine similarity.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A reranker orders them and an answer is built from the best.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric asks whether the right passage appears in the top k results?",
+    "code": "___@k",
+    "answers": [
+     [
+      "recall"
+     ]
+    ],
+    "hint": "It measures coverage of the correct answer."
+   }
+  },
+  {
+   "concept": "Evaluating language tasks and working across languages",
+   "title": "Evaluating language tasks and working across languages",
+   "examples": [
+    "Retrieval metrics: recall@k and MRR"
+   ],
+   "body": "Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: **ROUGE** and **BLEU** compare overlap with a reference but are crude; add **human review**, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the **per-slice** numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.\n\nLow-resource and code-switched text needs deliberate care. Nigeria alone has hundreds of languages; English, Pidgin, Hausa, Yoruba and Igbo often appear in one message. Check what the tokenizer and model were trained on, measure fertility on your text, collect a small labelled test set in each language you serve (even a few hundred examples is revealing), and prefer multilingual or Africa-focused models when they exist (for example multilingual encoders and community models trained on African languages). Respect licences and consent when collecting language data, and involve native speakers in labelling. Treat model confidence with suspicion on languages it has seen rarely.",
+   "motion": {
+    "title": "Evaluating language tasks and working across languages",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Choose metrics",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Slice by language",
+      "icon": "users",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Add human review",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fix the weakest slice",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Choose a metric for each task.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Report it by language and segment.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Add human review and fix the weakest slice.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Reporting metrics for each language or customer group separately is called ___ analysis",
+    "code": "analysis = '___'  # per-group metrics",
+    "answers": [
+     [
+      "slice"
+     ]
+    ],
+    "hint": "An average can hide a weak slice."
+   }
+  }
+ ]
+}
