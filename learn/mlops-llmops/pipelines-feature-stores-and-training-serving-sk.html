@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pipelines, feature stores and training-serving skew · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="An ML pipeline is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/pipelines-feature-stores-and-training-serving-sk.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pipelines, feature stores and training-serving skew · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="An ML pipeline is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/pipelines-feature-stores-and-training-serving-sk.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pipelines, feature stores and training-serving skew · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="An ML pipeline is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pipelines, feature stores and training-serving skew", "description": "An ML pipeline is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/pipelines-feature-stores-and-training-serving-sk.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "Pipelines, feature stores and training-serving skew", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/pipelines-feature-stores-and-training-serving-sk.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>Pipelines, feature stores and training-serving skew</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An <strong>ML pipeline</strong> is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put <strong>validation</strong> between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.</p>
+<p><strong>Training-serving skew</strong> is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: <strong>share the feature code</strong> between training and serving, or use a <strong>feature store</strong> that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); <strong>log the features at serving time</strong> and train on the logged values; and <strong>test for skew</strong> by comparing training-time and serving-time feature values for the same entities. Add <strong>freshness</strong> checks to features that depend on streaming data.</p>
+<ul>
+<li><strong>Orchestrated pipeline with validation gates:</strong> data checks before, model checks after.</li>
+<li><strong>Training-serving skew:</strong> the same feature computed two different ways.</li>
+<li><strong>Shared code or a feature store:</strong> one definition, offline and online.</li>
+<li><strong>Point-in-time correctness:</strong> no leakage of the future.</li>
+<li><strong>Log serving features:</strong> the ground truth of what the model saw.</li>
+</ul>
+<!-- flow: Raw data:disk|Validate:shield|One feature definition:gear|Train and serve consistently:check -->
+<!-- say: Validate the data before training. | Use one feature definition for training and serving. | Compare logged serving features with training features to catch skew. -->
+<!-- ex: 3 -->
+<!-- q: What do we call a mismatch between how features are computed in training and in serving? | check_training_serving____() | skew | It silently degrades predictions. --></div>
+<p>An <strong>ML pipeline</strong> is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put <strong>validation</strong> between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.</p>
+<p><strong>Training-serving skew</strong> is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: <strong>share the feature code</strong> between training and serving, or use a <strong>feature store</strong> that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); <strong>log the features at serving time</strong> and train on the logged values; and <strong>test for skew</strong> by comparing training-time and serving-time feature values for the same entities. Add <strong>freshness</strong> checks to features that depend on streaming data.</p>
+<p class="flow"><b>The animation shows:</b> Raw data → Validate → One feature definition → Train and serve consistently. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Training-serving skew: two code paths, then one shared function</h3><pre tabindex="0"><code class="language-python">import math
+import numpy as np
+
+MEDIAN_AMOUNT = 5200.0
+
+def train_features(row):                                  # the batch job: median imputation, log scale, no rounding
+    amount = MEDIAN_AMOUNT if row[&quot;amount&quot;] is None else row[&quot;amount&quot;]
+    return [math.log1p(amount), float(row[&quot;age&quot;])]
+
+def serve_features(row):                                  # the live service, written separately: zero fill, rounded
+    amount = 0.0 if row[&quot;amount&quot;] is None else row[&quot;amount&quot;]
+    return [round(math.log1p(amount), 1), float(row[&quot;age&quot;])]
+
+def shared_features(row):                                 # the fix: one definition imported by both paths
+    amount = MEDIAN_AMOUNT if row[&quot;amount&quot;] is None else row[&quot;amount&quot;]
+    return [math.log1p(amount), float(row[&quot;age&quot;])]
+
+rng = np.random.default_rng(0)
+rows = [{&quot;amount&quot;: None if rng.random() &lt; 0.08 else float(rng.lognormal(8.5, 0.8)), &quot;age&quot;: int(rng.integers(18, 70))} for _ in range(2000)]
+
+def skew(f_train, f_serve, tol=1e-6):
+    diffs = np.array([np.abs(np.array(f_train(r)) - np.array(f_serve(r))).max() for r in rows])
+    return float((diffs &gt; tol).mean()), float(diffs.max())
+
+for name, (a, b) in {&quot;separate code paths&quot;: (train_features, serve_features), &quot;shared function&quot;: (shared_features, shared_features)}.items():
+    frac, worst = skew(a, b)
+    print(f&quot;{name:20s} rows that differ: {100 * frac:5.1f}%   largest difference: {worst:.3f}&quot;)
+print(&quot;log the features the service actually used and compare them with training on a schedule&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do we call a mismatch between how features are computed in training and in serving?</p><pre tabindex="0"><code>check_training_serving____()</code></pre><p class="hint">Hint: It silently degrades predictions.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/pipelines-feature-stores-and-training-serving-sk">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reproducibility-version-everything-and-track-eve.html">❮ Reproducibility: version everything and track every run</a><a rel="next" href="the-model-registry-promotion-gates-and-governanc.html">The model registry, promotion gates and governance ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The KV cache, fragmentation and paged attention · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Because each request&#x27;s cache grows token by token and its final length is unknown, naive servers reserve the maximum context length for each request in…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The KV cache, fragmentation and paged attention · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Because each request&#x27;s cache grows token by token and its final length is unknown, naive servers reserve the maximum context length for each request in…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The KV cache, fragmentation and paged attention · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Because each request&#x27;s cache grows token by token and its final length is unknown, naive servers reserve the maximum context length for each request in…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The KV cache, fragmentation and paged attention", "description": "Because each request's cache grows token by token and its final length is unknown, naive servers reserve the maximum context length for each request in…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "The KV cache, fragmentation and paged attention", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>The KV cache, fragmentation and paged attention</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Because each request's cache grows token by token and its final length is unknown, naive servers <strong>reserve the maximum context length</strong> for each request in one contiguous block. Most of that reservation is never used, and gaps between blocks (<strong>fragmentation</strong>) waste more, so memory, not compute, caps how many requests run at once. <strong>PagedAttention</strong>, introduced with the vLLM engine, borrows an idea from operating systems: the cache is split into small fixed-size <strong>blocks</strong> (often 16 or so tokens), allocated on demand and mapped through a <strong>block table</strong>, so memory is used almost exactly as needed and freed blocks are reused immediately. Blocks can also be <strong>shared</strong>: requests with the same prompt prefix (a long system prompt, a shared document) can point at the same physical blocks with copy-on-write. The authors report a 2 to 4 times throughput improvement over earlier systems; treat headline numbers as workload-dependent and measure your own.</p>
+<p>Practical consequences: set a sensible <strong>maximum context length</strong> (long contexts reserve and consume more), <strong>limit concurrent sequences</strong>, keep a <strong>fraction of memory free</strong> for spikes, use <strong>prefix caching</strong> when many requests share a prefix, and decide what happens when memory runs out (queue the request, <strong>preempt</strong> and recompute or swap a lower-priority one, or reject with a clear error). Quantizing the cache itself (for example to 8 bits) can roughly halve its size at some quality risk that you should evaluate (module 63).</p>
+<ul>
+<li><strong>Contiguous max-length reservation wastes memory.</strong></li>
+<li><strong>Paged blocks:</strong> allocate on demand, reuse freed blocks, share prefixes.</li>
+<li><strong>Cap context length and concurrent sequences.</strong></li>
+<li><strong>Out-of-memory policy:</strong> queue, preempt, or reject.</li>
+<li><strong>KV quantization:</strong> smaller cache, check quality.</li>
+</ul>
+<!-- flow: Request arrives:user|Allocate small blocks:disk|Share common prefix:users|Free blocks on finish:check -->
+<!-- say: Give each request small blocks only as it needs them. | Share blocks for identical prefixes. | Free blocks as soon as a request finishes. -->
+<!-- ex: 1 -->
+<!-- q: What do paged caches map logical token positions to physical memory with? | table = per_sequence_block____ | table | A block table. --></div>
+<p>Because each request's cache grows token by token and its final length is unknown, naive servers <strong>reserve the maximum context length</strong> for each request in one contiguous block. Most of that reservation is never used, and gaps between blocks (<strong>fragmentation</strong>) waste more, so memory, not compute, caps how many requests run at once. <strong>PagedAttention</strong>, introduced with the vLLM engine, borrows an idea from operating systems: the cache is split into small fixed-size <strong>blocks</strong> (often 16 or so tokens), allocated on demand and mapped through a <strong>block table</strong>, so memory is used almost exactly as needed and freed blocks are reused immediately. Blocks can also be <strong>shared</strong>: requests with the same prompt prefix (a long system prompt, a shared document) can point at the same physical blocks with copy-on-write. The authors report a 2 to 4 times throughput improvement over earlier systems; treat headline numbers as workload-dependent and measure your own.</p>
+<p>Practical consequences: set a sensible <strong>maximum context length</strong> (long contexts reserve and consume more), <strong>limit concurrent sequences</strong>, keep a <strong>fraction of memory free</strong> for spikes, use <strong>prefix caching</strong> when many requests share a prefix, and decide what happens when memory runs out (queue the request, <strong>preempt</strong> and recompute or swap a lower-priority one, or reject with a clear error). Quantizing the cache itself (for example to 8 bits) can roughly halve its size at some quality risk that you should evaluate (module 63).</p>
+<p class="flow"><b>The animation shows:</b> Request arrives → Allocate small blocks → Share common prefix → Free blocks on finish. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A paged KV cache versus reserving the maximum length</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(0)
+BLOCK = 16                                   # tokens per block
+MAX_LEN = 4096                               # what a naive server reserves per request
+BUDGET_TOKENS = 200_000                      # KV memory expressed in tokens
+
+lengths = np.clip(rng.lognormal(mean=6.2, sigma=0.8, size=4000).astype(int), 20, MAX_LEN)   # real final lengths: mostly short, a few long
+print(f&quot;average real length {lengths.mean():.0f} tokens, reservation {MAX_LEN} tokens per request&quot;)
+
+def contiguous_fit(lengths):
+    return BUDGET_TOKENS // MAX_LEN                                                          # every request reserves MAX_LEN
+
+def paged_fit(lengths):
+    used, n = 0, 0
+    for L in lengths:
+        need = -(-L // BLOCK) * BLOCK                                                         # whole blocks only: waste is under one block
+        if used + need &gt; BUDGET_TOKENS: break
+        used += need; n += 1
+    return n, used
+
+n_c = contiguous_fit(lengths)
+n_p, used = paged_fit(lengths)
+print(f&quot;contiguous max-length reservation: {n_c} concurrent requests&quot;)
+print(f&quot;paged blocks of {BLOCK} tokens   : {n_p} concurrent requests ({n_p / n_c:.1f}x), memory actually used {100 * used / BUDGET_TOKENS:.1f}%&quot;)
+waste = np.mean([(-(-L // BLOCK) * BLOCK - L) / (-(-L // BLOCK) * BLOCK) for L in lengths])
+print(f&quot;average internal waste with paging: {100 * waste:.1f}% of a request's blocks&quot;)
+
+shared_prefix = 256                           # tokens of system prompt shared by every request (a multiple of the block size)
+eligible = int((lengths[:n_p] &gt;= shared_prefix).sum())
+saved_tokens = (eligible - 1) * shared_prefix                 # all but one copy of the prefix blocks can be shared
+print(f&quot;with a {shared_prefix}-token shared system prompt, prefix sharing frees about {100 * saved_tokens / used:.0f}% of the memory in use ({eligible} requests carry the prefix)&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do paged caches map logical token positions to physical memory with?</p><pre tabindex="0"><code>table = per_sequence_block____</code></pre><p class="hint">Hint: A block table.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/the-kv-cache-fragmentation-and-paged-attention">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="prefill-and-decode-two-different-workloads.html">❮ Prefill and decode: two different workloads</a><a rel="next" href="batching-static-dynamic-and-continuous.html">Batching: static, dynamic and continuous ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

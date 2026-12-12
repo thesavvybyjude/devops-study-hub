@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "The AI attack surface and threat modelling",
+   "title": "The AI attack surface and threat modelling",
+   "examples": [
+    "A threat model as data, with a coverage check"
+   ],
+   "body": "Classic threat modelling asks four questions: **what are we building, what can go wrong, what are we going to do about it, did we do a good job**. For AI systems extend the \"what are we building\" diagram with the assets that are new: **training data and labels, feature pipelines, the model weights, prompts and system instructions, vector stores, tool permissions, evaluation sets and the people who label and review**. Draw **trust boundaries**: where untrusted text, images, files or API calls enter; where third-party models, datasets and packages are pulled in; where a model's output drives an action.\n\nFor each component list threats using a structured method: **STRIDE** (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) works well on the system around the model; **MITRE ATLAS** supplies AI-specific tactics and techniques seen in real incidents; the **OWASP Top 10 for LLM Applications** covers the application layer. Rate each threat by **impact and likelihood**, decide the control (prevent, detect, respond, accept) and an **owner**, and record residual risk. A useful check is **coverage**: every high-impact threat has at least one preventive and one detective control. Revisit the model when the architecture, the data source, the model or the permissions change, because AI systems change often.",
+   "motion": {
+    "title": "The AI attack surface and threat modelling",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Draw the system",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Mark trust boundaries",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "List threats",
+      "icon": "bug",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Assign controls and owners",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Draw the whole system including data and models.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Mark where untrusted input and third-party artifacts enter.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "List threats, assign controls and owners, then check coverage.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which framework gives AI-specific tactics and techniques from real incidents?",
+    "code": "framework = 'MITRE ___'",
+    "answers": [
+     [
+      "ATLAS"
+     ]
+    ],
+    "hint": "Use it with STRIDE and OWASP."
+   }
+  },
+  {
+   "concept": "The adversarial machine learning taxonomy",
+   "title": "The adversarial machine learning taxonomy",
+   "examples": [
+    "Measure evasion robustness on your own model, then harden it"
+   ],
+   "body": "NIST's adversarial machine learning report organises attacks by **what the attacker wants to break** and **when they act**. **Availability** attacks degrade a system for everyone (poisoning that ruins accuracy, resource exhaustion). **Integrity** attacks make the system produce attacker-chosen outputs: **evasion** at inference time (inputs crafted to be misclassified), **poisoning** at training time (corrupt data or labels), **backdoors** (a hidden trigger causes a chosen output) and, for generative models, **prompt injection and jailbreaks**. **Privacy** attacks extract information: **membership inference** (was this record in the training data), **inversion and reconstruction** (recover features or examples), **memorisation extraction** (a generative model reproduces training text) and **model extraction** (copy a model's behaviour through queries). Knowledge matters too: **white-box** attackers know the model, **black-box** attackers only query it, and transfer attacks work across models.\n\nDefences also have a taxonomy: **robust training** (adversarial training, data augmentation), **data governance** (provenance, validation, sanitisation), **privacy-preserving training** (differential privacy, regularisation, deduplication), **access controls and rate limits**, **monitoring and detection**, **output filtering** and **secure supply chains**. No single defence is complete and robustness has theoretical limits, so use **layers** and **measure** results on your own models. Treat published attack success rates as indicators of what to test, not as guarantees about your system.",
+   "motion": {
+    "title": "The adversarial machine learning taxonomy",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Integrity attacks",
+      "icon": "bug",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Availability attacks",
+      "icon": "fire",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Privacy attacks",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Layered defences",
+      "icon": "shield",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Integrity attacks make the model produce chosen outputs.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Availability and privacy attacks target service quality and secrets.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Defend in layers and measure the result.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which attack asks whether a record was in the training data?",
+    "code": "attack = '___ inference'",
+    "answers": [
+     [
+      "membership"
+     ]
+    ],
+    "hint": "A privacy attack."
+   }
+  },
+  {
+   "concept": "Evasion and robustness: measuring how fragile your model is",
+   "title": "Evasion and robustness: measuring how fragile your model is",
+   "examples": [
+    "Measure evasion robustness on your own model, then harden it"
+   ],
+   "body": "An **evasion** attack changes an input slightly at inference time so the model decides differently, while a human would see no meaningful change. For images this is a tiny pixel perturbation; for fraud and malware models it is changing features the attacker controls (amounts, timing, file attributes); for text it is rewording, spacing or encoding tricks. Whether this is a problem depends on the **threat model**: which features can the attacker change, how much, at what cost, and what do they gain. Constraints matter: an attacker usually cannot change a real transaction's amount or a patient's lab value arbitrarily.\n\nMeasure robustness instead of assuming it. Pick a **perturbation budget** reflecting a realistic attacker (for example, a limit on how far each feature can move), generate perturbed test inputs using the model's own gradient direction and random noise, and plot **accuracy against budget**. A big gap between random noise and gradient-guided perturbation shows the model is brittle in specific directions. Defences: **adversarial training** (add perturbed examples to training), **input validation and bounds** (reject impossible values), **feature design** (prefer features the attacker cannot control cheaply), **ensembles and randomisation** (raise cost, not a cure), **detecting out-of-distribution inputs**, and **monitoring** for clusters of near-threshold queries. For LLMs the same idea appears as red-team test suites (module 36).",
+   "motion": {
+    "title": "Evasion and robustness: measuring how fragile your model is",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Choose a realistic budget",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Perturb test inputs",
+      "icon": "bug",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Plot accuracy versus budget",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Harden and retest",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pick a realistic perturbation budget.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Perturb test inputs in guided and random ways.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare accuracy, harden the model and test again.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you plot to summarise robustness?",
+    "code": "plot(accuracy, vs=perturbation____)",
+    "answers": [
+     [
+      "budget"
+     ]
+    ],
+    "hint": "Larger budgets lower accuracy."
+   }
+  },
+  {
+   "concept": "Data poisoning, backdoors and data integrity",
+   "title": "Data poisoning, backdoors and data integrity",
+   "examples": [
+    "Label-poisoning damage and a trusted-reference filter"
+   ],
+   "body": "**Poisoning** corrupts what the model learns by tampering with training data or labels. Indiscriminate poisoning lowers overall quality; **targeted** poisoning changes behaviour for chosen inputs; a **backdoor** adds a hidden trigger so inputs containing it get an attacker-chosen output while everything else looks normal. Sources of poison include scraped web data anyone can edit, crowd-sourced labels, user feedback that flows back into training, third-party datasets and pre-trained models, and a compromised labelling or ingestion pipeline. Retrieval stores and agent memory (modules 59 and 60) can be poisoned too, without retraining, by planting content that gets retrieved.\n\nDefences are mostly **data engineering and process**: **provenance** (record where every dataset came from and its hash), **access control and review** on data and labelling pipelines, **validation** (schema, range and distribution checks from module 53), **deduplication and outlier detection**, a **small trusted, audited reference set** to compare against, **inspection of high-loss examples**, **limits on how much any single source contributes**, **delayed and reviewed use of user feedback** and **canary tests** that check for known trigger behaviour before release. Monitor label and feature distributions over time (module 63) and keep dataset versions so you can retrain without a suspect source. Accept that detecting well-hidden backdoors is hard, so reduce exposure by controlling sources and prefer reputable, verified base models.",
+   "motion": {
+    "title": "Data poisoning, backdoors and data integrity",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Untrusted data in",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Provenance and validation",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare with trusted set",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Train on the clean set",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Record where data came from and validate it.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compare with a small trusted reference set to find suspect rows.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Train only on data that passes the checks.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What small audited dataset helps you detect poisoned rows?",
+    "code": "reference = load_trusted_____()",
+    "answers": [
+     [
+      "set"
+     ]
+    ],
+    "hint": "A trusted reference set."
+   }
+  },
+  {
+   "concept": "Privacy attacks, memorisation and differential privacy",
+   "title": "Privacy attacks, memorisation and differential privacy",
+   "examples": [
+    "Measure membership-inference leakage on your own model"
+   ],
+   "body": "Models can **leak their training data**. **Membership inference** tests whether a record was in training, typically because the model is more confident or has lower loss on training examples than on unseen ones; it matters when membership itself is sensitive (a patient's presence in a clinic dataset). **Inversion and reconstruction** recover typical inputs or features. Large generative models can **memorise and regurgitate** rare training text such as names, keys or phone numbers, especially text that was duplicated. The root cause is usually **overfitting and memorisation**, so the first defences are **good generalisation**: regularisation, early stopping, more data, **deduplicating training data**, removing sensitive fields before training and limiting output detail (return labels or coarse scores rather than full probability vectors when full detail is not needed).\n\n**Differential privacy (DP)** gives a mathematical guarantee: adding or removing one person's data changes the output distribution only slightly, controlled by a **privacy budget epsilon** (smaller is stronger privacy, with more noise and lower utility). The **Laplace mechanism** adds noise scaled to `sensitivity / epsilon` to numeric answers; **DP-SGD** clips each example's gradient and adds noise during training. Every query or training run **spends budget** and budgets **compose**, so you need an accountant that tracks total spend. DP has real costs (accuracy and engineering effort) and a chosen epsilon is a policy decision, not a technical one; document it. Other controls: **data minimisation and consent**, access controls on model and logs, **privacy testing before release** (measure membership-inference advantage on held-out data) and compliance with the Nigeria Data Protection Act and other applicable law.",
+   "motion": {
+    "title": "Privacy attacks, memorisation and differential privacy",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Train model",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Measure leakage on held-out data",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Reduce overfit and add noise",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Re-measure and document",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Measure how well an attacker can tell members from non-members.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Reduce overfitting and add calibrated noise where needed.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Re-measure and record the privacy budget you chose.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In differential privacy, which parameter is the privacy budget?",
+    "code": "noise = sensitivity / ___",
+    "answers": [
+     [
+      "epsilon"
+     ]
+    ],
+    "hint": "Smaller epsilon means stronger privacy and more noise."
+   }
+  },
+  {
+   "concept": "Model extraction, abuse detection and rate limiting",
+   "title": "Model extraction, abuse detection and rate limiting",
+   "examples": [
+    "Detect extraction-like behaviour from client features"
+   ],
+   "body": "**Model extraction** (model stealing) copies a model's behaviour by sending many queries and training a substitute on the answers. It threatens intellectual property, enables cheaper offline attacks against the copy, and can reveal training-data properties. Valuable models served through an API are the typical target. Defences are **economic and operational**: **authentication and per-key quotas** (module 62), **rate limits and cost caps**, returning **less detail** (labels or rounded scores instead of full logits), **terms of service** and legal controls, **watermarking or fingerprinting** outputs where feasible, and **detection** of extraction-like behaviour.\n\nDetection works on **client behaviour over time**, not single requests: very high query volume, queries that **systematically cover the input space** (grids, sweeps, near-duplicates with small changes), unusually uniform or synthetic inputs, many accounts sharing infrastructure and probing near decision boundaries. Build a monitor that computes per-client features (rate, distinct-input ratio, coverage of the input space, boundary proximity), compares them with the population and raises alerts that feed throttling, step-up verification or blocking. Tune thresholds against false positives, because legitimate batch users and testers also send many queries. The same monitoring helps with **abuse generally**: scraping, prompt-injection probing and bulk misuse.",
+   "motion": {
+    "title": "Model extraction, abuse detection and rate limiting",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Per-client features",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compare with population",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Alert and throttle",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Review and tune",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Compute behaviour features for every client.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compare them with normal usage.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Throttle suspicious clients and review false positives.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Extraction monitors look at client behaviour over what?",
+    "code": "features = per_client(window='___')",
+    "answers": [
+     [
+      "time"
+     ]
+    ],
+    "hint": "Not single requests."
+   }
+  },
+  {
+   "concept": "The AI supply chain: AI bill of materials and artifact integrity",
+   "title": "The AI supply chain: AI bill of materials and artifact integrity",
+   "examples": [
+    "An AI bill of materials with hash verification and a pickle import inspector"
+   ],
+   "body": "An AI system depends on **models, datasets, packages, container images, prompts, tools and third-party APIs**, each a possible entry point. Module 36 covered safe model formats and scanning; here the goal is **traceability**. An **AI bill of materials (AI-BOM)** lists every component with its **source, version, licence, hash and owner**, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes \"are we affected\" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.\n\nControls: **pin versions and hashes**, download only from trusted sources, **verify checksums and signatures** (for example with Sigstore) before use, prefer **safetensors** to pickle-based formats, scan artifacts, never enable `trust_remote_code` on unreviewed repositories, mirror approved models into your own registry, review **licences** (many models restrict commercial use or require attribution) and keep **model cards**. Pickle files can execute code on load, so an inspector that lists the imports a pickle would perform, and rejects anything outside an allowlist, is a cheap first gate; it complements, not replaces, a trusted source and a safe format. Tie it to CI so unverified artifacts cannot reach production (modules 34 to 37 and 63).",
+   "motion": {
+    "title": "The AI supply chain: AI bill of materials and artifact integrity",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "List every component",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Hash and sign",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Verify at deploy",
+      "icon": "shield",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Answer are we affected",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "List every model, dataset and package with a hash.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Verify the hashes and signatures before deployment.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Use the list to answer quickly when something is compromised.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does an AI-BOM record for each artifact so you can verify it?",
+    "code": "component['___'] = sha256(file_bytes)",
+    "answers": [
+     [
+      "hash"
+     ]
+    ],
+    "hint": "Plus source, version, licence and owner."
+   }
+  },
+  {
+   "concept": "Defence in depth for the whole system, mapped to the OWASP LLM Top 10",
+   "title": "Defence in depth for the whole system, mapped to the OWASP LLM Top 10",
+   "examples": [
+    "A threat model as data, with a coverage check"
+   ],
+   "body": "Put the controls together as layers so a single failure does not become an incident. **Data layer:** provenance, minimisation, access control, validation. **Model layer:** trusted base models, signed artifacts, robustness and leakage testing, safe formats. **Application layer:** treat instructions and data separately, validate and escape output, least-privilege tools with human approval for risky actions, per-tenant isolation (modules 36, 60 and 62). **Platform layer:** authentication, quotas, network segmentation, secrets management, patched infrastructure and GPU nodes (module 64). **Detection layer:** logging, anomaly and abuse detection, canary prompts, alerts. **Response layer:** playbooks, kill switches, rollback, communication and recovery.\n\nMap your controls to the OWASP LLM Top 10 (2025) so you can show coverage: **LLM01** prompt injection (separation, validation, approval), **LLM02** sensitive information disclosure (minimisation, redaction, access control, leakage tests), **LLM03** supply chain (AI-BOM, verification), **LLM04** data and model poisoning (provenance, validation, canaries), **LLM05** improper output handling (schema validation, escaping), **LLM06** excessive agency (least privilege, approval), **LLM07** system prompt leakage (no secrets in prompts), **LLM08** vector and embedding weaknesses (tenant isolation, ingestion review), **LLM09** misinformation (grounding, evaluation, human review) and **LLM10** unbounded consumption (limits, budgets). Use the list as a checklist for design reviews, not as a substitute for a threat model.",
+   "motion": {
+    "title": "Defence in depth for the whole system, mapped to the OWASP LLM Top 10",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Protect data",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Harden model and app",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Detect abuse",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Respond and recover",
+      "icon": "fire",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Protect the data and the model artifacts.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Harden the application and platform.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Detect abuse and respond with a rehearsed plan.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which OWASP LLM item is prompt injection?",
+    "code": "risk = 'LLM___'",
+    "answers": [
+     [
+      "01"
+     ]
+    ],
+    "hint": "LLM01 is prompt injection."
+   }
+  },
+  {
+   "concept": "Red teaming, incident response and governance",
+   "title": "Red teaming, incident response and governance",
+   "examples": [
+    "Scanning and signing artifacts in CI (not run here)"
+   ],
+   "body": "**Red teaming** is authorised, structured adversarial testing. Define scope and **rules of engagement** (what systems, what data, what is off limits, who is told), assemble a mix of security engineers, domain experts and people who think differently about misuse, test across the stack (data, model, application, platform and human processes) and record findings with severity, evidence and a fix owner. Combine **manual creativity** with **automated test suites** that you keep and rerun as regression tests (module 63). Start with cheap, high-value tests: injection through every input channel, permission and tenant boundary checks, leakage tests, abuse and rate-limit tests. Only test systems you own or have written authorisation to test.\n\n**Incident response** for AI adds scenarios: a model starts producing harmful or false output, a prompt-injection campaign exfiltrates data, a poisoned dataset is discovered, a model or key is leaked, an upstream provider changes behaviour. Prepare **playbooks** (detect, triage, contain, eradicate, recover, learn), **kill switches** (disable a tool, a feature or the model, roll back to the previous version), **evidence preservation** (traces, prompts, model and data versions, with privacy care), **communication plans** and regulatory notification duties; rehearse with **tabletop exercises**. **Governance** makes it sustainable: an inventory of AI systems and owners, **risk classification**, documented intended use and limits, approval gates for high-risk changes, **monitoring and review cadence**, training and clear accountability. The **NIST AI Risk Management Framework** organises this as **Govern** (policies, roles, culture), **Map** (context and risks), **Measure** (tests and metrics) and **Manage** (prioritise, respond, monitor). Regulations such as the Nigeria Data Protection Act and the EU AI Act (which classifies systems by risk) may apply depending on where your users are; involve legal and data-protection advisers, and treat this module as engineering guidance, not legal advice.",
+   "motion": {
+    "title": "Red teaming, incident response and governance",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Scope and authorise",
+      "icon": "lock",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Test the whole stack",
+      "icon": "bug",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Fix and add regression tests",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Drill the response",
+      "icon": "fire",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Agree scope and authorisation before testing.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Test data, model, application and process.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fix findings, keep the tests and rehearse the incident response.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which NIST AI RMF function covers policies, roles and culture?",
+    "code": "rmf_function = '___'",
+    "answers": [
+     [
+      "Govern"
+     ]
+    ],
+    "hint": "Govern, Map, Measure, Manage."
+   }
+  }
+ ]
+}

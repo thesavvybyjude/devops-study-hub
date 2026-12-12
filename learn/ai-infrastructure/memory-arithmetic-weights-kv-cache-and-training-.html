@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Memory arithmetic: weights, KV cache and training state · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Do the sums before anything else. Weights take parameters x bytes per parameter: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/memory-arithmetic-weights-kv-cache-and-training-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Memory arithmetic: weights, KV cache and training state · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Do the sums before anything else. Weights take parameters x bytes per parameter: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/memory-arithmetic-weights-kv-cache-and-training-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Memory arithmetic: weights, KV cache and training state · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Do the sums before anything else. Weights take parameters x bytes per parameter: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Memory arithmetic: weights, KV cache and training state", "description": "Do the sums before anything else. Weights take parameters x bytes per parameter: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/memory-arithmetic-weights-kv-cache-and-training-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "Memory arithmetic: weights, KV cache and training state", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/memory-arithmetic-weights-kv-cache-and-training-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>Memory arithmetic: weights, KV cache and training state</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Do the sums before anything else. <strong>Weights</strong> take <code>parameters x bytes per parameter</code>: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8 GB in INT8 (1 byte) and about 4 to 5 GB in 4-bit formats once scales are counted. Add <strong>overhead</strong> for activations, the runtime, CUDA context and fragmentation (often 10 to 20 percent or more), and never plan to use 100 percent of device memory.</p>
+<p>The <strong>KV cache</strong> stores the attention keys and values of every token so the model does not recompute them. Per token it takes about <code>2 x layers x kv_heads x head_dim x bytes</code>. Models that use <strong>grouped-query attention</strong> have fewer KV heads, which shrinks the cache a lot. The cache grows <strong>linearly with context length and with the number of concurrent sequences</strong>, so a long context and many users can use more memory than the weights. <strong>Training</strong> needs much more than inference: with mixed precision and the Adam optimiser, a common accounting is 2 bytes for FP16 weights, 2 for FP16 gradients and 12 for FP32 optimiser state (master weights, momentum, variance), about <strong>16 bytes per parameter</strong> before activations. That is why a 7 billion parameter model needs on the order of 100 GB just for model state, far more than a single 80 GB GPU holds, and why people use sharding, offloading or parameter-efficient fine-tuning such as LoRA (module 57) instead of full fine-tuning.</p>
+<p>Use these estimates to decide <strong>what fits</strong> (can you serve this model on this GPU?), <strong>how many users</strong> (how much KV budget is left after weights?) and <strong>how to shrink</strong> (quantize weights, quantize or limit the KV cache, shorten context, use a smaller model, add GPUs).</p>
+<ul>
+<li><strong>Weights = parameters x bytes.</strong></li>
+<li><strong>KV cache per token = 2 x layers x kv_heads x head_dim x bytes,</strong> and it scales with users and context.</li>
+<li><strong>Training state is about 16 bytes per parameter</strong> with mixed-precision Adam, plus activations.</li>
+<li><strong>Leave headroom</strong> for overhead and fragmentation.</li>
+<li><strong>Shrink options:</strong> quantization, shorter context, smaller model, more GPUs, LoRA.</li>
+</ul>
+<!-- flow: Weights:box|Add KV cache:disk|Add overhead:gear|Does it fit:check -->
+<!-- say: Start with the weights in bytes. | Add the KV cache for your users and context length. | Add overhead and compare with the GPU memory. -->
+<!-- ex: 0 -->
+<!-- q: How many bytes does one FP16 parameter use? | weights_gb = params_b * ___ | 2 | FP16 and BF16 use two bytes. --></div>
+<p>Do the sums before anything else. <strong>Weights</strong> take <code>parameters x bytes per parameter</code>: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8 GB in INT8 (1 byte) and about 4 to 5 GB in 4-bit formats once scales are counted. Add <strong>overhead</strong> for activations, the runtime, CUDA context and fragmentation (often 10 to 20 percent or more), and never plan to use 100 percent of device memory.</p>
+<p>The <strong>KV cache</strong> stores the attention keys and values of every token so the model does not recompute them. Per token it takes about <code>2 x layers x kv_heads x head_dim x bytes</code>. Models that use <strong>grouped-query attention</strong> have fewer KV heads, which shrinks the cache a lot. The cache grows <strong>linearly with context length and with the number of concurrent sequences</strong>, so a long context and many users can use more memory than the weights. <strong>Training</strong> needs much more than inference: with mixed precision and the Adam optimiser, a common accounting is 2 bytes for FP16 weights, 2 for FP16 gradients and 12 for FP32 optimiser state (master weights, momentum, variance), about <strong>16 bytes per parameter</strong> before activations. That is why a 7 billion parameter model needs on the order of 100 GB just for model state, far more than a single 80 GB GPU holds, and why people use sharding, offloading or parameter-efficient fine-tuning such as LoRA (module 57) instead of full fine-tuning.</p>
+<p class="flow"><b>The animation shows:</b> Weights → Add KV cache → Add overhead → Does it fit. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Memory calculator: weights, KV cache, how many users fit, and training state</h3><p>Model shapes below are illustrative; use the real configuration of your model.</p>
+<pre tabindex="0"><code class="language-python">def weights_gb(params_b, bytes_per_param): return params_b * bytes_per_param          # billions of parameters x bytes = gigabytes
+
+def kv_bytes_per_token(layers, kv_heads, head_dim, bytes_per=2): return 2 * layers * kv_heads * head_dim * bytes_per
+
+def users_that_fit(gpu_gb, w_gb, kv_tok_bytes, ctx_tokens, overhead=0.15):
+    free = gpu_gb * (1 - overhead) - w_gb
+    return max(0, int(free * 1e9 // (kv_tok_bytes * ctx_tokens)))
+
+cfg = {&quot;layers&quot;: 32, &quot;kv_heads&quot;: 8, &quot;head_dim&quot;: 128}                                  # a grouped-query-attention style 8B model
+kv16 = kv_bytes_per_token(**cfg, bytes_per=2)
+kv_mha = kv_bytes_per_token(32, 32, 128, 2)                                            # the same model if it used full multi-head KV
+print(f&quot;KV cache per token: {kv16 / 1024:.0f} KiB with 8 KV heads, {kv_mha / 1024:.0f} KiB with 32 KV heads&quot;)
+
+print(f&quot;\n{'format':10s} {'weights GB':&gt;11s}   users at 8k context on 24 GB   on 80 GB&quot;)
+for name, b in ((&quot;FP16&quot;, 2.0), (&quot;INT8&quot;, 1.0), (&quot;4-bit&quot;, 0.55)):                        # 4-bit is about 0.5 byte plus scales
+    w = weights_gb(8, b)
+    print(f&quot;{name:10s} {w:11.1f}   {users_that_fit(24, w, kv16, 8192):&gt;26d}   {users_that_fit(80, w, kv16, 8192):&gt;9d}&quot;)
+
+print(&quot;\ncontext length versus concurrent users (INT8 weights, 24 GB GPU):&quot;)
+for ctx in (2048, 8192, 32768):
+    print(f&quot;  {ctx:6d} tokens -&gt; {users_that_fit(24, weights_gb(8, 1.0), kv16, ctx)} users&quot;)
+
+print(&quot;\ntraining state with mixed-precision Adam (about 16 bytes per parameter, before activations):&quot;)
+for p in (1, 7, 13, 70):
+    print(f&quot;  {p:3d}B parameters: {p * 16:5d} GB of model state  -&gt; needs at least {-(-p * 16 // 80)} x 80 GB GPUs if fully sharded&quot;)
+print(&quot;LoRA trains a tiny fraction of parameters, so it avoids most of this state&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How many bytes does one FP16 parameter use?</p><pre tabindex="0"><code>weights_gb = params_b * ___</code></pre><p class="hint">Hint: FP16 and BF16 use two bytes.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/memory-arithmetic-weights-kv-cache-and-training-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="why-gpus-and-the-numbers-that-matter.html">❮ Why GPUs, and the numbers that matter</a><a rel="next" href="prefill-and-decode-two-different-workloads.html">Prefill and decode: two different workloads ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

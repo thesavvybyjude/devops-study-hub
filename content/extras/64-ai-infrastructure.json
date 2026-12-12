@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "Why GPUs, and the numbers that matter",
+   "title": "Why GPUs, and the numbers that matter",
+   "examples": [
+    "Why decode is memory-bound: a roofline estimate of speed versus batch size"
+   ],
+   "body": "A neural network is mostly **matrix multiplication**, and GPUs have thousands of simple cores and very fast memory arranged to do exactly that in parallel. Four numbers describe an accelerator for AI work: **memory capacity** (GB; decides which models fit), **memory bandwidth** (GB/s or TB/s; decides how fast weights and caches can be read), **compute throughput** (FLOPS at a given precision such as FP16, BF16, FP8 or INT8) and **interconnect bandwidth** between GPUs (matters for multi-GPU work). Consumer cards, data-centre GPUs, TPUs and other accelerators trade these differently, and prices vary by region and availability; check current datasheets and listings rather than trusting any table.\n\nTwo ratios drive most decisions. **Arithmetic intensity** is the number of operations performed per byte read from memory; the **roofline model** says a workload is limited by either compute (high intensity) or memory bandwidth (low intensity). **Capacity versus bandwidth**: a model that fits but is bandwidth-starved will produce tokens slowly even on a powerful GPU. Alongside GPUs you also need adequate CPU memory, fast NVMe storage for model files, network bandwidth for large downloads and, for multi-node work, a fast interconnect. For learning and small tests, a free or low-cost notebook GPU, a rented GPU by the hour or a laptop running a small quantized model is enough; buy hardware only after you have measured what you need.",
+   "motion": {
+    "title": "Why GPUs, and the numbers that matter",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Matrix maths",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Parallel cores",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Fast memory",
+      "icon": "disk",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Measure, then size",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Neural networks are mostly matrix multiplication.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "GPUs run huge numbers of those operations in parallel using fast memory.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Check capacity, bandwidth and compute, and measure before buying.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which GPU number mostly limits how fast decode produces tokens?",
+    "code": "decode_speed = memory____ / bytes_read_per_token",
+    "answers": [
+     [
+      "bandwidth"
+     ]
+    ],
+    "hint": "Decoding reads the weights every step."
+   }
+  },
+  {
+   "concept": "Memory arithmetic: weights, KV cache and training state",
+   "title": "Memory arithmetic: weights, KV cache and training state",
+   "examples": [
+    "Memory calculator: weights, KV cache, how many users fit, and training state"
+   ],
+   "body": "Do the sums before anything else. **Weights** take `parameters x bytes per parameter`: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8 GB in INT8 (1 byte) and about 4 to 5 GB in 4-bit formats once scales are counted. Add **overhead** for activations, the runtime, CUDA context and fragmentation (often 10 to 20 percent or more), and never plan to use 100 percent of device memory.\n\nThe **KV cache** stores the attention keys and values of every token so the model does not recompute them. Per token it takes about `2 x layers x kv_heads x head_dim x bytes`. Models that use **grouped-query attention** have fewer KV heads, which shrinks the cache a lot. The cache grows **linearly with context length and with the number of concurrent sequences**, so a long context and many users can use more memory than the weights. **Training** needs much more than inference: with mixed precision and the Adam optimiser, a common accounting is 2 bytes for FP16 weights, 2 for FP16 gradients and 12 for FP32 optimiser state (master weights, momentum, variance), about **16 bytes per parameter** before activations. That is why a 7 billion parameter model needs on the order of 100 GB just for model state, far more than a single 80 GB GPU holds, and why people use sharding, offloading or parameter-efficient fine-tuning such as LoRA (module 57) instead of full fine-tuning.",
+   "motion": {
+    "title": "Memory arithmetic: weights, KV cache and training state",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Weights",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add KV cache",
+      "icon": "disk",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Add overhead",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Does it fit",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with the weights in bytes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Add the KV cache for your users and context length.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Add overhead and compare with the GPU memory.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many bytes does one FP16 parameter use?",
+    "code": "weights_gb = params_b * ___",
+    "answers": [
+     [
+      "2"
+     ]
+    ],
+    "hint": "FP16 and BF16 use two bytes."
+   }
+  },
+  {
+   "concept": "Prefill and decode: two different workloads",
+   "title": "Prefill and decode: two different workloads",
+   "examples": [
+    "Why decode is memory-bound: a roofline estimate of speed versus batch size"
+   ],
+   "body": "Generating text has two phases with opposite characteristics. **Prefill** processes the entire prompt at once: many tokens in parallel, large matrix multiplications, high arithmetic intensity, so it is **compute-bound**. It determines **time to first token** and grows with prompt length. **Decode** then generates one token per step: each step must read **all the weights** (and the growing KV cache) from memory to produce a single token for each sequence, so it is **memory-bandwidth-bound**. It determines the **inter-token latency** and tokens per second per user.\n\nA rough decode speed for one sequence is `memory bandwidth / bytes read per token`. A 16 GB model on a GPU with 1,000 GB/s of bandwidth cannot exceed about 60 tokens per second for a single stream, whatever its FLOPS. The key trick is **batching**: reading the weights once can serve many sequences at the same time, so total throughput rises almost linearly with batch size until compute or KV memory becomes the limit, while per-user speed degrades slowly. That is why a server handles dozens of users far more efficiently than one. Optimisations follow from this split: **chunked prefill** so long prompts do not stall decoding, **prefix caching** to reuse the KV of a shared system prompt, **speculative decoding** (a small draft model proposes tokens that the large model verifies in one pass) and sometimes **disaggregated serving** that runs prefill and decode on different GPUs.",
+   "motion": {
+    "title": "Prefill and decode: two different workloads",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Read prompt",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Prefill in parallel",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Decode token by token",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Stream tokens",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Prefill reads the whole prompt in parallel and is compute-bound.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Decode produces one token per step and is memory-bound.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Batching shares each weight read across many users.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which phase generates one token at a time and is memory-bandwidth-bound?",
+    "code": "phase = '___'",
+    "answers": [
+     [
+      "decode"
+     ]
+    ],
+    "hint": "Prefill is compute-bound."
+   }
+  },
+  {
+   "concept": "The KV cache, fragmentation and paged attention",
+   "title": "The KV cache, fragmentation and paged attention",
+   "examples": [
+    "A paged KV cache versus reserving the maximum length"
+   ],
+   "body": "Because each request's cache grows token by token and its final length is unknown, naive servers **reserve the maximum context length** for each request in one contiguous block. Most of that reservation is never used, and gaps between blocks (**fragmentation**) waste more, so memory, not compute, caps how many requests run at once. **PagedAttention**, introduced with the vLLM engine, borrows an idea from operating systems: the cache is split into small fixed-size **blocks** (often 16 or so tokens), allocated on demand and mapped through a **block table**, so memory is used almost exactly as needed and freed blocks are reused immediately. Blocks can also be **shared**: requests with the same prompt prefix (a long system prompt, a shared document) can point at the same physical blocks with copy-on-write. The authors report a 2 to 4 times throughput improvement over earlier systems; treat headline numbers as workload-dependent and measure your own.\n\nPractical consequences: set a sensible **maximum context length** (long contexts reserve and consume more), **limit concurrent sequences**, keep a **fraction of memory free** for spikes, use **prefix caching** when many requests share a prefix, and decide what happens when memory runs out (queue the request, **preempt** and recompute or swap a lower-priority one, or reject with a clear error). Quantizing the cache itself (for example to 8 bits) can roughly halve its size at some quality risk that you should evaluate (module 63).",
+   "motion": {
+    "title": "The KV cache, fragmentation and paged attention",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Request arrives",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Allocate small blocks",
+      "icon": "disk",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Share common prefix",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Free blocks on finish",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Give each request small blocks only as it needs them.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Share blocks for identical prefixes.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Free blocks as soon as a request finishes.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do paged caches map logical token positions to physical memory with?",
+    "code": "table = per_sequence_block____",
+    "answers": [
+     [
+      "table"
+     ]
+    ],
+    "hint": "A block table."
+   }
+  },
+  {
+   "concept": "Batching: static, dynamic and continuous",
+   "title": "Batching: static, dynamic and continuous",
+   "examples": [
+    "Static versus continuous batching"
+   ],
+   "body": "With **static batching** the server collects N requests, runs them together and returns when the **slowest** finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the \"padding tax\"). **Dynamic batching** waits a short window to group requests, which helps throughput but adds delay. **Continuous batching** (iteration-level scheduling, introduced by the Orca paper) works at the granularity of **one decode step**: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.\n\nScheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply **chunked prefill**, **priorities**, **maximum batch tokens** and **fairness limits**. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a **latency versus throughput trade-off**: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always **load-test with a realistic mix** of prompt and output lengths, not a single fixed prompt.",
+   "motion": {
+    "title": "Batching: static, dynamic and continuous",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Requests queue",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run one token step",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Finished leave, new join",
+      "icon": "branch",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Batch stays full",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Requests wait in a queue.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "After every token step finished sequences leave and new ones join.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The GPU stays busy instead of waiting for the slowest request.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which batching style refills the batch after every decode step?",
+    "code": "scheduler = '___ batching'",
+    "answers": [
+     [
+      "continuous"
+     ]
+    ],
+    "hint": "Static batching waits for the slowest request."
+   }
+  },
+  {
+   "concept": "Quantization and other ways to go faster or smaller",
+   "title": "Quantization and other ways to go faster or smaller",
+   "examples": [
+    "Quantization error: per-tensor versus per-channel versus per-group"
+   ],
+   "body": "**Quantization** stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: **post-training quantization** of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), **weight and activation** quantization (INT8, FP8 on supporting hardware) and **quantization-aware training**. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use **per-channel or per-group scales** (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. **Always evaluate on your own task** with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).\n\nOther levers: **smaller or distilled models**, **FlashAttention** kernels (exact attention that reduces memory traffic), **KV cache quantization**, **speculative decoding**, **prefix caching**, **tensor parallelism across GPUs** when a model does not fit, **mixture-of-experts** models (large total size but fewer active parameters per token, still needing all weights in memory) and **compiling or fusing kernels** (TensorRT-LLM, torch.compile). Order your effort by payoff: right-size the model, quantize, use a modern engine with continuous batching, then tune.",
+   "motion": {
+    "title": "Quantization and other ways to go faster or smaller",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "16-bit weights",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Quantize to 8 or 4 bit",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Evaluate on your task",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Serve smaller and faster",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Store weights in fewer bits.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Use per-group scales to handle outliers.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Evaluate on your own golden set before adopting it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which scale granularity reduces damage from outliers, one scale per what?",
+    "code": "scales = quantize(w, per='___')",
+    "answers": [
+     [
+      "group"
+     ]
+    ],
+    "hint": "Per-channel or per-group scales."
+   }
+  },
+  {
+   "concept": "The serving stack: engines, containers and GPUs on Kubernetes",
+   "title": "The serving stack: engines, containers and GPUs on Kubernetes",
+   "examples": [
+    "Serving with vLLM and requesting a GPU on Kubernetes (not run here)"
+   ],
+   "body": "Choose a serving layer by need. **Hosted APIs** need no infrastructure. **Self-hosted engines** include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an **OpenAI-compatible HTTP API**, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.\n\nContainerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On **Kubernetes** (module 7) GPUs are a **schedulable resource** exposed by a **device plugin**: pods request `nvidia.com/gpu` in `resources.limits`, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a **GPU operator** manages drivers and the plugin. Whole GPUs are allocated by default; **MIG** or time-slicing can share a GPU, with weaker isolation. Plan **node pools** (a GPU pool that scales to zero when idle), **model cache volumes**, **readiness probes** that wait for the model to be loaded (starting can take minutes), **graceful shutdown** that drains streams, and **autoscaling** on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.",
+   "motion": {
+    "title": "The serving stack: engines, containers and GPUs on Kubernetes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Pin engine and model",
+      "icon": "lock",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Container with GPU limit",
+      "icon": "container",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Readiness waits for model",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Autoscale on queue depth",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pin the engine version and verify model files.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Request a GPU through the device plugin.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Mark the pod ready only after the model has finished loading.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which resource name do pods request to get an NVIDIA GPU?",
+    "code": "resources: limits: ___/gpu: 1",
+    "answers": [
+     [
+      "nvidia.com"
+     ]
+    ],
+    "hint": "A device plugin exposes it."
+   }
+  },
+  {
+   "concept": "Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP",
+   "title": "Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP",
+   "examples": [
+    "Memory calculator: weights, KV cache, how many users fit, and training state"
+   ],
+   "body": "When a model or its training state does not fit on one GPU, or training takes too long, you split the work. **Data parallelism (DP)**: every GPU holds a **full copy** of the model, processes a different slice of the batch and **averages gradients** with an **all-reduce** before each update; simple and scalable but limited by per-GPU memory. **ZeRO and FSDP (fully sharded data parallel)** remove the redundancy: ZeRO stage 1 shards optimiser state, stage 2 also gradients, stage 3 also the parameters themselves, gathering them just in time; per-GPU memory falls roughly in proportion to the number of GPUs at the cost of more communication. **Tensor parallelism (TP)** splits individual matrix multiplications across GPUs inside a layer; it needs very fast links (NVLink within a node) because it communicates in every layer. **Pipeline parallelism (PP)** puts different layers on different GPUs and streams micro-batches through them; it communicates little but leaves **bubbles** (idle time) unless micro-batching is tuned. Large runs combine them (**3D parallelism**), plus **sequence or context parallelism**, **expert parallelism** for mixture-of-experts, **activation checkpointing** (recompute instead of store), **mixed precision**, **gradient accumulation** and **CPU or disk offload**.\n\nOperational realities: communication libraries (NCCL) and network topology decide scaling efficiency; jobs need **checkpointing** and restart because failures are routine at scale; schedulers (Kubernetes with queueing, Slurm, Ray) gang-schedule all workers; and **cost** is dominated by utilisation, so measure **model FLOPs utilisation** and fix input-pipeline stalls first. For most practitioners, **parameter-efficient fine-tuning** (LoRA and QLoRA) on one or two GPUs is the right tool; reach for multi-node training only when you have a clear need and budget.",
+   "motion": {
+    "title": "Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Replicate model",
+      "icon": "copy",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Shard states with FSDP",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Split layers with TP and PP",
+      "icon": "branch",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Checkpoint and scale",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Data parallelism copies the model to each GPU.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "FSDP shards model state so each GPU holds a part.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Tensor and pipeline parallelism split the model itself.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which ZeRO stage also shards the parameters themselves?",
+    "code": "zero_stage = ___",
+    "answers": [
+     [
+      "3"
+     ]
+    ],
+    "hint": "Stage 1 optimiser, stage 2 gradients, stage 3 parameters."
+   }
+  },
+  {
+   "concept": "Capacity, cost and the build-or-buy decision",
+   "title": "Capacity, cost and the build-or-buy decision",
+   "examples": [
+    "Capacity and cost planner, with the build-or-buy break-even"
+   ],
+   "body": "Estimate capacity from **measured** numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your **peak** traffic in input and output tokens per second, and a **target utilisation** (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with **hosted API prices** for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with **steady high volume**, **data-residency or privacy requirements**, **predictable workloads**, fine-tuned models and the need for control; hosted APIs win for **spiky or low volume**, rapid iteration and top-end quality you cannot match.\n\nReduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor **GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request**, and alert on idle expensive hardware. Guard the **security** of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with `trust_remote_code` or unsafe pickle loading (modules 36 and 65).",
+   "motion": {
+    "title": "Capacity, cost and the build-or-buy decision",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Measure tokens per second",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Size for peak and headroom",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compute cost per million tokens",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Compare with the API",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Measure the throughput of one GPU at your latency target.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Divide peak demand by usable throughput and add redundancy.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare the cost per million tokens with the hosted alternative.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you divide GPU cost per hour by to get cost per token?",
+    "code": "cost_per_token = gpu_cost_per_hour / ___",
+    "answers": [
+     [
+      "tokens_per_hour"
+     ]
+    ],
+    "hint": "Use a measured throughput."
+   }
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Observability and operating the service · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · DevOps Study Hub</title>
+<meta name="description" content="You cannot run what you cannot see. Emit structured logs (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/observability-and-operating-the-service.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Observability and operating the service · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · DevOps Study Hub">
+<meta property="og:description" content="You cannot run what you cannot see. Emit structured logs (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/observability-and-operating-the-service.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Observability and operating the service · AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security) · DevOps Study Hub">
+<meta name="twitter:description" content="You cannot run what you cannot see. Emit structured logs (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Observability and operating the service", "description": "You cannot run what you cannot see. Emit structured logs (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/observability-and-operating-the-service.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/"}, {"@type": "ListItem", "position": 4, "name": "Observability and operating the service", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-backend-apis/observability-and-operating-the-service.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
+<article><h1>Observability and operating the service</h1>
+<p class="meta">Module 62 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>You cannot run what you cannot see. Emit <strong>structured logs</strong> (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts and cost, and <strong>redact</strong> secrets and personal data (log prompts only where policy allows, with retention limits). Emit <strong>metrics</strong>: request rate, error rate by type, latency percentiles, <strong>time to first token</strong>, tokens per second, queue depth, job age, cache hit and wrong-hit rates, rate-limit rejections, provider error rates and spend per tenant. Use <strong>distributed traces</strong> (OpenTelemetry) that connect the API, retrieval, tool calls and model calls so you can see where a slow request spent its time. Define <strong>service-level objectives</strong> (for example 99 percent of requests start streaming within 2 seconds) and alert on <strong>symptoms users feel</strong> plus budget breaches, not only on CPU.</p>
+<p>Operate with the habits from earlier modules: configuration and secrets from the environment, <strong>health and readiness endpoints</strong> (readiness checks dependencies; liveness only checks the process), graceful shutdown that lets streams finish, containers with pinned base images (module 6), automated tests including contract tests and fault-injection tests, canary or blue-green deploys, and rollback plans. Version prompts and model aliases like code, and record them in each trace so a regression can be tied to a change. Keep a runbook for the three incidents you will see: provider outage, runaway spend and a leaked key. Module 63 covers evaluation and monitoring of model quality; module 64 covers serving your own models.</p>
+<ul>
+<li><strong>Structured, redacted logs:</strong> request id, tenant, model, tokens, cost.</li>
+<li><strong>Metrics that matter:</strong> TTFT, errors, queue depth, spend, cache wrong-hits.</li>
+<li><strong>Traces:</strong> one request across retrieval, tools and models.</li>
+<li><strong>SLOs and alerts:</strong> user-visible symptoms and budgets.</li>
+<li><strong>Health checks, graceful shutdown, canary deploys.</strong></li>
+</ul>
+<!-- flow: Log each request:doc|Measure latency and cost:chart|Trace across services:eye|Alert on SLO and budget:fire -->
+<!-- say: Log every request with ids, tokens and cost, minus secrets. | Track latency, errors and spend as metrics. | Trace across components and alert on user-visible symptoms. -->
+<!-- ex: 6 -->
+<!-- q: Which metric measures the delay before the first streamed token? | metrics.observe('___', seconds) | ttft | Time to first token. --></div>
+<p>You cannot run what you cannot see. Emit <strong>structured logs</strong> (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts and cost, and <strong>redact</strong> secrets and personal data (log prompts only where policy allows, with retention limits). Emit <strong>metrics</strong>: request rate, error rate by type, latency percentiles, <strong>time to first token</strong>, tokens per second, queue depth, job age, cache hit and wrong-hit rates, rate-limit rejections, provider error rates and spend per tenant. Use <strong>distributed traces</strong> (OpenTelemetry) that connect the API, retrieval, tool calls and model calls so you can see where a slow request spent its time. Define <strong>service-level objectives</strong> (for example 99 percent of requests start streaming within 2 seconds) and alert on <strong>symptoms users feel</strong> plus budget breaches, not only on CPU.</p>
+<p>Operate with the habits from earlier modules: configuration and secrets from the environment, <strong>health and readiness endpoints</strong> (readiness checks dependencies; liveness only checks the process), graceful shutdown that lets streams finish, containers with pinned base images (module 6), automated tests including contract tests and fault-injection tests, canary or blue-green deploys, and rollback plans. Version prompts and model aliases like code, and record them in each trace so a regression can be tied to a change. Keep a runbook for the three incidents you will see: provider outage, runaway spend and a leaked key. Module 63 covers evaluation and monitoring of model quality; module 64 covers serving your own models.</p>
+<p class="flow"><b>The animation shows:</b> Log each request → Measure latency and cost → Trace across services → Alert on SLO and budget. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A cost ledger with budgets and a model cascade</h3><p>Prices are placeholders; read your provider's price page.</p>
+<pre tabindex="0"><code class="language-python">from collections import defaultdict
+
+PRICES = {&quot;small-model&quot;: (0.20, 0.80), &quot;large-model&quot;: (3.00, 15.00)}      # dollars per million input and output tokens
+BUDGET = {&quot;tenant-a&quot;: 5.00, &quot;tenant-b&quot;: 0.50}
+ledger, spend = [], defaultdict(float)
+
+def record(tenant, model, tin, tout):
+    pin, pout = PRICES[model]
+    cost = tin / 1e6 * pin + tout / 1e6 * pout
+    ledger.append((tenant, model, tin, tout, cost)); spend[tenant] += cost
+    pct = spend[tenant] / BUDGET[tenant]
+    return cost, (&quot;BLOCK new requests&quot; if pct &gt;= 1 else &quot;ALERT 80% of budget&quot; if pct &gt;= 0.8 else &quot;ok&quot;)
+
+def route(prompt):
+    hard = len(prompt) &gt; 600 or any(w in prompt.lower() for w in (&quot;analyse&quot;, &quot;legal&quot;, &quot;contract&quot;, &quot;prove&quot;))
+    return &quot;large-model&quot; if hard else &quot;small-model&quot;
+
+traffic = [(&quot;tenant-a&quot;, &quot;when is tuition due&quot;), (&quot;tenant-a&quot;, &quot;analyse this contract clause &quot; + &quot;x&quot; * 300)] * 200 + [(&quot;tenant-b&quot;, &quot;analyse the legal risk &quot; + &quot;y&quot; * 700)] * 40
+state = {}
+for tenant, prompt in traffic:
+    model = route(prompt)
+    cost, state[tenant] = record(tenant, model, tin=len(prompt) // 4 + 200, tout=300)
+print({t: round(v, 2) for t, v in spend.items()}, state)
+all_large = sum((tin / 1e6 * PRICES[&quot;large-model&quot;][0] + tout / 1e6 * PRICES[&quot;large-model&quot;][1]) for _, _, tin, tout, _ in ledger)
+print(f&quot;cascade cost ${sum(spend.values()):.2f} versus ${all_large:.2f} if every call used the large model&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which metric measures the delay before the first streamed token?</p><pre tabindex="0"><code>metrics.observe(&#x27;___&#x27;, seconds)</code></pre><p class="hint">Hint: Time to first token.</p>
+<p class="cta"><a class="btn" href="../../#ai-backend-apis/observability-and-operating-the-service">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="authentication-authorisation-multi-tenancy-and-t.html">❮ Authentication, authorisation, multi-tenancy and the OWASP API Top 10</a><a rel="next" href="../mlops-llmops/from-devops-to-mlops-and-the-maturity-levels.html">From DevOps to MLOps, and the maturity levels ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

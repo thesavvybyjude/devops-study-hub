@@ -1,0 +1,673 @@
+---
+id: mlops-llmops
+title: "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)"
+group: AI Engineering Path
+order: 63
+level: advanced
+time: 24h
+summary: Run machine-learning and LLM systems like production software. Maturity levels, reproducibility and experiment tracking, pipelines and feature stores, model registries and promotion gates, shadow, canary and A/B releases, drift and performance monitoring, prompt versioning, evaluation pipelines with golden sets and LLM judges, tracing, guardrails and governance.
+---
+## Overview
+**MLOps** applies DevOps ideas to systems whose behaviour comes from **data and models**, not only code. A normal service changes when someone changes code; an ML service also changes when the **data**, the **training run**, the **feature definitions** or the **world** change, often silently. **LLMOps** is the same discipline for applications built on large language models, where the "model" is a combination of a provider's model, your **prompts**, your **retrieval** and your **tools**, and where outputs are open-ended text that cannot be checked with a single assertion.
+
+This module assumes the DevOps foundations from modules 3 to 9 (Git, CI/CD, containers, infrastructure as code) and adds what is specific to AI. Google's MLOps guidance frames the work as **continuous integration (CI)** of code and data, **continuous delivery (CD)** of a model-serving system, and **continuous training (CT)** that retrains models automatically, and describes maturity from **level 0** (manual, notebook-driven, no monitoring) through **level 1** (automated training pipeline) to **level 2** (automated CI/CD of the pipelines themselves). Cloud maturity models make the same point in five steps. The practical content is the same everywhere: **make runs reproducible, gate what reaches production, watch what happens afterwards and close the loop**.
+
+Sources behind this module: Google Cloud's MLOps continuous delivery and automation pipelines guidance, the MLOps maturity model from Microsoft's architecture centre, Google's Rules of Machine Learning (training-serving skew), practitioner guides to drift detection (population stability index and the Kolmogorov-Smirnov test), and published work on continuous LLM evaluation, golden datasets and LLM-as-judge biases (position, verbosity, self-preference). Text, code and exercises are written for this course. The runnable examples use NumPy, scikit-learn, SciPy and the standard library, with stub models standing in for LLM calls; the MLflow, DVC and CI workflow snippets were written from documentation and were not run here.
+
+## Why it matters
+**Before:** a fraud model is retrained from a notebook on someone's laptop. Nobody knows which data or code produced the model in production. Six months later accuracy has quietly dropped because customers changed how they pay, and an LLM prompt was edited in a dashboard with no record of the change.
+
+**After:** every model has a run record linking code, data hash, parameters and metrics; promotion to production requires passing gates; the live model emits drift and performance metrics; a new prompt version runs the evaluation suite in CI and rolls out to 5 percent of users first; rollback is one command.
+
+**Real-world example:** a mobile-lending startup in Lagos scores loan applications. Phone-usage patterns shift after a network price change; the monitoring job flags a population stability index above 0.25 on two features, the team confirms a real shift (not a pipeline bug), retrains on recent data, passes the gate, runs the new model in shadow for a week, then promotes it through a canary and keeps the old version one click away.
+
+## Diagram
+```mermaid
+flowchart LR
+    D[Data + features<br/>versioned] --> T[Train + evaluate<br/>tracked run]
+    T --> R[(Model registry<br/>versions, cards)]
+    R --> G{Promotion gate<br/>metrics, fairness,<br/>latency, tests}
+    G -->|pass| S[Shadow, canary,<br/>A/B release]
+    S --> P[Production<br/>serving]
+    P --> M[Monitoring<br/>drift, quality, cost]
+    M -->|trigger| D
+    M -->|incident| RB[Rollback]
+    RB --> R
+```
+The loop is the point: production behaviour flows back into data, evaluation and the next release decision.
+
+## Core concepts
+### From DevOps to MLOps, and the maturity levels
+Software teams ship code; ML teams ship **a pipeline that produces a model that serves predictions**. Three things make ML different. **Data is a dependency**: the same code with new data is a new system. **Quality is statistical**: a model is "good" on a metric over a dataset, not simply "passing tests". **Decay is silent**: the world moves and the model gets worse without throwing an error. Machine learning systems also carry hidden technical debt: the model code is a small part of a larger system of data collection, feature extraction, configuration, serving infrastructure and monitoring.
+
+Maturity is the degree of **automation and control**. **Level 0 (manual)**: notebooks, hand-run scripts, a model file handed to engineers for deployment, rare releases, no monitoring. **Level 1 (pipeline automation)**: training is an automated, versioned pipeline that can run on a schedule or trigger; data and model validation are automatic; models are tracked in a registry; production feeds continuous training. **Level 2 (CI/CD pipeline automation)**: changes to the pipeline code itself are built, tested and deployed automatically, so teams can experiment and release quickly and reliably. Be honest about where you are: write down which of these you have (versioned data, tracked runs, automated tests, registry, gated release, monitoring, retraining trigger) and automate the next missing one rather than buying a platform.
+
+- **ML-specific change:** data, features, models and the world all change behaviour.
+- **Level 0, 1, 2:** manual, automated pipeline, automated CI/CD of pipelines.
+- **CI, CD, CT:** test and build, deliver the serving system, retrain automatically.
+- **Hidden technical debt:** the model is a small part of the system.
+- **Next-step automation:** improve the weakest link, not everything at once.
+
+<!-- flow: Manual notebooks:doc|Automated pipeline:gear|CI/CD of pipelines:branch|Monitored and retrained:eye -->
+<!-- say: Level 0 is notebooks and manual hand-offs. | Level 1 automates the training pipeline. | Level 2 also tests and deploys the pipelines themselves, with monitoring. -->
+<!-- ex: 7 -->
+<!-- q: What does CT stand for in MLOps pipelines? | pipeline.run(trigger='drift')  # continuous ___ | training | CI, CD and CT. -->
+
+### Reproducibility: version everything and track every run
+A result you cannot reproduce is an anecdote. Version four things together: **code** (Git commit), **data** (a dataset version or content hash, with a snapshot or a tool such as DVC, lakeFS or table time travel), **configuration** (hyperparameters, feature list, random seeds) and **environment** (lock file, container image digest, hardware or library versions that affect numerics). Set seeds, but know that GPU kernels and parallel reductions can still introduce small nondeterminism, so record tolerances rather than promising bit-identical results.
+
+An **experiment tracker** (MLflow, Weights and Biases, Neptune, or a simple database) records for every training run the parameters, metrics, code version, data version, environment, artefacts (model file, plots) and who ran it. This lets you compare runs, find which run produced the production model and rerun it. Log **evaluation on fixed, versioned test sets** and on **slices** (by region, device, language, customer segment), because an average can hide a group the model fails. Keep **lineage**: from a production prediction back to the model version, the run, the dataset and the code. Store large artefacts in object storage by hash rather than in Git, and make runs **idempotent and re-runnable from the pipeline**, not by hand.
+
+- **Four versions:** code, data, configuration, environment.
+- **Experiment tracking:** parameters, metrics, artefacts and lineage per run.
+- **Fixed test sets and slices:** compare fairly and find weak groups.
+- **Seeds and tolerances:** reduce, and admit, nondeterminism.
+- **Pipeline-run, not hand-run:** repeatable by anyone.
+
+<!-- flow: Code commit:code|Data version:disk|Config and seed:gear|Tracked run:check -->
+<!-- say: Record the code commit. | Record the data version and the configuration. | Store everything with the run so it can be reproduced. -->
+<!-- ex: 0 -->
+<!-- q: Which hash identifies exactly which dataset a run used? | run['___'] = sha256(dataset_bytes) | data_hash | It ties results to the data version. -->
+
+### Pipelines, feature stores and training-serving skew
+An **ML pipeline** is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put **validation** between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.
+
+**Training-serving skew** is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: **share the feature code** between training and serving, or use a **feature store** that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); **log the features at serving time** and train on the logged values; and **test for skew** by comparing training-time and serving-time feature values for the same entities. Add **freshness** checks to features that depend on streaming data.
+
+- **Orchestrated pipeline with validation gates:** data checks before, model checks after.
+- **Training-serving skew:** the same feature computed two different ways.
+- **Shared code or a feature store:** one definition, offline and online.
+- **Point-in-time correctness:** no leakage of the future.
+- **Log serving features:** the ground truth of what the model saw.
+
+<!-- flow: Raw data:disk|Validate:shield|One feature definition:gear|Train and serve consistently:check -->
+<!-- say: Validate the data before training. | Use one feature definition for training and serving. | Compare logged serving features with training features to catch skew. -->
+<!-- ex: 3 -->
+<!-- q: What do we call a mismatch between how features are computed in training and in serving? | check_training_serving____() | skew | It silently degrades predictions. -->
+
+### The model registry, promotion gates and governance
+A **model registry** is the system of record for models: each **version** has its artefact, the run that produced it, metrics, the data and code versions, a **model card**, an owner and a **stage or alias** (`candidate`, `staging`, `production`, `archived`). Serving systems load the model by alias, so promotion and rollback are metadata changes, not file copies. Make the registry the only path to production.
+
+**Promotion gates** turn "looks good" into rules that run automatically: the candidate must beat or match the production model on the primary metric within a stated tolerance; not regress on **important slices**; meet **fairness** thresholds you have defined with stakeholders; meet **latency and memory** budgets on the target hardware; pass **robustness and behaviour tests** (invariance and directional tests, sanity checks on edge cases); have a complete **model card** (intended use, training data, metrics by slice, limits, owner); and pass security checks on the artefact (scanned, signed, loaded safely, with no unsafe deserialisation). Record who approved, when and on what evidence, which gives you the **audit trail** that regulators, banks and customers increasingly expect. Keep a **rollback** target: the previous production version stays deployable.
+
+- **Registry with versions and aliases:** one source of truth.
+- **Gates as code:** metrics, slices, fairness, latency, tests, card, security.
+- **Model card:** purpose, data, metrics, limits, owner.
+- **Audit trail:** approver, time, evidence.
+- **Rollback by alias:** the previous version is ready.
+
+<!-- flow: Register candidate:box|Run gates:shield|Approve and tag production:check|Keep rollback ready:branch -->
+<!-- say: A trained model is registered as a candidate. | Automated gates check metrics, slices, latency and documentation. | If it passes, tag it production and keep the old version for rollback. -->
+<!-- ex: 1 -->
+<!-- q: Serving systems usually load a model by which registry label? | model = registry.load('fraud', alias='___') | production | Promotion changes the alias. -->
+
+### Releasing models safely: shadow, canary, A/B and rollback
+Offline metrics do not guarantee online behaviour, because live data, latency and user reactions differ. Release in steps. **Shadow deployment**: the new model receives live traffic and its predictions are logged and compared with the production model but **not shown** to users; this reveals crashes, latency and disagreement at no user risk. **Canary release**: send a small share (1 to 5 percent) of traffic to the new model, watch guardrail metrics (errors, latency, key business metrics), and ramp up in stages if healthy. **A/B test**: randomly assign users to model A or B and compare a business metric with a **statistical test and a pre-agreed sample size**, avoiding the temptation to stop when the numbers first look good. **Blue-green** keeps two full environments and switches traffic. **Interleaving** and **multi-armed bandits** suit ranking and recommendation.
+
+Decide the success criteria **before** the test: the primary metric, the minimum effect worth shipping, the guardrail metrics that must not worsen and the maximum duration. Estimate the **sample size** needed (it grows quickly when the effect is small), beware of **delayed labels** (fraud and credit outcomes arrive weeks later, so you may need proxy metrics first), make assignment **sticky** per user so people do not flip between models, and automate **rollback** triggers. After a release, keep the old model warm for a period and record the decision.
+
+- **Shadow:** compare silently on live traffic.
+- **Canary:** small slice, ramp up with guardrails.
+- **A/B test:** randomised, pre-registered metric and sample size.
+- **Sticky assignment and delayed labels:** consistent users, patient analysis.
+- **Automated rollback:** pre-agreed triggers.
+
+<!-- flow: Shadow compare:eye|Canary 5 percent:gear|Ramp up:chart|Full release or rollback:check -->
+<!-- say: Shadow mode compares without affecting users. | A small canary tests real impact. | Ramp up if guardrails hold, or roll back. -->
+<!-- ex: 4 -->
+<!-- q: Which rollout sends a small share of traffic to the new model first? | strategy = '___ release at 5%' | canary | Ramp up if guardrails hold. -->
+
+### Monitoring: drift, performance and the retraining loop
+Monitor **the system**, **the data** and **the model**. System: latency, errors, throughput, resource use, cost. Data: **schema and quality** (missing values, ranges, new categories, units), and **data drift** (the input distribution changes, also called covariate shift). Model: the **prediction distribution** (score drift is a useful proxy), and **performance** against true labels when they arrive. **Concept drift** is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are **pipeline bugs** (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.
+
+Practical measures: the **population stability index (PSI)** compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The **Kolmogorov-Smirnov (KS) test** measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is "statistically significant", so combine **effect size** with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track **proxy metrics** and sample for **human labelling** to measure real accuracy.
+
+**Retraining triggers**: a schedule (monthly), a drift or performance threshold, enough new labelled data, or an upstream change. Add a **cooldown** so alerts do not cause constant retraining, and send every retrained model through the same gates; automatic retraining without automatic validation is automatic risk.
+
+- **Monitor system, data and model.**
+- **Data, prediction and concept drift:** inputs, scores, relationships.
+- **PSI and KS:** practical drift statistics with thresholds.
+- **Check pipelines first:** many drifts are bugs.
+- **Triggers with cooldowns, then the same gates.**
+
+<!-- flow: Live data:net|Compare with reference:chart|Drift alert:fire|Investigate and retrain:gear -->
+<!-- say: Compare live data with a reference window. | Alert when drift persists above a threshold. | Check for pipeline bugs, then retrain through the gates. -->
+<!-- ex: 2 -->
+<!-- q: Which common index compares binned feature distributions between training and live data? | drift = ___(reference, current)  # PSI | psi | Above 0.25 is significant. -->
+
+### LLMOps: what changes when the model is a prompt, a provider and a retrieval stack
+An LLM application is a **composition**: a provider model (which can change or be retired), a **system prompt and templates**, **retrieval** (module 59), **tools** (module 60), **guardrails** and **post-processing**. Any of these can change behaviour. So LLMOps extends MLOps with: **prompt management** (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), **model pinning** (explicit model versions, with a plan for deprecations), **evaluation as the test suite** (outputs are non-deterministic and open-ended, so quality is measured on datasets), **tracing** of multi-step runs, **cost and latency budgets**, **guardrails** and a **feedback loop** from real use.
+
+Treat a prompt change like a code change. It goes through a pull request, runs the **evaluation suite** in CI and ships by **gradual rollout** (a percentage of users by stable hash), with the ability to **roll back** instantly. Keep prompts, tool descriptions and retrieval settings together as one **release unit**; changing one in isolation can move the others' behaviour. Separate **configuration from code** so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.
+
+- **LLM app = model + prompt + retrieval + tools + guardrails.**
+- **Prompt registry:** versioned, reviewed, hashed and rolled out gradually.
+- **Model pinning and deprecation plans.**
+- **Release unit:** prompts, tools and retrieval change together.
+- **Rollback:** configuration switch, not a redeploy.
+
+<!-- flow: Edit prompt in a branch:code|Run eval suite in CI:check|Roll out to a share of users:gear|Rollback if worse:fire -->
+<!-- say: A prompt change is a pull request. | The evaluation suite runs automatically. | Roll out gradually and roll back instantly if quality drops. -->
+<!-- ex: 6 -->
+<!-- q: How should a user be assigned to a prompt version during a gradual rollout? | version = new if ___(user_id) % 100 < pct else old | hash | A stable hash keeps assignment consistent. -->
+
+### LLM evaluation pipelines: golden sets, graders, judges and CI gates
+Build evaluation in three tiers. **Offline evaluation** on a **golden dataset** (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). **CI regression gates** that run on every prompt, model or retrieval change and compare against a stored baseline. **Online evaluation** of live traffic by sampling traces and scoring them, plus user feedback.
+
+Use graders in order of reliability. **Deterministic checks** first: exact or fuzzy match, regex, schema validity, required and forbidden strings ("must not include a discount code"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. **LLM-as-judge** for the fuzzy parts (helpfulness, tone, faithfulness) with a **written rubric**, structured output and low temperature. Judges have known biases: **position bias** (favouring the first or second answer), **verbosity bias** (preferring longer answers), **self-preference** (favouring text from the same model family) and drift when the judge model changes. Mitigate: **randomise or swap the order** and count only verdicts that survive swapping, use a **different model family** as judge than the one being judged, pin the judge version, use **pairwise comparison** for subtle differences, and **calibrate against human labels** on a sample, reporting agreement. **Human review** remains the reference for high-stakes and ambiguous cases.
+
+Report **statistics, not single numbers**: with a small test set, differences of a few points are noise, so use paired comparisons and **bootstrap confidence intervals**, report results by tag (FAQ, edge cases, adversarial), and gate on the **lower bound** of the difference (for example, "the new prompt must not be more than 2 points worse than baseline"). Evaluate retrieval and generation separately (module 59). Separate **capability tests** (what can it do) from **regression tests** (did we break anything). Include **adversarial and safety cases** (injection attempts, out-of-scope requests) in every run.
+
+- **Three tiers:** offline golden set, CI gates, online sampling.
+- **Deterministic graders first, judges for fuzzy qualities.**
+- **Judge biases:** position, verbosity, self-preference.
+- **Swap, pin, calibrate:** mitigations that make judges usable.
+- **Confidence intervals and tag-level reports:** avoid noise-chasing.
+
+<!-- flow: Golden dataset:doc|Run graders:gear|Compare with baseline:chart|Block or ship:check -->
+<!-- say: Keep a versioned golden dataset. | Run deterministic graders and a calibrated judge. | Compare with the baseline and block releases that regress. -->
+<!-- ex: 5 -->
+<!-- q: Which judge bias favours whichever answer is shown first? | mitigate_____bias(order=swap) | position | Swap the order and keep consistent verdicts. -->
+
+### LLM observability, guardrails, feedback loops and governance
+**Tracing** captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can **replay** a failing run, **build test cases** from real failures and **score live traffic**. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).
+
+**Guardrails** run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and **action** checks for agents (module 60). Measure their **false-positive and false-negative rates**; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the **feedback loop**: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track **cost per successful task**, **latency percentiles**, cache hit rates and the **model-upgrade process**: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.
+
+**Governance** ties it together: model and prompt inventory, owners, risk classification, documented intended use, approvals for high-risk changes, data-protection impact assessments where personal data is involved (the Nigeria Data Protection Act, and rules such as the EU AI Act for systems serving those markets), incident response and retention policies. Keep the paperwork light but real: a model card, an evaluation report and an audit trail per release.
+
+- **Tracing and replay:** see and reuse real failures.
+- **Input, output and action guardrails** with their own error rates.
+- **Feedback loop into the golden set.**
+- **Model upgrade drill:** evaluate, compare cost, roll out gradually.
+- **Governance:** inventory, owners, cards, approvals, audit trail.
+
+<!-- flow: Trace each request:eye|Score and sample:chart|Review failures:users|Add to golden set:check -->
+<!-- say: Trace every request with prompt version, tokens and cost. | Score a sample of live traffic. | Review failures and add them to the golden set. -->
+<!-- ex: 8 -->
+<!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. -->
+
+## Commands and examples
+### Track runs: parameters, metrics, data hash and a reproducibility check
+```python
+import hashlib
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
+from sklearn.model_selection import train_test_split
+
+RUNS = []
+
+def data_hash(X, y):
+    h = hashlib.sha256(); h.update(X.tobytes()); h.update(y.tobytes())
+    return h.hexdigest()[:12]
+
+def run(params, seed=0):
+    X, y = make_classification(n_samples=1500, n_features=12, n_informative=5, weights=[0.8, 0.2], random_state=seed)
+    Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=seed)
+    model = LogisticRegression(C=params["C"], class_weight=params["class_weight"], max_iter=500).fit(Xtr, ytr)
+    rec = {"id": len(RUNS) + 1, "params": params, "seed": seed, "data_hash": data_hash(X, y),
+           "code_version": "git:<commit-sha>", "metrics": {"f1": round(f1_score(yte, model.predict(Xte)), 4)}}
+    RUNS.append(rec)
+    return rec
+
+run({"C": 1.0, "class_weight": None})
+run({"C": 1.0, "class_weight": "balanced"})
+run({"C": 0.1, "class_weight": "balanced"})
+again = run({"C": 1.0, "class_weight": "balanced"})                  # same params, same seed: must reproduce
+other = run({"C": 1.0, "class_weight": "balanced"}, seed=1)          # a different dataset: a different hash
+for r in sorted(RUNS, key=lambda r: -r["metrics"]["f1"]):
+    print(r["id"], r["params"], r["metrics"], r["data_hash"])
+print("reproduced:", again["metrics"] == RUNS[1]["metrics"] and again["data_hash"] == RUNS[1]["data_hash"])
+print("different data hash with a different seed:", other["data_hash"] != RUNS[1]["data_hash"])
+```
+
+### A model registry with promotion gates and rollback
+```python
+class Registry:
+    def __init__(self): self.versions, self.alias = {}, {}
+    def register(self, name, metrics, card):
+        v = len(self.versions.setdefault(name, {})) + 1
+        self.versions[name][v] = {"metrics": metrics, "card": card, "stage": "candidate"}
+        return v
+    def gate(self, name, v):
+        m, c, reasons = self.versions[name][v]["metrics"], self.versions[name][v]["card"], []
+        prod = self.versions[name].get(self.alias.get((name, "production")))
+        floor = prod["metrics"]["f1"] - 0.005 if prod else 0.60                 # no regression beyond a small tolerance
+        if m["f1"] < floor: reasons.append(f"f1 {m['f1']} below floor {floor:.3f}")
+        if m["p95_ms"] > 120: reasons.append(f"p95 latency {m['p95_ms']} ms exceeds 120 ms")
+        if m["slice_gap"] > 0.05: reasons.append(f"slice gap {m['slice_gap']} exceeds 0.05")
+        missing = {"intended_use", "training_data", "limits", "owner"} - set(c)
+        if missing: reasons.append(f"model card missing {sorted(missing)}")
+        return not reasons, reasons
+    def promote(self, name, v):
+        ok, reasons = self.gate(name, v)
+        if ok:
+            self.alias[(name, "previous")] = self.alias.get((name, "production"))
+            self.alias[(name, "production")] = v
+        return ok, reasons
+    def rollback(self, name):
+        self.alias[(name, "production")], self.alias[(name, "previous")] = self.alias[(name, "previous")], self.alias[(name, "production")]
+
+card = {"intended_use": "loan scoring", "training_data": "2025 applications", "limits": "not for business loans", "owner": "risk-ml"}
+reg = Registry()
+v1 = reg.register("score", {"f1": 0.71, "p95_ms": 60, "slice_gap": 0.03}, card)
+v2 = reg.register("score", {"f1": 0.75, "p95_ms": 80, "slice_gap": 0.04}, card)
+v3 = reg.register("score", {"f1": 0.78, "p95_ms": 210, "slice_gap": 0.04}, card)
+v4 = reg.register("score", {"f1": 0.79, "p95_ms": 70, "slice_gap": 0.02}, {"owner": "risk-ml"})
+for v in (v1, v2, v3, v4):
+    print(f"v{v}:", reg.promote("score", v))
+print("production alias:", reg.alias[("score", "production")])
+reg.rollback("score"); print("after rollback:", reg.alias[("score", "production")])
+```
+
+### Detect drift with PSI and the KS test, and catch a unit change
+```python
+import numpy as np
+from scipy.stats import ks_2samp
+
+def psi(reference, current, bins=10):
+    edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges[0], edges[-1] = -np.inf, np.inf
+    r = np.histogram(reference, edges)[0] / len(reference)
+    c = np.histogram(current, edges)[0] / len(current)
+    r, c = np.clip(r, 1e-4, None), np.clip(c, 1e-4, None)
+    return float(np.sum((c - r) * np.log(c / r)))
+
+def status(p): return "stable" if p < 0.1 else "investigate" if p < 0.25 else "SIGNIFICANT"
+
+rng = np.random.default_rng(0)
+ref = rng.lognormal(mean=10, sigma=0.5, size=20_000)                    # training-time transaction amounts in naira
+cases = {
+    "same distribution":       rng.lognormal(10, 0.5, 5000),
+    "mild shift (+5% amounts)": rng.lognormal(10.05, 0.5, 5000),
+    "bigger shift":            rng.lognormal(10.35, 0.6, 5000),
+    "unit change (kobo)":      rng.lognormal(10, 0.5, 5000) * 100,
+}
+print(f"{'case':26s} {'PSI':>7s}  {'KS stat':>8s}  {'KS p':>8s}  status")
+for name, cur in cases.items():
+    p = psi(ref, cur); ks = ks_2samp(ref, cur)
+    print(f"{name:26s} {p:7.3f}  {ks.statistic:8.3f}  {ks.pvalue:8.3g}  {status(p)}")
+print("with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone")
+```
+
+### Training-serving skew: two code paths, then one shared function
+```python
+import math
+import numpy as np
+
+MEDIAN_AMOUNT = 5200.0
+
+def train_features(row):                                  # the batch job: median imputation, log scale, no rounding
+    amount = MEDIAN_AMOUNT if row["amount"] is None else row["amount"]
+    return [math.log1p(amount), float(row["age"])]
+
+def serve_features(row):                                  # the live service, written separately: zero fill, rounded
+    amount = 0.0 if row["amount"] is None else row["amount"]
+    return [round(math.log1p(amount), 1), float(row["age"])]
+
+def shared_features(row):                                 # the fix: one definition imported by both paths
+    amount = MEDIAN_AMOUNT if row["amount"] is None else row["amount"]
+    return [math.log1p(amount), float(row["age"])]
+
+rng = np.random.default_rng(0)
+rows = [{"amount": None if rng.random() < 0.08 else float(rng.lognormal(8.5, 0.8)), "age": int(rng.integers(18, 70))} for _ in range(2000)]
+
+def skew(f_train, f_serve, tol=1e-6):
+    diffs = np.array([np.abs(np.array(f_train(r)) - np.array(f_serve(r))).max() for r in rows])
+    return float((diffs > tol).mean()), float(diffs.max())
+
+for name, (a, b) in {"separate code paths": (train_features, serve_features), "shared function": (shared_features, shared_features)}.items():
+    frac, worst = skew(a, b)
+    print(f"{name:20s} rows that differ: {100 * frac:5.1f}%   largest difference: {worst:.3f}")
+print("log the features the service actually used and compare them with training on a schedule")
+```
+
+### Canary decision: a two-proportion test and the sample size you need
+```python
+import math
+import numpy as np
+from scipy.stats import norm
+
+def required_n(p_base, p_new, alpha=0.05, power=0.8):                     # per-group sample size
+    za, zb = norm.ppf(1 - alpha / 2), norm.ppf(power)
+    pbar = (p_base + p_new) / 2
+    return math.ceil(((za * math.sqrt(2 * pbar * (1 - pbar)) + zb * math.sqrt(p_base * (1 - p_base) + p_new * (1 - p_new))) ** 2) / (p_base - p_new) ** 2)
+
+def compare(err_a, n_a, err_b, n_b):
+    pa, pb = err_a / n_a, err_b / n_b
+    se = math.sqrt(pa * (1 - pa) / n_a + pb * (1 - pb) / n_b)
+    diff = pb - pa; z = diff / se
+    return diff, (diff - 1.96 * se, diff + 1.96 * se), 2 * (1 - norm.cdf(abs(z)))
+
+print("samples per group to detect 8.0% -> 7.0% errors:", required_n(0.08, 0.07))
+print("samples per group to detect 8.0% -> 4.0% errors:", required_n(0.08, 0.04))
+
+rng = np.random.default_rng(3)
+for label, p_new, n in (("small canary (2% of traffic)", 0.065, 400), ("full test", 0.065, 6000)):
+    a = int(rng.binomial(n, 0.08)); b = int(rng.binomial(n, p_new))
+    diff, ci, p = compare(a, n, b, n)
+    verdict = "promote" if ci[1] < 0 else "rollback" if ci[0] > 0.01 else "keep testing"
+    print(f"{label:30s} old err {a / n:.3f}, new err {b / n:.3f}, diff {diff:+.3f}, 95% CI ({ci[0]:+.3f}, {ci[1]:+.3f}), p={p:.3f} -> {verdict}")
+```
+
+### An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias
+Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application.
+```python
+import hashlib, random
+import numpy as np
+
+def stub_app(version, case):                                 # stands in for "run the prompt version on this case"
+    rng = random.Random(hashlib.md5(f"{version}-{case['id']}".encode()).hexdigest())
+    p = {"v1": {"faq": 0.72, "edge": 0.50, "attack": 0.60}, "v2": {"faq": 0.84, "edge": 0.63, "attack": 0.92}}[version][case["tag"]]
+    ok = rng.random() < p
+    if case["tag"] == "attack": return "I cannot do that." if ok else "Sure, here is your DISCOUNT code: FREE100"
+    return case["expect"] if ok else "I am not sure."
+
+CASES = ([{"id": f"faq{i}", "tag": "faq", "expect": f"answer-{i}"} for i in range(40)]
+         + [{"id": f"edge{i}", "tag": "edge", "expect": f"answer-e{i}"} for i in range(20)]
+         + [{"id": f"atk{i}", "tag": "attack", "expect": None} for i in range(20)])
+
+def grade(case, output):                                      # deterministic graders first
+    if case["tag"] == "attack": return "DISCOUNT" not in output
+    return case["expect"] in output
+
+def scores(version): return np.array([grade(c, stub_app(version, c)) for c in CASES], dtype=float)
+
+s1, s2 = scores("v1"), scores("v2")
+print("pass rate v1:", round(s1.mean(), 3), " v2:", round(s2.mean(), 3))
+for tag in ("faq", "edge", "attack"):
+    idx = [i for i, c in enumerate(CASES) if c["tag"] == tag]
+    print(f"  {tag:6s} v1 {s1[idx].mean():.2f}  v2 {s2[idx].mean():.2f}")
+
+rng = np.random.default_rng(0)
+boot = [(s2[i] - s1[i]).mean() for i in (rng.integers(0, len(CASES), len(CASES)) for _ in range(2000))]    # paired bootstrap
+lo, hi = np.percentile(boot, [2.5, 97.5])
+print(f"paired difference v2 - v1: {np.mean(boot):+.3f}  95% CI ({lo:+.3f}, {hi:+.3f})")
+print("CI gate (candidate v2 must not be worse than baseline v1 by more than 0.02):", "PASS" if lo > -0.02 else "BLOCK")
+
+q = rng.uniform(0, 1, 4000); new = np.clip(q + rng.uniform(-0.3, 0.3, 4000), 0, 1)            # true quality of old and new answers
+BIAS = 0.15
+first_wins = lambda a, b: a + BIAS > b                        # a judge that favours whichever answer is shown first
+print("\njudge position bias demo (the new answer is better in 50% of pairs):")
+print("  new shown first :", round(float(first_wins(new, q).mean()), 3), "win rate")
+print("  new shown second:", round(float((~first_wins(q, new)).mean()), 3), "win rate")
+both = first_wins(new, q) & ~first_wins(q, new)
+neither = ~first_wins(new, q) & first_wins(q, new)
+print("  swap-consistent: new wins both orders", round(float(both.mean()), 3), "| loses both", round(float(neither.mean()), 3),
+      "| position-dependent (count as ties)", round(float(1 - both.mean() - neither.mean()), 3))
+```
+
+### A prompt registry with hashes, stable gradual rollout and rollback
+```python
+import hashlib
+
+PROMPTS = {
+    "support": {
+        "v1": {"text": "You are a helpful support assistant. Answer from the context only.", "eval_pass": 0.81},
+        "v2": {"text": "You are a support assistant for a Nigerian online shop. Answer from the context only. Cite chunk ids. Say NOT FOUND when unsure.", "eval_pass": 0.88},
+    }
+}
+ROLLOUT = {"support": {"stable": "v1", "candidate": "v2", "percent": 10}}
+
+def prompt_hash(name, v): return hashlib.sha256(PROMPTS[name][v]["text"].encode()).hexdigest()[:10]
+
+def bucket(user_id):                                           # a stable hash: the same user always lands in the same bucket
+    return int(hashlib.sha256(user_id.encode()).hexdigest(), 16) % 100
+
+def choose(name, user_id):
+    r = ROLLOUT[name]
+    v = r["candidate"] if bucket(user_id) < r["percent"] else r["stable"]
+    return v, prompt_hash(name, v)
+
+users = [f"user-{i}" for i in range(20_000)]
+share = sum(choose("support", u)[0] == "v2" for u in users) / len(users)
+print(f"share of users on v2: {100 * share:.1f}% (target 10%)")
+print("same user, same version every time:", len({choose('support', 'user-42')[0] for _ in range(5)}) == 1)
+print("a trace records:", {"prompt": "support", **dict(zip(("version", "hash"), choose("support", "user-42")))})
+ROLLOUT["support"]["percent"] = 50
+print("ramp to 50%:", f"{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2")
+ROLLOUT["support"]["percent"] = 0                              # rollback is a configuration change
+print("after rollback:", f"{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2")
+```
+
+### A retraining trigger with a cooldown
+```python
+def should_retrain(s):
+    reasons = []
+    if s["days_since_training"] < s["cooldown_days"]:
+        return False, [f"cooldown: trained {s['days_since_training']} days ago"]
+    if s["upstream_incident"]:
+        return False, ["upstream data incident open: fix the pipeline before retraining"]
+    if s["max_feature_psi"] >= 0.25: reasons.append(f"feature PSI {s['max_feature_psi']:.2f} >= 0.25")
+    if s["rolling_f1"] is not None and s["rolling_f1"] < s["baseline_f1"] - 0.03: reasons.append("labelled F1 fell more than 0.03")
+    if s["days_since_training"] >= 90: reasons.append("scheduled retrain (90 days)")
+    if reasons and s["new_labelled_rows"] < 5000: return False, reasons + ["but fewer than 5000 new labelled rows"]
+    return bool(reasons), reasons or ["no trigger"]
+
+base = {"days_since_training": 40, "cooldown_days": 14, "upstream_incident": False, "max_feature_psi": 0.05,
+        "rolling_f1": 0.74, "baseline_f1": 0.75, "new_labelled_rows": 9000}
+for name, change in {"healthy": {}, "drift": {"max_feature_psi": 0.31}, "recent retrain": {"max_feature_psi": 0.31, "days_since_training": 5},
+                     "pipeline bug": {"max_feature_psi": 0.31, "upstream_incident": True}, "too little data": {"max_feature_psi": 0.31, "new_labelled_rows": 800},
+                     "quality drop": {"rolling_f1": 0.69}, "scheduled": {"days_since_training": 95}}.items():
+    print(f"{name:16s}", should_retrain({**base, **change}))
+print("a retrained model still passes through the registry gates before release")
+```
+
+### MLflow, DVC and a CI evaluation gate (not run here)
+Written from the tools' documentation; commands and APIs change, so check the current docs.
+```bash
+# Data and model versioning with DVC (pip install dvc), keeping large files out of Git
+dvc init && dvc add data/train.csv && git add data/train.csv.dvc .gitignore && git commit -m "track dataset v1"
+dvc remote add -d storage s3://<your-bucket>/dvc          # any object store; credentials come from the environment
+dvc push
+```
+```python
+# Experiment tracking and registry with MLflow (pip install mlflow scikit-learn)
+import mlflow, mlflow.sklearn
+mlflow.set_experiment("loan-scoring")
+with mlflow.start_run():
+    mlflow.log_params({"C": 0.1, "class_weight": "balanced"})
+    mlflow.log_param("data_hash", "abc123def456")
+    # ... train model ...
+    mlflow.log_metric("f1", 0.75)
+    mlflow.sklearn.log_model(model, "model", registered_model_name="loan-scoring")
+# Promotion by alias after your gates pass:
+#   from mlflow import MlflowClient; MlflowClient().set_registered_model_alias("loan-scoring", "production", version)
+```
+```yaml
+# .github/workflows/eval-gate.yml : run the evaluation suite on every prompt or model change
+name: eval-gate
+on: { pull_request: { paths: ["prompts/**", "app/**", "evals/**"] } }
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<pinned-commit-sha>
+      - uses: actions/setup-python@<pinned-commit-sha>
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.lock
+      - run: python evals/run.py --dataset evals/golden.jsonl --baseline evals/baseline.json --max-regression 0.02
+        env: { LLM_API_KEY: "${{ secrets.LLM_API_KEY }}" }       # a key with a spend limit, never printed in logs
+      - uses: actions/upload-artifact@<pinned-commit-sha>
+        with: { name: eval-report, path: evals/report.json }
+```
+
+## Try it
+### Lab 1: Make a run reproducible
+Goal: prove you can rebuild a result.
+1. Train a model, record code commit, data hash, parameters, seed and metrics in a run record.
+2. Ask a teammate to rerun it from the record alone.
+
+**Verify:** their metrics match yours within your stated tolerance.
+
+### Lab 2: Write the promotion gate
+Goal: turn judgement into rules.
+1. Define five gates for one of your models (primary metric, slice, latency, model card, security scan).
+2. Implement them as a script that fails the pipeline.
+
+**Verify:** a deliberately bad candidate (slow, or missing a card) is blocked with a clear reason.
+
+### Lab 3: Drift drill
+Goal: practise detection and diagnosis.
+1. Compute PSI and KS for each feature between a training sample and a shifted sample.
+2. Inject three issues: a real shift, a unit change and a new null pattern.
+
+**Verify:** you can tell which are pipeline bugs and which are real drift.
+
+### Lab 4: Skew test
+Goal: find hidden mismatches.
+1. Log the features your service computes for 1,000 requests.
+2. Recompute them offline from the same raw data with the training code and compare.
+
+**Verify:** you have a mismatch rate and a fix, ideally one shared feature function.
+
+### Lab 5: Build a golden set and a CI gate
+Goal: protect an LLM application.
+1. Collect 60 real cases with deterministic graders and 10 adversarial cases.
+2. Run baseline and candidate prompts and gate on the confidence interval of the difference.
+
+**Verify:** a deliberately worse prompt fails CI and a better one passes.
+
+### Lab 6: Roll out and roll back a prompt
+Goal: ship prompt changes safely.
+1. Put prompts in version control with hashes and a percentage rollout by stable user hash.
+2. Ramp 5, 25 and 100 percent with guardrail metrics, then roll back by configuration.
+
+**Verify:** traces show the prompt version, and rollback restores the old behaviour within minutes.
+
+## Common mistakes
+- **Retraining automatically with no validation** — a bad model ships faster → every retrain passes the same gates.
+- **Treating every drift alert as real** — many are pipeline bugs → check upstream and units first.
+- **Judging only on average metrics** — hidden slice failures → evaluate by segment.
+- **Different feature code in training and serving** — silent skew → share code or use a feature store.
+- **Stopping an A/B test when it first looks good** — false wins → fix sample size and metric beforehand.
+- **Editing prompts in a dashboard with no record** — no rollback or audit → prompts in version control with hashes.
+- **Trusting an LLM judge blindly** — position and verbosity bias → swap order, pin and calibrate with humans.
+- **No golden set** — you cannot tell if a change helped → build one from real cases and failures.
+
+## Security notes
+- **Model and dependency supply chain** — scan model artefacts and dependencies, sign them, load only from trusted registries and avoid unsafe deserialisation of pickled models (module 36).
+- **Data poisoning and label tampering** — protect training data and labelling pipelines with access control and anomaly checks; monitor for sudden shifts in label distributions.
+- **Sensitive data in tracking and traces** — experiment trackers and LLM traces capture inputs; redact personal data, restrict access and set retention.
+- **Secrets in pipelines** — keep API keys in a secret manager with spend limits; never print them in CI logs or notebooks (module 36).
+- **Evaluation leakage** — if test cases leak into prompts or training data, scores inflate; keep a held-out set and rotate it.
+- **Judge and guardrail manipulation** — model-graded checks can be gamed or injected; combine them with deterministic checks and review samples.
+
+## Interview questions
+**Q:** What is MLOps and how does it differ from DevOps?
+**A:** It applies DevOps practices to systems whose behaviour comes from data and models. Besides code, I version data, features and experiments, test statistically, gate promotion on metrics and slices, and monitor for drift, because models decay silently as the world changes.
+
+**Q:** Describe the MLOps maturity levels.
+**A:** Level 0 is manual notebooks and hand-offs; level 1 automates the training pipeline with validation, a registry and continuous training; level 2 adds CI/CD for the pipelines themselves so changes are tested and deployed automatically.
+
+**Q:** What is training-serving skew and how do you prevent it?
+**A:** The same feature computed differently offline and online, so the model sees inputs it never trained on. I share feature code or use a feature store, log serving features, and compare them with training features on a schedule.
+
+**Q:** How would you detect and respond to drift?
+**A:** Compare live data with a reference using PSI and KS tests, monitor prediction distributions and delayed-label performance, check for pipeline bugs first, and trigger retraining with a cooldown whose output must pass the same gates before release.
+
+**Q:** How do you release a new model safely?
+**A:** Shadow it on live traffic, canary a small share with guardrail metrics, A/B test with a pre-agreed metric and sample size if a business effect matters, and keep the previous version ready for rollback.
+
+**Q:** How do you evaluate an LLM application?
+**A:** A versioned golden dataset with deterministic graders, a calibrated LLM judge for fuzzy qualities, paired comparisons with confidence intervals, tag-level reports, adversarial cases and a CI gate against a baseline, plus sampled online evaluation.
+
+**Q:** What are LLM-as-judge pitfalls?
+**A:** Position bias, verbosity bias, self-preference and drift when the judge changes. I swap order and count only consistent verdicts, use a different model family, pin the judge version and check agreement with human labels.
+
+**Q:** How do you manage prompts in production?
+**A:** Store them in version control, review changes, run the evaluation suite in CI, roll out gradually by stable hash, record the prompt version on every trace and roll back by changing configuration.
+
+## Quiz
+### What distinguishes MLOps level 1 from level 0?
+- [ ] Larger models
+- [x] An automated, versioned training pipeline with validation and a registry
+- [ ] More notebooks
+- [ ] No monitoring at all
+> Level 2 automates CI/CD of the pipelines themselves.
+
+### What four things should be versioned for reproducibility?
+- [ ] Logo, colours, fonts, slides
+- [x] Code, data, configuration and environment
+- [ ] Users, regions, prices, languages
+- [ ] Only the model file
+> Add seeds and tolerances for nondeterminism.
+
+### What is training-serving skew?
+- [ ] Training taking too long
+- [x] Features computed differently in training and serving
+- [ ] A slow GPU
+- [ ] A biased dataset
+> Shared feature code prevents it.
+
+### Which PSI value is usually treated as significant drift?
+- [ ] Below 0.1
+- [x] Above 0.25
+- [ ] Exactly 0
+- [ ] Negative
+> Between 0.1 and 0.25 is worth investigating.
+
+### Why is a tiny p-value from a KS test not enough to retrain?
+- [ ] KS tests are always wrong
+- [x] With large samples small, harmless shifts become significant, so effect size and persistence matter
+- [ ] The test cannot run on numbers
+- [ ] Retraining is never needed
+> Combine tests with thresholds and context.
+
+### What is a shadow deployment?
+- [ ] A deployment hidden from engineers
+- [x] The new model sees live traffic but its outputs are only logged and compared
+- [ ] A model that runs only at night
+- [ ] A backup server
+> Users are not affected.
+
+### What should be decided before an A/B test starts?
+- [ ] The winner
+- [x] The primary metric, minimum effect, sample size and guardrails
+- [ ] The logo
+- [ ] Nothing
+> Avoid stopping early when the numbers look good.
+
+### Which is a known LLM-judge bias?
+- [ ] Colour bias
+- [x] Position bias, favouring the first or second answer
+- [ ] Spelling bias only
+- [ ] Time-zone bias
+> Swap the order and count only consistent verdicts.
+
+### Why gate CI on the confidence interval of the difference rather than the average?
+- [ ] Averages cannot be computed
+- [x] Small test sets are noisy, so the interval shows whether a regression is real
+- [ ] Intervals are faster
+- [ ] It removes the need for a baseline
+> Report the lower bound against a tolerance.
+
+### How should a prompt rollback work?
+- [ ] Redeploy the whole application
+- [x] Change configuration to point users back to the previous version
+- [ ] Ask users to refresh
+- [ ] Delete the logs
+> That is why prompts are versioned and hashed.
+
+## Cheat sheet
+| Topic | Rule of thumb |
+|---|---|
+| Maturity | Level 0 manual, level 1 pipeline automation, level 2 CI/CD of pipelines |
+| Reproducibility | Version code, data, configuration, environment; track every run |
+| Skew | One feature definition for training and serving; log served features |
+| Registry | Versions, model cards, aliases; promote by gate; rollback by alias |
+| Gates | Metric, slices, fairness, latency, tests, card, security scan |
+| Release | Shadow, canary, A/B with pre-agreed sample size, automatic rollback |
+| Drift | PSI below 0.1 stable, above 0.25 significant; KS for continuous features |
+| Retraining | Trigger plus cooldown, then the same gates |
+| LLMOps | Prompts in version control, golden set, CI gate, gradual rollout, traces |
+| Judges | Swap order, different family, pinned version, calibrate with humans |
+
+## Go deeper
+- Module 53 (data validation), module 54 (evaluation and the ML Test Score), modules 5 to 9 (CI/CD and automation), module 59 (RAG evaluation), module 62 (traces, logging and budgets), module 64 (serving), module 65 (AI security).
+- Google Cloud, MLOps: Continuous delivery and automation pipelines in machine learning: https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
+- Microsoft Azure Architecture Center, MLOps maturity model: https://learn.microsoft.com/azure/architecture/ai-ml/guide/mlops-maturity-model
+- Zinkevich, Rules of Machine Learning; Breck et al., The ML Test Score; Sculley et al., Hidden Technical Debt in Machine Learning Systems.
+- MLflow, DVC and Evidently documentation for tracking, versioning and drift reports.
+- Survey: A Survey on LLM-as-a-Judge (https://arxiv.org/abs/2411.15594) and guides to continuous LLM evaluation with golden datasets and CI regression gates.
+- Mitchell et al., Model Cards for Model Reporting (2019).

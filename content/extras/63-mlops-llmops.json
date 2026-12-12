@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "From DevOps to MLOps, and the maturity levels",
+   "title": "From DevOps to MLOps, and the maturity levels",
+   "examples": [
+    "A retraining trigger with a cooldown"
+   ],
+   "body": "Software teams ship code; ML teams ship **a pipeline that produces a model that serves predictions**. Three things make ML different. **Data is a dependency**: the same code with new data is a new system. **Quality is statistical**: a model is \"good\" on a metric over a dataset, not simply \"passing tests\". **Decay is silent**: the world moves and the model gets worse without throwing an error. Machine learning systems also carry hidden technical debt: the model code is a small part of a larger system of data collection, feature extraction, configuration, serving infrastructure and monitoring.\n\nMaturity is the degree of **automation and control**. **Level 0 (manual)**: notebooks, hand-run scripts, a model file handed to engineers for deployment, rare releases, no monitoring. **Level 1 (pipeline automation)**: training is an automated, versioned pipeline that can run on a schedule or trigger; data and model validation are automatic; models are tracked in a registry; production feeds continuous training. **Level 2 (CI/CD pipeline automation)**: changes to the pipeline code itself are built, tested and deployed automatically, so teams can experiment and release quickly and reliably. Be honest about where you are: write down which of these you have (versioned data, tracked runs, automated tests, registry, gated release, monitoring, retraining trigger) and automate the next missing one rather than buying a platform.",
+   "motion": {
+    "title": "From DevOps to MLOps, and the maturity levels",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Manual notebooks",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Automated pipeline",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "CI/CD of pipelines",
+      "icon": "branch",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Monitored and retrained",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Level 0 is notebooks and manual hand-offs.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Level 1 automates the training pipeline.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Level 2 also tests and deploys the pipelines themselves, with monitoring.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does CT stand for in MLOps pipelines?",
+    "code": "pipeline.run(trigger='drift')  # continuous ___",
+    "answers": [
+     [
+      "training"
+     ]
+    ],
+    "hint": "CI, CD and CT."
+   }
+  },
+  {
+   "concept": "Reproducibility: version everything and track every run",
+   "title": "Reproducibility: version everything and track every run",
+   "examples": [
+    "Track runs: parameters, metrics, data hash and a reproducibility check"
+   ],
+   "body": "A result you cannot reproduce is an anecdote. Version four things together: **code** (Git commit), **data** (a dataset version or content hash, with a snapshot or a tool such as DVC, lakeFS or table time travel), **configuration** (hyperparameters, feature list, random seeds) and **environment** (lock file, container image digest, hardware or library versions that affect numerics). Set seeds, but know that GPU kernels and parallel reductions can still introduce small nondeterminism, so record tolerances rather than promising bit-identical results.\n\nAn **experiment tracker** (MLflow, Weights and Biases, Neptune, or a simple database) records for every training run the parameters, metrics, code version, data version, environment, artefacts (model file, plots) and who ran it. This lets you compare runs, find which run produced the production model and rerun it. Log **evaluation on fixed, versioned test sets** and on **slices** (by region, device, language, customer segment), because an average can hide a group the model fails. Keep **lineage**: from a production prediction back to the model version, the run, the dataset and the code. Store large artefacts in object storage by hash rather than in Git, and make runs **idempotent and re-runnable from the pipeline**, not by hand.",
+   "motion": {
+    "title": "Reproducibility: version everything and track every run",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Code commit",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Data version",
+      "icon": "disk",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Config and seed",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Tracked run",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Record the code commit.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Record the data version and the configuration.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Store everything with the run so it can be reproduced.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which hash identifies exactly which dataset a run used?",
+    "code": "run['___'] = sha256(dataset_bytes)",
+    "answers": [
+     [
+      "data_hash"
+     ]
+    ],
+    "hint": "It ties results to the data version."
+   }
+  },
+  {
+   "concept": "Pipelines, feature stores and training-serving skew",
+   "title": "Pipelines, feature stores and training-serving skew",
+   "examples": [
+    "Training-serving skew: two code paths, then one shared function"
+   ],
+   "body": "An **ML pipeline** is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put **validation** between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.\n\n**Training-serving skew** is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: **share the feature code** between training and serving, or use a **feature store** that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); **log the features at serving time** and train on the logged values; and **test for skew** by comparing training-time and serving-time feature values for the same entities. Add **freshness** checks to features that depend on streaming data.",
+   "motion": {
+    "title": "Pipelines, feature stores and training-serving skew",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Raw data",
+      "icon": "disk",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Validate",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "One feature definition",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Train and serve consistently",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Validate the data before training.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Use one feature definition for training and serving.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare logged serving features with training features to catch skew.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do we call a mismatch between how features are computed in training and in serving?",
+    "code": "check_training_serving____()",
+    "answers": [
+     [
+      "skew"
+     ]
+    ],
+    "hint": "It silently degrades predictions."
+   }
+  },
+  {
+   "concept": "The model registry, promotion gates and governance",
+   "title": "The model registry, promotion gates and governance",
+   "examples": [
+    "A model registry with promotion gates and rollback"
+   ],
+   "body": "A **model registry** is the system of record for models: each **version** has its artefact, the run that produced it, metrics, the data and code versions, a **model card**, an owner and a **stage or alias** (`candidate`, `staging`, `production`, `archived`). Serving systems load the model by alias, so promotion and rollback are metadata changes, not file copies. Make the registry the only path to production.\n\n**Promotion gates** turn \"looks good\" into rules that run automatically: the candidate must beat or match the production model on the primary metric within a stated tolerance; not regress on **important slices**; meet **fairness** thresholds you have defined with stakeholders; meet **latency and memory** budgets on the target hardware; pass **robustness and behaviour tests** (invariance and directional tests, sanity checks on edge cases); have a complete **model card** (intended use, training data, metrics by slice, limits, owner); and pass security checks on the artefact (scanned, signed, loaded safely, with no unsafe deserialisation). Record who approved, when and on what evidence, which gives you the **audit trail** that regulators, banks and customers increasingly expect. Keep a **rollback** target: the previous production version stays deployable.",
+   "motion": {
+    "title": "The model registry, promotion gates and governance",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Register candidate",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run gates",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Approve and tag production",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Keep rollback ready",
+      "icon": "branch",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A trained model is registered as a candidate.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Automated gates check metrics, slices, latency and documentation.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "If it passes, tag it production and keep the old version for rollback.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Serving systems usually load a model by which registry label?",
+    "code": "model = registry.load('fraud', alias='___')",
+    "answers": [
+     [
+      "production"
+     ]
+    ],
+    "hint": "Promotion changes the alias."
+   }
+  },
+  {
+   "concept": "Releasing models safely: shadow, canary, A/B and rollback",
+   "title": "Releasing models safely: shadow, canary, A/B and rollback",
+   "examples": [
+    "Canary decision: a two-proportion test and the sample size you need"
+   ],
+   "body": "Offline metrics do not guarantee online behaviour, because live data, latency and user reactions differ. Release in steps. **Shadow deployment**: the new model receives live traffic and its predictions are logged and compared with the production model but **not shown** to users; this reveals crashes, latency and disagreement at no user risk. **Canary release**: send a small share (1 to 5 percent) of traffic to the new model, watch guardrail metrics (errors, latency, key business metrics), and ramp up in stages if healthy. **A/B test**: randomly assign users to model A or B and compare a business metric with a **statistical test and a pre-agreed sample size**, avoiding the temptation to stop when the numbers first look good. **Blue-green** keeps two full environments and switches traffic. **Interleaving** and **multi-armed bandits** suit ranking and recommendation.\n\nDecide the success criteria **before** the test: the primary metric, the minimum effect worth shipping, the guardrail metrics that must not worsen and the maximum duration. Estimate the **sample size** needed (it grows quickly when the effect is small), beware of **delayed labels** (fraud and credit outcomes arrive weeks later, so you may need proxy metrics first), make assignment **sticky** per user so people do not flip between models, and automate **rollback** triggers. After a release, keep the old model warm for a period and record the decision.",
+   "motion": {
+    "title": "Releasing models safely: shadow, canary, A/B and rollback",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Shadow compare",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Canary 5 percent",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Ramp up",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Full release or rollback",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Shadow mode compares without affecting users.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A small canary tests real impact.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Ramp up if guardrails hold, or roll back.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which rollout sends a small share of traffic to the new model first?",
+    "code": "strategy = '___ release at 5%'",
+    "answers": [
+     [
+      "canary"
+     ]
+    ],
+    "hint": "Ramp up if guardrails hold."
+   }
+  },
+  {
+   "concept": "Monitoring: drift, performance and the retraining loop",
+   "title": "Monitoring: drift, performance and the retraining loop",
+   "examples": [
+    "Detect drift with PSI and the KS test, and catch a unit change"
+   ],
+   "body": "Monitor **the system**, **the data** and **the model**. System: latency, errors, throughput, resource use, cost. Data: **schema and quality** (missing values, ranges, new categories, units), and **data drift** (the input distribution changes, also called covariate shift). Model: the **prediction distribution** (score drift is a useful proxy), and **performance** against true labels when they arrive. **Concept drift** is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are **pipeline bugs** (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.\n\nPractical measures: the **population stability index (PSI)** compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The **Kolmogorov-Smirnov (KS) test** measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is \"statistically significant\", so combine **effect size** with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track **proxy metrics** and sample for **human labelling** to measure real accuracy.",
+   "motion": {
+    "title": "Monitoring: drift, performance and the retraining loop",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Live data",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compare with reference",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Drift alert",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Investigate and retrain",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Compare live data with a reference window.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Alert when drift persists above a threshold.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Check for pipeline bugs, then retrain through the gates.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which common index compares binned feature distributions between training and live data?",
+    "code": "drift = ___(reference, current)  # PSI",
+    "answers": [
+     [
+      "psi"
+     ]
+    ],
+    "hint": "Above 0.25 is significant."
+   }
+  },
+  {
+   "concept": "LLMOps: what changes when the model is a prompt, a provider and a retrieval stack",
+   "title": "LLMOps: what changes when the model is a prompt, a provider and a retrieval stack",
+   "examples": [
+    "A prompt registry with hashes, stable gradual rollout and rollback"
+   ],
+   "body": "An LLM application is a **composition**: a provider model (which can change or be retired), a **system prompt and templates**, **retrieval** (module 59), **tools** (module 60), **guardrails** and **post-processing**. Any of these can change behaviour. So LLMOps extends MLOps with: **prompt management** (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), **model pinning** (explicit model versions, with a plan for deprecations), **evaluation as the test suite** (outputs are non-deterministic and open-ended, so quality is measured on datasets), **tracing** of multi-step runs, **cost and latency budgets**, **guardrails** and a **feedback loop** from real use.\n\nTreat a prompt change like a code change. It goes through a pull request, runs the **evaluation suite** in CI and ships by **gradual rollout** (a percentage of users by stable hash), with the ability to **roll back** instantly. Keep prompts, tool descriptions and retrieval settings together as one **release unit**; changing one in isolation can move the others' behaviour. Separate **configuration from code** so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.",
+   "motion": {
+    "title": "LLMOps: what changes when the model is a prompt, a provider and a retrieval stack",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Edit prompt in a branch",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run eval suite in CI",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Roll out to a share of users",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Rollback if worse",
+      "icon": "fire",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A prompt change is a pull request.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The evaluation suite runs automatically.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Roll out gradually and roll back instantly if quality drops.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How should a user be assigned to a prompt version during a gradual rollout?",
+    "code": "version = new if ___(user_id) % 100 < pct else old",
+    "answers": [
+     [
+      "hash"
+     ]
+    ],
+    "hint": "A stable hash keeps assignment consistent."
+   }
+  },
+  {
+   "concept": "LLM evaluation pipelines: golden sets, graders, judges and CI gates",
+   "title": "LLM evaluation pipelines: golden sets, graders, judges and CI gates",
+   "examples": [
+    "An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias"
+   ],
+   "body": "Build evaluation in three tiers. **Offline evaluation** on a **golden dataset** (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). **CI regression gates** that run on every prompt, model or retrieval change and compare against a stored baseline. **Online evaluation** of live traffic by sampling traces and scoring them, plus user feedback.\n\nUse graders in order of reliability. **Deterministic checks** first: exact or fuzzy match, regex, schema validity, required and forbidden strings (\"must not include a discount code\"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. **LLM-as-judge** for the fuzzy parts (helpfulness, tone, faithfulness) with a **written rubric**, structured output and low temperature. Judges have known biases: **position bias** (favouring the first or second answer), **verbosity bias** (preferring longer answers), **self-preference** (favouring text from the same model family) and drift when the judge model changes. Mitigate: **randomise or swap the order** and count only verdicts that survive swapping, use a **different model family** as judge than the one being judged, pin the judge version, use **pairwise comparison** for subtle differences, and **calibrate against human labels** on a sample, reporting agreement. **Human review** remains the reference for high-stakes and ambiguous cases.",
+   "motion": {
+    "title": "LLM evaluation pipelines: golden sets, graders, judges and CI gates",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Golden dataset",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run graders",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare with baseline",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Block or ship",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Keep a versioned golden dataset.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Run deterministic graders and a calibrated judge.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Compare with the baseline and block releases that regress.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which judge bias favours whichever answer is shown first?",
+    "code": "mitigate_____bias(order=swap)",
+    "answers": [
+     [
+      "position"
+     ]
+    ],
+    "hint": "Swap the order and keep consistent verdicts."
+   }
+  },
+  {
+   "concept": "LLM observability, guardrails, feedback loops and governance",
+   "title": "LLM observability, guardrails, feedback loops and governance",
+   "examples": [
+    "MLflow, DVC and a CI evaluation gate (not run here)"
+   ],
+   "body": "**Tracing** captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can **replay** a failing run, **build test cases** from real failures and **score live traffic**. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).\n\n**Guardrails** run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and **action** checks for agents (module 60). Measure their **false-positive and false-negative rates**; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the **feedback loop**: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track **cost per successful task**, **latency percentiles**, cache hit rates and the **model-upgrade process**: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.",
+   "motion": {
+    "title": "LLM observability, guardrails, feedback loops and governance",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Trace each request",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Score and sample",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Review failures",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Add to golden set",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Trace every request with prompt version, tokens and cost.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Score a sample of live traffic.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Review failures and add them to the golden set.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do traces let you do with a failing production run?",
+    "code": "trace_store.___(run_id)  # re-run it for debugging",
+    "answers": [
+     [
+      "replay"
+     ]
+    ],
+    "hint": "They make failures reproducible."
+   }
+  }
+ ]
+}

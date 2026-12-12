@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
 <article><h1>Restart layers and graceful recovery</h1>
-<p class="meta">Module 20 of 61 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 20 of 66 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus <code>depends_on: condition: service_healthy</code> stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with <code>restart: always</code> and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.</p></div>
 <p>Think of a shop with two safety nets. If one employee faints, a colleague steps in. If the power goes out, the manager reopens the whole shop in the right order. A single-host Compose stack needs both nets.</p>
 <p>The first layer is the Docker restart policy. With <code>restart: unless-stopped</code>, a crashed container is brought back automatically. The second layer is a systemd unit that runs <code>docker compose up -d</code> at boot, so the whole stack returns after a VM reboot. Using only systemd would restart everything for a single crash; using only Docker would not guarantee a clean return after a reboot.</p>

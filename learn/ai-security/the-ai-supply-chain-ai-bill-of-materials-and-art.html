@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The AI supply chain: AI bill of materials and artifact integrity · AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance) · DevOps Study Hub</title>
+<meta name="description" content="An AI system depends on models, datasets, packages, container images, prompts, tools and third-party APIs, each a possible entry point. Module 36 covered…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The AI supply chain: AI bill of materials and artifact integrity · AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance) · DevOps Study Hub">
+<meta property="og:description" content="An AI system depends on models, datasets, packages, container images, prompts, tools and third-party APIs, each a possible entry point. Module 36 covered…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The AI supply chain: AI bill of materials and artifact integrity · AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance) · DevOps Study Hub">
+<meta name="twitter:description" content="An AI system depends on models, datasets, packages, container images, prompts, tools and third-party APIs, each a possible entry point. Module 36 covered…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The AI supply chain: AI bill of materials and artifact integrity", "description": "An AI system depends on models, datasets, packages, container images, prompts, tools and third-party APIs, each a possible entry point. Module 36 covered…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/"}, {"@type": "ListItem", "position": 4, "name": "The AI supply chain: AI bill of materials and artifact integrity", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">65. AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)</a></nav>
+<article><h1>The AI supply chain: AI bill of materials and artifact integrity</h1>
+<p class="meta">Module 65 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An AI system depends on <strong>models, datasets, packages, container images, prompts, tools and third-party APIs</strong>, each a possible entry point. Module 36 covered safe model formats and scanning; here the goal is <strong>traceability</strong>. An <strong>AI bill of materials (AI-BOM)</strong> lists every component with its <strong>source, version, licence, hash and owner</strong>, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes "are we affected" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.</p>
+<p>Controls: <strong>pin versions and hashes</strong>, download only from trusted sources, <strong>verify checksums and signatures</strong> (for example with Sigstore) before use, prefer <strong>safetensors</strong> to pickle-based formats, scan artifacts, never enable <code>trust_remote_code</code> on unreviewed repositories, mirror approved models into your own registry, review <strong>licences</strong> (many models restrict commercial use or require attribution) and keep <strong>model cards</strong>. Pickle files can execute code on load, so an inspector that lists the imports a pickle would perform, and rejects anything outside an allowlist, is a cheap first gate; it complements, not replaces, a trusted source and a safe format. Tie it to CI so unverified artifacts cannot reach production (modules 34 to 37 and 63).</p>
+<ul>
+<li><strong>AI-BOM:</strong> models, datasets, packages, images, prompts, tools with hashes and owners.</li>
+<li><strong>Verify before use:</strong> checksums, signatures, trusted sources.</li>
+<li><strong>Safe formats and scanning;</strong> no unreviewed remote code.</li>
+<li><strong>Licences and model cards.</strong></li>
+<li><strong>CI gate: unverified artifacts do not ship.</strong></li>
+</ul>
+<!-- flow: List every component:doc|Hash and sign:lock|Verify at deploy:shield|Answer are we affected:check -->
+<!-- say: List every model, dataset and package with a hash. | Verify the hashes and signatures before deployment. | Use the list to answer quickly when something is compromised. -->
+<!-- ex: 6 -->
+<!-- q: What does an AI-BOM record for each artifact so you can verify it? | component['___'] = sha256(file_bytes) | hash | Plus source, version, licence and owner. --></div>
+<p>An AI system depends on <strong>models, datasets, packages, container images, prompts, tools and third-party APIs</strong>, each a possible entry point. Module 36 covered safe model formats and scanning; here the goal is <strong>traceability</strong>. An <strong>AI bill of materials (AI-BOM)</strong> lists every component with its <strong>source, version, licence, hash and owner</strong>, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes "are we affected" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.</p>
+<p>Controls: <strong>pin versions and hashes</strong>, download only from trusted sources, <strong>verify checksums and signatures</strong> (for example with Sigstore) before use, prefer <strong>safetensors</strong> to pickle-based formats, scan artifacts, never enable <code>trust_remote_code</code> on unreviewed repositories, mirror approved models into your own registry, review <strong>licences</strong> (many models restrict commercial use or require attribution) and keep <strong>model cards</strong>. Pickle files can execute code on load, so an inspector that lists the imports a pickle would perform, and rejects anything outside an allowlist, is a cheap first gate; it complements, not replaces, a trusted source and a safe format. Tie it to CI so unverified artifacts cannot reach production (modules 34 to 37 and 63).</p>
+<p class="flow"><b>The animation shows:</b> List every component → Hash and sign → Verify at deploy → Answer are we affected. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An AI bill of materials with hash verification and a pickle import inspector</h3><pre tabindex="0"><code class="language-python">import hashlib, json, os, pickle, pickletools, tempfile
+from collections import OrderedDict
+
+work = tempfile.mkdtemp()
+def write(name, data): 
+    p = os.path.join(work, name); open(p, &quot;wb&quot;).write(data); return p
+def sha256(p): return hashlib.sha256(open(p, &quot;rb&quot;).read()).hexdigest()
+
+files = {&quot;model.safetensors&quot;: write(&quot;model.safetensors&quot;, b&quot;weights-v1&quot;), &quot;train.csv&quot;: write(&quot;train.csv&quot;, b&quot;id,label\n1,0\n2,1\n&quot;), &quot;prompt.txt&quot;: write(&quot;prompt.txt&quot;, b&quot;You are a support assistant.&quot;)}
+aibom = {&quot;system&quot;: &quot;support-assistant&quot;, &quot;components&quot;: [
+    {&quot;name&quot;: n, &quot;type&quot;: t, &quot;source&quot;: s, &quot;licence&quot;: l, &quot;owner&quot;: &quot;ml-platform&quot;, &quot;sha256&quot;: sha256(files[n])}
+    for n, t, s, l in ((&quot;model.safetensors&quot;, &quot;model&quot;, &quot;internal registry&quot;, &quot;apache-2.0&quot;), (&quot;train.csv&quot;, &quot;dataset&quot;, &quot;clinic export 2026-11&quot;, &quot;internal&quot;), (&quot;prompt.txt&quot;, &quot;prompt&quot;, &quot;git:prompts/support&quot;, &quot;internal&quot;))]}
+print(json.dumps(aibom[&quot;components&quot;][0], indent=1))
+
+def verify(bom, directory):
+    problems = []
+    for c in bom[&quot;components&quot;]:
+        p = os.path.join(directory, c[&quot;name&quot;])
+        if not os.path.exists(p): problems.append(f&quot;{c['name']}: missing&quot;)
+        elif sha256(p) != c[&quot;sha256&quot;]: problems.append(f&quot;{c['name']}: HASH MISMATCH&quot;)
+    return problems
+
+print(&quot;\nverify deployed artifacts:&quot;, verify(aibom, work) or &quot;all components match the approved BOM&quot;)
+open(files[&quot;model.safetensors&quot;], &quot;wb&quot;).write(b&quot;weights-v1-tampered&quot;)                      # simulate a changed artifact
+print(&quot;after a silent change:&quot;, verify(aibom, work))
+print(&quot;are we affected by dataset 'clinic export 2026-11'?&quot;, [c[&quot;name&quot;] for c in aibom[&quot;components&quot;] if c[&quot;source&quot;].startswith(&quot;clinic export&quot;)])
+
+ALLOWED = {(&quot;builtins&quot;, &quot;dict&quot;), (&quot;builtins&quot;, &quot;list&quot;)}
+def pickle_imports(data):                                                                # list what a pickle would import, without running it
+    found, stack = [], []
+    for op, arg, _ in pickletools.genops(data):
+        if op.name in (&quot;GLOBAL&quot;, &quot;INST&quot;): found.append(tuple(str(arg).split(&quot; &quot;, 1)))
+        elif op.name == &quot;STACK_GLOBAL&quot; and len(stack) &gt;= 2: found.append((stack[-2], stack[-1]))
+        if op.name in (&quot;SHORT_BINUNICODE&quot;, &quot;BINUNICODE&quot;, &quot;UNICODE&quot;, &quot;SHORT_BINSTRING&quot;, &quot;BINSTRING&quot;): stack.append(str(arg))
+    return found
+
+benign = pickle.dumps({&quot;weights&quot;: [1, 2, 3], &quot;meta&quot;: OrderedDict(a=1)})
+imports = pickle_imports(benign)
+print(&quot;\nimports requested by this pickle:&quot;, imports)
+print(&quot;outside the allow-list:&quot;, [i for i in imports if i not in ALLOWED] or &quot;none&quot;, &quot;-&gt; reject or review before loading; prefer safetensors&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does an AI-BOM record for each artifact so you can verify it?</p><pre tabindex="0"><code>component[&#x27;___&#x27;] = sha256(file_bytes)</code></pre><p class="hint">Hint: Plus source, version, licence and owner.</p>
+<p class="cta"><a class="btn" href="../../#ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="model-extraction-abuse-detection-and-rate-limiti.html">❮ Model extraction, abuse detection and rate limiting</a><a rel="next" href="defence-in-depth-for-the-whole-system-mapped-to-.html">Defence in depth for the whole system, mapped to the OWASP LLM Top 10 ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

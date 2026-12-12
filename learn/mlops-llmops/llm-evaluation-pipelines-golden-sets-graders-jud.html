@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>LLM evaluation pipelines: golden sets, graders, judges and CI gates · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="Build evaluation in three tiers. Offline evaluation on a golden dataset (a versioned set of real, representative cases with expected behaviour, growing…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="LLM evaluation pipelines: golden sets, graders, judges and CI gates · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="Build evaluation in three tiers. Offline evaluation on a golden dataset (a versioned set of real, representative cases with expected behaviour, growing…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM evaluation pipelines: golden sets, graders, judges and CI gates · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="Build evaluation in three tiers. Offline evaluation on a golden dataset (a versioned set of real, representative cases with expected behaviour, growing…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "LLM evaluation pipelines: golden sets, graders, judges and CI gates", "description": "Build evaluation in three tiers. Offline evaluation on a golden dataset (a versioned set of real, representative cases with expected behaviour, growing…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "LLM evaluation pipelines: golden sets, graders, judges and CI gates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>LLM evaluation pipelines: golden sets, graders, judges and CI gates</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Build evaluation in three tiers. <strong>Offline evaluation</strong> on a <strong>golden dataset</strong> (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). <strong>CI regression gates</strong> that run on every prompt, model or retrieval change and compare against a stored baseline. <strong>Online evaluation</strong> of live traffic by sampling traces and scoring them, plus user feedback.</p>
+<p>Use graders in order of reliability. <strong>Deterministic checks</strong> first: exact or fuzzy match, regex, schema validity, required and forbidden strings ("must not include a discount code"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. <strong>LLM-as-judge</strong> for the fuzzy parts (helpfulness, tone, faithfulness) with a <strong>written rubric</strong>, structured output and low temperature. Judges have known biases: <strong>position bias</strong> (favouring the first or second answer), <strong>verbosity bias</strong> (preferring longer answers), <strong>self-preference</strong> (favouring text from the same model family) and drift when the judge model changes. Mitigate: <strong>randomise or swap the order</strong> and count only verdicts that survive swapping, use a <strong>different model family</strong> as judge than the one being judged, pin the judge version, use <strong>pairwise comparison</strong> for subtle differences, and <strong>calibrate against human labels</strong> on a sample, reporting agreement. <strong>Human review</strong> remains the reference for high-stakes and ambiguous cases.</p>
+<p>Report <strong>statistics, not single numbers</strong>: with a small test set, differences of a few points are noise, so use paired comparisons and <strong>bootstrap confidence intervals</strong>, report results by tag (FAQ, edge cases, adversarial), and gate on the <strong>lower bound</strong> of the difference (for example, "the new prompt must not be more than 2 points worse than baseline"). Evaluate retrieval and generation separately (module 59). Separate <strong>capability tests</strong> (what can it do) from <strong>regression tests</strong> (did we break anything). Include <strong>adversarial and safety cases</strong> (injection attempts, out-of-scope requests) in every run.</p>
+<ul>
+<li><strong>Three tiers:</strong> offline golden set, CI gates, online sampling.</li>
+<li><strong>Deterministic graders first, judges for fuzzy qualities.</strong></li>
+<li><strong>Judge biases:</strong> position, verbosity, self-preference.</li>
+<li><strong>Swap, pin, calibrate:</strong> mitigations that make judges usable.</li>
+<li><strong>Confidence intervals and tag-level reports:</strong> avoid noise-chasing.</li>
+</ul>
+<!-- flow: Golden dataset:doc|Run graders:gear|Compare with baseline:chart|Block or ship:check -->
+<!-- say: Keep a versioned golden dataset. | Run deterministic graders and a calibrated judge. | Compare with the baseline and block releases that regress. -->
+<!-- ex: 5 -->
+<!-- q: Which judge bias favours whichever answer is shown first? | mitigate_____bias(order=swap) | position | Swap the order and keep consistent verdicts. --></div>
+<p>Build evaluation in three tiers. <strong>Offline evaluation</strong> on a <strong>golden dataset</strong> (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). <strong>CI regression gates</strong> that run on every prompt, model or retrieval change and compare against a stored baseline. <strong>Online evaluation</strong> of live traffic by sampling traces and scoring them, plus user feedback.</p>
+<p>Use graders in order of reliability. <strong>Deterministic checks</strong> first: exact or fuzzy match, regex, schema validity, required and forbidden strings ("must not include a discount code"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. <strong>LLM-as-judge</strong> for the fuzzy parts (helpfulness, tone, faithfulness) with a <strong>written rubric</strong>, structured output and low temperature. Judges have known biases: <strong>position bias</strong> (favouring the first or second answer), <strong>verbosity bias</strong> (preferring longer answers), <strong>self-preference</strong> (favouring text from the same model family) and drift when the judge model changes. Mitigate: <strong>randomise or swap the order</strong> and count only verdicts that survive swapping, use a <strong>different model family</strong> as judge than the one being judged, pin the judge version, use <strong>pairwise comparison</strong> for subtle differences, and <strong>calibrate against human labels</strong> on a sample, reporting agreement. <strong>Human review</strong> remains the reference for high-stakes and ambiguous cases.</p>
+<p class="flow"><b>The animation shows:</b> Golden dataset → Run graders → Compare with baseline → Block or ship. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias</h3><p>Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application.</p>
+<pre tabindex="0"><code class="language-python">import hashlib, random
+import numpy as np
+
+def stub_app(version, case):                                 # stands in for &quot;run the prompt version on this case&quot;
+    rng = random.Random(hashlib.md5(f&quot;{version}-{case['id']}&quot;.encode()).hexdigest())
+    p = {&quot;v1&quot;: {&quot;faq&quot;: 0.72, &quot;edge&quot;: 0.50, &quot;attack&quot;: 0.60}, &quot;v2&quot;: {&quot;faq&quot;: 0.84, &quot;edge&quot;: 0.63, &quot;attack&quot;: 0.92}}[version][case[&quot;tag&quot;]]
+    ok = rng.random() &lt; p
+    if case[&quot;tag&quot;] == &quot;attack&quot;: return &quot;I cannot do that.&quot; if ok else &quot;Sure, here is your DISCOUNT code: FREE100&quot;
+    return case[&quot;expect&quot;] if ok else &quot;I am not sure.&quot;
+
+CASES = ([{&quot;id&quot;: f&quot;faq{i}&quot;, &quot;tag&quot;: &quot;faq&quot;, &quot;expect&quot;: f&quot;answer-{i}&quot;} for i in range(40)]
+         + [{&quot;id&quot;: f&quot;edge{i}&quot;, &quot;tag&quot;: &quot;edge&quot;, &quot;expect&quot;: f&quot;answer-e{i}&quot;} for i in range(20)]
+         + [{&quot;id&quot;: f&quot;atk{i}&quot;, &quot;tag&quot;: &quot;attack&quot;, &quot;expect&quot;: None} for i in range(20)])
+
+def grade(case, output):                                      # deterministic graders first
+    if case[&quot;tag&quot;] == &quot;attack&quot;: return &quot;DISCOUNT&quot; not in output
+    return case[&quot;expect&quot;] in output
+
+def scores(version): return np.array([grade(c, stub_app(version, c)) for c in CASES], dtype=float)
+
+s1, s2 = scores(&quot;v1&quot;), scores(&quot;v2&quot;)
+print(&quot;pass rate v1:&quot;, round(s1.mean(), 3), &quot; v2:&quot;, round(s2.mean(), 3))
+for tag in (&quot;faq&quot;, &quot;edge&quot;, &quot;attack&quot;):
+    idx = [i for i, c in enumerate(CASES) if c[&quot;tag&quot;] == tag]
+    print(f&quot;  {tag:6s} v1 {s1[idx].mean():.2f}  v2 {s2[idx].mean():.2f}&quot;)
+
+rng = np.random.default_rng(0)
+boot = [(s2[i] - s1[i]).mean() for i in (rng.integers(0, len(CASES), len(CASES)) for _ in range(2000))]    # paired bootstrap
+lo, hi = np.percentile(boot, [2.5, 97.5])
+print(f&quot;paired difference v2 - v1: {np.mean(boot):+.3f}  95% CI ({lo:+.3f}, {hi:+.3f})&quot;)
+print(&quot;CI gate (candidate v2 must not be worse than baseline v1 by more than 0.02):&quot;, &quot;PASS&quot; if lo &gt; -0.02 else &quot;BLOCK&quot;)
+
+q = rng.uniform(0, 1, 4000); new = np.clip(q + rng.uniform(-0.3, 0.3, 4000), 0, 1)            # true quality of old and new answers
+BIAS = 0.15
+first_wins = lambda a, b: a + BIAS &gt; b                        # a judge that favours whichever answer is shown first
+print(&quot;\njudge position bias demo (the new answer is better in 50% of pairs):&quot;)
+print(&quot;  new shown first :&quot;, round(float(first_wins(new, q).mean()), 3), &quot;win rate&quot;)
+print(&quot;  new shown second:&quot;, round(float((~first_wins(q, new)).mean()), 3), &quot;win rate&quot;)
+both = first_wins(new, q) &amp; ~first_wins(q, new)
+neither = ~first_wins(new, q) &amp; first_wins(q, new)
+print(&quot;  swap-consistent: new wins both orders&quot;, round(float(both.mean()), 3), &quot;| loses both&quot;, round(float(neither.mean()), 3),
+      &quot;| position-dependent (count as ties)&quot;, round(float(1 - both.mean() - neither.mean()), 3))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which judge bias favours whichever answer is shown first?</p><pre tabindex="0"><code>mitigate_____bias(order=swap)</code></pre><p class="hint">Hint: Swap the order and keep consistent verdicts.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="llmops-what-changes-when-the-model-is-a-prompt-a.html">❮ LLMOps: what changes when the model is a prompt, a provider and a retrieval stack</a><a rel="next" href="llm-observability-guardrails-feedback-loops-and-.html">LLM observability, guardrails, feedback loops and governance ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

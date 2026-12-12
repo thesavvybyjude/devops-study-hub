@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Quantization and other ways to go faster or smaller · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Quantization stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Quantization and other ways to go faster or smaller · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Quantization stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quantization and other ways to go faster or smaller · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Quantization stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Quantization and other ways to go faster or smaller", "description": "Quantization stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "Quantization and other ways to go faster or smaller", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>Quantization and other ways to go faster or smaller</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Quantization</strong> stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: <strong>post-training quantization</strong> of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), <strong>weight and activation</strong> quantization (INT8, FP8 on supporting hardware) and <strong>quantization-aware training</strong>. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use <strong>per-channel or per-group scales</strong> (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. <strong>Always evaluate on your own task</strong> with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).</p>
+<p>Other levers: <strong>smaller or distilled models</strong>, <strong>FlashAttention</strong> kernels (exact attention that reduces memory traffic), <strong>KV cache quantization</strong>, <strong>speculative decoding</strong>, <strong>prefix caching</strong>, <strong>tensor parallelism across GPUs</strong> when a model does not fit, <strong>mixture-of-experts</strong> models (large total size but fewer active parameters per token, still needing all weights in memory) and <strong>compiling or fusing kernels</strong> (TensorRT-LLM, torch.compile). Order your effort by payoff: right-size the model, quantize, use a modern engine with continuous batching, then tune.</p>
+<ul>
+<li><strong>Fewer bits mean fewer bytes read:</strong> faster decode and smaller memory.</li>
+<li><strong>Per-channel or per-group scales</strong> limit outlier damage.</li>
+<li><strong>8-bit is usually safe, 4-bit needs testing, lower needs care.</strong></li>
+<li><strong>Evaluate on your task</strong> before adopting a quantized model.</li>
+<li><strong>Other levers:</strong> distillation, FlashAttention, speculative decoding, prefix caching.</li>
+</ul>
+<!-- flow: 16-bit weights:box|Quantize to 8 or 4 bit:chart|Evaluate on your task:check|Serve smaller and faster:server -->
+<!-- say: Store weights in fewer bits. | Use per-group scales to handle outliers. | Evaluate on your own golden set before adopting it. -->
+<!-- ex: 4 -->
+<!-- q: Which scale granularity reduces damage from outliers, one scale per what? | scales = quantize(w, per='___') | group | Per-channel or per-group scales. --></div>
+<p><strong>Quantization</strong> stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: <strong>post-training quantization</strong> of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), <strong>weight and activation</strong> quantization (INT8, FP8 on supporting hardware) and <strong>quantization-aware training</strong>. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use <strong>per-channel or per-group scales</strong> (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. <strong>Always evaluate on your own task</strong> with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).</p>
+<p>Other levers: <strong>smaller or distilled models</strong>, <strong>FlashAttention</strong> kernels (exact attention that reduces memory traffic), <strong>KV cache quantization</strong>, <strong>speculative decoding</strong>, <strong>prefix caching</strong>, <strong>tensor parallelism across GPUs</strong> when a model does not fit, <strong>mixture-of-experts</strong> models (large total size but fewer active parameters per token, still needing all weights in memory) and <strong>compiling or fusing kernels</strong> (TensorRT-LLM, torch.compile). Order your effort by payoff: right-size the model, quantize, use a modern engine with continuous batching, then tune.</p>
+<p class="flow"><b>The animation shows:</b> 16-bit weights → Quantize to 8 or 4 bit → Evaluate on your task → Serve smaller and faster. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Quantization error: per-tensor versus per-channel versus per-group</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(0)
+W = rng.normal(0, 0.02, size=(512, 1024)).astype(np.float32)
+W[:, 7] *= 40                                                  # a few outlier channels, as real transformer layers have
+W[:, 300] *= 25
+
+def quantize(w, bits, axis=None, group=None):
+    qmax = 2 ** (bits - 1) - 1
+    if group:
+        shape = w.shape; g = w.reshape(-1, group)
+        s = np.abs(g).max(axis=1, keepdims=True) / qmax
+        return (np.round(g / s).clip(-qmax, qmax) * s).reshape(shape)
+    s = np.abs(w).max(axis=axis, keepdims=axis is not None) / qmax
+    return np.round(w / s).clip(-qmax, qmax) * s
+
+def err(w, q): return float(np.linalg.norm(w - q) / np.linalg.norm(w))
+
+x = rng.normal(0, 1, size=(64, 1024)).astype(np.float32)
+y = x @ W.T
+rows = [(&quot;INT8 per-tensor&quot;, quantize(W, 8)), (&quot;INT8 per-row&quot;, quantize(W, 8, axis=1)), (&quot;INT8 per-column&quot;, quantize(W, 8, axis=0)), (&quot;INT8 per-group (64)&quot;, quantize(W, 8, group=64)),
+        (&quot;INT4 per-tensor&quot;, quantize(W, 4)), (&quot;INT4 per-row&quot;, quantize(W, 4, axis=1)), (&quot;INT4 per-column&quot;, quantize(W, 4, axis=0)), (&quot;INT4 per-group (64)&quot;, quantize(W, 4, group=64))]
+print(f&quot;{'scheme':22s} {'weight error':&gt;13s} {'output error':&gt;13s}&quot;)
+for name, q in rows:
+    print(f&quot;{name:22s} {100 * err(W, q):12.2f}% {100 * err(y, x @ q.T):12.2f}%&quot;)
+print(&quot;\nmemory per parameter: FP16 2 bytes, INT8 1 byte, INT4 per-group about 0.5 + 2/64 bytes of scales =&quot;, round(0.5 + 2 / 64, 3))
+print(&quot;a scale only helps if it isolates the outliers: the outliers here sit in two columns, so per-row scales do not help while per-column and per-group scales do&quot;)
+print(&quot;always confirm quality on your own task&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which scale granularity reduces damage from outliers, one scale per what?</p><pre tabindex="0"><code>scales = quantize(w, per=&#x27;___&#x27;)</code></pre><p class="hint">Hint: Per-channel or per-group scales.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="batching-static-dynamic-and-continuous.html">❮ Batching: static, dynamic and continuous</a><a rel="next" href="the-serving-stack-engines-containers-and-gpus-on.html">The serving stack: engines, containers and GPUs on Kubernetes ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

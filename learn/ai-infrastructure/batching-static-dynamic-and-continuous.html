@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Batching: static, dynamic and continuous · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="With static batching the server collects N requests, runs them together and returns when the slowest finishes. Outputs vary widely in length, so short…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/batching-static-dynamic-and-continuous.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Batching: static, dynamic and continuous · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="With static batching the server collects N requests, runs them together and returns when the slowest finishes. Outputs vary widely in length, so short…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/batching-static-dynamic-and-continuous.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Batching: static, dynamic and continuous · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="With static batching the server collects N requests, runs them together and returns when the slowest finishes. Outputs vary widely in length, so short…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Batching: static, dynamic and continuous", "description": "With static batching the server collects N requests, runs them together and returns when the slowest finishes. Outputs vary widely in length, so short…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/batching-static-dynamic-and-continuous.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "Batching: static, dynamic and continuous", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/batching-static-dynamic-and-continuous.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>Batching: static, dynamic and continuous</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>With <strong>static batching</strong> the server collects N requests, runs them together and returns when the <strong>slowest</strong> finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). <strong>Dynamic batching</strong> waits a short window to group requests, which helps throughput but adds delay. <strong>Continuous batching</strong> (iteration-level scheduling, introduced by the Orca paper) works at the granularity of <strong>one decode step</strong>: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.</p>
+<p>Scheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply <strong>chunked prefill</strong>, <strong>priorities</strong>, <strong>maximum batch tokens</strong> and <strong>fairness limits</strong>. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a <strong>latency versus throughput trade-off</strong>: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always <strong>load-test with a realistic mix</strong> of prompt and output lengths, not a single fixed prompt.</p>
+<ul>
+<li><strong>Static batching waits for the slowest request.</strong></li>
+<li><strong>Continuous batching refills the batch every token step.</strong></li>
+<li><strong>Chunked prefill, priorities and limits</strong> keep latency fair.</li>
+<li><strong>Latency versus throughput:</strong> pick a target and tune.</li>
+<li><strong>Realistic load tests,</strong> not one repeated prompt.</li>
+</ul>
+<!-- flow: Requests queue:users|Run one token step:gear|Finished leave, new join:branch|Batch stays full:check -->
+<!-- say: Requests wait in a queue. | After every token step finished sequences leave and new ones join. | The GPU stays busy instead of waiting for the slowest request. -->
+<!-- ex: 2 -->
+<!-- q: Which batching style refills the batch after every decode step? | scheduler = '___ batching' | continuous | Static batching waits for the slowest request. --></div>
+<p>With <strong>static batching</strong> the server collects N requests, runs them together and returns when the <strong>slowest</strong> finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). <strong>Dynamic batching</strong> waits a short window to group requests, which helps throughput but adds delay. <strong>Continuous batching</strong> (iteration-level scheduling, introduced by the Orca paper) works at the granularity of <strong>one decode step</strong>: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.</p>
+<p>Scheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply <strong>chunked prefill</strong>, <strong>priorities</strong>, <strong>maximum batch tokens</strong> and <strong>fairness limits</strong>. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a <strong>latency versus throughput trade-off</strong>: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always <strong>load-test with a realistic mix</strong> of prompt and output lengths, not a single fixed prompt.</p>
+<p class="flow"><b>The animation shows:</b> Requests queue → Run one token step → Finished leave, new join → Batch stays full. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Static versus continuous batching</h3><pre tabindex="0"><code class="language-python">import numpy as np
+
+rng = np.random.default_rng(1)
+N, SLOTS = 400, 16
+out_len = np.clip(rng.lognormal(mean=4.2, sigma=0.9, size=N).astype(int), 5, 800)       # tokens each request will generate
+
+def static(out_len, slots):
+    steps = 0
+    for i in range(0, len(out_len), slots):
+        steps += out_len[i:i + slots].max()                                                # the batch ends when its slowest member ends
+    return steps
+
+def continuous(out_len, slots):
+    remaining, queue, active, steps = list(out_len), list(range(len(out_len))), [], 0
+    while queue or active:
+        while queue and len(active) &lt; slots: active.append(queue.pop(0))                  # refill free slots every step
+        steps += 1
+        active = [r for r in active if (remaining.__setitem__(r, remaining[r] - 1) or remaining[r] &gt; 0)]
+    return steps
+
+total_tokens = int(out_len.sum())
+for name, steps in ((&quot;static&quot;, static(out_len, SLOTS)), (&quot;continuous&quot;, continuous(out_len, SLOTS))):
+    print(f&quot;{name:11s} steps {steps:6d}   tokens per step {total_tokens / steps:5.2f} of {SLOTS} slots ({100 * total_tokens / steps / SLOTS:.0f}% utilisation)&quot;)
+s, c = static(out_len, SLOTS), continuous(out_len, SLOTS)
+print(f&quot;continuous batching finishes the same work in {100 * c / s:.0f}% of the steps ({s / c:.2f}x throughput)&quot;)
+print(f&quot;output lengths: median {int(np.median(out_len))}, 95th percentile {int(np.percentile(out_len, 95))}, max {out_len.max()}&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which batching style refills the batch after every decode step?</p><pre tabindex="0"><code>scheduler = &#x27;___ batching&#x27;</code></pre><p class="hint">Hint: Static batching waits for the slowest request.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/batching-static-dynamic-and-continuous">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-kv-cache-fragmentation-and-paged-attention.html">❮ The KV cache, fragmentation and paged attention</a><a rel="next" href="quantization-and-other-ways-to-go-faster-or-smal.html">Quantization and other ways to go faster or smaller ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

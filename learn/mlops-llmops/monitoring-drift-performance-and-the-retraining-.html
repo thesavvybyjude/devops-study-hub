@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Monitoring: drift, performance and the retraining loop · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="Monitor the system, the data and the model. System: latency, errors, throughput, resource use, cost. Data: schema and quality (missing values, ranges, new…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/monitoring-drift-performance-and-the-retraining-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Monitoring: drift, performance and the retraining loop · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="Monitor the system, the data and the model. System: latency, errors, throughput, resource use, cost. Data: schema and quality (missing values, ranges, new…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/monitoring-drift-performance-and-the-retraining-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Monitoring: drift, performance and the retraining loop · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="Monitor the system, the data and the model. System: latency, errors, throughput, resource use, cost. Data: schema and quality (missing values, ranges, new…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Monitoring: drift, performance and the retraining loop", "description": "Monitor the system, the data and the model. System: latency, errors, throughput, resource use, cost. Data: schema and quality (missing values, ranges, new…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/monitoring-drift-performance-and-the-retraining-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "Monitoring: drift, performance and the retraining loop", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/monitoring-drift-performance-and-the-retraining-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>Monitoring: drift, performance and the retraining loop</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Monitor <strong>the system</strong>, <strong>the data</strong> and <strong>the model</strong>. System: latency, errors, throughput, resource use, cost. Data: <strong>schema and quality</strong> (missing values, ranges, new categories, units), and <strong>data drift</strong> (the input distribution changes, also called covariate shift). Model: the <strong>prediction distribution</strong> (score drift is a useful proxy), and <strong>performance</strong> against true labels when they arrive. <strong>Concept drift</strong> is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are <strong>pipeline bugs</strong> (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.</p>
+<p>Practical measures: the <strong>population stability index (PSI)</strong> compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The <strong>Kolmogorov-Smirnov (KS) test</strong> measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is "statistically significant", so combine <strong>effect size</strong> with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track <strong>proxy metrics</strong> and sample for <strong>human labelling</strong> to measure real accuracy.</p>
+<p><strong>Retraining triggers</strong>: a schedule (monthly), a drift or performance threshold, enough new labelled data, or an upstream change. Add a <strong>cooldown</strong> so alerts do not cause constant retraining, and send every retrained model through the same gates; automatic retraining without automatic validation is automatic risk.</p>
+<ul>
+<li><strong>Monitor system, data and model.</strong></li>
+<li><strong>Data, prediction and concept drift:</strong> inputs, scores, relationships.</li>
+<li><strong>PSI and KS:</strong> practical drift statistics with thresholds.</li>
+<li><strong>Check pipelines first:</strong> many drifts are bugs.</li>
+<li><strong>Triggers with cooldowns, then the same gates.</strong></li>
+</ul>
+<!-- flow: Live data:net|Compare with reference:chart|Drift alert:fire|Investigate and retrain:gear -->
+<!-- say: Compare live data with a reference window. | Alert when drift persists above a threshold. | Check for pipeline bugs, then retrain through the gates. -->
+<!-- ex: 2 -->
+<!-- q: Which common index compares binned feature distributions between training and live data? | drift = ___(reference, current)  # PSI | psi | Above 0.25 is significant. --></div>
+<p>Monitor <strong>the system</strong>, <strong>the data</strong> and <strong>the model</strong>. System: latency, errors, throughput, resource use, cost. Data: <strong>schema and quality</strong> (missing values, ranges, new categories, units), and <strong>data drift</strong> (the input distribution changes, also called covariate shift). Model: the <strong>prediction distribution</strong> (score drift is a useful proxy), and <strong>performance</strong> against true labels when they arrive. <strong>Concept drift</strong> is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are <strong>pipeline bugs</strong> (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.</p>
+<p>Practical measures: the <strong>population stability index (PSI)</strong> compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The <strong>Kolmogorov-Smirnov (KS) test</strong> measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is "statistically significant", so combine <strong>effect size</strong> with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track <strong>proxy metrics</strong> and sample for <strong>human labelling</strong> to measure real accuracy.</p>
+<p class="flow"><b>The animation shows:</b> Live data → Compare with reference → Drift alert → Investigate and retrain. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Detect drift with PSI and the KS test, and catch a unit change</h3><pre tabindex="0"><code class="language-python">import numpy as np
+from scipy.stats import ks_2samp
+
+def psi(reference, current, bins=10):
+    edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges[0], edges[-1] = -np.inf, np.inf
+    r = np.histogram(reference, edges)[0] / len(reference)
+    c = np.histogram(current, edges)[0] / len(current)
+    r, c = np.clip(r, 1e-4, None), np.clip(c, 1e-4, None)
+    return float(np.sum((c - r) * np.log(c / r)))
+
+def status(p): return &quot;stable&quot; if p &lt; 0.1 else &quot;investigate&quot; if p &lt; 0.25 else &quot;SIGNIFICANT&quot;
+
+rng = np.random.default_rng(0)
+ref = rng.lognormal(mean=10, sigma=0.5, size=20_000)                    # training-time transaction amounts in naira
+cases = {
+    &quot;same distribution&quot;:       rng.lognormal(10, 0.5, 5000),
+    &quot;mild shift (+5% amounts)&quot;: rng.lognormal(10.05, 0.5, 5000),
+    &quot;bigger shift&quot;:            rng.lognormal(10.35, 0.6, 5000),
+    &quot;unit change (kobo)&quot;:      rng.lognormal(10, 0.5, 5000) * 100,
+}
+print(f&quot;{'case':26s} {'PSI':&gt;7s}  {'KS stat':&gt;8s}  {'KS p':&gt;8s}  status&quot;)
+for name, cur in cases.items():
+    p = psi(ref, cur); ks = ks_2samp(ref, cur)
+    print(f&quot;{name:26s} {p:7.3f}  {ks.statistic:8.3f}  {ks.pvalue:8.3g}  {status(p)}&quot;)
+print(&quot;with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which common index compares binned feature distributions between training and live data?</p><pre tabindex="0"><code>drift = ___(reference, current)  # PSI</code></pre><p class="hint">Hint: Above 0.25 is significant.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/monitoring-drift-performance-and-the-retraining-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="releasing-models-safely-shadow-canary-a-b-and-ro.html">❮ Releasing models safely: shadow, canary, A/B and rollback</a><a rel="next" href="llmops-what-changes-when-the-model-is-a-prompt-a.html">LLMOps: what changes when the model is a prompt, a provider and a retrieval stack ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

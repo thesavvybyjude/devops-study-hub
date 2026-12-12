@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>LLMOps: what changes when the model is a prompt, a provider and a retrieval stack · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="An LLM application is a composition: a provider model (which can change or be retired), a system prompt and templates, retrieval (module 59), tools…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="LLMOps: what changes when the model is a prompt, a provider and a retrieval stack · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="An LLM application is a composition: a provider model (which can change or be retired), a system prompt and templates, retrieval (module 59), tools…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLMOps: what changes when the model is a prompt, a provider and a retrieval stack · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="An LLM application is a composition: a provider model (which can change or be retired), a system prompt and templates, retrieval (module 59), tools…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "LLMOps: what changes when the model is a prompt, a provider and a retrieval stack", "description": "An LLM application is a composition: a provider model (which can change or be retired), a system prompt and templates, retrieval (module 59), tools…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "LLMOps: what changes when the model is a prompt, a provider and a retrieval stack", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>LLMOps: what changes when the model is a prompt, a provider and a retrieval stack</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An LLM application is a <strong>composition</strong>: a provider model (which can change or be retired), a <strong>system prompt and templates</strong>, <strong>retrieval</strong> (module 59), <strong>tools</strong> (module 60), <strong>guardrails</strong> and <strong>post-processing</strong>. Any of these can change behaviour. So LLMOps extends MLOps with: <strong>prompt management</strong> (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), <strong>model pinning</strong> (explicit model versions, with a plan for deprecations), <strong>evaluation as the test suite</strong> (outputs are non-deterministic and open-ended, so quality is measured on datasets), <strong>tracing</strong> of multi-step runs, <strong>cost and latency budgets</strong>, <strong>guardrails</strong> and a <strong>feedback loop</strong> from real use.</p>
+<p>Treat a prompt change like a code change. It goes through a pull request, runs the <strong>evaluation suite</strong> in CI and ships by <strong>gradual rollout</strong> (a percentage of users by stable hash), with the ability to <strong>roll back</strong> instantly. Keep prompts, tool descriptions and retrieval settings together as one <strong>release unit</strong>; changing one in isolation can move the others' behaviour. Separate <strong>configuration from code</strong> so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.</p>
+<ul>
+<li><strong>LLM app = model + prompt + retrieval + tools + guardrails.</strong></li>
+<li><strong>Prompt registry:</strong> versioned, reviewed, hashed and rolled out gradually.</li>
+<li><strong>Model pinning and deprecation plans.</strong></li>
+<li><strong>Release unit:</strong> prompts, tools and retrieval change together.</li>
+<li><strong>Rollback:</strong> configuration switch, not a redeploy.</li>
+</ul>
+<!-- flow: Edit prompt in a branch:code|Run eval suite in CI:check|Roll out to a share of users:gear|Rollback if worse:fire -->
+<!-- say: A prompt change is a pull request. | The evaluation suite runs automatically. | Roll out gradually and roll back instantly if quality drops. -->
+<!-- ex: 6 -->
+<!-- q: How should a user be assigned to a prompt version during a gradual rollout? | version = new if ___(user_id) % 100 < pct else old | hash | A stable hash keeps assignment consistent. --></div>
+<p>An LLM application is a <strong>composition</strong>: a provider model (which can change or be retired), a <strong>system prompt and templates</strong>, <strong>retrieval</strong> (module 59), <strong>tools</strong> (module 60), <strong>guardrails</strong> and <strong>post-processing</strong>. Any of these can change behaviour. So LLMOps extends MLOps with: <strong>prompt management</strong> (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), <strong>model pinning</strong> (explicit model versions, with a plan for deprecations), <strong>evaluation as the test suite</strong> (outputs are non-deterministic and open-ended, so quality is measured on datasets), <strong>tracing</strong> of multi-step runs, <strong>cost and latency budgets</strong>, <strong>guardrails</strong> and a <strong>feedback loop</strong> from real use.</p>
+<p>Treat a prompt change like a code change. It goes through a pull request, runs the <strong>evaluation suite</strong> in CI and ships by <strong>gradual rollout</strong> (a percentage of users by stable hash), with the ability to <strong>roll back</strong> instantly. Keep prompts, tool descriptions and retrieval settings together as one <strong>release unit</strong>; changing one in isolation can move the others' behaviour. Separate <strong>configuration from code</strong> so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.</p>
+<p class="flow"><b>The animation shows:</b> Edit prompt in a branch → Run eval suite in CI → Roll out to a share of users → Rollback if worse. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A prompt registry with hashes, stable gradual rollout and rollback</h3><pre tabindex="0"><code class="language-python">import hashlib
+
+PROMPTS = {
+    &quot;support&quot;: {
+        &quot;v1&quot;: {&quot;text&quot;: &quot;You are a helpful support assistant. Answer from the context only.&quot;, &quot;eval_pass&quot;: 0.81},
+        &quot;v2&quot;: {&quot;text&quot;: &quot;You are a support assistant for a Nigerian online shop. Answer from the context only. Cite chunk ids. Say NOT FOUND when unsure.&quot;, &quot;eval_pass&quot;: 0.88},
+    }
+}
+ROLLOUT = {&quot;support&quot;: {&quot;stable&quot;: &quot;v1&quot;, &quot;candidate&quot;: &quot;v2&quot;, &quot;percent&quot;: 10}}
+
+def prompt_hash(name, v): return hashlib.sha256(PROMPTS[name][v][&quot;text&quot;].encode()).hexdigest()[:10]
+
+def bucket(user_id):                                           # a stable hash: the same user always lands in the same bucket
+    return int(hashlib.sha256(user_id.encode()).hexdigest(), 16) % 100
+
+def choose(name, user_id):
+    r = ROLLOUT[name]
+    v = r[&quot;candidate&quot;] if bucket(user_id) &lt; r[&quot;percent&quot;] else r[&quot;stable&quot;]
+    return v, prompt_hash(name, v)
+
+users = [f&quot;user-{i}&quot; for i in range(20_000)]
+share = sum(choose(&quot;support&quot;, u)[0] == &quot;v2&quot; for u in users) / len(users)
+print(f&quot;share of users on v2: {100 * share:.1f}% (target 10%)&quot;)
+print(&quot;same user, same version every time:&quot;, len({choose('support', 'user-42')[0] for _ in range(5)}) == 1)
+print(&quot;a trace records:&quot;, {&quot;prompt&quot;: &quot;support&quot;, **dict(zip((&quot;version&quot;, &quot;hash&quot;), choose(&quot;support&quot;, &quot;user-42&quot;)))})
+ROLLOUT[&quot;support&quot;][&quot;percent&quot;] = 50
+print(&quot;ramp to 50%:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2&quot;)
+ROLLOUT[&quot;support&quot;][&quot;percent&quot;] = 0                              # rollback is a configuration change
+print(&quot;after rollback:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How should a user be assigned to a prompt version during a gradual rollout?</p><pre tabindex="0"><code>version = new if ___(user_id) % 100 &lt; pct else old</code></pre><p class="hint">Hint: A stable hash keeps assignment consistent.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="monitoring-drift-performance-and-the-retraining-.html">❮ Monitoring: drift, performance and the retraining loop</a><a rel="next" href="llm-evaluation-pipelines-golden-sets-graders-jud.html">LLM evaluation pipelines: golden sets, graders, judges and CI gates ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

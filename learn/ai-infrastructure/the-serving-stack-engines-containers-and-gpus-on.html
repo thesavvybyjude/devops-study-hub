@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The serving stack: engines, containers and GPUs on Kubernetes · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Choose a serving layer by need. Hosted APIs need no infrastructure. Self-hosted engines include vLLM, Hugging Face Text Generation Inference…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The serving stack: engines, containers and GPUs on Kubernetes · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Choose a serving layer by need. Hosted APIs need no infrastructure. Self-hosted engines include vLLM, Hugging Face Text Generation Inference…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The serving stack: engines, containers and GPUs on Kubernetes · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Choose a serving layer by need. Hosted APIs need no infrastructure. Self-hosted engines include vLLM, Hugging Face Text Generation Inference…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The serving stack: engines, containers and GPUs on Kubernetes", "description": "Choose a serving layer by need. Hosted APIs need no infrastructure. Self-hosted engines include vLLM, Hugging Face Text Generation Inference…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "The serving stack: engines, containers and GPUs on Kubernetes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>The serving stack: engines, containers and GPUs on Kubernetes</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Choose a serving layer by need. <strong>Hosted APIs</strong> need no infrastructure. <strong>Self-hosted engines</strong> include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an <strong>OpenAI-compatible HTTP API</strong>, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.</p>
+<p>Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On <strong>Kubernetes</strong> (module 7) GPUs are a <strong>schedulable resource</strong> exposed by a <strong>device plugin</strong>: pods request <code>nvidia.com/gpu</code> in <code>resources.limits</code>, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a <strong>GPU operator</strong> manages drivers and the plugin. Whole GPUs are allocated by default; <strong>MIG</strong> or time-slicing can share a GPU, with weaker isolation. Plan <strong>node pools</strong> (a GPU pool that scales to zero when idle), <strong>model cache volumes</strong>, <strong>readiness probes</strong> that wait for the model to be loaded (starting can take minutes), <strong>graceful shutdown</strong> that drains streams, and <strong>autoscaling</strong> on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.</p>
+<ul>
+<li><strong>Choose hosted, self-hosted engine or generic server</strong> by need.</li>
+<li><strong>OpenAI-compatible endpoints</strong> make backends swappable.</li>
+<li><strong>Never expose the raw engine;</strong> put your gateway in front.</li>
+<li><strong>Kubernetes GPUs:</strong> device plugin, <code>nvidia.com/gpu</code> limits, taints, node pools.</li>
+<li><strong>Autoscale on queue depth;</strong> mind cold starts and model-load time.</li>
+</ul>
+<!-- flow: Pin engine and model:lock|Container with GPU limit:container|Readiness waits for model:check|Autoscale on queue depth:chart -->
+<!-- say: Pin the engine version and verify model files. | Request a GPU through the device plugin. | Mark the pod ready only after the model has finished loading. -->
+<!-- ex: 6 -->
+<!-- q: Which resource name do pods request to get an NVIDIA GPU? | resources: limits: ___/gpu: 1 | nvidia.com | A device plugin exposes it. --></div>
+<p>Choose a serving layer by need. <strong>Hosted APIs</strong> need no infrastructure. <strong>Self-hosted engines</strong> include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an <strong>OpenAI-compatible HTTP API</strong>, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.</p>
+<p>Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On <strong>Kubernetes</strong> (module 7) GPUs are a <strong>schedulable resource</strong> exposed by a <strong>device plugin</strong>: pods request <code>nvidia.com/gpu</code> in <code>resources.limits</code>, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a <strong>GPU operator</strong> manages drivers and the plugin. Whole GPUs are allocated by default; <strong>MIG</strong> or time-slicing can share a GPU, with weaker isolation. Plan <strong>node pools</strong> (a GPU pool that scales to zero when idle), <strong>model cache volumes</strong>, <strong>readiness probes</strong> that wait for the model to be loaded (starting can take minutes), <strong>graceful shutdown</strong> that drains streams, and <strong>autoscaling</strong> on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.</p>
+<p class="flow"><b>The animation shows:</b> Pin engine and model → Container with GPU limit → Readiness waits for model → Autoscale on queue depth. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Serving with vLLM and requesting a GPU on Kubernetes (not run here)</h3><p>Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Model ids and image tags are placeholders.</p>
+<pre tabindex="0"><code class="language-bash"># Check the GPU and driver, then start an OpenAI-compatible server (pip install vllm)
+nvidia-smi
+vllm serve &quot;$MODEL_ID&quot; --max-model-len 8192 --gpu-memory-utilization 0.90 --max-num-seqs 64 --port 8000
+# Smoke test through your gateway's base URL; the engine itself stays on a private network
+curl -s http://localhost:8000/v1/models | head -c 300
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># Kubernetes: a GPU pod with a readiness probe that waits for the model to be loaded
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: llm-server }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: llm-server } }
+  template:
+    metadata: { labels: { app: llm-server } }
+    spec:
+      nodeSelector: { workload: gpu }
+      tolerations: [{ key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }]
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: vllm
+          image: &lt;registry&gt;/vllm@sha256:&lt;pinned-digest&gt;
+          args: [&quot;--model&quot;, &quot;/models/&lt;model-dir&gt;&quot;, &quot;--max-model-len&quot;, &quot;8192&quot;]
+          ports: [{ containerPort: 8000 }]
+          resources:
+            limits: { nvidia.com/gpu: 1, memory: 48Gi }
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 120, periodSeconds: 10 }
+          volumeMounts: [{ name: models, mountPath: /models, readOnly: true }]
+      volumes: [{ name: models, persistentVolumeClaim: { claimName: model-cache } }]
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which resource name do pods request to get an NVIDIA GPU?</p><pre tabindex="0"><code>resources: limits: ___/gpu: 1</code></pre><p class="hint">Hint: A device plugin exposes it.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="quantization-and-other-ways-to-go-faster-or-smal.html">❮ Quantization and other ways to go faster or smaller</a><a rel="next" href="distributed-training-data-tensor-and-pipeline-pa.html">Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

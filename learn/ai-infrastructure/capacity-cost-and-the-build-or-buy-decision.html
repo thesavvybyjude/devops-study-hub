@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Capacity, cost and the build-or-buy decision · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Estimate capacity from measured numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your peak traffic in input…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/capacity-cost-and-the-build-or-buy-decision.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Capacity, cost and the build-or-buy decision · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Estimate capacity from measured numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your peak traffic in input…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/capacity-cost-and-the-build-or-buy-decision.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Capacity, cost and the build-or-buy decision · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Estimate capacity from measured numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your peak traffic in input…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Capacity, cost and the build-or-buy decision", "description": "Estimate capacity from measured numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your peak traffic in input…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/capacity-cost-and-the-build-or-buy-decision.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "Capacity, cost and the build-or-buy decision", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/capacity-cost-and-the-build-or-buy-decision.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>Capacity, cost and the build-or-buy decision</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Estimate capacity from <strong>measured</strong> numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your <strong>peak</strong> traffic in input and output tokens per second, and a <strong>target utilisation</strong> (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with <strong>hosted API prices</strong> for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with <strong>steady high volume</strong>, <strong>data-residency or privacy requirements</strong>, <strong>predictable workloads</strong>, fine-tuned models and the need for control; hosted APIs win for <strong>spiky or low volume</strong>, rapid iteration and top-end quality you cannot match.</p>
+<p>Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor <strong>GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request</strong>, and alert on idle expensive hardware. Guard the <strong>security</strong> of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with <code>trust_remote_code</code> or unsafe pickle loading (modules 36 and 65).</p>
+<ul>
+<li><strong>Capacity = peak demand / measured throughput / target utilisation.</strong></li>
+<li><strong>Cost per million tokens = GPU cost per token-hour of output.</strong></li>
+<li><strong>Compare with APIs honestly,</strong> including people time and idle cost.</li>
+<li><strong>Cost levers:</strong> smaller model, quantization, caching, routing, spot, scale to zero.</li>
+<li><strong>Monitor utilisation, latency and cost per request.</strong></li>
+</ul>
+<!-- flow: Measure tokens per second:chart|Size for peak and headroom:server|Compute cost per million tokens:doc|Compare with the API:check -->
+<!-- say: Measure the throughput of one GPU at your latency target. | Divide peak demand by usable throughput and add redundancy. | Compare the cost per million tokens with the hosted alternative. -->
+<!-- ex: 5 -->
+<!-- q: What do you divide GPU cost per hour by to get cost per token? | cost_per_token = gpu_cost_per_hour / ___ | tokens_per_hour | Use a measured throughput. --></div>
+<p>Estimate capacity from <strong>measured</strong> numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your <strong>peak</strong> traffic in input and output tokens per second, and a <strong>target utilisation</strong> (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with <strong>hosted API prices</strong> for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with <strong>steady high volume</strong>, <strong>data-residency or privacy requirements</strong>, <strong>predictable workloads</strong>, fine-tuned models and the need for control; hosted APIs win for <strong>spiky or low volume</strong>, rapid iteration and top-end quality you cannot match.</p>
+<p>Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor <strong>GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request</strong>, and alert on idle expensive hardware. Guard the <strong>security</strong> of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with <code>trust_remote_code</code> or unsafe pickle loading (modules 36 and 65).</p>
+<p class="flow"><b>The animation shows:</b> Measure tokens per second → Size for peak and headroom → Compute cost per million tokens → Compare with the API. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Capacity and cost planner, with the build-or-buy break-even</h3><p>Prices and throughput are placeholders: measure your own throughput and read current prices.</p>
+<pre tabindex="0"><code class="language-python">import math
+
+def plan(peak_rps, avg_in, avg_out, tok_per_s_per_gpu, gpu_usd_hr, util=0.65, redundancy=1):
+    demand = peak_rps * avg_out                                  # output tokens per second at peak
+    gpus = math.ceil(demand / (tok_per_s_per_gpu * util)) + redundancy
+    cost_hr = gpus * gpu_usd_hr
+    per_m_out = gpu_usd_hr / (tok_per_s_per_gpu * 3600) * 1e6    # dollars per million output tokens at full utilisation
+    return gpus, cost_hr, per_m_out
+
+API_IN, API_OUT = 0.50, 1.50                                     # dollars per million tokens (placeholder prices)
+GPU_HR, THROUGHPUT = 2.00, 2500                                  # dollars per GPU hour and measured tokens per second per GPU (placeholders)
+AVG_IN, AVG_OUT = 900, 250
+
+print(f&quot;{'monthly requests':&gt;17s} {'GPUs':&gt;5s} {'self-host $/month':&gt;18s} {'API $/month':&gt;12s}  cheaper&quot;)
+for monthly in (100_000, 1_000_000, 10_000_000, 100_000_000):
+    peak_rps = monthly / (30 * 24 * 3600) * 3                    # peak is about 3x the average rate
+    gpus, _, _ = plan(peak_rps, AVG_IN, AVG_OUT, THROUGHPUT, GPU_HR)
+    self_cost = gpus * GPU_HR * 24 * 30 + 1500                   # plus a flat allowance for engineering, monitoring and storage
+    api_cost = monthly * (AVG_IN * API_IN + AVG_OUT * API_OUT) / 1e6
+    print(f&quot;{monthly:17,d} {gpus:5d} {self_cost:18,.0f} {api_cost:12,.0f}  {'self-host' if self_cost &lt; api_cost else 'API'}&quot;)
+print(f&quot;\nraw cost at full utilisation: ${plan(1, AVG_IN, AVG_OUT, THROUGHPUT, GPU_HR)[2]:.2f} per million output tokens; real cost is higher because GPUs are idle part of the day&quot;)
+print(&quot;the break-even moves with utilisation, your measured throughput, current prices and how much engineering time you must add&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do you divide GPU cost per hour by to get cost per token?</p><pre tabindex="0"><code>cost_per_token = gpu_cost_per_hour / ___</code></pre><p class="hint">Hint: Use a measured throughput.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/capacity-cost-and-the-build-or-buy-decision">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="distributed-training-data-tensor-and-pipeline-pa.html">❮ Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP</a><a rel="next" href="../ai-security/the-ai-attack-surface-and-threat-modelling.html">The AI attack surface and threat modelling ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

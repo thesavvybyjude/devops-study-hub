@@ -1,0 +1,940 @@
+{
+ "pages": [
+  {
+   "concept": "Shapes of AI endpoints: sync, streaming and asynchronous jobs",
+   "title": "Shapes of AI endpoints: sync, streaming and asynchronous jobs",
+   "examples": [
+    "Idempotent job submission with a worker and status polling"
+   ],
+   "body": "Pick the interaction shape by how long the work takes and who is waiting. **Synchronous request-response** suits short calls (classification, extraction, embeddings) that finish within a few seconds. **Streaming** suits interactive generation: the client sees the first tokens quickly, which improves perceived speed and lets users stop early. **Asynchronous jobs** suit work that takes tens of seconds to minutes or more (long documents, batch embedding, agent runs, image or video generation): the client submits a job and gets an **id**, then polls, subscribes to events or receives a **webhook** when it is done.\n\nA good backend often offers more than one shape over the same core function. Keep business logic out of the HTTP layer so the same function can serve a sync endpoint, a stream and a queue worker. Choose the model call mode on purpose: **batch APIs** from providers cost less and are meant for non-urgent bulk work. Plan the **timeout budget** from the outside in: a mobile client may give up after 30 to 60 seconds, a load balancer may close idle connections sooner, and each internal hop needs a shorter timeout than the one that calls it.",
+   "motion": {
+    "title": "Shapes of AI endpoints: sync, streaming and asynchronous jobs",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Short task",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Interactive chat",
+      "icon": "users",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Long task",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Pick the right shape",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Short work can use a plain request and response.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Interactive chat should stream tokens.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Long work should be a job with an id.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "For work that takes minutes, the client should receive a job what?",
+    "code": "job = submit(task); return job.___",
+    "answers": [
+     [
+      "id"
+     ]
+    ],
+    "hint": "Then it polls or gets a webhook."
+   }
+  },
+  {
+   "concept": "API and schema design for LLM endpoints",
+   "title": "API and schema design for LLM endpoints",
+   "examples": [
+    "Validate a chat request: allowlists, ceilings and problem-style errors"
+   ],
+   "body": "Design the contract before the code. Use **typed request and response schemas** (Pydantic models in FastAPI generate validation and an OpenAPI document automatically). Validate **everything**: allowed model names, maximum prompt size, a ceiling on `max_tokens`, temperature range, the roles in a message list, and **reject unknown fields** so clients cannot smuggle parameters through. Keep the public API **stable and versioned** (`/v1/...`) and decouple it from any provider's format, so changing provider or model does not break clients; return your own model aliases rather than provider-internal ids, and record the exact model and prompt version used in the response metadata for debugging.\n\nUse consistent **error responses**: a machine-readable code, a human message, the field at fault and a request id. The \"problem details\" style (type, title, status, detail) is a good model. Choose status codes carefully: 400 or 422 for invalid input, 401 and 403 for authentication and permission, 404 for missing resources, **429** for rate limits (with a `Retry-After` header), 5xx for your failures and 502 or 503 or 504 for provider failures. Return **usage** (input and output tokens, cost estimate) so clients can see what they spent. Add **idempotency keys** to endpoints with side effects, **pagination** for lists and **request ids** in every response and log line. Document it, publish the OpenAPI file and write contract tests.",
+   "motion": {
+    "title": "API and schema design for LLM endpoints",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Define schema",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Validate every field",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Return typed result and usage",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Version the contract",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Describe requests and responses with a typed schema.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Validate every field and reject unknowns.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Return a typed result with usage, under a versioned path.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which HTTP status code means the client has been rate limited?",
+    "code": "raise HTTPException(status_code=___)",
+    "answers": [
+     [
+      "429"
+     ]
+    ],
+    "hint": "Send a Retry-After header too."
+   }
+  },
+  {
+   "concept": "Streaming with server-sent events",
+   "title": "Streaming with server-sent events",
+   "examples": [
+    "Server-sent events: framing, errors after the start, heartbeats and resuming"
+   ],
+   "body": "**Server-sent events (SSE)** are the standard way to stream LLM output to browsers and apps: a long-lived HTTP response with `Content-Type: text/event-stream` whose body is a series of events separated by blank lines. Each event can have an `id`, an `event` name and `data`. SSE is one-way (server to client), uses plain HTTP, works through most proxies, and browsers' `EventSource` reconnects automatically and sends the **`Last-Event-ID`** header so the server can resume. WebSockets are bidirectional and suit interactive audio or collaborative features, but are more work to run behind proxies; for text generation SSE is usually enough.\n\nStreaming has sharp edges. **Once streaming starts, the HTTP status line has been sent**, so you cannot change it to an error; send errors as a final `error` event and a clear `done` marker. Stream **structured events** (`token`, `tool_call`, `usage`, `error`, `done`) rather than raw text so clients can handle tool use. Send **heartbeats** (comment lines) so proxies do not close an idle connection and disable **proxy buffering** (for example the `X-Accel-Buffering: no` header on nginx). Handle **client disconnects** by cancelling the upstream model call to stop paying for tokens nobody reads. For resumability, store events by run id and replay from `Last-Event-ID`. Count **time to first token (TTFT)** and **tokens per second** separately from total latency. Each open stream holds a connection and a provider concurrency slot for its whole duration, so apply **per-user concurrent-stream limits**.",
+   "motion": {
+    "title": "Streaming with server-sent events",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client opens stream",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Server sends events with ids",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Connection drops",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Resume from last id",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client opens an event stream.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each event has an id.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "After a drop the client resumes from the last id it saw.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which header lets an SSE client resume after a disconnect?",
+    "code": "last_id = request.headers.get('Last-Event-___')",
+    "answers": [
+     [
+      "ID"
+     ]
+    ],
+    "hint": "The browser sends it automatically on reconnect."
+   }
+  },
+  {
+   "concept": "Long-running work: queues, workers, idempotency and webhooks",
+   "title": "Long-running work: queues, workers, idempotency and webhooks",
+   "examples": [
+    "Idempotent job submission with a worker and status polling"
+   ],
+   "body": "When a request cannot finish inside a normal timeout, move it to a **job queue**. The API validates the request, stores a job record (`queued`), enqueues it and returns `202 Accepted` with a job id and a status URL. **Workers** pull jobs, run them (calling models, tools or GPUs), record progress and results and mark them `succeeded` or `failed`. Clients **poll** the status endpoint, subscribe to **events**, or register a **webhook** that your service calls on completion (sign webhook payloads and retry failed deliveries with backoff). Use a real queue (a managed queue, Redis-backed task queue, or a database table with `SELECT ... FOR UPDATE SKIP LOCKED`) and design workers to be **stateless and horizontally scalable**.\n\nRetries and double clicks happen, so make job creation **idempotent**: the client sends an **idempotency key**; the server stores the key with the job and returns the same job for a repeated key within a window. Make worker steps idempotent too, because queues usually deliver **at least once**. Use **visibility timeouts**, a **retry limit** with backoff and a **dead-letter queue** for jobs that keep failing, plus **cancellation** and **priorities**. Keep job inputs and outputs small in the queue and store large files in object storage by reference. Record every state change so you can answer \"what happened to job 123?\".",
+   "motion": {
+    "title": "Long-running work: queues, workers, idempotency and webhooks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Submit with key",
+      "icon": "user",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Queue job",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Worker runs",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Poll or webhook",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client submits work with an idempotency key.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The job is queued and a worker runs it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The client polls, or your service calls its webhook.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which key makes repeated submissions of the same request safe?",
+    "code": "headers['___-Key'] = uuid4().hex",
+    "answers": [
+     [
+      "Idempotency"
+     ]
+    ],
+    "hint": "The server returns the same job."
+   }
+  },
+  {
+   "concept": "Reliability: timeouts, retries, circuit breakers and fallbacks",
+   "title": "Reliability: timeouts, retries, circuit breakers and fallbacks",
+   "examples": [
+    "Retries with exponential backoff, full jitter, Retry-After and a deadline"
+   ],
+   "body": "Provider calls fail in predictable ways: timeouts, connection resets, **429** rate limits and **5xx** overloads. Handle them deliberately. Set **explicit timeouts** for connect, first byte and total time; never use the library default of \"wait forever\". **Retry only what is safe**: transient errors (429, 500, 502, 503, 504, network resets) and **idempotent** calls; never blindly retry calls with side effects, and never retry validation errors (400). Use **exponential backoff with jitter** (a randomised delay) so a fleet of clients does not retry in lockstep and create a retry storm, honour a provider's **`Retry-After`** header, cap the number of attempts and cap total time by the request's **deadline**, so a retry never outlives the caller.\n\nAdd a **circuit breaker**: after repeated failures stop calling the provider for a short period and fail fast (or use a fallback) instead of piling up slow requests; test it periodically with a trial call. Provide **fallbacks**: a second provider or model, a cached answer, a simpler response or a clear \"try again later\". Limit **concurrency** with a semaphore so a slow provider cannot consume every worker. For streams, decide what a retry means mid-stream (usually restart with a note, or resume from stored events). Test failure paths on purpose with fault injection: kill the provider, add latency, return 429s and malformed bodies.",
+   "motion": {
+    "title": "Reliability: timeouts, retries, circuit breakers and fallbacks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Call provider",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Transient error",
+      "icon": "fire",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Wait with jitter",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Retry or fall back",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A provider call fails with a transient error.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Wait a randomised, growing delay and respect Retry-After.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Retry within the deadline, then fall back.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Adding randomness to retry delays is called what?",
+    "code": "delay = min(cap, base * 2 ** n) * random.random()  # ___",
+    "answers": [
+     [
+      "jitter"
+     ]
+    ],
+    "hint": "It prevents synchronised retries."
+   }
+  },
+  {
+   "concept": "Rate limiting, quotas and cost control",
+   "title": "Rate limiting, quotas and cost control",
+   "examples": [
+    "A token bucket that spends estimated tokens, with concurrency limits and reconciliation"
+   ],
+   "body": "Ordinary request-per-second limits are not enough, because one LLM request can cost 100 times another. Limit on several axes at once: **requests per minute (RPM)**, **tokens per minute (TPM)** and **concurrent streams**, plus **daily or monthly spend** per tenant. A **token bucket** is the standard algorithm: the bucket holds up to `capacity` units and refills at `rate` per second; each request removes units in proportion to its **estimated cost** (input tokens plus the maximum output tokens); if there are not enough units the request is rejected with **429** and a `Retry-After` telling the client when to return. After the call, **reconcile** with the provider's reported usage and refund the unused estimate. Compare your local token estimates with provider-reported usage regularly, since tokenizer differences cause drift.\n\nDo this at a **gateway** so every feature shares the same rules, and **partition quota** across tenants, workloads and API keys so no single consumer can use the whole provider allowance. Attach a **cost ledger**: record tenant, model, input and output tokens, cached tokens and price version for every call, and compute spend from it. Set **budgets with alerts** (for example at 80 percent and 100 percent), hard caps for free tiers and an emergency **kill switch**. Use cheaper models for easy requests (**routing or cascades**), set **`max_tokens` ceilings** and keep prompts short. Remember that provider limits reflect their own capacity, so also respect them with client-side throttling.",
+   "motion": {
+    "title": "Rate limiting, quotas and cost control",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Estimate request cost",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check bucket and budget",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Call model",
+      "icon": "robot",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Reconcile usage",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Estimate the cost from the prompt and the maximum output.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Check the token bucket and the tenant's budget.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "After the call, reconcile with the real usage.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which algorithm refills at a steady rate and spends units per request?",
+    "code": "limiter = ___Bucket(rate=100, capacity=500)",
+    "answers": [
+     [
+      "Token"
+     ]
+    ],
+    "hint": "It allows bursts up to the capacity."
+   }
+  },
+  {
+   "concept": "Caching: prompt caching, exact caches and semantic caches",
+   "title": "Caching: prompt caching, exact caches and semantic caches",
+   "examples": [
+    "A cache key that cannot leak across tenants, and a semantic cache with a risky threshold"
+   ],
+   "body": "Three caches help, with different risks. **Provider prompt caching** makes a repeated long prefix (system prompt, tool definitions, documents) cheaper and faster; structure prompts with stable content first and variable content last, and check the provider's rules for minimum sizes and lifetimes. An **exact-match response cache** stores the answer for an identical request. Build the key from everything that affects the answer: **tenant, model, prompt version, normalised messages and all generation parameters**; a key that omits the tenant can leak one customer's answer to another. Use short **TTLs**, skip caching when `temperature` is high or the answer depends on live data, and never cache personal or sensitive responses without a clear policy.\n\nA **semantic cache** returns a stored answer when a new question is *similar* enough (by embedding similarity). It can save a large share of cost on repetitive traffic, but the threshold is a trade-off: set it too low and it returns a confident answer to a **different question** (\"when is tuition due\" versus \"when is tuition refunded\" look very close). Use high thresholds, scope the cache per tenant, restrict it to questions with stable answers (FAQ-style), add a reranker or exact-entity check before serving a hit, log hits for review and measure its error rate on a labelled set. Always provide a way to **invalidate** caches when documents, prompts or models change; include versions in the key.",
+   "motion": {
+    "title": "Caching: prompt caching, exact caches and semantic caches",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Build key with tenant and version",
+      "icon": "lock",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Lookup",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Hit returns",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Miss calls model and stores",
+      "icon": "robot",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Build a key that includes the tenant and every parameter.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Look it up before calling the model.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "On a miss, call the model and store the answer with a TTL.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What must a cache key include to stop one customer seeing another's answer?",
+    "code": "key = hash(___, model, prompt_version, messages)",
+    "answers": [
+     [
+      "tenant"
+     ]
+    ],
+    "hint": "Otherwise answers can leak across customers."
+   }
+  },
+  {
+   "concept": "Authentication, authorisation, multi-tenancy and the OWASP API Top 10",
+   "title": "Authentication, authorisation, multi-tenancy and the OWASP API Top 10",
+   "examples": [
+    "Validate a chat request: allowlists, ceilings and problem-style errors"
+   ],
+   "body": "AI endpoints are APIs first, and the **OWASP API Security Top 10 (2023)** applies directly. **Broken object level authorization (API1)**: every handler that takes an id (a conversation, document, job) must check that this caller owns it; most data breaches in chat products are a missing check on `/conversations/{id}`. **Broken authentication (API2)**: use proven mechanisms (OAuth 2.0 or OpenID Connect for users, short-lived signed tokens, API keys that are hashed at rest, scoped and rotatable), never roll your own. **Broken object property level authorization (API3)**: return only the fields a caller may see and ignore client-supplied fields such as `role` or `tenant_id` (mass assignment). **Unrestricted resource consumption (API4)**: enforce the token, concurrency and spend limits from the previous section, request size limits and timeouts. **Broken function level authorization (API5)**: admin and tool-management routes need separate permissions. **Unrestricted access to sensitive business flows (API6)**: protect high-value flows such as refunds, password reset and bulk generation against automation. **Server-side request forgery (API7)**: if a tool or \"fetch this URL\" feature lets users or the model supply URLs, resolve and allowlist hosts and block internal addresses and cloud metadata endpoints. **Security misconfiguration (API8)**, **improper inventory management (API9)** (old versions and forgotten endpoints) and **unsafe consumption of APIs (API10)**: treat third-party and model responses as untrusted input, which in AI means **model output is untrusted**: validate structured output, escape it before putting it in HTML or SQL, never execute it and never let it choose recipients or URLs unchecked.\n\nFor **multi-tenancy**, carry the tenant id from the authenticated token (never from the request body), apply it in every query and cache key, isolate vector-store filters (module 61), and log tenant ids for audit. Apply **least privilege** to provider keys (separate keys per environment and service, spend limits) and keep secrets in a secret manager. Store minimal personal data, redact it from logs, encrypt in transit and at rest, and follow the Nigeria Data Protection Act and the regulations of any market you serve. Add security headers, restrict CORS to known origins and run dependency and container scans in CI (modules 34 to 37).",
+   "motion": {
+    "title": "Authentication, authorisation, multi-tenancy and the OWASP API Top 10",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Authenticate",
+      "icon": "lock",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Authorise this object",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Limit resources",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Validate model output",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Authenticate the caller with a proven mechanism.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Check that this caller owns the object.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Limit resources and treat model output as untrusted.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which OWASP API risk is a missing ownership check on an object id?",
+    "code": "# API1: Broken Object Level ___",
+    "answers": [
+     [
+      "Authorization"
+     ]
+    ],
+    "hint": "Check ownership in every handler."
+   }
+  },
+  {
+   "concept": "Observability and operating the service",
+   "title": "Observability and operating the service",
+   "examples": [
+    "A cost ledger with budgets and a model cascade"
+   ],
+   "body": "You cannot run what you cannot see. Emit **structured logs** (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts and cost, and **redact** secrets and personal data (log prompts only where policy allows, with retention limits). Emit **metrics**: request rate, error rate by type, latency percentiles, **time to first token**, tokens per second, queue depth, job age, cache hit and wrong-hit rates, rate-limit rejections, provider error rates and spend per tenant. Use **distributed traces** (OpenTelemetry) that connect the API, retrieval, tool calls and model calls so you can see where a slow request spent its time. Define **service-level objectives** (for example 99 percent of requests start streaming within 2 seconds) and alert on **symptoms users feel** plus budget breaches, not only on CPU.\n\nOperate with the habits from earlier modules: configuration and secrets from the environment, **health and readiness endpoints** (readiness checks dependencies; liveness only checks the process), graceful shutdown that lets streams finish, containers with pinned base images (module 6), automated tests including contract tests and fault-injection tests, canary or blue-green deploys, and rollback plans. Version prompts and model aliases like code, and record them in each trace so a regression can be tied to a change. Keep a runbook for the three incidents you will see: provider outage, runaway spend and a leaked key. Module 63 covers evaluation and monitoring of model quality; module 64 covers serving your own models.",
+   "motion": {
+    "title": "Observability and operating the service",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Log each request",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Measure latency and cost",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Trace across services",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Alert on SLO and budget",
+      "icon": "fire",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Log every request with ids, tokens and cost, minus secrets.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Track latency, errors and spend as metrics.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Trace across components and alert on user-visible symptoms.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which metric measures the delay before the first streamed token?",
+    "code": "metrics.observe('___', seconds)",
+    "answers": [
+     [
+      "ttft"
+     ]
+    ],
+    "hint": "Time to first token."
+   }
+  }
+ ]
+}

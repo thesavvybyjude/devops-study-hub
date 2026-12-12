@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Prefill and decode: two different workloads · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub</title>
+<meta name="description" content="Generating text has two phases with opposite characteristics. Prefill processes the entire prompt at once: many tokens in parallel, large matrix…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/prefill-and-decode-two-different-workloads.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Prefill and decode: two different workloads · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta property="og:description" content="Generating text has two phases with opposite characteristics. Prefill processes the entire prompt at once: many tokens in parallel, large matrix…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/prefill-and-decode-two-different-workloads.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Prefill and decode: two different workloads · AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost) · DevOps Study Hub">
+<meta name="twitter:description" content="Generating text has two phases with opposite characteristics. Prefill processes the entire prompt at once: many tokens in parallel, large matrix…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Prefill and decode: two different workloads", "description": "Generating text has two phases with opposite characteristics. Prefill processes the entire prompt at once: many tokens in parallel, large matrix…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/prefill-and-decode-two-different-workloads.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/"}, {"@type": "ListItem", "position": 4, "name": "Prefill and decode: two different workloads", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-infrastructure/prefill-and-decode-two-different-workloads.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
+<article><h1>Prefill and decode: two different workloads</h1>
+<p class="meta">Module 64 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Generating text has two phases with opposite characteristics. <strong>Prefill</strong> processes the entire prompt at once: many tokens in parallel, large matrix multiplications, high arithmetic intensity, so it is <strong>compute-bound</strong>. It determines <strong>time to first token</strong> and grows with prompt length. <strong>Decode</strong> then generates one token per step: each step must read <strong>all the weights</strong> (and the growing KV cache) from memory to produce a single token for each sequence, so it is <strong>memory-bandwidth-bound</strong>. It determines the <strong>inter-token latency</strong> and tokens per second per user.</p>
+<p>A rough decode speed for one sequence is <code>memory bandwidth / bytes read per token</code>. A 16 GB model on a GPU with 1,000 GB/s of bandwidth cannot exceed about 60 tokens per second for a single stream, whatever its FLOPS. The key trick is <strong>batching</strong>: reading the weights once can serve many sequences at the same time, so total throughput rises almost linearly with batch size until compute or KV memory becomes the limit, while per-user speed degrades slowly. That is why a server handles dozens of users far more efficiently than one. Optimisations follow from this split: <strong>chunked prefill</strong> so long prompts do not stall decoding, <strong>prefix caching</strong> to reuse the KV of a shared system prompt, <strong>speculative decoding</strong> (a small draft model proposes tokens that the large model verifies in one pass) and sometimes <strong>disaggregated serving</strong> that runs prefill and decode on different GPUs.</p>
+<ul>
+<li><strong>Prefill:</strong> parallel, compute-bound, sets time to first token.</li>
+<li><strong>Decode:</strong> sequential, memory-bound, sets tokens per second per user.</li>
+<li><strong>Single-stream speed is about bandwidth divided by bytes per token.</strong></li>
+<li><strong>Batching amortises weight reads</strong> across users.</li>
+<li><strong>Chunked prefill, prefix caching, speculative decoding.</strong></li>
+</ul>
+<!-- flow: Read prompt:doc|Prefill in parallel:gear|Decode token by token:server|Stream tokens:check -->
+<!-- say: Prefill reads the whole prompt in parallel and is compute-bound. | Decode produces one token per step and is memory-bound. | Batching shares each weight read across many users. -->
+<!-- ex: 3 -->
+<!-- q: Which phase generates one token at a time and is memory-bandwidth-bound? | phase = '___' | decode | Prefill is compute-bound. --></div>
+<p>Generating text has two phases with opposite characteristics. <strong>Prefill</strong> processes the entire prompt at once: many tokens in parallel, large matrix multiplications, high arithmetic intensity, so it is <strong>compute-bound</strong>. It determines <strong>time to first token</strong> and grows with prompt length. <strong>Decode</strong> then generates one token per step: each step must read <strong>all the weights</strong> (and the growing KV cache) from memory to produce a single token for each sequence, so it is <strong>memory-bandwidth-bound</strong>. It determines the <strong>inter-token latency</strong> and tokens per second per user.</p>
+<p>A rough decode speed for one sequence is <code>memory bandwidth / bytes read per token</code>. A 16 GB model on a GPU with 1,000 GB/s of bandwidth cannot exceed about 60 tokens per second for a single stream, whatever its FLOPS. The key trick is <strong>batching</strong>: reading the weights once can serve many sequences at the same time, so total throughput rises almost linearly with batch size until compute or KV memory becomes the limit, while per-user speed degrades slowly. That is why a server handles dozens of users far more efficiently than one. Optimisations follow from this split: <strong>chunked prefill</strong> so long prompts do not stall decoding, <strong>prefix caching</strong> to reuse the KV of a shared system prompt, <strong>speculative decoding</strong> (a small draft model proposes tokens that the large model verifies in one pass) and sometimes <strong>disaggregated serving</strong> that runs prefill and decode on different GPUs.</p>
+<p class="flow"><b>The animation shows:</b> Read prompt → Prefill in parallel → Decode token by token → Stream tokens. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which phase generates one token at a time and is memory-bandwidth-bound?</p><pre tabindex="0"><code>phase = &#x27;___&#x27;</code></pre><p class="hint">Hint: Prefill is compute-bound.</p>
+<p class="cta"><a class="btn" href="../../#ai-infrastructure/prefill-and-decode-two-different-workloads">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="memory-arithmetic-weights-kv-cache-and-training-.html">❮ Memory arithmetic: weights, KV cache and training state</a><a rel="next" href="the-kv-cache-fragmentation-and-paged-attention.html">The KV cache, fragmentation and paged attention ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

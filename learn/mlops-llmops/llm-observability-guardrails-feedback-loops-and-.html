@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>LLM observability, guardrails, feedback loops and governance · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="Tracing captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-observability-guardrails-feedback-loops-and-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="LLM observability, guardrails, feedback loops and governance · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="Tracing captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-observability-guardrails-feedback-loops-and-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM observability, guardrails, feedback loops and governance · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="Tracing captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "LLM observability, guardrails, feedback loops and governance", "description": "Tracing captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-observability-guardrails-feedback-loops-and-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "LLM observability, guardrails, feedback loops and governance", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/llm-observability-guardrails-feedback-loops-and-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>LLM observability, guardrails, feedback loops and governance</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Tracing</strong> captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can <strong>replay</strong> a failing run, <strong>build test cases</strong> from real failures and <strong>score live traffic</strong>. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).</p>
+<p><strong>Guardrails</strong> run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and <strong>action</strong> checks for agents (module 60). Measure their <strong>false-positive and false-negative rates</strong>; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the <strong>feedback loop</strong>: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track <strong>cost per successful task</strong>, <strong>latency percentiles</strong>, cache hit rates and the <strong>model-upgrade process</strong>: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.</p>
+<p><strong>Governance</strong> ties it together: model and prompt inventory, owners, risk classification, documented intended use, approvals for high-risk changes, data-protection impact assessments where personal data is involved (the Nigeria Data Protection Act, and rules such as the EU AI Act for systems serving those markets), incident response and retention policies. Keep the paperwork light but real: a model card, an evaluation report and an audit trail per release.</p>
+<ul>
+<li><strong>Tracing and replay:</strong> see and reuse real failures.</li>
+<li><strong>Input, output and action guardrails</strong> with their own error rates.</li>
+<li><strong>Feedback loop into the golden set.</strong></li>
+<li><strong>Model upgrade drill:</strong> evaluate, compare cost, roll out gradually.</li>
+<li><strong>Governance:</strong> inventory, owners, cards, approvals, audit trail.</li>
+</ul>
+<!-- flow: Trace each request:eye|Score and sample:chart|Review failures:users|Add to golden set:check -->
+<!-- say: Trace every request with prompt version, tokens and cost. | Score a sample of live traffic. | Review failures and add them to the golden set. -->
+<!-- ex: 8 -->
+<!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. --></div>
+<p><strong>Tracing</strong> captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can <strong>replay</strong> a failing run, <strong>build test cases</strong> from real failures and <strong>score live traffic</strong>. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).</p>
+<p><strong>Guardrails</strong> run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and <strong>action</strong> checks for agents (module 60). Measure their <strong>false-positive and false-negative rates</strong>; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the <strong>feedback loop</strong>: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track <strong>cost per successful task</strong>, <strong>latency percentiles</strong>, cache hit rates and the <strong>model-upgrade process</strong>: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.</p>
+<p class="flow"><b>The animation shows:</b> Trace each request → Score and sample → Review failures → Add to golden set. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>MLflow, DVC and a CI evaluation gate (not run here)</h3><p>Written from the tools' documentation; commands and APIs change, so check the current docs.</p>
+<pre tabindex="0"><code class="language-bash"># Data and model versioning with DVC (pip install dvc), keeping large files out of Git
+dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .gitignore &amp;&amp; git commit -m &quot;track dataset v1&quot;
+dvc remote add -d storage s3://&lt;your-bucket&gt;/dvc          # any object store; credentials come from the environment
+dvc push
+</code></pre>
+<pre tabindex="0"><code class="language-python"># Experiment tracking and registry with MLflow (pip install mlflow scikit-learn)
+import mlflow, mlflow.sklearn
+mlflow.set_experiment(&quot;loan-scoring&quot;)
+with mlflow.start_run():
+    mlflow.log_params({&quot;C&quot;: 0.1, &quot;class_weight&quot;: &quot;balanced&quot;})
+    mlflow.log_param(&quot;data_hash&quot;, &quot;abc123def456&quot;)
+    # ... train model ...
+    mlflow.log_metric(&quot;f1&quot;, 0.75)
+    mlflow.sklearn.log_model(model, &quot;model&quot;, registered_model_name=&quot;loan-scoring&quot;)
+# Promotion by alias after your gates pass:
+#   from mlflow import MlflowClient; MlflowClient().set_registered_model_alias(&quot;loan-scoring&quot;, &quot;production&quot;, version)
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/eval-gate.yml : run the evaluation suite on every prompt or model change
+name: eval-gate
+on: { pull_request: { paths: [&quot;prompts/**&quot;, &quot;app/**&quot;, &quot;evals/**&quot;] } }
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@&lt;pinned-commit-sha&gt;
+      - uses: actions/setup-python@&lt;pinned-commit-sha&gt;
+        with: { python-version: &quot;3.12&quot; }
+      - run: pip install -r requirements.lock
+      - run: python evals/run.py --dataset evals/golden.jsonl --baseline evals/baseline.json --max-regression 0.02
+        env: { LLM_API_KEY: &quot;${{ secrets.LLM_API_KEY }}&quot; }       # a key with a spend limit, never printed in logs
+      - uses: actions/upload-artifact@&lt;pinned-commit-sha&gt;
+        with: { name: eval-report, path: evals/report.json }
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do traces let you do with a failing production run?</p><pre tabindex="0"><code>trace_store.___(run_id)  # re-run it for debugging</code></pre><p class="hint">Hint: They make failures reproducible.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/llm-observability-guardrails-feedback-loops-and-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="llm-evaluation-pipelines-golden-sets-graders-jud.html">❮ LLM evaluation pipelines: golden sets, graders, judges and CI gates</a><a rel="next" href="../ai-infrastructure/why-gpus-and-the-numbers-that-matter.html">Why GPUs, and the numbers that matter ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
