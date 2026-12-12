@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Rollout strategies · Kubernetes · DevOps Study Hub</title>
+<meta name="description" content="RollingUpdate (default): replaces pods gradually, tuned by maxSurge and maxUnavailable (default 25 percent each). Recreate: stop all, then start all…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/rollouts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Rollout strategies · Kubernetes · DevOps Study Hub">
+<meta property="og:description" content="RollingUpdate (default): replaces pods gradually, tuned by maxSurge and maxUnavailable (default 25 percent each). Recreate: stop all, then start all…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/rollouts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rollout strategies · Kubernetes · DevOps Study Hub">
+<meta name="twitter:description" content="RollingUpdate (default): replaces pods gradually, tuned by maxSurge and maxUnavailable (default 25 percent each). Recreate: stop all, then start all…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Rollout strategies", "description": "RollingUpdate (default): replaces pods gradually, tuned by maxSurge and maxUnavailable (default 25 percent each). Recreate: stop all, then start all…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/rollouts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/"}, {"@type": "ListItem", "position": 4, "name": "Rollouts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/rollouts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Kubernetes</a></nav>
+<article><h1>Rollout strategies</h1>
+<p class="meta">Module 17 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>RollingUpdate</strong> (default): replaces pods gradually, tuned by <code>maxSurge</code> and <code>maxUnavailable</code> (default 25 percent each). <strong>Recreate</strong>: stop all, then start all (downtime, simple). <strong>Blue/green</strong> and <strong>canary</strong> are built on top with two Deployments plus Service or Gateway weights, or tools like Argo Rollouts.</p></div>
+<p>Replacing a bus fleet can be done two ways. You can park every old bus at once and wheel out the new ones, and passengers wait. Or you can swap one bus at a time while the route keeps running. Kubernetes offers both.</p>
+<p>The default is <strong>RollingUpdate</strong>. It replaces pods gradually, controlled by two numbers. <code>maxSurge</code> is how many extra pods may exist during the change. <code>maxUnavailable</code> is how many may be missing. Both default to 25 percent. Setting <code>maxSurge: 1</code> and <code>maxUnavailable: 0</code> means the app never drops below its full count of ready pods.</p>
+<p><strong>Recreate</strong> stops every old pod first and then starts the new ones. It is simple, but there is downtime, so it suits apps that cannot run two versions together.</p>
+<p><strong>Blue/green</strong> and <strong>canary</strong> are built on top. You run two Deployments and move traffic with a Service, Gateway weights, or a tool such as Argo Rollouts.</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Downtime</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RollingUpdate</td>
+<td>none, with probes</td>
+<td>most web apps</td>
+</tr>
+<tr>
+<td>Recreate</td>
+<td>yes</td>
+<td>one-version-only apps</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td>none</td>
+<td>testing on a small share</td>
+</tr>
+</tbody>
+</table>
+<p>Watch a rollout with <code>kubectl rollout status</code>, and go back with <code>kubectl rollout undo</code>.</p>
+<p class="flow"><b>The animation shows:</b> Service → v1 pod → v1 pod → v1 pod → v2 pod → v2 pod → v2 pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Scale, update and roll back</h3><p>Day-to-day delivery operations.</p>
+<pre tabindex="0"><code class="language-bash">kubectl scale deploy/web --replicas=5                 # live change only; update replicas in Git too
+kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1   # container=image, triggers a rollout
+kubectl rollout status deploy/web                     # waits until done or failed
+kubectl rollout history deploy/web                    # revisions
+kubectl rollout undo deploy/web                       # back to the previous revision
+kubectl rollout undo deploy/web --to-revision=1       # back to a specific one
+kubectl rollout restart deploy/web                    # rolling restart (picks up changed ConfigMap env)
+</code></pre>
+<h2>Try it</h2><p>Run <code>kubectl set image deploy/web web=nginxinc/nginx-unprivileged:1.27.1</code>, then <code>kubectl rollout status deploy/web</code>. After it finishes, run <code>kubectl rollout undo deploy/web</code> and check <code>kubectl rollout history deploy/web</code> for the revisions.</p>
+<h2>Exercise</h2><p>Go back to the previous revision of the web Deployment.</p><pre tabindex="0"><code>kubectl rollout ___ deploy/web</code></pre><p class="hint">Hint: It is the opposite of doing something.</p>
+<p class="cta"><a class="btn" href="../../#kubernetes/rollouts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="autoscaling.html">❮ Autoscaling</a><a rel="next" href="rbac.html">RBAC ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Namespaces: what the process can see · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub</title>
+<meta name="description" content="A namespace gives a process its own private view of one kind of system resource. Linux has several: pid (process IDs), mnt (mounts), net (network devices…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/namespaces.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Namespaces: what the process can see · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub">
+<meta property="og:description" content="A namespace gives a process its own private view of one kind of system resource. Linux has several: pid (process IDs), mnt (mounts), net (network devices…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/namespaces.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Namespaces: what the process can see · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub">
+<meta name="twitter:description" content="A namespace gives a process its own private view of one kind of system resource. Linux has several: pid (process IDs), mnt (mounts), net (network devices…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Namespaces: what the process can see", "description": "A namespace gives a process its own private view of one kind of system resource. Linux has several: pid (process IDs), mnt (mounts), net (network devices…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/namespaces.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Containers from Scratch: Namespaces, cgroups and Layers", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Containers from Scratch: Namespaces, cgroups and Layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/"}, {"@type": "ListItem", "position": 4, "name": "Namespaces", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/namespaces.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
+<article><h1>Namespaces: what the process can see</h1>
+<p class="meta">Module 41 of 48 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>namespace</strong> gives a process its own private view of one kind of system resource. Linux has several: <code>pid</code> (process IDs), <code>mnt</code> (mounts), <code>net</code> (network devices and routes), <code>uts</code> (hostname), <code>ipc</code> (shared memory), <code>user</code> (user IDs) and <code>cgroup</code>. A process in a new <code>pid</code> namespace sees itself as PID 1 and cannot see the host's processes at all.</p>
+<p>You create namespaces with the <code>unshare</code> command or the <code>clone</code> system call. See what a process belongs to with <code>ls -l /proc/&lt;pid&gt;/ns</code>: each entry is a namespace, and two processes sharing the same number share that view.</p></div>
+<p>A <strong>namespace</strong> gives a process its own private view of one kind of system resource. Linux has several: <code>pid</code> (process IDs), <code>mnt</code> (mounts), <code>net</code> (network devices and routes), <code>uts</code> (hostname), <code>ipc</code> (shared memory), <code>user</code> (user IDs) and <code>cgroup</code>. A process in a new <code>pid</code> namespace sees itself as PID 1 and cannot see the host's processes at all.</p>
+<p>You create namespaces with the <code>unshare</code> command or the <code>clone</code> system call. See what a process belongs to with <code>ls -l /proc/&lt;pid&gt;/ns</code>: each entry is a namespace, and two processes sharing the same number share that view.</p>
+<p class="flow"><b>The animation shows:</b> Host view → New namespace → Own PIDs and hostname. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Make a new process tree and hostname</h3><p><code>unshare</code> runs a command in new namespaces. This gives you a shell that thinks it is PID 1 and has its own hostname.</p>
+<pre tabindex="0"><code class="language-bash">sudo unshare --fork --pid --mount-proc --uts sh -c '
+  hostname boxed
+  echo &quot;my hostname: $(hostname)&quot;
+  echo &quot;my pid: $$&quot;
+  ps -e
+'
+hostname   # your real hostname is unchanged
+</code></pre>
+<h3>Inspect the namespaces of a running container</h3><p>Start a container and compare its namespace numbers with your shell's.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --rm --name ns-demo busybox:1.36 sleep 300
+PID=$(docker inspect -f '{{.State.Pid}}' ns-demo)
+echo &quot;host PID of the container: $PID&quot;
+sudo ls -l /proc/$PID/ns
+ls -l /proc/$$/ns/pid        # a different number: different PID namespace
+sudo nsenter -t &quot;$PID&quot; -n ip addr
+docker stop ns-demo
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which file lists a process&#x27;s namespaces?</p><pre tabindex="0"><code>ls -l /proc/$$/___</code></pre><p class="hint">Hint: Each link is one namespace.</p>
+<p class="cta"><a class="btn" href="../../#containers-scratch/namespaces">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="a-process-in-a-box.html">❮ A process in a box</a><a rel="next" href="chroot-and-pivot-root.html">chroot and pivot_root ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

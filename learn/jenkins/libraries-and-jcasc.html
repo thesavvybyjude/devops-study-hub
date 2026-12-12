@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Shared libraries, JCasC and scaling · Jenkins · DevOps Study Hub</title>
+<meta name="description" content="When ten repos copy the same 80 lines, move them into a shared library (a Git repo with a vars/ folder, loaded with @Library(&#x27;name&#x27;) ). Jenkins…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/libraries-and-jcasc.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Shared libraries, JCasC and scaling · Jenkins · DevOps Study Hub">
+<meta property="og:description" content="When ten repos copy the same 80 lines, move them into a shared library (a Git repo with a vars/ folder, loaded with @Library(&#x27;name&#x27;) ). Jenkins…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/libraries-and-jcasc.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shared libraries, JCasC and scaling · Jenkins · DevOps Study Hub">
+<meta name="twitter:description" content="When ten repos copy the same 80 lines, move them into a shared library (a Git repo with a vars/ folder, loaded with @Library(&#x27;name&#x27;) ). Jenkins…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Shared libraries, JCasC and scaling", "description": "When ten repos copy the same 80 lines, move them into a shared library (a Git repo with a vars/ folder, loaded with @Library('name') ). Jenkins…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/libraries-and-jcasc.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Jenkins", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Jenkins", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}, {"@type": "ListItem", "position": 4, "name": "Libraries and JCasC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/libraries-and-jcasc.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Jenkins</a></nav>
+<article><h1>Shared libraries, JCasC and scaling</h1>
+<p class="meta">Module 10 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>When ten repos copy the same 80 lines, move them into a <strong>shared library</strong> (a Git repo with a <code>vars/</code> folder, loaded with <code>@Library('name') _</code>). <strong>Jenkins Configuration as Code</strong> (JCasC) describes the controller itself (security realm, credentials, tools) in a <code>jenkins.yaml</code>, and <code>jenkins-plugin-cli</code> installs a pinned list of plugins, so a rebuilt server is identical. At scale you replace static agents with on-demand agents: Docker, or pods through the Kubernetes plugin. Back up <code>JENKINS_HOME</code> (jobs, credentials, secrets) and monitor disk, queue length and executor use.</p></div>
+<p>If ten classrooms all photocopy the same 80-line rule sheet, one typo gets copied ten times. Pin the sheet on a shared notice board and everyone reads the same, up-to-date version. A <strong>shared library</strong> is that notice board for pipeline code.</p>
+<p>It is a Git repository with a <code>vars/</code> folder. You load it in a Jenkinsfile with <code>@Library('name') _</code> and call its functions like built-in steps. Fix a bug once and every repo gets the fix.</p>
+<p><strong>Jenkins Configuration as Code (JCasC)</strong> does the same for the server itself. A <code>jenkins.yaml</code> file describes the security realm, credentials and tools, for example <code>numExecutors: 0</code> and <code>allowAnonymousRead: false</code>. Set <code>CASC_JENKINS_CONFIG</code> to its path and pass secrets as environment variables. With <code>jenkins-plugin-cli</code> installing a pinned plugin list, a rebuilt server comes up identical and already hardened.</p>
+<p>As the queue grows, swap static agents for on-demand ones: Docker agents, or pods through the Kubernetes plugin. Keep Jenkins healthy by backing up <code>JENKINS_HOME</code> (jobs, credentials and secrets) and watching disk space, queue length and executor use. A full disk is a classic cause of odd failures.</p>
+<p class="flow"><b>The animation shows:</b> Shared library → Repo A → Repo B → Repo C → jenkins.yaml → Controller. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Configuration as Code (JCasC) starter</h3><p>Describe the controller in a file so a rebuilt Jenkins comes up already hardened. Set <code>CASC_JENKINS_CONFIG=/var/jenkins_home/casc/jenkins.yaml</code> and pass the secrets as environment variables.</p>
+<pre tabindex="0"><code class="language-yaml"># jenkins.yaml
+jenkins:
+  systemMessage: &quot;Managed by JCasC - do not click-edit&quot;
+  numExecutors: 0                       # nothing builds on the controller
+  securityRealm:
+    local:
+      allowsSignup: false               # no self-registration
+      users:
+        - id: &quot;admin&quot;
+          password: &quot;${ADMIN_PASSWORD}&quot; # comes from an environment variable or secret file
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false         # anonymous users see nothing
+</code></pre>
+<h3>Back up and troubleshoot a Jenkins server</h3><p>Most failures are visible in the service log or the build's Console Output.</p>
+<pre tabindex="0"><code class="language-bash">journalctl -u jenkins -f                          # live service log (package install)
+sudo tar czf jenkins-backup-$(date +%F).tgz -C /var/lib/jenkins \
+  jobs config.xml credentials.xml secrets users plugins   # core state to back up
+df -h /var/lib/jenkins                            # full disk is a classic cause of strange failures
+du -sh /var/lib/jenkins/jobs/* | sort -h | tail   # which jobs hoard build history
+</code></pre>
+<p>Restart safely from the browser with <code>/safeRestart</code> (waits for running builds) rather than <code>/restart</code>.</p>
+<h3>Put Jenkins behind HTTPS with Caddy</h3><p>Never expose raw port 8080 to the internet. Caddy gets and renews a certificate automatically (needs a real domain pointing at the server).</p>
+<pre tabindex="0"><code class="language-nginx"># /etc/caddy/Caddyfile
+jenkins.example.com {
+    reverse_proxy localhost:8080     # Caddy terminates TLS and forwards to Jenkins
+}
+</code></pre>
+<p>Then set Manage Jenkins &gt; System &gt; Jenkins URL to <code>https://jenkins.example.com/</code>, and bind Jenkins to localhost with <code>JENKINS_ARGS="--httpListenAddress=127.0.0.1"</code> (or firewall port 8080 with <code>sudo ufw allow from &lt;your-ip&gt; to any port 22</code> and <code>sudo ufw deny 8080</code>).</p>
+<h2>Try it</h2><p>Run <code>docker exec jenkins ls /var/jenkins_home</code> and note the jobs, secrets and plugins folders. Those are what a backup of JENKINS_HOME must protect.</p>
+<h2>Exercise</h2><p>Set the number of build slots on the controller so nothing builds there.</p><pre tabindex="0"><code>numExecutors: ___</code></pre><p class="hint">Hint: A number that means none at all.</p>
+<p class="cta"><a class="btn" href="../../#jenkins/libraries-and-jcasc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="push-vs-pull.html">❮ Push vs pull</a><a rel="next" href="../gitlab/pipelines-and-stages.html">Pipelines and stages ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

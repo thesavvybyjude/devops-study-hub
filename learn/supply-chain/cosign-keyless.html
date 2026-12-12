@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Cosign and keyless signing · Software Supply Chain Security · DevOps Study Hub</title>
+<meta name="description" content="A signature proves a specific image digest was approved by a specific identity. Cosign (part of the Sigstore project) signs container images and stores…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/cosign-keyless.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Cosign and keyless signing · Software Supply Chain Security · DevOps Study Hub">
+<meta property="og:description" content="A signature proves a specific image digest was approved by a specific identity. Cosign (part of the Sigstore project) signs container images and stores…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/cosign-keyless.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cosign and keyless signing · Software Supply Chain Security · DevOps Study Hub">
+<meta name="twitter:description" content="A signature proves a specific image digest was approved by a specific identity. Cosign (part of the Sigstore project) signs container images and stores…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Cosign and keyless signing", "description": "A signature proves a specific image digest was approved by a specific identity. Cosign (part of the Sigstore project) signs container images and stores…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/cosign-keyless.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Cosign keyless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/cosign-keyless.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Software Supply Chain Security</a></nav>
+<article><h1>Cosign and keyless signing</h1>
+<p class="meta">Module 31 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>signature</strong> proves a specific image digest was approved by a specific identity. <strong>Cosign</strong> (part of the Sigstore project) signs container images and stores the signature in the same registry next to the image.</p>
+<p>Old way: you create a long-lived private key and guard it forever. If it leaks, every signature is suspect. <strong>Keyless signing</strong> removes the key. The CI job proves who it is with a short-lived OIDC token (for example, GitHub's token saying "workflow X in repo Y on branch main"). <strong>Fulcio</strong>, Sigstore's certificate authority, swaps that token for a certificate valid for about ten minutes, Cosign signs, and the signing event is written to <strong>Rekor</strong>, a public transparency log. The key is thrown away. To verify, you check the signature, the certificate <strong>identity</strong> (which workflow) and the <strong>issuer</strong> (which OIDC provider). Always sign the <strong>digest</strong> (<code>image@sha256:...</code>), never a tag, because tags move.</p></div>
+<p>A wax seal on a letter proves who sealed it. The old way to sign software was like owning one seal for life: guard it forever, and if it is stolen, every letter becomes doubtful.</p>
+<p><strong>Cosign</strong>, part of the Sigstore project, signs container images and stores the signature in the same registry, next to the image. <strong>Keyless signing</strong> removes the forever seal. Instead, the CI job shows its identity badge: a short-lived <strong>OIDC token</strong> saying, for example, "workflow release.yml in repo X on branch main". Here is the order of events:</p>
+<ol>
+<li>The job asks the OIDC provider for a token.</li>
+<li><strong>Fulcio</strong>, Sigstore's certificate authority, swaps the token for a certificate valid for about ten minutes.</li>
+<li>Cosign signs the image <strong>digest</strong> with a throwaway key.</li>
+<li>The signing event is written to <strong>Rekor</strong>, a public transparency log.</li>
+<li>The key is discarded. Nothing is left to steal.</li>
+</ol>
+<p>Always sign the digest (<code>image@sha256:...</code>), not a tag, because tags can be moved. In GitHub Actions the job needs <code>id-token: write</code> permission, and pull requests from forks do not get that token, which is by design.</p>
+<p>You can also practise with a classic key pair using <code>cosign generate-key-pair</code>. That is fine for learning on a local registry, but real pipelines should prefer keyless. Flags differ a little between Cosign versions, so check <code>cosign sign --help</code>.</p>
+<p class="flow"><b>The animation shows:</b> CI job → OIDC token → Fulcio CA → Cosign → Rekor log → Registry. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Sign and verify an image with a key pair (local practice)</h3><p>Use this to learn Cosign offline with a local registry. Real pipelines should use keyless (next examples). Flags differ slightly between Cosign v2 and v3, so check <code>cosign sign --help</code>.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d -p 5000:5000 --name registry registry:2    # local registry for practice
+docker tag myapp:test localhost:5000/myapp:1 &amp;&amp; docker push localhost:5000/myapp:1
+DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' localhost:5000/myapp:1)
+
+cosign generate-key-pair                    # makes cosign.key (secret) and cosign.pub
+# Sign the digest. Skip the public log because this is a practice image.
+cosign sign --yes --key cosign.key --tlog-upload=false &quot;$DIGEST&quot;
+cosign verify --key cosign.pub --insecure-ignore-tlog=true &quot;$DIGEST&quot;
+</code></pre>
+<h3>Keyless sign and verify in GitHub Actions</h3><p>Use this in the real pipeline. No key to store: the workflow identity is the credential.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/release.yml
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write        # push to GHCR
+  id-token: write        # lets the job request an OIDC token for keyless signing
+  attestations: write    # lets the job store provenance attestations
+jobs:
+  build-sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image digest (keyless)
+        run: cosign sign --yes ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}
+      - name: SLSA build provenance attestation
+        uses: actions/attest-build-provenance@v2   # use the current major version
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+</code></pre>
+<pre tabindex="0"><code class="language-bash"># On your laptop or in a deploy job: verify the signature AND who made it
+cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
+  --certificate-identity &quot;https://github.com/ORG/REPO/.github/workflows/release.yml@refs/heads/main&quot; \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+</code></pre>
+<h2>Try it</h2><p>Run the local key-pair practice with a registry on localhost:5000. Sign the digest, verify it, then verify again with a different public key. It worked when the second check fails.</p>
+<h2>Exercise</h2><p>Sign a digest without an interactive confirmation prompt.</p><pre tabindex="0"><code>cosign sign ___ ghcr.io/org/app@sha256:abc123</code></pre><p class="hint">Hint: It is the flag that answers yes to the confirmation question.</p>
+<p class="cta"><a class="btn" href="../../#supply-chain/cosign-keyless">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="slsa-and-provenance.html">❮ SLSA and provenance</a><a rel="next" href="verifying-identity.html">Verifying identity ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

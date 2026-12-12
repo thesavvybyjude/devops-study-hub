@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Docker agents (ephemeral build environments) · Jenkins · DevOps Study Hub</title>
+<meta name="description" content="With the Docker Pipeline plugin, a stage can run inside a throwaway container: agent { docker { image &#x27;node:22-alpine&#x27; } }. Jenkins starts the container…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/docker-agents.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Docker agents (ephemeral build environments) · Jenkins · DevOps Study Hub">
+<meta property="og:description" content="With the Docker Pipeline plugin, a stage can run inside a throwaway container: agent { docker { image &#x27;node:22-alpine&#x27; } }. Jenkins starts the container…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/docker-agents.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Docker agents (ephemeral build environments) · Jenkins · DevOps Study Hub">
+<meta name="twitter:description" content="With the Docker Pipeline plugin, a stage can run inside a throwaway container: agent { docker { image &#x27;node:22-alpine&#x27; } }. Jenkins starts the container…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Docker agents (ephemeral build environments)", "description": "With the Docker Pipeline plugin, a stage can run inside a throwaway container: agent { docker { image 'node:22-alpine' } }. Jenkins starts the container…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/docker-agents.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Jenkins", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Jenkins", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}, {"@type": "ListItem", "position": 4, "name": "Docker agents", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/docker-agents.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Jenkins</a></nav>
+<article><h1>Docker agents (ephemeral build environments)</h1>
+<p class="meta">Module 10 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use <code>agent none</code> at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (<code>maven:3.9-eclipse-temurin-21</code>), never <code>:latest</code>, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.</p></div>
+<p>Picture a paper cup at a water dispenser. You use it once and bin it, so you never wash up and the next person gets a clean cup. A Docker agent is a clean cup for your build.</p>
+<p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins pulls the image, starts a container, runs your steps and deletes the container afterwards. There is nothing to patch, no idle virtual machine, and upgrading Node is a one-word change in the tag.</p>
+<p>Put <code>agent none</code> at the top of the pipeline when stages need different toolchains, then give each stage its own agent: Maven for the API and Node for the UI. Writing <code>agent any</code> at the top and a Docker agent per stage can make Jenkins behave oddly.</p>
+<p>Always pin the tag, as in <code>maven:3.9-eclipse-temurin-21</code>. The word <code>latest</code> changes over time, and your builds stop being reproducible.</p>
+<p>Docker agents suit builds and tests. They are not ideal for heavy, stateful workloads such as a production database. Afterwards, run <code>docker ps -a</code> to confirm the build containers are gone.</p>
+<p class="flow"><b>The animation shows:</b> Jenkins → node:22-alpine → Agent container → Build output → docker ps -a. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Docker agent per stage (agent none)</h3><p>Run each stage in the right toolchain image, with nothing installed on the node itself.</p>
+<pre tabindex="0"><code class="language-groovy">pipeline {
+  agent none                                   // no global agent, each stage picks its own
+  stages {
+    stage('API build') {
+      agent { docker { image 'maven:3.9-eclipse-temurin-21' } }   // pinned tag
+      steps { sh 'mvn -B -q clean package' }                      // -B = batch mode, quieter logs
+    }
+    stage('UI build') {
+      agent { docker { image 'node:22-alpine' } }
+      steps {
+        sh 'npm ci'                                               // exact versions from the lock file
+        sh 'npm run build'
+      }
+    }
+  }
+}
+</code></pre>
+<p>Verify the containers disappear afterwards with <code>docker ps -a</code>.</p>
+<h3>Jenkins image that can run Docker commands</h3><p>To build images from pipelines you need a Docker CLI inside Jenkins and access to the host's Docker daemon. Mounting the socket is convenient for a lab, but it gives the container root-equivalent power over the host (see Security notes).</p>
+<pre tabindex="0"><code class="language-dockerfile"># Dockerfile.jenkins
+FROM jenkins/jenkins:lts-jdk21
+USER root
+# docker.io is the Ubuntu/Debian Docker package; we only use its CLI inside this image
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends docker.io \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+USER jenkins
+# install a pinned plugin list at build time
+COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
+RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
+</code></pre>
+<pre tabindex="0"><code class="language-bash">cat &gt; plugins.txt &lt;&lt;'EOF'
+git
+workflow-aggregator
+docker-workflow
+credentials-binding
+configuration-as-code
+timestamper
+EOF
+docker build -f Dockerfile.jenkins -t my-jenkins:lts .
+docker run -d --name jenkins -p 8080:8080 -p 50000:50000 \
+  -v jenkins_home:/var/jenkins_home \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --group-add &quot;$(stat -c '%g' /var/run/docker.sock)&quot; \
+  my-jenkins:lts          # --group-add gives the jenkins user the socket's group
+</code></pre>
+<h3>Give a package-installed Jenkins access to Docker</h3><p>If you installed Jenkins with apt and a job fails with "permission denied ... docker daemon socket", the jenkins user is not in the docker group.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt install -y docker.io
+sudo usermod -aG docker jenkins       # add the service user to the docker group
+sudo systemctl restart docker
+sudo systemctl restart jenkins        # group membership is read at process start
+sudo -u jenkins docker run --rm hello-world   # proves it works as the jenkins user
+</code></pre>
+<p>Membership of the <code>docker</code> group is effectively root on that host, so only do this on a dedicated build machine.</p>
+<h2>Try it</h2><p>Build a pipeline whose agent is <code>docker { image 'node:22-alpine' }</code> and whose step runs <code>node --version</code>. The console shows a version like v22.x.x, and <code>docker ps -a --filter ancestor=node:22-alpine</code> lists nothing afterwards.</p>
+<h2>Exercise</h2><p>Run this stage inside the node:22-alpine container.</p><pre tabindex="0"><code>agent { docker { ___ &#x27;node:22-alpine&#x27; } }</code></pre><p class="hint">Hint: Docker calls the packaged filesystem an ... .</p>
+<p class="cta"><a class="btn" href="../../#jenkins/docker-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="variables-and-parameters.html">❮ Variables and parameters</a><a rel="next" href="credentials.html">Credentials ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

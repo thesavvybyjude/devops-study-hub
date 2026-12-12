@@ -25,6 +25,7 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 - **Exams and certificates**: a timed exam for every module and six certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 628 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
 - **Sandbox simulators** that run in the page with nothing to install: a toy Linux shell, Docker, Kubernetes with kubectl and Helm, a network with hidden faults to diagnose, Git with merge conflicts and a CI pipeline, a Kanban flow lab, an editor-keys drill, a spaced-repetition review queue and built-in docs. They are simplified on purpose and are not real machines
+- **Readable without JavaScript**: every module and page is also pre-rendered as plain HTML under [`learn/`](learn/) with a sitemap, canonical URLs, structured data, `robots.txt` and `llms.txt`, so search engines and AI assistants can read and cite the lessons. The interactive site links to and from them
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
@@ -40,17 +41,17 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 | Group | Modules |
 |---|---|
 | Start here | DevOps Introduction & Culture, Roadmap & Career Path |
-| Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub |
-| Containers | Docker & Compose, Container Security |
+| Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub, Network Troubleshooting (ARP, DHCP and the path of a URL) |
+| Containers | Docker & Compose, Container Security, Containers from Scratch (namespaces, cgroups, layers) |
 | CI/CD | CI/CD & GitHub Actions, Jenkins, GitLab CI & Other Pipelines, Release Strategies & GitOps |
-| Cloud & IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management |
-| Kubernetes | Kubernetes, Kubernetes Security |
-| Operate | Monitoring, Logging & Observability, SRE, Incidents & Troubleshooting |
+| Cloud & IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management, Project: A Cluster with Terraform and Ansible |
+| Kubernetes | Kubernetes, Kubernetes Security, Kubernetes by Hand (kubeadm, etcd, upgrades) |
+| Operate | Monitoring, Logging & Observability, SRE, Incidents & Troubleshooting, Monitoring Deep Dive (PromQL, Alertmanager, LogQL, traces), On-Call Shift and Final Practical |
 | Security | DevSecOps Pipeline, Security Foundations (Security+) |
 | DevSecOps Track | Threat Modeling & Security Requirements, Secure Coding, SAST & SCA, Secrets Management & Zero Trust, Software Supply Chain Security, DAST & API Security, IaC Security & Policy as Code, Runtime Security, Detection & SOC, Incident Response & Compliance as Code, "Capstone: Secure Pipeline to Kubernetes" |
 | AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Scale | Enterprise DevOps, ITIL & Metrics, Microservices, APIs & Edge |
-| Practice | Projects & Capstones, Interview Prep |
+| Practice | Projects & Capstones, Interview Prep, Career: Interviews, CV and the Job Hunt, Ten Pet Projects on Real Machines |
 | Bonus Engineering | System Design (project: Savvy Links), Spec-Driven Development with AI Agents |
 
 ## Run it locally
@@ -77,10 +78,11 @@ bash setup/verify-toolbox.sh
 
 ## Publishing (automated)
 
-Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check in light and dark, opens all 1,070 routes in a headless browser, runs an end-to-end test of the exam and certificate flow, drives every sandbox simulator, validates the 628-question bank, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
+Push to `main` and GitHub Actions does the rest: rebuilds the data, checks every code block in the lessons, runs an accessibility check in light and dark, opens all 1,070 routes in a headless browser, runs an end-to-end test of the exam and certificate flow, drives every sandbox simulator, validates the 628-question bank, rebuilds the static pages and fails on any difference or broken link, then deploys to GitHub Pages. A health check then opens a sample of live pages every 6 hours and raises an issue if the site breaks. A pull request runs the same checks without deploying.
 
 ```bash
-tools/publish.sh "what changed"     # build + check + commit + push in one command
+tools/publish.sh "what changed"     # build data + static pages, check, commit, push in one command
+python3 tools/build.py && python3 tools/prerender.py   # needs: pip install pyyaml markdown==3.11
 ```
 One-time setup: in the repo go to Settings → Pages → Source: GitHub Actions.
 

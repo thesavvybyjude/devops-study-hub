@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Gateway API · Microservices, APIs &amp; Edge · DevOps Study Hub</title>
+<meta name="description" content="Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller)…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/gateway-api.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Gateway API · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta property="og:description" content="Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller)…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/gateway-api.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gateway API · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta name="twitter:description" content="Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller)…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gateway API", "description": "Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/gateway-api.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Microservices, APIs & Edge", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Microservices, APIs & Edge", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}, {"@type": "ListItem", "position": 4, "name": "Gateway API", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/gateway-api.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. Microservices, APIs &amp; Edge</a></nav>
+<article><h1>Gateway API</h1>
+<p class="meta">Module 24 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Ingress has a thin spec, so vendors bolted features on through annotations that differ per controller. It also mixes platform concerns (which controller) with app concerns (routes) in one object. <strong>Gateway API</strong> fixes this with three roles: <strong>GatewayClass</strong> (which controller, owned by the platform team), <strong>Gateway</strong> (listeners such as port 80, owned by infra), <strong>HTTPRoute</strong> (hosts, paths, rewrites, weights, owned by app teams). Traffic splitting is a first-class field: weights 8 and 2 give a roughly 80/20 split, which is also how you do a canary. Gateway API is the direction of travel; the ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller and check current status.</p></div>
+<p>Picture an airport. The airport authority decides which kind of runways exist, the terminal operator opens gates on them, and each airline chooses which flights use which gate. Three groups, three jobs, no one stepping on another.</p>
+<p>Ingress mixed all of that into one object and left advanced features to vendor-specific annotations that differ from controller to controller. <strong>Gateway API</strong> splits the work into three roles:</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Owned by</th>
+<th>Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GatewayClass</td>
+<td>Platform team</td>
+<td>Which controller to use</td>
+</tr>
+<tr>
+<td>Gateway</td>
+<td>Infrastructure</td>
+<td>Which listeners, such as port 80</td>
+</tr>
+<tr>
+<td>HTTPRoute</td>
+<td>App teams</td>
+<td>Hosts, paths, rewrites and weights</td>
+</tr>
+</tbody>
+</table>
+<p>An HTTPRoute attaches to a Gateway with <code>parentRefs</code>. Because weights are a normal field, traffic splitting needs no annotation: weights 8 and 2 send roughly 80 percent of requests to one backend and 20 percent to the other. That is exactly how you run a <strong>canary</strong>, a small trial of a new version.</p>
+<p>Watch the canary's error rate and latency. If they stay healthy, raise the new version's weight. If they climb, set it back to 0 for an instant rollback.</p>
+<p>Gateway API is the direction of travel. The ingress-nginx project was announced for retirement in 2025, so for new clusters prefer Gateway API or another maintained controller, and check current status before you choose.</p>
+<p>You can also canary with two Deployments sharing one pod label: replica counts set the share.</p>
+<p class="flow"><b>The animation shows:</b> Visitors → GatewayClass → Gateway :80 → HTTPRoute → orders v1 → orders v2. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Gateway API with a weighted split</h3><p>Install a Gateway API controller such as Envoy Gateway first (its docs give the Helm command). A weight of 8 and 2 gives about 80/20.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: orders-route }
+spec:
+  parentRefs:
+    - name: eg                          # the Gateway object, owned by the platform team
+  hostnames: [&quot;shop.local&quot;]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - { name: orders,    port: 8080, weight: 8 }   # stable version
+        - { name: orders-v2, port: 8080, weight: 2 }   # canary version
+</code></pre>
+<h3>Canary with shared labels</h3><p>Two Deployments with the same pod label put both behind one Service; replica counts set the traffic share.</p>
+<pre tabindex="0"><code class="language-bash">kubectl scale deploy orders-canary --replicas=1   # 1 canary pod ...
+kubectl scale deploy orders --replicas=3          # ... plus 3 stable = about 25% canary
+kubectl rollout status deploy/orders-canary
+kubectl scale deploy orders-canary --replicas=0   # instant rollback if errors rise
+</code></pre>
+<h2>Try it</h2><p>On a test cluster run <code>kubectl scale deploy orders-canary --replicas=1</code> and <code>kubectl scale deploy orders --replicas=3</code>, then curl the Service several times. It worked if about one reply in four comes from the canary.</p>
+<h2>Exercise</h2><p>Name the HTTPRoute backend field that decides the traffic share.</p><pre tabindex="0"><code>{ name: orders-v2, port: 8080, ___: 2 }</code></pre><p class="hint">Hint: A heavier one gets more traffic.</p>
+<p class="cta"><a class="btn" href="../../#architecture/gateway-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="service-and-ingress.html">❮ Service and Ingress</a><a rel="next" href="api-gateway.html">API gateway ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

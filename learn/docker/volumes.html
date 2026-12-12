@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Volumes and bind mounts · Docker &amp; Compose · DevOps Study Hub</title>
+<meta name="description" content="Container data dies with the container, which is fine for stateless apps and fatal for databases. A named volume is storage managed by Docker (under…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/volumes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Volumes and bind mounts · Docker &amp; Compose · DevOps Study Hub">
+<meta property="og:description" content="Container data dies with the container, which is fine for stateless apps and fatal for databases. A named volume is storage managed by Docker (under…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/volumes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Volumes and bind mounts · Docker &amp; Compose · DevOps Study Hub">
+<meta name="twitter:description" content="Container data dies with the container, which is fine for stateless apps and fatal for databases. A named volume is storage managed by Docker (under…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Volumes and bind mounts", "description": "Container data dies with the container, which is fine for stateless apps and fatal for databases. A named volume is storage managed by Docker (under…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/volumes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Volumes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/volumes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Docker &amp; Compose</a></nav>
+<article><h1>Volumes and bind mounts</h1>
+<p class="meta">Module 7 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Container data dies with the container, which is fine for stateless apps and fatal for databases. A <strong>named volume</strong> is storage managed by Docker (under <code>/var/lib/docker/volumes</code>) that is mounted into the container; delete the container and the volume survives, ready to mount into a new one. A <strong>bind mount</strong> maps any host folder in (<code>-v $(pwd):/app</code>), ideal in development for live code reload, but the container can write to your source. Use volumes for databases in production; bind mounts for dev. Add <code>:ro</code> to mount read-only. The long form <code>--mount type=volume,source=data,target=/data</code> is clearer than <code>-v</code>.</p></div>
+<p>A container is like a hotel room: when the guest leaves, the room is cleaned and everything left behind is gone. A volume is a storage locker down the hall. Guests come and go, and the locker keeps its contents.</p>
+<p>Without a mount, anything a container writes sits in its thin writable layer and is deleted with it. That is fine for stateless apps and fatal for a database. A <strong>named volume</strong> is storage managed by Docker, kept under <code>/var/lib/docker/volumes</code>. You attach it with <code>-v name:/path</code>. Remove the container and the volume survives, ready to attach to the next one.</p>
+<p>A <strong>bind mount</strong> instead maps a folder from your host, such as <code>-v "$(pwd)":/app</code>. Edits on your laptop appear instantly inside the container, which is perfect for live-reload during development. The container can also write back into your source folder, so add <code>:ro</code> to make the mount read-only.</p>
+<p>A good rule: volumes for data you must keep, such as databases, and bind mounts for code you are editing. The longer <code>--mount type=volume,source=data,target=/data</code> form is easier to read than <code>-v</code>. Use <code>docker volume ls</code> and <code>docker volume inspect</code> to see what exists.</p>
+<p class="flow"><b>The animation shows:</b> db1 → demo-data → db2 → Host disk. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Volumes: prove data survives a container</h3><p>Use a named volume for anything that must persist.</p>
+<pre tabindex="0"><code class="language-bash">docker volume create demo-data
+docker run -d --name db1 -v demo-data:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=devonly postgres:16-alpine
+docker rm -f db1                                   # container gone...
+docker run -d --name db2 -v demo-data:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=devonly postgres:16-alpine  # ...data still attached
+docker volume inspect demo-data                    # shows the real path on the host
+docker volume ls                                   # Compose prefixes names with the project
+docker run --rm -v demo-data:/d -v &quot;$PWD&quot;:/backup alpine \
+  tar czf /backup/demo-data.tgz -C /d .            # simple backup of a volume
+</code></pre>
+<h3>Bind mount for live development</h3><p>Edit on the host, see changes in the container, but keep the container's own node_modules.</p>
+<pre tabindex="0"><code class="language-bash"># first -v: host folder over /app (two-way sync)
+# second -v: a more specific anonymous volume wins, so the container keeps its own node_modules
+docker run -d --name devapi -p 3000:3000 \
+  -v &quot;$(pwd)&quot;:/app \
+  -v /app/node_modules \
+  myapi:dev
+docker run --rm -v &quot;$(pwd)&quot;:/app:ro alpine ls /app   # :ro = read-only mount
+</code></pre>
+<h2>Try it</h2><p>Run <code>docker volume create demo-data</code>, then <code>docker volume ls</code>. The name <code>demo-data</code> appears in the list, so you know Docker created storage that exists apart from any container.</p>
+<h2>Exercise</h2><p>Bind-mount the current folder into /app as read-only.</p><pre tabindex="0"><code>docker run --rm -v &quot;$(pwd)&quot;:/app:___ alpine ls /app</code></pre><p class="hint">Hint: It is a two-letter suffix meaning the same as read-only.</p>
+<p class="cta"><a class="btn" href="../../#docker/volumes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="cmd-entrypoint.html">❮ CMD &amp; ENTRYPOINT</a><a rel="next" href="networks-ports.html">Networks &amp; ports ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

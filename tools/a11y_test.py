@@ -3,7 +3,8 @@ Setup: npm i axe-core && pip install playwright. Serve the repo on :8765 first. 
 import asyncio, json, collections
 from playwright.async_api import async_playwright
 axe=open('node_modules/axe-core/axe.min.js').read()
-routes=['home','setup','plan','share','reference','kubernetes','docker/layers-cache','system-design','system-design/caching','spec-driven-dev','spec-driven-dev/ears','secure-code/untrusted-input','docker/quiz','docker/labs','docker/exercises','cards','exams','exam/m-docker','certs','sandbox','sandbox/network','sandbox/flow','sandbox/review','sandbox/docs','placement/docker','k8s-by-hand','network-troubleshooting/path-of-a-url','verify/foundations/93/2026-12-11/ABCD-1234-EF56/Jude%20Thompson']
+routes=['home','setup','plan','share','reference','kubernetes','docker/layers-cache','system-design','system-design/caching','spec-driven-dev','spec-driven-dev/ears','secure-code/untrusted-input','docker/quiz','docker/labs','docker/exercises','cards','exams','exam/m-docker','certs','sandbox','sandbox/network','sandbox/flow','sandbox/review','sandbox/docs','placement/docker','k8s-by-hand','network-troubleshooting/path-of-a-url','verify/foundations/93/2026-12-11/ABCD-1234-EF56/Jude%20Thompson','learn/','learn/docker/','learn/docker/layers-cache.html','learn/intro/what-it-is.html','learn/system-design/caching.html','404.html']
+routes=[r for r in routes if r.startswith(__import__('os').environ.get('ONLY',''))]
 async def main():
     agg=collections.defaultdict(lambda:[0,set(),''])
     async with async_playwright() as p:
@@ -11,7 +12,7 @@ async def main():
         for theme in ['light','dark']:
             pg=await b.new_page(viewport={'width':1280,'height':900}, color_scheme=theme)
             for r in routes:
-                await pg.goto(__import__('os').environ.get('BASE','http://localhost:8765/')+'#'+r); await pg.wait_for_timeout(1800)
+                await pg.goto(__import__('os').environ.get('BASE','http://localhost:8765/')+('' if r.startswith(('learn/','404')) else '#')+r); await pg.wait_for_timeout(1800)
                 await pg.evaluate(axe)
                 res=await pg.evaluate("axe.run({runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help,ex:v.nodes[0].html.slice(0,110),sel:v.nodes[0].target.join(' ')})))")
                 for v in res:

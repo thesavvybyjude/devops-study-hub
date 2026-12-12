@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Handling overlapping incidents · On-Call Shift and Final Practical · DevOps Study Hub</title>
+<meta name="description" content="Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/overlapping-incidents.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Handling overlapping incidents · On-Call Shift and Final Practical · DevOps Study Hub">
+<meta property="og:description" content="Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/overlapping-incidents.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Handling overlapping incidents · On-Call Shift and Final Practical · DevOps Study Hub">
+<meta name="twitter:description" content="Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Handling overlapping incidents", "description": "Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/overlapping-incidents.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "On-Call Shift and Final Practical", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "On-Call Shift and Final Practical", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/"}, {"@type": "ListItem", "position": 4, "name": "Overlapping incidents", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/oncall-final/overlapping-incidents.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">46. On-Call Shift and Final Practical</a></nav>
+<article><h1>Handling overlapping incidents</h1>
+<p class="meta">Module 46 of 48 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note, and tell stakeholders that you are doing so. Do not abandon a half-finished safe fix to chase a new alert unless the new one is worse. If you are overloaded, ask for the backup. Asking for help is part of the job.</p></div>
+<p>Real shifts rarely bring one problem at a time. Keep a written list ordered by user impact. Work on the highest, hand off or park the others with a note, and tell stakeholders that you are doing so. Do not abandon a half-finished safe fix to chase a new alert unless the new one is worse. If you are overloaded, ask for the backup. Asking for help is part of the job.</p>
+<p class="flow"><b>The animation shows:</b> Incident list → Highest impact first → Park the rest. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Three overlapping incidents (a practice scenario)</h3><p>A partner (or this script) breaks three things in a Compose or cluster lab. You prioritise by user impact. The script only prints the scenario; you decide the order and fix them.</p>
+<pre tabindex="0"><code class="language-python"># scenario.py - prints a shift script for you to work through
+import random, textwrap
+
+incidents = [
+    (&quot;web returns 502 for all users&quot;, &quot;SEV1&quot;, &quot;app container crashed after a bad config&quot;),
+    (&quot;checkout is slow, p95 at 4s&quot;, &quot;SEV2&quot;, &quot;database connection pool exhausted&quot;),
+    (&quot;disk 85% full on the logging node&quot;, &quot;SEV3&quot;, &quot;log rotation stopped after an upgrade&quot;),
+]
+random.shuffle(incidents)
+print(&quot;SHIFT SCENARIO (hidden causes shown only after you finish)\n&quot;)
+for i, (symptom, sev, _) in enumerate(incidents, 1):
+    print(f&quot;{i}. {symptom}   [reported severity: {sev}]&quot;)
+print(textwrap.dedent(&quot;&quot;&quot;
+    Task: decide the order, write a status update, mitigate each, and log every step.
+    Rules: one change at a time, announce before acting, note how to undo.
+&quot;&quot;&quot;))
+input(&quot;press Enter to reveal the causes &quot;)
+for symptom, sev, cause in incidents:
+    print(f&quot;- {symptom}: {cause}&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How do you order several incidents?</p><pre tabindex="0"><code>by user ___</code></pre><p class="hint">Hint: Who is hurt most.</p>
+<p class="cta"><a class="btn" href="../../#oncall-final/overlapping-incidents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="first-questions.html">❮ First questions</a><a rel="next" href="communication.html">Communication ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

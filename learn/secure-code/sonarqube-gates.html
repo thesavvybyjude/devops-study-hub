@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>SonarQube and quality gates · Secure Coding, SAST &amp; SCA · DevOps Study Hub</title>
+<meta name="description" content="SonarQube is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sonarqube-gates.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="SonarQube and quality gates · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta property="og:description" content="SonarQube is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sonarqube-gates.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SonarQube and quality gates · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta name="twitter:description" content="SonarQube is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "SonarQube and quality gates", "description": "SonarQube is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sonarqube-gates.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "SonarQube gates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sonarqube-gates.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>SonarQube and quality gates</h1>
+<p class="meta">Module 29 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>SonarQube</strong> is a server that stores analysis history for each project and rates it: security, reliability and maintainability from A (best) to E, plus coverage and duplication. Community Build is free and self-hosted, a good fit for a 16 GB laptop in Docker.</p>
+<p>A <strong>quality gate</strong> is a set of pass or fail conditions evaluated after each analysis, for example "security rating on new code is A" and "all new hotspots reviewed". The default "Sonar way" gate judges <strong>new code</strong> only, so old problems do not block today's work but nothing new gets worse. That is the "clean as you code" idea.</p>
+<p>The gate is a decision, not a dashboard. It only protects you when something downstream reads the result.</p></div>
+<p>A school report card turns a pile of marks into a few grades and a pass or fail. SonarQube does the same for code quality. It stores every analysis for a project, then rates security, reliability and maintainability from A (best) to E, along with coverage and duplication.</p>
+<p>The Community Build is free and runs in Docker on your laptop, which makes it perfect for learning. Scanners such as <code>sonar-scanner</code> send results to it, and it keeps the history.</p>
+<p>A <strong>quality gate</strong> is a short list of pass or fail conditions checked after each analysis. Examples: security rating on new code is A, all new security hotspots are reviewed, coverage on new code is at least 80%. If any condition fails, the gate status is <strong>ERROR</strong>.</p>
+<p>The default gate, "Sonar way", judges <strong>new code</strong> only. That idea is called <strong>clean as you code</strong>: old problems do not block today's work, but nothing new is allowed to make things worse. For a security-focused team, create a stricter custom gate and assign it to the project.</p>
+<p>A gate is only a decision. It protects you when a pipeline reads the result and acts on it, which is the next page.</p>
+<p class="flow"><b>The animation shows:</b> Scanner → SonarQube → Ratings → Quality gate → Status. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run SonarQube locally in Docker</h3><p>Start the free Community Build on your machine; it needs a kernel setting and about 2 to 4 GB of RAM.</p>
+<pre tabindex="0"><code class="language-bash"># SonarQube embeds a search engine that needs a larger mmap limit
+sudo sysctl -w vm.max_map_count=524288
+# Named volumes keep your projects and rules between restarts
+docker run -d --name sonarqube -p 9000:9000 \
+  -v sonar_data:/opt/sonarqube/data \
+  -v sonar_logs:/opt/sonarqube/logs \
+  sonarqube:community
+# Wait 1-2 minutes, then check it is ready
+curl -s http://localhost:9000/api/system/status   # {&quot;status&quot;:&quot;UP&quot;,...}
+# Open http://localhost:9000  login admin / admin, then change the password
+</code></pre>
+<h3>Scan a project with SonarQube</h3><p>Create a project and a token in the UI (My Account, Security), keep the token in an env var, then scan with the official scanner image.</p>
+<pre tabindex="0"><code class="language-ini"># sonar-project.properties  (exact filename, in the project root)
+sonar.projectKey=vuln-api
+sonar.projectName=Vulnerable API
+sonar.sources=.
+sonar.exclusions=.venv/**,tests/**
+sonar.python.version=3.12
+</code></pre>
+<pre tabindex="0"><code class="language-bash">export SONAR_TOKEN=paste-your-token-here        # never commit this
+# --network host lets the container reach localhost:9000 on Linux
+docker run --rm --network host \
+  -e SONAR_HOST_URL=http://localhost:9000 \
+  -e SONAR_TOKEN \
+  -v &quot;$PWD:/usr/src&quot; \
+  sonarsource/sonar-scanner-cli
+# Results appear at http://localhost:9000/dashboard?id=vuln-api
+</code></pre>
+<h2>Try it</h2><p>Start SonarQube with Docker and wait until the status check returns UP. Then open localhost:9000 in your browser and log in.</p>
+<h2>Exercise</h2><p>Publish SonarQube&#x27;s web port 9000 to the host.</p><pre tabindex="0"><code>docker run -d --name sonarqube ___ 9000:9000 sonarqube:community</code></pre><p class="hint">Hint: The same flag you use to publish any container port.</p>
+<p class="cta"><a class="btn" href="../../#secure-code/sonarqube-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sca-and-cves.html">❮ SCA and CVEs</a><a rel="next" href="enforcement.html">Enforcement ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

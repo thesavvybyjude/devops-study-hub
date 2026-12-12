@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Runtime detection and incident response · Container Security · DevOps Study Hub</title>
+<meta name="description" content="Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/detect-and-respond.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Runtime detection and incident response · Container Security · DevOps Study Hub">
+<meta property="og:description" content="Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/detect-and-respond.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Runtime detection and incident response · Container Security · DevOps Study Hub">
+<meta name="twitter:description" content="Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Runtime detection and incident response", "description": "Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/detect-and-respond.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Detect and respond", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/detect-and-respond.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
+<article><h1>Runtime detection and incident response</h1>
+<p class="meta">Module 8 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under <code>/etc</code>. Ship container logs and Kubernetes audit logs to a central place, alert on crash loops and unusual egress, and keep a runbook: isolate (network policy or scale to zero, do not delete evidence yet), capture logs and the image digest, rotate any secret the pod could read, rebuild from a clean image, and write down the lesson. Rebuild-and-redeploy beats patching a live container.</p></div>
+<p>Even the best house has a smoke alarm and a fire plan, because locks sometimes fail. In the same way, prevention sometimes fails, and you need to notice and respond quickly.</p>
+<p><strong>Falco</strong> is an eBPF-based tool that watches system calls and raises an alert on odd behaviour. Two classic examples are a shell starting inside a web container and a write under <code>/etc</code>. Pair it with central container logs, Kubernetes audit logs and alerts for crash loops and unusual outbound traffic.</p>
+<p>Keep a short runbook so nobody has to invent the steps in a panic:</p>
+<ol>
+<li><strong>Isolate.</strong> Cut the network with a policy or scale to zero, but do not delete evidence yet.</li>
+<li><strong>Capture.</strong> Save logs and the image digest.</li>
+<li><strong>Rotate.</strong> Replace any secret the pod could read.</li>
+<li><strong>Rebuild.</strong> Deploy from a clean image.</li>
+<li><strong>Learn.</strong> Write down what happened and which control to add.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Prevent</th>
+<th>Detect</th>
+<th>Respond</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hardened image and pod</td>
+<td>Falco and central logs</td>
+<td>Runbook and rebuild</td>
+</tr>
+</tbody>
+</table>
+<p>Rebuilding and redeploying beats patching a live container, because you end up with something you can trust again.</p>
+<p>After every incident, add the missing control, so the same trick fails next time.</p>
+<p class="flow"><b>The animation shows:</b> Web container → Falco → Alert → On-call team → Clean rebuild. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Write a five-line runbook in a text file with the headings Isolate, Capture, Rotate, Rebuild and Learn. Fill in one real command or action under each heading for your own project.</p>
+<h2>Exercise</h2><p>Name the eBPF-based tool that alerts when a shell starts in a web container.</p><pre tabindex="0"><code>___ watches system calls and raises runtime alerts.</code></pre><p class="hint">Hint: It is named after a fast bird of prey.</p>
+<p class="cta"><a class="btn" href="../../#container-security/detect-and-respond">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sbom-and-signing.html">❮ SBOM and signing</a><a rel="next" href="../containers-scratch/a-process-in-a-box.html">A process in a box ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

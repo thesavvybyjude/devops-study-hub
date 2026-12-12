@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Configuration management: CMDB versus source repo · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub</title>
+<meta name="description" content="In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/configuration-management.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Configuration management: CMDB versus source repo · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub">
+<meta property="og:description" content="In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/configuration-management.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Configuration management: CMDB versus source repo · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub">
+<meta name="twitter:description" content="In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Configuration management: CMDB versus source repo", "description": "In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/configuration-management.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Enterprise DevOps, ITIL & Metrics", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Enterprise DevOps, ITIL & Metrics", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/"}, {"@type": "ListItem", "position": 4, "name": "Configuration management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/configuration-management.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
+<article><h1>Configuration management: CMDB versus source repo</h1>
+<p class="meta">Module 23 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>In ITIL, configuration management means knowing your assets: a CMDB stores configuration items (servers, apps, databases, documents) and their relationships ("runs on", "depends on"). A CMS is all CMDBs plus incident, problem and change records. In developer language, "configuration management" means source control and tools like Ansible. These two meanings clash in meetings. Comprehensive configuration management joins three: the CMDB, the source repo (human-readable: code, scripts, config) and the artifact repo (binaries, with a snapshot partition for every build and a release partition for promoted builds). Rollback is redeploying the previous release binary. Drift (live differs from recorded) is found by comparing live state to the record automatically.</p></div>
+<p>A library keeps two things: a catalogue that says what books exist and where, and the shelves with the actual books. If the two disagree, someone has moved a book without telling anyone. Configuration management is the same discipline for IT.</p>
+<p>In ITIL, a <strong>CMDB</strong> stores configuration items (servers, apps, databases, documents) and their relationships, such as 'runs on' and 'depends on'. A CMS is all the CMDBs plus incident, problem and change records. Developers use the same words for something else: source control and tools like Ansible. In a meeting, say which meaning you intend.</p>
+<p>Comprehensive configuration management joins three places: the CMDB, the source repository (code, scripts, config that humans can read) and the artifact repository (binaries). The artifact repository has a snapshot area for every build and a release area for promoted builds. You promote by retagging the same image, never rebuilding it, and rollback means redeploying the previous release.</p>
+<p>Drift is when live systems differ from the record. Find it by comparing live state to the desired state automatically, for example with Ansible check mode. After every deploy, also verify that each server runs the expected version. That check would have saved Knight Capital.</p>
+<p class="flow"><b>The animation shows:</b> CI build → snapshot-a1b2c3 → release-1.4.0 → Production → release-1.3.0. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Snapshot and release artifact promotion</h3><p>Every build goes to a snapshot repository; only approved builds are promoted to release. Rollback means redeploying the previous release tag. This example uses GitHub Container Registry images.</p>
+<pre tabindex="0"><code class="language-bash">SHA=$(git rev-parse --short HEAD)
+docker build -t ghcr.io/OWNER/app:snapshot-$SHA .   # every CI build
+docker push ghcr.io/OWNER/app:snapshot-$SHA
+
+# promotion after approval: retag the SAME image, do not rebuild
+docker pull ghcr.io/OWNER/app:snapshot-$SHA
+docker tag  ghcr.io/OWNER/app:snapshot-$SHA ghcr.io/OWNER/app:release-1.4.0
+docker push ghcr.io/OWNER/app:release-1.4.0
+
+# rollback: redeploy the previous release tag
+docker compose pull &amp;&amp; APP_TAG=release-1.3.0 docker compose up -d
+</code></pre>
+<h3>Post-deploy version check (the Knight Capital lesson)</h3><p>After every deployment, verify that every instance runs the expected version, and fail the pipeline if any does not.</p>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+# verify_version.sh &lt;expected-sha&gt; &lt;host&gt;...
+set -u
+expected=$1; shift
+bad=0
+for host in &quot;$@&quot;; do
+  got=$(curl -fsS &quot;http://$host/__version__&quot; | jq -r .commit)   # app exposes its commit
+  if [ &quot;$got&quot; != &quot;$expected&quot; ]; then
+    echo &quot;MISMATCH on $host: got $got expected $expected&quot;
+    bad=1
+  fi
+done
+exit $bad     # non-zero turns the pipeline red
+</code></pre>
+<h3>Drift detection against a recorded desired state</h3><p>A mini CMDB check with Ansible: the playbook declares the desired state, and check mode reports drift without changing anything.</p>
+<pre tabindex="0"><code class="language-yaml"># drift.yml - desired state for a web host
+- hosts: web
+  become: true
+  tasks:
+    - name: nginx installed at the recorded state
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+    - name: SSH root login disabled
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin'
+        line: 'PermitRootLogin no'
+</code></pre>
+<pre tabindex="0"><code class="language-bash"># report drift only (changed=N means the host differs); run from cron or a scheduled workflow
+ansible-playbook -i inventory.ini drift.yml --check --diff
+# remediate when approved
+ansible-playbook -i inventory.ini drift.yml
+</code></pre>
+<h2>Try it</h2><p>Build any small image locally, give it a snapshot tag, then add a release tag with docker tag. You will know it worked when <code>docker images</code> lists both tags with the same image ID.</p>
+<h2>Exercise</h2><p>Promote the snapshot image by giving it a second name instead of rebuilding.</p><pre tabindex="0"><code>docker ___ ghcr.io/OWNER/app:snapshot-1 ghcr.io/OWNER/app:release-1.4.0</code></pre><p class="hint">Hint: It adds another name to an existing image.</p>
+<p class="cta"><a class="btn" href="../../#enterprise/configuration-management">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="change-types.html">❮ Change types</a><a rel="next" href="dora-and-maturity.html">DORA and maturity ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

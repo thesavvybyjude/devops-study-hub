@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Quality: ShellCheck, idempotence and when to stop · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="shellcheck script.sh is a free linter that catches missing quotes, bad tests and portability traps; run it locally and in CI. Write scripts to be…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/quality-and-linting.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Quality: ShellCheck, idempotence and when to stop · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="shellcheck script.sh is a free linter that catches missing quotes, bad tests and portability traps; run it locally and in CI. Write scripts to be…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/quality-and-linting.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quality: ShellCheck, idempotence and when to stop · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="shellcheck script.sh is a free linter that catches missing quotes, bad tests and portability traps; run it locally and in CI. Write scripts to be…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Quality: ShellCheck, idempotence and when to stop", "description": "shellcheck script.sh is a free linter that catches missing quotes, bad tests and portability traps; run it locally and in CI. Write scripts to be…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/quality-and-linting.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Quality and linting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/quality-and-linting.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Quality: ShellCheck, idempotence and when to stop</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>shellcheck script.sh</code> is a free linter that catches missing quotes, bad tests and portability traps; run it locally and in CI. Write scripts to be <strong>idempotent</strong>: running twice gives the same result as running once (<code>mkdir -p</code>, <code>ln -sf</code>, check before creating).</p>
+<p>Bash is weak at error handling, data structures, testing and scale. When a script grows past about 100-150 lines, needs nested data, retries or unit tests, move it to Python.</p></div>
+<p>A spell-checker for code: you do not need to run the text to find the typos. ShellCheck is that for Bash. <code>shellcheck script.sh</code> reads your file and reports missing quotes, bad tests and portability traps, each with an SC code and a line number that you can look up in the ShellCheck wiki. Run it on your machine and in CI, so a bad script blocks the merge.</p>
+<p><code>bash -n script.sh</code> is a different, cheaper check: it only tests the syntax and runs nothing.</p>
+<p>Next idea: idempotence. An idempotent script gives the same result when run twice as when run once. Use <code>mkdir -p</code> instead of <code>mkdir</code>, <code>ln -sf</code> instead of <code>ln -s</code>, and check before you create. This matters because cron, CI and tired humans all rerun scripts.</p>
+<p>Finally, know when to stop. Bash is excellent glue between tools but weak at data structures, tests, retries and scale. When a script passes roughly 100 to 150 lines, needs nested data or unit tests, move it to Python and keep Bash for the small wrapper.</p>
+<p>A useful habit: lint, then run, then commit. Store scripts in Git so every change is reviewed and auditable.</p>
+<p class="flow"><b>The animation shows:</b> script.sh → ShellCheck → Warning → CI merge gate. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Lint with ShellCheck</h3><p>Run it on every script and in CI to catch bugs before they run.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt install -y shellcheck               # install the linter
+shellcheck node-health.sh                    # prints warnings with SC codes and line numbers
+shellcheck -x -S warning scripts/*.sh        # follow sourced files, show warnings and above
+bash -n node-health.sh                       # syntax check only, runs nothing
+</code></pre>
+<h2>Try it</h2><p>Install it with <code>sudo apt install -y shellcheck</code>, then run <code>shellcheck hello.sh</code>. A clean script prints nothing; add an unquoted <code>$1</code> in an <code>echo</code> to see a warning appear.</p>
+<h2>Exercise</h2><p>Check hello.sh for syntax errors without running it.</p><pre tabindex="0"><code>bash ___ hello.sh</code></pre><p class="hint">Hint: Think n for no execution.</p>
+<p class="cta"><a class="btn" href="../../#scripting/quality-and-linting">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="cron-scheduling.html">❮ Cron scheduling</a><a rel="next" href="../git/the-git-folder.html">The .git folder ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

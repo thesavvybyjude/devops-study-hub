@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Project 7: Backups that you have restored · Ten Pet Projects on Real Machines · DevOps Study Hub</title>
+<meta name="description" content="Goal: prove that you can recover your data. Plan: back up the database and the files with a tool such as restic or borg to a second location, encrypt the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-7-backups.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Project 7: Backups that you have restored · Ten Pet Projects on Real Machines · DevOps Study Hub">
+<meta property="og:description" content="Goal: prove that you can recover your data. Plan: back up the database and the files with a tool such as restic or borg to a second location, encrypt the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-7-backups.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project 7: Backups that you have restored · Ten Pet Projects on Real Machines · DevOps Study Hub">
+<meta name="twitter:description" content="Goal: prove that you can recover your data. Plan: back up the database and the files with a tool such as restic or borg to a second location, encrypt the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Project 7: Backups that you have restored", "description": "Goal: prove that you can recover your data. Plan: back up the database and the files with a tool such as restic or borg to a second location, encrypt the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-7-backups.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ten Pet Projects on Real Machines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ten Pet Projects on Real Machines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 7: Backups", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-7-backups.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">48. Ten Pet Projects on Real Machines</a></nav>
+<article><h1>Project 7: Backups that you have restored</h1>
+<p class="meta">Module 48 of 48 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Goal:</strong> prove that you can recover your data.
+<strong>Plan:</strong> back up the database and the files with a tool such as restic or borg to a second location, encrypt the backup, schedule it with a timer or cron and send a message on failure. Write the restore steps.
+<strong>Check:</strong> delete a table or a folder on purpose, restore it from the backup to a fresh machine and compare it with the original.
+<strong>Stretch:</strong> add retention rules, a monthly automatic restore test and an alert when a backup is older than 26 hours.
+<strong>Honest note:</strong> a backup you never restored is a hope. Keep one copy off the machine and off the same account.</p></div>
+<p><strong>Goal:</strong> prove that you can recover your data.
+<strong>Plan:</strong> back up the database and the files with a tool such as restic or borg to a second location, encrypt the backup, schedule it with a timer or cron and send a message on failure. Write the restore steps.
+<strong>Check:</strong> delete a table or a folder on purpose, restore it from the backup to a fresh machine and compare it with the original.
+<strong>Stretch:</strong> add retention rules, a monthly automatic restore test and an alert when a backup is older than 26 hours.
+<strong>Honest note:</strong> a backup you never restored is a hope. Keep one copy off the machine and off the same account.</p>
+<p class="flow"><b>The animation shows:</b> Data → restic backup → Restore test. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Project 7: Encrypted backups with restic and a restore test</h3><p>Replace the repository with a location on another machine or a bucket. Keep the password safe, outside the same machine.</p>
+<pre tabindex="0"><code class="language-bash">export RESTIC_REPOSITORY=/mnt/backup/restic-repo
+export RESTIC_PASSWORD_FILE=$HOME/.restic-pass
+restic init
+docker exec db pg_dump -U postgres app &gt; /tmp/app.sql
+restic backup /tmp/app.sql /srv/site
+restic snapshots
+restic forget --keep-daily 7 --keep-weekly 4 --prune
+mkdir -p /tmp/restore &amp;&amp; restic restore latest --target /tmp/restore
+diff /tmp/app.sql /tmp/restore/tmp/app.sql &amp;&amp; echo &quot;restore matches&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What should you do to prove a backup works?</p><pre tabindex="0"><code>___ it to a clean place and compare</code></pre><p class="hint">Hint: Not just look at it.</p>
+<p class="cta"><a class="btn" href="../../#pet-projects/project-7-backups">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-6-machine-from-code.html">❮ Project 6: Machine from code</a><a rel="next" href="project-8-network-lab.html">Project 8: Network lab ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

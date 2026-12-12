@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Detection versus prevention · Runtime Security, Detection &amp; SOC · DevOps Study Hub</title>
+<meta name="description" content="Prevention is the lock on the door; detection is the camera and the alarm. You need both because no lock is perfect. Admission policy, non-root containers…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/detect-vs-prevent.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Detection versus prevention · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta property="og:description" content="Prevention is the lock on the door; detection is the camera and the alarm. You need both because no lock is perfect. Admission policy, non-root containers…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/detect-vs-prevent.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Detection versus prevention · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta name="twitter:description" content="Prevention is the lock on the door; detection is the camera and the alarm. You need both because no lock is perfect. Admission policy, non-root containers…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Detection versus prevention", "description": "Prevention is the lock on the door; detection is the camera and the alarm. You need both because no lock is perfect. Admission policy, non-root containers…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/detect-vs-prevent.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "Detect vs prevent", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/detect-vs-prevent.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>Detection versus prevention</h1>
+<p class="meta">Module 34 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prevention is the lock on the door; detection is the camera and the alarm. You need both because no lock is perfect. Admission policy, non-root containers and network policy reduce the chance of an attack. Runtime detection tells you about the attacks that still work, plus the mistakes your own team makes.</p>
+<p>The security industry says "assume breach": design as if something will get in, then make sure you see it quickly and limit what it can reach. The key measures are <strong>MTTD</strong> (mean time to detect) and <strong>MTTR</strong> (mean time to respond). A cluster with excellent prevention but no detection has a very long MTTD.</p></div>
+<p>Think of a shop. The lock on the door is prevention. The camera and the alarm are detection. A good shop has both, because even the best lock can be picked, and a camera alone does not stop anyone walking in.</p>
+<p>In Kubernetes the locks are things you already know: scanned images, admission policy, non-root containers, network policy and least-privilege RBAC. They lower the chance of a bad event. Detection covers what is left: a stolen token, a flaw nobody knew about yet, or a mistake by your own team. Security people call this the assume-breach mindset. You build as if something will get in, then make sure you see it fast and limit what it can reach.</p>
+<p>Two numbers tell you how well you are doing. <strong>MTTD</strong> is the mean time to detect, how long trouble exists before you notice. <strong>MTTR</strong> is the mean time to respond, how long it takes to contain it once you know. A cluster with perfect prevention and no detection can have a very long MTTD, and the attacker gets all that time for free.</p>
+<p>Use this idea whenever someone says a green dashboard means a safe system. Health checks measure that the app answers, not what is happening inside the pod.</p>
+<p class="flow"><b>The animation shows:</b> Bad actor → Prevention → Pod → Detection → Analyst. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Create a kind cluster for the lab</h3><p>kind runs Kubernetes nodes as Docker containers. One node is enough here.</p>
+<pre tabindex="0"><code class="language-bash">kind create cluster --name soc          # creates context kind-soc
+kubectl cluster-info --context kind-soc # confirm the API server answers
+kubectl create namespace lab            # where our harmless test pod will live
+</code></pre>
+<h2>Try it</h2><p>Run kind create cluster --name soc, then kubectl get nodes. You should see one node in Ready state.</p>
+<h2>Exercise</h2><p>Create a kind cluster called soc.</p><pre tabindex="0"><code>kind create cluster ___ soc</code></pre><p class="hint">Hint: The flag that gives the cluster a name.</p>
+<p class="cta"><a class="btn" href="../../#runtime-soc/detect-vs-prevent">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../policy-as-code/ai-and-guardrails.html">❮ AI and guardrails</a><a rel="next" href="syscalls.html">Syscalls ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

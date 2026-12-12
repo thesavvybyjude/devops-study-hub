@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Resist the reboot · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub</title>
+<meta name="description" content="A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: top, ps, dmesg, logs, ss, docker logs, kubectl…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resist-the-reboot.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Resist the reboot · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta property="og:description" content="A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: top, ps, dmesg, logs, ss, docker logs, kubectl…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resist-the-reboot.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Resist the reboot · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta name="twitter:description" content="A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: top, ps, dmesg, logs, ss, docker logs, kubectl…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Resist the reboot", "description": "A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: top, ps, dmesg, logs, ss, docker logs, kubectl…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resist-the-reboot.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Resist the reboot", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resist-the-reboot.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Resist the reboot</h1>
+<p class="meta">Module 20 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A reboot that makes the problem vanish destroys the evidence and guarantees recurrence. Capture first: <code>top</code>, <code>ps</code>, <code>dmesg</code>, logs, <code>ss</code>, <code>docker logs</code>, <code>kubectl describe</code>. Reboot only as a last resort or when mitigation matters more than learning, and then note that you chose that.</p></div>
+<p>When a car makes a strange noise, a mechanic wants to hear it before it goes away. If you switch the engine off and on again, the noise may vanish, and so does the clue. A reboot does the same to a server.</p>
+<p>A reboot wipes running processes, memory state, open connections and many logs that live only in memory. The problem often disappears for a while, and it comes back next month because nobody learned what caused it. Teams that reboot first have the same outage again and again.</p>
+<p>So capture first. It costs a minute. Save the output of <code>top</code>, <code>ps</code>, <code>dmesg</code>, <code>ss</code>, the service logs, <code>docker logs</code> or <code>kubectl describe</code>. Pipe each one to a file with <code>tee</code>, for example <code>top -b -n 1 | tee top.txt</code>.</p>
+<p>Reboot only as a last resort, or when restoring service matters more than learning. When you do, write it down: 'rebooted at 03:14, evidence saved in /tmp/incident'. That keeps the choice honest and tells the next engineer what exists.</p>
+<p>Use the ten commands in the first-sixty-seconds example as your standard opening. They are read-only, they cost nothing, and they give you a record to work from.</p>
+<p class="flow"><b>The animation shows:</b> Sick server → Capture first → Evidence → Find the cause → Reboot. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>First 60 seconds on an unknown Linux box</h3><p>Run these before touching anything; they cost nothing and capture evidence.</p>
+<pre tabindex="0"><code class="language-bash">uname -a                          # kernel, hostname, architecture
+uptime                            # load average: 1, 5 and 15 minutes
+nproc                             # core count, to compare against load
+free -h                           # read the &quot;available&quot; column, not &quot;free&quot;
+df -h                             # filesystem space
+df -i                             # inode usage (full inodes also say &quot;no space left&quot;)
+ps aux --sort=-%cpu | head -10    # top CPU consumers
+ps aux --sort=-%mem | head -10    # top memory consumers
+sudo dmesg -T | tail -30          # kernel messages: OOM kills, disk errors, link flaps
+systemctl --failed                # units that are in a failed state
+</code></pre>
+<h2>Try it</h2><p>Run the ten commands from 'First 60 seconds' on your own Ubuntu machine and save them with <code>| tee first60.txt</code>. It worked if you can open the file and see uptime, free and df output.</p>
+<h2>Exercise</h2><p>Show only the last 30 kernel messages with readable timestamps.</p><pre tabindex="0"><code>sudo dmesg -T | ___ -30</code></pre><p class="hint">Hint: The opposite of head.</p>
+<p class="cta"><a class="btn" href="../../#sre/resist-the-reboot">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="troubleshooting-method.html">❮ Troubleshooting method</a><a rel="next" href="resource-pressure.html">Resource pressure ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

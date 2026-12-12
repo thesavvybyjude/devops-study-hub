@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Network security architecture · Security Foundations (Security+) · DevOps Study Hub</title>
+<meta name="description" content="Segmentation is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A VLAN…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/network-security.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Network security architecture · Security Foundations (Security+) · DevOps Study Hub">
+<meta property="og:description" content="Segmentation is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A VLAN…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/network-security.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Network security architecture · Security Foundations (Security+) · DevOps Study Hub">
+<meta name="twitter:description" content="Segmentation is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A VLAN…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Network security architecture", "description": "Segmentation is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A VLAN…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/network-security.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Security Foundations (Security+)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Security Foundations (Security+)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/"}, {"@type": "ListItem", "position": 4, "name": "Network security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/security-foundations/network-security.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Security Foundations (Security+)</a></nav>
+<article><h1>Network security architecture</h1>
+<p class="meta">Module 22 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Segmentation</strong> is the single most effective architectural control: split the network so an intruder who gets one machine cannot reach everything. A <strong>VLAN</strong> segments at layer 2 on a switch (802.1Q tags frames; trunk ports carry several VLANs; traffic between VLANs needs a router or layer-3 switch with ACLs). A <strong>subnet</strong> splits an IP range by mask bits (for example /24 into two /25 networks). An <strong>air gap</strong> is full physical isolation (ICS, classified, malware labs). A <strong>DMZ</strong> or <strong>screened subnet</strong> holds public-facing services between the internet and the internal network.</p>
+<p><strong>Firewalls</strong> apply rules with implicit deny. A stateless packet filter looks only at headers; a <strong>stateful</strong> firewall tracks connections and allows return traffic for sessions that were requested; a <strong>next-generation firewall (NGFW)</strong> adds application awareness, deep packet inspection, IPS, user identity and TLS inspection. A <strong>WAF</strong> works at layer 7 for web apps. A <strong>proxy</strong> acts for the client; a <strong>reverse proxy</strong> or load balancer acts for the server (Caddy and Nginx). <strong>IDS</strong> only detects and alerts, sitting out of band on a SPAN or mirror port or tap; <strong>IPS</strong> sits inline and can drop traffic. Detection can be signature-based (known bad), anomaly-based (a baseline of normal; can catch zero-days) or heuristic. A <strong>false positive</strong> is a harmless event flagged, a <strong>false negative</strong> is a real attack missed, and the second is worse. Fail-open lets traffic through when the device fails (availability first); fail-closed blocks (security first).</p>
+<p><strong>VPNs</strong> make an encrypted tunnel across an untrusted network: site-to-site or remote access; full tunnel (all traffic through the VPN) is safer than split tunnel. <strong>IPsec</strong> has <strong>AH</strong> (integrity and authentication, no encryption) and <strong>ESP</strong> (encryption plus integrity and anti-replay), in transport mode (host to host, payload only) or tunnel mode (whole packet, site to site), negotiated with <strong>IKE</strong>. <strong>NAC</strong> checks both who you are and device health before granting access. <strong>SASE</strong> bundles SD-WAN with cloud security services (SWG, CASB, ZTNA, firewall as a service). Use secure protocols: SSH (22) not Telnet (23), SFTP (over SSH, port 22) not FTP (21), HTTPS (443) not HTTP (80), SNMPv3 not v1 or v2, LDAPS, IPsec, DNSSEC. Correction: the course audio says SSH on port 2022; it is 22.</p>
+<p>Common network attacks, as the exam frames them, and the matching defence: <strong>DoS and DDoS</strong> (exhaust availability; SYN, UDP, ICMP and HTTP floods, amplification and reflection; use rate limiting, CDN or scrubbing, load balancers and autoscaling); <strong>on-path attacks</strong> (an attacker between two parties through ARP or DNS spoofing or a rogue access point; use TLS, VPN and SSH); <strong>replay</strong> and <strong>session hijacking</strong> (reuse a valid token or cookie; use expiry, HTTPS and secure cookies); <strong>wireless attacks</strong> (rogue AP, evil twin, jamming, WPS PIN weakness; use WPA3 with 802.1X and disable WPS); and <strong>DNS attacks</strong> (cache poisoning, tunnelling, domain hijacking; use DNSSEC and registrar MFA).</p></div>
+<p>Think of a ship built with watertight compartments. If one fills with water, the others stay dry. <strong>Segmentation</strong> does the same for a network: an intruder who reaches one machine cannot walk to every other. Tools are VLANs on a switch, subnets by IP range, and a <strong>DMZ</strong> (screened subnet) that holds public-facing servers between the internet and the inside.</p>
+<p>A <strong>firewall</strong> applies rules with <strong>implicit deny</strong>: anything not allowed is dropped. A stateful firewall tracks connections and lets replies back in. A WAF understands web traffic. A reverse proxy such as Caddy or Nginx stands in front of your app. An <strong>IDS</strong> only alerts, while an <strong>IPS</strong> sits inline and can block.</p>
+<p>Use encrypted protocols: SSH on 22 not Telnet, SFTP not FTP, HTTPS not HTTP, LDAPS not LDAP. A VPN builds an encrypted tunnel across untrusted networks.</p>
+<table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>Matching defence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDoS</td>
+<td>Rate limits, CDN, autoscaling</td>
+</tr>
+<tr>
+<td>On-path (spoofing)</td>
+<td>TLS, VPN, SSH</td>
+</tr>
+<tr>
+<td>Session replay</td>
+<td>Expiry, HTTPS, secure cookies</td>
+</tr>
+<tr>
+<td>Evil twin Wi-Fi</td>
+<td>WPA3 with 802.1X</td>
+</tr>
+</tbody>
+</table>
+<p>On a server, the baseline is simple: default deny incoming, open only what you serve, key-only SSH, and only the app port behind the proxy.</p>
+<p class="flow"><b>The animation shows:</b> Internet → Firewall → Web server → Database. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Baseline-harden an Ubuntu server (firewall and SSH)</h3><p>Default deny, open only what you serve, key-only SSH. Add your key and open a second session before restarting SSH.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y ufw fail2ban unattended-upgrades
+sudo ufw default deny incoming        # implicit deny: the firewall principle
+sudo ufw default allow outgoing
+sudo ufw allow 22/tcp                 # SSH (restrict by source IP if you can)
+sudo ufw allow 80,443/tcp             # web
+sudo ufw enable &amp;&amp; sudo ufw status verbose
+# harden SSH using a drop-in file; do this only after your key login works
+sudo tee /etc/ssh/sshd_config.d/99-hardening.conf &gt;/dev/null &lt;&lt;'CONF'
+PasswordAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+MaxAuthTries 3
+CONF
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh   # syntax check first, then reload (keep your current session open)
+sudo dpkg-reconfigure -plow unattended-upgrades   # automatic security patches
+</code></pre>
+<p>Then ban repeated failed logins with fail2ban, a detective control that becomes corrective. Tune the numbers to avoid locking yourself out.</p>
+<pre tabindex="0"><code class="language-ini"># /etc/fail2ban/jail.d/sshd.local
+[sshd]
+enabled  = true
+maxretry = 5          # failures allowed
+findtime = 10m        # within this window
+bantime  = 1h         # ban length
+ignoreip = 127.0.0.1/8 # add your own trusted IP so you never ban yourself
+</code></pre>
+<pre tabindex="0"><code class="language-bash">sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd      # shows currently banned IPs
+</code></pre>
+<h3>Security headers and HTTPS in Caddy</h3><p>Caddy obtains and renews certificates automatically through ACME. Start HSTS with a small max-age.</p>
+<pre tabindex="0"><code class="language-text"># Caddyfile
+app.example.com {
+    encode gzip
+    header {
+        Strict-Transport-Security &quot;max-age=300&quot;          # raise slowly; avoid includeSubDomains until sure
+        X-Content-Type-Options &quot;nosniff&quot;
+        X-Frame-Options &quot;DENY&quot;
+        Referrer-Policy &quot;strict-origin-when-cross-origin&quot;
+        Content-Security-Policy &quot;default-src 'self'&quot;     # tighten for your app
+        -Server                                          # remove the Server header
+    }
+    reverse_proxy api:8080     # the app port stays internal, never published
+}
+</code></pre>
+<h2>Try it</h2><p>On a test VM, enable ufw with default deny and allow only 22 and 443, then run sudo ufw status verbose. It worked if the output shows Default: deny (incoming).</p>
+<h2>Exercise</h2><p>Set ufw so that incoming traffic is blocked unless a rule allows it.</p><pre tabindex="0"><code>sudo ufw default ___ incoming</code></pre><p class="hint">Hint: The opposite of allow.</p>
+<p class="cta"><a class="btn" href="../../#security-foundations/network-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="app-vulnerabilities.html">❮ App vulnerabilities</a><a rel="next" href="cloud-and-iac.html">Cloud and IaC ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Enforcement: the gate must be able to say no · Secure Coding, SAST &amp; SCA · DevOps Study Hub</title>
+<meta name="description" content="A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/enforcement.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Enforcement: the gate must be able to say no · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta property="og:description" content="A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/enforcement.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Enforcement: the gate must be able to say no · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta name="twitter:description" content="A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Enforcement: the gate must be able to say no", "description": "A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/enforcement.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "Enforcement", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/enforcement.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>Enforcement: the gate must be able to say no</h1>
+<p class="meta">Module 29 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A scanner that reports and a pipeline that ignores the report is theatre. A classic failure: SonarQube finds a hardcoded secret and an unsafe shell call, but the deploy job runs anyway because no step checked the gate.</p>
+<p>Enforcement has three parts. The CI job waits for the gate result and fails on <strong>failed</strong>. The branch ruleset marks that job as a <strong>required status check</strong>, so a failed gate blocks the merge button. And there is a clear way out: a documented exception with an owner and an expiry date, not a quiet <code>continue-on-error: true</code>.</p>
+<p>Tune thresholds to be strict on new code and realistic on old code, or the team will learn to ignore a gate that is always red.</p></div>
+<p>A smoke alarm that only blinks quietly in an empty hallway protects nobody. A scanner whose result no one reads is the same: a dashboard, not a defence.</p>
+<p>A known failure looks like this. SonarQube finds a hardcoded secret and an unsafe shell call. The pipeline is green and the app deploys anyway, because no step ever asked what the gate decided.</p>
+<p>Enforcement has three parts. First, the CI job must <strong>wait</strong> for the gate and fail when it is not OK. With the scanner you can do this by setting <code>sonar.qualitygate.wait=true</code>. Second, the branch must require that job as a <strong>required status check</strong>, so the merge button stays locked while it is red. Third, there is a written way out: an exception with an owner and an expiry date, never a quiet <code>continue-on-error: true</code>.</p>
+<p>A pre-commit hook adds a fast local layer. It runs Semgrep and a secret scanner before the commit exists, so most mistakes never leave your laptop.</p>
+<p>Set thresholds to be strict on new code and realistic on old code. A gate that is red every day teaches people to ignore it, and then it stops protecting anything.</p>
+<p class="flow"><b>The animation shows:</b> Pull request → Scan job → Gate check → Deploy → Branch rule. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Gate the pipeline: SonarQube and Semgrep in GitHub Actions</h3><p>Two required checks on every pull request. <code>sonar.qualitygate.wait=true</code> makes the scan fail when the gate fails.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/code-security.yml
+name: code-security
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep            # official image
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config p/ci --error
+  sonarqube:
+    runs-on: self-hosted                  # a runner that can reach your SonarQube server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                  # full history gives accurate new-code detection
+      - uses: SonarSource/sonarqube-scan-action@v4   # check the repo for the newest major
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: -Dsonar.qualitygate.wait=true      # fail this job if the gate fails
+</code></pre>
+<h3>Read the quality gate result from the API</h3><p>Use this to see why a gate failed, or to script your own check.</p>
+<pre tabindex="0"><code class="language-bash"># Returns status OK or ERROR plus each failing condition
+curl -s -u &quot;$SONAR_TOKEN:&quot; \
+  &quot;http://localhost:9000/api/qualitygates/project_status?projectKey=vuln-api&quot; \
+  | python3 -m json.tool
+# Exit non-zero in a script when the gate is not OK
+curl -s -u &quot;$SONAR_TOKEN:&quot; \
+  &quot;http://localhost:9000/api/qualitygates/project_status?projectKey=vuln-api&quot; \
+  | python3 -c &quot;import sys,json;s=json.load(sys.stdin)['projectStatus']['status'];print(s);sys.exit(s!='OK')&quot;
+</code></pre>
+<h3>Block bad code before the commit</h3><p>A local pre-commit hook gives the fastest feedback and costs nothing.</p>
+<pre tabindex="0"><code class="language-yaml"># .pre-commit-config.yaml   (pip install pre-commit; pre-commit install)
+repos:
+  - repo: https://github.com/semgrep/pre-commit
+    rev: v1.100.0                  # pin a real release tag; check the repo for the latest
+    hooks:
+      - id: semgrep
+        args: [&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2                   # pin a real release tag; check the repo for the latest
+    hooks:
+      - id: gitleaks
+</code></pre>
+<h2>Try it</h2><p>In a test repo, add a required check and open a pull request that adds a fake hardcoded token. Confirm the merge button is blocked, then remove the token and see it unlock.</p>
+<h2>Exercise</h2><p>Make the Sonar scan wait for the gate and fail if it fails.</p><pre tabindex="0"><code>-Dsonar.qualitygate.___=true</code></pre><p class="hint">Hint: The scanner should hold on until the result is ready.</p>
+<p class="cta"><a class="btn" href="../../#secure-code/enforcement">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sonarqube-gates.html">❮ SonarQube gates</a><a rel="next" href="fixing-the-api.html">Fixing the API ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

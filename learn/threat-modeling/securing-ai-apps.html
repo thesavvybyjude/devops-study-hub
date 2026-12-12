@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Threat modeling AI systems: LLM apps, agents and MCP tools · Threat Modeling &amp; Security Requirements · DevOps Study Hub</title>
+<meta name="description" content="When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the model as a process whose inputs are partly untrusted…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/securing-ai-apps.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Threat modeling AI systems: LLM apps, agents and MCP tools · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta property="og:description" content="When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the model as a process whose inputs are partly untrusted…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/securing-ai-apps.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Threat modeling AI systems: LLM apps, agents and MCP tools · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta name="twitter:description" content="When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the model as a process whose inputs are partly untrusted…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Threat modeling AI systems: LLM apps, agents and MCP tools", "description": "When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the model as a process whose inputs are partly untrusted…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/securing-ai-apps.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Threat Modeling & Security Requirements", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Threat Modeling & Security Requirements", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}, {"@type": "ListItem", "position": 4, "name": "Securing AI apps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/securing-ai-apps.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Threat Modeling &amp; Security Requirements</a></nav>
+<article><h1>Threat modeling AI systems: LLM apps, agents and MCP tools</h1>
+<p class="meta">Module 28 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>When your product contains a model, the DFD gains new elements and new trust boundaries. Draw the <strong>model</strong> as a process whose inputs are partly untrusted (user text, web pages, documents, tool output), and draw the <strong>tools</strong> it can call, the <strong>vector store</strong> it reads, and the <strong>system prompt</strong>. The key insight: for an LLM, instructions and data share one channel, so any text it reads may try to steer it (prompt injection, including <em>indirect</em> injection hidden in retrieved content). Defence is architectural: treat model output as untrusted input to the next step, give the model and each tool the <strong>least privilege</strong> needed, keep secrets out of prompts, require <strong>human approval</strong> for side effects (sending, paying, deleting, deploying), limit egress, log every tool call, and test with an evaluation set. Map your list to the <strong>OWASP Top 10 for LLM Applications</strong> (2025: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption). For agents, ask per tool: what is the worst thing this tool can do if the model is fooled? An MCP server is a third-party process with your agent's authority, so pin versions, review what it exposes, and run it with a narrow token.</p></div>
+<p>A language model is like a very helpful assistant who reads every note you hand them, even one slipped in by a stranger. For an LLM, instructions and data travel in one channel, so any text it reads may try to steer it. That is <strong>prompt injection</strong>, and <strong>indirect injection</strong> hides in web pages, documents and tool results.</p>
+<p>Draw the model as a process whose inputs are partly untrusted. Add the <strong>tools</strong> it can call, the <strong>vector store</strong> it reads and the <strong>system prompt</strong>. Then ask, for each tool: what is the worst thing this tool can do if the model is fooled?</p>
+<p>Defence is architecture, not clever wording:</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Least-privilege tools and scoped tokens</td>
+<td>What a fooled model can reach</td>
+</tr>
+<tr>
+<td>Human approval for side effects</td>
+<td>Sending, paying, deleting, deploying</td>
+</tr>
+<tr>
+<td>Output validation</td>
+<td>Model text reaching shells, SQL or HTML</td>
+</tr>
+<tr>
+<td>Egress allow-list</td>
+<td>Where data can be sent</td>
+</tr>
+<tr>
+<td>Logs and evals</td>
+<td>What you can detect and regress-test</td>
+</tr>
+</tbody>
+</table>
+<p>Keep secrets out of prompts. Use the <strong>OWASP Top 10 for LLM Applications</strong> as a shared checklist, including excessive agency, improper output handling and supply chain. An MCP server is a third-party process acting with your agent's authority, so pin its version, read what it exposes, and give it a narrow token.</p>
+<p class="flow"><b>The animation shows:</b> Untrusted page → LLM → Tool gate → Refund tool → Approver. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Gate an agent&#x27;s tools by risk</h3><p>For any LLM agent, decide in code what it may do alone and what needs a person. This is the core defence for excessive agency.</p>
+<pre tabindex="0"><code class="language-python"># tool_gate.py - least privilege plus human approval for side effects
+READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run automatically
+NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects: a human must say yes
+# anything else is denied by default
+
+def run_tool(name, args, tools, audit):
+    if name in READ_ONLY:
+        pass
+    elif name in NEEDS_APPROVAL:
+        ok = input(f&quot;Approve {name} {args}? [y/N] &quot;).strip().lower() == &quot;y&quot;
+        if not ok:
+            audit.append((&quot;denied&quot;, name, args))
+            return &quot;denied by reviewer&quot;
+    else:
+        audit.append((&quot;blocked&quot;, name, args))       # unknown tool: refuse and log it
+        return &quot;tool not allowed&quot;
+    audit.append((&quot;ran&quot;, name, args))               # log every call for later review
+    return tools[name](**args)
+</code></pre>
+<h3>Threat-model checklist for an LLM or MCP feature</h3><p>Keep it in the repo and answer it for every new tool or data source the model can reach.</p>
+<pre tabindex="0"><code class="language-yaml"># threat-model/llm-checklist.yml
+feature: support-assistant
+untrusted_inputs: [user_message, retrieved_documents, tool_output]   # anything the model reads
+tools:
+  - name: read_ticket
+    worst_case_if_model_is_fooled: reads another customer's ticket
+    controls: [scoped_token_per_user, audit_log]
+  - name: create_refund
+    worst_case_if_model_is_fooled: money leaves the account
+    controls: [human_approval, amount_limit, idempotency_key]
+secrets_in_prompt: false              # secrets never go into prompts or context
+output_handling: treat_as_untrusted   # validate before it reaches a shell, SQL or HTML
+egress: allow_list_only
+mcp_servers:
+  - name: ticketing
+    pinned_version: true
+    token_scope: read_tickets_only
+    reviewed_by: security
+evals: threat-model/evals/            # regression prompts that must keep failing safely
+</code></pre>
+<h2>Try it</h2><p>List three tools an AI assistant you use can call, and write the worst thing each could do if fooled. It worked if at least one tool gets the answer 'needs a human to approve it'.</p>
+<h2>Exercise</h2><p>In the tool gate, send side-effect tools to the approval branch.</p><pre tabindex="0"><code>elif name in ___:  # a human must approve</code></pre><p class="hint">Hint: It is the second set at the top of the file, named for what it needs.</p>
+<p class="cta"><a class="btn" href="../../#threat-modeling/securing-ai-apps">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ai-as-drafter.html">❮ AI as drafter</a><a rel="next" href="fintech-case.html">Fintech case ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

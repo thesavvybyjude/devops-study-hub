@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pull requests, code review and branch protection · Git &amp; GitHub · DevOps Study Hub</title>
+<meta name="description" content="A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/git/pull-requests.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pull requests, code review and branch protection · Git &amp; GitHub · DevOps Study Hub">
+<meta property="og:description" content="A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/git/pull-requests.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pull requests, code review and branch protection · Git &amp; GitHub · DevOps Study Hub">
+<meta name="twitter:description" content="A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pull requests, code review and branch protection", "description": "A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/pull-requests.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Git & GitHub", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Git & GitHub", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}, {"@type": "ListItem", "position": 4, "name": "Pull requests", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/pull-requests.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
+<article><h1>Pull requests, code review and branch protection</h1>
+<p class="meta">Module 6 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals are recorded. Branch protection (GitHub "rulesets" or classic branch protection rules) enforces the process: no direct pushes to <code>main</code>, a PR with a minimum number of approvals, required status checks, resolved conversations, no force pushes or deletions. CODEOWNERS names who must review which paths. Together these make <code>main</code> always deployable and give you an audit trail.</p></div>
+<p>A pull request is like handing a draft to a colleague with the words 'please look this over before it goes in the book'. You ask to merge one branch into another, and the team can discuss, test and approve the change first.</p>
+<p>The PR page is where several things happen at once. Tests run automatically, reviewers leave comments, and approvals are recorded. That record becomes your audit trail.</p>
+<p><strong>Branch protection</strong>, set up as GitHub rulesets or classic rules, makes the process compulsory. Typical rules are:</p>
+<ul>
+<li>No direct pushes to <code>main</code>.</li>
+<li>A pull request with at least one approval.</li>
+<li>Required status checks must pass.</li>
+<li>Conversations must be resolved.</li>
+<li>No force pushes and no deletions.</li>
+</ul>
+<p><code>CODEOWNERS</code> is a file that names who must review which paths, for example the <code>/infra/</code> folder. With 'require code owner review' switched on, those people are asked automatically and must approve.</p>
+<p>Together these rules keep <code>main</code> always deployable. From the terminal, the daily loop is <code>git push -u origin feature/percentage</code>, then <code>gh pr create --fill</code>, then <code>gh pr merge --squash --delete-branch</code> after approval.</p>
+<p>Note that free private repositories may not enforce rulesets, while public ones do.</p>
+<p class="flow"><b>The animation shows:</b> You → Feature branch → Pull request → Reviewer → CI checks → main. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Feature-branch and pull-request flow</h3><p>The daily loop on most teams.</p>
+<pre tabindex="0"><code class="language-bash">git switch main &amp;&amp; git pull --rebase                 # start from the latest main
+git switch -c feature/percentage                     # one branch per task
+# ...edit files...
+git add -A &amp;&amp; git commit -m &quot;feat: add percentage function&quot;
+git push -u origin feature/percentage                # publish the branch
+gh pr create --fill --base main                      # open the pull request from the terminal
+gh pr checks --watch                                 # wait for CI to finish
+gh pr merge --squash --delete-branch                 # after approval; keeps main history clean
+git switch main &amp;&amp; git pull --rebase                 # sync your local main
+git branch -d feature/percentage                     # delete the local branch
+</code></pre>
+<h3>Protect main from the command line</h3><p>Branch protection can also be scripted with the GitHub CLI and API (you need admin rights on the repo; on private repos the Free plan may not enforce rules, public repos always can).</p>
+<pre tabindex="0"><code class="language-bash">gh api -X PUT repos/YOU/calculator/branches/main/protection \
+  -H &quot;Accept: application/vnd.github+json&quot; \
+  --input - &lt;&lt;'EOT'
+{
+  &quot;required_status_checks&quot;: { &quot;strict&quot;: true, &quot;contexts&quot;: [&quot;scan&quot;] },
+  &quot;enforce_admins&quot;: true,
+  &quot;required_pull_request_reviews&quot;: { &quot;required_approving_review_count&quot;: 1, &quot;require_code_owner_reviews&quot;: true },
+  &quot;restrictions&quot;: null,
+  &quot;allow_force_pushes&quot;: false,
+  &quot;allow_deletions&quot;: false
+}
+EOT
+git push origin main   # direct push should now be rejected (if you are not bypassing as admin)
+</code></pre>
+<h3>Audit repository access with the GitHub API</h3><p>A small script for access reviews and offboarding: list who has read access. Keep the token in an environment variable, never in the script.</p>
+<pre tabindex="0"><code class="language-bash">#!/bin/bash
+# usage: ./list-users.sh OWNER REPO   (needs: sudo apt install -y jq curl)
+set -euo pipefail
+[ &quot;$#&quot; -ne 2 ] &amp;&amp; { echo &quot;usage: $0 owner repo&quot;; exit 1; }   # helper: check the argument count
+: &quot;${GITHUB_TOKEN:?export GITHUB_TOKEN first}&quot;                # fail early if the token is missing
+curl -s -H &quot;Authorization: Bearer ${GITHUB_TOKEN}&quot; \
+  &quot;https://api.github.com/repos/$1/$2/collaborators&quot; |        # note: api.github.com, not github.com
+  jq -r '.[] | select(.permissions.pull == true) | .login'    # keep only users with read access
+</code></pre>
+<h2>Try it</h2><p>On a practice repo, push a feature branch and run <code>gh pr create --fill</code>. The command prints a URL, and opening it shows your pull request.</p>
+<h2>Exercise</h2><p>Open a pull request from the terminal, filling the title and body from your commits.</p><pre tabindex="0"><code>gh pr ___ --fill --base main</code></pre><p class="hint">Hint: You are making a brand new pull request.</p>
+<p class="cta"><a class="btn" href="../../#git/pull-requests">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="branching-strategies.html">❮ Branching strategies</a><a rel="next" href="hooks.html">Hooks ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

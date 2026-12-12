@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Shell scripting you can trust · Linux for DevOps · DevOps Study Hub</title>
+<meta name="description" content="A script is a text file of commands. Start with !/usr/bin/env bash (or !/bin/bash) because /bin/sh on Ubuntu points to dash, and bash-only syntax can fail…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/safe-scripts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Shell scripting you can trust · Linux for DevOps · DevOps Study Hub">
+<meta property="og:description" content="A script is a text file of commands. Start with !/usr/bin/env bash (or !/bin/bash) because /bin/sh on Ubuntu points to dash, and bash-only syntax can fail…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/safe-scripts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shell scripting you can trust · Linux for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="A script is a text file of commands. Start with !/usr/bin/env bash (or !/bin/bash) because /bin/sh on Ubuntu points to dash, and bash-only syntax can fail…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Shell scripting you can trust", "description": "A script is a text file of commands. Start with !/usr/bin/env bash (or !/bin/bash) because /bin/sh on Ubuntu points to dash, and bash-only syntax can fail…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/safe-scripts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Linux for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Linux for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}, {"@type": "ListItem", "position": 4, "name": "Safe scripts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/safe-scripts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
+<article><h1>Shell scripting you can trust</h1>
+<p class="meta">Module 3 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A script is a text file of commands. Start with <code>#!/usr/bin/env bash</code> (or <code>#!/bin/bash</code>) because <code>/bin/sh</code> on Ubuntu points to dash, and bash-only syntax can fail under it. Make it executable and run it. Variables are assigned with no spaces (<code>name="Jude"</code>), used as <code>"$name"</code> (always quote). Tests need spaces inside brackets: <code>[ "$n" -gt 5 ]</code>.</p>
+<p>For safety add three lines: <code>set -e</code> (stop at the first failing command), <code>set -u</code> (error on unset variables), <code>set -o pipefail</code> (a pipeline fails if any stage fails; <code>set -e</code> alone only sees the last stage). Use <code>trap</code> to clean up temporary files on exit, but delete only specific files, never <code>rm -rf *</code>. Use <code>shellcheck</code> (free) to catch quoting and syntax mistakes. When a script grows past about 100 lines or needs real data structures, move it to Python.</p></div>
+<p>A script is a recipe card for the shell. A good recipe card says what to do, and also what to do when something goes wrong, such as turning off the stove. A careless one carries on cooking while the kitchen fills with smoke.</p>
+<p>Start every script with <code>#!/usr/bin/env bash</code>. On Ubuntu, <code>/bin/sh</code> is dash, and bash-only syntax can fail there. Make the file executable and run it. Assign variables with no spaces (<code>name="Jude"</code>) and always quote them when used (<code>"$name"</code>). Tests need spaces inside the brackets: <code>[ "$n" -gt 5 ]</code>.</p>
+<p>Then add three safety lines. <code>set -e</code> stops at the first failing command. <code>set -u</code> errors on a variable you never set. <code>set -o pipefail</code> makes a pipeline fail if any stage fails, because <code>set -e</code> alone only looks at the last stage. Together you can write <code>set -euo pipefail</code>.</p>
+<p>Use <code>trap</code> to run cleanup on exit, but delete only specific files you created with <code>mktemp</code>, never <code>rm -rf *</code>. Run <code>shellcheck</code> (it is free) to catch quoting mistakes. When a script grows past about 100 lines or needs real data structures, move it to Python. A non-zero exit code lets cron and CI notice that something failed.</p>
+<p class="flow"><b>The animation shows:</b> health.sh → bad_cmd → sort → Script stops → temp file. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A safe bash script template</h3><p>Strict mode, a header, cleanup on exit, and a real task (a health report).</p>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+# Purpose: print a node health report
+# Version: v1
+set -euo pipefail                     # stop on error, unset var, or failed pipe stage
+tmp=&quot;$(mktemp)&quot;                       # temp file for scratch output
+trap 'rm -f &quot;$tmp&quot;' EXIT              # always delete only our own temp file
+
+echo &quot;== Disk ==&quot;; df -h / | tee -a &quot;$tmp&quot;
+echo &quot;== Memory ==&quot;; free -h | tee -a &quot;$tmp&quot;
+echo &quot;== CPUs: $(nproc) | Load: $(cut -d' ' -f1-3 /proc/loadavg) ==&quot;
+usage=$(df --output=pcent / | tail -1 | tr -dc '0-9')   # root disk usage as a number
+if [ &quot;$usage&quot; -gt 80 ]; then          # spaces inside [ ] are mandatory
+  echo &quot;WARNING: root disk at ${usage}%&quot; &gt;&amp;2
+  exit 1                              # non-zero exit lets cron or CI notice
+fi
+</code></pre>
+<h3>Loops, functions and arguments</h3><p>Repeat work across hosts or files.</p>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+check_port() {                        # function: $1 = host, $2 = port
+  nc -z -w 2 &quot;$1&quot; &quot;$2&quot; &amp;&amp; echo &quot;$1:$2 open&quot; || echo &quot;$1:$2 CLOSED&quot;
+}
+for host in &quot;$@&quot;; do                  # loop over all script arguments
+  check_port &quot;$host&quot; 22
+done
+# usage: ./check.sh server1 server2
+</code></pre>
+<h3>Scheduling with cron and systemd timers</h3><p>Run a job every night; log its output.</p>
+<pre tabindex="0"><code class="language-bash">crontab -e                            # edit your user's crontab
+# m h dom mon dow  command   (this runs 02:30 every day)
+# 30 2 * * * /home/deploy/backup.sh &gt;&gt; /home/deploy/backup.log 2&gt;&amp;1
+crontab -l                            # list it
+systemctl list-timers                 # systemd's modern alternative, with logs in the journal
+</code></pre>
+<h2>Try it</h2><p>Create <code>t.sh</code> with <code>#!/usr/bin/env bash</code>, <code>set -euo pipefail</code>, <code>false | true</code> and <code>echo done</code>, then run it and check <code>echo $?</code>. It worked if <code>done</code> never prints and the exit code is 1.</p>
+<h2>Exercise</h2><p>Turn on all three safety options in one line.</p><pre tabindex="0"><code>set ___ pipefail</code></pre><p class="hint">Hint: Three letters: errexit, unset, and o for option.</p>
+<p class="cta"><a class="btn" href="../../#linux/safe-scripts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ssh-keys-and-tunnels.html">❮ SSH keys and tunnels</a><a rel="next" href="reading-the-machine.html">Reading the machine ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

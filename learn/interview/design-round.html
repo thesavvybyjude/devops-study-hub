@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The system design round (small, DevOps flavour) · Interview Prep · DevOps Study Hub</title>
+<meta name="description" content="For DevOps roles, &quot;design&quot; rarely means a global chat app. It means &quot;deploy this web app and make it reliable, secure and observable&quot; or &quot;design the CI/CD…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/interview/design-round.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The system design round (small, DevOps flavour) · Interview Prep · DevOps Study Hub">
+<meta property="og:description" content="For DevOps roles, &quot;design&quot; rarely means a global chat app. It means &quot;deploy this web app and make it reliable, secure and observable&quot; or &quot;design the CI/CD…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/interview/design-round.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The system design round (small, DevOps flavour) · Interview Prep · DevOps Study Hub">
+<meta name="twitter:description" content="For DevOps roles, &quot;design&quot; rarely means a global chat app. It means &quot;deploy this web app and make it reliable, secure and observable&quot; or &quot;design the CI/CD…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The system design round (small, DevOps flavour)", "description": "For DevOps roles, \"design\" rarely means a global chat app. It means \"deploy this web app and make it reliable, secure and observable\" or \"design the CI/CD…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/interview/design-round.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Interview Prep", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/interview/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Interview Prep", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/interview/"}, {"@type": "ListItem", "position": 4, "name": "Design round", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/interview/design-round.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">27. Interview Prep</a></nav>
+<article><h1>The system design round (small, DevOps flavour)</h1>
+<p class="meta">Module 27 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>For DevOps roles, "design" rarely means a global chat app. It means "deploy this web app and make it reliable, secure and observable" or "design the CI/CD for a team of ten". Use a fixed worksheet and spend your time in this order:</p>
+<ol>
+<li><strong>Requirements and constraints</strong> (5 min): users, traffic, availability target, data sensitivity, budget, team size, compliance. Ask questions; state assumptions aloud.</li>
+<li><strong>Back-of-envelope sizing</strong> (3 min): requests per second, storage per month, number of replicas. Round aggressively and show the arithmetic.</li>
+<li><strong>Core architecture</strong> (10 min): draw clients, edge (DNS, TLS, proxy), compute, data, queue, and the pipeline that ships it.</li>
+<li><strong>Failure modes</strong> (5 min): what breaks first, what is the single point of failure, how do you recover, what are the RTO and RPO.</li>
+<li><strong>Security</strong> (3 min): identity and least privilege, secrets, network segmentation, supply chain scanning.</li>
+<li><strong>Observability and operations</strong> (3 min): SLIs and SLOs, alerts, logs, runbook, rollback.</li>
+<li><strong>Cost and evolution</strong> (2 min): what you would not build yet and when you would add it.</li>
+</ol>
+<p>The key mark of seniority is restraint. One real project runbook makes this point: scale correctly on one VPS before scaling out, because every extra component adds failure modes and pages. At 1 million requests per day you average about 11.6 requests per second (1,000,000 divided by 86,400), which one well-tuned box handles. Saying "I would start with one box, Compose, Caddy and backups, and add Kubernetes when we have a second team or real autoscaling needs" scores better than drawing twelve services.</p></div>
+<p>Before building a house you ask who will live in it and how many rooms they need. You do not start by pouring concrete. A DevOps design round is the same: it rarely means a global chat app. It means "deploy this web app so it is reliable, secure and observable", and you answer with a fixed worksheet in a fixed order.</p>
+<ol>
+<li><strong>Requirements</strong> (5 min): users, traffic, availability target, data sensitivity, budget, team size. Say your assumptions aloud.</li>
+<li><strong>Sizing</strong> (3 min): requests per second, storage, replicas. Round aggressively and show the arithmetic.</li>
+<li><strong>Architecture</strong> (10 min): clients, edge, compute, data, queue, and the pipeline.</li>
+<li><strong>Failure modes</strong> (5 min): the single point of failure, recovery, RTO and RPO.</li>
+<li><strong>Security</strong> (3 min), 6. <strong>Observability</strong> (3 min), 7. <strong>Cost and evolution</strong> (2 min).</li>
+</ol>
+<p>The mark of seniority is restraint. At 1 million requests per day you average about 11.6 requests per second, which one well-tuned box handles. Saying "one box, Compose, Caddy and backups, and Kubernetes when we have a second team or real autoscaling needs" scores better than drawing twelve services.</p>
+<p>The Python sizing script keeps your numbers consistent while you practise.</p>
+<p class="flow"><b>The animation shows:</b> Users → Caddy TLS → API x2 → Postgres → Redis → Nightly backup → Prometheus. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Back-of-envelope sizing in Python</h3><p>Do the arithmetic aloud in a design round. This tiny script keeps your numbers consistent while practising.</p>
+<pre tabindex="0"><code class="language-python"># sizing.py - usage: python3 sizing.py 1000000 2
+import sys
+
+requests_per_day = int(sys.argv[1])          # e.g. 1,000,000
+kb_per_response = float(sys.argv[2])         # average payload in KB
+
+avg_rps = requests_per_day / 86_400          # seconds per day
+peak_rps = avg_rps * 10                      # rule of thumb: peak is 5-10x average
+egress_gb_month = requests_per_day * 30 * kb_per_response / 1_048_576
+
+print(f&quot;average {avg_rps:.1f} req/s, plan for peak {peak_rps:.0f} req/s&quot;)
+print(f&quot;egress about {egress_gb_month:.0f} GB/month&quot;)
+# one API replica often handles 100-300 req/s for simple endpoints (measure with k6)
+print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 150 + 0.5)))
+</code></pre>
+<h3>Design-round worksheet (copy into your notes)</h3><p>Paste this at the start of any design practice so you never forget a step.</p>
+<pre tabindex="0"><code class="language-markdown"># Design: &lt;system name&gt;
+## 1 Requirements
+- Users / traffic:        - Availability target (SLO):
+- Data sensitivity:       - Budget / team size:
+- Assumptions (say them aloud):
+## 2 Sizing
+- req/s avg and peak:     - storage per month:     - replicas:
+## 3 Architecture (draw: client &gt; edge &gt; compute &gt; data, plus pipeline)
+## 4 Failure modes
+- SPOF:   - recovery steps:   - RTO / RPO:
+## 5 Security
+- identity and least privilege:   - secrets:   - network:   - supply chain:
+## 6 Observability and ops
+- SLIs/SLOs:   - alerts:   - runbook:   - rollback:
+## 7 Not building yet (and when I would)
+</code></pre>
+<h3>A small architecture to sketch in Mermaid</h3><p>Rehearse drawing this in under five minutes; it is the baseline "one app, done right" answer.</p>
+<pre tabindex="0"><code class="language-mermaid">flowchart TD
+    U[Users] --&gt; C[Caddy TLS 80 and 443]
+    C --&gt; W[web]
+    C --&gt; A[api x2]
+    A --&gt; D[(Postgres)]
+    A --&gt; R[(Redis)]
+    G[GitHub Actions] --&gt; REG[Registry]
+    REG --&gt; VPS[Deploy by tag]
+    M[Prometheus and Grafana] -.scrape.-&gt; A
+    D --&gt; B[Nightly backup off site]
+</code></pre>
+<h2>Try it</h2><p>Run python3 sizing.py 50000 3 with the script from the example. It worked if it prints an average well under 1 request per second and a peak plan below 10.</p>
+<h2>Exercise</h2><p>Convert daily requests to average requests per second.</p><pre tabindex="0"><code>avg_rps = requests_per_day / ___</code></pre><p class="hint">Hint: It is the number of seconds in one day.</p>
+<p class="cta"><a class="btn" href="../../#interview/design-round">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="security-under-pressure.html">❮ Security under pressure</a><a rel="next" href="star-stories.html">STAR stories ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

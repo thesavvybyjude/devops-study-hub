@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Kubernetes Services and Ingress · Microservices, APIs &amp; Edge · DevOps Study Hub</title>
+<meta name="description" content="Pods are disposable and change IP, so a Service gives them one stable name and load-balances. Types: ClusterIP (default, inside the cluster), NodePort…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/service-and-ingress.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Kubernetes Services and Ingress · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta property="og:description" content="Pods are disposable and change IP, so a Service gives them one stable name and load-balances. Types: ClusterIP (default, inside the cluster), NodePort…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/service-and-ingress.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kubernetes Services and Ingress · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta name="twitter:description" content="Pods are disposable and change IP, so a Service gives them one stable name and load-balances. Types: ClusterIP (default, inside the cluster), NodePort…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kubernetes Services and Ingress", "description": "Pods are disposable and change IP, so a Service gives them one stable name and load-balances. Types: ClusterIP (default, inside the cluster), NodePort…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/service-and-ingress.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Microservices, APIs & Edge", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Microservices, APIs & Edge", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}, {"@type": "ListItem", "position": 4, "name": "Service and Ingress", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/service-and-ingress.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. Microservices, APIs &amp; Edge</a></nav>
+<article><h1>Kubernetes Services and Ingress</h1>
+<p class="meta">Module 24 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Pods are disposable and change IP, so a <strong>Service</strong> gives them one stable name and load-balances. Types: <strong>ClusterIP</strong> (default, inside the cluster), <strong>NodePort</strong> (also on every node's port), <strong>LoadBalancer</strong> (cloud asks for a public LB; stays Pending on local clusters). One LoadBalancer per app gets expensive, so <strong>Ingress</strong> adds one entry point that routes by host and path (layer 7) to many Services. An Ingress object does nothing without an <strong>Ingress controller</strong> (a pod such as ingress-nginx, Traefik, or a cloud ALB controller) that watches the objects and configures itself. Always use <code>networking.k8s.io/v1</code> with <code>pathType</code> and <code>ingressClassName</code>; older <code>extensions/v1beta1</code> YAML in books is removed.</p></div>
+<p>Pods in Kubernetes are like taxis: any one of them can be replaced at any moment, and each new one has a new number plate. You do not call a particular taxi; you call the taxi company, whose phone number never changes.</p>
+<p>A <strong>Service</strong> is that phone number. It gives a set of pods one stable name and IP, finds them by label selector, and load-balances between them. The selector must match the pod labels, and <code>targetPort</code> must match the container's port, or the Service ends up with no endpoints.</p>
+<p>There are three common types:</p>
+<ul>
+<li><strong>ClusterIP</strong> (the default): reachable only inside the cluster.</li>
+<li><strong>NodePort</strong>: also opens a port on every node.</li>
+<li><strong>LoadBalancer</strong>: asks the cloud for a public load balancer, and stays Pending on local clusters.</li>
+</ul>
+<p>Buying one LoadBalancer per app gets expensive. An <strong>Ingress</strong> adds a single entry point that routes by host and path to many Services. But an Ingress object is only a rulebook: it does nothing until an <strong>Ingress controller</strong> such as ingress-nginx or Traefik runs in the cluster and acts on it.</p>
+<p>Always write <code>networking.k8s.io/v1</code> with <code>pathType</code> and <code>ingressClassName</code>. The older <code>extensions/v1beta1</code> form is gone.</p>
+<p>When traffic fails, walk the chain inward: Ingress, Service, Endpoints, Pod. Use <code>kubectl get endpoints</code> and <code>kubectl port-forward</code> to find the broken link.</p>
+<p class="flow"><b>The animation shows:</b> Browser → Ingress → Service orders → Service users → orders pods → users pods. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Kubernetes Deployment and Service</h3><p>The selector must match the pod labels, and <code>targetPort</code> must match <code>containerPort</code>.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata: { name: orders }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: orders }
+  template:
+    metadata:
+      labels: { app: orders }           # the Service finds pods by this label
+    spec:
+      containers:
+        - name: orders
+          image: nginx:1.27             # pin a version, never latest
+          ports: [{ containerPort: 80 }]
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: orders }
+spec:
+  type: ClusterIP                       # internal only; Ingress exposes it
+  selector: { app: orders }
+  ports:
+    - port: 8080                        # what callers use: orders:8080
+      targetPort: 80                    # what the container listens on
+</code></pre>
+<h3>Ingress with host and path routing</h3><p>Needs an Ingress controller installed (on minikube: <code>minikube addons enable ingress</code>).</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+spec:
+  ingressClassName: nginx               # must match your controller's class
+  rules:
+    - host: shop.local
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: orders
+                port: { number: 8080 }
+          - path: /users
+            pathType: Prefix
+            backend:
+              service:
+                name: users
+                port: { number: 8080 }
+</code></pre>
+<h3>Test Ingress locally</h3><p>Local clusters have no DNS for your fake host, so map it.</p>
+<pre tabindex="0"><code class="language-bash">minikube addons enable ingress               # installs ingress-nginx controller
+kubectl get pods -n ingress-nginx            # wait for Running
+kubectl get ingress                          # ADDRESS filled means it synced
+curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders   # no /etc/hosts edit
+</code></pre>
+<h3>Inspect Kubernetes networking</h3><p>When traffic does not arrive, walk the chain: Ingress, Service, Endpoints, Pod.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get svc,ingress,endpoints            # does the Service have endpoints?
+kubectl describe svc orders                  # check selector and ports
+kubectl get pods --show-labels               # do labels match the selector?
+kubectl port-forward svc/orders 8080:8080    # bypass Ingress, test the Service alone
+kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://orders:8080
+</code></pre>
+<h2>Try it</h2><p>On minikube run <code>minikube addons enable ingress</code>, apply the lesson's Ingress, then <code>kubectl get ingress</code>. It worked if the ADDRESS column fills in, and <code>curl --resolve shop.local:80:$(minikube ip) http://shop.local/orders</code> replies.</p>
+<h2>Exercise</h2><p>The container listens on port 80. Set the Service so it forwards traffic there.</p><pre tabindex="0"><code>targetPort: ___</code></pre><p class="hint">Hint: It must equal the containerPort.</p>
+<p class="cta"><a class="btn" href="../../#architecture/service-and-ingress">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reverse-proxy.html">❮ Reverse proxy</a><a rel="next" href="gateway-api.html">Gateway API ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

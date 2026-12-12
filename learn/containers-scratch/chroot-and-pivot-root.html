@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Root folder: chroot and pivot_root · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub</title>
+<meta name="description" content="chroot changes the folder a process treats as /. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/chroot-and-pivot-root.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Root folder: chroot and pivot_root · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub">
+<meta property="og:description" content="chroot changes the folder a process treats as /. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/chroot-and-pivot-root.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Root folder: chroot and pivot_root · Containers from Scratch: Namespaces, cgroups and Layers · DevOps Study Hub">
+<meta name="twitter:description" content="chroot changes the folder a process treats as /. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Root folder: chroot and pivot_root", "description": "chroot changes the folder a process treats as /. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/chroot-and-pivot-root.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Containers from Scratch: Namespaces, cgroups and Layers", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Containers from Scratch: Namespaces, cgroups and Layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/"}, {"@type": "ListItem", "position": 4, "name": "chroot and pivot_root", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/containers-scratch/chroot-and-pivot-root.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
+<article><h1>Root folder: chroot and pivot_root</h1>
+<p class="meta">Module 41 of 48 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>chroot</code> changes the folder a process treats as <code>/</code>. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.</p>
+<p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p></div>
+<p><code>chroot</code> changes the folder a process treats as <code>/</code>. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.</p>
+<p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p>
+<p class="flow"><b>The animation shows:</b> Host root → New root → Process. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Build a tiny root filesystem from an image</h3><p>Docker can hand you a ready-made filesystem. <code>docker export</code> writes a container's files as a tar.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p ~/box/rootfs &amp;&amp; cd ~/box
+docker create --name rootfs-src busybox:1.36
+docker export rootfs-src | tar -x -C rootfs
+docker rm rootfs-src
+ls rootfs
+</code></pre>
+<h3>Enter it with chroot and then a real box</h3><p>First the weak version, then the combined box with its own PID, mount and hostname namespaces.</p>
+<pre tabindex="0"><code class="language-bash">cd ~/box
+sudo chroot rootfs /bin/sh -c 'ls /; cat /etc/os-release 2&gt;/dev/null | head -1'
+
+sudo unshare --fork --pid --mount --uts --ipc --net \
+  chroot rootfs /bin/sh -c 'mount -t proc proc /proc; hostname boxed; ps; ip link 2&gt;/dev/null || echo &quot;no network, as expected&quot;'
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which command changes the apparent root directory?</p><pre tabindex="0"><code>sudo ___ ./rootfs /bin/sh</code></pre><p class="hint">Hint: It has root in the name.</p>
+<p class="cta"><a class="btn" href="../../#containers-scratch/chroot-and-pivot-root">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="namespaces.html">❮ Namespaces</a><a rel="next" href="cgroups.html">cgroups ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

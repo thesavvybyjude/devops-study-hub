@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Fixing headers, cookies, CORS and authentication · DAST &amp; API Security · DevOps Study Hub</title>
+<meta name="description" content="Most baseline findings have small, reliable fixes. Security headers: Content-Security-Policy limits where scripts and frames may load from…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/fixing-findings.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Fixing headers, cookies, CORS and authentication · DAST &amp; API Security · DevOps Study Hub">
+<meta property="og:description" content="Most baseline findings have small, reliable fixes. Security headers: Content-Security-Policy limits where scripts and frames may load from…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/fixing-findings.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fixing headers, cookies, CORS and authentication · DAST &amp; API Security · DevOps Study Hub">
+<meta name="twitter:description" content="Most baseline findings have small, reliable fixes. Security headers: Content-Security-Policy limits where scripts and frames may load from…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Fixing headers, cookies, CORS and authentication", "description": "Most baseline findings have small, reliable fixes. Security headers: Content-Security-Policy limits where scripts and frames may load from…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/fixing-findings.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "Fixing findings", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/fixing-findings.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. DAST &amp; API Security</a></nav>
+<article><h1>Fixing headers, cookies, CORS and authentication</h1>
+<p class="meta">Module 32 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Most baseline findings have small, reliable fixes. <strong>Security headers</strong>: <code>Content-Security-Policy</code> limits where scripts and frames may load from, <code>X-Content-Type-Options: nosniff</code> stops MIME guessing, <code>frame-ancestors</code> (or <code>X-Frame-Options</code>) blocks clickjacking, <code>Strict-Transport-Security</code> forces HTTPS, <code>Referrer-Policy</code> limits leaked URLs. <strong>Cookies</strong>: set <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite</code>. <strong>CORS</strong>: allow a named list of origins; never combine a wildcard origin with credentials; do not reflect whatever <code>Origin</code> arrives. <strong>Server banners</strong>: hide <code>Server</code> and <code>X-Powered-By</code> versions. <strong>Auth</strong>: tokens expire, passwords are hashed, login is rate-limited, every route checks who the caller is.</p>
+<p>Fix in one place (reverse proxy or framework middleware) so every route benefits, then re-scan to prove it. CSP is the hardest header: start in <code>Content-Security-Policy-Report-Only</code> mode, read the violations, then enforce.</p></div>
+<p>Fixing scanner findings is like fixing a leaky roof at the one place where water enters, not patching every room. Set security headers once, in the reverse proxy or framework middleware, and every route behind it benefits.</p>
+<p>Headers first. Content-Security-Policy limits where scripts and frames may load from. X-Content-Type-Options: nosniff stops browsers guessing file types. frame-ancestors, or X-Frame-Options, blocks clickjacking. Strict-Transport-Security forces HTTPS and belongs only on sites really served over HTTPS. Referrer-Policy limits leaked URLs.</p>
+<p>Cookies need three flags: HttpOnly, Secure and SameSite.</p>
+<p>CORS should allow a named list of origins. Never combine a wildcard with credentials and never echo back whatever Origin arrives.</p>
+<p>Hide banners such as Server and X-Powered-By. For authentication, make tokens expire, hash passwords, rate-limit logins and check the caller on every route.</p>
+<p>CSP is the hardest header. Start with Content-Security-Policy-Report-Only, read the violations, then enforce.</p>
+<p>Always prove the fix: first with curl -sI against the exact URL the scanner used, then with a re-scan. In nginx use add_header with the always keyword, otherwise error responses go out without your headers.</p>
+<p class="flow"><b>The animation shows:</b> Browser → nginx proxy → App route A → App route B. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Add security headers and hide the banner in nginx</h3><p>One reverse-proxy change fixes the header findings for every route behind it.</p>
+<pre tabindex="0"><code class="language-nginx"># /etc/nginx/conf.d/default.conf   proxy in front of the app on 127.0.0.1:3000
+server {
+    listen 8080;
+    server_tokens off;                                           # hide the nginx version
+    proxy_hide_header X-Powered-By;                              # drop framework banner from upstream
+    add_header X-Content-Type-Options &quot;nosniff&quot; always;          # &quot;always&quot; also covers error responses
+    add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;
+    add_header X-Frame-Options &quot;SAMEORIGIN&quot; always;
+    add_header Content-Security-Policy &quot;default-src 'self'; img-src 'self' data:; frame-ancestors 'self'&quot; always;
+    # add HSTS only when the site is really served over HTTPS:
+    # add_header Strict-Transport-Security &quot;max-age=31536000; includeSubDomains&quot; always;
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+    }
+}
+</code></pre>
+<h3>Add helmet, a CORS allowlist and safe cookies in Express</h3><p>The same fixes at framework level for a Node app.</p>
+<pre tabindex="0"><code class="language-javascript">// npm install express helmet cors
+const express = require('express'), helmet = require('helmet'), cors = require('cors');
+const app = express();
+app.disable('x-powered-by');                       // no framework banner
+app.use(helmet());                                 // sensible default security headers
+const allowed = ['https://app.example.com'];       // named origins only
+app.use(cors({
+  origin: (origin, cb) =&gt; cb(null, !origin || allowed.includes(origin)),  // never reflect any origin
+  credentials: true,                               // only safe because origin is an allowlist
+}));
+app.get('/login-demo', (req, res) =&gt; {
+  res.cookie('sid', 'demo', { httpOnly: true, secure: true, sameSite: 'lax' }); // the three cookie flags
+  res.json({ ok: true });
+});
+app.listen(3001, '127.0.0.1');
+</code></pre>
+<h3>Verify the fixes with curl</h3><p>Before you re-run the scanner, prove the headers and CORS behaviour by hand.</p>
+<pre tabindex="0"><code class="language-bash"># response headers only: look for the ones you added
+curl -sI http://127.0.0.1:8080 | grep -i -E 'content-security|x-content-type|x-frame|referrer|server|x-powered'
+# CORS check: an unlisted origin must NOT be echoed back
+curl -sI http://127.0.0.1:8000/orders/1 -H 'Origin: https://not-allowed.example' | grep -i access-control || echo &quot;no CORS header: good&quot;
+# cookie flags: look for HttpOnly; Secure; SameSite
+curl -sI http://127.0.0.1:3001/login-demo | grep -i set-cookie
+</code></pre>
+<h2>Try it</h2><p>Put the nginx config from the example in front of Juice Shop. Run curl -sI against port 8080 and check your Content-Security-Policy line appears.</p>
+<h2>Exercise</h2><p>Add a header in nginx so it is also sent on error responses.</p><pre tabindex="0"><code>add_header X-Content-Type-Options &quot;nosniff&quot; ___;</code></pre><p class="hint">Hint: One word that means every response, errors included.</p>
+<p class="cta"><a class="btn" href="../../#dast/fixing-findings">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triage.html">❮ Triage</a><a rel="next" href="dast-in-ci.html">DAST in CI ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

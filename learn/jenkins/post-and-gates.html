@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Post actions, quality gates and approvals · Jenkins · DevOps Study Hub</title>
+<meta name="description" content="post { always | success | failure | unstable | aborted | changed | cleanup } runs after the stages and is where notifications, test report publishing and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/post-and-gates.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Post actions, quality gates and approvals · Jenkins · DevOps Study Hub">
+<meta property="og:description" content="post { always | success | failure | unstable | aborted | changed | cleanup } runs after the stages and is where notifications, test report publishing and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/post-and-gates.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Post actions, quality gates and approvals · Jenkins · DevOps Study Hub">
+<meta name="twitter:description" content="post { always | success | failure | unstable | aborted | changed | cleanup } runs after the stages and is where notifications, test report publishing and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Post actions, quality gates and approvals", "description": "post { always | success | failure | unstable | aborted | changed | cleanup } runs after the stages and is where notifications, test report publishing and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/post-and-gates.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Jenkins", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Jenkins", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}, {"@type": "ListItem", "position": 4, "name": "Post and gates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/post-and-gates.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Jenkins</a></nav>
+<article><h1>Post actions, quality gates and approvals</h1>
+<p class="meta">Module 10 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>post { always | success | failure | unstable | aborted | changed | cleanup }</code> runs after the stages and is where notifications, test report publishing and workspace cleanup belong. A <strong>quality gate</strong> is a pass/fail check, such as SonarQube's verdict, that aborts the pipeline. The SonarQube verdict reaches Jenkins through a webhook from the Sonar server back to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code>, so without it the <code>waitForQualityGate</code> step hangs. An <code>input</code> step adds a manual approval, which is how <strong>continuous delivery</strong> (human approves release) differs from <strong>continuous deployment</strong> (fully automatic).</p></div>
+<p>Think of closing time at a shop. Whatever kind of day it was, someone locks up and sweeps. If sales were great, someone also tells the owner. If something broke, someone writes a report. The <code>post</code> block is closing time for your pipeline.</p>
+<p><code>post { always | success | failure | unstable | aborted | changed | cleanup }</code> runs after the stages, depending on the result. Put notifications, test report publishing and workspace cleanup here. For tests, <code>junit 'junit.xml'</code> publishes results so Jenkins can show trends, and running independent checks in a <code>parallel</code> block shortens the whole pipeline.</p>
+<p>A <strong>quality gate</strong> is a pass or fail check that can stop the pipeline. SonarQube's verdict is the typical one. The verdict reaches Jenkins through a webhook from the Sonar server to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code>. Without that webhook, <code>waitForQualityGate</code> waits forever, so wrap it in <code>timeout</code>.</p>
+<p>Place Gitleaks before Sonar and Trivy in the line. Gitleaks finds committed secrets, Sonar studies your source code, and Trivy checks dependencies and images. Slack alerts go in <code>post</code>, with the webhook URL stored as a secret.</p>
+<p class="flow"><b>The animation shows:</b> Gitleaks → Sonar gate → Push image → post failure → Slack alert. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Notifications with post and a Slack webhook</h3><p>The webhook URL is a secret (anyone holding it can post to your channel), so keep it in Secret text credentials.</p>
+<pre tabindex="0"><code class="language-groovy">post {
+  success {
+    withCredentials([string(credentialsId: 'slack-webhook', variable: 'HOOK')]) {
+      sh '''curl -s -X POST -H &quot;Content-type: application/json&quot; \
+            --data &quot;{\\&quot;text\\&quot;:\\&quot;OK ${JOB_NAME} #${BUILD_NUMBER} ${BUILD_URL}\\&quot;}&quot; &quot;$HOOK&quot;'''
+    }
+  }
+  failure {
+    withCredentials([string(credentialsId: 'slack-webhook', variable: 'HOOK')]) {
+      sh '''curl -s -X POST -H &quot;Content-type: application/json&quot; \
+            --data &quot;{\\&quot;text\\&quot;:\\&quot;FAILED ${JOB_NAME} #${BUILD_NUMBER} ${BUILD_URL}console\\&quot;}&quot; &quot;$HOOK&quot;'''
+    }
+  }
+}
+</code></pre>
+<p>With the Slack plugin installed you can instead write <code>slackSend(channel: '#ci', color: 'danger', message: "FAILED ${env.JOB_NAME} #${env.BUILD_NUMBER}")</code>.</p>
+<h3>Parallel stages and test reports</h3><p>Run independent checks side by side to shorten the pipeline, and publish JUnit results so Jenkins shows trends.</p>
+<pre tabindex="0"><code class="language-groovy">stage('Checks') {
+  parallel {
+    stage('Unit tests') {
+      steps { sh 'npm test -- --reporters=default --reporters=jest-junit' }
+      post { always { junit 'junit.xml' } }             // publish test results
+    }
+    stage('Lint') {
+      steps { sh 'npm run lint' }
+    }
+  }
+}
+</code></pre>
+<p>If any parallel branch fails the stage fails; <code>failFast true</code> inside the stage stops the others early.</p>
+<h3>Secret scanning and SonarQube quality gate</h3><p>Gitleaks looks for committed secrets, Sonar finds bugs and vulnerabilities in code, and the gate stops the pipeline on a bad verdict.</p>
+<pre tabindex="0"><code class="language-groovy">stage('Gitleaks') {
+  steps {
+    // exit code 1 on any finding fails the stage (v8 syntax; newer versions also offer &quot;gitleaks git&quot;)
+    sh 'gitleaks detect --source . --exit-code 1 --redact'
+  }
+}
+stage('SonarQube analysis') {
+  environment { SCANNER_HOME = tool 'sonar-scanner' }       // tool name from Manage Jenkins &gt; Tools
+  steps {
+    withSonarQubeEnv('sonar') {                              // server name from Manage Jenkins &gt; System
+      sh '''$SCANNER_HOME/bin/sonar-scanner \
+            -Dsonar.projectKey=myapp -Dsonar.projectName=myapp -Dsonar.sources=.'''
+    }
+  }
+}
+stage('Quality gate') {
+  steps {
+    timeout(time: 10, unit: 'MINUTES') {
+      waitForQualityGate abortPipeline: true                 // needs the Sonar webhook to Jenkins
+    }
+  }
+}
+</code></pre>
+<p>Run Sonar for free locally with <code>docker run -d --name sonar -p 9000:9000 sonarqube:lts-community</code> (default login admin/admin, you must change it; give Docker at least 4 GB RAM).</p>
+<h2>Try it</h2><p>Add a post block with success and failure messages to your hello pipeline, then change a step to <code>sh 'exit 1'</code> and build. The console should print red and the build should end in FAILURE.</p>
+<h2>Exercise</h2><p>Run this block only when the build fails.</p><pre tabindex="0"><code>post { ___ { echo &#x27;red&#x27; } }</code></pre><p class="hint">Hint: It is the opposite of success.</p>
+<p class="cta"><a class="btn" href="../../#jenkins/post-and-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="plugins.html">❮ Plugins</a><a rel="next" href="push-vs-pull.html">Push vs pull ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

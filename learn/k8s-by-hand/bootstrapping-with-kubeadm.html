@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Bootstrapping with kubeadm · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub</title>
+<meta name="description" content="kubeadm init on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/bootstrapping-with-kubeadm.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Bootstrapping with kubeadm · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub">
+<meta property="og:description" content="kubeadm init on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/bootstrapping-with-kubeadm.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bootstrapping with kubeadm · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub">
+<meta name="twitter:description" content="kubeadm init on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Bootstrapping with kubeadm", "description": "kubeadm init on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/bootstrapping-with-kubeadm.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes by Hand: kubeadm, etcd and Upgrades", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes by Hand: kubeadm, etcd and Upgrades", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/"}, {"@type": "ListItem", "position": 4, "name": "Bootstrapping with kubeadm", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/bootstrapping-with-kubeadm.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
+<article><h1>Bootstrapping with kubeadm</h1>
+<p class="meta">Module 42 of 48 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>kubeadm init</code> on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a <code>kubeadm join</code> command with a bootstrap token. On each worker, <code>kubeadm join</code> uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.</p>
+<p>Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run <code>kubeadm reset</code> before trying again.</p></div>
+<p><code>kubeadm init</code> on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a <code>kubeadm join</code> command with a bootstrap token. On each worker, <code>kubeadm join</code> uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.</p>
+<p>Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run <code>kubeadm reset</code> before trying again.</p>
+<p class="flow"><b>The animation shows:</b> Prepare nodes → kubeadm init → Join workers → Ready cluster. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Prepare every machine for kubeadm</h3><p>Run this on all three machines. It turns off swap, loads the kernel modules, sets the network sysctls and installs containerd with the systemd cgroup driver.</p>
+<pre tabindex="0"><code class="language-bash">sudo swapoff -a
+sudo sed -i '/ swap / s/^/#/' /etc/fstab
+
+cat &lt;&lt;'EOF' | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay
+sudo modprobe br_netfilter
+
+cat &lt;&lt;'EOF' | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
+sudo sysctl --system
+
+sudo apt-get update
+sudo apt-get install -y containerd
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml &gt; /dev/null
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+sudo systemctl restart containerd
+sudo systemctl enable containerd
+</code></pre>
+<h3>Install the Kubernetes packages</h3><p>The package repository is per minor version. Set the minor version you want, install and hold the packages so an unattended upgrade cannot move them.</p>
+<pre tabindex="0"><code class="language-bash">K8S_MINOR=v1.34   # choose a supported minor from kubernetes.io/releases
+sudo apt-get install -y apt-transport-https ca-certificates curl gpg
+sudo mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL &quot;https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/deb/Release.key&quot; \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo &quot;deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/deb/ /&quot; \
+  | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update
+sudo apt-get install -y kubelet kubeadm kubectl
+sudo apt-mark hold kubelet kubeadm kubectl
+sudo systemctl enable --now kubelet
+</code></pre>
+<h3>Initialise the control plane</h3><p>Run only on the first machine. Use its private IP for the advertise address. Cilium does not require a pod CIDR flag in its default mode.</p>
+<pre tabindex="0"><code class="language-bash">sudo kubeadm init --apiserver-advertise-address=&lt;control-plane-ip&gt; --node-name=cp1
+mkdir -p $HOME/.kube
+sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown &quot;$(id -u):$(id -g)&quot; $HOME/.kube/config
+kubectl get nodes
+kubectl get pods -A
+</code></pre>
+<h3>Join the workers</h3><p>Use the exact command printed by <code>init</code>. If you lost it, make a new one on the control plane.</p>
+<pre tabindex="0"><code class="language-bash"># on the control plane
+sudo kubeadm token create --print-join-command
+
+# on each worker, with the output of the command above
+sudo kubeadm join &lt;control-plane-ip&gt;:6443 --token &lt;token&gt; --discovery-token-ca-cert-hash sha256:&lt;hash&gt;
+
+# back on the control plane
+kubectl get nodes
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which command creates the first control-plane node?</p><pre tabindex="0"><code>sudo kubeadm ___</code></pre><p class="hint">Hint: The opposite of join.</p>
+<p class="cta"><a class="btn" href="../../#k8s-by-hand/bootstrapping-with-kubeadm">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="certificates-and-pki.html">❮ Certificates and PKI</a><a rel="next" href="pod-networking-with-cilium.html">Pod networking with Cilium ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Project 6: A machine built from code · Ten Pet Projects on Real Machines · DevOps Study Hub</title>
+<meta name="description" content="Goal: turn a hand-built server into one that you can recreate in minutes. Plan: write Terraform (or a provider&#x27;s CLI script) to create the server, a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-6-machine-from-code.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Project 6: A machine built from code · Ten Pet Projects on Real Machines · DevOps Study Hub">
+<meta property="og:description" content="Goal: turn a hand-built server into one that you can recreate in minutes. Plan: write Terraform (or a provider&#x27;s CLI script) to create the server, a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-6-machine-from-code.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project 6: A machine built from code · Ten Pet Projects on Real Machines · DevOps Study Hub">
+<meta name="twitter:description" content="Goal: turn a hand-built server into one that you can recreate in minutes. Plan: write Terraform (or a provider&#x27;s CLI script) to create the server, a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Project 6: A machine built from code", "description": "Goal: turn a hand-built server into one that you can recreate in minutes. Plan: write Terraform (or a provider's CLI script) to create the server, a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-6-machine-from-code.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ten Pet Projects on Real Machines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ten Pet Projects on Real Machines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/"}, {"@type": "ListItem", "position": 4, "name": "Project 6: Machine from code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/pet-projects/project-6-machine-from-code.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">48. Ten Pet Projects on Real Machines</a></nav>
+<article><h1>Project 6: A machine built from code</h1>
+<p class="meta">Module 48 of 48 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Goal:</strong> turn a hand-built server into one that you can recreate in minutes.
+<strong>Plan:</strong> write Terraform (or a provider's CLI script) to create the server, a firewall and a DNS record, and Ansible to install packages, harden SSH and deploy the app. Keep secrets in environment variables or an encrypted file.
+<strong>Check:</strong> destroy the machine and rebuild it with two commands, and run the playbook twice to see that the second run changes nothing.
+<strong>Stretch:</strong> add a dynamic inventory and a CI job that runs <code>terraform plan</code> on every pull request.
+<strong>Honest note:</strong> keep the state file safe and out of Git. Costs are real, so destroy what you do not use.</p></div>
+<p><strong>Goal:</strong> turn a hand-built server into one that you can recreate in minutes.
+<strong>Plan:</strong> write Terraform (or a provider's CLI script) to create the server, a firewall and a DNS record, and Ansible to install packages, harden SSH and deploy the app. Keep secrets in environment variables or an encrypted file.
+<strong>Check:</strong> destroy the machine and rebuild it with two commands, and run the playbook twice to see that the second run changes nothing.
+<strong>Stretch:</strong> add a dynamic inventory and a CI job that runs <code>terraform plan</code> on every pull request.
+<strong>Honest note:</strong> keep the state file safe and out of Git. Costs are real, so destroy what you do not use.</p>
+<p class="flow"><b>The animation shows:</b> Terraform → Ansible → Server. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Project 6: A tiny Terraform and Ansible pair</h3><p>Terraform creates the machine and Ansible configures it. Use your own provider and variables, and keep tokens in the environment.</p>
+<pre tabindex="0"><code class="language-bash">export TF_VAR_token=&quot;&lt;your provider token&gt;&quot;
+terraform init
+terraform plan -out=plan.out
+terraform apply plan.out
+ansible-playbook -i inventory.ini site.yml --check --diff
+ansible-playbook -i inventory.ini site.yml
+ansible-playbook -i inventory.ini site.yml   # the second run should report changed=0
+terraform destroy
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What should the second playbook run report?</p><pre tabindex="0"><code>changed=___</code></pre><p class="hint">Hint: Idempotence.</p>
+<p class="cta"><a class="btn" href="../../#pet-projects/project-6-machine-from-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-5-single-node-cluster.html">❮ Project 5: Single-node cluster</a><a rel="next" href="project-7-backups.html">Project 7: Backups ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

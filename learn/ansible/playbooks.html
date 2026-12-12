@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Playbooks, plays and tasks · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="A playbook is a YAML list of plays. A play maps hosts to tasks. A task is one module call with a name. yaml - name: Web servers hosts: web  which…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/playbooks.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Playbooks, plays and tasks · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="A playbook is a YAML list of plays. A play maps hosts to tasks. A task is one module call with a name. yaml - name: Web servers hosts: web  which…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/playbooks.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Playbooks, plays and tasks · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="A playbook is a YAML list of plays. A play maps hosts to tasks. A task is one module call with a name. yaml - name: Web servers hosts: web  which…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Playbooks, plays and tasks", "description": "A playbook is a YAML list of plays. A play maps hosts to tasks. A task is one module call with a name. yaml - name: Web servers hosts: web  which…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/playbooks.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "Playbooks", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/playbooks.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Playbooks, plays and tasks</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>playbook</strong> is a YAML list of <strong>plays</strong>. A play maps hosts to tasks. A <strong>task</strong> is one module call with a name.</p>
+<pre tabindex="0"><code class="language-yaml">- name: Web servers
+  hosts: web          # which inventory group
+  become: true        # sudo for the whole play
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+</code></pre>
+<p>Run order: load inventory, select hosts, gather facts, run tasks top to bottom on each host (in parallel across hosts, 5 at a time by default via <code>forks</code>), print a recap. Task colours: green <code>ok</code> (already correct), yellow <code>changed</code> (modified), red <code>failed</code>, cyan <code>skipped</code>. <code>become: true</code> is privilege escalation (sudo) and defaults to off, which is why <code>apt</code> fails with a permissions or dpkg lock error without it.</p></div>
+<p>A playbook is a recipe card. It lists the dishes (plays), each dish has numbered steps (tasks), and the card says which kitchen to cook in (hosts).</p>
+<p>Technically, a playbook is a YAML list of <strong>plays</strong>. A play maps a host group to a list of <strong>tasks</strong>. A task is one module call with a human name. Because it is YAML, indentation matters: use spaces, never tabs.</p>
+<p>When you run <code>ansible-playbook</code>, this happens in order: load the inventory, pick the hosts, gather facts, then run tasks top to bottom on each host. Different hosts run in parallel, five at a time by default (<code>forks</code>). At the end you get a recap.</p>
+<p>Task colours tell the story:</p>
+<table>
+<thead>
+<tr>
+<th>Colour</th>
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Green</td>
+<td>ok</td>
+<td>Already correct</td>
+</tr>
+<tr>
+<td>Yellow</td>
+<td>changed</td>
+<td>Ansible modified something</td>
+</tr>
+<tr>
+<td>Red</td>
+<td>failed</td>
+<td>Something went wrong</td>
+</tr>
+<tr>
+<td>Cyan</td>
+<td>skipped</td>
+<td>A <code>when</code> was false</td>
+</tr>
+</tbody>
+</table>
+<p><code>become: true</code> means use sudo. It is off by default, which is why <code>apt</code> fails with a permission error until you add it. Run a playbook twice. If the second recap shows <code>changed=0</code>, your play is idempotent.</p>
+<p class="flow"><b>The animation shows:</b> first.yml → Install nginx → Start service → web1. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A first playbook: install and start nginx</h3><p>The smallest useful playbook. Run it twice: the second run should show <code>changed=0</code>.</p>
+<pre tabindex="0"><code class="language-yaml"># first.yml
+- name: Install and start nginx
+  hosts: web
+  become: true                                   # apt needs root
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600                   # skip apt update if run within the hour
+    - name: Ensure nginx is running and enabled at boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+</code></pre>
+<pre tabindex="0"><code class="language-bash">ansible-playbook first.yml            # real run
+ansible-playbook first.yml            # second run: ok everywhere, changed=0 means idempotent
+curl -I http://203.0.113.10           # expect HTTP/1.1 200 OK
+</code></pre>
+<h3>Bootstrap a server with Docker</h3><p>Run once on a fresh Ubuntu server: base packages, Docker repo and engine, service enabled, app directory.</p>
+<pre tabindex="0"><code class="language-yaml"># bootstrap.yml
+- name: Prepare server
+  hosts: prod
+  become: true
+  tasks:
+    - name: Base packages
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, gnupg, rsync]
+        state: present
+        update_cache: true
+    - name: Docker apt key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: &quot;0644&quot;
+    - name: Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: &gt;-
+          deb [arch={{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}
+          signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+        state: present
+    - name: Install Docker engine and compose plugin
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        state: present
+        update_cache: true
+    - name: Docker running at boot
+      ansible.builtin.service: { name: docker, state: started, enabled: true }
+    - name: App directory
+      ansible.builtin.file: { path: /opt/statusboard, state: directory, mode: &quot;0755&quot; }
+</code></pre>
+<p>(If the keyrings folder is missing on an old image, add a <code>file</code> task for <code>/etc/apt/keyrings</code> with <code>state: directory</code>.)</p>
+<h2>Try it</h2><p>Write <code>local.yml</code> with <code>hosts: localhost</code>, <code>become: true</code>, and an apt task for <code>tree</code>. Run it with <code>ansible-playbook -i inventory.ini local.yml -K</code> twice and compare the recap lines.</p>
+<h2>Exercise</h2><p>Run this play with sudo so apt can install packages.</p><pre tabindex="0"><code>hosts: web
+___: true</code></pre><p class="hint">Hint: The keyword for privilege escalation.</p>
+<p class="cta"><a class="btn" href="../../#ansible/playbooks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="modules-ad-hoc.html">❮ Modules, ad hoc</a><a rel="next" href="variables-and-facts.html">Variables and facts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

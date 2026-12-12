@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Dockerfile instructions, CMD and ENTRYPOINT · Docker &amp; Compose · DevOps Study Hub</title>
+<meta name="description" content="FROM picks the base image (always first). WORKDIR sets the folder inside the image. COPY brings files from the build context. RUN executes at build time…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/cmd-entrypoint.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Dockerfile instructions, CMD and ENTRYPOINT · Docker &amp; Compose · DevOps Study Hub">
+<meta property="og:description" content="FROM picks the base image (always first). WORKDIR sets the folder inside the image. COPY brings files from the build context. RUN executes at build time…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/cmd-entrypoint.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dockerfile instructions, CMD and ENTRYPOINT · Docker &amp; Compose · DevOps Study Hub">
+<meta name="twitter:description" content="FROM picks the base image (always first). WORKDIR sets the folder inside the image. COPY brings files from the build context. RUN executes at build time…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Dockerfile instructions, CMD and ENTRYPOINT", "description": "FROM picks the base image (always first). WORKDIR sets the folder inside the image. COPY brings files from the build context. RUN executes at build time…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/cmd-entrypoint.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "CMD & ENTRYPOINT", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/cmd-entrypoint.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Docker &amp; Compose</a></nav>
+<article><h1>Dockerfile instructions, CMD and ENTRYPOINT</h1>
+<p class="meta">Module 7 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>FROM</code> picks the base image (always first). <code>WORKDIR</code> sets the folder inside the image. <code>COPY</code> brings files from the build context. <code>RUN</code> executes at <strong>build time</strong> (installs, compiles). <code>CMD</code> and <code>ENTRYPOINT</code> define what runs at <strong>container start</strong>. <code>ENV</code> sets a variable that persists at runtime; <code>ARG</code> exists only during the build. <code>EXPOSE</code> is documentation only: it does not publish a port. <code>USER</code> drops privileges. <code>HEALTHCHECK</code> tells Docker how to test the app. Prefer <code>COPY</code> over <code>ADD</code>; <code>ADD</code> also fetches URLs and auto-extracts tar files, which surprises people. For remote files use <code>curl</code> in a <code>RUN</code> step and verify a checksum.</p>
+<p><code>ENTRYPOINT</code> is the fixed program; <code>CMD</code> is its default arguments. Anything you type after the image name in <code>docker run</code> <strong>replaces CMD</strong> but is <strong>appended to ENTRYPOINT</strong>. Example: <code>ENTRYPOINT ["sleep"]</code> plus <code>CMD ["5"]</code> makes <code>docker run img</code> sleep 5 and <code>docker run img 10</code> sleep 10. You can still override the entrypoint with <code>--entrypoint</code>. Always use the JSON (exec) form <code>["a","b"]</code> so signals like SIGTERM reach your process (PID 1) directly instead of a wrapping shell.</p></div>
+<p>Picture a coffee machine. The machine is fixed (that is ENTRYPOINT), and the default button is a medium cup (that is CMD). Press a different button and you change the cup size, but you never swap the machine.</p>
+<p>A Dockerfile is read top to bottom. <code>FROM</code> chooses the base, <code>WORKDIR</code> sets the folder, <code>COPY</code> brings files in, and <code>RUN</code> executes at <strong>build time</strong>. <code>CMD</code> and <code>ENTRYPOINT</code> describe what runs at <strong>container start</strong>. <code>ENV</code> stays available while the app runs, but <code>ARG</code> exists only while building. <code>EXPOSE</code> is only a note and publishes nothing. <code>USER</code> drops root privileges.</p>
+<p>Words you type after the image name in <code>docker run</code> <strong>replace CMD</strong> but are <strong>added to the end of ENTRYPOINT</strong>. With <code>ENTRYPOINT ["sleep"]</code> and <code>CMD ["5"]</code>, running the image sleeps 5 seconds, and running it with <code>10</code> sleeps 10.</p>
+<p>Write both in JSON (exec) form, like <code>["node", "server.js"]</code>. Then your program is PID 1 and receives stop signals directly. Never put a password in <code>ARG</code> or <code>ENV</code>, because both remain in the image history. A BuildKit secret mount is the safe way to hand a build step a secret.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Fixed or default?</th>
+<th><code>docker run img 10</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ENTRYPOINT</td>
+<td>Fixed program</td>
+<td>Appends <code>10</code></td>
+</tr>
+<tr>
+<td>CMD</td>
+<td>Default arguments</td>
+<td>Replaces them with <code>10</code></td>
+</tr>
+</tbody>
+</table>
+<p class="flow"><b>The animation shows:</b> docker run img → ENTRYPOINT → CMD → Process. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Pass a secret at build time without leaving it in the image</h3><p>Never <code>COPY .env</code> or <code>ARG TOKEN</code>: both stay in image history. Use a BuildKit secret mount instead.</p>
+<pre tabindex="0"><code class="language-dockerfile"># syntax=docker/dockerfile:1
+FROM alpine:3.20
+RUN --mount=type=secret,id=npm_token \
+    TOKEN=$(cat /run/secrets/npm_token) &amp;&amp; echo &quot;used token only during this step&quot;
+</code></pre>
+<pre tabindex="0"><code class="language-bash">echo &quot;s3cr3t&quot; &gt; npm_token.txt
+docker build --secret id=npm_token,src=npm_token.txt -t secret-demo .
+docker history secret-demo --no-trunc | grep -c s3cr3t   # 0 = the secret is not in any layer
+</code></pre>
+<h2>Try it</h2><p>Build a tiny image with <code>ENTRYPOINT ["echo"]</code> and <code>CMD ["hello"]</code>. Run it plain, then with <code>docker run img goodbye</code>: the output changes from hello to goodbye.</p>
+<h2>Exercise</h2><p>Write the instruction that fixes the program, so run-time words are appended to it.</p><pre tabindex="0"><code>___ [&quot;sleep&quot;]</code></pre><p class="hint">Hint: It is the fixed half of the pair. CMD is the other half.</p>
+<p class="cta"><a class="btn" href="../../#docker/cmd-entrypoint">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="layers-cache.html">❮ Layers &amp; cache</a><a rel="next" href="volumes.html">Volumes ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

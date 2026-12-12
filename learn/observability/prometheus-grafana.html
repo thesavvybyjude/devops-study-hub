@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Prometheus and Grafana: who does what · Monitoring, Logging &amp; Observability · DevOps Study Hub</title>
+<meta name="description" content="Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/prometheus-grafana.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Prometheus and Grafana: who does what · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta property="og:description" content="Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/prometheus-grafana.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Prometheus and Grafana: who does what · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta name="twitter:description" content="Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Prometheus and Grafana: who does what", "description": "Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/prometheus-grafana.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "Prometheus + Grafana", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/prometheus-grafana.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>Prometheus and Grafana: who does what</h1>
+<p class="meta">Module 19 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prometheus collects, stores (in a local time-series database), evaluates alert rules and answers PromQL queries. Grafana only visualises: it stores no metrics and reads from data sources (Prometheus, Loki, PostgreSQL and many more). Each panel is driven by a query. Import community dashboards by ID (for example, Node Exporter Full) instead of drawing everything by hand, then trim to what your team uses.</p></div>
+<p>A warehouse and a shop window. Prometheus is the warehouse: it collects the goods, stores them in a local time-series database, checks alert rules and answers queries. Grafana is the shop window: it stores nothing and only displays what the warehouse hands over.</p>
+<p>This split explains a lot of confusion. If a graph is empty, ask which half is at fault. Does Prometheus have the data (check its Targets page)? Or does Grafana point at the wrong data source URL? Inside the Grafana container <code>localhost</code> means Grafana itself, so the data source URL must be <code>http://prometheus:9090</code>.</p>
+<p>Every Grafana panel is driven by a query against a data source. Prometheus, Loki and PostgreSQL are common ones, and one dashboard can mix them. Instead of drawing everything by hand, import a community dashboard by its ID, for example 1860 for Node Exporter Full, and trim it down to what your team actually reads.</p>
+<p>Keep your setup reproducible. Provision data sources from a YAML file mounted into Grafana, and keep your Compose file in Git. Then a fresh laptop or server rebuilds the same monitoring in minutes. Bind both services to <code>127.0.0.1</code> so the lab is not open to the internet.</p>
+<p class="flow"><b>The animation shows:</b> Targets → Prometheus → Grafana → You. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Full local stack with Docker Compose</h3><p>One file for the whole lab. Runs comfortably in a few GB of RAM. Images use <code>latest</code> for convenience; pin versions for anything real.</p>
+<pre tabindex="0"><code class="language-yaml"># compose.yaml  (run: docker compose up -d)
+services:
+  app:
+    build: ./app                          # the Flask app above with a Dockerfile
+    ports: [&quot;8000:8000&quot;]
+  prometheus:
+    image: prom/prometheus:latest
+    command: [&quot;--config.file=/etc/prometheus/prometheus.yml&quot;,
+              &quot;--storage.tsdb.retention.time=15d&quot;]   # keep 15 days of data
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prom-data:/prometheus
+    ports: [&quot;127.0.0.1:9090:9090&quot;]        # bind to localhost only
+  node-exporter:
+    image: prom/node-exporter:latest
+    command: [&quot;--path.rootfs=/host&quot;]
+    pid: host                             # lets it see host processes
+    volumes: [&quot;/:/host:ro,rslave&quot;]
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+  blackbox:
+    image: prom/blackbox-exporter:latest
+  alertmanager:
+    image: prom/alertmanager:latest
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./secrets/slack_url:/etc/alertmanager/slack_url:ro
+    ports: [&quot;127.0.0.1:9093:9093&quot;]
+  loki:
+    image: grafana/loki:latest
+    ports: [&quot;127.0.0.1:3100:3100&quot;]
+    volumes: [loki-data:/loki]
+  alloy:
+    image: grafana/alloy:latest
+    command: [&quot;run&quot;, &quot;/etc/alloy/config.alloy&quot;]
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # read container list and logs
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports: [&quot;127.0.0.1:3000:3000&quot;]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_pw   # no password in the file
+    secrets: [grafana_pw]
+    volumes: [grafana-data:/var/lib/grafana]
+  uptime-kuma:
+    image: louislam/uptime-kuma:1         # major tag per the course; check the current major
+    ports: [&quot;127.0.0.1:3001:3001&quot;]
+    volumes: [kuma-data:/app/data]
+secrets:
+  grafana_pw: { file: ./secrets/grafana_pw }
+volumes: { prom-data: {}, loki-data: {}, grafana-data: {}, kuma-data: {} }
+</code></pre>
+<h3>Provision Grafana data sources as code</h3><p>Keeps dashboards reproducible instead of clicked together by hand.</p>
+<pre tabindex="0"><code class="language-yaml"># grafana/provisioning/datasources/ds.yml  (mount to /etc/grafana/provisioning/datasources/)
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    type: loki
+    url: http://loki:3100
+</code></pre>
+<h2>Try it</h2><p>Start the stack with <code>docker compose up -d</code>, open <code>http://localhost:3000</code>, add the Prometheus data source and press Save and test. You succeeded if Grafana says the data source is working.</p>
+<h2>Exercise</h2><p>Complete the Grafana data source URL for Prometheus inside Docker Compose.</p><pre tabindex="0"><code>url: http://___:9090</code></pre><p class="hint">Hint: Use the Compose service name, not localhost.</p>
+<p class="cta"><a class="btn" href="../../#observability/prometheus-grafana">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scraping.html">❮ Scraping</a><a rel="next" href="promql.html">PromQL ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

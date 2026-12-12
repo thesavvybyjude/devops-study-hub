@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Push versus pull delivery (GitOps hand-off) · Jenkins · DevOps Study Hub</title>
+<meta name="description" content="In the old model Jenkins ran Ansible or kubectl apply to push changes to servers, which means Jenkins holds production credentials and cannot see drift.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/push-vs-pull.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Push versus pull delivery (GitOps hand-off) · Jenkins · DevOps Study Hub">
+<meta property="og:description" content="In the old model Jenkins ran Ansible or kubectl apply to push changes to servers, which means Jenkins holds production credentials and cannot see drift.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/push-vs-pull.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Push versus pull delivery (GitOps hand-off) · Jenkins · DevOps Study Hub">
+<meta name="twitter:description" content="In the old model Jenkins ran Ansible or kubectl apply to push changes to servers, which means Jenkins holds production credentials and cannot see drift.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Push versus pull delivery (GitOps hand-off)", "description": "In the old model Jenkins ran Ansible or kubectl apply to push changes to servers, which means Jenkins holds production credentials and cannot see drift.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/push-vs-pull.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Jenkins", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Jenkins", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}, {"@type": "ListItem", "position": 4, "name": "Push vs pull", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/push-vs-pull.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Jenkins</a></nav>
+<article><h1>Push versus pull delivery (GitOps hand-off)</h1>
+<p class="meta">Module 10 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>In the old model Jenkins ran Ansible or <code>kubectl apply</code> to push changes to servers, which means Jenkins holds production credentials and cannot see drift. In the GitOps model Jenkins finishes CI by pushing an image and committing the new tag into a manifest repository. A controller inside the cluster (Argo CD or Flux) pulls from Git and makes the cluster match, even reverting hand edits. Result: no cluster credentials in Jenkins, an audit trail of every deploy in Git history, and clean rollbacks with <code>git revert</code>. Typical layout: repo A holds app code, Dockerfile and Jenkinsfile; repo B holds Kubernetes manifests or a Helm chart.</p></div>
+<p>Imagine two ways to restock a shop. In the push way, a delivery driver holds a key to every shop and loads the shelves himself. In the pull way, each shop has its own manager who checks the order sheet and restocks from the warehouse. If the driver loses his keys, every shop is at risk.</p>
+<p>In the old <strong>push</strong> model, Jenkins ran Ansible or <code>kubectl apply</code> against servers. That means Jenkins holds production credentials and cannot tell when someone has changed the cluster by hand.</p>
+<p>In the <strong>GitOps pull</strong> model, Jenkins finishes CI by pushing an image to the registry and committing the new tag into a manifest repository. A controller inside the cluster, such as Argo CD or Flux, pulls from Git and makes the cluster match, even reverting hand edits.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Push</th>
+<th>Pull (GitOps)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who deploys</td>
+<td>Jenkins</td>
+<td>Argo CD or Flux in the cluster</td>
+</tr>
+<tr>
+<td>Cluster credentials in Jenkins</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Audit trail</td>
+<td>Scattered logs</td>
+<td>Git history</td>
+</tr>
+<tr>
+<td>Rollback</td>
+<td>Re-run a job</td>
+<td><code>git revert</code></td>
+</tr>
+</tbody>
+</table>
+<p>A typical layout uses repo A for app code, Dockerfile and Jenkinsfile, and repo B for the Kubernetes manifests or Helm chart.</p>
+<p class="flow"><b>The animation shows:</b> Jenkins → Registry → Manifest repo → Argo CD → Cluster. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Build, scan and push an image with a local registry</h3><p>Free and offline: a local <code>registry:2</code> container replaces Docker Hub. The pipeline's Docker CLI talks to the host daemon, so <code>localhost:5000</code> resolves on the host.</p>
+<pre tabindex="0"><code class="language-groovy">pipeline {
+  agent any
+  environment {
+    IMAGE = &quot;localhost:5000/myapp:${env.BUILD_NUMBER}&quot;   // immutable tag per build
+  }
+  stages {
+    stage('Build image') {
+      steps { sh 'docker build -t &quot;$IMAGE&quot; .' }
+    }
+    stage('Trivy scan') {
+      steps {
+        // fail the build on HIGH or CRITICAL findings; pin a version tag in real use
+        sh '''
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image --exit-code 1 --severity HIGH,CRITICAL &quot;$IMAGE&quot;
+        '''
+      }
+    }
+    stage('Push') {
+      steps { sh 'docker push &quot;$IMAGE&quot;' }
+    }
+  }
+}
+</code></pre>
+<p>Start the registry once with <code>docker run -d --name registry -p 5000:5000 --restart unless-stopped registry:2</code>.</p>
+<h3>GitOps hand-off: bump the image tag in a manifest repo</h3><p>CI ends by committing the new tag; Argo CD does the deploy. Use a fine-grained token limited to the manifest repo.</p>
+<pre tabindex="0"><code class="language-groovy">stage('Update manifest') {
+  steps {
+    withCredentials([usernamePassword(credentialsId: 'github-manifests',
+                                      usernameVariable: 'GIT_USER',
+                                      passwordVariable: 'GIT_TOKEN')]) {
+      sh '''
+        rm -rf manifests &amp;&amp; git clone &quot;https://github.com/&lt;org&gt;/&lt;manifest-repo&gt;.git&quot; manifests
+        cd manifests
+        git config user.email &quot;ci@example.com&quot; &amp;&amp; git config user.name &quot;jenkins-ci&quot;
+        sed -i &quot;s|image: .*myapp:.*|image: localhost:5000/myapp:${BUILD_NUMBER}|&quot; k8s/deployment.yaml
+        git add -A &amp;&amp; git commit -m &quot;ci: myapp ${BUILD_NUMBER}&quot;
+        git push &quot;https://${GIT_USER}:${GIT_TOKEN}@github.com/&lt;org&gt;/&lt;manifest-repo&gt;.git&quot; HEAD:main
+      '''
+    }
+  }
+}
+</code></pre>
+<h2>Try it</h2><p>Start a local registry with <code>docker run -d --name registry -p 5000:5000 registry:2</code>, push an image tagged localhost:5000/myapp:1, and run <code>curl -s http://localhost:5000/v2/myapp/tags/list</code>. The reply lists tag 1.</p>
+<h2>Exercise</h2><p>Undo a bad deploy by reversing the commit in the manifest repo.</p><pre tabindex="0"><code>git ___ &lt;commit&gt;</code></pre><p class="hint">Hint: It makes a new commit that cancels an old one.</p>
+<p class="cta"><a class="btn" href="../../#jenkins/push-vs-pull">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="post-and-gates.html">❮ Post and gates</a><a rel="next" href="libraries-and-jcasc.html">Libraries and JCasC ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

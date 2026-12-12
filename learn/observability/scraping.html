@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pull model, scraping and exporters · Monitoring, Logging &amp; Observability · DevOps Study Hub</title>
+<meta name="description" content="Prometheus pulls: every scrapeinterval (commonly 15s) it fetches the /metrics page of each target. Pull makes debugging easy (open the URL in a browser)…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/scraping.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pull model, scraping and exporters · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta property="og:description" content="Prometheus pulls: every scrapeinterval (commonly 15s) it fetches the /metrics page of each target. Pull makes debugging easy (open the URL in a browser)…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/scraping.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pull model, scraping and exporters · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta name="twitter:description" content="Prometheus pulls: every scrapeinterval (commonly 15s) it fetches the /metrics page of each target. Pull makes debugging easy (open the URL in a browser)…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pull model, scraping and exporters", "description": "Prometheus pulls: every scrapeinterval (commonly 15s) it fetches the /metrics page of each target. Pull makes debugging easy (open the URL in a browser)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/scraping.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "Scraping", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/scraping.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>Pull model, scraping and exporters</h1>
+<p class="meta">Module 19 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prometheus pulls: every <code>scrape_interval</code> (commonly 15s) it fetches the <code>/metrics</code> page of each target. Pull makes debugging easy (open the URL in a browser), lets Prometheus detect dead targets (the <code>up</code> metric becomes 0), and keeps control of frequency in one place. For short-lived batch jobs that vanish before a scrape, use the Pushgateway.</p>
+<p>An <strong>exporter</strong> translates a system's stats into Prometheus format when it has no <code>/metrics</code> itself:
+- <code>node_exporter</code> (port 9100): host CPU, load, memory, disk, network.
+- <code>cAdvisor</code> (port 8080): per-container CPU, memory, network.
+- <code>blackbox_exporter</code> (port 9115): probes endpoints over HTTP, TCP, ICMP, DNS.
+- <code>kube-state-metrics</code>: Kubernetes object state, such as desired versus available replicas. It sees the cluster's objects; node_exporter sees the machine.
+- Database exporters such as <code>postgres_exporter</code> and <code>redis_exporter</code>.</p></div>
+<p>Think of a teacher taking attendance. In a push system every student shouts their name when they feel like it, and the teacher cannot tell who is silent because they are absent or because they forgot. In a pull system the teacher walks the room at fixed times and asks each student. A missing answer is itself information.</p>
+<p>Prometheus pulls. Every <code>scrape_interval</code>, commonly 15s, it fetches the <code>/metrics</code> page of each target. This makes debugging easy, because you can open the URL in a browser. It lets Prometheus notice dead targets, since the built-in <code>up</code> metric becomes 0. And it keeps control of frequency in one place. For short batch jobs that finish before a scrape, use the Pushgateway.</p>
+<p>When a system has no <code>/metrics</code> page, an exporter translates its stats into Prometheus format.</p>
+<table>
+<thead>
+<tr>
+<th>Exporter</th>
+<th>Port</th>
+<th>Reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>node_exporter</td>
+<td>9100</td>
+<td>host CPU, memory, disk</td>
+</tr>
+<tr>
+<td>cAdvisor</td>
+<td>8080</td>
+<td>per-container usage</td>
+</tr>
+<tr>
+<td>blackbox_exporter</td>
+<td>9115</td>
+<td>HTTP, TCP, DNS probes</td>
+</tr>
+<tr>
+<td>kube-state-metrics</td>
+<td>n/a</td>
+<td>Kubernetes object state</td>
+</tr>
+</tbody>
+</table>
+<p>Inside Docker Compose, targets are reached by service name such as <code>node-exporter:9100</code>, not <code>localhost</code>. Each new target needs its own <code>job_name</code> in <code>prometheus.yml</code>.</p>
+<p class="flow"><b>The animation shows:</b> Prometheus → App /metrics → node_exporter → cAdvisor. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Prometheus scrape configuration</h3><p>Tells Prometheus what to scrape, including a blackbox probe of a public URL.</p>
+<pre tabindex="0"><code class="language-yaml"># prometheus/prometheus.yml
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ['alertmanager:9093'] }]
+scrape_configs:
+  - job_name: prometheus
+    static_configs: [{ targets: ['prometheus:9090'] }]
+  - job_name: node                       # host metrics
+    static_configs: [{ targets: ['node-exporter:9100'] }]
+  - job_name: cadvisor                   # per-container metrics
+    static_configs: [{ targets: ['cadvisor:8080'] }]
+  - job_name: app                        # your instrumented app
+    static_configs: [{ targets: ['app:8000'] }]
+  - job_name: blackbox                   # black-box probes from outside
+    metrics_path: /probe
+    params: { module: [http_2xx] }       # module defined in blackbox.yml
+    static_configs:
+      - targets: ['http://app:8000/health']   # use your public https URL in production
+    relabel_configs:
+      - source_labels: [__address__]     # the URL becomes the ?target= parameter
+        target_label: __param_target
+      - source_labels: [__param_target]  # keep the URL as the instance label
+        target_label: instance
+      - target_label: __address__        # actually send the scrape to blackbox exporter
+        replacement: blackbox:9115
+</code></pre>
+<h2>Try it</h2><p>Open <code>http://localhost:9090/targets</code> once Prometheus is running, or run <code>curl -s localhost:8000/metrics | head</code>. You succeeded if each target shows UP, or you can read raw metric lines from your app.</p>
+<h2>Exercise</h2><p>Make Prometheus scrape targets every 15 seconds.</p><pre tabindex="0"><code>scrape_interval: ___</code></pre><p class="hint">Hint: A number followed by the letter for seconds.</p>
+<p class="cta"><a class="btn" href="../../#observability/scraping">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="metric-types.html">❮ Metric types</a><a rel="next" href="prometheus-grafana.html">Prometheus + Grafana ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Tool allow-lists and human approval (LLM06 Excessive Agency) · LLM &amp; AI Application Security · DevOps Study Hub</title>
+<meta name="description" content="Excessive agency means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/allow-lists.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Tool allow-lists and human approval (LLM06 Excessive Agency) · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta property="og:description" content="Excessive agency means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/allow-lists.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tool allow-lists and human approval (LLM06 Excessive Agency) · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta name="twitter:description" content="Excessive agency means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Tool allow-lists and human approval (LLM06 Excessive Agency)", "description": "Excessive agency means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/allow-lists.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "LLM & AI Application Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "LLM & AI Application Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}, {"@type": "ListItem", "position": 4, "name": "Allow-lists", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/allow-lists.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. LLM &amp; AI Application Security</a></nav>
+<article><h1>Tool allow-lists and human approval (LLM06 Excessive Agency)</h1>
+<p class="meta">Module 36 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Excessive agency</strong> means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many tools (functionality), tools with too much power (permissions), and too little oversight (autonomy). The fix mirrors least privilege everywhere else in DevOps.</p>
+<p>Start from zero tools and add the minimum. Each tool has a fixed name, a strict argument schema, and a <strong>risk class</strong>: read tools run directly, write tools become <strong>proposals</strong> that a human approves in a channel the model cannot reach. The model never approves its own proposal. Add step limits, timeouts and a kill switch. Prefer narrow tools (<code>restart_deployment name</code>) over open ones (<code>run_shell command</code>).</p></div>
+<p>Think of a hotel key card. A guest card opens the room, the gym and the lift, nothing else. It does not open the kitchen, and it cannot be talked into opening it.</p>
+<p>Excessive agency means your LLM system has more tools, more permission or more freedom than its job needs. Fix it like any least-privilege problem. Start with zero tools and add only what the job requires.</p>
+<p>An <strong>allow-list</strong> is a fixed table of tool names. For each one you store the exact argument names and types, and a <strong>risk class</strong>. Anything not on the list is denied. Check ids with strict patterns, so a malformed value fails before it reaches a real system. Prefer narrow tools like restart one named deployment over open ones like run any shell command.</p>
+<p>Read tools may run directly. Write tools become <strong>proposals</strong>: the model can only drop a request in a queue, and a human approves it in a separate place the model cannot call. The model never approves its own proposal. Add step limits, timeouts and a kill switch, and write every decision to an audit log.</p>
+<p class="flow"><b>The animation shows:</b> LLM → Allow-list → Read tool → Proposal queue → Human → Write tool. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Tool allow-list with argument validation</h3><p>Every tool call the model proposes goes through this one function. Unknown tool, wrong arguments or a bad id means denial, never a guess.</p>
+<pre tabindex="0"><code class="language-python"># app/tools.py
+import re
+
+class Denied(Exception): ...
+class NeedsApproval(Exception): ...
+
+ORDER_RE = re.compile(r&quot;^ORD-\d{4,8}$&quot;)           # strict id format
+ALLOWED = {                                          # the ONLY tools that exist
+    &quot;search_docs&quot;:      {&quot;args&quot;: {&quot;query&quot;: str},                      &quot;risk&quot;: &quot;read&quot;},
+    &quot;get_order_status&quot;: {&quot;args&quot;: {&quot;order_id&quot;: str},                   &quot;risk&quot;: &quot;read&quot;},
+    &quot;issue_refund&quot;:     {&quot;args&quot;: {&quot;order_id&quot;: str, &quot;amount&quot;: float},  &quot;risk&quot;: &quot;write&quot;},
+}
+LEDGER: list[dict] = []                              # stand-in for the real refund system
+
+def _impl(name: str, args: dict):
+    if name == &quot;issue_refund&quot;:
+        LEDGER.append(args)                          # the dangerous side effect
+        return &quot;refunded&quot;
+    return &quot;ok&quot;
+
+def dispatch(call: dict, user: str, approved: bool = False):
+    name, args = call.get(&quot;name&quot;), call.get(&quot;args&quot;, {})
+    spec = ALLOWED.get(name)
+    if spec is None:
+        raise Denied(f&quot;unknown tool {name!r}&quot;)
+    if set(args) != set(spec[&quot;args&quot;]):               # no missing or extra arguments
+        raise Denied(&quot;bad argument names&quot;)
+    for key, typ in spec[&quot;args&quot;].items():
+        if not isinstance(args[key], typ):
+            raise Denied(f&quot;bad type for {key}&quot;)
+    if &quot;order_id&quot; in args and not ORDER_RE.match(args[&quot;order_id&quot;]):
+        raise Denied(&quot;bad order id&quot;)
+    if spec[&quot;risk&quot;] == &quot;write&quot; and not approved:     # writes need a human
+        raise NeedsApproval(f&quot;{name} {args} for {user}&quot;)
+    return _impl(name, args)
+</code></pre>
+<h3>Propose, approve, execute (human approval gate)</h3><p>The model side can only create a proposal file. A separate command that a person runs does the approving, so the model has no path to approve its own request.</p>
+<pre tabindex="0"><code class="language-python"># app/approval.py
+import json, pathlib, time, uuid
+
+QUEUE = pathlib.Path(&quot;proposals&quot;); QUEUE.mkdir(exist_ok=True)
+
+def propose(call: dict, user: str) -&gt; str:
+    pid = uuid.uuid4().hex[:8]
+    (QUEUE / f&quot;{pid}.json&quot;).write_text(json.dumps(
+        {&quot;id&quot;: pid, &quot;user&quot;: user, &quot;call&quot;: call, &quot;at&quot;: time.time(), &quot;status&quot;: &quot;pending&quot;}))
+    return pid                                        # the agent only ever gets an id back
+
+if __name__ == &quot;__main__&quot;:                            # run by a human: python -m app.approval
+    from app.tools import dispatch
+    for f in sorted(QUEUE.glob(&quot;*.json&quot;)):
+        p = json.loads(f.read_text())
+        if p[&quot;status&quot;] != &quot;pending&quot;:
+            continue
+        print(json.dumps(p[&quot;call&quot;], indent=2), &quot;user:&quot;, p[&quot;user&quot;])
+        if input(&quot;Approve? [y/N] &quot;).strip().lower() == &quot;y&quot;:
+            print(dispatch(p[&quot;call&quot;], p[&quot;user&quot;], approved=True))   # approved flag set by a human only
+            p[&quot;status&quot;] = &quot;approved&quot;
+        else:
+            p[&quot;status&quot;] = &quot;rejected&quot;
+        f.write_text(json.dumps(p))
+</code></pre>
+<h2>Try it</h2><p>Call dispatch with an unknown tool name and then with issue_refund. You should see Denied for the first and NeedsApproval for the second, and the ledger should stay empty.</p>
+<h2>Exercise</h2><p>Fill in the exception the gate raises for a write call without approval.</p><pre tabindex="0"><code>if spec[&quot;risk&quot;] == &quot;write&quot; and not approved:
+    raise ___(f&quot;{name} {args}&quot;)</code></pre><p class="hint">Hint: It is one of the two custom exception classes defined at the top of tools.py.</p>
+<p class="cta"><a class="btn" href="../../#llm-security/allow-lists">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="confused-deputy.html">❮ Confused deputy</a><a rel="next" href="rag-safety.html">RAG safety ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

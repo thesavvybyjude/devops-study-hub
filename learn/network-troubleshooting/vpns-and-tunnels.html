@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>VPNs and tunnels · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub</title>
+<meta name="description" content="A VPN or tunnel wraps traffic inside other traffic. WireGuard is a small, fast example: each side has a key pair, lists the other side&#x27;s public key and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/vpns-and-tunnels.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="VPNs and tunnels · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub">
+<meta property="og:description" content="A VPN or tunnel wraps traffic inside other traffic. WireGuard is a small, fast example: each side has a key pair, lists the other side&#x27;s public key and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/vpns-and-tunnels.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VPNs and tunnels · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub">
+<meta name="twitter:description" content="A VPN or tunnel wraps traffic inside other traffic. WireGuard is a small, fast example: each side has a key pair, lists the other side&#x27;s public key and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "VPNs and tunnels", "description": "A VPN or tunnel wraps traffic inside other traffic. WireGuard is a small, fast example: each side has a key pair, lists the other side's public key and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/vpns-and-tunnels.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Troubleshooting: ARP, DHCP and the Path of a URL", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Troubleshooting: ARP, DHCP and the Path of a URL", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/"}, {"@type": "ListItem", "position": 4, "name": "VPNs and tunnels", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/vpns-and-tunnels.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
+<article><h1>VPNs and tunnels</h1>
+<p class="meta">Module 44 of 48 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A VPN or tunnel wraps traffic inside other traffic. <strong>WireGuard</strong> is a small, fast example: each side has a key pair, lists the other side's public key and the addresses it may send, and a virtual interface carries the traffic. Failures follow a pattern: no handshake (a firewall blocks the UDP port or a key is wrong), a handshake but no traffic (wrong <code>AllowedIPs</code> or a missing route), and slowness from a smaller <strong>MTU</strong> that makes packets fragment. <code>wg show</code> prints the latest handshake time, which is the first thing to check.</p></div>
+<p>A VPN or tunnel wraps traffic inside other traffic. <strong>WireGuard</strong> is a small, fast example: each side has a key pair, lists the other side's public key and the addresses it may send, and a virtual interface carries the traffic. Failures follow a pattern: no handshake (a firewall blocks the UDP port or a key is wrong), a handshake but no traffic (wrong <code>AllowedIPs</code> or a missing route), and slowness from a smaller <strong>MTU</strong> that makes packets fragment. <code>wg show</code> prints the latest handshake time, which is the first thing to check.</p>
+<p class="flow"><b>The animation shows:</b> Peer A → WireGuard tunnel → Peer B. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A minimal WireGuard tunnel</h3><p>Two machines, one tunnel. Generate keys on each side, exchange public keys, then bring the interface up. The key values are placeholders.</p>
+<pre tabindex="0"><code class="language-bash">wg genkey | tee privatekey | wg pubkey &gt; publickey
+sudo tee /etc/wireguard/wg0.conf &gt; /dev/null &lt;&lt;'EOF'
+[Interface]
+Address = 10.8.0.1/24
+PrivateKey = &lt;this machine's private key&gt;
+ListenPort = 51820
+
+[Peer]
+PublicKey = &lt;other machine's public key&gt;
+AllowedIPs = 10.8.0.2/32
+EOF
+sudo chmod 600 /etc/wireguard/wg0.conf
+sudo wg-quick up wg0
+sudo wg show
+ping -c 2 10.8.0.2
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which command shows the latest handshake?</p><pre tabindex="0"><code>sudo wg ___</code></pre><p class="hint">Hint: It prints peers.</p>
+<p class="cta"><a class="btn" href="../../#network-troubleshooting/vpns-and-tunnels">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="502-versus-504.html">❮ 502 versus 504</a><a rel="next" href="layer-by-layer-method.html">Layer-by-layer method ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Environments and branching to match · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub</title>
+<meta name="description" content="The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/environments-and-branches.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Environments and branching to match · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub">
+<meta property="og:description" content="The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/environments-and-branches.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Environments and branching to match · Enterprise DevOps, ITIL &amp; Metrics · DevOps Study Hub">
+<meta name="twitter:description" content="The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Environments and branching to match", "description": "The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/environments-and-branches.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Enterprise DevOps, ITIL & Metrics", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Enterprise DevOps, ITIL & Metrics", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/"}, {"@type": "ListItem", "position": 4, "name": "Environments and branches", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/enterprise/environments-and-branches.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">23. Enterprise DevOps, ITIL &amp; Metrics</a></nav>
+<article><h1>Environments and branching to match</h1>
+<p class="meta">Module 23 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The classic five environments are DEV, QA, pre-production (same configuration as prod), PROD and DR (disaster recovery, same configuration as prod). Five clusters is expensive, so small teams use two: a lower cluster for dev and test and a prod cluster, with release candidates (RC1, RC2) cut from dev. Gitflow maps branches to environments (develop to dev, release to staging, main to prod, hotfix from main) and fits explicitly versioned software. For continuously delivered web apps, trunk-based development with short-lived branches and feature flags is now generally preferred; the Gitflow author himself says so. Hotfixes branch from the production tag, never from develop, and are merged back to develop afterwards.</p></div>
+<p>Think of a theatre. There is a rehearsal room, a dress rehearsal on the real stage, then opening night, and a spare theatre ready in case the first one floods. Software environments play the same roles.</p>
+<p>The classic five are DEV, QA, pre-production (same configuration as prod), PROD, and DR for disaster recovery (also like prod). Five clusters cost a lot, so small teams run two: a lower cluster for dev and test, and a prod cluster, with release candidates such as RC1 and RC2 cut from dev.</p>
+<p>Branches can mirror this. Gitflow maps develop to dev, release to staging, main to prod, and hotfix branches from main. It suits software with explicit versions. For continuously delivered web apps, trunk-based development with short-lived branches and feature flags is now generally preferred, and the author of Gitflow says so himself.</p>
+<p>The most important rule is for hotfixes. A hotfix branches from the <strong>production tag</strong>, never from develop, because develop holds features that are not released yet. After the fix ships, merge it back into develop so it is not lost.</p>
+<p>Use this whenever production is on fire and your development branch is half finished.</p>
+<p class="flow"><b>The animation shows:</b> Tag v1.3.0 → hotfix/1.3.1 → Production → develop → Tag v1.3.1. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Incident to hotfix flow</h3><p>Incidents that need a code fix branch from the production tag, not from develop, then merge back everywhere.</p>
+<pre tabindex="0"><code class="language-bash"># a P1 incident issue (#57) was raised from an alert
+git fetch --tags
+git switch -c hotfix/1.3.1 v1.3.0              # branch from the production tag
+# ...fix and test...
+git commit -am &quot;Fix null pointer in checkout (#57)&quot;
+git push -u origin hotfix/1.3.1
+gh pr create --base main --title &quot;Hotfix 1.3.1 (#57)&quot; --body &quot;Fixes #57&quot;
+# after the pipeline deploys and smoke tests pass:
+git tag -a v1.3.1 -m &quot;Hotfix for #57&quot; &amp;&amp; git push --tags
+git switch develop &amp;&amp; git merge main            # carry the fix back so it is not lost
+</code></pre>
+<h2>Try it</h2><p>In a scratch repository, create a tag v1.0.0, add another commit on a branch called develop, then run <code>git switch -c hotfix/1.0.1 v1.0.0</code>. You will know it worked when <code>git log --oneline</code> on the hotfix branch does not show the develop commit.</p>
+<h2>Exercise</h2><p>Start the hotfix branch from the production tag v1.3.0.</p><pre tabindex="0"><code>git switch -c hotfix/1.3.1 ___</code></pre><p class="hint">Hint: Use the name of the tag that production runs.</p>
+<p class="cta"><a class="btn" href="../../#enterprise/environments-and-branches">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="delivery-vs-deployment.html">❮ Delivery vs deployment</a><a rel="next" href="itil-in-one-page.html">ITIL in one page ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

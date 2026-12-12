@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Case study: URL shortener · Bonus: System Design, Project by Project · DevOps Study Hub</title>
+<meta name="description" content="This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/url-shortener.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Case study: URL shortener · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta property="og:description" content="This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/url-shortener.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Case study: URL shortener · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta name="twitter:description" content="This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Case study: URL shortener", "description": "This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/url-shortener.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "URL shortener", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/url-shortener.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Case study: URL shortener</h1>
+<p class="meta">Module 39 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique codes. Assume 100 million new links a month and a 100 to 1 read ratio. Writes are about 40 per second, reads about 4,000 per second with peaks several times higher, and five years of rows is about 6 billion, or about 3 TB at 500 bytes each.</p>
+<p>Generating the code is the heart of it. Hashing the URL and truncating can collide. Random codes need a collision check. A counter turned into <strong>base62</strong> (digits 0 to 9, letters a to z and A to Z) never collides: seven characters give 62 to the power 7, about 3.5 trillion codes. The remaining problem is who hands out the counter. The answer is <strong>range allocation</strong>: each app server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory.</p>
+<p>Use a 302 (temporary) redirect, not a 301, so every click still reaches you and can be counted. Redirects go cache first, database on a miss.</p></div>
+<p>A URL shortener is a very large, very fast dictionary: short code in, long URL out. Think of a coat check. You hand over a coat and get a small ticket, and anyone with the ticket gets the coat back. The design is about two things: cheap reads, because people click far more than they create, and codes that never repeat.</p>
+<p>The numbers make it concrete. With 100 million new links a month and 100 reads per write, writes are about 40 per second and reads about 4,000 per second, and five years of data is roughly 6 billion rows, about 3 TB. The reads dominate, so a cache goes in front of the database.</p>
+<p>The deep dive is the code. Hashing the URL and cutting it short can collide. A random code needs a collision check. A counter turned into <strong>base62</strong> cannot collide: seven characters give 62^7, about 3.5 trillion codes. The counter must work across many servers, so each server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory. A crash wastes a few numbers, which does not matter.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Strength</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hash and cut</td>
+<td>Same URL, same code</td>
+<td>Collisions</td>
+</tr>
+<tr>
+<td>Random code</td>
+<td>Unguessable</td>
+<td>Needs a collision check</td>
+</tr>
+<tr>
+<td>Counter + base62</td>
+<td>Never collides</td>
+<td>Guessable, needs a counter</td>
+</tr>
+</tbody>
+</table>
+<p>Use a 302 redirect so every click still reaches your service and can be counted.</p>
+<p class="flow"><b>The animation shows:</b> Client → App server → ID allocator → Postgres → Redis. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Encode short codes in base62</h3><p>Base62 counts with 62 digits so a big number becomes a short string. The counter never repeats, so codes never collide.</p>
+<pre tabindex="0"><code class="language-python"># base62.py: turn a unique integer ID into a short code and back
+ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;
+
+def encode(n: int) -&gt; str:
+    if n == 0:
+        return ALPHABET[0]
+    out = []
+    while n:
+        n, rem = divmod(n, 62)    # peel off one base-62 digit at a time
+        out.append(ALPHABET[rem])
+    return &quot;&quot;.join(reversed(out))  # digits come out last-first
+
+def decode(code: str) -&gt; int:
+    n = 0
+    for ch in code:
+        n = n * 62 + ALPHABET.index(ch)
+    return n
+
+assert encode(0) == &quot;0&quot; and encode(61) == &quot;Z&quot; and encode(62) == &quot;10&quot; and encode(125) == &quot;21&quot;
+assert decode(encode(10**12)) == 10**12
+print(encode(125_000_000))
+</code></pre>
+<h2>Try it</h2><p>Encode the numbers 0, 61, 62 and 125 with the base62 script and compare with the asserts. You know it worked when the script runs without an assertion error.</p>
+<h2>Exercise</h2><p>What is the base62 code for the number 62? Write the two characters.</p><pre tabindex="0"><code>encode(62) == &quot;___&quot;</code></pre><p class="hint">Hint: 62 is one group of sixty-two and zero ones.</p>
+<p class="cta"><a class="btn" href="../../#system-design/url-shortener">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="consistency.html">❮ Consistency</a><a rel="next" href="rate-limiter.html">Rate limiter ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

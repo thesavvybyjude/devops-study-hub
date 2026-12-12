@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Templates, `extends`, `include` and hidden jobs · GitLab CI &amp; Other Pipelines · DevOps Study Hub</title>
+<meta name="description" content="A job whose name starts with a dot (.deploy) is hidden: never run, but usable as a template via extends: .deploy. include: pulls YAML from other files…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/templates-and-include.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Templates, `extends`, `include` and hidden jobs · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta property="og:description" content="A job whose name starts with a dot (.deploy) is hidden: never run, but usable as a template via extends: .deploy. include: pulls YAML from other files…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/templates-and-include.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Templates, `extends`, `include` and hidden jobs · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta name="twitter:description" content="A job whose name starts with a dot (.deploy) is hidden: never run, but usable as a template via extends: .deploy. include: pulls YAML from other files…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Templates, `extends`, `include` and hidden jobs", "description": "A job whose name starts with a dot (.deploy) is hidden: never run, but usable as a template via extends: .deploy. include: pulls YAML from other files…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/templates-and-include.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Templates and include", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/templates-and-include.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>Templates, `extends`, `include` and hidden jobs</h1>
+<p class="meta">Module 11 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A job whose name starts with a dot (<code>.deploy</code>) is hidden: never run, but usable as a template via <code>extends: .deploy</code>. <code>include:</code> pulls YAML from other files, other projects or GitLab's maintained templates (for example security scanning). YAML anchors (<code>&amp;name</code>, <code>*name</code>) also work inside one file. This keeps staging and production deploy jobs short and identical except for their differences.</p></div>
+<p>Think of a form letter. You write it once with blanks for the name and the date, then print a copy for each person. Hidden jobs are the form letter, and the real jobs fill in only what is different.</p>
+<p>A job whose name starts with a dot, such as <code>.deploy</code>, is <strong>hidden</strong>. GitLab never runs it, but other jobs can copy it with <code>extends: .deploy</code>. A staging job and a production job can then share the same image, script and stage, and each adds just its own <code>environment:</code> and <code>rules:</code>. If you later fix a bug in the shared script, you fix it in one place.</p>
+<p><code>include:</code> brings in YAML from outside the file. It can pull from another file in the repository, from a different project, or from GitLab's own maintained templates, like the security scanners. That is how one line can add a whole scanning job.</p>
+<p>Inside one file you can also use YAML anchors, written <code>&amp;name</code> to mark something and <code>*name</code> to reuse it. They are handy, but <code>extends</code> is easier to read and is the better habit for jobs.</p>
+<p>Use these tools the moment you notice yourself copying and pasting the same block of YAML twice.</p>
+<p class="flow"><b>The animation shows:</b> .deploy → deploy staging → deploy prod → Pipeline. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Create a hidden job <code>.say</code> with <code>script: [echo hello]</code> and two jobs that <code>extends: .say</code>. The pipeline shows two jobs and no job named <code>.say</code>.</p>
+<h2>Exercise</h2><p>Make the staging job reuse the hidden template job.</p><pre tabindex="0"><code>deploy staging:
+  extends: ___</code></pre><p class="hint">Hint: Use the name of the hidden job, including its leading dot.</p>
+<p class="cta"><a class="btn" href="../../#gitlab/templates-and-include">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="needs-and-dag.html">❮ Needs and DAG</a><a rel="next" href="environments.html">Environments ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

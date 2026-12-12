@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Gates that block, not reports that nobody reads · Projects &amp; Capstones · DevOps Study Hub</title>
+<meta name="description" content="A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/blocking-gates.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Gates that block, not reports that nobody reads · Projects &amp; Capstones · DevOps Study Hub">
+<meta property="og:description" content="A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/blocking-gates.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gates that block, not reports that nobody reads · Projects &amp; Capstones · DevOps Study Hub">
+<meta name="twitter:description" content="A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Gates that block, not reports that nobody reads", "description": "A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/blocking-gates.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Projects & Capstones", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Projects & Capstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}, {"@type": "ListItem", "position": 4, "name": "Blocking gates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/blocking-gates.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">26. Projects &amp; Capstones</a></nav>
+<article><h1>Gates that block, not reports that nobody reads</h1>
+<p class="meta">Module 26 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example, HIGH and CRITICAL image vulnerabilities, any detected secret, a failed quality gate). Prove it once by feeding it something bad on purpose. Commit a fake key, add a vulnerable base image, and watch the build go red. Then fix it.</p></div>
+<p>A smoke detector that never makes a sound is just a plastic disc on the ceiling. A security scanner that always exits 0 is the same: it reports, but it does not protect. A gate is a check that can say no.</p>
+<p>In CI, every security step must fail the build at a threshold you chose. For example: fail on HIGH and CRITICAL image vulnerabilities, fail on any detected secret, fail on a failed quality gate. In the Trivy step this is the line <code>exit-code: "1"</code>. Setting it to <code>"0"</code> quietly turns the control back into a report.</p>
+<p>Then prove it once. Commit the AWS documentation example key, add an old vulnerable base image such as <code>node:14</code>, and watch the build go red. Fix it and watch it go green. Now you know the gate really works, and so does anyone reading your repository.</p>
+<p>Two supporting settings help. Make the checks required under branch protection so a red pull request shows 'Merging is blocked'. And set <code>permissions: contents: read</code> so the workflow token has only the access it needs.</p>
+<p>Watch out for <code>continue-on-error: true</code> left over from a demo. It makes a failing step look like a pass.</p>
+<p class="flow"><b>The animation shows:</b> Developer → Pull request → Scan gate → Registry → Build red. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Project 2: A CI workflow that gates the merge</h3><p>Runs on every pull request. Pin actions to a major version at least (a commit SHA is stricter).</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/ci.yml
+name: ci
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions:
+  contents: read                  # least privilege for the default token
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # full history so the secret scanner sees all commits
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/server/package-lock.json }
+      - run: npm ci &amp;&amp; npm run lint &amp;&amp; npm test
+        working-directory: app/server
+      - run: npm audit --audit-level=high      # fails on high or critical dependency issues
+        working-directory: app/server
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2       # fails the job if a secret pattern is found
+        env: { GITHUB_TOKEN: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
+</code></pre>
+<p>Then make <code>test</code> and <code>secrets</code> required checks under <strong>Settings &gt; Branches &gt; Branch protection</strong> so a red PR shows "Merging is blocked".</p>
+<h3>Project 3: Build, scan and push an image with a real gate</h3><p><code>exit-code: "1"</code> is what turns the scanner from a report into a control.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/image.yml
+name: image
+on: { push: { branches: [main] } }
+permissions: { contents: read, packages: write }   # packages:write only for this job's push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: app/server
+          load: true                              # keep the image local so we can scan it first
+          tags: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
+      - uses: aquasecurity/trivy-action@0.28.0    # pin a release tag; check for the latest
+        with:
+          image-ref: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: &quot;1&quot;                          # non-zero exit blocks the push below
+          ignore-unfixed: true
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: &quot;${{ github.actor }}&quot;, password: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
+      - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
+</code></pre>
+<h2>Try it</h2><p>In a test repo, add a workflow step that runs <code>gitleaks detect --source . --exit-code 1</code>, then commit the AWS example key <code>AKIAIOSFODNN7EXAMPLE</code>. The job should fail and show the finding.</p>
+<h2>Exercise</h2><p>Make the Trivy step fail the build when it finds vulnerabilities.</p><pre tabindex="0"><code>exit-code: &quot;___&quot;</code></pre><p class="hint">Hint: Zero means success in CI, so you need the next number up.</p>
+<p class="cta"><a class="btn" href="../../#projects/blocking-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="built-in-security.html">❮ Built-in security</a><a rel="next" href="break-it.html">Break it ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Shift left and the DevSecOps loop · DevSecOps Pipeline · DevOps Study Hub</title>
+<meta name="description" content="The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/shift-left.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Shift left and the DevSecOps loop · DevSecOps Pipeline · DevOps Study Hub">
+<meta property="og:description" content="The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/shift-left.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shift left and the DevSecOps loop · DevSecOps Pipeline · DevOps Study Hub">
+<meta name="twitter:description" content="The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Shift left and the DevSecOps loop", "description": "The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/shift-left.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DevSecOps Pipeline", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DevSecOps Pipeline", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}, {"@type": "ListItem", "position": 4, "name": "Shift left", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/shift-left.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. DevSecOps Pipeline</a></nav>
+<article><h1>Shift left and the DevSecOps loop</h1>
+<p class="meta">Module 21 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The DevOps loop is plan, code, build, test, release, deploy, operate, monitor, then back to plan. Shift left means moving security checks toward the start of that loop. Analogy: a spell checker that underlines a typo as you type is cheaper than an editor returning a printed book. Example: a secret caught by a pre-commit hook costs ten seconds; the same secret found in production costs a rotation, an incident review and possibly a breach notice. Shift left is about where you add checks first, not about removing later ones.</p></div>
+<p>Think about writing an essay. A spell checker underlines a typo the moment you type it, and fixing it takes a second. If an editor finds the same typo after the book is printed, you have to recall thousands of copies. The typo is identical. Only the price changed.</p>
+<p>Software works the same way. Draw the DevOps loop as a line from left to right: plan, code, build, test, release, deploy, operate, monitor. <strong>Shift left</strong> means you add security checks toward the left end, where fixes are cheap. A secret caught by a pre-commit hook costs about ten seconds. The same secret found in production costs a key rotation, an incident review and maybe a breach notice.</p>
+<p>Three things to remember:</p>
+<ul>
+<li>Shift left changes <strong>where you add checks first</strong>. It does not remove the checks on the right.</li>
+<li>You still harden servers, watch logs and respond to alerts after deploy.</li>
+<li>Every stage of the loop gets its own small, automatic check, so security stops being a single event at the end.</li>
+</ul>
+<p>You use this idea whenever you design a pipeline. Ask at each stage: what is the cheapest moment to catch a mistake here? Put a check at that moment, and make it run on its own. The toolbox in the example below gives you the scanners you will use in the rest of this module.</p>
+<p class="flow"><b>The animation shows:</b> Developer → Pre-commit hook → Pull request → Production → Incident. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install the free toolbox on Ubuntu</h3><p>Use this once to get the scanners used in the rest of the lesson. Check each project's install page for the current method.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y git curl wget unzip python3-venv pipx
+pipx ensurepath                      # makes pipx tools available on PATH
+pipx install pre-commit              # runs hooks at commit time
+pipx install checkov                 # IaC scanner
+pipx install semgrep                 # SAST
+pipx install pip-audit               # Python dependency audit
+# Trivy: add the Aqua apt repo as described at https://trivy.dev/ then:
+sudo apt install -y trivy
+# Gitleaks: download the Linux release tarball from the gitleaks GitHub releases page
+gitleaks version &amp;&amp; trivy --version &amp;&amp; checkov --version
+</code></pre>
+<h2>Try it</h2><p>Run the install commands, then run <code>gitleaks version &amp;&amp; trivy --version &amp;&amp; checkov --version</code>. If all three print a version number, your toolbox is ready.</p>
+<h2>Exercise</h2><p>Complete the sentence: moving security checks earlier in the lifecycle is called shift ___.</p><pre tabindex="0"><code>shift ___</code></pre><p class="hint">Hint: Picture the loop drawn from plan on the left to monitor on the right.</p>
+<p class="cta"><a class="btn" href="../../#devsecops/shift-left">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../oncall-final/looking-after-yourself.html">❮ Looking after yourself</a><a rel="next" href="culture.html">Culture ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

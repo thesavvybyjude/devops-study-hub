@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pipeline security: scanning types and what each catches · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pipeline security: scanning types and what each catches · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pipeline security: scanning types and what each catches · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pipeline security: scanning types and what each catches", "description": "SCA (software composition analysis) checks dependencies for known CVEs: npm audit, pip-audit, trivy fs, Dependabot. SAST reads source code for flaws…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Scan types", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/scan-types.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Pipeline security: scanning types and what each catches</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>SCA (software composition analysis) checks dependencies for known CVEs: <code>npm audit</code>, <code>pip-audit</code>, <code>trivy fs</code>, Dependabot. SAST reads source code for flaws: SonarQube, CodeQL. Secret scanning finds committed credentials: Gitleaks. Image scanning checks OS and library packages in the built image: Trivy. IaC scanning checks Terraform and Kubernetes YAML: Checkov. DAST attacks a running app by URL: OWASP ZAP. Ordering matters: cheap and fast first (lint, secrets, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis only; it does not scan container images.</p></div>
+<p>Think of airport security. One officer checks your bag, another checks your passport, another scans your body, and each catches a different problem. Pipeline scanners are the same, and no single one catches everything.</p>
+<table>
+<thead>
+<tr>
+<th>Scan</th>
+<th>Looks at</th>
+<th>Catches</th>
+<th>Tool example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secret scan</td>
+<td>Git history</td>
+<td>Committed passwords and keys</td>
+<td>Gitleaks</td>
+</tr>
+<tr>
+<td>SCA</td>
+<td>Dependencies</td>
+<td>Known CVEs in libraries</td>
+<td><code>npm audit</code>, <code>trivy fs</code></td>
+</tr>
+<tr>
+<td>SAST</td>
+<td>Source code</td>
+<td>Insecure code patterns</td>
+<td>SonarQube, CodeQL</td>
+</tr>
+<tr>
+<td>Image scan</td>
+<td>Built image</td>
+<td>Vulnerable OS and library packages</td>
+<td>Trivy</td>
+</tr>
+<tr>
+<td>IaC scan</td>
+<td>Terraform, Kubernetes YAML</td>
+<td>Risky configuration</td>
+<td>Checkov</td>
+</tr>
+<tr>
+<td>DAST</td>
+<td>A running app</td>
+<td>Runtime weaknesses</td>
+<td>OWASP ZAP</td>
+</tr>
+</tbody>
+</table>
+<p>Order matters. Run cheap, fast checks first: lint, secrets and dependencies. Run the image scan after the build. Run DAST only after a deploy to a test environment. Remember that SonarQube analyses code only; it does not scan container images.</p>
+<p>The golden rule is that a scanner only protects you when its result can fail the build. Trivy with <code>exit-code: 0</code> is a dashboard. Trivy with <code>exit-code: '1'</code> and <code>severity: 'CRITICAL,HIGH'</code> is a gate. Write the severity list with no space after the comma. For SonarQube, a separate gate-check step is what stops the deploy.</p>
+<p class="flow"><b>The animation shows:</b> Secrets → Dependencies → Code → Image scan → Deploy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Gitleaks secret scan as a gate</h3><p>Run it early and on full history so an old leaked key is also found. A finding fails the job.</p>
+<pre tabindex="0"><code class="language-yaml">  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0           # full history, otherwise old commits are not scanned
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+</code></pre>
+<p>Locally, the same check before you commit:</p>
+<pre tabindex="0"><code class="language-bash">gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
+</code></pre>
+<h3>Trivy image scan that really blocks</h3><p><code>exit-code: '1'</code> is what turns a report into a gate. No space after the comma in <code>severity</code>.</p>
+<pre tabindex="0"><code class="language-yaml">      - uses: aquasecurity/trivy-action@0.28.0   # pin a released version, check the repo for the latest
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          format: table
+          exit-code: '1'            # fail the job on findings
+          severity: 'CRITICAL,HIGH' # only these severities fail it
+          ignore-unfixed: true      # skip CVEs that have no patch yet
+</code></pre>
+<p>Locally on Ubuntu, scan before you push:</p>
+<pre tabindex="0"><code class="language-bash">trivy image --severity CRITICAL,HIGH --exit-code 1 myapp:dev
+trivy fs --severity CRITICAL,HIGH .   # scan dependencies in the source folder (SCA)
+</code></pre>
+<h3>Dependency audit and Dependabot</h3><p>Audit dependencies in CI and let Dependabot open update PRs.</p>
+<pre tabindex="0"><code class="language-yaml">      - run: npm audit --audit-level=high   # fails on high or critical advisories
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: &quot;/&quot;
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions    # keeps action versions current too
+    directory: &quot;/&quot;
+    schedule: { interval: weekly }
+</code></pre>
+<h3>SonarQube SAST with a quality gate check</h3><p>Scanning alone only reports. The gate-check step is what stops a deploy. SonarQube Community runs locally in Docker (needs a self-hosted runner if the runner cannot reach it).</p>
+<pre tabindex="0"><code class="language-bash"># run a local SonarQube (1-2 minutes to start; login admin/admin, you are forced to change it)
+docker run -d --name sonarqube -p 9000:9000 sonarqube:community
+</code></pre>
+<pre tabindex="0"><code class="language-ini"># sonar-project.properties  (exact file name; &quot;sonar-projects&quot; is a common typo)
+sonar.projectKey=my-app
+sonar.projectName=my-app
+sonar.sources=src
+</code></pre>
+<pre tabindex="0"><code class="language-yaml">      - uses: SonarSource/sonarqube-scan-action@v5   # check the marketplace for the current major
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      - uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5          # fails the job when the gate is red
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+</code></pre>
+<p>A sensible custom gate: security, reliability and maintainability ratings A, coverage at least 80 percent, security hotspots 100 percent reviewed. The default "Sonar way" on new code can pass despite real issues, so tighten it.</p>
+<h2>Try it</h2><p>On Ubuntu, run <code>trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.8</code>, then <code>echo $?</code>. A printed 1 means the scan would fail a pipeline.</p>
+<h2>Exercise</h2><p>Make the Trivy step fail the job when it finds issues.</p><pre tabindex="0"><code>exit-code: &#x27;___&#x27;</code></pre><p class="hint">Hint: Zero means carry on, so use the smallest non-zero number.</p>
+<p class="cta"><a class="btn" href="../../#cicd/scan-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="jenkins.html">❮ Jenkins</a><a rel="next" href="pipeline-security.html">Pipeline security ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Anatomy of a Falco rule · Runtime Security, Detection &amp; SOC · DevOps Study Hub</title>
+<meta name="description" content="A rule is a small YAML object: a rule name, a desc, a condition (a boolean expression over event fields), an output message with placeholders, a priority…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/rule-anatomy.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Anatomy of a Falco rule · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta property="og:description" content="A rule is a small YAML object: a rule name, a desc, a condition (a boolean expression over event fields), an output message with placeholders, a priority…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/rule-anatomy.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Anatomy of a Falco rule · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta name="twitter:description" content="A rule is a small YAML object: a rule name, a desc, a condition (a boolean expression over event fields), an output message with placeholders, a priority…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Anatomy of a Falco rule", "description": "A rule is a small YAML object: a rule name, a desc, a condition (a boolean expression over event fields), an output message with placeholders, a priority…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/rule-anatomy.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "Rule anatomy", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/rule-anatomy.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>Anatomy of a Falco rule</h1>
+<p class="meta">Module 34 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A rule is a small YAML object: a <code>rule</code> name, a <code>desc</code>, a <code>condition</code> (a boolean expression over event fields), an <code>output</code> message with placeholders, a <code>priority</code> and <code>tags</code>. Conditions use fields such as <code>evt.type</code>, <code>proc.name</code>, <code>proc.cmdline</code>, <code>fd.name</code>, <code>container.image.repository</code>, <code>k8s.ns.name</code> and <code>user.name</code>.</p>
+<p>Two helpers keep rules readable. A <strong>macro</strong> is a named reusable condition (<code>spawned_process</code>, <code>container</code>). A <strong>list</strong> is a named set of values (<code>shell_binaries</code>). Rule files load in order: the default rules first, then yours, so your rules can reuse default macros. Priorities run from DEBUG to EMERGENCY; most security rules use NOTICE, WARNING or CRITICAL.</p></div>
+<p>A rule is like a recipe card for suspicion. It has a title, a test, a message and an urgency. Falco reads the card for every event and only speaks when the test passes.</p>
+<p>A Falco rule is a small YAML object with these keys: <code>rule</code> (the name), <code>desc</code> (plain words for humans), <code>condition</code> (a true or false test over event fields), <code>output</code> (the message template), <code>priority</code> and <code>tags</code>. Conditions use fields such as <code>evt.type</code>, <code>proc.name</code>, <code>proc.cmdline</code>, <code>fd.name</code>, <code>container.image.repository</code>, <code>k8s.ns.name</code> and <code>user.name</code>.</p>
+<p>Two helpers keep rules tidy. A <strong>macro</strong> is a named reusable condition, such as <code>spawned_process</code> or <code>container</code>. A <strong>list</strong> is a named set of values, such as shell names. Files load in order: the default rules first, then yours. That order lets your rules reuse the default macros.</p>
+<p>Priorities run from DEBUG up to EMERGENCY. Security rules usually use NOTICE, WARNING or CRITICAL. Keep a rule narrow: scope it to a namespace or an image so it stays precise. Write a clear <code>desc</code> and useful tags, because the person reading the alert at night will need them.</p>
+<p class="flow"><b>The animation shows:</b> Event → Condition → Output → Priority → Tags. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Write a custom rule file</h3><p>A rule that fires when anything reads a decoy "canary" file, or starts a shell without a terminal, in the <code>lab</code> namespace only.</p>
+<pre tabindex="0"><code class="language-yaml"># soc-lab-rules.yaml
+- list: lab_shells                # reusable list of shell program names
+  items: [sh, bash, ash, dash]
+
+- macro: in_lab_ns                # reusable condition: only our test namespace
+  condition: k8s.ns.name = &quot;lab&quot;
+
+- rule: Canary file read in lab
+  desc: A process opened the decoy file /tmp/canary.txt for reading
+  condition: &gt;
+    evt.type in (open, openat, openat2) and evt.is_open_read=true
+    and fd.name = /tmp/canary.txt and container and in_lab_ns
+  output: &gt;
+    Canary read (pod=%k8s.pod.name ns=%k8s.ns.name image=%container.image.repository
+    proc=%proc.name cmd=%proc.cmdline user=%user.name)
+  priority: WARNING
+  tags: [lab, container, mitre_discovery]   # tags are searchable later
+
+- rule: Shell started in lab namespace
+  desc: A shell program started in the lab namespace, with or without a terminal
+  condition: spawned_process and container and in_lab_ns and proc.name in (lab_shells)
+  output: &gt;
+    Shell in lab (pod=%k8s.pod.name cmd=%proc.cmdline parent=%proc.pname user=%user.name)
+  priority: NOTICE
+  tags: [lab, container, shell, mitre_execution, T1059.004]
+</code></pre>
+<h2>Try it</h2><p>Copy the custom rule file from the lesson and change the priority to WARNING. Check that the YAML loads by reading the Falco logs after the Helm upgrade.</p>
+<h2>Exercise</h2><p>Name the rule key that holds the true or false test.</p><pre tabindex="0"><code>- rule: Shell in lab
+  desc: A shell started in lab
+  ___: spawned_process and container
+  priority: NOTICE</code></pre><p class="hint">Hint: It is the test Falco runs on every event.</p>
+<p class="cta"><a class="btn" href="../../#runtime-soc/rule-anatomy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="syscalls.html">❮ Syscalls</a><a rel="next" href="default-rules.html">Default rules ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

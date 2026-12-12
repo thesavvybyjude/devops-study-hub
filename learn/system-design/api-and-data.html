@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>APIs and data models · Bonus: System Design, Project by Project · DevOps Study Hub</title>
+<meta name="description" content="The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/api-and-data.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="APIs and data models · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta property="og:description" content="The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/api-and-data.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="APIs and data models · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta name="twitter:description" content="The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "APIs and data models", "description": "The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/api-and-data.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "API and data", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/api-and-data.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Bonus: System Design, Project by Project</a></nav>
+<article><h1>APIs and data models</h1>
+<p class="meta">Module 39 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole contract is two calls: <code>POST /api/links</code> creates a link and returns a short code, and <code>GET /{code}</code> answers with a redirect.</p>
+<p>The data model follows from how you read the data, not the other way round. Ask "what is the exact lookup?" For a shortener the answer is "give me the long URL for this code", a pure key to value lookup, so one table with the code as the primary key is enough. Choose the database by that <strong>access pattern</strong>: key to value at huge scale points to a key-value store, while money moving between accounts points to a relational database with transactions.</p>
+<p>Two API habits pay off later. Use status codes honestly (201 created, 302 redirect, 404 unknown, 429 slow down). And make write calls safe to retry, which you will meet again under idempotency.</p></div>
+<p>Before a restaurant opens, it prints a menu. The menu is a promise: these dishes, these prices, nothing else. An API is the menu of your service. Writing it before you draw boxes forces you to decide what the system accepts and what it gives back.</p>
+<p>Savvy Links has a menu of two items. <code>POST /api/links</code> takes a long URL and returns a short code. <code>GET /{code}</code> answers with a redirect to the long URL. Add the errors on purpose: 201 for created, 302 for the redirect, 404 for an unknown code and 429 when a client is asking too fast.</p>
+<p>Then the data. The golden rule is that the <strong>access pattern</strong> decides the model. Ask what the exact lookup is. For a shortener it is "give me the URL for this code", a pure key-to-value lookup, so one table with the code as primary key is enough.</p>
+<table>
+<thead>
+<tr>
+<th>Access pattern</th>
+<th>Fits well</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fetch one value by key, billions of rows</td>
+<td>Key-value store</td>
+</tr>
+<tr>
+<td>Transfer money between accounts</td>
+<td>Relational database with transactions</td>
+</tr>
+<tr>
+<td>Find friends of friends</td>
+<td>Graph database</td>
+</tr>
+</tbody>
+</table>
+<p>Make write calls safe to retry. Clients retry when a phone loses signal, so decide early what a repeated <code>POST</code> does.</p>
+<p class="flow"><b>The animation shows:</b> Client → API → links table → 302 redirect → 404. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Call the Savvy Links API with curl</h3><p>Test the two-call contract by hand. The first call returns a code, the second shows the redirect without following it.</p>
+<pre tabindex="0"><code class="language-bash"># Create a short link (expects the stack from the compose example to be running)
+curl -s -X POST http://localhost:8080/api/links \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;long_url&quot;: &quot;https://example.com/very/long/promo/page&quot;}'
+
+# Use the returned code. -i shows headers; no -L, so curl does not follow the redirect
+curl -i http://localhost:8080/ab12X
+# Expect: HTTP/1.1 302 Found  and a Location: header with the long URL
+
+# An unknown code should be a clean 404
+curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://localhost:8080/doesnotexist
+</code></pre>
+<h3>Create the links table</h3><p>One table, read only by its primary key. The index you get from <code>PRIMARY KEY</code> is the whole lookup path.</p>
+<pre tabindex="0"><code class="language-sql">-- links: code to long URL, nothing else
+CREATE TABLE links (
+    code        VARCHAR(10) PRIMARY KEY,           -- the short code, looked up on every redirect
+    long_url    TEXT        NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ                        -- NULL means never expires
+);
+
+-- Two writers picking the same random code: the second INSERT fails, so the app catches it and retries
+INSERT INTO links (code, long_url) VALUES ('ab12X', 'https://example.com/promo');
+</code></pre>
+<h2>Try it</h2><p>Write the API for a tiny app of your own as two or three lines like POST /things and GET /things/{id}, with one error code each. You know it worked when each line names its input, its output and one failure.</p>
+<h2>Exercise</h2><p>Which HTTP status should an unknown short code return?</p><pre tabindex="0"><code>HTTP/1.1 ___ Not Found</code></pre><p class="hint">Hint: It is the most famous status code on the web.</p>
+<p class="cta"><a class="btn" href="../../#system-design/api-and-data">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="estimates.html">❮ Estimates</a><a rel="next" href="load-balancing.html">Load balancing ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

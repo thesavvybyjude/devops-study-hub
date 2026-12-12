@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Providers · Terraform &amp; Infrastructure as Code · DevOps Study Hub</title>
+<meta name="description" content="A provider is a plugin that translates your HCL into one platform&#x27;s API calls: aws, azurerm, google, docker, kubernetes, cloudflare, and hundreds more…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/providers.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Providers · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta property="og:description" content="A provider is a plugin that translates your HCL into one platform&#x27;s API calls: aws, azurerm, google, docker, kubernetes, cloudflare, and hundreds more…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/providers.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Providers · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta name="twitter:description" content="A provider is a plugin that translates your HCL into one platform&#x27;s API calls: aws, azurerm, google, docker, kubernetes, cloudflare, and hundreds more…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Providers", "description": "A provider is a plugin that translates your HCL into one platform's API calls: aws, azurerm, google, docker, kubernetes, cloudflare, and hundreds more…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/providers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Terraform & Infrastructure as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Terraform & Infrastructure as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}, {"@type": "ListItem", "position": 4, "name": "Providers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/providers.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. Terraform &amp; Infrastructure as Code</a></nav>
+<article><h1>Providers</h1>
+<p class="meta">Module 15 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A provider is a plugin that translates your HCL into one platform's API calls: <code>aws</code>, <code>azurerm</code>, <code>google</code>, <code>docker</code>, <code>kubernetes</code>, <code>cloudflare</code>, and hundreds more (also SaaS tools). <code>terraform init</code> downloads providers from the registry and records exact versions and checksums in <code>.terraform.lock.hcl</code>. <strong>Commit the lock file</strong> (like <code>package-lock.json</code>) so every machine and CI run uses the same provider build. Pin versions with <code>required_providers</code> because behaviour changes between releases.</p>
+<pre tabindex="0"><code class="language-hcl">terraform {
+  required_version = &quot;&gt;= 1.6.0, &lt; 2.0.0&quot;   # fail fast on old CLIs
+  required_providers {
+    docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }
+  }
+}
+</code></pre></div>
+<p>A provider is like a travel adapter. Your laptop plug (HCL) stays the same, and the adapter turns it into whatever socket the country uses. In the same way, a provider turns your HCL into the API calls of one platform, such as AWS, Docker, Cloudflare or Kubernetes.</p>
+<p>Terraform itself knows nothing about clouds. When you run <code>terraform init</code>, it reads the <code>required_providers</code> block, downloads each plugin from the registry, and writes the exact versions and checksums into <code>.terraform.lock.hcl</code>. Commit that lock file, just as you would commit <code>package-lock.json</code>, so your laptop and your CI job use the identical provider build.</p>
+<p>Always pin versions. Providers change between releases, and an unpinned upgrade can quietly change your plan.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Example</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>source</td>
+<td><code>kreuzwerker/docker</code></td>
+<td>Who publishes the plugin</td>
+</tr>
+<tr>
+<td>version</td>
+<td><code>~&gt; 3.0</code></td>
+<td>Any 3.x release, never 4.0</td>
+</tr>
+<tr>
+<td>required_version</td>
+<td><code>&gt;= 1.6.0, &lt; 2.0.0</code></td>
+<td>Allowed Terraform CLI range</td>
+</tr>
+</tbody>
+</table>
+<p>Use a provider whenever you want Terraform to manage something on a new platform. Search the registry, copy the usage example, and adapt it. You do not need to memorise arguments.</p>
+
+<h2>Commands and examples</h2>
+<h3>Provider example from the course: Hostinger VPS</h3><p>Pin the provider and keep the token in an env var. Attribute names vary by provider version, so check the registry docs.</p>
+<pre tabindex="0"><code class="language-hcl">terraform {
+  required_providers {
+    hostinger = { source = &quot;hostinger/hostinger&quot;, version = &quot;0.1.22&quot; }
+  }
+}
+provider &quot;hostinger&quot; { api_token = var.hostinger_api_token }
+
+resource &quot;hostinger_vps&quot; &quot;prod&quot; {
+  plan           = var.plan
+  data_center_id = var.data_center_id
+  template_id    = var.template_id
+  hostname       = var.hostname
+  password       = var.root_password
+}
+output &quot;vps_ip&quot; { value = hostinger_vps.prod.ipv4_address }   # feeds the Ansible inventory
+</code></pre>
+<pre tabindex="0"><code class="language-bash">export TF_VAR_hostinger_api_token='...'          # never prompted, never committed
+# If import is unsupported by your pinned version, upgrade the pin and re-init:
+rm -rf .terraform .terraform.lock.hcl &amp;&amp; terraform init -upgrade
+terraform import hostinger_vps.prod &lt;vps-id&gt;
+</code></pre>
+<h3>AWS provider with a safe starter (free-tier aware)</h3><p>Only use real cloud after the local labs. Credentials come from your CLI profile or SSO, never from the code.</p>
+<pre tabindex="0"><code class="language-hcl">provider &quot;aws&quot; {
+  region  = &quot;us-east-1&quot;
+  profile = &quot;dev&quot;                                # from aws configure sso or aws configure
+  default_tags { tags = { ManagedBy = &quot;terraform&quot;, Env = &quot;dev&quot; } }
+}
+
+data &quot;aws_ami&quot; &quot;ubuntu&quot; {
+  most_recent = true
+  owners      = [&quot;099720109477&quot;]                 # Canonical
+  filter {
+    name   = &quot;name&quot;
+    values = [&quot;ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*&quot;]
+  }
+}
+
+resource &quot;aws_instance&quot; &quot;dev&quot; {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = &quot;t3.micro&quot;                     # check current free-tier eligibility in your account
+  tags          = { Name = &quot;dev-node&quot; }
+}
+# Always run terraform destroy when finished: running instances cost money.
+</code></pre>
+<h2>Try it</h2><p>Open registry.terraform.io, search for <code>kreuzwerker/docker</code> and find its Usage Example. You will see the same <code>required_providers</code> block that this lesson uses.</p>
+<h2>Exercise</h2><p>Name the Docker provider&#x27;s source address in the required_providers block.</p><pre tabindex="0"><code>docker = { source = &quot;___&quot;, version = &quot;~&gt; 3.0&quot; }</code></pre><p class="hint">Hint: Publisher name, a slash, then the provider name.</p>
+<p class="cta"><a class="btn" href="../../#terraform/providers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="declarative-and-idempotent.html">❮ Declarative and idempotent</a><a rel="next" href="resources.html">Resources ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

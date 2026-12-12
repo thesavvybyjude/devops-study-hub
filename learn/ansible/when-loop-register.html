@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Conditionals, loops and register · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="when runs a task only if an expression is true; loop repeats a task; register saves a task result for later. yaml - name: Install web packages…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/when-loop-register.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Conditionals, loops and register · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="when runs a task only if an expression is true; loop repeats a task; register saves a task result for later. yaml - name: Install web packages…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/when-loop-register.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Conditionals, loops and register · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="when runs a task only if an expression is true; loop repeats a task; register saves a task result for later. yaml - name: Install web packages…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Conditionals, loops and register", "description": "when runs a task only if an expression is true; loop repeats a task; register saves a task result for later. yaml - name: Install web packages…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/when-loop-register.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "When, loop, register", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/when-loop-register.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Conditionals, loops and register</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>when</code> runs a task only if an expression is true; <code>loop</code> repeats a task; <code>register</code> saves a task result for later.</p>
+<pre tabindex="0"><code class="language-yaml">- name: Install web packages
+  ansible.builtin.apt:
+    name: &quot;{{ item }}&quot;
+    state: present
+  loop: [nginx, curl, ufw]
+  when: ansible_os_family == &quot;Debian&quot;
+</code></pre>
+<p><code>when</code> takes raw Jinja without braces. Use <code>register</code> plus <code>when: result.changed</code> or <code>result.rc == 0</code> to react to outcomes, and <code>failed_when</code> / <code>changed_when</code> to tell Ansible what counts as failure or change for <code>command</code> tasks. Old filter syntax like <code>result|failed</code> was removed; use <code>result is failed</code>.</p></div>
+<p>Picture a checklist at a front desk. For each visitor on the list you do the same steps (a loop). You only hand out a parking pass if they came by car (a condition). And you write the car's plate on a sticky note so you can use it later (register).</p>
+<p>In Ansible, <code>loop</code> repeats one task over a list, and the current item is <code>{{ item }}</code>. <code>when</code> runs a task only if an expression is true. It takes raw Jinja with no curly braces, for example <code>when: ansible_os_family == "Debian"</code>. <code>register</code> saves a task's result in a variable for later tasks.</p>
+<p>A classic pattern is to check first and act later:</p>
+<ol>
+<li>A <code>stat</code> task looks at a file and registers the result.</li>
+<li>A later task has <code>when: not app_file.stat.exists</code>.</li>
+</ol>
+<p>For <code>command</code> tasks, tell Ansible the truth about what counts as success: <code>changed_when: false</code> for read-only commands, and <code>failed_when</code> for custom failure tests.</p>
+<p>Old syntax such as <code>result|failed</code> was removed. Write <code>result is failed</code> instead. Use these three tools together and one playbook can safely handle many different servers.</p>
+<p class="flow"><b>The animation shows:</b> stat task → app_file → when: not exists → First setup → Skipped. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Loops, conditions and register</h3><p>Common patterns for packages, users and reacting to command output.</p>
+<pre tabindex="0"><code class="language-yaml">- hosts: all
+  become: true
+  tasks:
+    - name: Create deploy users
+      ansible.builtin.user:
+        name: &quot;{{ item.name }}&quot;
+        groups: &quot;{{ item.groups }}&quot;
+        shell: /bin/bash
+      loop:
+        - { name: deploy, groups: sudo }
+        - { name: backup, groups: &quot;&quot; }
+    - name: Check if app is installed
+      ansible.builtin.stat:
+        path: /opt/statusboard/compose.yml
+      register: app_file                          # save result
+    - name: Only first-time setup
+      ansible.builtin.debug:
+        msg: &quot;fresh server&quot;
+      when: not app_file.stat.exists              # note .stat.exists
+    - name: Check disk with a command
+      ansible.builtin.command: df --output=pcent /
+      register: disk
+      changed_when: false                         # read-only command is never a change
+</code></pre>
+<h2>Try it</h2><p>Add a loop that installs <code>tree</code> and <code>htop</code> in one task with <code>loop: [tree, htop]</code>. Run it twice. The second run should report ok for both items.</p>
+<h2>Exercise</h2><p>Run this task only when the registered file does not exist.</p><pre tabindex="0"><code>when: not app_file.___.exists</code></pre><p class="hint">Hint: The module that produced the result.</p>
+<p class="cta"><a class="btn" href="../../#ansible/when-loop-register">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="variables-and-facts.html">❮ Variables and facts</a><a rel="next" href="templates.html">Templates ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

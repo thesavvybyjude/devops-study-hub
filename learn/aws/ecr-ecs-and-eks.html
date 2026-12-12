@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Containers on AWS: ECR, ECS, Fargate, EKS · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="ECR is the private Docker registry (the AWS Docker Hub). ECS is AWS&#x27;s own orchestrator: a task definition describes containers, a service keeps N copies…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/ecr-ecs-and-eks.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Containers on AWS: ECR, ECS, Fargate, EKS · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="ECR is the private Docker registry (the AWS Docker Hub). ECS is AWS&#x27;s own orchestrator: a task definition describes containers, a service keeps N copies…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/ecr-ecs-and-eks.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Containers on AWS: ECR, ECS, Fargate, EKS · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="ECR is the private Docker registry (the AWS Docker Hub). ECS is AWS&#x27;s own orchestrator: a task definition describes containers, a service keeps N copies…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Containers on AWS: ECR, ECS, Fargate, EKS", "description": "ECR is the private Docker registry (the AWS Docker Hub). ECS is AWS's own orchestrator: a task definition describes containers, a service keeps N copies…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/ecr-ecs-and-eks.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "ECR, ECS and EKS", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/ecr-ecs-and-eks.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>Containers on AWS: ECR, ECS, Fargate, EKS</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>ECR</strong> is the private Docker registry (the AWS Docker Hub). <strong>ECS</strong> is AWS's own orchestrator: a task definition describes containers, a service keeps N copies running. <strong>Fargate</strong> runs ECS (or EKS) tasks without you managing servers and bills per second for vCPU and memory. <strong>EKS</strong> is managed Kubernetes: AWS runs the control plane (about 0.10 USD/hour just for that), and you run nodes yourself, on managed node groups, with Fargate, or with <strong>EKS Auto Mode</strong> where nodes appear on demand. If you know Kubernetes, EKS adds mainly IAM, networking and load-balancer integration. ECS is simpler but AWS-only; EKS is portable but more work. Security groups and IAM roles attach at the task level in ECS.</p></div>
+<p>Think of a shipping port. ECR is the warehouse that stores your sealed containers. ECS or EKS is the crane operator who decides where each container is placed and keeps the right number running. Fargate is a service that supplies the ground and the crane, so you never maintain either.</p>
+<p><strong>ECR</strong> is the private Docker registry, a bit like Docker Hub that only you can see. You log in with a token from the CLI that lasts 12 hours, so no password is stored.</p>
+<p><strong>ECS</strong> is AWS's own orchestrator. A task definition describes your containers and a service keeps N copies running. <strong>Fargate</strong> runs ECS or EKS tasks with no servers for you to manage and bills per second for vCPU and memory.</p>
+<p><strong>EKS</strong> is managed Kubernetes. AWS runs the control plane, which costs about 0.10 USD per hour on its own. You supply nodes through managed node groups, Fargate, or <strong>EKS Auto Mode</strong>, where nodes appear on demand.</p>
+<p>Choose ECS when you want simple and AWS-only. Choose EKS when you already know Kubernetes or need a portable setup. Either way, tear down EKS clusters after a lab, because that hourly charge keeps running.</p>
+<p class="flow"><b>The animation shows:</b> Dockerfile → myapp:1.0 → Login token → ECR repo → ECS or EKS. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Push a Docker image to ECR</h3><p>ECR is a private registry. Login uses a 12-hour token from the CLI, so no password is stored.</p>
+<pre tabindex="0"><code class="language-bash">REGION=us-east-1
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+aws ecr create-repository --repository-name myapp --image-scanning-configuration scanOnPush=true
+aws ecr get-login-password --region $REGION | \
+  docker login --username AWS --password-stdin $ACCOUNT.dkr.ecr.$REGION.amazonaws.com
+docker build -t myapp:1.0 .
+docker tag myapp:1.0 $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0   # tag must include the registry host
+docker push $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0
+</code></pre>
+<h3>Connect kubectl to EKS</h3><p>Once an EKS cluster exists (for example from the Terraform EKS module), this writes the kubeconfig entry.</p>
+<pre tabindex="0"><code class="language-bash">aws eks update-kubeconfig --name journey-eks --region us-east-1
+kubectl get nodes                      # with EKS Auto Mode this can be empty until pods are scheduled
+kubectl create deployment nginx --image=nginx
+kubectl get pods -w                    # first pod can take around 2 minutes while a node is created
+# teardown matters: terraform destroy, EKS control plane bills about 0.10 USD per hour
+</code></pre>
+<h2>Try it</h2><p>Create an ECR repository with <code>aws ecr create-repository --repository-name myapp</code>. It worked if <code>aws ecr describe-repositories</code> lists it. Delete it with <code>aws ecr delete-repository --repository-name myapp --force</code> when done.</p>
+<h2>Exercise</h2><p>Finish the Docker login that uses the ECR token. The user name is fixed.</p><pre tabindex="0"><code>aws ecr get-login-password --region $REGION | docker login --username ___ --password-stdin $ACCOUNT.dkr.ecr.$REGION.amazonaws.com</code></pre><p class="hint">Hint: It is the name of the cloud itself, in capitals.</p>
+<p class="cta"><a class="btn" href="../../#aws/ecr-ecs-and-eks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="infrastructure-as-code.html">❮ Infrastructure as code</a><a rel="next" href="cloudwatch-and-cloudtrail.html">CloudWatch and CloudTrail ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

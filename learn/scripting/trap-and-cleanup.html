@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>trap: cleanup and signals · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="Signals are notifications from the kernel: SIGINT is Ctrl+C, SIGTERM is a polite stop, SIGKILL (kill -9) cannot be caught. trap &#x27;handler&#x27; SIGNAL runs your…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/trap-and-cleanup.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="trap: cleanup and signals · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="Signals are notifications from the kernel: SIGINT is Ctrl+C, SIGTERM is a polite stop, SIGKILL (kill -9) cannot be caught. trap &#x27;handler&#x27; SIGNAL runs your…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/trap-and-cleanup.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="trap: cleanup and signals · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="Signals are notifications from the kernel: SIGINT is Ctrl+C, SIGTERM is a polite stop, SIGKILL (kill -9) cannot be caught. trap &#x27;handler&#x27; SIGNAL runs your…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "trap: cleanup and signals", "description": "Signals are notifications from the kernel: SIGINT is Ctrl+C, SIGTERM is a polite stop, SIGKILL (kill -9) cannot be caught. trap 'handler' SIGNAL runs your…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/trap-and-cleanup.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "trap and cleanup", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/trap-and-cleanup.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>trap: cleanup and signals</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Signals are notifications from the kernel: <code>SIGINT</code> is Ctrl+C, <code>SIGTERM</code> is a polite stop, <code>SIGKILL</code> (<code>kill -9</code>) cannot be caught. <code>trap 'handler' SIGNAL</code> runs your code when a signal arrives. The special name <code>EXIT</code> runs the handler however the script ends, which is ideal for deleting temp files.</p>
+<p>Clean up only what you created (a <code>mktemp</code> path). A trap that runs <code>rm -rf *</code> is dangerous.</p></div>
+<p>A hotel guest is asked to leave the room tidy no matter what: whether the stay ends on schedule, early, or in a hurry. <code>trap</code> is that rule for scripts. It says: when this event happens, run my handler.</p>
+<p>The events are signals, which are notifications from the kernel. <code>SIGINT</code> is Ctrl+C, <code>SIGTERM</code> is a polite request to stop, and <code>SIGKILL</code> (<code>kill -9</code>) cannot be caught at all. Bash adds a special name, <code>EXIT</code>, which fires however the script ends: success, failure under <code>set -e</code>, or Ctrl+C.</p>
+<p>The classic use is a temp directory. Create it with <code>mktemp -d</code>, which gives a unique private path, define <code>cleanup() { rm -rf -- "$tmp"; }</code>, and register it straight away with <code>trap cleanup EXIT</code>. Now no failure leaves clutter behind.</p>
+<p>Two cautions. First, clean up only what you created: remove the <code>mktemp</code> path, never <code>*</code> or a path built from a variable that might be empty. A trap that runs <code>rm -rf *</code> is dangerous. Second, the handler runs in a hurry, so keep it short and simple.</p>
+<p>Use <code>mktemp</code>, never a fixed name like <code>/tmp/file</code>, which others can predict.</p>
+<p class="flow"><b>The animation shows:</b> script.sh → mktemp dir → Ctrl+C / error → trap EXIT. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Safe temp files and trap cleanup</h3><p>Create a private temp dir and guarantee removal even when the script fails or you press Ctrl+C.</p>
+<pre tabindex="0"><code class="language-bash">#!/bin/bash
+set -euo pipefail
+
+tmp=$(mktemp -d)                             # unique private directory under /tmp
+cleanup() { rm -rf -- &quot;$tmp&quot;; echo &quot;cleaned $tmp&quot;; }   # removes only our own dir
+trap cleanup EXIT                            # runs on success, error and Ctrl+C
+
+echo &quot;working in $tmp&quot;
+date &gt; &quot;$tmp/stamp.txt&quot;
+sleep 1
+cat &quot;$tmp/stamp.txt&quot;
+</code></pre>
+<h2>Try it</h2><p>Save <code>trap 'echo bye' EXIT; echo working</code> as t.sh and run <code>bash t.sh</code>. You see working, then bye. Run it again and press Ctrl+C during a <code>sleep 5</code> to see bye still print.</p>
+<h2>Exercise</h2><p>Run the cleanup function whenever the script ends, however it ends.</p><pre tabindex="0"><code>trap cleanup ___</code></pre><p class="hint">Hint: It is a special name, not a numbered signal.</p>
+<p class="cta"><a class="btn" href="../../#scripting/trap-and-cleanup">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="curl-and-jq.html">❮ curl and jq</a><a rel="next" href="cron-scheduling.html">Cron scheduling ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

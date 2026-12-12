@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Fixing a vulnerable API step by step · Secure Coding, SAST &amp; SCA · DevOps Study Hub</title>
+<meta name="description" content="Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/fixing-the-api.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Fixing a vulnerable API step by step · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta property="og:description" content="Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/fixing-the-api.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fixing a vulnerable API step by step · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta name="twitter:description" content="Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Fixing a vulnerable API step by step", "description": "Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/fixing-the-api.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "Fixing the API", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/fixing-the-api.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>Fixing a vulnerable API step by step</h1>
+<p class="meta">Module 29 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Learning to fix beats learning to find. Take a small Flask API with these classic flaws: SQL built from strings, a shell command from user input, a secret key in the source, plain-text passwords, debug mode on, and an endpoint that returns any user's record to any caller.</p>
+<p>Fix one flaw per commit, in this order: (1) parameterize the query, (2) replace the shell call with a library call or a strict allow-list, (3) move the secret to the environment, (4) hash passwords with a slow, salted algorithm, (5) turn debug off and return generic errors, (6) check that the caller owns the record. Each commit gets a small test that fails before the fix and passes after, then rescan.</p>
+<p>Small commits make review easy and make it obvious which change cleared which finding.</p></div>
+<p>Finding bugs is half the skill. Fixing them without breaking the app is the other half, and the method is the same as tidying a messy room: one corner at a time.</p>
+<p>Our practice target is a small Flask API with six classic flaws: SQL built from strings, user text sent to a shell, a secret key written in the source, passwords stored as plain text, debug mode left on, and an endpoint that returns anyone's record to any caller.</p>
+<p>Fix one flaw per commit, in this order:</p>
+<ol>
+<li>Use a parameterized query for the SQL.</li>
+<li>Replace the shell call with a list-form call after validating the input.</li>
+<li>Read the secret from an environment variable.</li>
+<li>Hash passwords with a salted, slow algorithm.</li>
+<li>Turn debug off and return generic errors.</li>
+<li>Check that the caller owns the record they ask for.</li>
+</ol>
+<p>Write a small test first, watch it fail, apply the fix and watch it pass. Then rescan with Semgrep and SonarQube to confirm the finding has cleared.</p>
+<p>Small commits make the review easy, show which change cleared which finding, and give you a clean undo if a fix breaks something.</p>
+<p class="flow"><b>The animation shows:</b> Flaw → Failing test → Small fix → Passing test → Rescan. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Fix 1 and 2: parameterize SQL and drop the shell</h3><p>The two most important code fixes: let the database library handle values, and never hand user text to a shell.</p>
+<pre tabindex="0"><code class="language-python"># app_good.py (part 1)
+import ipaddress, subprocess, sqlite3
+from flask import Flask, request, jsonify, abort
+
+@app.route(&quot;/user&quot;)
+def get_user():
+    uid = request.args.get(&quot;id&quot;, &quot;&quot;)
+    if not uid.isdigit():                     # validate: ids are digits only
+        abort(400)
+    # placeholder: the value is sent separately, so it can never become SQL
+    row = db().execute(&quot;SELECT id, name, email FROM users WHERE id = ?&quot;, (int(uid),)).fetchone()
+    if row is None:
+        abort(404)
+    return jsonify(row)
+
+@app.route(&quot;/ping&quot;)
+def ping():
+    try:
+        host = str(ipaddress.ip_address(request.args.get(&quot;host&quot;, &quot;&quot;)))  # only a valid IP passes
+    except ValueError:
+        abort(400)
+    # list form, no shell=True: arguments are never parsed by a shell
+    out = subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], capture_output=True, text=True, timeout=5)
+    return out.stdout
+</code></pre>
+<h3>Fix 3 and 4: secrets from the environment, passwords hashed</h3><p>Move keys out of source and store only salted, slow hashes of passwords.</p>
+<pre tabindex="0"><code class="language-python"># app_good.py (part 2)
+import os
+from werkzeug.security import generate_password_hash, check_password_hash
+
+# Fail loudly at startup if the secret is missing instead of using a default
+app.config[&quot;SECRET_KEY&quot;] = os.environ[&quot;APP_SECRET_KEY&quot;]
+
+@app.route(&quot;/register&quot;, methods=[&quot;POST&quot;])
+def register():
+    d = request.get_json(silent=True) or {}
+    if not all(k in d for k in (&quot;name&quot;, &quot;email&quot;, &quot;password&quot;)) or len(d[&quot;password&quot;]) &lt; 12:
+        abort(400)
+    pw_hash = generate_password_hash(d[&quot;password&quot;])      # salted scrypt hash by default
+    db().execute(&quot;INSERT INTO users (name, email, password) VALUES (?, ?, ?)&quot;,
+                 (d[&quot;name&quot;], d[&quot;email&quot;], pw_hash))
+    return &quot;ok&quot;, 201
+
+def verify(stored_hash, supplied):
+    return check_password_hash(stored_hash, supplied)    # constant-time comparison inside
+</code></pre>
+<pre tabindex="0"><code class="language-bash"># Generate a random key for local use, keep it out of Git
+export APP_SECRET_KEY=&quot;$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')&quot;
+echo &quot;.env&quot; &gt;&gt; .gitignore
+</code></pre>
+<h3>Fix 5 and 6: safe defaults and an ownership check</h3><p>Turn debug off, bind to localhost in development, and make sure callers can only read their own data.</p>
+<pre tabindex="0"><code class="language-python"># app_good.py (part 3)
+from flask import g
+
+@app.errorhandler(Exception)
+def generic_error(e):
+    app.logger.exception(&quot;request failed&quot;)          # details go to logs only
+    return jsonify(error=&quot;internal error&quot;), 500     # the client sees nothing sensitive
+
+@app.route(&quot;/user/&lt;int:uid&gt;&quot;)
+def get_own_user(uid):
+    # g.current_user_id is set by your authentication layer (session or token check)
+    if uid != g.current_user_id:                    # authorization: you may only read yourself
+        abort(403)
+    row = db().execute(&quot;SELECT id, name, email FROM users WHERE id = ?&quot;, (uid,)).fetchone()
+    return jsonify(row) if row else abort(404)
+
+if __name__ == &quot;__main__&quot;:
+    # debug is off; production runs behind gunicorn, not the dev server
+    app.run(host=&quot;127.0.0.1&quot;, port=5000, debug=False)
+</code></pre>
+<h3>Prove each fix with tests</h3><p>A test that failed before the fix is your proof the fix works, and it stops the bug returning.</p>
+<pre tabindex="0"><code class="language-python"># tests/test_security.py  (run: pip install pytest &amp;&amp; pytest -q)
+import pytest
+from app_good import app
+
+@pytest.fixture
+def client():
+    app.config[&quot;TESTING&quot;] = True
+    return app.test_client()
+
+def test_non_numeric_id_rejected(client):
+    assert client.get(&quot;/user?id=abc&quot;).status_code == 400     # input validation
+
+def test_ping_rejects_hostnames(client):
+    assert client.get(&quot;/ping?host=not-an-ip&quot;).status_code == 400
+
+def test_no_stack_trace_in_errors(client):
+    r = client.get(&quot;/does-not-exist&quot;)
+    assert b&quot;Traceback&quot; not in r.data                        # generic errors only
+</code></pre>
+<h2>Try it</h2><p>Copy the vulnerable app to a new file, write one pytest test that sends id=abc and expects a 400, and watch it fail. Apply the first fix and run the test again.</p>
+<h2>Exercise</h2><p>Pass the id as a separate value instead of joining it to the SQL.</p><pre tabindex="0"><code>db().execute(&quot;SELECT id FROM users WHERE id = ?&quot;, ___)</code></pre><p class="hint">Hint: A tuple with one item, which is the user id.</p>
+<p class="cta"><a class="btn" href="../../#secure-code/fixing-the-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="enforcement.html">❮ Enforcement</a><a rel="next" href="supply-chain.html">Supply chain ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

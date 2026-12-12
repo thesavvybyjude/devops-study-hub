@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Links, MAC addresses and ARP · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub</title>
+<meta name="description" content="On your local network, machines are reached by MAC address, a hardware address on the network card. IP addresses say where a packet is going overall, but…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/arp.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Links, MAC addresses and ARP · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub">
+<meta property="og:description" content="On your local network, machines are reached by MAC address, a hardware address on the network card. IP addresses say where a packet is going overall, but…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/arp.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Links, MAC addresses and ARP · Network Troubleshooting: ARP, DHCP and the Path of a URL · DevOps Study Hub">
+<meta name="twitter:description" content="On your local network, machines are reached by MAC address, a hardware address on the network card. IP addresses say where a packet is going overall, but…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Links, MAC addresses and ARP", "description": "On your local network, machines are reached by MAC address, a hardware address on the network card. IP addresses say where a packet is going overall, but…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/arp.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Troubleshooting: ARP, DHCP and the Path of a URL", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Troubleshooting: ARP, DHCP and the Path of a URL", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/"}, {"@type": "ListItem", "position": 4, "name": "ARP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-troubleshooting/arp.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
+<article><h1>Links, MAC addresses and ARP</h1>
+<p class="meta">Module 44 of 48 · intermediate · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>On your local network, machines are reached by <strong>MAC address</strong>, a hardware address on the network card. IP addresses say where a packet is going overall, but the next hop on the wire needs a MAC. <strong>ARP</strong> (Address Resolution Protocol) asks the local network "who has IP 192.168.1.1?" and the owner replies with its MAC. The answer is kept for a short time in the <strong>neighbour table</strong>, shown with <code>ip neigh</code>.</p>
+<p>ARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and <code>FAILED</code> or <code>INCOMPLETE</code> in <code>ip neigh</code> means nobody answered on that link.</p></div>
+<p>On your local network, machines are reached by <strong>MAC address</strong>, a hardware address on the network card. IP addresses say where a packet is going overall, but the next hop on the wire needs a MAC. <strong>ARP</strong> (Address Resolution Protocol) asks the local network "who has IP 192.168.1.1?" and the owner replies with its MAC. The answer is kept for a short time in the <strong>neighbour table</strong>, shown with <code>ip neigh</code>.</p>
+<p>ARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and <code>FAILED</code> or <code>INCOMPLETE</code> in <code>ip neigh</code> means nobody answered on that link.</p>
+<p class="flow"><b>The animation shows:</b> IP address → ARP request → MAC address. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>See your link, address and route</h3><p>The first three commands for any problem. Look for <code>state UP</code>, an address and a <code>default via</code> line.</p>
+<pre tabindex="0"><code class="language-bash">ip -br link
+ip -br addr
+ip route
+ip route get 1.1.1.1
+</code></pre>
+<h3>Read the neighbour table and test ARP</h3><p><code>REACHABLE</code> or <code>STALE</code> is healthy. <code>FAILED</code> or <code>INCOMPLETE</code> means nobody answered. <code>arping</code> needs root.</p>
+<pre tabindex="0"><code class="language-bash">ip neigh
+GW=$(ip route | awk '/default/ {print $3; exit}')
+echo &quot;gateway: $GW&quot;
+sudo arping -c 3 -I &quot;$(ip route get &quot;$GW&quot; | awk '{for(i=1;i&lt;=NF;i++) if($i==&quot;dev&quot;) print $(i+1); exit}')&quot; &quot;$GW&quot;
+ip neigh show &quot;$GW&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which command shows the neighbour (ARP) table?</p><pre tabindex="0"><code>ip ___</code></pre><p class="hint">Hint: Short for neighbour.</p>
+<p class="cta"><a class="btn" href="../../#network-troubleshooting/arp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="path-of-a-url.html">❮ Path of a URL</a><a rel="next" href="ip-and-routing.html">IP and routing ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

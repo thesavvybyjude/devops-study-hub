@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Running a script and file permissions · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="Linux refuses to run a new file until it has the execute bit. This is by design. Run it with ./script.sh after chmod u+x script.sh, or with bash script.sh…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/permissions.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Running a script and file permissions · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="Linux refuses to run a new file until it has the execute bit. This is by design. Run it with ./script.sh after chmod u+x script.sh, or with bash script.sh…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/permissions.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Running a script and file permissions · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="Linux refuses to run a new file until it has the execute bit. This is by design. Run it with ./script.sh after chmod u+x script.sh, or with bash script.sh…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Running a script and file permissions", "description": "Linux refuses to run a new file until it has the execute bit. This is by design. Run it with ./script.sh after chmod u+x script.sh, or with bash script.sh…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/permissions.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Permissions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/permissions.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Running a script and file permissions</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Linux refuses to run a new file until it has the execute bit. This is by design. Run it with <code>./script.sh</code> after <code>chmod u+x script.sh</code>, or with <code>bash script.sh</code> (no execute bit needed, and the shebang is ignored).</p>
+<p>Permissions are three digits (owner, group, others). Each digit is read 4 plus write 2 plus execute 1. So 7 is rwx, 5 is r-x, 0 is nothing. Course demos often use <code>chmod 777</code>; that makes the file writable by everyone and is bad practice. Use <code>chmod 750</code> (owner full, group read and run) or <code>chmod 700</code> for private scripts.</p></div>
+<p>A new door at a school has a lock, and you must be given a key before you can walk through. A new file on Linux is the same: it starts without the execute bit, so the system refuses to run it. That is by design, so a text file you downloaded cannot start running by itself.</p>
+<p>Give the key with <code>chmod u+x script.sh</code>, then run <code>./script.sh</code>. Or skip the key and call the interpreter yourself with <code>bash script.sh</code>; this needs no execute bit, and the shebang is ignored.</p>
+<p>Permissions are three digits: owner, group, others. Each digit adds read (4), write (2) and execute (1).</p>
+<table>
+<thead>
+<tr>
+<th>Digit</th>
+<th>Sum</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>4+2+1</td>
+<td>read, write, run</td>
+</tr>
+<tr>
+<td>5</td>
+<td>4+1</td>
+<td>read and run</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4</td>
+<td>read only</td>
+</tr>
+<tr>
+<td>0</td>
+<td>nothing</td>
+<td>no access</td>
+</tr>
+</tbody>
+</table>
+<p>So <code>chmod 750</code> means the owner can do everything, the group can read and run, and others get nothing. Many tutorials use <code>chmod 777</code>. Avoid it: everybody can then edit your script, and if root runs that script, you have handed out a way to take over the machine. Choose 750 for shared scripts and 700 for private ones.</p>
+<p>A related idea: a hard link (<code>ln</code>) is a second name for the same data, while a soft link (<code>ln -s</code>) is only a pointer to a path.</p>
+
+<h2>Commands and examples</h2>
+<h3>Hard links and soft links</h3><p>A frequent interview and troubleshooting topic.</p>
+<pre tabindex="0"><code class="language-bash">echo &quot;data&quot; &gt; original.txt
+ln original.txt hard.txt                     # hard link: second name for the same inode
+ln -s original.txt soft.txt                  # soft link: a pointer to the path
+ls -li original.txt hard.txt soft.txt        # hard shares an inode number; soft has its own
+rm original.txt
+cat hard.txt                                 # still works, data lives until the last name goes
+cat soft.txt                                 # fails: dangling link, the target path is gone
+</code></pre>
+<h2>Try it</h2><p>Make a file with <code>touch t.sh</code> and try <code>./t.sh</code>; you get Permission denied. Run <code>chmod u+x t.sh</code>, check <code>ls -l t.sh</code> for an x in the first group of letters, and try again.</p>
+<h2>Exercise</h2><p>Give the owner full rights, the group read and run, and others nothing.</p><pre tabindex="0"><code>chmod ___ deploy.sh</code></pre><p class="hint">Hint: Add 4, 2 and 1 for the owner, then 4 and 1 for the group.</p>
+<p class="cta"><a class="btn" href="../../#scripting/permissions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-shebang.html">❮ The shebang</a><a rel="next" href="variables-and-quotes.html">Variables and quotes ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

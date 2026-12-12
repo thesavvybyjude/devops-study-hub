@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Variables, facts and precedence · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="Variables make playbooks reusable: {{ appport }} is replaced at run time. Put values in groupvars/&lt;group.yml and hostvars/&lt;host.yml (data) and keep…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/variables-and-facts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Variables, facts and precedence · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="Variables make playbooks reusable: {{ appport }} is replaced at run time. Put values in groupvars/&lt;group.yml and hostvars/&lt;host.yml (data) and keep…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/variables-and-facts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Variables, facts and precedence · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="Variables make playbooks reusable: {{ appport }} is replaced at run time. Put values in groupvars/&lt;group.yml and hostvars/&lt;host.yml (data) and keep…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Variables, facts and precedence", "description": "Variables make playbooks reusable: {{ appport }} is replaced at run time. Put values in groupvars/<group.yml and hostvars/<host.yml (data) and keep…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/variables-and-facts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "Variables and facts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/variables-and-facts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Variables, facts and precedence</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Variables make playbooks reusable: <code>{{ app_port }}</code> is replaced at run time. Put values in <code>group_vars/&lt;group&gt;.yml</code> and <code>host_vars/&lt;host&gt;.yml</code> (data) and keep playbooks (code) generic, so one playbook serves dev, stage and prod. <strong>Facts</strong> are variables Ansible discovers about each host during the automatic "Gathering Facts" step: <code>ansible_distribution</code>, <code>ansible_os_family</code>, <code>ansible_default_ipv4.address</code>, <code>ansible_memtotal_mb</code>. Dump them with <code>ansible host -m ansible.builtin.setup</code>.</p>
+<p>Precedence (simplified, low to high): role <code>defaults/</code> &lt; inventory and group_vars &lt; host_vars &lt; play <code>vars</code> &lt; <code>-e</code> extra vars on the CLI (always wins). Put sensible defaults in a role's <code>defaults/main.yml</code> so users can override them easily; put fixed internals in <code>vars/main.yml</code>. An undefined variable fails the task, so define it or give a default: <code>{{ port | default(8080) }}</code>.</p></div>
+<p>A variable is a name tag on a box. The playbook says <code>{{ app_port }}</code>, and at run time Ansible opens the box and puts the value in. One playbook can then serve dev, stage and prod, because only the data changes.</p>
+<p>Keep data in <code>group_vars/&lt;group&gt;.yml</code> and <code>host_vars/&lt;host&gt;.yml</code>. Keep playbooks generic. <strong>Facts</strong> are variables Ansible discovers itself during the Gathering Facts step: <code>ansible_distribution</code>, <code>ansible_default_ipv4.address</code>, <code>ansible_memtotal_mb</code>. See them all with <code>ansible host -m ansible.builtin.setup</code>.</p>
+<p>When the same name is set in several places, the highest source wins. A simplified order, low to high:</p>
+<ol>
+<li>Role <code>defaults/main.yml</code></li>
+<li>Inventory and <code>group_vars</code></li>
+<li><code>host_vars</code></li>
+<li>Play <code>vars</code></li>
+<li><code>-e</code> extra vars on the command line (always wins)</li>
+</ol>
+<p>Put friendly defaults in a role's <code>defaults/</code> so users can override them easily. An undefined variable stops the task, so define it or give a fallback such as <code>{{ port | default(8080) }}</code>.</p>
+<p>When a value looks wrong, run <code>ansible-inventory --host web2</code> to see what Ansible actually knows about that host.</p>
+<p class="flow"><b>The animation shows:</b> group_vars/web → host_vars/web2 → -e on CLI → Playbook → web2. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Variables, group_vars and facts</h3><p>Keep data out of tasks. One playbook, different values per group.</p>
+<pre tabindex="0"><code class="language-yaml"># group_vars/web.yml
+app_port: 8080
+packages: [nginx, curl, ufw]
+# host_vars/web2.yml
+app_port: 9090                         # overrides the group value for web2 only
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># vars-demo.yml
+- hosts: web
+  tasks:
+    - name: Show a fact and a variable
+      ansible.builtin.debug:
+        msg: &quot;{{ inventory_hostname }} runs {{ ansible_distribution }} {{ ansible_distribution_version }}, port {{ app_port }}&quot;
+</code></pre>
+<pre tabindex="0"><code class="language-bash">ansible-playbook vars-demo.yml -e app_port=7777   # -e beats every other source
+</code></pre>
+<h2>Try it</h2><p>Create <code>group_vars/all.yml</code> with <code>app_port: 8080</code>, then run a debug task that prints it. Re-run with <code>-e app_port=7777</code> and see the output change.</p>
+<h2>Exercise</h2><p>Override app_port from the command line for one run.</p><pre tabindex="0"><code>ansible-playbook vars-demo.yml ___ app_port=7777</code></pre><p class="hint">Hint: Short flag for extra.</p>
+<p class="cta"><a class="btn" href="../../#ansible/variables-and-facts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="playbooks.html">❮ Playbooks</a><a rel="next" href="when-loop-register.html">When, loop, register ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

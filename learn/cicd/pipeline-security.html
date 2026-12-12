@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Securing the pipeline itself · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege GITHUBTOKEN permissions…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-security.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Securing the pipeline itself · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege GITHUBTOKEN permissions…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-security.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Securing the pipeline itself · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege GITHUBTOKEN permissions…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Securing the pipeline itself", "description": "The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege GITHUBTOKEN permissions…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-security.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Pipeline security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/pipeline-security.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Securing the pipeline itself</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The build system is a high-value target: whoever controls it can ship code to every environment. Core controls: least-privilege <code>GITHUB_TOKEN</code> permissions, protected branches with required reviews, CODEOWNERS on workflow files, separate runners per trust level (dev vs prod), short-lived cloud credentials through OIDC instead of stored keys, pinned third-party actions, and no secrets in logs. Treat <code>.github/workflows/*.yml</code> as code with deploy rights, because it is.</p></div>
+<p>The pipeline is a master key cabinet. Whoever controls it can ship code to every environment, so it deserves a stronger lock than the code it protects. Treat <code>.github/workflows/*.yml</code> as code with deploy rights, because that is exactly what it is.</p>
+<p>The core controls work together:</p>
+<ul>
+<li><strong>Least-privilege token.</strong> Put <code>permissions: contents: read</code> at the top of every workflow, and raise it per job only when needed.</li>
+<li><strong>Protected branches and CODEOWNERS.</strong> Require reviews, and give workflow files their own approver.</li>
+<li><strong>OIDC instead of stored keys.</strong> The job asks GitHub for a short-lived token that your cloud trusts. It needs <code>id-token: write</code>, and no long-lived access key sits in secrets.</li>
+<li><strong>Pinned actions.</strong> Pin third-party actions to a version, or to a full commit SHA for high-risk repos, and let Dependabot update them.</li>
+<li><strong>Separate runners</strong> for dev and prod, ephemeral where possible.</li>
+<li><strong>Untrusted input stays untrusted.</strong> Never paste a pull request title or branch name straight into a <code>run:</code> script. Pass it through an environment variable.</li>
+</ul>
+<p>Also keep secrets out of logs, never <code>echo</code> them, and scope tokens to one repository. A control you can check beats a promise people make, so choose settings that the platform enforces for you.</p>
+<p class="flow"><b>The animation shows:</b> Pull request → Workflow → CODEOWNERS → GitHub OIDC → Cloud role. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Cloud login with OIDC instead of stored keys</h3><p>The job gets a short-lived token from GitHub that AWS trusts, so no long-lived access key sits in secrets. Create the IAM role and trust policy first (see the Terraform lesson).</p>
+<pre tabindex="0"><code class="language-yaml">permissions:
+  id-token: write                   # lets the job request an OIDC token
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # example account id
+          aws-region: us-east-1
+      - run: aws sts get-caller-identity   # prints the assumed role, proving it worked
+</code></pre>
+<h2>Try it</h2><p>Open one of your own workflow files and check the top. If there is no <code>permissions:</code> block, add <code>permissions: { contents: read }</code>, push, and confirm the run still goes green.</p>
+<h2>Exercise</h2><p>Give the workflow token read-only access to repository contents.</p><pre tabindex="0"><code>permissions: { ___: read }</code></pre><p class="hint">Hint: It names the thing a checkout step needs to read: the repo&#x27;s files.</p>
+<p class="cta"><a class="btn" href="../../#cicd/pipeline-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-types.html">❮ Scan types</a><a rel="next" href="../jenkins/controller-and-agents.html">Controller and agents ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

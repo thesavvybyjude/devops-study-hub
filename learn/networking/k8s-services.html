@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Kubernetes networking: Pods, Services, Ingress · Networking Essentials · DevOps Study Hub</title>
+<meta name="description" content="Kubernetes&#x27; model: every Pod gets its own IP and can reach every other Pod without NAT, with a CNI plugin (Calico, Cilium, Flannel) doing the cross-node…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/k8s-services.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Kubernetes networking: Pods, Services, Ingress · Networking Essentials · DevOps Study Hub">
+<meta property="og:description" content="Kubernetes&#x27; model: every Pod gets its own IP and can reach every other Pod without NAT, with a CNI plugin (Calico, Cilium, Flannel) doing the cross-node…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/k8s-services.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kubernetes networking: Pods, Services, Ingress · Networking Essentials · DevOps Study Hub">
+<meta name="twitter:description" content="Kubernetes&#x27; model: every Pod gets its own IP and can reach every other Pod without NAT, with a CNI plugin (Calico, Cilium, Flannel) doing the cross-node…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kubernetes networking: Pods, Services, Ingress", "description": "Kubernetes' model: every Pod gets its own IP and can reach every other Pod without NAT, with a CNI plugin (Calico, Cilium, Flannel) doing the cross-node…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/k8s-services.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Networking Essentials", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Networking Essentials", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}, {"@type": "ListItem", "position": 4, "name": "K8s Services", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/k8s-services.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
+<article><h1>Kubernetes networking: Pods, Services, Ingress</h1>
+<p class="meta">Module 4 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Kubernetes' model: every Pod gets its own IP and can reach every other Pod without NAT, with a <strong>CNI plugin</strong> (Calico, Cilium, Flannel) doing the cross-node delivery. Pods are mortal and their IPs change, so you never use Pod IPs directly. A <strong>Service</strong> gives a stable virtual IP and DNS name (<code>&lt;service&gt;.&lt;namespace&gt;.svc</code>) over a label-selected set of Pods, and load-balances across them (kube-proxy programs iptables or IPVS rules on each node).</p>
+<p>Service types: <strong>ClusterIP</strong> (default, inside the cluster only), <strong>NodePort</strong> (opens a port from 30000 to 32767 on every node), <strong>LoadBalancer</strong> (asks the cloud for a public load balancer; stays <code>&lt;pending&gt;</code> on minikube or kind), <strong>ExternalName</strong> (a DNS alias), and headless (<code>clusterIP: None</code>, DNS returns Pod IPs, used by StatefulSets). In a Service, <code>port</code> is what clients call and <code>targetPort</code> is the container's port. A selector typo means no endpoints and failed connections.</p>
+<p>One LoadBalancer per app is expensive, so <strong>Ingress</strong> routes by host and path to many Services through one entry point. It needs an <strong>Ingress controller</strong> (nginx, Traefik, HAProxy and others); an Ingress resource without a controller does nothing. The newer <strong>Gateway API</strong> splits roles: <code>GatewayClass</code> (platform team picks the implementation), <code>Gateway</code> (listeners and ports), <code>HTTPRoute</code> (app teams define hosts, paths, weights and traffic splitting). It replaces the pile of controller-specific annotations with portable fields. Note: the community ingress-nginx project announced its retirement in 2026, so for new clusters check current status and prefer Gateway API or a maintained controller.</p>
+<p>By default every Pod can reach every other Pod. <strong>NetworkPolicy</strong> is the Pod-level firewall: once any policy selects a Pod, other ingress to it is denied, and policies are additive. It only works if your CNI enforces it (Calico, Cilium; the default minikube CNI may not).</p></div>
+<p>Pods in Kubernetes come and go, and every new Pod gets a new IP. Calling Pod IPs directly is like phoning a worker's personal mobile when they change shifts every hour. A Service is the company's front desk number: it never changes, and it connects you to whoever is on shift.</p>
+<p>A Service picks its Pods with a label selector, gives them one stable virtual IP and DNS name (such as <code>web.default.svc</code>), and spreads traffic across them. In its spec, <code>port</code> is what clients call and <code>targetPort</code> is the container's own port. If the selector has a typo, there are no endpoints and every connection fails.</p>
+<table>
+<thead>
+<tr>
+<th>Service type</th>
+<th>Reachable from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ClusterIP</td>
+<td>Inside the cluster only (default)</td>
+</tr>
+<tr>
+<td>NodePort</td>
+<td>Port 30000-32767 on every node</td>
+</tr>
+<tr>
+<td>LoadBalancer</td>
+<td>A public cloud load balancer</td>
+</tr>
+</tbody>
+</table>
+<p>Buying one load balancer per app is costly, so Ingress sends many hosts and paths through one entrance. It does nothing unless an Ingress controller is installed. The newer Gateway API splits the work between platform and app teams. By default every Pod can talk to every Pod, so add a default-deny NetworkPolicy, which only works if your CNI, such as Calico or Cilium, enforces it.</p>
+<p class="flow"><b>The animation shows:</b> Client → Ingress → Service web → Pod web-1 → Pod web-2. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Kubernetes: Service and Ingress</h3><p>Run these on minikube or kind. A Service selects Pods by label; an Ingress routes by host and path.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata: { name: web }
+spec:
+  type: ClusterIP                 # NodePort or LoadBalancer to expose further
+  selector: { app: web }          # must match the labels in the Pod template
+  ports:
+    - port: 80                    # what clients call
+      targetPort: 8080            # the container's port
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: web }
+spec:
+  ingressClassName: nginx         # needs an Ingress controller installed
+  rules:
+    - host: app.example.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { number: 80 } } }
+</code></pre>
+<pre tabindex="0"><code class="language-bash">minikube addons enable ingress              # installs the nginx Ingress controller
+kubectl get svc,endpoints web               # endpoints empty = selector matches no Pods
+kubectl port-forward svc/web 8080:80        # reach a ClusterIP Service from your laptop
+kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://web   # test cluster DNS
+</code></pre>
+<h3>Kubernetes: default-deny NetworkPolicy and Gateway API route</h3><p>Start with deny-all for a namespace, then allow only needed flows. Requires a CNI that enforces policy (Calico, Cilium).</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress, namespace: prod }
+spec:
+  podSelector: {}                 # all Pods in the namespace
+  policyTypes: [Ingress]          # no ingress rules listed = all ingress denied
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-web-to-db, namespace: prod }
+spec:
+  podSelector: { matchLabels: { app: db } }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: web } } }]
+      ports: [{ port: 5432, protocol: TCP }]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: web, namespace: prod }
+spec:
+  parentRefs: [{ name: public-gateway }]    # a Gateway owned by the platform team
+  hostnames: [&quot;app.example.com&quot;]
+  rules:
+    - backendRefs:
+        - { name: web-v1, port: 80, weight: 8 }   # 80 percent
+        - { name: web-v2, port: 80, weight: 2 }   # 20 percent canary
+</code></pre>
+<h2>Try it</h2><p>On minikube or kind, run <code>kubectl create deployment web --image=nginx</code> and <code>kubectl expose deployment web --port=80</code>. Then run <code>kubectl get svc,endpoints web</code>, and it worked if an endpoint IP is listed.</p>
+<h2>Exercise</h2><p>Show a Service together with the endpoints behind it.</p><pre tabindex="0"><code>kubectl get svc,___ web</code></pre><p class="hint">Hint: These are the Pod addresses the Service currently sends traffic to.</p>
+<p class="cta"><a class="btn" href="../../#networking/k8s-services">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="docker-networks.html">❮ Docker networks</a><a rel="next" href="service-mesh-and-mtls.html">Service mesh and mTLS ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

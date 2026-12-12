@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Testing and scanning IaC · Terraform &amp; Infrastructure as Code · DevOps Study Hub</title>
+<meta name="description" content="Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Testing and scanning IaC · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta property="og:description" content="Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Testing and scanning IaC · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Testing and scanning IaC", "description": "Layered checks, cheapest first: terraform fmt -check (style), terraform validate (syntax and references), tflint (provider-aware lint), terraform test…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Terraform & Infrastructure as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Terraform & Infrastructure as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}, {"@type": "ListItem", "position": 4, "name": "Testing and scanning", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/testing-and-scanning.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. Terraform &amp; Infrastructure as Code</a></nav>
+<article><h1>Testing and scanning IaC</h1>
+<p class="meta">Module 15 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Layered checks, cheapest first: <code>terraform fmt -check</code> (style), <code>terraform validate</code> (syntax and references), <code>tflint</code> (provider-aware lint), <code>terraform test</code> (built-in tests with <code>.tftest.hcl</code> files, 1.6+), policy scanners (Checkov, Trivy config, formerly tfsec), and finally a plan in a throwaway environment. Plan success does not mean safe: a public bucket or an SSH rule open to <code>*</code> is valid code. Put the scanner in CI so it cannot be skipped like a local pre-commit hook.</p></div>
+<p>Think of airport security. There is a quick bag check at the door, a ticket check, and a deeper scan before you board. Each layer is cheap, and together they catch a lot.</p>
+<p>Test your Terraform in layers, cheapest first:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Command</th>
+<th>Catches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Style</td>
+<td><code>terraform fmt -check</code></td>
+<td>Messy formatting</td>
+</tr>
+<tr>
+<td>Syntax</td>
+<td><code>terraform validate</code></td>
+<td>Bad syntax and references</td>
+</tr>
+<tr>
+<td>Lint</td>
+<td><code>tflint</code></td>
+<td>Provider-specific mistakes</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>terraform test</code></td>
+<td>Your own rules (1.6+, <code>.tftest.hcl</code>)</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Checkov or <code>trivy config</code></td>
+<td>Insecure settings</td>
+</tr>
+<tr>
+<td>Real run</td>
+<td>A plan in a throwaway environment</td>
+<td>Surprises</td>
+</tr>
+</tbody>
+</table>
+<p>The key lesson: <strong>a plan that succeeds is not a plan that is safe</strong>. An SSH rule open to <code>0.0.0.0/0</code> is perfectly valid code. Terraform checks that code is correct, and scanners check that it is safe. You need both.</p>
+<p>Put the scanner in CI, not only in a local pre-commit hook. A hook can be skipped with one flag, but a failing CI job blocks the merge. Tfsec has been merged into Trivy, so <code>trivy config .</code> is the current free choice, alongside Checkov.</p>
+<p class="flow"><b>The animation shows:</b> fmt -check → validate → Checkov scan → plan → apply. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>terraform test (built-in tests)</h3><p>Fast checks without creating anything (Terraform 1.6+).</p>
+<pre tabindex="0"><code class="language-hcl"># tests/ports.tftest.hcl
+run &quot;rejects_privileged_port&quot; {
+  command = plan
+  variables { host_port = 80 }
+  expect_failures = [var.host_port]              # the validation block must fire
+}
+
+run &quot;accepts_default&quot; {
+  command = plan
+  assert {
+    condition     = var.host_port == 8080
+    error_message = &quot;default port changed unexpectedly&quot;
+  }
+}
+</code></pre>
+<pre tabindex="0"><code class="language-bash">terraform test                                   # runs every .tftest.hcl
+</code></pre>
+<h3>Scan for security problems before applying</h3><p>Plan will not catch insecure-but-valid code. Free scanners do.</p>
+<pre tabindex="0"><code class="language-bash">pip install --user checkov                       # or: pipx install checkov
+checkov -d .                                     # scan the directory, lists failed checks
+sudo apt install -y trivy || true                # tfsec was merged into Trivy
+trivy config .                                   # misconfiguration scan of IaC files
+# tflint (provider-aware lint): see https://github.com/terraform-linters/tflint
+</code></pre>
+<pre tabindex="0"><code class="language-hcl"># Insecure but valid: scanners flag this, plan does not
+resource &quot;aws_security_group_rule&quot; &quot;ssh_open&quot; {
+  type = &quot;ingress&quot;  from_port = 22  to_port = 22  protocol = &quot;tcp&quot;
+  cidr_blocks       = [&quot;0.0.0.0/0&quot;]              # FIX: your own x.x.x.x/32 or a bastion
+  security_group_id = aws_security_group.web.id
+}
+</code></pre>
+<h3>GitHub Actions pipeline: plan on PR, apply on merge</h3><p>Terraform runs only from CI: one accountable identity, reviewed changes, an audit trail. Use OIDC to get short-lived cloud credentials instead of stored keys.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/terraform.yml
+name: terraform
+on:
+  pull_request: { paths: [&quot;infra/**&quot;] }
+  push: { branches: [main], paths: [&quot;infra/**&quot;] }
+permissions:
+  id-token: write          # lets the job request an OIDC token
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: infra } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3        # check the marketplace for the newest major
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111111111111:role/gha-terraform   # least-privilege role
+          aws-region: us-east-1
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - run: pip install checkov &amp;&amp; checkov -d .   # block insecure code
+      - run: terraform plan -input=false -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with: { name: tfplan, path: infra/tfplan }
+  apply:
+    needs: plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production                       # requires manual approval in repo settings
+    defaults: { run: { working-directory: infra } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111111111111:role/gha-terraform
+          aws-region: us-east-1
+      - uses: actions/download-artifact@v4
+        with: { name: tfplan, path: infra }
+      - run: terraform init -input=false
+      - run: terraform apply -input=false tfplan  # apply exactly what was reviewed
+</code></pre>
+<h2>Try it</h2><p>Run <code>pip install --user checkov</code>, then <code>checkov -d .</code> in a lab folder. It prints a summary with <code>Passed checks</code> and <code>Failed checks</code>, which shows the scanner reading your code.</p>
+<h2>Exercise</h2><p>Scan the current directory with Checkov.</p><pre tabindex="0"><code>checkov -d ___</code></pre><p class="hint">Hint: The single character that means this folder.</p>
+<p class="cta"><a class="btn" href="../../#terraform/testing-and-scanning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="provisioners.html">❮ Provisioners</a><a rel="next" href="terraform-vs-others.html">Terraform vs others ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

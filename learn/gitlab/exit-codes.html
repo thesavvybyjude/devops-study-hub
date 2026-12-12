@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Jobs are shell commands and exit codes · GitLab CI &amp; Other Pipelines · DevOps Study Hub</title>
+<meta name="description" content="A job is a list of shell commands in script:. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/exit-codes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Jobs are shell commands and exit codes · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta property="og:description" content="A job is a list of shell commands in script:. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/exit-codes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jobs are shell commands and exit codes · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta name="twitter:description" content="A job is a list of shell commands in script:. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Jobs are shell commands and exit codes", "description": "A job is a list of shell commands in script:. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/exit-codes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Exit codes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/exit-codes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>Jobs are shell commands and exit codes</h1>
+<p class="meta">Module 11 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A job is a list of shell commands in <code>script:</code>. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the job and marks it red. This is why <code>test -f build/app.txt</code> or <code>grep "text" file</code> make real tests: they fail the job when the check fails. A test that can never fail is useless, so break it on purpose once to see it go red. When debugging, read the log top-down and find the last command that ran.</p></div>
+<p>Imagine a security guard at a door who only accepts two answers: a thumbs-up or anything else. Every command you run in a job gives the guard one of those answers. The thumbs-up is exit code 0, and any number from 1 to 255 is a failure.</p>
+<p>A job's <code>script:</code> is a list of shell commands. GitLab runs them top to bottom. The moment one command returns a non-zero exit code, the job stops, the remaining commands are skipped, and the job turns red. That is the whole secret behind CI testing.</p>
+<p>So a test is simply a command that fails when something is wrong. <code>test -f build/app.txt</code> fails if the file is missing. <code>grep "Mainboard" file</code> fails if the word is not found. <code>npm test</code> fails when a test fails. You do not need a special testing tool to get started.</p>
+<p>Two habits keep you honest. First, break a test on purpose once and watch it go red, because a test that can never fail proves nothing. Second, when a job fails, read its log from the top and find the last command that ran. The error is almost always right there.</p>
+<p>Remember that <code>allow_failure: true</code> lets a job fail without stopping the pipeline, so use it only when you really mean it.</p>
+<p class="flow"><b>The animation shows:</b> mkdir build → test -f file → echo done → Job result. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Smoke test a built site with a background server</h3><p>Never run a server in the foreground: the job hangs until the 1 hour timeout.</p>
+<pre tabindex="0"><code class="language-yaml">test website:
+  stage: test
+  image: node:22-alpine
+  needs: [build website]
+  script:
+    - npm install --global serve
+    - serve -s build -l 3000 &amp;           # &amp; puts the server in the background
+    - sleep 5
+    - apk add --no-cache curl
+    - curl -sf http://localhost:3000 | grep &quot;&lt;title&gt;My App&lt;/title&gt;&quot;   # static text, not JS-rendered text
+</code></pre>
+<h2>Try it</h2><p>In your terminal run <code>test -f nothere.txt; echo $?</code> and then <code>touch here.txt; test -f here.txt; echo $?</code>. You should see 1 for the missing file and 0 for the real one.</p>
+<h2>Exercise</h2><p>Complete the test that fails when the file build/laptop.txt does not exist.</p><pre tabindex="0"><code>test ___ build/laptop.txt</code></pre><p class="hint">Hint: The flag means &#x27;is a regular file&#x27;.</p>
+<p class="cta"><a class="btn" href="../../#gitlab/exit-codes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-ci-file-and-yaml.html">❮ The CI file and YAML</a><a rel="next" href="runners.html">Runners ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Roles, collections and Galaxy · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="A role splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: tasks/main.yml, handlers/main.yml, templates/…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/roles.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Roles, collections and Galaxy · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="A role splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: tasks/main.yml, handlers/main.yml, templates/…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/roles.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roles, collections and Galaxy · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="A role splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: tasks/main.yml, handlers/main.yml, templates/…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Roles, collections and Galaxy", "description": "A role splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: tasks/main.yml, handlers/main.yml, templates/…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/roles.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "Roles", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/roles.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Roles, collections and Galaxy</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>role</strong> splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: <code>tasks/main.yml</code>, <code>handlers/main.yml</code>, <code>templates/</code>, <code>files/</code>, <code>defaults/main.yml</code>, <code>vars/main.yml</code>, <code>meta/main.yml</code> (metadata, dependencies, licence), <code>tests/</code>, <code>README.md</code>. Create a skeleton with <code>ansible-galaxy role init nginx</code>. A top-level <code>site.yml</code> then only names hosts and roles. Role task files can branch by OS (<code>apt.yml</code> for Debian, <code>dnf.yml</code> for Red Hat) using <code>when: ansible_os_family == "Debian"</code>.</p>
+<p><strong>Ansible Galaxy</strong> is the public hub for sharing roles and collections: <code>ansible-galaxy collection install community.docker</code>. Pin versions in a <code>requirements.yml</code> and read third-party roles before running them as root.</p></div>
+<p>A role is a labelled moving box. Instead of one giant pile of kitchen items, you pack the plates, the cups and the pans in their own box with a fixed layout, so anyone can find things and reuse the box in a new home.</p>
+<p>When a playbook grows past a few dozen tasks, split it into roles. A role has a fixed folder layout that Ansible understands automatically. Create one with <code>ansible-galaxy role init webserver</code>. A top-level <code>site.yml</code> then only names hosts and roles.</p>
+<table>
+<thead>
+<tr>
+<th>Folder or file</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tasks/main.yml</code></td>
+<td>The steps</td>
+</tr>
+<tr>
+<td><code>handlers/main.yml</code></td>
+<td>Notify targets</td>
+</tr>
+<tr>
+<td><code>templates/</code></td>
+<td>Jinja2 files</td>
+</tr>
+<tr>
+<td><code>files/</code></td>
+<td>Static files</td>
+</tr>
+<tr>
+<td><code>defaults/main.yml</code></td>
+<td>Easy-to-override values</td>
+</tr>
+<tr>
+<td><code>vars/main.yml</code></td>
+<td>Fixed internal values</td>
+</tr>
+<tr>
+<td><code>meta/main.yml</code></td>
+<td>Metadata and dependencies</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Collections</strong> are the packaging unit for modules, plugins and roles, such as <code>community.docker</code>. <strong>Galaxy</strong> is the public hub where you share and download them: <code>ansible-galaxy collection install community.docker</code>.</p>
+<p>Pin third-party versions in a <code>requirements.yml</code>, and read a role before you run it as root.</p>
+
+<h2>Commands and examples</h2>
+<h3>Create and use a role</h3><p>Roles make logic reusable. Scaffold, fill in, call from a site playbook.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p roles &amp;&amp; ansible-galaxy role init roles/webserver   # creates tasks, handlers, templates, defaults, meta...
+tree roles/webserver -L 2                                    # inspect the layout
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># roles/webserver/defaults/main.yml
+web_port: 80
+# roles/webserver/tasks/main.yml
+- name: Install nginx
+  ansible.builtin.apt: { name: nginx, state: present, update_cache: true }
+- name: Deploy index page
+  ansible.builtin.template: { src: index.html.j2, dest: /var/www/html/index.html, mode: &quot;0644&quot; }
+# roles/webserver/handlers/main.yml  (only needed if you notify)
+- name: Restart nginx
+  ansible.builtin.service: { name: nginx, state: restarted }
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># site.yml
+- hosts: web
+  become: true
+  roles:
+    - role: webserver
+      vars: { web_port: 8080 }      # override a default
+</code></pre>
+<h2>Try it</h2><p>Run <code>mkdir -p roles &amp;&amp; ansible-galaxy role init roles/webserver</code>, then <code>ls roles/webserver</code>. You should see tasks, handlers, templates, defaults and meta.</p>
+<h2>Exercise</h2><p>Create a skeleton for a role called webserver.</p><pre tabindex="0"><code>ansible-galaxy role ___ roles/webserver</code></pre><p class="hint">Hint: A word for starting something new.</p>
+<p class="cta"><a class="btn" href="../../#ansible/roles">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="handlers.html">❮ Handlers</a><a rel="next" href="vault.html">Vault ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

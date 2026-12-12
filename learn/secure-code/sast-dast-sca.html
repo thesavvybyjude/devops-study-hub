@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>SAST vs DAST vs SCA · Secure Coding, SAST &amp; SCA · DevOps Study Hub</title>
+<meta name="description" content="Three scanners, three different questions. SAST reads source code without running it and asks &quot;does this code contain a dangerous pattern?&quot; SCA reads your…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sast-dast-sca.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="SAST vs DAST vs SCA · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta property="og:description" content="Three scanners, three different questions. SAST reads source code without running it and asks &quot;does this code contain a dangerous pattern?&quot; SCA reads your…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sast-dast-sca.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SAST vs DAST vs SCA · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta name="twitter:description" content="Three scanners, three different questions. SAST reads source code without running it and asks &quot;does this code contain a dangerous pattern?&quot; SCA reads your…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "SAST vs DAST vs SCA", "description": "Three scanners, three different questions. SAST reads source code without running it and asks \"does this code contain a dangerous pattern?\" SCA reads your…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sast-dast-sca.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "SAST, DAST, SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/sast-dast-sca.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>SAST vs DAST vs SCA</h1>
+<p class="meta">Module 29 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Three scanners, three different questions. <strong>SAST</strong> reads source code without running it and asks "does this code contain a dangerous pattern?" <strong>SCA</strong> reads your dependency manifests and lock files and asks "does any library I use have a known CVE?" <strong>DAST</strong> sends requests to a running app and asks "does it misbehave when poked from outside?"</p>
+<p>An analogy: SAST is a proofreader reading your manuscript, SCA is checking every quoted source against a recall list, and DAST is a test reader trying the finished book and seeing what breaks.</p>
+<table>
+<thead>
+<tr>
+<th>Scanner</th>
+<th>Needs</th>
+<th>Finds</th>
+<th>Misses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAST</td>
+<td>Source code</td>
+<td>Injection patterns, hardcoded secrets, weak crypto</td>
+<td>Issues that only exist at runtime or in config</td>
+</tr>
+<tr>
+<td>SCA</td>
+<td>Manifest or lock file</td>
+<td>Known CVEs in direct and transitive libraries</td>
+<td>Bugs in your own code</td>
+</tr>
+<tr>
+<td>DAST</td>
+<td>A running app</td>
+<td>Missing headers, exposed endpoints, runtime behaviour</td>
+<td>Exact line of code, hidden paths</td>
+</tr>
+</tbody>
+</table>
+<p>No single scanner is enough. Use all three at different stages.</p></div>
+<p>Imagine publishing a book. A proofreader reads the manuscript for mistakes, a fact checker looks up every source you quoted, and a test reader tries the finished book and tells you where it confuses people. Each one finds problems the others cannot.</p>
+<p><strong>SAST</strong> (static application security testing) is the proofreader. It reads your source code without running it and flags dangerous patterns, such as SQL built from strings, a hardcoded key or a weak hash.</p>
+<p><strong>SCA</strong> (software composition analysis) is the fact checker. It reads your dependency files and checks every library and version against public vulnerability databases, including libraries pulled in indirectly.</p>
+<p><strong>DAST</strong> (dynamic application security testing) is the test reader. It sends requests to a running app from outside, with no access to the code, and notes how it behaves. OWASP ZAP is the well-known free tool.</p>
+<p>You rarely pick just one. SAST and SCA run early and fast, on every pull request. DAST needs a deployed test copy, so it runs later against staging. Together they cover your code, your libraries and your running system.</p>
+<table>
+<thead>
+<tr>
+<th>Scanner</th>
+<th>Needs</th>
+<th>Finds</th>
+<th>Misses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAST</td>
+<td>Source code</td>
+<td>Risky code patterns, hardcoded secrets</td>
+<td>Runtime and config problems</td>
+</tr>
+<tr>
+<td>SCA</td>
+<td>Manifest or lock file</td>
+<td>Known CVEs in libraries</td>
+<td>Bugs in your own code</td>
+</tr>
+<tr>
+<td>DAST</td>
+<td>A running app</td>
+<td>Behaviour seen from outside</td>
+<td>The exact line of code</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Try it</h2><p>Write three lines on a note: SAST, SCA and DAST, each with the one thing it needs to run. Then check your note against the table on this page.</p>
+<h2>Exercise</h2><p>Name the scanner that checks your libraries against known CVEs.</p><pre tabindex="0"><code>The ___ scanner matches dependencies to public vulnerabilities.</code></pre><p class="hint">Hint: Its name starts with software composition.</p>
+<p class="cta"><a class="btn" href="../../#secure-code/sast-dast-sca">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="untrusted-input.html">❮ Untrusted input</a><a rel="next" href="editor-feedback.html">Editor feedback ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Golden signals and what to alert on · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub</title>
+<meta name="description" content="Four signals describe almost any service: latency (separate successes from errors), traffic, errors, and saturation (how full the most constrained…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/golden-signals.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Golden signals and what to alert on · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta property="og:description" content="Four signals describe almost any service: latency (separate successes from errors), traffic, errors, and saturation (how full the most constrained…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/golden-signals.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Golden signals and what to alert on · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta name="twitter:description" content="Four signals describe almost any service: latency (separate successes from errors), traffic, errors, and saturation (how full the most constrained…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Golden signals and what to alert on", "description": "Four signals describe almost any service: latency (separate successes from errors), traffic, errors, and saturation (how full the most constrained…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/golden-signals.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Golden signals", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/golden-signals.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Golden signals and what to alert on</h1>
+<p class="meta">Module 20 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Four signals describe almost any service: <strong>latency</strong> (separate successes from errors), <strong>traffic</strong>, <strong>errors</strong>, and <strong>saturation</strong> (how full the most constrained resource is: CPU, memory, disk, connection pool). Alert on symptoms users feel, not on causes. Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer. Too many alerts cause alert fatigue, which is how the real one gets ignored.</p></div>
+<p>Picture the dashboard of a car. You do not need fifty dials. Speed, fuel, engine temperature and warning lights tell you almost everything. Four signals do the same job for a service.</p>
+<p><strong>Latency</strong> is how long requests take. Measure successful and failed requests separately, because a fast error is still an error. <strong>Traffic</strong> is how much demand the service gets. <strong>Errors</strong> are requests that fail. <strong>Saturation</strong> is how full the most constrained resource is: CPU, memory, disk or a connection pool.</p>
+<p>Now the golden rule of alerting: alert on symptoms users feel, not on causes. 'The error rate is high' is a symptom. 'One pod restarted' is a cause, and the service may be perfectly fine.</p>
+<p>Page a human only when the alert is urgent and actionable. Everything else becomes a ticket or an email. Do not page for one dead instance behind a load balancer, because the load balancer already routes around it.</p>
+<p>Too many alerts cause alert fatigue. People mute the channel, and then the one real alert is ignored. Fewer, better alerts are a reliability feature.</p>
+<p>Use the four signals as a checklist when you design a dashboard or review an alert list.</p>
+<p class="flow"><b>The animation shows:</b> Service → Latency → Traffic → Errors → Saturation → Page a human → Ticket. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Alert rules: symptom, burn rate, saturation</h3><p>Use in a Prometheus rules file. A burn rate of 14.4 consumes 2 percent of a 30-day budget in one hour; this is the standard "page now" threshold for a 99.9 percent SLO.</p>
+<pre tabindex="0"><code class="language-yaml">groups:
+- name: api-slo
+  rules:
+  - alert: APIErrorBudgetFastBurn
+    # error ratio above 14.4x the allowed 0.1% on BOTH a long and a short window
+    expr: |
+      (sum(rate(http_requests_total{job=&quot;api&quot;,code=~&quot;5..&quot;}[1h])) / sum(rate(http_requests_total{job=&quot;api&quot;}[1h])) &gt; (14.4 * 0.001))
+      and
+      (sum(rate(http_requests_total{job=&quot;api&quot;,code=~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total{job=&quot;api&quot;}[5m])) &gt; (14.4 * 0.001))
+    for: 2m
+    labels: { severity: page }
+    annotations:
+      summary: &quot;API is burning its error budget fast&quot;
+      runbook_url: &quot;https://wiki.example.com/runbooks/api-5xx&quot;   # every page links to a runbook
+  - alert: DiskSpaceLow
+    expr: (node_filesystem_avail_bytes{fstype!~&quot;tmpfs|overlay&quot;} / node_filesystem_size_bytes) &lt; 0.10
+    for: 10m
+    labels: { severity: ticket }
+    annotations: { summary: &quot;Less than 10% disk free on {{ $labels.instance }}&quot; }
+  - alert: TargetDown
+    expr: up == 0
+    for: 3m
+    labels: { severity: page }
+    annotations: { summary: &quot;{{ $labels.job }} on {{ $labels.instance }} is down&quot; }
+</code></pre>
+<h2>Try it</h2><p>Look at any alert you already have and ask: does a user feel this? Move one cause-based alert to a ticket and note it. You are done when each alert on your list is either a page or a ticket.</p>
+<h2>Exercise</h2><p>Make the fast-burn alert page a human.</p><pre tabindex="0"><code>labels: { severity: ___ }</code></pre><p class="hint">Hint: It is the same word as the receiver&#x27;s job: to page someone.</p>
+<p class="cta"><a class="btn" href="../../#sre/golden-signals">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="error-budget.html">❮ Error budget</a><a rel="next" href="events-and-alerts.html">Events and alerts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

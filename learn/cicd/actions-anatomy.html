@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>GitHub Actions anatomy · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="A workflow is one YAML file in .github/workflows/ (the folder name must be exact, or nothing runs). It starts on an event (push, pullrequest, schedule…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/actions-anatomy.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="GitHub Actions anatomy · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="A workflow is one YAML file in .github/workflows/ (the folder name must be exact, or nothing runs). It starts on an event (push, pullrequest, schedule…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/actions-anatomy.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GitHub Actions anatomy · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="A workflow is one YAML file in .github/workflows/ (the folder name must be exact, or nothing runs). It starts on an event (push, pullrequest, schedule…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "GitHub Actions anatomy", "description": "A workflow is one YAML file in .github/workflows/ (the folder name must be exact, or nothing runs). It starts on an event (push, pullrequest, schedule…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/actions-anatomy.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Actions anatomy", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/actions-anatomy.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>GitHub Actions anatomy</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>workflow</strong> is one YAML file in <code>.github/workflows/</code> (the folder name must be exact, or nothing runs). It starts on an <strong>event</strong> (<code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code>). It contains <strong>jobs</strong>, which run in parallel by default; <code>needs:</code> orders them. Each job runs on a <strong>runner</strong> and contains <strong>steps</strong>, run in order. A step is either <code>uses:</code> (a prebuilt action, inputs under <code>with:</code>) or <code>run:</code> (shell commands). Tiny example: <code>on: push</code> plus one job with <code>steps: [uses: actions/checkout@v4, run: npm test]</code> is a complete CI.</p></div>
+<p>A workflow is like a recipe card with a doorbell. The doorbell is the event, the card lists the cooking jobs, and each job is a numbered list of steps done in a kitchen called a runner.</p>
+<p>Here is each part, in plain words:</p>
+<ul>
+<li>A <strong>workflow</strong> is one YAML file inside <code>.github/workflows/</code>. The folder name must be exact, or nothing runs.</li>
+<li>An <strong>event</strong> starts it: <code>push</code>, <code>pull_request</code>, <code>schedule</code> (a timer) or <code>workflow_dispatch</code> (a manual button).</li>
+<li>A workflow holds one or more <strong>jobs</strong>. Jobs run in parallel unless you order them with <code>needs:</code>.</li>
+<li>Each job runs on a <strong>runner</strong>, a machine picked by <code>runs-on:</code>.</li>
+<li>A job contains <strong>steps</strong>, and steps run one after another.</li>
+<li>A step is either <code>uses:</code> (borrow a prebuilt action, with inputs under <code>with:</code>) or <code>run:</code> (type shell commands).</li>
+</ul>
+<p>The smallest useful CI is <code>on: push</code> plus one job that checks out the code and runs <code>npm test</code>. That is already a robot watching every commit.</p>
+<p>When something goes wrong, you do not need the browser. The GitHub CLI shows recent runs and prints only the logs of failed steps, which is usually all you need to find the typo. Add <code>workflow_dispatch</code> to the file so you can also start a run by hand while you debug.</p>
+<p class="flow"><b>The animation shows:</b> push event → hello.yml → job: hello → ubuntu-latest → steps. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Smallest useful workflow</h3><p>Use this to prove Actions works on a repo: it runs on every push and pull request.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/hello.yml
+name: Hello
+on: [push, pull_request]          # events that start the workflow
+jobs:
+  hello:
+    runs-on: ubuntu-latest        # fresh GitHub-hosted VM, destroyed after the job
+    steps:
+      - uses: actions/checkout@v4 # copy the repo onto the runner
+      - run: echo &quot;Commit ${{ github.sha }} on ${{ github.ref_name }}&quot;
+</code></pre>
+<h3>Debug a failing run from the terminal</h3><p>The GitHub CLI shows runs and logs without opening the browser, and <code>act</code> runs workflows locally in Docker.</p>
+<pre tabindex="0"><code class="language-bash">gh run list --limit 5                      # recent runs and status
+gh run view --log-failed                   # only the logs of failed steps
+gh workflow run ci.yml --ref dev           # needs workflow_dispatch in the file
+gh secret set DEPLOY_HOST --body &quot;203.0.113.10&quot;   # example IP, set a secret from the CLI
+# optional local runner for quick feedback (installs separately from GitHub):
+act -j build-and-test
+</code></pre>
+<h2>Try it</h2><p>Create <code>.github/workflows/hello.yml</code> with the smallest workflow, push it, and run <code>gh run list --limit 1</code>. A line with <code>success</code> means your first robot works.</p>
+<h2>Exercise</h2><p>Use a prebuilt action to copy the repository onto the runner.</p><pre tabindex="0"><code>- ___: actions/checkout@v4</code></pre><p class="hint">Hint: You are borrowing someone else&#x27;s action, not typing a shell command.</p>
+<p class="cta"><a class="btn" href="../../#cicd/actions-anatomy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="branches-and-gates.html">❮ Branches and gates</a><a rel="next" href="runners.html">Runners ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

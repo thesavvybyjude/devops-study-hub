@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Merge, fast-forward and merge conflicts · Git &amp; GitHub · DevOps Study Hub</title>
+<meta name="description" content="git merge feature brings another branch into the current one. If main has not moved, Git simply slides the pointer forward (a fast-forward). If both lines…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/git/merge-and-conflicts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Merge, fast-forward and merge conflicts · Git &amp; GitHub · DevOps Study Hub">
+<meta property="og:description" content="git merge feature brings another branch into the current one. If main has not moved, Git simply slides the pointer forward (a fast-forward). If both lines…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/git/merge-and-conflicts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merge, fast-forward and merge conflicts · Git &amp; GitHub · DevOps Study Hub">
+<meta name="twitter:description" content="git merge feature brings another branch into the current one. If main has not moved, Git simply slides the pointer forward (a fast-forward). If both lines…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Merge, fast-forward and merge conflicts", "description": "git merge feature brings another branch into the current one. If main has not moved, Git simply slides the pointer forward (a fast-forward). If both lines…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/merge-and-conflicts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Git & GitHub", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Git & GitHub", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/"}, {"@type": "ListItem", "position": 4, "name": "Merge and conflicts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/git/merge-and-conflicts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
+<article><h1>Merge, fast-forward and merge conflicts</h1>
+<p class="meta">Module 6 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>git merge feature</code> brings another branch into the current one. If <code>main</code> has not moved, Git simply slides the pointer forward (a fast-forward). If both lines moved, Git creates a merge commit with two parents and keeps true history. A conflict happens when both sides changed the same lines; Git cannot choose, so it stops and writes markers (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>) into the file. You edit the file to the correct final content, remove the markers, <code>git add</code> it and finish with <code>git commit</code>. Resolve conflicts with the people who wrote the code when the intent is unclear.</p></div>
+<p>Two roads can meet in two ways. If only one road moved on, you simply keep walking down it. If both roads moved on, a junction is needed. Git merging works exactly like that.</p>
+<p>Run <code>git merge feature</code> while standing on <code>main</code>. If <code>main</code> has not moved since the branch started, Git slides the <code>main</code> label forward. This is a <strong>fast-forward</strong>, and no new commit is needed. If both lines have new commits, Git creates a <strong>merge commit</strong> with two parents. True history is kept.</p>
+<p>A <strong>conflict</strong> happens when both sides changed the same lines. Git refuses to guess. It stops and writes markers into the file:</p>
+<pre tabindex="0"><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+your version
+=======
+their version
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature
+</code></pre>
+<p>To resolve it, open the file and decide what the final text should be. Delete the three marker lines. Then run <code>git add &lt;file&gt;</code> and finish with <code>git commit</code>. If you panic, <code>git merge --abort</code> returns you to the state before the merge.</p>
+<p>When you do not understand the other person's change, ask the author. A conflict is a conversation, not just a text edit. Use <code>git status</code> to see which files are marked 'both modified'.</p>
+<p class="flow"><b>The animation shows:</b> Common commit → main change → feature change → git merge → Conflict markers → Merge commit. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Resolve a merge conflict</h3><p>When Git stops with "CONFLICT", fix it step by step.</p>
+<pre tabindex="0"><code class="language-bash">git merge feature/login          # prints CONFLICT (content): Merge conflict in app.js
+git status                       # lists &quot;both modified&quot; files
+# Open app.js: keep the right code, delete the &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt; marker lines
+git add app.js                   # mark it resolved
+git commit                       # completes the merge (use git rebase --continue when rebasing)
+git merge --abort                # or: give up and return to the state before the merge
+</code></pre>
+<h2>Try it</h2><p>In a scratch repo, change the same line on two branches and merge them. Git prints CONFLICT and <code>git status</code> lists the file as 'both modified'; after you fix and commit, <code>git status</code> shows a clean tree.</p>
+<h2>Exercise</h2><p>Give up on a conflicted merge and return to the state before it began.</p><pre tabindex="0"><code>git merge ___</code></pre><p class="hint">Hint: The word means &#x27;stop and cancel&#x27;.</p>
+<p class="cta"><a class="btn" href="../../#git/merge-and-conflicts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="fetch-pull-push.html">❮ Fetch, pull, push</a><a rel="next" href="rebase-and-cherry-pick.html">Rebase and cherry-pick ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

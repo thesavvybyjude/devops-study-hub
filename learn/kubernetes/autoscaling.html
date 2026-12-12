@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Autoscaling · Kubernetes · DevOps Study Hub</title>
+<meta name="description" content="- HPA (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests. - VPA: right-sizes pod…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/autoscaling.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Autoscaling · Kubernetes · DevOps Study Hub">
+<meta property="og:description" content="- HPA (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests. - VPA: right-sizes pod…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/autoscaling.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Autoscaling · Kubernetes · DevOps Study Hub">
+<meta name="twitter:description" content="- HPA (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests. - VPA: right-sizes pod…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Autoscaling", "description": "- HPA (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests. - VPA: right-sizes pod…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/autoscaling.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/"}, {"@type": "ListItem", "position": 4, "name": "Autoscaling", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/kubernetes/autoscaling.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Kubernetes</a></nav>
+<article><h1>Autoscaling</h1>
+<p class="meta">Module 17 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><ul>
+<li><strong>HPA</strong> (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests.</li>
+<li><strong>VPA</strong>: right-sizes pod requests.</li>
+<li><strong>Cluster Autoscaler or Karpenter</strong>: adds or removes nodes.</li>
+</ul></div>
+<p>Picture a supermarket with tills that open and close. When the queue grows, a manager opens more tills. When it is quiet, tills close and staff go back to the shelves. The HPA is that manager for your pods.</p>
+<p>The <strong>Horizontal Pod Autoscaler (HPA)</strong> adds or removes pods based on CPU or custom metrics. It reads numbers from <strong>metrics-server</strong>, compares them with your target, and then changes the replica count on a Deployment. It needs two things in place: metrics-server installed, and CPU <strong>requests</strong> set on the pods, because a percentage needs something to be a percentage of.</p>
+<p>There are two sibling tools. The <strong>VPA</strong> right-sizes the requests of each pod. The <strong>Cluster Autoscaler</strong> or <strong>Karpenter</strong> adds and removes whole nodes, so new pods have somewhere to land.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HPA</td>
+<td>number of pods</td>
+</tr>
+<tr>
+<td>VPA</td>
+<td>size of each pod</td>
+</tr>
+<tr>
+<td>Cluster Autoscaler / Karpenter</td>
+<td>number of nodes</td>
+</tr>
+</tbody>
+</table>
+<p>When you first run <code>kubectl get hpa</code>, TARGETS may show <code>&lt;unknown&gt;</code> for a minute while metrics arrive. That is normal. Keep the HPA in a manifest in Git, not only as a quick command, so the setting is not lost.</p>
+<p class="flow"><b>The animation shows:</b> metrics-server → HPA → Deployment → 2 pods. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Autoscaling with an HPA</h3><p>Scale on CPU. It needs metrics-server and CPU requests on the pods.</p>
+<pre tabindex="0"><code class="language-bash">minikube addons enable metrics-server
+kubectl autoscale deploy/web --cpu-percent=70 --min=2 --max=6   # quick form; prefer an HPA manifest in Git
+kubectl get hpa -w                       # TARGETS shows &lt;unknown&gt; until metrics arrive
+kubectl top pods                         # live CPU and memory
+</code></pre>
+<h2>Try it</h2><p>Run <code>minikube addons enable metrics-server</code>, wait a minute, then run <code>kubectl top pods</code>. If you see CPU and memory numbers, the HPA has the data it needs.</p>
+<h2>Exercise</h2><p>Autoscale deploy/web to keep average CPU near 70 percent.</p><pre tabindex="0"><code>kubectl autoscale deploy/web --cpu-percent=___ --min=2 --max=6</code></pre><p class="hint">Hint: The number is the target given in the page text.</p>
+<p class="cta"><a class="btn" href="../../#kubernetes/autoscaling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="other-workloads.html">❮ Other workloads</a><a rel="next" href="rollouts.html">Rollouts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Layers of policy enforcement · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/four-layers.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Layers of policy enforcement · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/four-layers.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Layers of policy enforcement · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Layers of policy enforcement", "description": "Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/four-layers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Four layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/four-layers.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Layers of policy enforcement</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Policy runs at several moments, and each moment catches something different. Early checks are fast and cheap but see only text. Late checks see reality but fire after the damage may exist.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Tool example</th>
+<th>Sees</th>
+<th>Catches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Editor / pre-commit</td>
+<td>Checkov, Trivy</td>
+<td>Source files</td>
+<td>Obvious bad settings</td>
+</tr>
+<tr>
+<td>Pull request</td>
+<td>Checkov, Trivy, Conftest</td>
+<td>Source and plan</td>
+<td>Resolved values, org rules</td>
+</tr>
+<tr>
+<td>Admission</td>
+<td>Kyverno, Gatekeeper</td>
+<td>Live API requests</td>
+<td>Anything applied, even by hand</td>
+</tr>
+<tr>
+<td>Runtime audit</td>
+<td>Cloud Custodian, AWS Config</td>
+<td>Real cloud state</td>
+<td>Click-ops, drift, old resources</td>
+</tr>
+</tbody>
+</table>
+<p>Use all of them, because each one is the safety net for the one before it.</p></div>
+<p>Imagine a building with four checks: a guard at the car park, a receptionist at the lobby, a badge reader at each door, and a night patrol. No single one is perfect, but together very little gets through. Policy as code works the same way, with each layer catching what the layer before it missed.</p>
+<p>The earliest layer is the editor or pre-commit hook. It is fast and cheap, but it only sees text files. The next is the pull request, where scanners read the source and the plan, and the pipeline can block the merge. The third is admission control: the Kubernetes API server asks a policy engine about every create or update, so even a manual <code>kubectl apply</code> is judged. The last is runtime audit, where a tool looks at what really exists in the cloud and compares it with the rules.</p>
+<p>Why not just pick the best layer? Early layers are cheap but blind to anything created outside Git. Late layers see reality but fire after the damage may already exist. Use all of them, and make sure the same rule ids and wording appear at every layer so developers see one consistent message.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Example tool</th>
+<th>What it sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pre-commit</td>
+<td>Checkov, Trivy</td>
+<td>Source files</td>
+</tr>
+<tr>
+<td>Pull request</td>
+<td>Checkov, Conftest</td>
+<td>Source and plan</td>
+</tr>
+<tr>
+<td>Admission</td>
+<td>Kyverno</td>
+<td>Live API requests</td>
+</tr>
+<tr>
+<td>Runtime audit</td>
+<td>Cloud Custodian</td>
+<td>Real cloud state</td>
+</tr>
+</tbody>
+</table>
+<p>The toolbox example installs everything you need for all four layers.</p>
+
+<h2>Commands and examples</h2>
+<h3>Install the toolbox on Ubuntu</h3><p>Install the scanners and engines once; every later example uses them. All are free.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y curl jq git pipx unzip   # base tools
+pipx ensurepath                                                 # put pipx apps on PATH (reopen the shell)
+pipx install checkov                                            # IaC scanner
+pipx install c7n                                                # Cloud Custodian (provides the custodian command)
+# Trivy: follow the apt repository steps on the Trivy docs page, then:
+trivy --version
+# Terraform: install from the HashiCorp apt repository (see developer.hashicorp.com/terraform)
+terraform version
+# Conftest and the Kyverno CLI are single binaries: download the Linux release from each project's GitHub releases page
+conftest --version
+kyverno version
+# Local Kubernetes for the admission lab (Docker must be running): kind from its releases page, kubectl from kubernetes.io
+kind version &amp;&amp; kubectl version --client
+</code></pre>
+<h2>Try it</h2><p>Install the toolbox, then run checkov --version, trivy --version, conftest --version and kyverno version. You know it worked when each command prints a version number instead of command not found.</p>
+<h2>Exercise</h2><p>Name the layer that rejects a bad Pod even when someone runs kubectl apply by hand.</p><pre tabindex="0"><code>___ controller</code></pre><p class="hint">Hint: It lets the API server ask a policy engine for permission.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/four-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="valid-vs-safe.html">❮ Valid vs safe</a><a rel="next" href="checkov-and-trivy.html">Checkov and Trivy ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

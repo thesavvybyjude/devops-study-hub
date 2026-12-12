@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>SBOM formats and Syft · Software Supply Chain Security · DevOps Study Hub</title>
+<meta name="description" content="Two formats dominate. CycloneDX (from OWASP, standardised as ECMA-424) is compact and security-focused. SPDX (from the Linux Foundation, ISO/IEC 5962)…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/formats-and-syft.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="SBOM formats and Syft · Software Supply Chain Security · DevOps Study Hub">
+<meta property="og:description" content="Two formats dominate. CycloneDX (from OWASP, standardised as ECMA-424) is compact and security-focused. SPDX (from the Linux Foundation, ISO/IEC 5962)…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/formats-and-syft.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SBOM formats and Syft · Software Supply Chain Security · DevOps Study Hub">
+<meta name="twitter:description" content="Two formats dominate. CycloneDX (from OWASP, standardised as ECMA-424) is compact and security-focused. SPDX (from the Linux Foundation, ISO/IEC 5962)…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "SBOM formats and Syft", "description": "Two formats dominate. CycloneDX (from OWASP, standardised as ECMA-424) is compact and security-focused. SPDX (from the Linux Foundation, ISO/IEC 5962)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/formats-and-syft.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Formats and Syft", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/formats-and-syft.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Software Supply Chain Security</a></nav>
+<article><h1>SBOM formats and Syft</h1>
+<p class="meta">Module 31 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Two formats dominate. <strong>CycloneDX</strong> (from OWASP, standardised as ECMA-424) is compact and security-focused. <strong>SPDX</strong> (from the Linux Foundation, ISO/IEC 5962) comes from the licence-compliance world and is common in government requests. Both can be JSON. Pick one as your house format and be able to export the other.</p>
+<p><strong>Syft</strong> is a free tool from Anchore that reads an image, a folder or an archive and writes an SBOM in either format. A single run can write both: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json</code>. Syft finds packages from OS databases (dpkg, apk) and language lock files (npm, pip, Go, Java). It cannot see a binary someone downloaded with <code>curl</code> into the image unless a package record exists, so be honest that an SBOM is only as complete as the cataloguer.</p></div>
+<p>Imagine two shipping label standards. Both describe the box contents, but one was designed by a security team and the other by a customs office. Software has the same split.</p>
+<p><strong>CycloneDX</strong> comes from OWASP and is standardised as ECMA-424. It is compact and security-focused, and it has profiles for services and for machine learning models. <strong>SPDX</strong> comes from the Linux Foundation and is ISO/IEC 5962. It grew out of licence compliance and is common in government and procurement requests. Both can be written as JSON, and good tools read both.</p>
+<p><strong>Syft</strong> is a free tool from Anchore that catalogues an image, a folder or an archive. It reads operating system package databases (dpkg, apk) and language files (npm, pip, Go, Java) and writes the result in the format you ask for. One run can write several formats at once, so choosing is cheap.</p>
+<p>How to decide:</p>
+<ol>
+<li>Pick one <strong>house format</strong> for your team. CycloneDX is a fine default for security work.</li>
+<li>Be able to export the other when a customer or auditor asks.</li>
+<li>Always run Syft on the finished image, with a tag or digest you will actually ship.</li>
+</ol>
+<p>Each component is identified by a <strong>package URL</strong> (purl) such as <code>pkg:pypi/flask@3.0.3</code>. That one string is what vulnerability tools match against, so it matters more than the display name.</p>
+<p class="flow"><b>The animation shows:</b> Built image → Syft → CycloneDX file → SPDX file → SBOM storage. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install Syft and Grype</h3><p>Do this once on Ubuntu. Both are free single binaries; read an install script before piping it to a shell.</p>
+<pre tabindex="0"><code class="language-bash"># Download, inspect, then run the official install scripts (installs into /usr/local/bin)
+curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh -o syft-install.sh
+less syft-install.sh                       # read it first
+sudo sh syft-install.sh -b /usr/local/bin
+curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh -o grype-install.sh
+sudo sh grype-install.sh -b /usr/local/bin
+syft version &amp;&amp; grype version              # confirm both work
+grype db update                            # download the vulnerability database
+</code></pre>
+<h3>Generate CycloneDX and SPDX SBOMs with Syft</h3><p>Use this after every image build. One run can write several formats at once.</p>
+<pre tabindex="0"><code class="language-bash">docker build -t myapp:test .
+# Write both formats from the built image, not from the source folder
+syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.spdx.json
+# Quick human view of what was found
+syft myapp:test -o table | head -20
+# Count components by type (OS packages vs language libraries)
+jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
+</code></pre>
+<h2>Try it</h2><p>Install Syft and run one command that writes both formats from the same image. Check with ls that two files exist, and open each to see how the same component is described.</p>
+<h2>Exercise</h2><p>Write the CycloneDX output format name for Syft.</p><pre tabindex="0"><code>syft myapp:test -o ___-json=sbom.cdx.json</code></pre><p class="hint">Hint: It is the name of the format, all lowercase, no space.</p>
+<p class="cta"><a class="btn" href="../../#supply-chain/formats-and-syft">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="sbom-basics.html">❮ SBOM basics</a><a rel="next" href="grype-scanning.html">Grype scanning ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

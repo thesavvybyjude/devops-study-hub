@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Baseline, full and API scans · DAST &amp; API Security · DevOps Study Hub</title>
+<meta name="description" content="ZAP&#x27;s Docker image ships three ready-made scripts. Pick by speed and depth. | Script | What it does | When to use it | |---|---|---| | zap-baseline.py |…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/three-scan-types.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Baseline, full and API scans · DAST &amp; API Security · DevOps Study Hub">
+<meta property="og:description" content="ZAP&#x27;s Docker image ships three ready-made scripts. Pick by speed and depth. | Script | What it does | When to use it | |---|---|---| | zap-baseline.py |…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/three-scan-types.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Baseline, full and API scans · DAST &amp; API Security · DevOps Study Hub">
+<meta name="twitter:description" content="ZAP&#x27;s Docker image ships three ready-made scripts. Pick by speed and depth. | Script | What it does | When to use it | |---|---|---| | zap-baseline.py |…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Baseline, full and API scans", "description": "ZAP's Docker image ships three ready-made scripts. Pick by speed and depth. | Script | What it does | When to use it | |---|---|---| | zap-baseline.py |…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/three-scan-types.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "Three scan types", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/three-scan-types.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. DAST &amp; API Security</a></nav>
+<article><h1>Baseline, full and API scans</h1>
+<p class="meta">Module 32 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>ZAP's Docker image ships three ready-made scripts. Pick by speed and depth.</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>What it does</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zap-baseline.py</code></td>
+<td>Spiders for about a minute, passive checks only</td>
+<td>Every pull request</td>
+</tr>
+<tr>
+<td><code>zap-full-scan.py</code></td>
+<td>Spider plus active scan</td>
+<td>Nightly or weekly, or before a release</td>
+</tr>
+<tr>
+<td><code>zap-api-scan.py</code></td>
+<td>Imports an OpenAPI, SOAP or GraphQL definition and scans it</td>
+<td>Any API</td>
+</tr>
+</tbody>
+</table>
+<p>Baseline is safe and fast because it sends nothing attack-like. Full is thorough and slow and needs a test environment. API scan reads the definition file, because an API cannot be crawled: endpoints do not link to each other and parameters are not visible without a spec. Older guides use the image <code>owasp/zap2docker-stable</code>; that name is deprecated. In 2026 use <code>ghcr.io/zaproxy/zaproxy:stable</code>.</p></div>
+<p>Think of three kinds of health check. A quick temperature check at the door takes seconds. A full medical exam takes hours. A specialist test needs the patient's file. ZAP's Docker image ships three scripts that match.</p>
+<p>zap-baseline.py spiders for about a minute and only checks passively. It sends nothing attack-like, so it is quick and safe for every pull request.</p>
+<p>zap-full-scan.py adds a long spider and an active scan. It is thorough and slow, often twenty minutes or more, so you run it on a disposable test copy on a schedule or before a release.</p>
+<p>zap-api-scan.py reads an API definition, OpenAPI, SOAP or GraphQL, because an API cannot be crawled: endpoints do not link to each other and their parameters are invisible without a spec. Add -S for safe mode, which skips the active attack rules.</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Depth</th>
+<th>Use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zap-baseline.py</td>
+<td>Passive, about 1 min</td>
+<td>Every pull request</td>
+</tr>
+<tr>
+<td>zap-full-scan.py</td>
+<td>Active, slow</td>
+<td>Nightly or weekly</td>
+</tr>
+<tr>
+<td>zap-api-scan.py</td>
+<td>From the spec</td>
+<td>Whenever the API changes</td>
+</tr>
+</tbody>
+</table>
+<p>Old guides name the image owasp/zap2docker-stable. That name is deprecated. In 2026 use ghcr.io/zaproxy/zaproxy:stable.</p>
+<p class="flow"><b>The animation shows:</b> Pull request → Weekly timer → Baseline → Full scan → Report. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run a ZAP baseline scan</h3><p>The fast passive scan: spider for about a minute, report what the responses reveal.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p zap-out &amp;&amp; chmod 777 zap-out        # the container user must be able to write here
+docker run --rm --network host \
+  -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://127.0.0.1:3000 \
+  -r report.html -J report.json -w report.md   # html, json and markdown reports in zap-out/
+echo &quot;exit code: $?&quot;                            # 0 clean, 1 FAIL, 2 WARN, 3 scan error
+xdg-open zap-out/report.html                    # open the report in your browser
+</code></pre>
+<h3>Run a time-limited full scan</h3><p>Spider plus active scan against a disposable copy. Slow: plan for 20 minutes or more.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-full-scan.py -t http://127.0.0.1:3000 \
+  -m 5 -T 30 -r full.html -J full.json
+# -m 5 caps the spider at 5 minutes; -T 30 stops the whole scan after 30 minutes
+# active scans send many odd requests: only on your own throwaway copy
+</code></pre>
+<h3>Scan an API from its OpenAPI definition</h3><p>APIs are scanned from the spec, not by crawling.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-api-scan.py -t http://127.0.0.1:8000/openapi.json \
+  -f openapi -S -r api.html -J api.json
+# -f sets the format (openapi, soap or graphql); -S is safe mode, skipping active attack rules
+# drop -S only against a disposable test copy
+</code></pre>
+<h3>A small API you own to practise on</h3><p>A FastAPI app with login, per-user orders, an ownership check, a CORS allowlist and API headers. It serves its own <code>/openapi.json</code>.</p>
+<pre tabindex="0"><code class="language-python"># api.py   run: pip install fastapi uvicorn ; uvicorn api:app --host 127.0.0.1 --port 8000
+import os, secrets
+from fastapi import FastAPI, Depends, HTTPException, Header, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI(title=&quot;Orders API&quot;, version=&quot;1.0&quot;)
+app.add_middleware(CORSMiddleware,
+    allow_origins=[&quot;http://localhost:5173&quot;],          # named origins only, never &quot;*&quot; with credentials
+    allow_methods=[&quot;GET&quot;, &quot;POST&quot;], allow_headers=[&quot;Authorization&quot;, &quot;Content-Type&quot;])
+
+@app.middleware(&quot;http&quot;)
+async def api_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers[&quot;X-Content-Type-Options&quot;] = &quot;nosniff&quot;
+    resp.headers[&quot;Cache-Control&quot;] = &quot;no-store&quot;
+    resp.headers[&quot;Content-Security-Policy&quot;] = &quot;default-src 'none'; frame-ancestors 'none'&quot;
+    return resp
+
+USERS = {&quot;alice&quot;: os.environ.get(&quot;ALICE_PW&quot;, &quot;change-me-a&quot;), &quot;bob&quot;: os.environ.get(&quot;BOB_PW&quot;, &quot;change-me-b&quot;)}
+TOKENS: dict = {}     # token -&gt; username (in memory, demo only)
+ORDERS: dict = {}     # id -&gt; {&quot;owner&quot;: ..., &quot;item&quot;: ...}
+
+class Login(BaseModel):
+    username: str
+    password: str
+
+class Order(BaseModel):
+    item: str
+
+def current_user(authorization: str = Header(default=&quot;&quot;)) -&gt; str:
+    user = TOKENS.get(authorization.removeprefix(&quot;Bearer &quot;).strip())
+    if not user:
+        raise HTTPException(401, &quot;invalid token&quot;)
+    return user
+
+@app.post(&quot;/login&quot;)
+def login(body: Login):
+    expected = USERS.get(body.username, &quot;&quot;)
+    if not secrets.compare_digest(expected, body.password):   # constant-time compare
+        raise HTTPException(401, &quot;bad credentials&quot;)
+    token = secrets.token_urlsafe(24)
+    TOKENS[token] = body.username
+    return {&quot;token&quot;: token}
+
+@app.post(&quot;/orders&quot;)
+def create(order: Order, user: str = Depends(current_user)):
+    oid = len(ORDERS) + 1
+    ORDERS[oid] = {&quot;owner&quot;: user, &quot;item&quot;: order.item}
+    return {&quot;id&quot;: oid, &quot;item&quot;: order.item}
+
+@app.get(&quot;/orders/{oid}&quot;)
+def read(oid: int, user: str = Depends(current_user)):
+    o = ORDERS.get(oid)
+    if not o or o[&quot;owner&quot;] != user:        # ownership check: the BOLA defence
+        raise HTTPException(404, &quot;not found&quot;)
+    return {&quot;id&quot;: oid, &quot;item&quot;: o[&quot;item&quot;]}
+</code></pre>
+<h2>Try it</h2><p>Run the API scan from the example against your Orders API with -S. A summary line starting with FAIL-NEW or WARN-NEW means it worked.</p>
+<h2>Exercise</h2><p>Scan an API from its OpenAPI file in safe mode.</p><pre tabindex="0"><code>zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f ___ ___</code></pre><p class="hint">Hint: The format name, then the flag that skips active attacks.</p>
+<p class="cta"><a class="btn" href="../../#dast/three-scan-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="how-zap-works.html">❮ How ZAP works</a><a rel="next" href="reading-a-report.html">Reading a report ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

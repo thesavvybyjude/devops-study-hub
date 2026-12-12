@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Image layers remember everything · Container Security · DevOps Study Hub</title>
+<meta name="description" content="Each Dockerfile instruction is an immutable layer. If you COPY .env . and then RUN rm .env, the file is only hidden in the top layer; anyone who pulls the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/image-layers.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Image layers remember everything · Container Security · DevOps Study Hub">
+<meta property="og:description" content="Each Dockerfile instruction is an immutable layer. If you COPY .env . and then RUN rm .env, the file is only hidden in the top layer; anyone who pulls the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/image-layers.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Image layers remember everything · Container Security · DevOps Study Hub">
+<meta name="twitter:description" content="Each Dockerfile instruction is an immutable layer. If you COPY .env . and then RUN rm .env, the file is only hidden in the top layer; anyone who pulls the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Image layers remember everything", "description": "Each Dockerfile instruction is an immutable layer. If you COPY .env . and then RUN rm .env, the file is only hidden in the top layer; anyone who pulls the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/image-layers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Image layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/image-layers.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
+<article><h1>Image layers remember everything</h1>
+<p class="meta">Module 8 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Each Dockerfile instruction is an immutable layer. If you <code>COPY .env .</code> and then <code>RUN rm .env</code>, the file is only hidden in the top layer; anyone who pulls the image can read it from the earlier layer. The same goes for tokens passed with <code>ARG</code> (visible in <code>docker history</code>). Rules: never copy secrets in, use BuildKit secret mounts for build-time secrets, use a <code>.dockerignore</code> to keep <code>.git</code>, <code>.env</code> and <code>node_modules</code> out of the build context, and inject runtime secrets at run time from a secret manager or orchestrator.</p></div>
+<p>Imagine writing a note on paper, then covering it with a sticky label. The note is still there. Anyone who peels the label can read it.</p>
+<p>Each Dockerfile instruction makes an immutable layer. If you <code>COPY .env .</code> and later run <code>RUN rm .env</code>, the file is only hidden in the top layer. Anyone who pulls the image can open the earlier layer and read it. Values passed with <code>ARG</code> are also visible in <code>docker history</code>.</p>
+<p>So secrets need a different path:</p>
+<table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>Safe way</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build time</td>
+<td>BuildKit <code>--mount=type=secret</code></td>
+</tr>
+<tr>
+<td>Build context</td>
+<td>A <code>.dockerignore</code> for <code>.git</code>, <code>.env</code> and keys</td>
+</tr>
+<tr>
+<td>Run time</td>
+<td>A secret manager, Docker or Kubernetes secrets, mounted as files</td>
+</tr>
+</tbody>
+</table>
+<p>A secret mount exists only for one <code>RUN</code> step and is never saved in a layer. A <code>.dockerignore</code> stops <code>COPY . .</code> from sweeping up files you never meant to include.</p>
+<p>If a secret was ever baked into an image, treat it as leaked. Rotate it, because deleting the image tag does not undo copies that others pulled.</p>
+<p>Use secret mounts for private registry tokens, a strict <code>.dockerignore</code> in every project, and <code>docker history --no-trunc</code> to check your work.</p>
+<p class="flow"><b>The animation shows:</b> Layer: COPY .env → Layer: RUN rm → Pushed image → Anyone → Secret mount. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Build with a BuildKit secret (never ARG or ENV)</h3><p>Use when a build needs a private registry token; the secret never lands in a layer.</p>
+<pre tabindex="0"><code class="language-dockerfile"># syntax=docker/dockerfile:1
+FROM node:22-slim AS builder
+WORKDIR /build
+COPY package*.json ./
+# the file exists only for this RUN and is not saved in the image
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker build --secret id=npmrc,src=$HOME/.npmrc -t myorg/api:1.0.0 .
+docker history --no-trunc myorg/api:1.0.0 | grep -i npmrc || echo &quot;no secret in history&quot;
+</code></pre>
+<h3>.dockerignore</h3><p>Keep secrets and junk out of the build context so <code>COPY . .</code> cannot leak them.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt; .dockerignore &lt;&lt;'EOF'
+.git
+.env
+.env.*
+node_modules
+Dockerfile
+docker-compose*.yml
+*.pem
+*.key
+coverage
+EOF
+</code></pre>
+<h2>Try it</h2><p>In a throwaway folder, create a file called <code>.env</code> and a <code>.dockerignore</code> that lists <code>.env</code>. Build an image with <code>COPY . .</code>, then run <code>docker run --rm IMAGE ls -a /app</code>. The <code>.env</code> file should be missing.</p>
+<h2>Exercise</h2><p>Fill in the mount type that gives one RUN step a build secret.</p><pre tabindex="0"><code>RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci</code></pre><p class="hint">Hint: It is the very thing you want to keep hidden.</p>
+<p class="cta"><a class="btn" href="../../#container-security/image-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="multi-stage-builds.html">❮ Multi-stage builds</a><a rel="next" href="pin-and-verify.html">Pin and verify ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

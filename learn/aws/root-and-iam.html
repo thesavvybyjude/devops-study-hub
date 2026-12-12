@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The account, root user and IAM · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="The root user (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/root-and-iam.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The account, root user and IAM · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="The root user (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/root-and-iam.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The account, root user and IAM · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="The root user (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The account, root user and IAM", "description": "The root user (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/root-and-iam.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "Root and IAM", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/root-and-iam.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>The account, root user and IAM</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The <strong>root user</strong> (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then stop using it. Day to day you use <strong>IAM</strong> (Identity and Access Management): <strong>users</strong> (people or, legacy, machines), <strong>groups</strong> (sets of users), <strong>roles</strong> (an identity that is assumed temporarily, with no password or permanent keys) and <strong>policies</strong> (JSON documents that allow or deny actions). Current best practice for humans is <strong>IAM Identity Center</strong> (SSO) which hands out short-lived credentials; for machines it is roles. Attach policies to groups and roles, not to individual users. Example: a developer group gets EC2 only, QA gets read-only S3.</p></div>
+<p>The root user is like the master key to a whole building: it opens every door, including the one that closes the business down. You keep it in a safe, lock it with a second factor, and use a lesser key for daily work.</p>
+<p>The root user is the email address you signed up with. Turn on MFA for it straight away, never create access keys for it, and then stop using it except for the few tasks only root can do.</p>
+<p>For everyday work you use <strong>IAM</strong>, which has four building blocks:</p>
+<ul>
+<li><strong>Users</strong>: people, or old-style machine identities.</li>
+<li><strong>Groups</strong>: sets of users that share permissions.</li>
+<li><strong>Roles</strong>: identities you assume for a short time, with no password or permanent key.</li>
+<li><strong>Policies</strong>: JSON documents that allow or deny actions.</li>
+</ul>
+<p>Current best practice for people is <strong>IAM Identity Center</strong> (single sign-on), which hands out short-lived credentials. For machines and services, use roles. Attach policies to groups and roles, not to single users, so permissions are easy to review. For example, a developers group gets EC2 only, while QA gets read-only S3.</p>
+<p>If you must create an IAM user with a key for a throwaway lab, treat it like a loan: rotate it, and delete it when the demo is over.</p>
+<p class="flow"><b>The animation shows:</b> You → Root user → Identity Center → AWS CLI → AWS account. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install AWS CLI v2 on Ubuntu</h3><p>The CLI is how you script everything. Use the v2 installer, not the old <code>pip install awscli</code> from some tutorials.</p>
+<pre tabindex="0"><code class="language-bash">cd /tmp
+curl -s &quot;https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip&quot; -o awscliv2.zip
+unzip -q awscliv2.zip                 # sudo apt install unzip if missing
+sudo ./aws/install                    # installs to /usr/local/aws-cli
+aws --version                         # expect aws-cli/2.x
+</code></pre>
+<h3>Sign in without long-lived keys (IAM Identity Center)</h3><p>Use SSO for your own CLI access so credentials expire. Set up Identity Center in the console first, then:</p>
+<pre tabindex="0"><code class="language-bash">aws configure sso                     # prompts: start URL, region, account, role; names the profile
+aws sso login --profile dev           # opens browser, caches a short-lived token
+aws sts get-caller-identity --profile dev     # shows account ID and role ARN you are using
+export AWS_PROFILE=dev                # make this profile the default for the shell
+</code></pre>
+<h3>Classic credentials (lab only) and profiles</h3><p>If you must use an access key (a throwaway lab user), keep it in a named profile and rotate it. Never use root keys.</p>
+<pre tabindex="0"><code class="language-bash">aws configure --profile lab           # access key id, secret, default region, output json
+cat ~/.aws/config                     # region and output live here
+chmod 600 ~/.aws/credentials          # secret lives here, plain text, so lock it down
+aws s3 ls --profile lab               # use a profile per command
+aws iam list-access-keys --user-name labuser    # audit keys; delete unused ones
+</code></pre>
+<h2>Try it</h2><p>Run <code>aws sts get-caller-identity</code>. It worked if you see your account ID and an ARN that does not end in <code>:root</code>.</p>
+<h2>Exercise</h2><p>Check which account and identity your dev profile is using.</p><pre tabindex="0"><code>aws sts ___ --profile dev</code></pre><p class="hint">Hint: It asks STS who the caller is.</p>
+<p class="cta"><a class="btn" href="../../#aws/root-and-iam">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="regions-and-azs.html">❮ Regions and AZs</a><a rel="next" href="least-privilege.html">Least privilege ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Safe mode: set -euo pipefail · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this: - set -e exit when a command fails (checks only…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/safe-mode.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Safe mode: set -euo pipefail · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this: - set -e exit when a command fails (checks only…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/safe-mode.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Safe mode: set -euo pipefail · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this: - set -e exit when a command fails (checks only…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Safe mode: set -euo pipefail", "description": "By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this: - set -e exit when a command fails (checks only…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/safe-mode.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Safe mode", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/safe-mode.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Safe mode: set -euo pipefail</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this:
+- <code>set -e</code> exit when a command fails (checks only simple commands, with exceptions inside <code>if</code>, <code>&amp;&amp;</code>, <code>||</code>).
+- <code>set -u</code> treat an unset variable as an error (catches typos like <code>$DIRR</code>).
+- <code>set -o pipefail</code> a pipeline fails if any stage fails; without it <code>bad_cmd | sort</code> succeeds because <code>sort</code> succeeded.
+- <code>set -x</code> print each command before running it. This is for debugging; do not leave it on in scripts that handle secrets, because it prints expanded values to logs.</p>
+<p>Put each option on its own line so you can comment one out. The standard opening is <code>set -euo pipefail</code>. <code>set -e</code> is not a complete safety net: handle expected failures explicitly with <code>if ! cmd; then ...</code> or <code>cmd || true</code>.</p></div>
+<p>Picture an assembly line with no emergency stop. A machine breaks, but the belt keeps rolling and the next machine builds on bad parts. By default Bash behaves like that: after an error it simply carries on, and you can end up with a half-built server.</p>
+<p>The standard opening line fixes it: <code>set -euo pipefail</code>. Each part is a safety switch.</p>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-e</code></td>
+<td>exit when a simple command fails</td>
+</tr>
+<tr>
+<td><code>-u</code></td>
+<td>treat an unset variable as an error</td>
+</tr>
+<tr>
+<td><code>-o pipefail</code></td>
+<td>a pipeline fails if any stage fails</td>
+</tr>
+<tr>
+<td><code>-x</code></td>
+<td>print each command before it runs (debug only)</td>
+</tr>
+</tbody>
+</table>
+<p>Without <code>pipefail</code>, <code>bad_cmd | sort</code> succeeds, because <code>sort</code>, the last stage, succeeded. With <code>-u</code>, a typo such as <code>$DIRR</code> stops the script instead of becoming an empty string.</p>
+<p><code>set -e</code> is not a perfect net. It is ignored inside <code>if</code>, <code>&amp;&amp;</code> and <code>||</code>, so handle expected failures yourself with <code>if ! cmd; then ...</code> or <code>cmd || true</code>. Keep <code>set -x</code> for debugging, and never leave it on around secrets, because it prints expanded values into logs.</p>
+<p>Write each option on its own line if you want to comment one out while testing.</p>
+<p class="flow"><b>The animation shows:</b> bad_cmd → sort → Script → pipefail. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run <code>false | sort; echo $?</code>, then <code>set -o pipefail; false | sort; echo $?</code>. The first prints 0 and the second prints 1.</p>
+<h2>Exercise</h2><p>Make a pipeline fail when any stage fails.</p><pre tabindex="0"><code>set -o ___</code></pre><p class="hint">Hint: It is the option whose name mentions pipes and failure.</p>
+<p class="cta"><a class="btn" href="../../#scripting/safe-mode">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="pipes-and-filters.html">❮ Pipes and filters</a><a rel="next" href="curl-and-jq.html">curl and jq ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

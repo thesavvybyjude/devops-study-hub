@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>How Falco sees system calls · Runtime Security, Detection &amp; SOC · DevOps Study Hub</title>
+<meta name="description" content="Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/syscalls.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="How Falco sees system calls · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta property="og:description" content="Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/syscalls.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Falco sees system calls · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta name="twitter:description" content="Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "How Falco sees system calls", "description": "Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/syscalls.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "Syscalls", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/syscalls.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>How Falco sees system calls</h1>
+<p class="meta">Module 34 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Every container is just a Linux process, and every useful thing a process does (open a file, start a program, make a network connection) goes through the kernel as a <strong>system call</strong>. Falco taps that stream with a kernel driver. The current default is the <strong>modern eBPF probe</strong>, which needs a recent kernel with BTF support (Ubuntu 22.04 and 24.04 have it). Older options are the classic eBPF probe and a kernel module.</p>
+<p>Falco then adds context from the container runtime and the Kubernetes API, so an event is not "pid 4123 ran sh" but "user root ran sh in pod demo, namespace lab, image nginx". Because kind nodes are containers sharing your host kernel, Falco on kind sees syscalls of the whole lab cluster. Falco runs as a privileged DaemonSet, so protect it like the powerful component it is.</p></div>
+<p>Picture a security guard who cannot see inside rooms, but can hear every door open and close. A container is the same. Inside, a process does its own thing, yet every useful action (open a file, start a program, connect to a network) must ask the Linux kernel through a <strong>system call</strong>.</p>
+<p>Falco taps that stream with a kernel driver. The current default is the <strong>modern eBPF probe</strong>. It needs a fairly recent kernel with BTF data; Ubuntu 22.04 and 24.04 have it. Older choices are the classic eBPF probe and a kernel module. A bare syscall says only that process 4123 opened a file, so Falco adds context from the container runtime and the Kubernetes API. The alert then reads: user root ran sh in pod demo, namespace lab, image nginx.</p>
+<p>On kind, the nodes are containers that share your host kernel. One Falco probe therefore sees the whole lab cluster. Falco runs as a privileged DaemonSet, one pod per node, so guard who can change it. Use this page whenever you need to explain why Falco can see inside any pod without changing the app.</p>
+<p class="flow"><b>The animation shows:</b> App process → Kernel → eBPF probe → Falco → Pod metadata. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Check that your kernel can run Falco</h3><p>Falco's modern eBPF probe needs BTF data in the kernel. Check before installing.</p>
+<pre tabindex="0"><code class="language-bash">uname -r                          # kernel version, 5.8 or newer is needed
+ls /sys/kernel/btf/vmlinux        # file exists means BTF is available
+docker version --format '{{.Server.Version}}'   # Docker must be running for kind
+</code></pre>
+<h3>Install Falco with Helm</h3><p>Use the official chart. The modern eBPF driver is the default in current charts, set here explicitly.</p>
+<pre tabindex="0"><code class="language-bash">helm repo add falcosecurity https://falcosecurity.github.io/charts
+helm repo update                        # always refresh before installing
+helm install falco falcosecurity/falco \
+  --namespace falco --create-namespace \
+  --set driver.kind=modern_ebpf \
+  --set tty=true                        # flush alerts to logs immediately
+kubectl -n falco get pods -w            # wait until the falco pod is Running
+</code></pre>
+<h2>Try it</h2><p>Run ls /sys/kernel/btf/vmlinux. If the file exists, your kernel can run the modern eBPF probe. After the install, kubectl -n falco get pods should show Falco Running.</p>
+<h2>Exercise</h2><p>Install Falco into its own namespace, creating it if needed.</p><pre tabindex="0"><code>helm install falco falcosecurity/falco --namespace falco ___ --set driver.kind=modern_ebpf</code></pre><p class="hint">Hint: The Helm flag that makes the namespace for you.</p>
+<p class="cta"><a class="btn" href="../../#runtime-soc/syscalls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="detect-vs-prevent.html">❮ Detect vs prevent</a><a rel="next" href="rule-anatomy.html">Rule anatomy ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

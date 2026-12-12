@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reading Linux resource pressure · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub</title>
+<meta name="description" content="- Load average counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resource-pressure.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reading Linux resource pressure · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta property="og:description" content="- Load average counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resource-pressure.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reading Linux resource pressure · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta name="twitter:description" content="- Load average counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reading Linux resource pressure", "description": "- Load average counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resource-pressure.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Resource pressure", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/resource-pressure.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Reading Linux resource pressure</h1>
+<p class="meta">Module 20 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><ul>
+<li><strong>Load average</strong> counts processes that are running, waiting for CPU, or stuck in uninterruptible I/O wait, averaged over 1, 5 and 15 minutes. It is not divided by core count: load 4 on 4 cores is full, on 1 core it means three of four processes are waiting. Compare the three numbers to read the trend (1 minute much higher than 15 means a new spike).</li>
+<li><strong>top decision order:</strong> look at <code>wa</code> first. High wa means I/O (also check swap). Low wa with high idle means the CPU is not the problem; look at network or slow queries. Low wa and low idle with high <code>us</code> means find the top CPU process. <code>st</code> is time stolen by the hypervisor on a VM.</li>
+<li><strong>Memory:</strong> low "free" is normal because Linux uses spare RAM as file cache. Look at <code>available</code> in <code>free -h</code>. A real shortage is low available memory plus heavy swap activity. When RAM runs out the kernel OOM killer kills processes, sometimes the wrong ones.</li>
+<li><strong>Disk:</strong> <code>df -h</code> full is not the only way to run out. Inodes (<code>df -i</code>), deleted files still held open by a process (<code>lsof +L1</code>), reserved blocks (ext4 keeps about 5 percent for root), a mount hiding files underneath, and container data (<code>docker system df</code>) all produce "No space left on device" or a mismatch with <code>du</code>.</li>
+</ul></div>
+<p>A kitchen can be slow for four reasons: not enough cooks, no counter space, a slow oven, or a blocked door. You cannot fix it until you know which. A Linux server is the same: CPU, memory, disk or network.</p>
+<p><strong>Load average</strong> counts processes that are running, waiting for CPU, or stuck in disk wait, averaged over 1, 5 and 15 minutes. It is not divided by cores. Load 4 on 4 cores is full; load 4 on 1 core means three jobs are waiting.</p>
+<p>In <code>top</code>, check <code>wa</code> first. High <code>wa</code> means I/O (also check swap). Low <code>wa</code> with high idle means the CPU is not the problem, so look at the network or slow queries. Low <code>wa</code> and low idle with high <code>us</code> means find the top CPU process. <code>st</code> is time stolen by the hypervisor on a VM.</p>
+<p>For memory, a low 'free' number is normal, because Linux uses spare RAM as cache. Read <code>available</code> in <code>free -h</code>. A real shortage is low available memory plus heavy swap, and then the OOM killer may end a process.</p>
+<p>For disk, a full <code>df -h</code> is not the only trap. Check inodes with <code>df -i</code>, deleted-but-open files with <code>lsof +L1</code>, and container data with <code>docker system df</code>.</p>
+<p class="flow"><b>The animation shows:</b> top → wa high → idle high → us high → iotop, swap → network, queries → ps by CPU. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>CPU, memory and I/O triage with top, vmstat, iostat</h3><p>Use when the server is slow and you need to decide CPU-bound, RAM-bound or I/O-bound.</p>
+<pre tabindex="0"><code class="language-bash">top -b -n 1 | head -15            # batch mode snapshot, easy to save: | tee top.txt
+vmstat 2 5                        # r=runnable, si/so=swap in/out, wa=io wait, every 2s x5
+sudo apt install -y sysstat iotop # one-time install of iostat, sar, iotop
+iostat -xz 2 3                    # per-disk utilisation and await (latency)
+sudo iotop -oPa                   # which process is doing the I/O (only active ones)
+# Reading it: high wa -&gt; I/O or swap. High us, low wa -&gt; CPU. si/so non-zero and
+# low &quot;available&quot; memory -&gt; RAM shortage.
+</code></pre>
+<h3>Look back in time with sar</h3><p>Use when someone says "it was slow at 20:00 yesterday" and you were not watching.</p>
+<pre tabindex="0"><code class="language-bash">sudo sed -i 's/ENABLED=&quot;false&quot;/ENABLED=&quot;true&quot;/' /etc/default/sysstat  # enable collection on Ubuntu
+sudo systemctl enable --now sysstat
+sar -u                            # CPU history for today
+sar -r                            # memory history
+sar -b                            # disk I/O history
+sar -u -s 20:00:00 -e 20:30:00    # a specific time window today
+sar -u -f /var/log/sysstat/sa05   # a previous day, file saDD where DD is the day number
+</code></pre>
+<h3>Disk full: find the culprit</h3><p>Use when df shows 100 percent, or when du does not add up to df.</p>
+<pre tabindex="0"><code class="language-bash">df -h                                                # which filesystem is full
+sudo du -xh / --max-depth=2 2&gt;/dev/null | sort -rh | head -15   # biggest dirs, -x stays on one filesystem
+df -i                                                # inodes exhausted?
+sudo lsof +L1                                        # deleted files still held open by a process
+# Free space from a runaway log WITHOUT deleting the open file:
+sudo truncate -s 0 /var/log/myapp/app.log
+sudo journalctl --vacuum-size=200M                   # shrink the systemd journal
+docker system df                                     # container images, volumes, build cache
+docker image prune -f                                # remove dangling images
+# After fixing, restart the process that held a deleted file, then re-check df -h.
+</code></pre>
+<h3>Prove an OOM kill</h3><p>Use when a process vanished and nobody knows why.</p>
+<pre tabindex="0"><code class="language-bash">sudo dmesg -T | grep -i -E 'out of memory|killed process'   # kernel OOM killer evidence
+sudo journalctl -k --since &quot;2 hours ago&quot; | grep -i oom       # same via the journal
+free -h; swapon --show                                       # current memory and swap
+# Containers: a limit-triggered kill shows exit code 137
+docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp
+</code></pre>
+<h2>Try it</h2><p>Run <code>uptime</code> and <code>nproc</code>, then compare the load average with the core count. It worked if you can say, in one sentence, whether your machine is idle, busy or overloaded.</p>
+<h2>Exercise</h2><p>Show inode usage instead of block usage.</p><pre tabindex="0"><code>df ___</code></pre><p class="hint">Hint: One dash and the first letter of &#x27;inodes&#x27;.</p>
+<p class="cta"><a class="btn" href="../../#sre/resource-pressure">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resist-the-reboot.html">❮ Resist the reboot</a><a rel="next" href="network-ladder.html">Network ladder ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

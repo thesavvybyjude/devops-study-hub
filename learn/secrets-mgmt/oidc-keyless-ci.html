@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>OIDC keyless CI · Secrets Management &amp; Zero Trust · DevOps Study Hub</title>
+<meta name="description" content="Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/oidc-keyless-ci.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="OIDC keyless CI · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta property="og:description" content="Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/oidc-keyless-ci.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OIDC keyless CI · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta name="twitter:description" content="Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "OIDC keyless CI", "description": "Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/oidc-keyless-ci.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secrets Management & Zero Trust", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secrets Management & Zero Trust", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}, {"@type": "ListItem", "position": 4, "name": "OIDC keyless CI", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/oidc-keyless-ci.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Secrets Management &amp; Zero Trust</a></nav>
+<article><h1>OIDC keyless CI</h1>
+<p class="meta">Module 30 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Long-lived cloud keys in CI settings are visible to many people, rarely rotated, and cannot be traced to a person. OIDC removes them. For every job the CI platform, for example GitHub Actions, issues a short-lived signed identity token that says which repository, branch and environment is running. Your cloud (or Vault) has a trust rule: if the token is signed by GitHub and the claims match this repo and branch, hand over temporary credentials. Nothing durable is stored in repo settings. In GitHub Actions the job must request <code>permissions: id-token: write</code>. The important detail is the trust rule: narrow it to one repo and branch or environment, never <code>repo:*</code>. Example: the deploy role only trusts <code>repo:me/app:ref:refs/heads/main</code>.</p></div>
+<p>Imagine a conference badge printed at the door. It names you, your company and the day, and it stops working tonight. Nobody has to keep a permanent pass in a drawer. OIDC in CI works the same way. For every job, the platform, for example GitHub Actions, prints a signed <strong>identity token</strong> that states the repository, branch and environment that is running.</p>
+<p>Your cloud account, or Vault, holds a <strong>trust rule</strong>: if the token is signed by GitHub and the claims match this repository and this branch, hand out temporary credentials. The job uses them for a few minutes and they expire. No cloud key sits in repository settings waiting to be copied, forgotten or leaked.</p>
+<p>Two details decide whether this is safe. First, the job needs <code>permissions: id-token: write</code> to request the token, so grant it only to jobs that deploy. Second, the trust rule must be narrow. The <code>sub</code> claim looks like <code>repo:owner/app:ref:refs/heads/main</code>. Pin it to one repository and one branch or environment. A wildcard such as <code>repo:owner/*</code> lets every repo in your organisation assume the role. Also check the audience claim. When something goes wrong, the cloud logs show exactly which workflow run took the role.</p>
+<p class="flow"><b>The animation shows:</b> CI job → GitHub OIDC → Trust rule → Cloud role → Stored key. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Trust GitHub Actions with Vault using JWT</h3><p>This lets a workflow log in to Vault with its OIDC token and fetch secrets, with no stored Vault token. The bound claims restrict it to one repository and branch. Your Vault must be reachable from the runner, so this is for a real, secured Vault, not a laptop dev server.</p>
+<pre tabindex="0"><code class="language-bash">vault auth enable jwt
+vault write auth/jwt/config \
+  oidc_discovery_url=&quot;https://token.actions.githubusercontent.com&quot; \
+  bound_issuer=&quot;https://token.actions.githubusercontent.com&quot;   # GitHub signs the tokens
+
+vault write auth/jwt/role/ci-deploy - &lt;&lt;'EOF'
+{
+  &quot;role_type&quot;: &quot;jwt&quot;,
+  &quot;user_claim&quot;: &quot;repository&quot;,
+  &quot;bound_audiences&quot;: [&quot;https://github.com/YOUR-USER&quot;],
+  &quot;bound_claims&quot;: {&quot;repository&quot;: &quot;YOUR-USER/myapp&quot;, &quot;ref&quot;: &quot;refs/heads/main&quot;},
+  &quot;policies&quot;: [&quot;myapp-read&quot;],
+  &quot;token_ttl&quot;: &quot;10m&quot;
+}
+EOF
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># in the workflow job
+permissions:
+  id-token: write            # lets the job request the OIDC token
+  contents: read
+steps:
+  - uses: hashicorp/vault-action@v3
+    with:
+      url: https://vault.example.com:8200
+      method: jwt
+      role: ci-deploy
+      jwtGithubAudience: https://github.com/YOUR-USER
+      secrets: |
+        secret/data/myapp/db password | DB_PASSWORD ;
+</code></pre>
+<h3>Use OIDC to reach AWS without keys</h3><p>For AWS the same idea needs no Vault at all. The workflow assumes an IAM role through the OIDC identity provider and receives credentials valid for the session only. The trust policy is the control that matters: pin the subject to your repo and branch.</p>
+<pre tabindex="0"><code class="language-yaml">permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-deploy   # no access keys anywhere
+          aws-region: us-east-1
+      - run: aws sts get-caller-identity       # proves which role the job became
+</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;Effect&quot;: &quot;Allow&quot;,
+  &quot;Principal&quot;: {&quot;Federated&quot;: &quot;arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com&quot;},
+  &quot;Action&quot;: &quot;sts:AssumeRoleWithWebIdentity&quot;,
+  &quot;Condition&quot;: {
+    &quot;StringEquals&quot;: {
+      &quot;token.actions.githubusercontent.com:aud&quot;: &quot;sts.amazonaws.com&quot;,
+      &quot;token.actions.githubusercontent.com:sub&quot;: &quot;repo:YOUR-USER/myapp:ref:refs/heads/main&quot;
+    }
+  }
+}
+</code></pre>
+<h2>Try it</h2><p>Add <code>permissions: id-token: write</code> to a test workflow and run <code>aws sts get-caller-identity</code> after <code>configure-aws-credentials@v4</code>, or read your cloud's OIDC guide if you have no account. You succeed when the output shows the role, not a person.</p>
+<h2>Exercise</h2><p>Allow a GitHub Actions job to request an OIDC token.</p><pre tabindex="0"><code>permissions:
+  ___: write</code></pre><p class="hint">Hint: Two words joined by a hyphen, about identity.</p>
+<p class="cta"><a class="btn" href="../../#secrets-mgmt/oidc-keyless-ci">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="external-secrets.html">❮ External Secrets</a><a rel="next" href="rotation.html">Rotation ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

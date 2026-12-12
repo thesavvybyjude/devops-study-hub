@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Container networking (Docker) · Networking Essentials · DevOps Study Hub</title>
+<meta name="description" content="Docker creates a virtual bridge docker0 on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/docker-networks.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Container networking (Docker) · Networking Essentials · DevOps Study Hub">
+<meta property="og:description" content="Docker creates a virtual bridge docker0 on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/docker-networks.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Container networking (Docker) · Networking Essentials · DevOps Study Hub">
+<meta name="twitter:description" content="Docker creates a virtual bridge docker0 on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Container networking (Docker)", "description": "Docker creates a virtual bridge docker0 on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/docker-networks.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Networking Essentials", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Networking Essentials", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}, {"@type": "ListItem", "position": 4, "name": "Docker networks", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/docker-networks.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
+<article><h1>Container networking (Docker)</h1>
+<p class="meta">Module 4 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Docker creates a virtual bridge <code>docker0</code> on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an address in <code>172.17.0.0/16</code>. Outbound traffic is NAT-masqueraded; published ports (<code>-p 8080:80</code>) are DNAT rules. The drivers: <strong>bridge</strong> (default, isolated behind NAT), <strong>host</strong> (shares the host network stack: fast, no isolation, port clashes), <strong>none</strong> (no network), <strong>overlay</strong> (spans several hosts, used by Swarm and similar), plus macvlan.</p>
+<p>Two facts that matter in practice. First, the default bridge has no name-based DNS; <strong>user-defined bridge networks</strong> do, so containers resolve each other by name, and that is what Compose uses. Second, containers on different user-defined networks cannot reach each other, which gives you cheap segmentation: put the database on a network the public-facing container is not on. Note: <code>--link</code> is legacy; use user-defined networks.</p></div>
+<p>Think of a hotel with separate corridors. Guests on one corridor can knock on each other's doors, but they cannot walk into another corridor unless it is connected. A Docker network is a corridor for containers.</p>
+<p>By default Docker creates a virtual bridge called <code>docker0</code>. Each container plugs into it with a virtual cable (a veth pair) and gets an address in <code>172.17.0.0/16</code>. Outbound traffic is NAT-masqueraded, and a published port such as <code>-p 8080:80</code> is a forwarding rule from the host into the container.</p>
+<table>
+<thead>
+<tr>
+<th>Driver</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bridge</td>
+<td>The default, isolated behind NAT</td>
+</tr>
+<tr>
+<td>host</td>
+<td>Sharing the host network, no isolation</td>
+</tr>
+<tr>
+<td>none</td>
+<td>No network at all</td>
+</tr>
+<tr>
+<td>overlay</td>
+<td>Spanning several hosts</td>
+</tr>
+</tbody>
+</table>
+<p>Two facts matter every day. The default bridge has no name-based DNS, but user-defined bridges do, so containers find each other by name, which is exactly what Compose uses. And containers on different user-defined networks cannot reach each other, so you can put the database on a network that the public-facing container never joins. Publish only the proxy, and bind it to <code>127.0.0.1</code> when it should stay local. The old <code>--link</code> option is legacy.</p>
+<p class="flow"><b>The animation shows:</b> Host :8080 → proxy → web → cache. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Docker: user-defined networks and isolation</h3><p>A user-defined bridge gives name-based DNS and separates groups of containers.</p>
+<pre tabindex="0"><code class="language-bash">docker network create backend                       # new bridge with its own subnet
+docker network ls                                   # bridge, host, none, plus yours
+docker run -d --name db --network backend -e POSTGRES_PASSWORD=change-me postgres:16
+docker run --rm --network backend alpine nslookup db        # resolves by container name
+docker run --rm alpine nslookup db                          # default bridge: fails, no name DNS
+docker network inspect backend --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{&quot;\n&quot;}}{{end}}'
+docker run -d --name web -p 127.0.0.1:8080:80 nginx   # publish on localhost only, not on every interface
+</code></pre>
+<h3>Docker Compose: separate frontend and backend networks</h3><p>Compose creates networks for you; <code>internal: true</code> blocks all outbound internet for that network.</p>
+<pre tabindex="0"><code class="language-yaml"># compose.yaml
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports: [&quot;127.0.0.1:8080:80&quot;]    # only the proxy is published
+    command: caddy reverse-proxy --from :80 --to web:80
+    networks: [edge]
+  web:
+    image: traefik/whoami           # tiny test app that prints request details
+    networks: [edge, backend]
+  tools:
+    image: alpine:3.20              # stands in for your app; has nc and nslookup
+    command: sleep infinity
+    networks: [edge, backend]
+  cache:
+    image: redis:7-alpine           # no ports published at all
+    networks: [backend]
+networks:
+  edge: {}
+  backend:
+    internal: true                  # no route to the internet from this network
+</code></pre>
+<h2>Try it</h2><p>Run <code>docker network create backend</code>, then <code>docker run -d --name db --network backend -e POSTGRES_PASSWORD=change-me postgres:16</code>. Then run <code>docker run --rm --network backend alpine nslookup db</code>, and it worked if the name resolves to an IP.</p>
+<h2>Exercise</h2><p>Create a user-defined network called backend.</p><pre tabindex="0"><code>docker network ___ backend</code></pre><p class="hint">Hint: The verb you use before naming anything new.</p>
+<p class="cta"><a class="btn" href="../../#networking/docker-networks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="proxies-and-balancers.html">❮ Proxies and balancers</a><a rel="next" href="k8s-services.html">K8s Services ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

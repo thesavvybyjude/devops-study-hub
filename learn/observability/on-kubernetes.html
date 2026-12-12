@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Observability on Kubernetes · Monitoring, Logging &amp; Observability · DevOps Study Hub</title>
+<meta name="description" content="On Kubernetes the usual stack is the kube-prometheus-stack Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/on-kubernetes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Observability on Kubernetes · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta property="og:description" content="On Kubernetes the usual stack is the kube-prometheus-stack Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/on-kubernetes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Observability on Kubernetes · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta name="twitter:description" content="On Kubernetes the usual stack is the kube-prometheus-stack Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Observability on Kubernetes", "description": "On Kubernetes the usual stack is the kube-prometheus-stack Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/on-kubernetes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "On Kubernetes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/on-kubernetes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>Observability on Kubernetes</h1>
+<p class="meta">Module 19 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>On Kubernetes the usual stack is the <code>kube-prometheus-stack</code> Helm chart: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and prebuilt dashboards in one install. Apps are discovered with <code>ServiceMonitor</code> resources instead of hand-edited scrape configs. For logs, run an agent (Alloy, Fluent Bit) as a DaemonSet that reads container stdout from each node. <code>kubectl top</code> needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.</p></div>
+<p>Setting up monitoring by hand on Kubernetes is like building a kitchen from loose bricks. The kube-prometheus-stack Helm chart is the pre-built kitchen: Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics and a set of ready dashboards arrive in one install.</p>
+<p>The key differences from the Compose lab:</p>
+<ul>
+<li>Apps are discovered with <code>ServiceMonitor</code> resources, not hand-edited scrape configs. You describe which Service to scrape and the operator updates Prometheus.</li>
+<li>kube-state-metrics reports object state, such as how many replicas a Deployment wants versus has available. node-exporter still reports the machine.</li>
+<li>Logs are collected by an agent (Alloy or Fluent Bit) run as a DaemonSet, so each node has one agent reading container stdout.</li>
+<li><code>kubectl top</code> needs metrics-server and gives quick CPU and memory numbers, but it keeps no history.</li>
+</ul>
+<p>When you try this on minikube or kind, use <code>helm upgrade --install</code>, which works for the first install and for later upgrades, and run <code>helm repo update</code> first so you do not install an old chart. Reach Grafana with <code>kubectl port-forward</code> instead of exposing it publicly, and read the admin password from its Secret.</p>
+<p class="flow"><b>The animation shows:</b> Helm install → Prom Operator → ServiceMonitor → Prometheus → Your pods → Grafana. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install the full stack on Kubernetes with Helm</h3><p>For a minikube or kind cluster. Replaces hand-wiring every component.</p>
+<pre tabindex="0"><code class="language-bash">helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update                                  # avoid installing an old chart
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+  -n monitoring --create-namespace                # works for first install and upgrades
+kubectl get pods -n monitoring                    # wait until all are Running
+# Reach Grafana without exposing it publicly:
+kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80
+# Admin password is stored in a Secret:
+kubectl get secret -n monitoring monitoring-grafana \
+  -o jsonpath=&quot;{.data.admin-password}&quot; | base64 --decode; echo
+kubectl top pods -A                               # quick view; needs metrics-server
+</code></pre>
+<h2>Try it</h2><p>On a minikube or kind cluster run the Helm commands from the example, then <code>kubectl get pods -n monitoring</code>. You succeeded if all pods reach Running and <code>kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80</code> opens Grafana.</p>
+<h2>Exercise</h2><p>Install or upgrade the chart with one command that works either way.</p><pre tabindex="0"><code>helm ___ --install monitoring prometheus-community/kube-prometheus-stack</code></pre><p class="hint">Hint: The subcommand name says what you do to an existing release, but --install makes it work for new ones too.</p>
+<p class="cta"><a class="btn" href="../../#observability/on-kubernetes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="tracing-and-otel.html">❮ Tracing and OTel</a><a rel="next" href="pipeline-and-business.html">Pipeline and business ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Policy exceptions with expiry · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/exceptions.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Policy exceptions with expiry · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/exceptions.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Policy exceptions with expiry · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Policy exceptions with expiry", "description": "Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/exceptions.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Exceptions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/exceptions.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Policy exceptions with expiry</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Real systems need exceptions: a legacy server that must keep SSH for six weeks, a public bucket that serves a website. An exception without an expiry becomes permanent, and a permanent exception is a hole nobody remembers. Every exception should record the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date, and the pipeline must fail again after that date.</p>
+<p>Several tools support this directly: Trivy accepts <code>exp:</code> dates in ignore entries, Rego can compare a date to <code>time.now_ns()</code>, and Kyverno resources can carry a time-to-live label that auto-deletes them. Checkov skip comments have no date field, so you add a small checker. Exceptions should be narrow (one resource, not a whole rule), reviewed through a pull request, and counted on a dashboard.</p></div>
+<p>A hotel gives a late-checkout pass. It names the guest, the room and the time it ends. A pass that says "stay as long as you like" would soon leave a hotel full of squatters. Policy exceptions need the same discipline.</p>
+<p>Real systems need exceptions: a legacy server that must keep SSH for six weeks, or a public bucket that serves a website. The danger is the exception that never ends. After a few months nobody remembers who allowed it, why, or whether it was meant to be temporary.</p>
+<p>A safe exception records the rule id, the exact resource, the reason, the owner, the approver, a ticket and an end date. It arrives as a pull request, so it is reviewed, and the pipeline enforces the end date itself.</p>
+<p>Tools help in different ways:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>How the date is enforced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trivy</td>
+<td><code>exp:2027-03-01</code> in the ignore entry</td>
+</tr>
+<tr>
+<td>Rego</td>
+<td>compare the date with <code>time.now_ns()</code>, and fail on expired entries</td>
+</tr>
+<tr>
+<td>Kyverno</td>
+<td>a <code>cleanup.kyverno.io/ttl</code> label deletes the PolicyException</td>
+</tr>
+<tr>
+<td>Checkov</td>
+<td>no date field, so a small script reads the date from the skip reason</td>
+</tr>
+</tbody>
+</table>
+<p>Keep each exception narrow: one resource and one rule, never a global skip. Count them on a dashboard and review the list monthly. When an exception expires, the check fails again, and the owner either fixes the problem or asks for a renewal with a fresh approval.</p>
+<p class="flow"><b>The animation shows:</b> Engineer → Pull request → Exception → Policy gate → Expiry date. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Exceptions with expiry in Trivy and Checkov</h3><p>Trivy understands <code>exp:</code> dates. Checkov does not, so put the date in the skip reason and let a small script enforce it.</p>
+<pre tabindex="0"><code class="language-bash"># Trivy: inline ignore on the one resource, with an expiry date, placed on the line above the resource block
+#   #trivy:ignore:AVD-AWS-0107:exp:2027-03-01
+# or a file-level list, in .trivyignore (applies to every resource, so use sparingly):
+echo &quot;AVD-AWS-0107 exp:2027-03-01&quot; &gt;&gt; .trivyignore
+
+# Checkov: skip with the date and ticket in the reason
+#   #checkov:skip=CKV_AWS_24:EXP-2027-03-01 INC-142 owner=jude legacy bastion
+</code></pre>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+# check-skips.sh: fail if any checkov skip has expired or has no EXP date
+today=$(date +%F); bad=0
+while IFS= read -r line; do
+  exp=$(grep -oE 'EXP-[0-9]{4}-[0-9]{2}-[0-9]{2}' &lt;&lt;&lt;&quot;$line&quot; | head -1 | cut -c5-)
+  if [ -z &quot;$exp&quot; ]; then echo &quot;NO EXPIRY: $line&quot;; bad=1
+  elif [[ &quot;$exp&quot; &lt; &quot;$today&quot; ]]; then echo &quot;EXPIRED $exp: $line&quot;; bad=1; fi
+done &lt; &lt;(grep -rn 'checkov:skip' --include='*.tf' . || true)
+exit $bad
+</code></pre>
+<h3>An exception in Kubernetes that deletes itself</h3><p>A Kyverno PolicyException exempts one workload from one rule. A time-to-live label asks Kyverno's cleanup controller to delete it on a date. Exceptions must be enabled in your Kyverno install (see the Helm values for policy exceptions), and the cleanup controller needs permission to delete the kind; confirm both in a lab before you rely on it.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: kyverno.io/v2
+kind: PolicyException
+metadata:
+  name: legacy-batch-root
+  namespace: batch
+  labels:
+    cleanup.kyverno.io/ttl: &quot;2027-03-01T00:00:00Z&quot;   # deleted automatically after this moment
+  annotations:
+    owner: &quot;jude&quot;
+    ticket: &quot;INC-142&quot;
+    reason: &quot;Legacy image needs root until the rebuild lands&quot;
+spec:
+  exceptions:
+    - policyName: pod-baseline
+      ruleNames: [run-as-non-root]                   # only this rule, not the whole policy
+  match:
+    any:
+      - resources:
+          kinds: [&quot;Pod&quot;]
+          namespaces: [&quot;batch&quot;]
+          names: [&quot;legacy-batch-*&quot;]                  # only these Pods
+</code></pre>
+<h2>Try it</h2><p>Add a dated exception for one resource in a scratch repo, then edit the date to yesterday. You know it worked when your check passes before the edit and fails after it.</p>
+<h2>Exercise</h2><p>Complete the Trivy inline ignore so it expires on the given date.</p><pre tabindex="0"><code>#trivy:ignore:AVD-AWS-0107:___:2027-03-01</code></pre><p class="hint">Hint: Short for expires.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/exceptions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="drift.html">❮ Drift</a><a rel="next" href="ai-and-guardrails.html">AI and guardrails ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

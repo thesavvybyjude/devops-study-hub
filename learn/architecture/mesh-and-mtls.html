@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Service mesh and mTLS · Microservices, APIs &amp; Edge · DevOps Study Hub</title>
+<meta name="description" content="In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/mesh-and-mtls.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Service mesh and mTLS · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta property="og:description" content="In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/mesh-and-mtls.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Service mesh and mTLS · Microservices, APIs &amp; Edge · DevOps Study Hub">
+<meta name="twitter:description" content="In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Service mesh and mTLS", "description": "In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/mesh-and-mtls.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Microservices, APIs & Edge", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Microservices, APIs & Edge", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/"}, {"@type": "ListItem", "position": 4, "name": "Mesh and mTLS", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/architecture/mesh-and-mtls.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">24. Microservices, APIs &amp; Edge</a></nav>
+<article><h1>Service mesh and mTLS</h1>
+<p class="meta">Module 24 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>In a typical cluster, traffic is HTTPS from the user to the edge, then plain HTTP between pods. One compromised pod can sniff or call the rest, and across availability zones the traffic crosses the network unencrypted. <strong>Mutual TLS (mTLS)</strong> makes both sides present certificates, so each service proves who it is and traffic is encrypted. Writing that, plus retries, metrics and tracing, into every service makes them heavy. A <strong>service mesh</strong> moves it into a <strong>sidecar proxy</strong> (a helper container in each pod, like a side compartment on a motorbike). Istio uses Envoy sidecars as the <strong>data plane</strong> and <code>istiod</code> as the <strong>control plane</strong> (discovery, config, certificates). Linkerd and Consul are alternatives. Modes: PERMISSIVE accepts plain and mTLS (for migration), STRICT accepts only mTLS. A pod showing <code>2/2</code> ready containers has its sidecar.</p></div>
+<p>In many clusters, traffic is HTTPS from the user to the edge, then plain HTTP between pods, like a locked front door and an open-plan office behind it. One compromised pod could listen in on, or call, its neighbours.</p>
+<p><strong>Mutual TLS (mTLS)</strong> fixes this. With ordinary TLS only the server shows a certificate. With mTLS both sides present one, so each service proves who it is and the traffic is encrypted.</p>
+<p>Writing certificates, retries, metrics and tracing into every service makes each one heavy. A <strong>service mesh</strong> moves that work into a <strong>sidecar proxy</strong>, a helper container in each pod, like the side compartment on a motorbike. In Istio the Envoy sidecars are the <strong>data plane</strong> that carries traffic, and <code>istiod</code> is the <strong>control plane</strong> that handles discovery, configuration and certificates. Linkerd and Consul are alternatives.</p>
+<table>
+<thead>
+<tr>
+<th>PeerAuthentication mode</th>
+<th>Accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PERMISSIVE</td>
+<td>Plain traffic and mTLS (for migration)</td>
+</tr>
+<tr>
+<td>STRICT</td>
+<td>Only mTLS</td>
+</tr>
+</tbody>
+</table>
+<p>Injection happens when a pod is created, so after labelling a namespace you restart the workloads. A pod showing <code>2/2</code> ready containers has its sidecar.</p>
+<p>Move from PERMISSIVE to STRICT service by service. Pair the mesh with a default-deny NetworkPolicy, which only works if your network plugin enforces it, and with Pod Security labels rolled out using dry-run first. Zero trust means network location alone grants nothing.</p>
+<p class="flow"><b>The animation shows:</b> orders app → Sidecar → Sidecar → users app → istiod → Legacy pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Default-deny NetworkPolicy</h3><p>Once a policy selects a pod, everything else is denied. Works only if your CNI enforces policies (Calico or Cilium). Kind and minikube default CNIs may not, so check.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress }
+spec:
+  podSelector: {}               # empty selector means every pod in the namespace
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-orders-to-users }
+spec:
+  podSelector:
+    matchLabels: { app: users }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: orders }   # only orders may call users
+      ports: [{ port: 8080 }]
+</code></pre>
+<h3>Pod Security Admission, safely</h3><p>PodSecurityPolicy was removed in Kubernetes 1.25; use namespace labels. Dry-run first so running pods are not surprised.</p>
+<pre tabindex="0"><code class="language-bash"># see what would break, change nothing
+kubectl label --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
+# apply for real once there are no warnings
+kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=baseline
+# trial the stricter level in warn mode only
+kubectl label --overwrite ns shop pod-security.kubernetes.io/warn=restricted
+</code></pre>
+<h3>Istio sidecars and strict mTLS</h3><p>Needs a cluster with Istio installed (<code>istio-system</code> namespace). Injection happens at pod creation, so restart workloads after labelling.</p>
+<pre tabindex="0"><code class="language-bash">kubectl label namespace default istio-injection=enabled   # auto-inject sidecars
+kubectl rollout restart deploy -n default                 # recreate pods so they get one
+kubectl get pods                                          # READY 2/2 = app + istio-proxy
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># strict-mtls.yaml: namespace-wide because there is no selector
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: default
+spec:
+  mtls:
+    mode: STRICT          # PERMISSIVE accepts plain traffic too
+</code></pre>
+<pre tabindex="0"><code class="language-bash">kubectl apply -f strict-mtls.yaml
+kubectl describe peerauthentication default
+</code></pre>
+<h2>Try it</h2><p>On a test cluster with Istio, label the default namespace, run <code>kubectl rollout restart deploy -n default</code>, then <code>kubectl get pods</code>. It worked if READY shows 2/2 for each pod.</p>
+<h2>Exercise</h2><p>Set the Istio policy so only mTLS traffic is accepted.</p><pre tabindex="0"><code>mode: ___</code></pre><p class="hint">Hint: The opposite of PERMISSIVE.</p>
+<p class="cta"><a class="btn" href="../../#architecture/mesh-and-mtls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resilience.html">❮ Resilience</a><a rel="next" href="observability.html">Observability ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

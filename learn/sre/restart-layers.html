@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Restart layers and graceful recovery · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub</title>
+<meta name="description" content="A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/restart-layers.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Restart layers and graceful recovery · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta property="og:description" content="A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/restart-layers.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Restart layers and graceful recovery · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta name="twitter:description" content="A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Restart layers and graceful recovery", "description": "A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/restart-layers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Restart layers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/restart-layers.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Restart layers and graceful recovery</h1>
+<p class="meta">Module 20 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A single-host Compose stack needs two layers of restart. The Docker restart policy brings back a crashed container. A systemd unit brings the whole stack back after a VM reboot. Healthchecks plus <code>depends_on: condition: service_healthy</code> stop the startup race where the API starts before the database accepts connections. A safety component such as a watchdog or kill-switch should start with <code>restart: always</code> and no dependency on the things it monitors, because its job is to notice when they are down. Prove all of it with the reboot test: reboot, touch nothing, check everything comes back.</p></div>
+<p>Think of a shop with two safety nets. If one employee faints, a colleague steps in. If the power goes out, the manager reopens the whole shop in the right order. A single-host Compose stack needs both nets.</p>
+<p>The first layer is the Docker restart policy. With <code>restart: unless-stopped</code>, a crashed container is brought back automatically. The second layer is a systemd unit that runs <code>docker compose up -d</code> at boot, so the whole stack returns after a VM reboot. Using only systemd would restart everything for a single crash; using only Docker would not guarantee a clean return after a reboot.</p>
+<p>Start-up order matters too. Plain <code>depends_on</code> only waits for a container to start, not to be ready, so the API can start before the database accepts connections. Add a healthcheck to the database and use <code>depends_on</code> with <code>condition: service_healthy</code>.</p>
+<p>A safety component, such as a watchdog or kill-switch, should use <code>restart: always</code> and no dependency on the things it watches. Its job is to notice when they are down.</p>
+<p>Finally, prove it with the reboot test: reboot, touch nothing, and check that everything comes back healthy.</p>
+<p class="flow"><b>The animation shows:</b> systemd unit → Docker → db → api → Stack healthy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Docker Compose that recovers by itself</h3><p>Use for a single-VM production stack: health-gated startup, restart policy, limits and log caps.</p>
+<pre tabindex="0"><code class="language-yaml">x-logging: &amp;logging
+  driver: json-file
+  options: { max-size: &quot;20m&quot;, max-file: &quot;5&quot; }   # default json-file has NO size cap
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_PASSWORD_FILE: /run/secrets/pg_pw }
+    secrets: [pg_pw]
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres&quot;]
+      interval: 5s
+      retries: 10
+    logging: *logging
+  api:
+    image: registry.example.com/api:1.4.2       # pinned tag, not :latest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }        # wait for healthy, not just started
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-f&quot;, &quot;http://localhost:8000/health&quot;]
+      interval: 10s
+    deploy: { resources: { limits: { cpus: &quot;1.0&quot;, memory: 1g } } }   # one OOM kill, not a dead host
+    logging: *logging
+secrets:
+  pg_pw: { file: ./secrets/pg_pw.txt }          # chmod 600, in .gitignore
+</code></pre>
+<h3>systemd unit to bring the stack back after reboot</h3><p>Use together with restart policies. Verify with an actual reboot.</p>
+<pre tabindex="0"><code class="language-ini"># /etc/systemd/system/myapp.service
+[Unit]
+Description=myapp compose stack
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose down
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre tabindex="0"><code class="language-bash">sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now myapp.service
+sudo reboot            # then, without touching anything:
+docker compose ps      # everything should be back and healthy
+</code></pre>
+<h2>Try it</h2><p>Add <code>restart: unless-stopped</code> and a healthcheck to one service in a Compose file, then run <code>docker compose ps</code>. It worked if the health column shows healthy.</p>
+<h2>Exercise</h2><p>Make the API wait until the database healthcheck passes.</p><pre tabindex="0"><code>db: { condition: ___ }</code></pre><p class="hint">Hint: Two words joined by an underscore: the service is in a healthy state.</p>
+<p class="cta"><a class="btn" href="../../#sre/restart-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="failure-signatures.html">❮ Failure signatures</a><a rel="next" href="postmortems.html">Postmortems ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

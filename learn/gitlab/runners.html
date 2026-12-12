@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Runners and executors · GitLab CI &amp; Other Pipelines · DevOps Study Hub</title>
+<meta name="description" content="GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/runners.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Runners and executors · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta property="og:description" content="GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/runners.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Runners and executors · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta name="twitter:description" content="GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Runners and executors", "description": "GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/runners.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Runners", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/runners.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>Runners and executors</h1>
+<p class="meta">Module 11 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new accounts may need identity verification because free minutes were abused for crypto mining). You can also install your own runner, called a specific or project/group/instance runner. The executor decides how a job runs: <code>docker</code> (a fresh container per job, the usual choice), <code>shell</code> (directly on the host, risky), <code>kubernetes</code>, or <code>docker-autoscaler</code>. Each job starts a clean container from <code>image:</code>, so files from earlier jobs disappear unless you declare artifacts.</p></div>
+<p>A restaurant has a manager who takes orders and kitchen staff who cook them. The GitLab server is the manager: it reads your pipeline file and queues the jobs. The <strong>runner</strong> is the cook who picks up an order and actually does the work.</p>
+<p>When a runner takes a job, its <strong>executor</strong> decides how the work is done. With the <code>docker</code> executor, the runner starts a brand-new container from your <code>image:</code>, checks out the code, runs your script, reports back and throws the container away. That is the usual choice because every job starts clean. The <code>shell</code> executor runs commands directly on the machine, which is faster to set up but risky, because jobs can touch the host. Others include <code>kubernetes</code> and <code>docker-autoscaler</code>.</p>
+<p>On gitlab.com you get shared runners with a monthly allowance of free minutes, and new accounts may be asked to verify their identity. You can also install your own runner on an Ubuntu laptop or server and attach it to a project. Today you create the runner in the GitLab page first, copy the authentication token that starts with <code>glrt-</code>, and pass it to <code>gitlab-runner register</code>.</p>
+<p>Use your own runner when you need special hardware, a private network, or no minute limits.</p>
+<p class="flow"><b>The animation shows:</b> GitLab server → Job queue → Runner → Fresh container → Job log. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install and register your own runner on Ubuntu (authentication token)</h3><p>Create the runner in the UI first (Settings &gt; CI/CD &gt; Runners &gt; New project runner), copy the <code>glrt-</code> token. Registration tokens are deprecated and disabled in current GitLab versions.</p>
+<pre tabindex="0"><code class="language-bash"># add GitLab's official apt repo and install the runner
+curl -L &quot;https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh&quot; | sudo bash
+sudo apt-get install -y gitlab-runner docker.io
+
+# register: token comes from the UI, executor docker keeps jobs isolated
+sudo gitlab-runner register \
+  --non-interactive \
+  --url &quot;https://gitlab.com&quot; \
+  --token &quot;glrt-REPLACE_ME&quot; \
+  --executor &quot;docker&quot; \
+  --docker-image &quot;alpine:3.20&quot; \
+  --description &quot;ubuntu-laptop-runner&quot;
+
+sudo gitlab-runner status           # service running?
+sudo cat /etc/gitlab-runner/config.toml   # config; contains the token, keep it private
+</code></pre>
+<h2>Try it</h2><p>If you have Ubuntu, install the runner and register it, then run <code>sudo gitlab-runner status</code>. It should print that the service is running, and the runner appears as online in Settings &gt; CI/CD &gt; Runners.</p>
+<h2>Exercise</h2><p>Attach your machine to a GitLab project using the runner command that registers it.</p><pre tabindex="0"><code>sudo gitlab-runner ___ --url https://gitlab.com --token glrt-XXXX --executor docker</code></pre><p class="hint">Hint: You are signing the runner up with GitLab.</p>
+<p class="cta"><a class="btn" href="../../#gitlab/runners">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="exit-codes.html">❮ Exit codes</a><a rel="next" href="images-and-services.html">Images and services ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

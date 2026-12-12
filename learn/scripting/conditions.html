@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Conditions: test, [ ] and [[ ]] · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="if runs a command and checks its exit code.  ...  is the old test command, so the spaces inside the brackets are mandatory ( $n -gt 5 , not $n -gt 5). …">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/conditions.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Conditions: test, [ ] and [[ ]] · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="if runs a command and checks its exit code.  ...  is the old test command, so the spaces inside the brackets are mandatory ( $n -gt 5 , not $n -gt 5). …">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/conditions.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Conditions: test, [ ] and [[ ]] · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="if runs a command and checks its exit code.  ...  is the old test command, so the spaces inside the brackets are mandatory ( $n -gt 5 , not $n -gt 5). …">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Conditions: test, [ ] and [[ ]]", "description": "if runs a command and checks its exit code.  ...  is the old test command, so the spaces inside the brackets are mandatory ( $n -gt 5 , not $n -gt 5). …", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/conditions.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Conditions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/conditions.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Conditions: test, [ ] and [[ ]]</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>if</code> runs a command and checks its exit code. <code>[ ... ]</code> is the old <code>test</code> command, so the spaces inside the brackets are mandatory (<code>[ $n -gt 5 ]</code>, not <code>[$n -gt 5]</code>). <code>[[ ... ]]</code> is the bash version: safer with empty values, supports <code>&amp;&amp;</code>, <code>||</code>, patterns and regex.</p>
+<p>Numbers use <code>-eq -ne -gt -lt -ge -le</code>. Strings use <code>= != -z</code> (empty) <code>-n</code> (not empty). Files use <code>-f</code> (file exists), <code>-d</code> (directory), <code>-r</code>, <code>-x</code>.</p>
+<pre tabindex="0"><code class="language-bash">if [[ -f /etc/os-release &amp;&amp; &quot;$USER&quot; != &quot;root&quot; ]]; then echo &quot;normal user on linux&quot;; fi
+</code></pre></div>
+<p>Think of a door guard who asks a question and lets you in only if the answer is yes. An <code>if</code> in Bash does the same: it runs a command and looks at its exit code. Zero means yes, anything else means no.</p>
+<p>The usual command is a test. <code>[ ... ]</code> is the old <code>test</code> program, so it needs a space after <code>[</code> and before <code>]</code>; writing <code>[$n -gt 5]</code> fails with command not found. <code>[[ ... ]]</code> is the Bash upgrade: it copes with empty values, allows <code>&amp;&amp;</code> and <code>||</code> inside, and understands patterns and regex. In Bash scripts, prefer <code>[[ ]]</code>.</p>
+<p>Pick the operator by what you compare:</p>
+<table>
+<thead>
+<tr>
+<th>Compare</th>
+<th>Operators</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numbers</td>
+<td><code>-eq -ne -gt -lt -ge -le</code></td>
+<td><code>[[ $n -gt 5 ]]</code></td>
+</tr>
+<tr>
+<td>Strings</td>
+<td><code>= != -z -n</code></td>
+<td><code>[[ -z "$name" ]]</code></td>
+</tr>
+<tr>
+<td>Files</td>
+<td><code>-f -d -r -x</code></td>
+<td><code>[[ -d /etc ]]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Here <code>-z</code> is true for an empty string, <code>-n</code> for a non-empty one, <code>-f</code> for a regular file and <code>-d</code> for a directory.</p>
+<p>When there are many branches, such as dev, stage and prod, a <code>case</code> block reads better than a long chain of <code>elif</code>. Always quote variables inside single brackets, because an empty value can otherwise break the test.</p>
+
+<h2>Try it</h2><p>Type <code>if [[ -d /etc ]]; then echo found; fi</code> and then the same with <code>/nope</code>. The first prints found, the second prints nothing.</p>
+<h2>Exercise</h2><p>Test that notes.txt exists as a regular file.</p><pre tabindex="0"><code>if [[ ___ notes.txt ]]; then echo yes; fi</code></pre><p class="hint">Hint: Think f for file.</p>
+<p class="cta"><a class="btn" href="../../#scripting/conditions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="arguments-exit-codes.html">❮ Arguments, exit codes</a><a rel="next" href="loops.html">Loops ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

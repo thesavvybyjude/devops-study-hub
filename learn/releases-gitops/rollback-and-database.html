@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Rollback, roll forward and the database · Release Strategies &amp; GitOps · DevOps Study Hub</title>
+<meta name="description" content="Rollback means returning to the previous version. In Kubernetes kubectl rollout undo re-points the Deployment at the previous ReplicaSet in seconds. Roll…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/rollback-and-database.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Rollback, roll forward and the database · Release Strategies &amp; GitOps · DevOps Study Hub">
+<meta property="og:description" content="Rollback means returning to the previous version. In Kubernetes kubectl rollout undo re-points the Deployment at the previous ReplicaSet in seconds. Roll…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/rollback-and-database.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rollback, roll forward and the database · Release Strategies &amp; GitOps · DevOps Study Hub">
+<meta name="twitter:description" content="Rollback means returning to the previous version. In Kubernetes kubectl rollout undo re-points the Deployment at the previous ReplicaSet in seconds. Roll…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Rollback, roll forward and the database", "description": "Rollback means returning to the previous version. In Kubernetes kubectl rollout undo re-points the Deployment at the previous ReplicaSet in seconds. Roll…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/rollback-and-database.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Release Strategies & GitOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Release Strategies & GitOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/"}, {"@type": "ListItem", "position": 4, "name": "Rollback and database", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/releases-gitops/rollback-and-database.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Release Strategies &amp; GitOps</a></nav>
+<article><h1>Rollback, roll forward and the database</h1>
+<p class="meta">Module 12 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Rollback means returning to the previous version. In Kubernetes <code>kubectl rollout undo</code> re-points the Deployment at the previous ReplicaSet in seconds. Roll forward means shipping a fix as a new release instead. Rollback is fast but only safe if the old code still works with current data. The database is the usual trap: a migration that drops a column cannot be undone by redeploying old code. Use <strong>expand/contract</strong> (parallel change): first expand (add the new column or table, keep the old one; both code versions work), then migrate data and switch code, and only in a later release contract (drop the old column). Every release must be rollback-compatible with the one before it. Rehearse rollback in staging; an untested rollback is a hope.</p></div>
+<p>A rollback is like pressing the undo key. It works great for a typed sentence. It does not work if, in between, you shredded the page. In releases, the shredded page is usually the <strong>database</strong>.</p>
+<p><strong>Rollback</strong> means going back to the previous version. In Kubernetes, <code>kubectl rollout undo</code> points the Deployment back at its previous ReplicaSet within seconds. <strong>Roll forward</strong> means shipping a fix as a new release instead. Rollback is quick, but it is only safe if the old code still works with the current data.</p>
+<p>A migration that drops a column cannot be undone by redeploying old code, because the data is gone. The cure is <strong>expand/contract</strong>, also called parallel change:</p>
+<ol>
+<li><strong>Expand:</strong> add the new column or table and keep the old one. Both code versions work.</li>
+<li><strong>Migrate:</strong> copy data in small batches, then switch the code to the new column.</li>
+<li><strong>Contract:</strong> in a later release, once rollback is no longer needed, drop the old column.</li>
+</ol>
+<p>The rule is that every release must be rollback-compatible with the one before it. Practise the rollback in staging, because an untested rollback is only a hope.</p>
+<p>Choose rollback when the bug is new and the data is compatible. Choose roll forward when the fix is tiny and obvious.</p>
+<p class="flow"><b>The animation shows:</b> Deployment → ReplicaSet v1 → ReplicaSet v2 → Database. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Expand/contract database change</h3><p>Use so a release can always be rolled back. Each step ships separately.</p>
+<pre tabindex="0"><code class="language-sql">-- Release N (expand): add the new column, keep the old one. Old and new code both work.
+ALTER TABLE users ADD COLUMN full_name text;
+-- Backfill in batches, not one huge lock:
+UPDATE users SET full_name = first_name || ' ' || last_name WHERE full_name IS NULL AND id BETWEEN 1 AND 10000;
+
+-- Release N+1: code writes both columns, reads the new one.
+-- Release N+2 (contract), only after N+1 is stable and rollback to N is no longer needed:
+ALTER TABLE users DROP COLUMN first_name, DROP COLUMN last_name;
+</code></pre>
+<h2>Try it</h2><p>On your kind cluster run <code>kubectl set image deployment/web web=nginx:9.99.99</code>, watch the new pod fail, then run <code>kubectl rollout undo deployment/web</code>. <code>kubectl get deploy web</code> should show 4/4 ready again.</p>
+<h2>Exercise</h2><p>Roll the web Deployment back to its previous revision.</p><pre tabindex="0"><code>kubectl rollout ___ deployment/web</code></pre><p class="hint">Hint: It is the verb you use for an undo key.</p>
+<p class="cta"><a class="btn" href="../../#releases-gitops/rollback-and-database">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="feature-flags.html">❮ Feature flags</a><a rel="next" href="gitops-principles.html">GitOps principles ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

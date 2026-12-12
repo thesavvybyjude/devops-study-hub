@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>SSH: keys, config and tunnels · Linux for DevOps · DevOps Study Hub</title>
+<meta name="description" content="SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/ssh-keys-and-tunnels.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="SSH: keys, config and tunnels · Linux for DevOps · DevOps Study Hub">
+<meta property="og:description" content="SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/ssh-keys-and-tunnels.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SSH: keys, config and tunnels · Linux for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "SSH: keys, config and tunnels", "description": "SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/ssh-keys-and-tunnels.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Linux for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Linux for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}, {"@type": "ListItem", "position": 4, "name": "SSH keys and tunnels", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/ssh-keys-and-tunnels.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
+<article><h1>SSH: keys, config and tunnels</h1>
+<p class="meta">Module 3 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public key goes into <code>~/.ssh/authorized_keys</code> on the server. Prefer ed25519 keys. <code>~/.ssh/config</code> lets you name hosts and set users and keys. Use one key per person and never share team keys, so you can revoke one person cleanly.</p>
+<p>Tunnels let you reach private services without opening ports: <code>ssh -L 5432:localhost:5432 user@server</code> forwards your local port to the server's loopback. Use <code>ProxyJump</code> (<code>ssh -J bastion target</code>) to hop through a bastion host instead of forwarding your agent. On first connect, SSH records the server's fingerprint in <code>known_hosts</code>; if it later warns "remote host identification has changed", the server was rebuilt or something is wrong, so verify before running <code>ssh-keygen -R host</code>.</p></div>
+<p>A key pair is like a padlock and its key. You can give copies of the open padlock to anyone, and they fit it on their door. Only your key opens it, and the key never leaves your pocket. In SSH, the padlock is the public key and the key is the private key.</p>
+<p>The private key stays on your laptop with permission <code>600</code> and a passphrase. The public key goes into <code>~/.ssh/authorized_keys</code> on the server. When you connect, the server sets a challenge that only your private key can answer, so no password crosses the network. Prefer ed25519 keys and use one key per person, so you can revoke one person cleanly. The file <code>~/.ssh/config</code> lets you save a name, user and key for each host, so <code>ssh prod</code> is all you type.</p>
+<p>Tunnels reach private services without opening ports. <code>ssh -L 5432:localhost:5432 user@server</code> forwards your local port 5432 to the server's own loopback, where the database listens. To pass through a bastion host, use <code>ssh -J bastion target</code>, which is safer than forwarding your agent.</p>
+<p>The first time you connect, SSH remembers the server's fingerprint in <code>known_hosts</code>. If it later warns that the identification has changed, verify why before running <code>ssh-keygen -R host</code>.</p>
+<p class="flow"><b>The animation shows:</b> Private key → Laptop → Server → Postgres :5432. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>SSH keys, config and tunnels</h3><p>Passwordless, auditable access and safe reach to private ports.</p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -t ed25519 -C &quot;jude-laptop&quot;          # set a passphrase when asked
+ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@203.0.113.10   # install your public key
+cat &gt;&gt; ~/.ssh/config &lt;&lt;'CFG'
+Host prod
+    HostName 203.0.113.10
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+CFG
+ssh prod                                         # now just this
+ssh -L 5432:localhost:5432 prod                  # tunnel: local 5432 -&gt; server's localhost:5432
+ssh -J bastion deploy@10.0.1.20                  # hop via a bastion (ProxyJump)
+ssh-keygen -R 203.0.113.10                       # forget a changed host key (verify first!)
+</code></pre>
+<h2>Try it</h2><p>Run <code>ssh-keygen -t ed25519 -f ~/.ssh/demo_key</code> and set a passphrase. It worked if <code>ls -l ~/.ssh/demo_key*</code> shows a private file with <code>-rw-------</code> and a <code>.pub</code> file.</p>
+<h2>Exercise</h2><p>Create a key pair using the modern ed25519 algorithm.</p><pre tabindex="0"><code>ssh-keygen -t ___</code></pre><p class="hint">Hint: It starts with &#x27;ed&#x27; and ends with the number 25519.</p>
+<p class="cta"><a class="btn" href="../../#linux/ssh-keys-and-tunnels">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networking-ladder.html">❮ Networking ladder</a><a rel="next" href="safe-scripts.html">Safe scripts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

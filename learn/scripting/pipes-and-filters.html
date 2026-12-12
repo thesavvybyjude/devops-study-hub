@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pipes, redirection and filters · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="| connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: grep, awk…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/pipes-and-filters.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pipes, redirection and filters · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="| connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: grep, awk…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/pipes-and-filters.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pipes, redirection and filters · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="| connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: grep, awk…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pipes, redirection and filters", "description": "| connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: grep, awk…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/pipes-and-filters.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Pipes and filters", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/pipes-and-filters.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Pipes, redirection and filters</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>|</code> connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: <code>grep</code>, <code>awk</code>, <code>sed</code>, <code>sort</code>, <code>wc</code>, <code>jq</code>, <code>cat</code>. <code>echo</code> ignores stdin, so <code>date | echo "now"</code> prints just "now".</p>
+<p>Redirection: <code>&gt;</code> overwrite, <code>&gt;&gt;</code> append, <code>2&gt;</code> stderr, <code>2&gt;&amp;1</code> stderr to the same place as stdout, <code>&lt; file</code> feed a file as input. Convention: errors and usage messages go to stderr (<code>&gt;&amp;2</code>) so that stdout stays clean for data.</p>
+<p>Filter toolkit: <code>grep</code> picks lines, <code>awk '{print $2}'</code> picks a column, <code>cut -d, -f1</code>, <code>sort | uniq -c</code>, <code>wc -l</code> counts lines, <code>tr</code> swaps characters, <code>sed 's/old/new/'</code> substitutes.</p></div>
+<p>A pipe is a conveyor belt in a factory. Each station does one small job and passes the result to the next. In the shell the stations are commands, and the belt is <code>|</code>, which sends the output (stdout) of one command into the input (stdin) of the next.</p>
+<p>Only commands that read stdin can take part: <code>grep</code>, <code>awk</code>, <code>sed</code>, <code>sort</code>, <code>wc</code>, <code>jq</code> and <code>cat</code>. <code>echo</code> ignores stdin, so <code>date | echo now</code> prints only <code>now</code>.</p>
+<p>Redirection sends data to or from files:</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&gt;</code></td>
+<td>overwrite a file</td>
+</tr>
+<tr>
+<td><code>&gt;&gt;</code></td>
+<td>append to a file</td>
+</tr>
+<tr>
+<td><code>2&gt;</code></td>
+<td>send errors (stderr) to a file</td>
+</tr>
+<tr>
+<td><code>2&gt;&amp;1</code></td>
+<td>send stderr to the same place as stdout</td>
+</tr>
+<tr>
+<td><code>&lt; file</code></td>
+<td>read a file as input</td>
+</tr>
+</tbody>
+</table>
+<p>The filter toolkit is small. <code>grep</code> picks lines, <code>awk '{print $2}'</code> picks a column, <code>cut</code> splits on a character, <code>sort | uniq -c</code> counts repeats, <code>wc -l</code> counts lines, <code>tr</code> swaps characters and <code>sed 's/a/b/'</code> substitutes.</p>
+<p>Put errors and usage messages on stderr with <code>&gt;&amp;2</code>, so a pipe downstream receives only real data. Build pipelines one stage at a time and check the output after each addition.</p>
+<p class="flow"><b>The animation shows:</b> access.log → awk $1 → sort → uniq -c → sort -rn | head. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Process and log filtering</h3><p>Pipes turn small tools into a log analyser.</p>
+<pre tabindex="0"><code class="language-bash">ps -ef | awk '{print $2}'                    # column 2 of ps -ef is the PID
+ps -ef | grep '[n]ginx' | awk '{print $2}'   # [n]ginx stops grep matching itself
+
+# top 10 client IPs in an nginx access log (field 1 is the IP)
+awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -10
+
+# fetch a remote log without saving it and keep only error lines
+curl -sSf https://example.com/app.log | grep -i 'ERROR'
+</code></pre>
+<h2>Try it</h2><p>Run <code>ps -ef | awk '{print $2}' | head -5</code>. You see the word PID and then four process numbers.</p>
+<h2>Exercise</h2><p>Print only the PID column (column 2) of ps -ef.</p><pre tabindex="0"><code>ps -ef | ___ &#x27;{print $2}&#x27;</code></pre><p class="hint">Hint: It is the column-picking tool named after three authors.</p>
+<p class="cta"><a class="btn" href="../../#scripting/pipes-and-filters">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="functions.html">❮ Functions</a><a rel="next" href="safe-mode.html">Safe mode ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

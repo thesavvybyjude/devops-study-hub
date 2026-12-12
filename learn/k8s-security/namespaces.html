@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Namespaces, quotas and multi-tenancy · Kubernetes Security · DevOps Study Hub</title>
+<meta name="description" content="A namespace is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/namespaces.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Namespaces, quotas and multi-tenancy · Kubernetes Security · DevOps Study Hub">
+<meta property="og:description" content="A namespace is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/namespaces.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Namespaces, quotas and multi-tenancy · Kubernetes Security · DevOps Study Hub">
+<meta name="twitter:description" content="A namespace is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Namespaces, quotas and multi-tenancy", "description": "A namespace is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/namespaces.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Namespaces", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/namespaces.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Kubernetes Security</a></nav>
+<article><h1>Namespaces, quotas and multi-tenancy</h1>
+<p class="meta">Module 18 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>namespace</strong> is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA labels to get real isolation. A <strong>ResourceQuota</strong> caps total CPU, memory and object counts per namespace; a <strong>LimitRange</strong> sets per-pod defaults. Limits stop one team (or one compromised pod mining crypto) from starving the node. Never deploy apps into <code>kube-system</code>.</p></div>
+<p>A namespace is like a labelled room in a shared house. It gives names, permissions and limits a home, but a room is not a locked vault. On its own, a namespace is a logical boundary, not a hard security wall.</p>
+<p>To get real isolation you combine namespaces with other controls:</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it adds to a namespace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RBAC</td>
+<td>Decides who can act inside it</td>
+</tr>
+<tr>
+<td>NetworkPolicy</td>
+<td>Decides which pods can talk</td>
+</tr>
+<tr>
+<td>PSA labels</td>
+<td>Decides which pod specs are allowed</td>
+</tr>
+<tr>
+<td>ResourceQuota</td>
+<td>Caps total CPU, memory and object counts</td>
+</tr>
+<tr>
+<td>LimitRange</td>
+<td>Sets default and maximum size per pod</td>
+</tr>
+</tbody>
+</table>
+<p>The last two matter more than people expect. Limits stop one team, or one compromised pod mining crypto, from starving the whole node. A quota gives each team a fair share, and a LimitRange gives every pod sensible defaults so nobody forgets to set them.</p>
+<p>Some habits keep multi-tenant clusters tidy. Give each team or app its own namespace. Apply the same baseline of policies to every new namespace. And never deploy your own apps into <code>kube-system</code>, because that namespace belongs to the cluster itself.</p>
+
+<h2>Try it</h2><p>Run kubectl get namespaces and kubectl get resourcequota -A. Check which of your namespaces have a quota, and note which ones do not.</p>
+<h2>Exercise</h2><p>Which object caps the total CPU and memory a namespace can use?</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: Its name says it limits the total amount of resources.</p>
+<p class="cta"><a class="btn" href="../../#k8s-security/namespaces">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="admission-policy.html">❮ Admission policy</a><a rel="next" href="supply-chain.html">Supply chain ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

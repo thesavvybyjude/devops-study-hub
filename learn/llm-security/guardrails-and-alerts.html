@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Guardrail libraries and monitoring · LLM &amp; AI Application Security · DevOps Study Hub</title>
+<meta name="description" content="Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/guardrails-and-alerts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Guardrail libraries and monitoring · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta property="og:description" content="Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/guardrails-and-alerts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guardrail libraries and monitoring · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta name="twitter:description" content="Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Guardrail libraries and monitoring", "description": "Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/guardrails-and-alerts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "LLM & AI Application Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "LLM & AI Application Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}, {"@type": "ListItem", "position": 4, "name": "Guardrails and alerts", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/guardrails-and-alerts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. LLM &amp; AI Application Security</a></nav>
+<article><h1>Guardrail libraries and monitoring</h1>
+<p class="meta">Module 36 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned topics) and policy engines. Examples: <strong>LLM Guard</strong>, <strong>NVIDIA NeMo Guardrails</strong>, <strong>Guardrails AI</strong>, and safety classifiers like <strong>Llama Guard</strong>. They are useful extra layers and they are probabilistic, so they never replace privilege limits or approvals.</p>
+<p>Monitoring closes the loop. Log every request id, tool call, denial, approval and validator failure (with sensitive text scrubbed). Export counters and latency to Prometheus, build dashboards, and alert on spikes in denials, blocked outputs, token spend and unusual tool use. Rehearse the response: how to disable a tool, rotate a key, and roll back a model or prompt.</p></div>
+<p>A building has locks, but it also has cameras and alarms. Guardrail libraries are extra locks around the model. Monitoring is the camera and the alarm.</p>
+<p><strong>Guardrail libraries</strong> add checks before and after the model. Input scanners score injection risk, find secrets and personal data. Output scanners catch leaks, off-topic answers and broken schemas. Examples are LLM Guard, NVIDIA NeMo Guardrails, Guardrails AI and safety classifiers such as Llama Guard. They are probabilistic, so they can miss things and sometimes block honest users. Tune thresholds on real traffic, and never treat them as a replacement for privilege limits and approvals.</p>
+<p><strong>Monitoring</strong> closes the loop. Count the events that matter: refused tool calls, human approve and reject decisions, output blocks, tokens and latency. Export them to Prometheus, draw dashboards in Grafana and alert on spikes. Never put raw prompt text in metric labels. Log request ids and scrub sensitive text.</p>
+<p>Finally, rehearse the response: who can switch off a tool, rotate a key, or roll back a prompt or model, and how fast.</p>
+<p class="flow"><b>The animation shows:</b> Input scanner → LLM → Output scanner → Prometheus → Alert. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Add guardrail scanners around the model</h3><p>LLM Guard gives ready-made input and output scanners. They return a cleaned text, a pass/fail flag and a risk score, so you decide the threshold.</p>
+<pre tabindex="0"><code class="language-python"># pip install llm-guard
+from llm_guard.input_scanners import PromptInjection, Secrets
+from llm_guard.output_scanners import Sensitive
+
+in_scanners = [PromptInjection(threshold=0.9), Secrets()]
+out_scanner = Sensitive(redact=True)                 # redacts personal data in answers
+
+def screen_input(prompt: str) -&gt; str:
+    for s in in_scanners:
+        prompt, ok, risk = s.scan(prompt)            # (clean text, is_valid, risk score)
+        if not ok:
+            raise ValueError(f&quot;blocked by {type(s).__name__} (risk {risk:.2f})&quot;)
+    return prompt
+
+def screen_output(prompt: str, answer: str) -&gt; str:
+    clean, ok, _risk = out_scanner.scan(prompt, answer)
+    return clean if ok else &quot;Sorry, I cannot share that.&quot;
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># NeMo Guardrails: config/config.yml (pip install nemoguardrails; run: nemoguardrails chat --config=config)
+models:
+  - type: main
+    engine: ollama
+    model: llama3.2
+rails:
+  input:
+    flows:
+      - self check input        # asks a model to judge each input against your policy
+  output:
+    flows:
+      - self check output
+# also add prompts.yml defining the self_check_input and self_check_output policies; see the NeMo docs for the current schema
+</code></pre>
+<h3>Metrics and alerts for AI-specific events</h3><p>Export counters for the events that matter, then alert on spikes. Never label metrics with raw prompt text.</p>
+<pre tabindex="0"><code class="language-python"># app/metrics.py
+from prometheus_client import Counter, Histogram, start_http_server
+
+TOOL_DENIED = Counter(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;, [&quot;tool&quot;])
+APPROVALS   = Counter(&quot;llm_approvals_total&quot;, &quot;Human decisions&quot;, [&quot;decision&quot;])
+BLOCKED_OUT = Counter(&quot;llm_output_blocked_total&quot;, &quot;Outputs blocked by the validator&quot;)
+TOKENS      = Counter(&quot;llm_tokens_total&quot;, &quot;Tokens used&quot;, [&quot;direction&quot;])
+LATENCY     = Histogram(&quot;llm_request_seconds&quot;, &quot;End to end latency&quot;)
+
+start_http_server(9108)             # scrape http://localhost:9108/metrics
+</code></pre>
+<pre tabindex="0"><code class="language-promql"># Prometheus alert expressions (put them in a rules file)
+# denials suddenly high: possible probing or a broken prompt
+sum(increase(llm_tool_denied_total[10m])) &gt; 20
+# token spend running at three times the daily average
+sum(rate(llm_tokens_total[15m])) &gt; 3 * sum(rate(llm_tokens_total[1d]))
+</code></pre>
+<h2>Try it</h2><p>Start the metrics server from the example and open http://localhost:9108/metrics in a browser. If you see lines that begin with llm_, your counters are being exposed.</p>
+<h2>Exercise</h2><p>Which Prometheus client class counts events such as refused tool calls?</p><pre tabindex="0"><code>TOOL_DENIED = ___(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;, [&quot;tool&quot;])</code></pre><p class="hint">Hint: It only goes up.</p>
+<p class="cta"><a class="btn" href="../../#llm-security/guardrails-and-alerts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="red-teaming.html">❮ Red-teaming</a><a rel="next" href="../ai-native-devsecops/ai-native.html">AI-native ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Admission control and Kyverno · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="Kubernetes accepts a Pod with privileged: true or an image tagged latest without complaint, because the API server checks that an object is well formed…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/admission-control.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Admission control and Kyverno · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="Kubernetes accepts a Pod with privileged: true or an image tagged latest without complaint, because the API server checks that an object is well formed…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/admission-control.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Admission control and Kyverno · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Kubernetes accepts a Pod with privileged: true or an image tagged latest without complaint, because the API server checks that an object is well formed…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Admission control and Kyverno", "description": "Kubernetes accepts a Pod with privileged: true or an image tagged latest without complaint, because the API server checks that an object is well formed…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/admission-control.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Admission control", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/admission-control.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Admission control and Kyverno</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Kubernetes accepts a Pod with <code>privileged: true</code> or an image tagged <code>latest</code> without complaint, because the API server checks that an object is well formed, not that it is wise. An admission controller sits in front of the API server: every create or update is sent to it, and it can allow, change or reject the request. Kyverno is a Kubernetes-native one: policies are Kubernetes YAML (<code>ClusterPolicy</code>), with no new language to learn.</p>
+<p>Analogy: the security desk at a building entrance. It does not care how you got to the door; it checks you at the door. That is why admission control also stops manual <code>kubectl apply</code> that skipped the pipeline. Alternatives you will meet: OPA Gatekeeper (Rego), the built-in ValidatingAdmissionPolicy (CEL expressions, stable since Kubernetes 1.30), and Pod Security Admission (namespace labels for the baseline and restricted standards). Newer Kyverno releases also add CEL-based policy kinds; <code>ClusterPolicy</code> remains widely used, so check the Kyverno docs for the current recommended kind.</p></div>
+<p>Picture the security desk at a building entrance. It does not care how you travelled to the door or who sent you. It checks you at the door, every time. A Kubernetes admission controller is that desk, standing in front of the API server.</p>
+<p>Every create or update request passes through it. The API server only checks that an object is well formed, so a Pod with <code>privileged: true</code> or an image tagged <code>latest</code> is accepted happily. The admission controller can allow the request, change it, or reject it with a message. Because it sits at the API, it also stops manual <code>kubectl apply</code> commands that skipped your pipeline.</p>
+<p>Kyverno is an admission controller built for Kubernetes. Its policies are ordinary YAML objects of kind <code>ClusterPolicy</code>, so there is no new language. A rule has a <code>match</code> section (which kinds to look at) and a <code>validate</code> section with a <code>message</code> and a <code>pattern</code>. In a pattern, <code>=(securityContext)</code> means "if this field exists, it must match", and <code>"!*:latest"</code> means "anything except images ending in latest".</p>
+<p>Alternatives exist. OPA Gatekeeper uses Rego, the built-in ValidatingAdmissionPolicy uses CEL expressions, and Pod Security Admission works by labelling namespaces. Newer Kyverno releases also add CEL-based policy kinds, so check the Kyverno docs for the recommended kind today.</p>
+<p>The examples create a kind cluster, install Kyverno and apply a three-rule baseline for Pods.</p>
+<p class="flow"><b>The animation shows:</b> kubectl apply → API server → Kyverno → Pod → ClusterPolicy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Create a kind cluster and install Kyverno</h3><p>kind runs Kubernetes inside Docker, so it costs nothing and runs fine on 16 GB. Kyverno installs with Helm; use the Kyverno docs for the current chart options.</p>
+<pre tabindex="0"><code class="language-bash">kind create cluster --name policy-lab                  # one-node cluster in Docker
+kubectl cluster-info --context kind-policy-lab         # confirm it answers
+
+# Helm: install from helm.sh docs if you do not have it, then:
+helm repo add kyverno https://kyverno.github.io/kyverno/
+helm repo update
+helm install kyverno kyverno/kyverno -n kyverno --create-namespace   # standalone mode is fine for a lab
+kubectl -n kyverno get pods                            # wait until all pods are Running
+</code></pre>
+<h3>A Kyverno policy that blocks insecure Pods</h3><p>Three rules: no privileged containers, no <code>latest</code> or missing tag, and containers must run as non-root. Per-rule <code>failureAction</code> is the current form in Kyverno 1.13 and later; older releases used <code>spec.validationFailureAction</code>.</p>
+<pre tabindex="0"><code class="language-yaml"># pod-baseline.yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: pod-baseline
+spec:
+  background: true                    # also report on resources that already exist
+  rules:
+    - name: no-privileged
+      match: { any: [{ resources: { kinds: [&quot;Pod&quot;] } }] }
+      validate:
+        failureAction: Audit          # start in Audit; flip to Enforce after reading reports
+        message: &quot;Privileged containers are not allowed.&quot;
+        pattern:
+          spec:
+            containers:
+              - =(securityContext):   # =() means: if present, it must match
+                  =(privileged): &quot;false&quot;
+    - name: pinned-image-tag
+      match: { any: [{ resources: { kinds: [&quot;Pod&quot;] } }] }
+      validate:
+        failureAction: Audit
+        message: &quot;Images need an explicit tag, and latest is not allowed.&quot;
+        pattern:
+          spec:
+            containers:
+              - image: &quot;*:* &amp; !*:latest&quot;   # has a tag AND is not latest
+    - name: run-as-non-root
+      match: { any: [{ resources: { kinds: [&quot;Pod&quot;] } }] }
+      validate:
+        failureAction: Audit
+        message: &quot;Set securityContext.runAsNonRoot to true.&quot;
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true
+</code></pre>
+<h2>Try it</h2><p>Start the kind cluster, install Kyverno and apply the policy, then try to apply a privileged Pod. You know it worked when the apply fails with an error that names the policy.</p>
+<h2>Exercise</h2><p>Complete the Kubernetes kind that Kyverno uses for cluster-wide policy.</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: Two words joined together: the scope, then the object type.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/admission-control">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="test-policies.html">❮ Test policies</a><a rel="next" href="audit-then-enforce.html">Audit then enforce ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

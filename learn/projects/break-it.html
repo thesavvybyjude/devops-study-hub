@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Break it on purpose · Projects &amp; Capstones · DevOps Study Hub</title>
+<meta name="description" content="A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/break-it.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Break it on purpose · Projects &amp; Capstones · DevOps Study Hub">
+<meta property="og:description" content="A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/break-it.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Break it on purpose · Projects &amp; Capstones · DevOps Study Hub">
+<meta name="twitter:description" content="A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Break it on purpose", "description": "A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/break-it.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Projects & Capstones", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Projects & Capstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}, {"@type": "ListItem", "position": 4, "name": "Break it", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/break-it.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">26. Projects &amp; Capstones</a></nav>
+<article><h1>Break it on purpose</h1>
+<p class="meta">Module 26 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a pod, fill a disk, push a bad release. Watch the monitoring, then recover. This is also how you collect the incident stories for interviews, and it connects to the SRE lesson (20).</p></div>
+<p>A fire drill teaches more than a fire safety poster. You only truly know your system once you have watched it fail and recovered it yourself. Breaking things on purpose is how you learn that.</p>
+<p>At the end of each project add one controlled failure. Stop the backend. Delete a pod. Fill a disk. Push a bad release. Then watch what your monitoring shows, and recover. If nothing alerts you, that is a finding too: your monitoring has a gap.</p>
+<p>The Prometheus alert shown here fires when <code>probe_success</code> is 0 for two minutes. The <code>for: 2m</code> part avoids paging you on a single blip. The k6 script ramps virtual users up and back down, and its thresholds make the test fail when the error rate or the p95 latency is too high.</p>
+<p>The backup script is the same idea applied to data. A backup you have never restored is a hope, not a backup, so the script restores into a throwaway container and counts rows. Write down your RPO, the data you can afford to lose, and your RTO, the time recovery may take.</p>
+<p>Keep notes of each failure. They are your incident stories for interviews. Only break systems you own, and only test load against your own lab.</p>
+<p class="flow"><b>The animation shows:</b> Blackbox probe → API → Prometheus → Alert. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Project 7: Prometheus alert and a k6 load test</h3><p>Know it is down before a user tells you, and know how much load it takes (lesson 19).</p>
+<pre tabindex="0"><code class="language-yaml"># ops/monitoring/alerts.yml
+groups:
+  - name: statusboard
+    rules:
+      - alert: ApiDown
+        expr: probe_success{job=&quot;blackbox-api&quot;} == 0
+        for: 2m                              # avoid paging on a single blip
+        labels: { severity: critical }
+        annotations: { summary: &quot;Statusboard API unreachable for 2 minutes&quot; }
+</code></pre>
+<pre tabindex="0"><code class="language-javascript">// ops/scripts/load.js  run with: k6 run ops/scripts/load.js
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+export const options = {
+  stages: [{ duration: '30s', target: 5 }, { duration: '1m', target: 15 }, { duration: '30s', target: 0 }],
+  thresholds: { http_req_failed: ['rate&lt;0.01'], http_req_duration: ['p(95)&lt;500'] },  // test fails if breached
+};
+export default function () {
+  const r = http.get(`${__ENV.BASE || 'http://localhost:8080'}/api/health`);
+  check(r, { 'status 200': (x) =&gt; x.status === 200 });
+  sleep(1);
+}
+</code></pre>
+<h3>Project 8: Backup and a real restore test</h3><p>A backup you have never restored is a hope, not a backup. Write down your RPO (how much data you can lose) and RTO (how long recovery may take).</p>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail                                    # stop on error, unset var, pipe failure
+STAMP=$(date +%F-%H%M)
+docker compose exec -T db pg_dump -U postgres status | gzip &gt; &quot;/backups/status-$STAMP.sql.gz&quot;
+find /backups -name 'status-*.sql.gz' -mtime +14 -delete       # keep 14 days
+# restore drill into a throwaway container, then check a row count
+docker run -d --name restore-test -e POSTGRES_PASSWORD=x postgres:16-alpine &amp;&amp; sleep 8
+gunzip -c &quot;/backups/status-$STAMP.sql.gz&quot; | docker exec -i restore-test psql -U postgres -c 'create database status' &gt;/dev/null || true
+gunzip -c &quot;/backups/status-$STAMP.sql.gz&quot; | docker exec -i restore-test psql -U postgres -d status -q
+docker exec restore-test psql -U postgres -d status -tc 'select count(*) from services'
+docker rm -f restore-test
+</code></pre>
+<p>Copy backups off the server too (another machine or object storage). A backup on the same disk dies with the disk.</p>
+<h2>Try it</h2><p>Run your Compose stack, then <code>docker compose stop api</code> and reload <code>localhost:8080/api/health</code>. Start it again with <code>docker compose start api</code> and check that the health call returns ok.</p>
+<h2>Exercise</h2><p>Complete the alert rule so it fires only after two minutes of failure.</p><pre tabindex="0"><code>for: ___</code></pre><p class="hint">Hint: The lesson calls it two minutes; write it in Prometheus duration style.</p>
+<p class="cta"><a class="btn" href="../../#projects/break-it">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="blocking-gates.html">❮ Blocking gates</a><a rel="next" href="project-story.html">Project story ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

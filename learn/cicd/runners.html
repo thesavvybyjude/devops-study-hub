@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Runners: hosted vs self-hosted · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="A GitHub-hosted runner (ubuntu-latest) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/runners.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Runners: hosted vs self-hosted · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="A GitHub-hosted runner (ubuntu-latest) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/runners.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Runners: hosted vs self-hosted · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="A GitHub-hosted runner (ubuntu-latest) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Runners: hosted vs self-hosted", "description": "A GitHub-hosted runner (ubuntu-latest) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/runners.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Runners", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/runners.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Runners: hosted vs self-hosted</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A GitHub-hosted runner (<code>ubuntu-latest</code>) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker and Git, but not every language runtime, so you add <code>setup-node</code>, <code>setup-java</code> and similar. A self-hosted runner is your own VM, server or container registered to the repo; it makes outbound HTTPS calls to GitHub to fetch jobs, so it needs no inbound ports. Use self-hosted for private networks (reaching an internal SonarQube), more RAM, or special tools. Never attach a self-hosted runner to a public repository unless it is ephemeral, because a pull request from a fork can run code on your machine. Jenkins calls the same idea an agent or node.</p></div>
+<p>Think of renting a hotel room versus owning a flat. A GitHub-hosted runner is the hotel room: a fresh virtual machine is prepared for your job, you use it, and it is cleaned out and destroyed afterwards. Nothing you leave behind survives. It already has Git and Docker, but not every language, so you add <code>setup-node</code>, <code>setup-java</code> and similar actions.</p>
+<p>A self-hosted runner is the flat you own. It is your own VM, server or container, registered to your repository. You decide the RAM, the tools and the network it sits in. It reaches out to GitHub over HTTPS to ask for jobs, so it needs no inbound ports opened.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>GitHub-hosted</th>
+<th>Self-hosted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who maintains it</td>
+<td>GitHub</td>
+<td>You</td>
+</tr>
+<tr>
+<td>Lifetime</td>
+<td>One job, then destroyed</td>
+<td>Until you remove it</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Most projects</td>
+<td>Private networks, big RAM, special tools</td>
+</tr>
+</tbody>
+</table>
+<p>Use self-hosted when a job must reach something private, such as an internal SonarQube server. One rule matters a lot: never attach a self-hosted runner to a public repository unless it is ephemeral. A pull request from a fork could run its code on your machine. Jenkins calls the same idea an agent or a node. If a job sits queued forever, check that the runner is online and that its labels match <code>runs-on</code> exactly.</p>
+<p class="flow"><b>The animation shows:</b> GitHub → Hosted VM → Your VM → Private network. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Self-hosted runner on an Ubuntu VM</h3><p>Use when a job must reach a private service or needs more RAM. Get the exact commands and token from Settings, Actions, Runners, New self-hosted runner (the token is sensitive, treat it like a password).</p>
+<pre tabindex="0"><code class="language-bash">mkdir actions-runner &amp;&amp; cd actions-runner
+# download and extract the tarball shown on the GitHub page, verify its sha256, then:
+./config.sh --url https://github.com/OWNER/REPO --token &lt;TOKEN&gt; --labels self-hosted,lab
+./run.sh                       # prints &quot;Listening for jobs&quot;
+sudo ./svc.sh install &amp;&amp; sudo ./svc.sh start   # optional: run as a systemd service
+</code></pre>
+<pre tabindex="0"><code class="language-yaml">    runs-on: [self-hosted, lab]    # label mismatch or runner offline leaves the job queued forever
+</code></pre>
+<p>The runner only needs outbound 443 to GitHub; do not open inbound ports for it.</p>
+<h2>Try it</h2><p>On a private test repo, open Settings, Actions, Runners and read the New self-hosted runner page. Note the outbound-only design; do not register one on a public repo.</p>
+<h2>Exercise</h2><p>Send this job to your own registered runner that has the label lab.</p><pre tabindex="0"><code>runs-on: [___, lab]</code></pre><p class="hint">Hint: It is the built-in label every runner of this kind carries, written with a hyphen.</p>
+<p class="cta"><a class="btn" href="../../#cicd/runners">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="actions-anatomy.html">❮ Actions anatomy</a><a rel="next" href="secrets-and-contexts.html">Secrets and contexts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

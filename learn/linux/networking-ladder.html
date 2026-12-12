@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Networking essentials · Linux for DevOps · DevOps Study Hub</title>
+<meta name="description" content="Know the ladder: link up, IP address, default gateway, DNS, route, remote port. Modern tools: ip addr and ip route (not ifconfig or route), ss -tlnp (not…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/networking-ladder.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Networking essentials · Linux for DevOps · DevOps Study Hub">
+<meta property="og:description" content="Know the ladder: link up, IP address, default gateway, DNS, route, remote port. Modern tools: ip addr and ip route (not ifconfig or route), ss -tlnp (not…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/networking-ladder.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Networking essentials · Linux for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="Know the ladder: link up, IP address, default gateway, DNS, route, remote port. Modern tools: ip addr and ip route (not ifconfig or route), ss -tlnp (not…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Networking essentials", "description": "Know the ladder: link up, IP address, default gateway, DNS, route, remote port. Modern tools: ip addr and ip route (not ifconfig or route), ss -tlnp (not…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/networking-ladder.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Linux for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Linux for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}, {"@type": "ListItem", "position": 4, "name": "Networking ladder", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/networking-ladder.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
+<article><h1>Networking essentials</h1>
+<p class="meta">Module 3 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Know the ladder: link up, IP address, default gateway, DNS, route, remote port. Modern tools: <code>ip addr</code> and <code>ip route</code> (not <code>ifconfig</code> or <code>route</code>), <code>ss -tlnp</code> (not <code>netstat</code>), <code>ping</code>, <code>traceroute</code>, <code>dig</code> or <code>resolvectl</code> for DNS, <code>curl -v</code> for HTTP. An IP has up to 65,535 ports; a server listens on an <code>IP:port</code>.</p>
+<p>Listen addresses matter for security: <code>127.0.0.1</code> means only this machine, a specific IP means one interface, and <code>0.0.0.0</code> means every interface (exposed). Name lookup order comes from <code>/etc/nsswitch.conf</code>: <code>/etc/hosts</code> first, then DNS. Linux does not forward packets between interfaces unless you enable IP forwarding. When something is unreachable, a <code>nmap</code>-style result helps: closed means nothing is listening; filtered means a firewall is silently dropping packets. A refused connection is fast; a timeout usually means a firewall or routing problem.</p></div>
+<p>When a package does not arrive, you ask the post office questions in order: was it sent, is the road open, is the address right, is someone home? Debugging a network works the same way, one rung at a time.</p>
+<p>The ladder is: link up, IP address, default gateway, DNS, route, remote port. Use modern tools for each rung. <code>ip addr</code> and <code>ip route</code> replace <code>ifconfig</code> and <code>route</code>. <code>ss -tlnp</code> replaces <code>netstat</code>. Add <code>ping</code>, <code>traceroute</code>, <code>dig</code> or <code>resolvectl</code> for DNS, and <code>curl -v</code> for HTTP. An IP address has up to 65,535 ports, and a server listens on an <code>IP:port</code> pair.</p>
+<p>The listen address is a security decision. <code>127.0.0.1</code> means only this machine can connect. A specific IP means that one interface. <code>0.0.0.0</code> means every interface, so the service is exposed. Names are looked up using <code>/etc/nsswitch.conf</code>, which checks <code>/etc/hosts</code> first and then DNS.</p>
+<p>Read the failure style. A refused connection is fast and means nothing is listening. A timeout usually means a firewall or a routing problem is silently dropping packets. Fix the lowest broken rung first, because everything above it depends on it.</p>
+<p class="flow"><b>The animation shows:</b> Your machine → Gateway → DNS → Server :443. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Network diagnosis ladder</h3><p>Work from the bottom up, one layer at a time.</p>
+<pre tabindex="0"><code class="language-bash">ip -br link                           # is the link UP
+ip -br addr                           # do I have an IP
+ip route                              # is there a default route via a gateway
+ping -c 3 192.168.1.1                 # reach the gateway (use your gateway IP)
+ping -c 3 1.1.1.1                     # internet by IP, no DNS involved
+resolvectl query example.com          # DNS works?  (or: dig +short example.com)
+curl -sv -o /dev/null https://example.com   # TLS and HTTP details
+nc -zv server 5432                    # is a remote TCP port open?
+</code></pre>
+<h2>Try it</h2><p>Run <code>ip -br addr</code> and then <code>ss -tln</code>. You should see your interfaces with their IPs, and a list of ports that are listening on this machine.</p>
+<h2>Exercise</h2><p>Show listening TCP ports together with the processes that own them.</p><pre tabindex="0"><code>sudo ss -___</code></pre><p class="hint">Hint: Four letters: tcp, listening, numeric, process.</p>
+<p class="cta"><a class="btn" href="../../#linux/networking-ladder">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="logs-and-rotation.html">❮ Logs and rotation</a><a rel="next" href="ssh-keys-and-tunnels.html">SSH keys and tunnels ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

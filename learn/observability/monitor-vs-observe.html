@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Monitoring vs observability · Monitoring, Logging &amp; Observability · DevOps Study Hub</title>
+<meta name="description" content="Monitoring is checking things you decided in advance: &quot;is the site up, is CPU under 80%&quot;. Observability is how well you can understand the internal state…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/monitor-vs-observe.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Monitoring vs observability · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta property="og:description" content="Monitoring is checking things you decided in advance: &quot;is the site up, is CPU under 80%&quot;. Observability is how well you can understand the internal state…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/monitor-vs-observe.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Monitoring vs observability · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta name="twitter:description" content="Monitoring is checking things you decided in advance: &quot;is the site up, is CPU under 80%&quot;. Observability is how well you can understand the internal state…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Monitoring vs observability", "description": "Monitoring is checking things you decided in advance: \"is the site up, is CPU under 80%\". Observability is how well you can understand the internal state…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/monitor-vs-observe.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "Monitor vs observe", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/monitor-vs-observe.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>Monitoring vs observability</h1>
+<p class="meta">Module 19 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Monitoring is checking things you decided in advance: "is the site up, is CPU under 80%". Observability is how well you can understand the internal state of a system from the outside, including for failures you did not predict. Analogy: monitoring is the dashboard warning lights in a car; observability is having the full diagnostic port so a mechanic can ask any question. You need both: warning lights to know something is wrong, rich data to find out why.</p></div>
+<p>Think of a car. The dashboard warning lights are monitoring: someone decided in advance that oil pressure, engine temperature and fuel matter, and a light comes on when one goes wrong. The diagnostic port under the steering wheel is observability: a mechanic plugs in and asks questions nobody planned for, like why the engine stutters only on cold mornings.</p>
+<p>Monitoring checks things you chose ahead of time, such as "is the site up" or "is CPU under 80%". It is fast and simple, and it tells you that something is wrong. Observability is how well you can work out what is happening inside a system by looking at the data it emits: metrics, logs and traces. It helps most when a failure is new and surprising, because you can keep asking questions until you find the cause.</p>
+<p>You need both. The warning light wakes you up at 2 a.m. The rich data lets you find out why without guessing. When a server feels slow and you have no tooling yet, the classic first-five-minutes commands (<code>uptime</code>, <code>free -h</code>, <code>df -h</code>, <code>top</code>) are the simplest form of looking inside. Later in this module you will build a full stack that does the same thing continuously and keeps history, so you can answer "what changed at 3 a.m.?" long after it happened.</p>
+<p class="flow"><b>The animation shows:</b> Your app → Monitoring → Observability → You. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Quick host health check before any tooling</h3><p>Use this first when a server feels slow. It shows load, memory, disk and the top consumers.</p>
+<pre tabindex="0"><code class="language-bash">uptime                      # load average for 1, 5 and 15 minutes
+free -h                     # memory and swap in human units
+df -h                       # disk usage per filesystem
+top -b -n 1 | head -15      # one snapshot of busiest processes
+# In interactive top: M sorts by memory, P by CPU, q quits
+# Read the CPU line: wa (I/O wait) high means a disk problem, st means VM steal
+</code></pre>
+<h3>Look back in time with sysstat</h3><p>Prometheus not installed yet? <code>sar</code> keeps host history so you can ask what happened at 3 a.m.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt install sysstat
+sudo sed -i 's/ENABLED=&quot;false&quot;/ENABLED=&quot;true&quot;/' /etc/default/sysstat
+sudo systemctl enable --now sysstat    # collects every 10 minutes
+sar -u                                 # CPU history today
+sar -r                                 # memory history
+sar -s 02:00:00 -e 04:00:00            # a specific time window
+</code></pre>
+<h2>Try it</h2><p>Run <code>uptime</code>, <code>free -h</code> and <code>df -h</code> in a terminal and write down the three load averages, the free memory and the fullest filesystem. You succeeded if you can describe your machine's health in one sentence using those numbers.</p>
+<h2>Exercise</h2><p>Show memory and swap in human-readable units.</p><pre tabindex="0"><code>free ___</code></pre><p class="hint">Hint: The same letter you use with df to get gigabytes instead of blocks.</p>
+<p class="cta"><a class="btn" href="../../#observability/monitor-vs-observe">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../k8s-by-hand/breaking-it-on-purpose.html">❮ Breaking it on purpose</a><a rel="next" href="three-pillars.html">Three pillars ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

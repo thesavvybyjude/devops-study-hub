@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>`needs`, DAG pipelines and fail-fast · GitLab CI &amp; Other Pipelines · DevOps Study Hub</title>
+<meta name="description" content="By default a job waits for the whole previous stage. needs: job lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG)…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/needs-and-dag.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="`needs`, DAG pipelines and fail-fast · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta property="og:description" content="By default a job waits for the whole previous stage. needs: job lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG)…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/needs-and-dag.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="`needs`, DAG pipelines and fail-fast · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta name="twitter:description" content="By default a job waits for the whole previous stage. needs: job lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG)…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "`needs`, DAG pipelines and fail-fast", "description": "By default a job waits for the whole previous stage. needs: job lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG)…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/needs-and-dag.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Needs and DAG", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/needs-and-dag.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>`needs`, DAG pipelines and fail-fast</h1>
+<p class="meta">Module 11 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>By default a job waits for the whole previous stage. <code>needs: [job]</code> lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG) that skips idle waiting. Combine with the fail-fast principle: put quick, commonly failing jobs (lint, unit tests) early, and keep parallel jobs of similar duration so stages are not held up by one slow job. A broken main branch halts the team, so main must stay green.</p></div>
+<p>Imagine a kitchen where the pasta only needs the water to boil, but the head chef makes everyone wait until the cake is out of the oven too. That waiting is wasteful. <code>needs:</code> lets the pasta start as soon as the boiling water is ready.</p>
+<p>By default a job waits for the whole previous stage to finish, even if it depends on only one job in it. With <code>needs: [build, unit tests]</code>, a job starts as soon as those named jobs succeed, and it also receives their artifacts. The jobs form a <strong>directed acyclic graph</strong>, or DAG: arrows that only point forward and never loop back.</p>
+<p>Pair this with the <strong>fail-fast</strong> habit. Put quick checks that often fail, such as lint and unit tests, early so you hear bad news in seconds. Keep parallel jobs about the same length, because a stage is only as fast as its slowest job.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Job starts when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no <code>needs</code></td>
+<td>the whole previous stage is done</td>
+</tr>
+<tr>
+<td><code>needs: [a, b]</code></td>
+<td>jobs a and b are done</td>
+</tr>
+<tr>
+<td><code>needs: []</code></td>
+<td>immediately</td>
+</tr>
+</tbody>
+</table>
+<p>A broken main branch stops the whole team, so treat a green main as a shared promise. Fast, early failures make that promise easier to keep.</p>
+<p class="flow"><b>The animation shows:</b> build → unit tests → slow tests → package. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Parallel jobs, the default stage and `needs`</h3><p>Two jobs in one stage run together; <code>needs</code> skips waiting for the whole stage.</p>
+<pre tabindex="0"><code class="language-yaml">stages: [build, test, deploy]
+
+build:
+  stage: build
+  script: [echo &quot;build&quot;, mkdir -p out, echo ok &gt; out/app.txt]
+  artifacts: { paths: [out] }
+
+unit tests:
+  stage: test
+  script: [echo &quot;fast test&quot;]
+
+slow tests:
+  stage: test
+  script: [echo &quot;slow test&quot;, sleep 20]
+
+package:
+  stage: deploy
+  needs: [build, unit tests]      # starts without waiting for slow tests
+  script: [cat out/app.txt]       # artifact from build is available via needs
+</code></pre>
+<h2>Try it</h2><p>Run the parallel example from this page and open the pipeline graph. Switch the view to 'Job dependencies' and check that package has arrows from build and unit tests only.</p>
+<h2>Exercise</h2><p>Make the package job start as soon as the build and unit tests jobs finish.</p><pre tabindex="0"><code>package:
+  ___: [build, unit tests]</code></pre><p class="hint">Hint: It lists the jobs this one depends on.</p>
+<p class="cta"><a class="btn" href="../../#gitlab/needs-and-dag">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="rules-and-when.html">❮ Rules and when</a><a rel="next" href="templates-and-include.html">Templates and include ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

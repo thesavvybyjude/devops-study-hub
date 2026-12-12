@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>AI-native DAST: triage and remediation with a human in the loop · DAST &amp; API Security · DevOps Study Hub</title>
+<meta name="description" content="An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/ai-native-dast.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="AI-native DAST: triage and remediation with a human in the loop · DAST &amp; API Security · DevOps Study Hub">
+<meta property="og:description" content="An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/ai-native-dast.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI-native DAST: triage and remediation with a human in the loop · DAST &amp; API Security · DevOps Study Hub">
+<meta name="twitter:description" content="An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "AI-native DAST: triage and remediation with a human in the loop", "description": "An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/ai-native-dast.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "AI-native DAST", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/ai-native-dast.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. DAST &amp; API Security</a></nav>
+<article><h1>AI-native DAST: triage and remediation with a human in the loop</h1>
+<p class="meta">Module 32 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An AI-native DevSecOps engineer uses AI where it saves time and keeps a human where judgement matters. Good uses: grouping a 200-line report into root causes ("these 40 alerts are one missing header in one proxy"), drafting a proposed fix and the test that proves it, explaining an unfamiliar rule, and writing the triage note. Bad uses: letting an agent merge fixes or edit suppression files by itself, or pasting reports containing tokens, cookies or customer data into an external service.</p>
+<p>Safe pattern: export the JSON report, strip secrets (cookies, Authorization values, personal data), ask the model to classify each alert as likely real, likely false positive or needs a human, and to propose a patch as a pull request. A person reviews every patch, and the re-scan decides whether it worked. Treat the model's answer as a suggestion that must be proven by evidence. Also remember the reverse side: LLM apps and agents have their own endpoints, and DAST on them covers only the HTTP surface; prompt-level risks need separate tests.</p></div>
+<p>Think of a junior assistant who reads the whole scan report overnight and leaves sorted notes on your desk. You still decide. An AI-native DevSecOps engineer uses AI where it saves time and keeps a person where judgement matters.</p>
+<p>Good uses: grouping a long report into root causes (forty alerts that are really one missing header in one proxy), explaining an unfamiliar rule, drafting a fix with the test that proves it, and writing the triage note.</p>
+<p>Bad uses: letting an agent merge fixes or edit suppression files by itself, and pasting reports full of tokens, cookies or customer data into an external service.</p>
+<p>A safe pattern has four steps. Export the JSON report. Strip secrets such as cookies, Authorization values and personal data, then grep the result to check. Ask the model to label each alert likely real, likely false positive or needs a human, and to propose the smallest patch as a pull request. A person reviews the patch, and the re-scan plus your tests decide whether it worked.</p>
+<p>Treat every model answer as a suggestion that must be proven by evidence. Also remember that LLM apps and agents have prompt-level risks that an HTTP scanner cannot see, so they need their own tests.</p>
+<p class="flow"><b>The animation shows:</b> JSON report → Redact secrets → AI triage → You review → Re-scan. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Prepare a report for AI triage without leaking secrets</h3><p>Strip risky fields, then hand only the alert summaries to a model. A person still reviews every suggestion.</p>
+<pre tabindex="0"><code class="language-bash"># keep rule, risk, name, URLs and solution; drop evidence, request and response bodies, cookies
+jq '[.site[].alerts[] | {pluginid, name, riskdesc, solution, urls: [.instances[].uri] | unique}]' \
+  zap-out/report.json &gt; zap-out/for-triage.json
+# check nothing sensitive slipped in before sharing anywhere
+grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.json &amp;&amp; echo &quot;REVIEW BEFORE SHARING&quot; || echo &quot;looks clean&quot;
+# prompt idea: &quot;Group these alerts by root cause. Mark each likely real, likely false positive, or needs human.
+# Propose the smallest fix as a diff and the test that proves it. Do not suggest anything outside our own app.&quot;
+</code></pre>
+<h2>Try it</h2><p>Run the redaction example on your report, then grep for the words token and cookie in the output. If nothing prints, the file is safe to discuss with an AI tool.</p>
+<h2>Exercise</h2><p>Drop the sensitive fields: keep only the rule ID, name and risk from each alert.</p><pre tabindex="0"><code>jq &#x27;[.site[].alerts[] | {___, name, riskdesc}]&#x27; report.json</code></pre><p class="hint">Hint: The numeric rule ID field.</p>
+<p class="cta"><a class="btn" href="../../#dast/ai-native-dast">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="dast-in-ci.html">❮ DAST in CI</a><a rel="next" href="../policy-as-code/valid-vs-safe.html">Valid vs safe ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

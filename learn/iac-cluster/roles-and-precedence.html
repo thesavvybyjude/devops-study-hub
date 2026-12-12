@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Roles and variable precedence · Project: A Cluster with Terraform and Ansible · DevOps Study Hub</title>
+<meta name="description" content="A role is a folder with a standard layout (tasks, handlers, templates, defaults, vars, files) that packages one job, so a playbook is a short list of…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/roles-and-precedence.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Roles and variable precedence · Project: A Cluster with Terraform and Ansible · DevOps Study Hub">
+<meta property="og:description" content="A role is a folder with a standard layout (tasks, handlers, templates, defaults, vars, files) that packages one job, so a playbook is a short list of…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/roles-and-precedence.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roles and variable precedence · Project: A Cluster with Terraform and Ansible · DevOps Study Hub">
+<meta name="twitter:description" content="A role is a folder with a standard layout (tasks, handlers, templates, defaults, vars, files) that packages one job, so a playbook is a short list of…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Roles and variable precedence", "description": "A role is a folder with a standard layout (tasks, handlers, templates, defaults, vars, files) that packages one job, so a playbook is a short list of…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/roles-and-precedence.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Project: A Cluster with Terraform and Ansible", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Project: A Cluster with Terraform and Ansible", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/"}, {"@type": "ListItem", "position": 4, "name": "Roles and precedence", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/iac-cluster/roles-and-precedence.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">43. Project: A Cluster with Terraform and Ansible</a></nav>
+<article><h1>Roles and variable precedence</h1>
+<p class="meta">Module 43 of 48 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>role</strong> is a folder with a standard layout (<code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>, <code>vars</code>, <code>files</code>) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with <code>-e</code>, which always win. Put sensible defaults in <code>defaults/main.yml</code> so users can override them, and keep <code>vars/main.yml</code> for values that should not change.</p></div>
+<p>A <strong>role</strong> is a folder with a standard layout (<code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>, <code>vars</code>, <code>files</code>) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with <code>-e</code>, which always win. Put sensible defaults in <code>defaults/main.yml</code> so users can override them, and keep <code>vars/main.yml</code> for values that should not change.</p>
+<p class="flow"><b>The animation shows:</b> Role defaults → Inventory vars → Extra vars. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Role: prepare the nodes</h3><p>The role has defaults you can override, a task file and a handler that restarts containerd only when its config changed.</p>
+<pre tabindex="0"><code class="language-yaml"># roles/common/defaults/main.yml
+k8s_minor: &quot;v1.34&quot;
+---
+# roles/common/tasks/main.yml
+- name: Turn swap off now
+  ansible.builtin.command: swapoff -a
+  when: ansible_swaptotal_mb &gt; 0
+
+- name: Remove swap from fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#].* swap .*)$'
+    replace: '# \1'
+
+- name: Load kernel modules at boot
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/k8s.conf
+    content: |
+      overlay
+      br_netfilter
+
+- name: Load kernel modules now
+  community.general.modprobe:
+    name: &quot;{{ item }}&quot;
+    state: present
+  loop: [overlay, br_netfilter]
+
+- name: Set network sysctls
+  ansible.posix.sysctl:
+    name: &quot;{{ item.key }}&quot;
+    value: &quot;{{ item.value }}&quot;
+    sysctl_file: /etc/sysctl.d/k8s.conf
+    reload: true
+  loop:
+    - { key: net.bridge.bridge-nf-call-iptables, value: &quot;1&quot; }
+    - { key: net.bridge.bridge-nf-call-ip6tables, value: &quot;1&quot; }
+    - { key: net.ipv4.ip_forward, value: &quot;1&quot; }
+</code></pre>
+<h3>Role: containerd and the Kubernetes packages</h3><p>A handler restarts containerd only when its config file changes.</p>
+<pre tabindex="0"><code class="language-yaml"># roles/containerd/tasks/main.yml
+- name: Install containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+    update_cache: true
+
+- name: Write the default config once
+  ansible.builtin.shell: &quot;containerd config default &gt; /etc/containerd/config.toml&quot;
+  args:
+    creates: /etc/containerd/config.toml
+
+- name: Use the systemd cgroup driver
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Restart containerd
+
+- name: Make sure containerd runs
+  ansible.builtin.service:
+    name: containerd
+    state: started
+    enabled: true
+---
+# roles/containerd/handlers/main.yml
+- name: Restart containerd
+  ansible.builtin.service:
+    name: containerd
+    state: restarted
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which kind of variable has the highest precedence?</p><pre tabindex="0"><code>-___ vars on the command line</code></pre><p class="hint">Hint: ansible-playbook -e.</p>
+<p class="cta"><a class="btn" href="../../#iac-cluster/roles-and-precedence">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="handlers-check-mode-diff.html">❮ Handlers, check mode, diff</a><a rel="next" href="vms-to-cluster-as-roles.html">VMs to cluster as roles ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

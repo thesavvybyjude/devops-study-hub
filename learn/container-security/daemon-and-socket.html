@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The Docker daemon and socket are root · Container Security · DevOps Study Hub</title>
+<meta name="description" content="The Docker client talks to the daemon through /var/run/docker.sock (a Unix socket) or a TCP port. Anyone who can use that socket can start a container…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/daemon-and-socket.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The Docker daemon and socket are root · Container Security · DevOps Study Hub">
+<meta property="og:description" content="The Docker client talks to the daemon through /var/run/docker.sock (a Unix socket) or a TCP port. Anyone who can use that socket can start a container…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/daemon-and-socket.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Docker daemon and socket are root · Container Security · DevOps Study Hub">
+<meta name="twitter:description" content="The Docker client talks to the daemon through /var/run/docker.sock (a Unix socket) or a TCP port. Anyone who can use that socket can start a container…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The Docker daemon and socket are root", "description": "The Docker client talks to the daemon through /var/run/docker.sock (a Unix socket) or a TCP port. Anyone who can use that socket can start a container…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/daemon-and-socket.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Daemon and socket", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/daemon-and-socket.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
+<article><h1>The Docker daemon and socket are root</h1>
+<p class="meta">Module 8 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code> (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why <strong>adding a user to the <code>docker</code> group is equivalent to giving them root</strong>, why <strong>mounting the socket into a container is almost never acceptable</strong> (a classic CI shortcut), and why the plain-text API port <strong>2375 must never be exposed</strong>. If remote access is needed use an SSH context (<code>docker context create ... host=ssh://user@host</code>) or TLS with client certificates on <strong>2376</strong>, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.</p></div>
+<p>Imagine a hotel desk clerk who will cut a master key for anyone who asks politely. You do not need to be the manager. You only need to reach the desk.</p>
+<p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code>, a Unix socket, or through a TCP port. The daemon runs as root. Anyone who can use that socket can start a container with the whole host filesystem mounted, which is the same as being root on the host.</p>
+<p>Three rules follow from that:</p>
+<ul>
+<li>Adding a user to the <code>docker</code> group is the same as giving them root.</li>
+<li>Mounting the socket into a container is almost never acceptable, even though it is a common CI shortcut.</li>
+<li>The plain-text API on port <strong>2375</strong> must never be exposed. If you need a remote daemon, use an SSH context, or TLS with client certificates on port <strong>2376</strong>, plus a firewall.</li>
+</ul>
+<p>For CI builds, prefer daemonless or rootless builders such as Kaniko, Buildah or rootless BuildKit, instead of a shared privileged daemon.</p>
+<p>You can measure your host against the CIS Docker Benchmark with Docker Bench for Security, which prints PASS, WARN and INFO lines.</p>
+<p>Use SSH contexts for remote work, keep the daemon off the network, and treat group membership as a privileged decision.</p>
+<p class="flow"><b>The animation shows:</b> CI container → docker.sock → Docker daemon → Host files → SSH context. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Docker daemon hardening on Ubuntu</h3><p>Host-level settings; always keep the daemon off the network.</p>
+<pre tabindex="0"><code class="language-bash">sudo mkdir -p /etc/docker
+sudo tee /etc/docker/daemon.json &gt;/dev/null &lt;&lt;'EOF'
+{
+  &quot;no-new-privileges&quot;: true,
+  &quot;live-restore&quot;: true,
+  &quot;log-driver&quot;: &quot;json-file&quot;,
+  &quot;log-opts&quot;: { &quot;max-size&quot;: &quot;20m&quot;, &quot;max-file&quot;: &quot;5&quot; }
+}
+EOF
+sudo systemctl restart docker
+ss -tlnp | grep -E ':2375|:2376' || echo &quot;daemon not listening on TCP: good&quot;
+# remote use: SSH context, never a bare TCP port
+docker context create prod --docker &quot;host=ssh://deploy@203.0.113.10&quot;
+docker --context prod ps
+# ufw does not control published Docker ports by default; bind to 127.0.0.1 or put a reverse proxy in front
+</code></pre>
+<h3>Docker Bench for Security (CIS check of a host)</h3><p>Benchmark your own machine against CIS recommendations.</p>
+<pre tabindex="0"><code class="language-bash">git clone https://github.com/docker/docker-bench-security.git
+cd docker-bench-security &amp;&amp; sudo sh docker-bench-security.sh   # PASS, WARN, INFO lines per CIS item
+# read WARN lines first; fix, rerun, and keep the result as evidence
+</code></pre>
+<h2>Try it</h2><p>Run <code>ss -tlnp | grep -E ':2375|:2376' || echo "daemon not listening on TCP: good"</code>. If you see the message with the word good, your daemon is not reachable over the network.</p>
+<h2>Exercise</h2><p>Which port is the unauthenticated plain-text Docker API that must never be exposed?</p><pre tabindex="0"><code>Never expose port ___ on the Docker daemon.</code></pre><p class="hint">Hint: The TLS version is one number higher, at 2376.</p>
+<p class="cta"><a class="btn" href="../../#container-security/daemon-and-socket">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="resource-limits.html">❮ Resource limits</a><a rel="next" href="runtime-checklist.html">Runtime checklist ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

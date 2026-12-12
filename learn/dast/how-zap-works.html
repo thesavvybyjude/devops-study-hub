@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>How ZAP works · DAST &amp; API Security · DevOps Study Hub</title>
+<meta name="description" content="ZAP is an intercepting proxy with automation on top. A spider follows links to map pages and parameters. The AJAX spider drives a real headless browser so…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/how-zap-works.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="How ZAP works · DAST &amp; API Security · DevOps Study Hub">
+<meta property="og:description" content="ZAP is an intercepting proxy with automation on top. A spider follows links to map pages and parameters. The AJAX spider drives a real headless browser so…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/how-zap-works.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How ZAP works · DAST &amp; API Security · DevOps Study Hub">
+<meta name="twitter:description" content="ZAP is an intercepting proxy with automation on top. A spider follows links to map pages and parameters. The AJAX spider drives a real headless browser so…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "How ZAP works", "description": "ZAP is an intercepting proxy with automation on top. A spider follows links to map pages and parameters. The AJAX spider drives a real headless browser so…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/how-zap-works.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "How ZAP works", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/how-zap-works.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. DAST &amp; API Security</a></nav>
+<article><h1>How ZAP works</h1>
+<p class="meta">Module 32 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>ZAP is an intercepting proxy with automation on top. A <strong>spider</strong> follows links to map pages and parameters. The <strong>AJAX spider</strong> drives a real headless browser so it also finds links that JavaScript builds, which matters for single-page apps. <strong>Passive scanning</strong> reads every response that passes through and flags problems without sending anything extra (headers, cookies, comments). <strong>Active scanning</strong> sends crafted requests to test for weaknesses, so it is slower and more intrusive.</p>
+<p>A <strong>context</strong> groups the URLs that belong to your app so ZAP stays in scope. A <strong>scan policy</strong> decides which test categories run and how sensitive they are. Each category has a threshold (how little evidence triggers an alert; lower gives more findings and more noise) and a strength (how many variations are tried). Turn off categories that cannot apply, for example database tests on an app with no database.</p></div>
+<p>Picture a school inspector who first walks every corridor to draw a map, then peeks into each classroom without disturbing anyone, and only later runs a drill. ZAP does the same in three moves.</p>
+<p>The spider is the mapper. It follows links to find pages and parameters. A normal spider reads raw HTML, so it misses links that JavaScript builds. The AJAX spider drives a real headless browser, so single-page apps show their routes too.</p>
+<p>Passive scanning is the quiet peek. ZAP reads every response that flows through it and flags problems such as missing headers or risky cookies. It sends nothing extra, so it is safe.</p>
+<p>Active scanning is the drill. ZAP sends crafted requests to test for weaknesses. It is slower and more intrusive, so it belongs on a test copy.</p>
+<p>Two settings keep scans sane. A context lists the URLs that belong to your app, so ZAP stays in scope. A scan policy chooses which test categories run, each with a threshold (how little evidence triggers an alert; lower means more noise) and a strength (how many variations to try). Switch off categories that cannot apply, such as database tests when the app has no database.</p>
+<p class="flow"><b>The animation shows:</b> ZAP → Spider → Passive checks → Your app → Active scan. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Add the AJAX spider and a longer crawl</h3><p>Single-page apps build links in JavaScript; the AJAX spider finds them.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --network host -v &quot;$PWD/zap-out:/zap/wrk:rw&quot; \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://127.0.0.1:3000 \
+  -j -m 3 -r report-ajax.html
+# -j adds the AJAX spider (headless browser); -m 3 spiders up to 3 minutes instead of 1
+</code></pre>
+<h2>Try it</h2><p>Run a baseline scan twice against Juice Shop, once without the AJAX flag and once with it. Compare how many URLs the report lists in each run.</p>
+<h2>Exercise</h2><p>Add the AJAX spider to a baseline scan.</p><pre tabindex="0"><code>zap-baseline.py -t http://127.0.0.1:3000 ___</code></pre><p class="hint">Hint: A single short letter flag.</p>
+<p class="cta"><a class="btn" href="../../#dast/how-zap-works">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scan-only-what-you-own.html">❮ Scan only what you own</a><a rel="next" href="three-scan-types.html">Three scan types ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

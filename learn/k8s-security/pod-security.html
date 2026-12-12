@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Pod Security: securityContext and Pod Security Admission · Kubernetes Security · DevOps Study Hub</title>
+<meta name="description" content="A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Pod Security: securityContext and Pod Security Admission · Kubernetes Security · DevOps Study Hub">
+<meta property="og:description" content="A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pod Security: securityContext and Pod Security Admission · Kubernetes Security · DevOps Study Hub">
+<meta name="twitter:description" content="A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Pod Security: securityContext and Pod Security Admission", "description": "A container is just a Linux process, and a weak pod spec can hand it the node. The securityContext tightens it: runAsNonRoot: true, a numeric runAsUser…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Pod Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/pod-security.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Kubernetes Security</a></nav>
+<article><h1>Pod Security: securityContext and Pod Security Admission</h1>
+<p class="meta">Module 18 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A container is just a Linux process, and a weak pod spec can hand it the node. The <strong>securityContext</strong> tightens it: <code>runAsNonRoot: true</code>, a numeric <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Avoid <code>privileged: true</code>, <code>hostNetwork</code>, <code>hostPID</code>, and <code>hostPath</code> mounts, which break the container boundary.</p>
+<p><strong>PodSecurityPolicy was removed in Kubernetes 1.25.</strong> Its built-in replacement is <strong>Pod Security Admission (PSA)</strong>, switched on per namespace with labels. Three standard profiles: <code>privileged</code> (no limits), <code>baseline</code> (blocks known escalations) and <code>restricted</code> (current hardening best practice). Three modes: <code>enforce</code> (reject), <code>audit</code> (log) and <code>warn</code> (tell the user). Roll out with <code>warn</code> and <code>audit</code> first, then <code>enforce</code>.</p></div>
+<p>A container is only a Linux process in a costume. A loose pod spec can hand that process the keys to the node. The <strong>securityContext</strong> tightens the costume:</p>
+<ul>
+<li><code>runAsNonRoot: true</code> and a numeric <code>runAsUser</code></li>
+<li><code>allowPrivilegeEscalation: false</code></li>
+<li><code>readOnlyRootFilesystem: true</code></li>
+<li><code>capabilities.drop: [ALL]</code></li>
+<li><code>seccompProfile: RuntimeDefault</code></li>
+</ul>
+<p>Avoid <code>privileged: true</code>, <code>hostNetwork</code>, <code>hostPID</code> and <code>hostPath</code> mounts, because they break the wall between the container and the node.</p>
+<p>Writing a good spec is not enough, because someone can forget. <strong>Pod Security Admission (PSA)</strong> is the built-in doorman. PodSecurityPolicy was removed in Kubernetes 1.25, and PSA replaced it. You switch it on per namespace with labels, and it needs no extra install.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Profile</td>
+<td>privileged, baseline, restricted</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>enforce (reject), audit (log), warn (tell the user)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>restricted</code> profile is the current hardening best practice. To roll it out safely, add the warn and audit labels first and read what would break. Fix those workloads, and only then change the label to enforce.</p>
+<p class="flow"><b>The animation shows:</b> privileged pod → hardened pod → PSA restricted → Running pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Harden a pod with securityContext</h3><p>A restricted-profile-compatible Deployment. Every field here is a common interview point.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      serviceAccountName: api-sa
+      automountServiceAccountToken: false
+      securityContext:                      # pod-level
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: ghcr.io/example/api:1.4.2   # pinned tag; use @sha256 digest in production
+          securityContext:                   # container-level
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true     # app must write only to mounted volumes
+            capabilities: { drop: [&quot;ALL&quot;] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes:
+        - name: tmp
+          emptyDir: {}                       # writable scratch space despite read-only root
+</code></pre>
+<h3>Enforce Pod Security Admission on a namespace</h3><p>Start in warn and audit mode, then enforce. Labels only; no extra install needed.</p>
+<pre tabindex="0"><code class="language-bash">kubectl create namespace shop
+# Warn and audit first so you can see what would break
+kubectl label namespace shop \
+  pod-security.kubernetes.io/warn=restricted \
+  pod-security.kubernetes.io/audit=restricted
+# Then enforce
+kubectl label namespace shop --overwrite pod-security.kubernetes.io/enforce=restricted
+# Test: a privileged pod must now be rejected
+kubectl -n shop run bad --image=nginx:1.27 --privileged
+# Expected: Error ... violates PodSecurity &quot;restricted:latest&quot;
+</code></pre>
+<h2>Try it</h2><p>On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.27 --privileged. It worked if you get an error that mentions violates PodSecurity.</p>
+<h2>Exercise</h2><p>Make the shop namespace reject pods that break the restricted profile.</p><pre tabindex="0"><code>kubectl label namespace shop pod-security.kubernetes.io/___=restricted</code></pre><p class="hint">Hint: It is the mode that blocks, not the ones that only log or warn.</p>
+<p class="cta"><a class="btn" href="../../#k8s-security/pod-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="secrets.html">❮ Secrets</a><a rel="next" href="networkpolicy.html">NetworkPolicy ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Supply chain traps in dependency names · Secure Coding, SAST &amp; SCA · DevOps Study Hub</title>
+<meta name="description" content="Attackers do not always break your code; sometimes they get yours to install theirs. Typosquatting registers a package with a name one letter off a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/supply-chain.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Supply chain traps in dependency names · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta property="og:description" content="Attackers do not always break your code; sometimes they get yours to install theirs. Typosquatting registers a package with a name one letter off a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/supply-chain.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Supply chain traps in dependency names · Secure Coding, SAST &amp; SCA · DevOps Study Hub">
+<meta name="twitter:description" content="Attackers do not always break your code; sometimes they get yours to install theirs. Typosquatting registers a package with a name one letter off a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Supply chain traps in dependency names", "description": "Attackers do not always break your code; sometimes they get yours to install theirs. Typosquatting registers a package with a name one letter off a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/supply-chain.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secure Coding, SAST & SCA", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secure Coding, SAST & SCA", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/"}, {"@type": "ListItem", "position": 4, "name": "Supply chain", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secure-code/supply-chain.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">29. Secure Coding, SAST &amp; SCA</a></nav>
+<article><h1>Supply chain traps in dependency names</h1>
+<p class="meta">Module 29 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Attackers do not always break your code; sometimes they get yours to install theirs. <strong>Typosquatting</strong> registers a package with a name one letter off a popular one. <strong>Dependency confusion</strong> happens when a build can see both a private and a public package index and a public package with the same name and a higher version wins.</p>
+<p>Defences are cheap. Use a single trusted registry or proxy for installs and avoid <code>--extra-index-url</code> for private names. Reserve your internal package names on public registries. Pin versions and hashes (<code>pip install --require-hashes</code>, lock files, <code>npm ci</code>). Disable install scripts where you can (<code>npm ci --ignore-scripts</code>). Review any new dependency like new code: who maintains it, how old is it, does it do more than its name says?</p></div>
+<p>Imagine you ask a courier for a package from Shop A, and a fake shop with almost the same name sends a box of junk. The courier did exactly what you said. The mistake was in the name.</p>
+<p>Two attacks play on names. <strong>Typosquatting</strong> publishes a package whose name is one letter away from a popular one, hoping someone mistypes the install command. <strong>Dependency confusion</strong> happens when a build can see both a private package index and the public one. If a public package has the same name as your internal one but a higher version number, the installer may pick the public copy.</p>
+<p>The defences are cheap and boring, which is why they work:</p>
+<ul>
+<li>Install from one trusted index or proxy. Avoid <code>--extra-index-url</code> for private package names.</li>
+<li>Reserve your internal package names on public registries so nobody else can claim them.</li>
+<li>Pin exact versions and hashes with <code>pip install --require-hashes</code>, and use lock files and <code>npm ci</code>.</li>
+<li>Disable install scripts where you can, for example <code>npm ci --ignore-scripts</code>.</li>
+<li>Review a new dependency like new code: who maintains it, how old is it, and does it do more than its name says?</li>
+</ul>
+<p>Run builds in an isolated container with limited network access, so even a surprise cannot reach far.</p>
+<p class="flow"><b>The animation shows:</b> Build job → Private index → Public index → Hash pin → Safe install. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Keep dependency installs safe</h3><p>Cheap habits that close the typosquatting and confusion gaps.</p>
+<pre tabindex="0"><code class="language-bash"># Python: exact pins with hashes, only from your one trusted index
+pip install pip-tools
+pip-compile --generate-hashes -o requirements.txt requirements.in
+pip install --require-hashes -r requirements.txt
+# Never use --extra-index-url for private package names
+# Node: exact lockfile install, no install hooks
+npm ci --ignore-scripts
+# Before adding any new package, look at its age, maintainers and downloads
+pip index versions requests         # shows available versions
+npm view express time.modified maintainers
+</code></pre>
+<h2>Try it</h2><p>Run pip-compile --generate-hashes on a small requirements.in, then install with --require-hashes. Edit one hash in the file and confirm the install is refused.</p>
+<h2>Exercise</h2><p>Install only packages whose hashes are listed in the file.</p><pre tabindex="0"><code>pip install ___ -r requirements.txt</code></pre><p class="hint">Hint: The flag says that hashes are required.</p>
+<p class="cta"><a class="btn" href="../../#secure-code/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="fixing-the-api.html">❮ Fixing the API</a><a rel="next" href="ai-with-review.html">AI with review ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

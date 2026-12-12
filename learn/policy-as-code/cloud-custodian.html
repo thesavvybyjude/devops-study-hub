@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Auditing a live cloud with Cloud Custodian · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-custodian.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Auditing a live cloud with Cloud Custodian · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-custodian.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Auditing a live cloud with Cloud Custodian · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Auditing a live cloud with Cloud Custodian", "description": "Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-custodian.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Cloud Custodian", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/cloud-custodian.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Auditing a live cloud with Cloud Custodian</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Scanners judge code, but real accounts also contain things made by hand, by old scripts, or by other teams. Cloud Custodian is an open-source rules engine that queries a live account and filters resources. A policy names a <code>resource</code> (such as <code>aws.s3</code>), <code>filters</code> to select the bad ones, and optional <code>actions</code>. Start with filters only: a read-only audit that writes the list of offenders to a file.</p>
+<p>Remediation actions (tag, notify, close a public bucket) come later and only with a human approval path, because a wrong auto-fix on production data is its own incident. Custodian can run pull-style from a laptop or CI, on a schedule, or event-driven from CloudTrail.</p></div>
+<p>A building inspector does not read the architect's plans. They walk through the real building with a clipboard. Cloud Custodian is that inspector for your cloud account.</p>
+<p>Scanners judge code, but a real account also holds things made by hand in the console, by old scripts, or by other teams. Custodian queries the live account, so it finds what no Terraform file ever described.</p>
+<p>A policy is a small YAML file. It names a <code>resource</code> such as <code>aws.s3</code>, a list of <code>filters</code> that select the offenders, and optional <code>actions</code>. The <code>check-public-block</code> filter, with no keys, returns buckets that do not have all four public-access blocks switched on. Another filter, <code>bucket-encryption</code> with <code>state: false</code>, finds buckets without default encryption. A tag filter finds buckets without an <code>owner</code>.</p>
+<p>Begin with filters only. <code>custodian validate</code> checks the file offline, and <code>custodian run --dryrun -s out</code> writes the list of offenders to <code>out/&lt;policy&gt;/resources.json</code> without touching anything. Use a read-only profile such as the AWS-managed <code>SecurityAudit</code> policy. Reading bucket settings costs almost nothing, but use a sandbox account to be safe.</p>
+<p>Actions that tag, notify or close buckets can come later, and only with a human approval path. A wrong automatic fix on production data is its own incident. Custodian can also run on a schedule or react to CloudTrail events.</p>
+<p class="flow"><b>The animation shows:</b> Custodian policy → custodian run → AWS account → resources.json → Reviewer. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Audit S3 buckets with Cloud Custodian</h3><p>Filters only, so this is a read-only audit. Validation works offline; running needs read-only AWS credentials (the AWS-managed <code>SecurityAudit</code> policy is enough). S3 list and read calls cost essentially nothing, but use a sandbox or a read-only role.</p>
+<pre tabindex="0"><code class="language-yaml"># s3-audit.yml
+policies:
+  - name: s3-missing-public-block
+    resource: aws.s3
+    description: Buckets that do not have all four public access blocks on.
+    filters:
+      - type: check-public-block          # with no keys it returns buckets missing any block
+  - name: s3-no-default-encryption
+    resource: aws.s3
+    filters:
+      - type: bucket-encryption
+        state: false                      # buckets without default encryption
+  - name: s3-no-owner-tag
+    resource: aws.s3
+    filters:
+      - &quot;tag:owner&quot;: absent
+</code></pre>
+<pre tabindex="0"><code class="language-bash">custodian validate s3-audit.yml                          # schema check, works offline
+custodian schema aws.s3                                  # list available filters and actions
+export AWS_PROFILE=audit-readonly                        # a profile that only has SecurityAudit
+custodian run --dryrun -s out s3-audit.yml               # writes results under ./out/&lt;policy-name&gt;/
+jq length out/s3-missing-public-block/resources.json     # how many offenders
+jq -r '.[].Name' out/s3-missing-public-block/resources.json   # their names
+</code></pre>
+<h2>Try it</h2><p>Run custodian validate on the audit file, which needs no account. If you have a sandbox profile, run the dry run too, and you know it worked when out/ holds a resources.json for each policy.</p>
+<h2>Exercise</h2><p>Run the Custodian policy without executing any actions.</p><pre tabindex="0"><code>custodian run ___ -s out s3-audit.yml</code></pre><p class="hint">Hint: A flag meaning pretend to do it, with no hyphen between the two words.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/cloud-custodian">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="audit-then-enforce.html">❮ Audit then enforce</a><a rel="next" href="drift.html">Drift ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

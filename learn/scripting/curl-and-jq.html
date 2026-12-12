@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>JSON and APIs with curl and jq · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="DevOps tools expose APIs as well as CLIs. curl makes HTTP calls; jq slices JSON. The pair covers most cloud and GitHub automation. Read the API reference…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/curl-and-jq.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="JSON and APIs with curl and jq · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="DevOps tools expose APIs as well as CLIs. curl makes HTTP calls; jq slices JSON. The pair covers most cloud and GitHub automation. Read the API reference…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/curl-and-jq.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JSON and APIs with curl and jq · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="DevOps tools expose APIs as well as CLIs. curl makes HTTP calls; jq slices JSON. The pair covers most cloud and GitHub automation. Read the API reference…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "JSON and APIs with curl and jq", "description": "DevOps tools expose APIs as well as CLIs. curl makes HTTP calls; jq slices JSON. The pair covers most cloud and GitHub automation. Read the API reference…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/curl-and-jq.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "curl and jq", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/curl-and-jq.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>JSON and APIs with curl and jq</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>DevOps tools expose APIs as well as CLIs. <code>curl</code> makes HTTP calls; <code>jq</code> slices JSON. The pair covers most cloud and GitHub automation. Read the API reference to find the endpoint and method (for GitHub the host is <code>api.github.com</code>, not <code>github.com</code>).</p>
+<p>Useful flags: <code>curl -sS</code> (silent but show errors), <code>-f</code> (fail on HTTP 4xx/5xx so <code>set -e</code> notices), <code>-L</code> (follow redirects), <code>-H</code> (header), <code>-X POST -d '...'</code>. <code>jq -r</code> prints raw strings without quotes. API permissions mirror the UI: if you cannot see something in the web interface, the API will refuse too.</p></div>
+<p>Think of an API as a restaurant counter for programs. You do not walk into the kitchen. You ask at the counter in a fixed format, and you get back a tidy tray of data. <code>curl</code> is how your script asks, and <code>jq</code> is the tool that picks the right items off the tray.</p>
+<p>Most web APIs reply in JSON. For GitHub the host is <code>api.github.com</code>, not <code>github.com</code>. Read the API reference to find the endpoint and the method.</p>
+<p>Useful curl flags:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-s</code></td>
+<td>silent, no progress bar</td>
+</tr>
+<tr>
+<td><code>-S</code></td>
+<td>still show errors</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>fail on HTTP 4xx and 5xx</td>
+</tr>
+<tr>
+<td><code>-H</code></td>
+<td>add a header</td>
+</tr>
+<tr>
+<td><code>-L</code></td>
+<td>follow redirects</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>jq</code>, <code>.[] | .name</code> walks a list and picks a field, <code>select(...)</code> filters, and <code>-r</code> prints raw strings without quotes. Always use <code>curl -f</code> first. Otherwise a 404 error body reaches jq as an object, and you meet the confusing message <code>cannot index string with string</code>.</p>
+<p>API permissions mirror the web interface: if you cannot see something there, the API refuses too. Send tokens from environment variables, never from text inside the script.</p>
+<p class="flow"><b>The animation shows:</b> script.sh → curl -fsS → api.github.com → jq -r → Report. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>jq: parse JSON</h3><p><code>jq</code> is the standard JSON tool in scripts (<code>yq</code> is the YAML equivalent). Install it first.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y jq        # install jq on Ubuntu
+
+echo '{&quot;users&quot;:[{&quot;name&quot;:&quot;ada&quot;,&quot;admin&quot;:true},{&quot;name&quot;:&quot;bob&quot;,&quot;admin&quot;:false}]}' &gt; users.json
+
+jq -r '.users[].name' users.json                 # ada, bob (raw strings)
+jq -r '.users[] | select(.admin == true) | .name' users.json   # only admins: ada
+jq '.users | length' users.json                  # count: 2
+jq -r '.users[] | [.name, .admin] | @csv' users.json           # CSV rows
+</code></pre>
+<h3>Call a REST API with curl and jq</h3><p>Public GitHub data needs no token. This lists the open pull requests of a repo.</p>
+<pre tabindex="0"><code class="language-bash">#!/bin/bash
+set -euo pipefail
+
+owner=&quot;${1:?owner}&quot;; repo=&quot;${2:?repo}&quot;
+api=&quot;https://api.github.com&quot;
+
+# -f fails on HTTP errors, -sS hides progress but still prints errors
+curl -fsS -H &quot;Accept: application/vnd.github+json&quot; \
+  &quot;$api/repos/$owner/$repo/pulls?state=open&quot; \
+  | jq -r '.[] | &quot;#\(.number) \(.title) (\(.user.login))&quot;'
+</code></pre>
+<h3>Authenticated API calls without leaking the token</h3><p>Read secrets from the environment, never from the script text. Passing the header through stdin keeps the token out of the process list.</p>
+<pre tabindex="0"><code class="language-bash">#!/bin/bash
+set -euo pipefail
+
+: &quot;${GITHUB_TOKEN:?export GITHUB_TOKEN first (fine-grained token, read-only scope)}&quot;
+owner=&quot;${1:?owner}&quot;; repo=&quot;${2:?repo}&quot;
+
+# curl -H @- reads headers from stdin, so the token is not visible in ps output
+printf 'Authorization: Bearer %s\n' &quot;$GITHUB_TOKEN&quot; | curl -fsS -H @- \
+  &quot;https://api.github.com/repos/$owner/$repo/collaborators&quot; \
+  | jq -r '.[] | select(.permissions.pull == true) | .login'
+# note: a wrong repo or missing rights returns an error object, and jq then
+# complains &quot;cannot index string with string&quot;; -f makes curl fail first instead
+</code></pre>
+<h2>Try it</h2><p>Run <code>curl -fsS https://api.github.com/zen</code>. GitHub replies with one short sentence of design wisdom.</p>
+<h2>Exercise</h2><p>Make curl fail on HTTP errors (the quiet flags are already there).</p><pre tabindex="0"><code>curl ___ -sS https://api.github.com/zen</code></pre><p class="hint">Hint: It is the single letter for fail.</p>
+<p class="cta"><a class="btn" href="../../#scripting/curl-and-jq">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="safe-mode.html">❮ Safe mode</a><a rel="next" href="trap-and-cleanup.html">trap and cleanup ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

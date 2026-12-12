@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Security groups vs network ACLs · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="A security group (SG) is a stateful firewall on the instance&#x27;s network interface: allow rules only, inbound denied by default, return traffic…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/security-groups.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Security groups vs network ACLs · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="A security group (SG) is a stateful firewall on the instance&#x27;s network interface: allow rules only, inbound denied by default, return traffic…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/security-groups.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Security groups vs network ACLs · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="A security group (SG) is a stateful firewall on the instance&#x27;s network interface: allow rules only, inbound denied by default, return traffic…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Security groups vs network ACLs", "description": "A security group (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/security-groups.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "Security groups", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/security-groups.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>Security groups vs network ACLs</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>security group</strong> (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic automatically allowed. A rule's source can be a CIDR or <strong>another security group</strong>, which is the clean way to say "only the app tier may reach the database on 5432" without caring about IPs. A <strong>network ACL</strong> sits on the subnet, is stateless (open both directions), supports Allow and Deny, and evaluates numbered rules in order. Use SGs for almost everything and an NACL only as an extra layer such as blocking a bad IP range. Never leave SSH (22) open to <code>0.0.0.0/0</code>.</p></div>
+<p>A security group is like a bouncer standing at the door of one particular flat. He only has a guest list (allow rules), and anyone who left through the door is let back in without a second check. A network ACL is more like the gate guard for the whole street, who checks both directions and can also turn named people away.</p>
+<p>A <strong>security group</strong> (SG) attaches to the instance's network interface. It is <strong>stateful</strong>, so reply traffic is allowed automatically. It has <strong>allow rules only</strong>, and inbound traffic is denied by default.</p>
+<p>A rule's source can be a CIDR range or <strong>another security group</strong>. That second option is the clean way to say "only the app tier may reach the database on port 5432", and it keeps working when instances are replaced and IPs change.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Security group</th>
+<th>Network ACL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attached to</td>
+<td>Instance interface</td>
+<td>Subnet</td>
+</tr>
+<tr>
+<td>State</td>
+<td>Stateful</td>
+<td>Stateless</td>
+</tr>
+<tr>
+<td>Rules</td>
+<td>Allow only</td>
+<td>Allow and Deny, numbered</td>
+</tr>
+</tbody>
+</table>
+<p>Use security groups for almost everything. Add an NACL only as an extra layer, for example to block a bad IP range. And never leave SSH on port 22 open to <code>0.0.0.0/0</code>.</p>
+<p class="flow"><b>The animation shows:</b> Your laptop → Unknown host → Security group → Web server → Database. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Security group that allows only your IP</h3><p>Open SSH to a single /32, and a web port to the world only if the app is meant to be public.</p>
+<pre tabindex="0"><code class="language-bash">MYIP=$(curl -s https://checkip.amazonaws.com)
+SG=$(aws ec2 create-security-group --group-name lab-web --description &quot;lab web&quot; \
+  --vpc-id &quot;$VPC&quot; --query GroupId --output text)
+aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol tcp --port 22 --cidr &quot;$MYIP/32&quot;
+aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol tcp --port 80 --cidr 0.0.0.0/0
+# Tier-to-tier rule: DB group accepts 5432 only from the app group, not from IPs
+# aws ec2 authorize-security-group-ingress --group-id sg-DB --protocol tcp --port 5432 --source-group sg-APP
+</code></pre>
+<h2>Try it</h2><p>Open your default security group in the console and read its inbound rules. It worked if you can say, in one sentence, who is allowed in and on which port.</p>
+<h2>Exercise</h2><p>Allow SSH from exactly one address by finishing the CIDR.</p><pre tabindex="0"><code>aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol tcp --port 22 --cidr &quot;$MYIP/___&quot;</code></pre><p class="hint">Hint: A single IPv4 address uses all of its bits.</p>
+<p class="cta"><a class="btn" href="../../#aws/security-groups">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="vpc-and-subnets.html">❮ VPC and subnets</a><a rel="next" href="ec2-servers.html">EC2 servers ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

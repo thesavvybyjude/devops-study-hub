@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Security requirements · Threat Modeling &amp; Security Requirements · DevOps Study Hub</title>
+<meta name="description" content="A threat becomes useful when it turns into a security requirement: a sentence that states a required behaviour and can be tested. Bad: &quot;The app must be…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/requirements.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Security requirements · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta property="og:description" content="A threat becomes useful when it turns into a security requirement: a sentence that states a required behaviour and can be tested. Bad: &quot;The app must be…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/requirements.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Security requirements · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta name="twitter:description" content="A threat becomes useful when it turns into a security requirement: a sentence that states a required behaviour and can be tested. Bad: &quot;The app must be…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Security requirements", "description": "A threat becomes useful when it turns into a security requirement: a sentence that states a required behaviour and can be tested. Bad: \"The app must be…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/requirements.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Threat Modeling & Security Requirements", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Threat Modeling & Security Requirements", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}, {"@type": "ListItem", "position": 4, "name": "Requirements", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/requirements.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Threat Modeling &amp; Security Requirements</a></nav>
+<article><h1>Security requirements</h1>
+<p class="meta">Module 28 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A threat becomes useful when it turns into a <strong>security requirement</strong>: a sentence that states a required behaviour and can be tested. Bad: "The app must be secure." Good: "SR-12: after five failed logins in ten minutes, further attempts for that account are rejected for fifteen minutes and an audit event is written." Good requirements name the actor, the condition, the behaviour and the evidence. Use a catalogue instead of inventing everything: <strong>OWASP ASVS</strong> (Application Security Verification Standard, version 5 as of 2025) lists verifiable requirements by area and level, and NIST SSDF and your regulator's rules add more. Link each requirement back to the threat ID it reduces, and forward to the test or scanner rule that proves it. That chain (threat to requirement to ticket to test) is what auditors call traceability.</p></div>
+<p>A recipe says "bake until golden", but a good recipe also says "180 degrees for 25 minutes". A security requirement is the second kind: specific enough that someone can check it. "The app must be secure" is a wish. A requirement states <strong>who</strong>, <strong>when</strong>, <strong>what must happen</strong>, and <strong>what evidence</strong> proves it.</p>
+<p>Example: "SR-12: after five failed logins within ten minutes, further attempts for that account are rejected for fifteen minutes and an audit event is written." You can write a test for that, and the test fails if someone breaks it.</p>
+<p>You do not have to invent everything. <strong>OWASP ASVS</strong> (the Application Security Verification Standard, version 5 in 2025) lists verifiable requirements by area and level. Your regulator, the NIST secure software development framework and your customers' contracts add more.</p>
+<p>Link every requirement both ways. Backwards, to the threat ID it reduces (T-04). Forwards, to the test, ticket or scanner rule that proves it. This chain, threat to requirement to ticket to test, is what auditors call <strong>traceability</strong>, and it turns a threat model from a document into something the pipeline can enforce. A mitigated threat with no requirement and no test is just a hope, so a small script that checks the chain on every pull request is worth writing.</p>
+<p class="flow"><b>The animation shows:</b> Threat T-04 → Requirement SR-21 → Ticket → Test → CI. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Write a security requirement as a test</h3><p>A requirement is only real when something fails if it breaks. This pytest proves the lockout rule from requirement SR-12.</p>
+<pre tabindex="0"><code class="language-python"># test_login_guard.py - run: pip install pytest &amp;&amp; pytest -q
+import time
+
+class LoginGuard:
+    &quot;&quot;&quot;Reject attempts after max_failures inside the window (SR-12).&quot;&quot;&quot;
+    def __init__(self, max_failures=5, window=600, now=time.time):
+        self.max, self.window, self.now = max_failures, window, now
+        self.failures = {}                       # account -&gt; list of timestamps
+
+    def allowed(self, account):
+        t = self.now()
+        recent = [x for x in self.failures.get(account, []) if t - x &lt; self.window]
+        self.failures[account] = recent
+        return len(recent) &lt; self.max
+
+    def record_failure(self, account):
+        self.failures.setdefault(account, []).append(self.now())
+
+def test_sr12_lockout_after_five_failures():
+    clock = [1000.0]
+    g = LoginGuard(now=lambda: clock[0])
+    for _ in range(5):
+        assert g.allowed(&quot;amina&quot;)
+        g.record_failure(&quot;amina&quot;)
+    assert not g.allowed(&quot;amina&quot;)                # sixth attempt is blocked
+    assert g.allowed(&quot;tunde&quot;)                    # other accounts unaffected
+    clock[0] += 601                              # window passes
+    assert g.allowed(&quot;amina&quot;)
+</code></pre>
+<h3>Trace threat to requirement to test</h3><p>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt; threat-model/trace.csv &lt;&lt;'EOF'
+threat,requirement,test
+T-01,SR-10 idempotency key required on transfers,tests/test_idempotency.py
+T-03,SR-14 audit event for every transfer,tests/test_audit.py
+T-04,SR-21 ownership check on history,tests/test_history_ownership.py
+T-05,SR-12 lockout and rate limits,tests/test_login_guard.py
+EOF
+# fail if a mitigated threat has no trace row
+for id in $(awk -F, '$7==&quot;mitigate&quot;{print $1}' threat-model/threats.csv); do
+  grep -q &quot;^$id,&quot; threat-model/trace.csv || echo &quot;MISSING trace for $id&quot;
+done
+# also fail if a listed test file does not exist
+awk -F, 'NR&gt;1{print $3}' threat-model/trace.csv | while read -r f; do [ -f &quot;$f&quot; ] || echo &quot;MISSING file $f&quot;; done
+</code></pre>
+<h2>Try it</h2><p>Rewrite the vague sentence 'login must be secure' as one requirement with who, when, what and evidence. It worked if you can imagine the exact assert line of its test.</p>
+<h2>Exercise</h2><p>Check that every mitigated threat has a row in the trace file.</p><pre tabindex="0"><code>grep -q &quot;^$id,&quot; threat-model/___.csv || echo &quot;MISSING trace for $id&quot;</code></pre><p class="hint">Hint: The file name says what it links: a trail from threat to test.</p>
+<p class="cta"><a class="btn" href="../../#threat-modeling/requirements">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="four-responses.html">❮ Four responses</a><a rel="next" href="other-methods.html">Other methods ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

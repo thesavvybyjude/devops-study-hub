@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Infrastructure as Code on AWS: CloudFormation, CDK, Terraform · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="The automation ladder is console, then CLI, then SDK, then IaC. CloudFormation is AWS-native declarative YAML/JSON: a stack owns a set of resources…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/infrastructure-as-code.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Infrastructure as Code on AWS: CloudFormation, CDK, Terraform · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="The automation ladder is console, then CLI, then SDK, then IaC. CloudFormation is AWS-native declarative YAML/JSON: a stack owns a set of resources…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/infrastructure-as-code.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Infrastructure as Code on AWS: CloudFormation, CDK, Terraform · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="The automation ladder is console, then CLI, then SDK, then IaC. CloudFormation is AWS-native declarative YAML/JSON: a stack owns a set of resources…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Infrastructure as Code on AWS: CloudFormation, CDK, Terraform", "description": "The automation ladder is console, then CLI, then SDK, then IaC. CloudFormation is AWS-native declarative YAML/JSON: a stack owns a set of resources…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/infrastructure-as-code.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "Infrastructure as code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/infrastructure-as-code.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>Infrastructure as Code on AWS: CloudFormation, CDK, Terraform</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The automation ladder is console, then CLI, then SDK, then IaC. <strong>CloudFormation</strong> is AWS-native declarative YAML/JSON: a <strong>stack</strong> owns a set of resources, <strong>change sets</strong> preview an update, and deleting the stack deletes the resources. <strong>CDK</strong> lets you write TypeScript or Python that synthesises CloudFormation (constructs at L1 raw, L2 curated, L3 patterns; needs a one-time <code>cdk bootstrap</code>). <strong>Terraform</strong> (HashiCorp, with the open-source fork OpenTofu) is cloud-neutral and uses a state file. Choose by organisation: all-in on AWS means CloudFormation or CDK get new features first; multi-cloud or a mixed toolbox points to Terraform. This lesson uses Terraform because it is the most common in job ads.</p></div>
+<p>Clicking in the console is like cooking from memory: it works once, and nobody can repeat it exactly. Infrastructure as code is the written recipe. Anyone can follow it and get the same dish, and you can review changes before you cook.</p>
+<p>The automation ladder goes console, then CLI, then SDK, then IaC. At the top you describe the end result in files, keep them in Git and let a pipeline apply them.</p>
+<p>Three tools are common on AWS:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it is</th>
+<th>Good when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CloudFormation</td>
+<td>AWS-native YAML or JSON. A stack owns its resources and change sets preview updates.</td>
+<td>You are all-in on AWS</td>
+</tr>
+<tr>
+<td>CDK</td>
+<td>You write TypeScript or Python that becomes CloudFormation. Needs a one-time <code>cdk bootstrap</code>.</td>
+<td>You prefer real code</td>
+</tr>
+<tr>
+<td>Terraform</td>
+<td>Cloud-neutral HCL with a state file. OpenTofu is the open-source fork.</td>
+<td>Multi-cloud or mixed tools</td>
+</tr>
+</tbody>
+</table>
+<p>All-in-AWS teams get new AWS features first from CloudFormation and CDK. Terraform appears in the most job adverts, which is why this course uses it.</p>
+<p>Whichever tool you choose, the habit is the same: preview, review, apply, and destroy when a test is over so you stop paying.</p>
+
+<h2>Commands and examples</h2>
+<h3>Terraform: provider, VPC and EC2 in one file</h3><p>Terraform 1.x with the AWS provider. Keep it small, tag everything, and run <code>plan</code> before <code>apply</code>.</p>
+<pre tabindex="0"><code class="language-hcl">terraform {
+  required_version = &quot;&gt;= 1.6&quot;
+  required_providers {
+    aws = { source = &quot;hashicorp/aws&quot;, version = &quot;~&gt; 5.0&quot; }   # lock file pins the exact version
+  }
+}
+provider &quot;aws&quot; { region = &quot;us-east-1&quot; }          # credentials come from env, profile or SSO, never in code
+
+variable &quot;my_ip_cidr&quot; { type = string }          # e.g. 203.0.113.7/32, passed with -var
+
+data &quot;aws_ssm_parameter&quot; &quot;ubuntu&quot; {              # always the latest Ubuntu 24.04 AMI
+  name = &quot;/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id&quot;
+}
+
+resource &quot;aws_vpc&quot; &quot;main&quot; {
+  cidr_block           = &quot;10.0.0.0/16&quot;
+  enable_dns_hostnames = true
+  tags                 = { Name = &quot;lab&quot;, Project = &quot;devops-hub&quot; }
+}
+resource &quot;aws_internet_gateway&quot; &quot;igw&quot; { vpc_id = aws_vpc.main.id }
+resource &quot;aws_subnet&quot; &quot;public&quot; {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = &quot;10.0.1.0/24&quot;
+  map_public_ip_on_launch = true
+}
+resource &quot;aws_route_table&quot; &quot;public&quot; {
+  vpc_id = aws_vpc.main.id
+  route {
+    cidr_block = &quot;0.0.0.0/0&quot;
+    gateway_id = aws_internet_gateway.igw.id
+  }
+}
+resource &quot;aws_route_table_association&quot; &quot;public&quot; {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
+}
+resource &quot;aws_security_group&quot; &quot;web&quot; {
+  vpc_id = aws_vpc.main.id
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = &quot;tcp&quot;
+    cidr_blocks = [var.my_ip_cidr]               # only you
+  }
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = &quot;tcp&quot;
+    cidr_blocks = [&quot;0.0.0.0/0&quot;]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = &quot;-1&quot;                           # &quot;-1&quot; must be a string: all protocols
+    cidr_blocks = [&quot;0.0.0.0/0&quot;]
+  }
+}
+resource &quot;aws_instance&quot; &quot;web&quot; {
+  ami                    = data.aws_ssm_parameter.ubuntu.value
+  instance_type          = &quot;t3.micro&quot;
+  subnet_id              = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.web.id]
+  user_data              = file(&quot;userdata.sh&quot;)
+  metadata_options { http_tokens = &quot;required&quot; }  # IMDSv2 only
+  root_block_device {
+    volume_size = 10
+    encrypted   = true
+  }
+  tags = { Name = &quot;web&quot;, Project = &quot;devops-hub&quot; }
+}
+output &quot;public_ip&quot; { value = aws_instance.web.public_ip }
+</code></pre>
+<pre tabindex="0"><code class="language-bash">terraform init &amp;&amp; terraform fmt &amp;&amp; terraform validate
+terraform plan -var=&quot;my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32&quot;
+terraform apply -var=&quot;my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32&quot;
+terraform destroy -var=&quot;my_ip_cidr=0.0.0.0/32&quot;     # destroy still needs the variable; value does not matter
+</code></pre>
+<h3>Remote Terraform state in S3</h3><p>Local state on a laptop is lost or leaked; keep it in an encrypted, versioned bucket. Terraform 1.10 and newer supports native S3 locking.</p>
+<pre tabindex="0"><code class="language-hcl">terraform {
+  backend &quot;s3&quot; {
+    bucket       = &quot;my-tf-state-123456789012&quot;   # created once, versioning and encryption on
+    key          = &quot;devops-hub/lab/terraform.tfstate&quot;
+    region       = &quot;us-east-1&quot;
+    encrypt      = true
+    use_lockfile = true                          # S3-native lock, replaces the old DynamoDB table
+  }
+}
+</code></pre>
+<h2>Try it</h2><p>Copy the Terraform file from the lesson into an empty folder and run <code>terraform init &amp;&amp; terraform validate</code>. It worked if you see 'Success! The configuration is valid.'</p>
+<h2>Exercise</h2><p>Turn on S3-native state locking in the Terraform backend.</p><pre tabindex="0"><code>use_lockfile = ___</code></pre><p class="hint">Hint: It is a boolean, and you want it switched on.</p>
+<p class="cta"><a class="btn" href="../../#aws/infrastructure-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="s3-buckets.html">❮ S3 buckets</a><a rel="next" href="ecr-ecs-and-eks.html">ECR, ECS and EKS ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

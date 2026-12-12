@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Dependencies between jobs, and conditions · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="needs: build makes a job wait for another and skip itself if that one fails. if: adds conditions, for example if: github.eventname == &#x27;push&#x27; &amp;&amp; github.ref…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/needs-and-if.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Dependencies between jobs, and conditions · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="needs: build makes a job wait for another and skip itself if that one fails. if: adds conditions, for example if: github.eventname == &#x27;push&#x27; &amp;&amp; github.ref…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/needs-and-if.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dependencies between jobs, and conditions · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="needs: build makes a job wait for another and skip itself if that one fails. if: adds conditions, for example if: github.eventname == &#x27;push&#x27; &amp;&amp; github.ref…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Dependencies between jobs, and conditions", "description": "needs: build makes a job wait for another and skip itself if that one fails. if: adds conditions, for example if: github.eventname == 'push' && github.ref…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/needs-and-if.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Needs and if", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/needs-and-if.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Dependencies between jobs, and conditions</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>needs: [build]</code> makes a job wait for another and skip itself if that one fails. <code>if:</code> adds conditions, for example <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code> so deploys never run for pull requests. Jobs do not share a filesystem; pass files with artifacts and small values with job <code>outputs</code>. Beware <code>continue-on-error: true</code>: fine in a demo that wants to show every job, but in production it silently turns failures into green ticks.</p></div>
+<p>Think of a relay race. The second runner cannot start until the first one hands over the baton, and if the first runner falls, the team does not carry on. In a workflow, <code>needs:</code> is that baton hand-off.</p>
+<p>By default every job starts at the same moment, in parallel. Writing <code>needs: [build]</code> on the deploy job makes it wait for build, and if build fails, deploy is skipped. That single line is what stops a broken build from being deployed.</p>
+<p>Add <code>if:</code> for conditions. The classic one is <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code>, which makes sure deploys run only after a push to main and never for a pull request.</p>
+<p>Jobs run on separate machines, so they do not share a filesystem. Two tools carry things across:</p>
+<ul>
+<li><strong>Outputs</strong> pass a small value, such as an image tag, from one job to another.</li>
+<li><strong>Artifacts</strong> pass whole files.</li>
+</ul>
+<p>Beware <code>continue-on-error: true</code>. It is handy in a demo that wants to show every job, but in a real pipeline it quietly turns a failure into a green tick. If you ever see tests fail and deploy still run, look for this flag, or for a missing <code>needs:</code>, before you look anywhere else.</p>
+<p class="flow"><b>The animation shows:</b> test → build → deploy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Job dependencies, outputs and conditions</h3><p>Use <code>needs</code> to order jobs and <code>outputs</code> to pass a small value between them.</p>
+<pre tabindex="0"><code class="language-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}   # expose a step output as a job output
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo &quot;tag=${GITHUB_SHA::7}&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;   # short commit id
+  deploy:
+    needs: build                           # waits, and is skipped if build fails
+    if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo &quot;Deploying tag ${{ needs.build.outputs.tag }}&quot;
+</code></pre>
+<h2>Try it</h2><p>In a test workflow, add a second job without needs and push. In the run graph both jobs start together. Add <code>needs: first-job</code> and push again to see them run in sequence.</p>
+<h2>Exercise</h2><p>Make the deploy job wait for the build and test jobs.</p><pre tabindex="0"><code>___: [build, test]</code></pre><p class="hint">Hint: The key is a verb that says what the job requires first.</p>
+<p class="cta"><a class="btn" href="../../#cicd/needs-and-if">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="secrets-and-contexts.html">❮ Secrets and contexts</a><a rel="next" href="cache-and-matrix.html">Cache and matrix ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

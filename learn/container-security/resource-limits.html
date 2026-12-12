@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Resource limits (cgroups) · Container Security · DevOps Study Hub</title>
+<meta name="description" content="Docker sets no limits by default; a value of 0 in docker inspect means unlimited. One runaway or malicious container can eat all RAM or fork until the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/resource-limits.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Resource limits (cgroups) · Container Security · DevOps Study Hub">
+<meta property="og:description" content="Docker sets no limits by default; a value of 0 in docker inspect means unlimited. One runaway or malicious container can eat all RAM or fork until the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/resource-limits.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Resource limits (cgroups) · Container Security · DevOps Study Hub">
+<meta name="twitter:description" content="Docker sets no limits by default; a value of 0 in docker inspect means unlimited. One runaway or malicious container can eat all RAM or fork until the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Resource limits (cgroups)", "description": "Docker sets no limits by default; a value of 0 in docker inspect means unlimited. One runaway or malicious container can eat all RAM or fork until the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/resource-limits.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Resource limits", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/resource-limits.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
+<article><h1>Resource limits (cgroups)</h1>
+<p class="meta">Module 8 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Docker sets <strong>no limits by default</strong>; a value of 0 in <code>docker inspect</code> means unlimited. One runaway or malicious container can eat all RAM or fork until the host dies. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (fork-bomb protection) for every container, and in Kubernetes set <code>requests</code> and <code>limits</code> plus a <code>ResourceQuota</code> and <code>LimitRange</code> per namespace. Limits turn "the whole server died" into "one container was OOM-killed and restarted".</p></div>
+<p>Picture a shared flat with one kitchen and no rules. One housemate cooks all night, uses all the gas and nobody else can eat. A budget per person keeps the peace.</p>
+<p>Docker sets <strong>no limits by default</strong>. In <code>docker inspect</code>, a value of 0 means unlimited. A single runaway or malicious container can use all the memory, burn every CPU core or fork processes until the host stops responding.</p>
+<p>Set three limits on every container:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Protects against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--memory 256m</code></td>
+<td>A memory leak eating the host</td>
+</tr>
+<tr>
+<td><code>--cpus 0.5</code></td>
+<td>A busy loop hogging cores</td>
+</tr>
+<tr>
+<td><code>--pids-limit 100</code></td>
+<td>A fork bomb</td>
+</tr>
+</tbody>
+</table>
+<p>In Kubernetes, give each container <code>requests</code> and <code>limits</code>, and add a <code>ResourceQuota</code> and a <code>LimitRange</code> to every namespace.</p>
+<p>The benefit is simple. A limit changes the story from "the whole server died" to "one container was killed for using too much memory and was restarted". That is a small, boring incident, which is exactly what you want.</p>
+<p>Choose limits from real measurements: run the app, watch <code>docker stats</code>, and then set the limit a little above normal peak use.</p>
+<p class="flow"><b>The animation shows:</b> Healthy app → Runaway app → Memory limit → Host. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run <code>docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27</code>, then <code>docker stats --no-stream lim</code>. The MEM USAGE / LIMIT column should show a limit of 128MiB.</p>
+<h2>Exercise</h2><p>Limit a container to at most 100 processes to stop fork bombs.</p><pre tabindex="0"><code>docker run -d ___ 100 nginx:1.27</code></pre><p class="hint">Hint: The name says what is limited: process IDs.</p>
+<p class="cta"><a class="btn" href="../../#container-security/resource-limits">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="caps-and-filters.html">❮ Caps and filters</a><a rel="next" href="daemon-and-socket.html">Daemon and socket ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Layers, the build cache and the build context · Docker &amp; Compose · DevOps Study Hub</title>
+<meta name="description" content="Every Dockerfile instruction (RUN, COPY, ADD) creates a read-only layer holding only the file changes. Layers are cached and shared between images, so a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/layers-cache.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Layers, the build cache and the build context · Docker &amp; Compose · DevOps Study Hub">
+<meta property="og:description" content="Every Dockerfile instruction (RUN, COPY, ADD) creates a read-only layer holding only the file changes. Layers are cached and shared between images, so a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/layers-cache.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Layers, the build cache and the build context · Docker &amp; Compose · DevOps Study Hub">
+<meta name="twitter:description" content="Every Dockerfile instruction (RUN, COPY, ADD) creates a read-only layer holding only the file changes. Layers are cached and shared between images, so a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Layers, the build cache and the build context", "description": "Every Dockerfile instruction (RUN, COPY, ADD) creates a read-only layer holding only the file changes. Layers are cached and shared between images, so a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/layers-cache.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Layers & cache", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/layers-cache.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Docker &amp; Compose</a></nav>
+<article><h1>Layers, the build cache and the build context</h1>
+<p class="meta">Module 7 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Every Dockerfile instruction (<code>RUN</code>, <code>COPY</code>, <code>ADD</code>) creates a read-only <strong>layer</strong> holding only the file changes. Layers are cached and shared between images, so a second build or a push of a similar image reuses them ("Layer already exists"). When one layer changes, every layer after it is rebuilt. That is why you copy <code>package.json</code> first, install dependencies, and only then copy the source: editing code invalidates only the last layer. A running container adds one thin <strong>writable layer</strong> on top; it vanishes with the container. Editing a file from the image uses copy-on-write. Check layer sizes with <code>docker history IMAGE</code>.</p>
+<p>The <code>.</code> in <code>docker build -t app .</code> is the <strong>build context</strong>: the folder sent to the daemon. <code>COPY</code> can only see files inside it. A <code>.dockerignore</code> file (same idea as <code>.gitignore</code>) keeps <code>node_modules</code>, <code>.git</code>, <code>.env</code>, <code>dist</code> and Dockerfiles out of the context: builds are faster, images smaller, and secrets do not leak into layers. Forgetting it is the most common reason <code>COPY . .</code> bloats an image or ships a <code>.env</code> file.</p></div>
+<p>Imagine a stack of transparent sheets. Each sheet adds a few lines to the picture, and you can reuse the bottom sheets for a different picture. If you change sheet three, you must redraw every sheet above it, but the ones below stay.</p>
+<p>Every <code>RUN</code>, <code>COPY</code> and <code>ADD</code> instruction in a Dockerfile makes one read-only <strong>layer</strong> that stores only the file changes. Docker caches layers and shares them between images, which is why a push can say "Layer already exists". The rule to remember: when one layer changes, every layer after it is rebuilt.</p>
+<p>That is why a Node Dockerfile copies <code>package*.json</code> first, runs the install, and only then copies the source. Dependencies change rarely, so the slow install layer stays cached while you edit code all day. When a container runs, Docker adds one thin writable layer on top. It disappears with the container.</p>
+<p>The final <code>.</code> in <code>docker build -t app .</code> is the <strong>build context</strong>: the folder sent to the daemon. <code>COPY</code> can only see inside it. A <code>.dockerignore</code> file keeps <code>node_modules</code>, <code>.git</code> and <code>.env</code> out, so builds are quicker and secrets never get baked into a layer.</p>
+<p>Use <code>docker history IMAGE</code> to see how large each layer is.</p>
+<p class="flow"><b>The animation shows:</b> You edit code → FROM node → npm ci layer → COPY . . layer → New image. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A Dockerfile for a Node API (cached, non-root)</h3><p>When you containerise an app: copy manifests first for caching, install, copy source, drop privileges.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM node:22-alpine
+WORKDIR /app
+# manifests first: this layer is cached until deps change
+COPY package*.json ./
+RUN npm ci --omit=dev            # exact versions from the lockfile, no devDependencies
+# source last: code edits only rebuild from here
+COPY . .
+ENV PORT=3000
+# documentation only; publish with -p at run time
+EXPOSE 3000
+# the node image ships a non-root user named node
+USER node
+# exec form so SIGTERM reaches node
+CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker build -t myapi:1.0.0 .    # the final &quot;.&quot; is the build context
+docker run -d --name api -p 3000:3000 myapi:1.0.0
+</code></pre>
+<h3>.dockerignore</h3><p>Always add one beside the Dockerfile so secrets and junk never enter the build context.</p>
+<pre tabindex="0"><code class="language-text">node_modules
+.git
+.gitignore
+.env
+*.log
+dist
+Dockerfile
+docker-compose*
+compose*.yaml
+</code></pre>
+<h3>Healthcheck in a Dockerfile and a build with BuildKit cache</h3><p>Let Docker know whether the app is actually serving, and speed up repeat builds.</p>
+<pre tabindex="0"><code class="language-dockerfile"># syntax=docker/dockerfile:1
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev   # reuse npm cache between builds
+COPY . .
+USER node
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker build -t myapi:1.0.1 .          # BuildKit is the default builder in current Docker
+docker ps --format 'table {{.Names}}\t{{.Status}}'   # shows (healthy) after the first passing check
+</code></pre>
+<h2>Try it</h2><p>Build any small Dockerfile twice with <code>docker build -t demo .</code>. The second run should print <code>CACHED</code> beside the steps that did not change.</p>
+<h2>Exercise</h2><p>Copy only the dependency manifests first so the install layer can be cached.</p><pre tabindex="0"><code>COPY ___ ./</code></pre><p class="hint">Hint: Which file lists the dependencies of a Node app?</p>
+<p class="cta"><a class="btn" href="../../#docker/layers-cache">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="images-containers.html">❮ Images &amp; containers</a><a rel="next" href="cmd-entrypoint.html">CMD &amp; ENTRYPOINT ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>`rules`, `when` and `workflow` · GitLab CI &amp; Other Pipelines · DevOps Study Hub</title>
+<meta name="description" content="rules: decides whether a job is created and how. if: compares variables, changes: checks which files changed, and when: manual turns the job into a button…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/rules-and-when.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="`rules`, `when` and `workflow` · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta property="og:description" content="rules: decides whether a job is created and how. if: compares variables, changes: checks which files changed, and when: manual turns the job into a button…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/rules-and-when.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="`rules`, `when` and `workflow` · GitLab CI &amp; Other Pipelines · DevOps Study Hub">
+<meta name="twitter:description" content="rules: decides whether a job is created and how. if: compares variables, changes: checks which files changed, and when: manual turns the job into a button…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "`rules`, `when` and `workflow`", "description": "rules: decides whether a job is created and how. if: compares variables, changes: checks which files changed, and when: manual turns the job into a button…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/rules-and-when.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "GitLab CI & Other Pipelines", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "GitLab CI & Other Pipelines", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/"}, {"@type": "ListItem", "position": 4, "name": "Rules and when", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/gitlab/rules-and-when.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. GitLab CI &amp; Other Pipelines</a></nav>
+<article><h1>`rules`, `when` and `workflow`</h1>
+<p class="meta">Module 11 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>rules:</code> decides whether a job is created and how. <code>if:</code> compares variables, <code>changes:</code> checks which files changed, and <code>when: manual</code> turns the job into a button (continuous delivery). <code>workflow:rules</code> does the same for the whole pipeline, which is how you stop duplicate branch and merge-request pipelines. The old <code>only/except</code> keywords still work but are legacy; use <code>rules</code>.</p>
+<pre tabindex="0"><code class="language-yaml">rules:
+  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    when: manual
+</code></pre></div>
+<p>Think of a bouncer with a clipboard. Before a job is allowed into the pipeline, the bouncer checks the list: is this the main branch, did these files change, is this a merge request? Only then does the job get in, and the bouncer can also say 'wait for a human to wave you through'.</p>
+<p><code>rules:</code> decides whether a job is created and how it behaves. Inside a rule, <code>if:</code> compares variables, <code>changes:</code> looks at which files were touched, and <code>when:</code> sets the timing. <code>when: manual</code> turns the job into a button that a person must click, which is the heart of continuous delivery. <code>when: never</code> removes the job entirely.</p>
+<p>Rules are checked from top to bottom, and the first one that matches wins. If none match, the job is not added.</p>
+<p><code>workflow:rules</code> does the same for the whole pipeline. Its best use is stopping duplicate pipelines, where a push to a branch and its open merge request both start a run.</p>
+<p>You may still see the older <code>only</code> and <code>except</code> keywords in tutorials. They work, but they are legacy, so write new pipelines with <code>rules</code>.</p>
+<p>Use rules to make sure deploy jobs run only on the default branch and never on a random feature branch.</p>
+<p class="flow"><b>The animation shows:</b> Push to feature → Push to main → rules: if → deploy job. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run jobs only on certain branches (rules)</h3><p>Replace the old <code>only/except</code>. Merge-request pipelines test; the default branch deploys.</p>
+<pre tabindex="0"><code class="language-yaml">workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == &quot;merge_request_event&quot;
+    - if: $CI_COMMIT_BRANCH &amp;&amp; $CI_OPEN_MERGE_REQUESTS
+      when: never                        # avoid duplicate pipelines
+    - if: $CI_COMMIT_BRANCH
+
+deploy:
+  stage: deploy
+  script: [./deploy.sh]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH   # main only
+    - changes: [docs/**/*]
+      when: never                                    # skip when only docs changed
+</code></pre>
+<h2>Try it</h2><p>Add a job with <code>rules: [{if: '$CI_COMMIT_BRANCH == "main"'}]</code> and push from a feature branch. The pipeline should not contain that job, and it appears after you merge to main.</p>
+<h2>Exercise</h2><p>Run the job only when the branch is the project&#x27;s default branch.</p><pre tabindex="0"><code>rules:
+  - if: $CI_COMMIT_BRANCH == $___</code></pre><p class="hint">Hint: The variable name says which branch is the default.</p>
+<p class="cta"><a class="btn" href="../../#gitlab/rules-and-when">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="variables.html">❮ Variables</a><a rel="next" href="needs-and-dag.html">Needs and DAG ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

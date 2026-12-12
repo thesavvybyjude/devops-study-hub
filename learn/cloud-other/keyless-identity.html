@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Identity without passwords · Azure, GCP &amp; Serverless · DevOps Study Hub</title>
+<meta name="description" content="Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/keyless-identity.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Identity without passwords · Azure, GCP &amp; Serverless · DevOps Study Hub">
+<meta property="og:description" content="Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/keyless-identity.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Identity without passwords · Azure, GCP &amp; Serverless · DevOps Study Hub">
+<meta name="twitter:description" content="Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Identity without passwords", "description": "Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/keyless-identity.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Azure, GCP & Serverless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Azure, GCP & Serverless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}, {"@type": "ListItem", "position": 4, "name": "Keyless identity", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/keyless-identity.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Azure, GCP &amp; Serverless</a></nav>
+<article><h1>Identity without passwords</h1>
+<p class="meta">Module 14 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource; user-assigned is reusable). GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or instance. Scope permissions with RBAC or IAM roles at the smallest level (one resource group, one bucket). For CI/CD, use workload identity federation (OIDC): GitHub proves who it is with a short-lived token, and the cloud trusts it, so no long-lived key sits in repository secrets.</p></div>
+<p>Think of a hotel key card. A guest receives a card that opens one room and stops working at checkout, instead of being given a master key to keep for ever. Workload identity works the same way.</p>
+<p>Prefer an identity attached to the workload over stored passwords or keys. Azure calls it a <strong>managed identity</strong>: a system-assigned one lives and dies with its resource, while a user-assigned one is reusable. GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or an instance. Grant permissions at the smallest scope, such as one resource group, one bucket or one secret.</p>
+<p>For CI/CD, use <strong>workload identity federation</strong>, which uses OpenID Connect (OIDC). Your GitHub Actions job proves who it is with a short lived token, and the cloud trusts that proof, so no long lived key is stored in repository secrets. You can restrict trust to one repository and branch. In the workflow, the permission id-token: write lets the job request that token.</p>
+<p>Use this pattern for every pipeline you build, and keep secrets in Key Vault, Secret Manager or Secrets Manager rather than in code, environment files or logs.</p>
+<p class="flow"><b>The animation shows:</b> GitHub job → Short token → Cloud trust → Cloud Run → Stored JSON key. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Managed identity for a function</h3><p>Give the app an identity and read a secret from Key Vault without storing credentials.</p>
+<pre tabindex="0"><code class="language-bash">az functionapp identity assign -g lab-rg -n jude-hello-fn          # system-assigned identity
+PID=$(az functionapp identity show -g lab-rg -n jude-hello-fn --query principalId -o tsv)
+az keyvault create -g lab-rg -n jude-kv-$RANDOM --enable-rbac-authorization true
+az role assignment create --assignee $PID \
+  --role &quot;Key Vault Secrets User&quot; \
+  --scope $(az keyvault show -n &lt;vault-name&gt; --query id -o tsv)
+# App setting that references the secret instead of holding its value:
+az functionapp config appsettings set -g lab-rg -n jude-hello-fn \
+  --settings &quot;API_KEY=@Microsoft.KeyVault(SecretUri=https://&lt;vault&gt;.vault.azure.net/secrets/api-key/)&quot;
+</code></pre>
+<h3>Keyless GitHub Actions to GCP (workload identity federation)</h3><p>Replaces a downloaded JSON key. Set up the pool and provider once, then the workflow gets a short-lived token.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/deploy.yml
+name: deploy
+on: { push: { branches: [main] } }
+permissions:
+  contents: read
+  id-token: write                 # lets the job request an OIDC token
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}   # projects/.../providers/github
+          service_account: ${{ vars.DEPLOY_SA }}                 # deploy-only service account
+      - uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: demo
+          region: europe-west1
+          source: .
+</code></pre>
+<p>The same pattern works for Azure (<code>azure/login@v2</code> with <code>client-id</code>, <code>tenant-id</code>, <code>subscription-id</code> and a federated credential) and AWS (<code>aws-actions/configure-aws-credentials@v4</code> with <code>role-to-assume</code>).</p>
+<h2>Try it</h2><p>Open a repository's Settings, Secrets and variables page and check that no service account key is stored there. Run az functionapp identity show on a function app to see its principal ID.</p>
+<h2>Exercise</h2><p>Allow the GitHub job to request an OIDC token.</p><pre tabindex="0"><code>permissions:
+  id-token: ___</code></pre><p class="hint">Hint: The job must be allowed to create a token, not just read one.</p>
+<p class="cta"><a class="btn" href="../../#cloud-other/keyless-identity">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="event-routing.html">❮ Event routing</a><a rel="next" href="iac-choices.html">IaC choices ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

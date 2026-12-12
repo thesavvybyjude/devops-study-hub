@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Runtime hardening checklist · Container Security · DevOps Study Hub</title>
+<meta name="description" content="For each container: non-root user; --read-only root filesystem with --tmpfs /tmp for scratch space; --cap-drop=ALL; --security-opt no-new-privileges…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/runtime-checklist.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Runtime hardening checklist · Container Security · DevOps Study Hub">
+<meta property="og:description" content="For each container: non-root user; --read-only root filesystem with --tmpfs /tmp for scratch space; --cap-drop=ALL; --security-opt no-new-privileges…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/runtime-checklist.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Runtime hardening checklist · Container Security · DevOps Study Hub">
+<meta name="twitter:description" content="For each container: non-root user; --read-only root filesystem with --tmpfs /tmp for scratch space; --cap-drop=ALL; --security-opt no-new-privileges…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Runtime hardening checklist", "description": "For each container: non-root user; --read-only root filesystem with --tmpfs /tmp for scratch space; --cap-drop=ALL; --security-opt no-new-privileges…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/runtime-checklist.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Container Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Container Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/"}, {"@type": "ListItem", "position": 4, "name": "Runtime checklist", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/container-security/runtime-checklist.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Container Security</a></nav>
+<article><h1>Runtime hardening checklist</h1>
+<p class="meta">Module 8 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>For each container: non-root user; <code>--read-only</code> root filesystem with <code>--tmpfs /tmp</code> for scratch space; <code>--cap-drop=ALL</code>; <code>--security-opt no-new-privileges</code> (blocks setuid privilege gain); default seccomp and AppArmor kept on; memory, CPU and PID limits; no <code>--privileged</code>, no <code>--pid=host</code>, no <code>--network=host</code>, no socket mount; publish only the ports that must be public and bind internal ones to <code>127.0.0.1</code>; secrets as files or from a manager, not baked in; a health check; and logs sent somewhere central with size limits. Immutable containers (never patch a running one, rebuild instead) fit this model.</p></div>
+<p>A pilot runs through a checklist before every flight, even after thousands of flights. The list works because it does not rely on memory. Container hardening deserves the same habit.</p>
+<p>For each container, check these items:</p>
+<ul>
+<li>Run as a non-root numeric user with <code>--user 10001:10001</code>.</li>
+<li>Use a read-only root filesystem, <code>--read-only</code>, and give scratch space with <code>--tmpfs /tmp</code>.</li>
+<li>Drop all capabilities with <code>--cap-drop=ALL</code>.</li>
+<li>Add <code>--security-opt no-new-privileges</code> to block setuid privilege gain.</li>
+<li>Keep default seccomp and AppArmor switched on.</li>
+<li>Set memory, CPU and PID limits.</li>
+<li>Never use <code>--privileged</code>, <code>--pid=host</code>, <code>--network=host</code> or a socket mount.</li>
+<li>Publish only the ports that must be public, and bind internal ones to <code>127.0.0.1</code>.</li>
+<li>Pass secrets as files or from a manager, not baked in.</li>
+<li>Add a health check and send logs somewhere central with size limits.</li>
+</ul>
+<p>The same list works in Docker Compose, using keys such as <code>read_only</code>, <code>cap_drop</code> and <code>security_opt</code>.</p>
+<p>Treat containers as <strong>immutable</strong>. Do not patch a running one. Rebuild the image and redeploy, so what you tested is exactly what runs.</p>
+<p class="flow"><b>The animation shows:</b> api container → Non-root user → Read-only fs → Caps dropped → Limits set. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run a container with least privilege</h3><p>The runtime checklist as one command.</p>
+<pre tabindex="0"><code class="language-bash"># flags: read-only root fs + in-memory /tmp, no capabilities, no setuid gain,
+# cgroup limits, non-root user, published on localhost only
+docker run -d --name api \
+  --read-only --tmpfs /tmp \
+  --cap-drop=ALL \
+  --security-opt no-new-privileges \
+  --pids-limit 100 --memory 256m --cpus 0.5 \
+  --user 10001:10001 \
+  -p 127.0.0.1:8080:8080 \
+  myorg/api:1.0.0
+docker exec api id          # uid=10001: not root
+docker exec api sh -c 'echo x &gt; /etc/test'   # fails: read-only file system
+</code></pre>
+<p>Add back only what is needed, for example <code>--cap-add=NET_BIND_SERVICE</code> to bind port 80 without root.</p>
+<h3>Hardened Docker Compose service</h3><p>Same controls in Compose v2 (<code>docker compose</code>). The top-level <code>version:</code> key is obsolete; omit it.</p>
+<pre tabindex="0"><code class="language-yaml">services:
+  api:
+    image: ghcr.io/myorg/api:1.0.0          # pinned tag, built and scanned in CI
+    user: &quot;10001:10001&quot;
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [&quot;no-new-privileges:true&quot;]
+    pids_limit: 100
+    mem_limit: 256m
+    cpus: 0.5
+    ports: [&quot;127.0.0.1:8080:8080&quot;]          # not exposed to the network
+    networks: [backend]
+    secrets: [db_password]                  # mounted at /run/secrets/db_password
+    environment:
+      DB_PASSWORD_FILE: /run/secrets/db_password
+  db:
+    image: postgres:16-alpine
+    networks: [backend]                     # no ports: published; only api can reach it
+    secrets: [db_password]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes: [pgdata:/var/lib/postgresql/data]
+networks:
+  backend: { internal: true }               # no outbound internet for this network
+volumes:
+  pgdata:
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt         # chmod 600, in .gitignore, never committed
+</code></pre>
+<h2>Try it</h2><p>Start <code>docker run -d --name api --read-only --tmpfs /tmp --cap-drop=ALL alpine sleep 300</code>, then run <code>docker exec api sh -c 'echo x &gt; /etc/test'</code>. You should see <code>Read-only file system</code>, which proves the control works.</p>
+<h2>Exercise</h2><p>Make the container&#x27;s root filesystem read-only.</p><pre tabindex="0"><code>docker run -d ___ --tmpfs /tmp myorg/api:1.0.0</code></pre><p class="hint">Hint: It says exactly what the filesystem becomes.</p>
+<p class="cta"><a class="btn" href="../../#container-security/runtime-checklist">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="daemon-and-socket.html">❮ Daemon and socket</a><a rel="next" href="hardening-pods.html">Hardening pods ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Resource limits and runtime isolation · Docker &amp; Compose · DevOps Study Hub</title>
+<meta name="description" content="Under the hood Docker uses Linux namespaces (what a process can see: PIDs, network, mounts) and cgroups (how much CPU and memory it may use). There are no…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/limits-isolation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Resource limits and runtime isolation · Docker &amp; Compose · DevOps Study Hub">
+<meta property="og:description" content="Under the hood Docker uses Linux namespaces (what a process can see: PIDs, network, mounts) and cgroups (how much CPU and memory it may use). There are no…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/limits-isolation.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Resource limits and runtime isolation · Docker &amp; Compose · DevOps Study Hub">
+<meta name="twitter:description" content="Under the hood Docker uses Linux namespaces (what a process can see: PIDs, network, mounts) and cgroups (how much CPU and memory it may use). There are no…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Resource limits and runtime isolation", "description": "Under the hood Docker uses Linux namespaces (what a process can see: PIDs, network, mounts) and cgroups (how much CPU and memory it may use). There are no…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/limits-isolation.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Limits & isolation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/limits-isolation.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Docker &amp; Compose</a></nav>
+<article><h1>Resource limits and runtime isolation</h1>
+<p class="meta">Module 7 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Under the hood Docker uses Linux <strong>namespaces</strong> (what a process can see: PIDs, network, mounts) and <strong>cgroups</strong> (how much CPU and memory it may use). There are no limits by default, so one runaway container can starve the host. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code>. A container killed for exceeding memory exits with code 137. Beyond that, <strong>capabilities</strong> split root power into small pieces, <strong>seccomp</strong> filters which system calls are allowed, and <strong>AppArmor</strong> restricts which files and resources a program may touch; Docker applies default profiles for both. <code>--privileged</code> switches most of this off and should essentially never be used outside special cases.</p></div>
+<p>Imagine a shared flat where the electricity has no cap. One tenant running a heater, a kiln and a server farm could black out the building. A cap on each flat keeps everyone safe.</p>
+<p>By default a container has no CPU, memory or process limits, so one runaway container can starve the whole host. Docker builds isolation from Linux features. <strong>Namespaces</strong> decide what a process can see: its own process list, network and mounts. <strong>cgroups</strong> decide how much it can use. You set them with <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code>.</p>
+<p>When a container goes over its memory cap, the kernel kills it and it exits with code 137. That is 128 plus signal 9 (SIGKILL), and it is the usual sign of an out-of-memory kill.</p>
+<p>Three more layers add safety. <strong>Capabilities</strong> split root's power into small pieces, so you can drop what you do not need with <code>--cap-drop=ALL</code>. <strong>seccomp</strong> filters which system calls the process may make, and <strong>AppArmor</strong> limits which files it may touch. Docker ships sensible default profiles for both.</p>
+<p>The flag <code>--privileged</code> switches most of this off, so avoid it. Pair limits with a non-root user and a read-only filesystem, and scan your images so known flaws in them are found before they ship.</p>
+<p class="flow"><b>The animation shows:</b> App container → cgroup limit → Linux kernel → Other apps. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Hardened docker run</h3><p>Even if an attacker gets inside, these flags limit what they can do.</p>
+<pre tabindex="0"><code class="language-bash"># --user: non-root even if the image forgot USER
+# --read-only + --tmpfs: immutable root filesystem, scratch space in RAM
+# --cap-drop=ALL: drop every Linux capability
+# no-new-privileges: block setuid privilege gains
+# pids/memory/cpus: stop fork bombs and memory hogs
+docker run -d --name hardened -p 3000:3000 \
+  --user 10001:10001 \
+  --read-only --tmpfs /tmp \
+  --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  --pids-limit=100 --memory=256m --cpus=0.5 \
+  myapi:1.0.0
+docker inspect hardened --format 'mem={{.HostConfig.Memory}} pids={{.HostConfig.PidsLimit}}'
+docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo &quot;exit=$?&quot;   # OOM-killed: exit=137
+</code></pre>
+<h3>Scan an image for vulnerabilities</h3><p>Scanning is a gate only when a non-zero exit code fails the build.</p>
+<pre tabindex="0"><code class="language-bash"># Trivy via its container: no install needed
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+  aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 1 myapi:1.0.0
+echo $?                      # 1 = blocking findings, 0 = clean
+docker scout quickview myapi:1.0.0       # Docker Scout (docker scan is deprecated)
+docker run --rm -v &quot;$PWD&quot;:/w -w /w aquasec/trivy:latest config .   # also lint Dockerfile/Compose misconfigurations
+</code></pre>
+<p>Mounting the Docker socket into a container is itself risky (see Security notes); do it only for trusted tools on a dev box. In CI, install Trivy on the runner or use its official action instead.</p>
+<h2>Try it</h2><p>Run <code>docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo "exit=$?"</code>. Seeing <code>exit=137</code> proves the limit worked and the kernel killed the greedy process.</p>
+<h2>Exercise</h2><p>Cap the container at 256 megabytes of memory.</p><pre tabindex="0"><code>docker run -d ___=256m myapi:1.0.0</code></pre><p class="hint">Hint: It names the resource you are limiting. A short one-letter form also works.</p>
+<p class="cta"><a class="btn" href="../../#docker/limits-isolation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="compose.html">❮ Compose</a><a rel="next" href="../container-security/shared-kernel.html">Shared kernel ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

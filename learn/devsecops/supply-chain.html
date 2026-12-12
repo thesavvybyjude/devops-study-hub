@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Supply chain: dependencies, registries, SBOM · DevSecOps Pipeline · DevOps Study Hub</title>
+<meta name="description" content="Your app is mostly other people&#x27;s code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/supply-chain.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Supply chain: dependencies, registries, SBOM · DevSecOps Pipeline · DevOps Study Hub">
+<meta property="og:description" content="Your app is mostly other people&#x27;s code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/supply-chain.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Supply chain: dependencies, registries, SBOM · DevSecOps Pipeline · DevOps Study Hub">
+<meta name="twitter:description" content="Your app is mostly other people&#x27;s code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Supply chain: dependencies, registries, SBOM", "description": "Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/supply-chain.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DevSecOps Pipeline", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DevSecOps Pipeline", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}, {"@type": "ListItem", "position": 4, "name": "Supply chain", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/supply-chain.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. DevSecOps Pipeline</a></nav>
+<article><h1>Supply chain: dependencies, registries, SBOM</h1>
+<p class="meta">Module 21 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Your app is mostly other people's code. Attacks include typosquatting (a package named almost like a popular one), malicious pull requests, taken-over maintainer accounts, and <strong>dependency confusion</strong>: a public package with the same name as your internal one and a higher version gets installed by a build tool that checks both. Controls: one private proxy registry as the only index (use <code>--index-url</code>, not <code>--extra-index-url</code>, for private names), scoped packages (<code>@org/name</code>), exact pinned versions with lock files and hashes, <code>npm ci</code> instead of <code>npm install</code>, reserving your internal names publicly, and Dependabot PRs. An <strong>SBOM</strong> (software bill of materials, from Syft or Trivy) lists every component in an image so you can answer "are we affected?" when the next big CVE lands.</p></div>
+<p>When you bake a cake you rarely grow the wheat. You buy flour, eggs and sugar. If one bag is contaminated, your cake is too, and you need to know which batch you used. Your app is the same: most of it is other people's code, and you need to know exactly what went in.</p>
+<p>Several things can go wrong with that code:</p>
+<ul>
+<li><strong>Typosquatting</strong>: a package named almost like a popular one.</li>
+<li><strong>Account takeover</strong>: an attacker gains control of a maintainer's account.</li>
+<li><strong>Dependency confusion</strong>: a public package shares the name of your internal one and has a higher version, so a build tool that checks both indexes installs the wrong one.</li>
+</ul>
+<p>The defences are practical. Use one private proxy registry as the only package index, and use <code>--index-url</code> rather than <code>--extra-index-url</code> for private names. Scope your packages, for example <code>@org/name</code>. Pin exact versions with lock files and hashes, and install with <code>npm ci</code> instead of <code>npm install</code>. Reserve your internal names on the public registry. Let Dependabot open pull requests when a fix appears.</p>
+<p>Finally, keep an <strong>SBOM</strong>, a software bill of materials that lists every component in an image. Tools such as Syft and Trivy create one. When the next big CVE appears, you can search your SBOMs and answer "are we affected?" in minutes without rebuilding anything.</p>
+<p class="flow"><b>The animation shows:</b> App image → SBOM file → SBOM archive → New CVE → Affected image. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Dependabot for dependencies and actions</h3><p>Dependabot opens a pull request when a dependency has a known CVE or a new version.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm            # also: pip, docker, gomod, maven, terraform
+    directory: &quot;/&quot;
+    schedule: { interval: daily }
+    open-pull-requests-limit: 10
+  - package-ecosystem: docker
+    directory: &quot;/&quot;
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions # keeps action versions current
+    directory: &quot;/&quot;
+    schedule: { interval: weekly }
+</code></pre>
+<h3>Generate an SBOM and scan it</h3><p>An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding.</p>
+<pre tabindex="0"><code class="language-bash">trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
+trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM later
+# alternative: syft myapp:test -o spdx-json &gt; sbom.spdx.json
+</code></pre>
+<h2>Try it</h2><p>Run <code>trivy image --format cyclonedx -o sbom.cdx.json nginx:1.27</code>, then <code>trivy sbom sbom.cdx.json</code>. If the second command prints a vulnerability table from the file alone, you have scanned an SBOM.</p>
+<h2>Exercise</h2><p>Create a CycloneDX SBOM from the image myapp:test.</p><pre tabindex="0"><code>trivy image --format ___ -o sbom.cdx.json myapp:test</code></pre><p class="hint">Hint: The file name ends in cdx, short for the format&#x27;s name.</p>
+<p class="cta"><a class="btn" href="../../#devsecops/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="secret-layers.html">❮ Secret layers</a><a rel="next" href="harden-ci-cd.html">Harden CI/CD ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

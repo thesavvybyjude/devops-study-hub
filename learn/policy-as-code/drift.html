@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Drift detection · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/drift.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Drift detection · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/drift.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Drift detection · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Drift detection", "description": "Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/drift.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Drift", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/drift.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Drift detection</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Drift is the gap between what your code says and what exists. Someone opens a port in the console during an outage, and Git still says it is closed. Terraform can find drift: <code>terraform plan -refresh-only -detailed-exitcode</code> refreshes the state from the real cloud and exits with code 2 if something changed outside Terraform (0 means none, 1 means error).</p>
+<p>Run it on a nightly schedule with a read-only role, and open a ticket when the exit code is 2. For Kubernetes, GitOps tools such as Argo CD show the same thing as <code>OutOfSync</code>. Note: the standalone driftctl tool is archived, so do not build new work on it.</p></div>
+<p>Imagine you tidy a shared kitchen and write down where everything goes. A week later someone has moved the knives. The list is now wrong, and you only notice if you walk in and compare. That gap between the list and the real kitchen is drift.</p>
+<p>In infrastructure, Git and the Terraform state are the list. Drift happens when someone opens a port in the console during an outage, or edits a bucket policy by hand, and never goes back to change the code. Your repository still says "closed" while the real account says "open".</p>
+<p>Terraform can compare the two. <code>terraform plan -refresh-only</code> reads the real resources, updates its picture, and reports the differences. Add <code>-detailed-exitcode</code> and the exit code becomes machine readable: 0 means no changes, 1 means an error, and 2 means the real world differs from the state.</p>
+<p>Run it on a schedule, such as every night, with a read-only role through OIDC rather than a stored key, and add <code>-lock=false</code> so the job never blocks a real deploy. When the code is 2, have the job open an issue or ticket. A person then decides to put the change into the code or to put the infrastructure back.</p>
+<p>Kubernetes has the same idea. GitOps tools such as Argo CD show a workload as <code>OutOfSync</code> when the cluster differs from Git. Note that the standalone driftctl tool is archived, so do not start new work on it.</p>
+<p class="flow"><b>The animation shows:</b> Terraform code → Real cloud → State file → Nightly job → Issue opened. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Detect drift on a schedule</h3><p><code>-refresh-only</code> compares real cloud state with the saved state. Exit code 2 means drift. Use a read-only role through OIDC, not a stored access key.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/drift.yml
+name: drift-check
+on:
+  schedule: [{ cron: &quot;17 5 * * *&quot; }]     # every day at 05:17 UTC
+  workflow_dispatch: {}
+permissions:
+  id-token: write                        # for OIDC to the cloud
+  contents: read
+  issues: write                          # to open an issue when drift is found
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }   # the wrapper hides the real exit code
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/terraform-readonly   # your read-only role
+          aws-region: eu-west-1
+      - run: terraform init -input=false
+      - name: Detect drift
+        run: |
+          set +e
+          terraform plan -refresh-only -detailed-exitcode -lock=false -input=false
+          code=$?
+          echo &quot;exit code $code&quot;
+          if [ &quot;$code&quot; -eq 2 ]; then
+            gh issue create --title &quot;Infrastructure drift detected&quot; \
+              --body &quot;Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID shows state differs from the cloud.&quot;
+          fi
+          [ &quot;$code&quot; -ne 1 ]               # fail only on a real error
+        env:
+          GH_TOKEN: ${{ github.token }}
+</code></pre>
+<h2>Try it</h2><p>In a sandbox, run the refresh-only plan, then change a tag in the console and run it again. You know it worked when the first run exits 0 and the second exits 2.</p>
+<h2>Exercise</h2><p>Make a plan only refresh the state from the real cloud and report differences.</p><pre tabindex="0"><code>terraform plan ___ -detailed-exitcode</code></pre><p class="hint">Hint: The flag says exactly what the plan is allowed to do and nothing more.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/drift">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="cloud-custodian.html">❮ Cloud Custodian</a><a rel="next" href="exceptions.html">Exceptions ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

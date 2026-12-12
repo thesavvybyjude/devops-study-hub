@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Dependency pinning and verification · Software Supply Chain Security · DevOps Study Hub</title>
+<meta name="description" content="Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (^4.17.0, latest, =2) means your next build may…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/pinning.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Dependency pinning and verification · Software Supply Chain Security · DevOps Study Hub">
+<meta property="og:description" content="Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (^4.17.0, latest, =2) means your next build may…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/pinning.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dependency pinning and verification · Software Supply Chain Security · DevOps Study Hub">
+<meta name="twitter:description" content="Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (^4.17.0, latest, =2) means your next build may…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Dependency pinning and verification", "description": "Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (^4.17.0, latest, =2) means your next build may…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/pinning.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Pinning", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/pinning.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Software Supply Chain Security</a></nav>
+<article><h1>Dependency pinning and verification</h1>
+<p class="meta">Module 31 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Pinning means saying exactly which version, and ideally which bytes, you accept. A floating version (<code>^4.17.0</code>, <code>latest</code>, <code>&gt;=2</code>) means your next build may install code nobody reviewed. Pin at every level: <strong>language packages</strong> with lock files and hashes (<code>pip-compile --generate-hashes</code>, <code>npm ci</code>), <strong>base images</strong> by digest (<code>FROM python:3.12-slim@sha256:...</code>), and <strong>GitHub Actions</strong> by full commit SHA, because an action tag is mutable and has been hijacked in real incidents.</p>
+<p>Pinning stops silent change but also freezes you on old, vulnerable code, so pair it with a bot (Dependabot or Renovate) that proposes updates as pull requests you review and test. Add a delay on brand-new releases where your tooling supports it, since malicious versions are usually caught and pulled within days. Block install scripts you do not need (<code>npm ci --ignore-scripts</code>).</p></div>
+<p>A recipe that says "some flour" gives a different cake each time you shop. A recipe that says "500 g of this exact brand, lot 4471" gives the same cake. <strong>Pinning</strong> is the second kind of recipe.</p>
+<p>A floating version such as <code>^4.17.0</code>, <code>latest</code> or <code>&gt;=2</code> means your next build may install code nobody reviewed. So pin at every level:</p>
+<ul>
+<li><strong>Language packages</strong>: use lock files and hashes. <code>pip-compile --generate-hashes</code> makes a pinned file, and <code>pip install --require-hashes</code> fails if a byte differs. For Node, <code>npm ci</code> installs exactly the lock file.</li>
+<li><strong>Base images</strong>: use a digest, as in <code>FROM python:3.12-slim@sha256:...</code>. A tag can move, a digest cannot.</li>
+<li><strong>GitHub Actions</strong>: use the full commit SHA. An action tag is mutable and has been hijacked in real incidents.</li>
+</ul>
+<p>Pinning has a cost. It also freezes you on old code, vulnerabilities included. So pair it with a bot such as Dependabot or Renovate, which proposes updates as pull requests that you review and test. Where your tooling allows it, add a short delay before adopting brand-new releases, since malicious versions are usually spotted and pulled within days.</p>
+<p>Finally, switch off what you do not need. Install scripts run code at install time, so <code>npm ci --ignore-scripts</code> removes a whole class of surprises for most projects.</p>
+<p class="flow"><b>The animation shows:</b> Lock file → Installer → Real package → Swapped file → Build env. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Pin a base image by digest</h3><p>Tags move; digests do not. Use this in every Dockerfile.</p>
+<pre tabindex="0"><code class="language-bash">docker pull python:3.12-slim
+# Print the immutable digest of what you just pulled
+docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
+</code></pre>
+<pre tabindex="0"><code class="language-dockerfile"># The tag is kept for humans, the digest is what Docker really checks
+FROM python:3.12-slim@sha256:REPLACE_WITH_REAL_DIGEST
+</code></pre>
+<h3>Pin Python and npm dependencies with hashes</h3><p>Use this so a swapped or poisoned file fails the install.</p>
+<pre tabindex="0"><code class="language-bash"># Python: compile a fully pinned file with hashes, then require them on install
+pip install pip-tools
+pip-compile --generate-hashes -o requirements.txt requirements.in
+pip install --require-hashes -r requirements.txt
+
+# Node: install exactly what package-lock.json says, no install scripts
+npm ci --ignore-scripts
+npm config set save-exact true             # future installs save exact versions
+npm audit signatures                       # verify registry signatures and provenance
+</code></pre>
+<h3>Pin GitHub Actions to a commit SHA and automate updates</h3><p>Use this because action tags can be moved. The comment keeps the human-readable version.</p>
+<pre tabindex="0"><code class="language-yaml"># Dependabot keeps pinned SHAs fresh by opening reviewable pull requests
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: weekly }
+</code></pre>
+<pre tabindex="0"><code class="language-bash"># Find the full commit SHA behind an action tag, then paste it into uses:
+git ls-remote https://github.com/actions/checkout refs/tags/v4
+# uses: actions/checkout@&lt;40-char-sha&gt;  # v4.x.y
+</code></pre>
+<h2>Try it</h2><p>Run docker inspect on an image you pulled to print its digest. Rewrite a FROM line to include it, rebuild, and check the build still works.</p>
+<h2>Exercise</h2><p>Pin a base image to its exact content hash.</p><pre tabindex="0"><code>FROM python:3.12-slim@___:abc123</code></pre><p class="hint">Hint: It is the name of the hash algorithm Docker prints in a digest.</p>
+<p class="cta"><a class="btn" href="../../#supply-chain/pinning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="admission-policy.html">❮ Admission policy</a><a rel="next" href="lookalike-packages.html">Lookalike packages ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

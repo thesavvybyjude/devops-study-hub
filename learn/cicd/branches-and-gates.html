@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Branch flow and quality gates · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="A common flow is main (production), dev (integration) and short-lived feature/ branches. A developer branches from dev, opens a pull request, CI runs, and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/branches-and-gates.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Branch flow and quality gates · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="A common flow is main (production), dev (integration) and short-lived feature/ branches. A developer branches from dev, opens a pull request, CI runs, and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/branches-and-gates.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Branch flow and quality gates · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="A common flow is main (production), dev (integration) and short-lived feature/ branches. A developer branches from dev, opens a pull request, CI runs, and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Branch flow and quality gates", "description": "A common flow is main (production), dev (integration) and short-lived feature/ branches. A developer branches from dev, opens a pull request, CI runs, and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/branches-and-gates.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Branches and gates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/branches-and-gates.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Branch flow and quality gates</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A common flow is <code>main</code> (production), <code>dev</code> (integration) and short-lived <code>feature/*</code> branches. A developer branches from <code>dev</code>, opens a pull request, CI runs, and merge is allowed only when checks are green and someone else approved. At release time a PR from <code>dev</code> to <code>main</code> runs CI again, then deploys. A <strong>gate</strong> is any checkpoint that must pass before code moves forward: quality (tests, coverage), security (scans), release (versioning, approvals) and environment validation. Gates must be technically enforced (branch protection, required checks), because a written policy alone does not stop a mistake or an attacker.</p></div>
+<p>Think of a security door at an office. You can walk up to it, but it opens only when your badge is valid. A quality gate is that door for your code: a checkpoint that must pass before a change moves forward.</p>
+<p>A common branch flow has three kinds of branch. <code>main</code> is production. <code>dev</code> is where finished work is combined. Short-lived <code>feature/*</code> branches hold one piece of work each. A developer branches from <code>dev</code>, opens a pull request, and CI runs. The merge button unlocks only when the checks are green and another person has approved. At release time, a pull request from <code>dev</code> to <code>main</code> runs CI once more, and then the deploy begins.</p>
+<p>Gates come in four flavours: quality (tests and coverage), security (scans), release (version numbers and approvals) and environment checks (is staging healthy?). The important word is enforced. A rule written in a wiki does not stop a tired developer or an attacker. A rule set in branch protection, or in a ruleset with required status checks, does.</p>
+<p>You can protect an environment such as <code>production</code> the same way, by naming required reviewers. The job then pauses and waits for a human to click Approve. Use gates wherever a mistake would be expensive: merging to <code>main</code>, pushing an image, and deploying.</p>
+<p class="flow"><b>The animation shows:</b> feature/login → Pull request → Required checks → Reviewer → main. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Environments with required reviewers</h3><p>Protect production with a manual approval and environment-scoped secrets. Configure in Settings, Environments, then reference by name.</p>
+<pre tabindex="0"><code class="language-yaml">  deploy-prod:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment:
+      name: production              # job pauses until a required reviewer approves
+      url: https://app.example.com
+    steps:
+      - run: echo &quot;Approved, deploying&quot;
+</code></pre>
+<h2>Try it</h2><p>In a test repo, open Settings, Branches (or Rulesets) and add a rule for the exact branch name <code>main</code> that requires a pull request. Try pushing straight to main and see that it is refused.</p>
+<h2>Exercise</h2><p>Show the status checks of the current pull request from your terminal.</p><pre tabindex="0"><code>gh pr ___</code></pre><p class="hint">Hint: It is a plural noun, and it is exactly what the gate waits for.</p>
+<p class="cta"><a class="btn" href="../../#cicd/branches-and-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ci-cd-and-cd.html">❮ CI, CD and CD</a><a rel="next" href="actions-anatomy.html">Actions anatomy ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

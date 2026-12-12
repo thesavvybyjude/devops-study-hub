@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Loops: for, while, until · Shell Scripting &amp; Automation · DevOps Study Hub</title>
+<meta name="description" content="for walks a list; while repeats while a command succeeds; until repeats until it succeeds. Bash has no do ... while. break leaves the loop; continue skips…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/loops.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Loops: for, while, until · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta property="og:description" content="for walks a list; while repeats while a command succeeds; until repeats until it succeeds. Bash has no do ... while. break leaves the loop; continue skips…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/loops.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Loops: for, while, until · Shell Scripting &amp; Automation · DevOps Study Hub">
+<meta name="twitter:description" content="for walks a list; while repeats while a command succeeds; until repeats until it succeeds. Bash has no do ... while. break leaves the loop; continue skips…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Loops: for, while, until", "description": "for walks a list; while repeats while a command succeeds; until repeats until it succeeds. Bash has no do ... while. break leaves the loop; continue skips…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/loops.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Shell Scripting & Automation", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Shell Scripting & Automation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/"}, {"@type": "ListItem", "position": 4, "name": "Loops", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/scripting/loops.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
+<article><h1>Loops: for, while, until</h1>
+<p class="meta">Module 5 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>for</code> walks a list; <code>while</code> repeats while a command succeeds; <code>until</code> repeats until it succeeds. Bash has no <code>do ... while</code>. <code>break</code> leaves the loop; <code>continue</code> skips to the next round.</p>
+<p>The classic way to read a file line by line is <code>while IFS= read -r line; do ...; done &lt; file</code>. Never loop over <code>$(ls)</code>; use a glob (<code>for f in *.log</code>) which survives spaces in names.</p>
+<pre tabindex="0"><code class="language-bash">for i in {1..100}; do                       # numbers 1 to 100
+  if (( i % 3 == 0 || i % 5 == 0 )) &amp;&amp; (( i % 15 != 0 )); then echo &quot;$i&quot;; fi
+done
+</code></pre></div>
+<p>Imagine a cashier scanning a basket: pick up one item, handle it, pick up the next, and stop when the basket is empty. A loop does that for commands. <code>for</code> walks through a list. <code>while</code> repeats as long as a command succeeds. <code>until</code> repeats until a command succeeds. Bash has no do-while.</p>
+<p>Inside any loop, <code>break</code> leaves it early and <code>continue</code> jumps to the next round. The lesson's example uses <code>for i in {1..100}</code> and prints numbers divisible by 3 or 5 but not by 15.</p>
+<p>To read a file line by line, use <code>while IFS= read -r line; do ...; done &lt; file</code>. The <code>IFS=</code> and <code>-r</code> keep spaces and backslashes exactly as they are. To work on many files, use a glob such as <code>for f in *.log</code>. Never write <code>for f in $(ls)</code>, because a file called <code>my notes.log</code> would be cut into two words.</p>
+<p>Choose <code>for</code> when you know the list, <code>while</code> when you wait for a condition or read input, and <code>until</code> when you are waiting for success, such as a service coming up. Quote <code>"$i"</code> and <code>"$f"</code> inside the loop, just as everywhere else.</p>
+<p class="flow"><b>The animation shows:</b> {1..100} → for i → 3 or 5, not 15 → echo i. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Loops and counting idioms</h3><p>The interview staples: divisible numbers, line counting and letter counting.</p>
+<pre tabindex="0"><code class="language-bash"># numbers from 1-100 divisible by 3 or 5 but not by 15
+for i in {1..100}; do
+  if { (( i % 3 == 0 )) || (( i % 5 == 0 )); } &amp;&amp; (( i % 15 != 0 )); then echo &quot;$i&quot;; fi
+done
+
+# count letter s (any case) in a word: tr deletes everything else, wc counts bytes
+word=&quot;Mississippi&quot;
+echo &quot;$word&quot; | tr -cd 'sS' | wc -c           # prints 4
+
+# read a file line by line without mangling spaces or backslashes
+while IFS= read -r line; do echo &quot;got: $line&quot;; done &lt; /etc/hostname
+
+# find a target, then stop early
+for n in 4 8 15 16 23 42; do [[ $n -eq 15 ]] &amp;&amp; { echo &quot;found 15&quot;; break; }; done
+</code></pre>
+<h2>Try it</h2><p>Run <code>for f in /etc/*.conf; do echo "$f"; done</code>. It prints one configuration file path per line.</p>
+<h2>Exercise</h2><p>Make the loop variable i walk from 1 to 5.</p><pre tabindex="0"><code>for i in ___; do echo &quot;$i&quot;; done</code></pre><p class="hint">Hint: Use braces with two dots between the first and last number.</p>
+<p class="cta"><a class="btn" href="../../#scripting/loops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="conditions.html">❮ Conditions</a><a rel="next" href="functions.html">Functions ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

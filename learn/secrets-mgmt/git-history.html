@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Git never forgets · Secrets Management &amp; Zero Trust · DevOps Study Hub</title>
+<meta name="description" content="Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/git-history.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Git never forgets · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta property="og:description" content="Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/git-history.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Git never forgets · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta name="twitter:description" content="Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Git never forgets", "description": "Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/git-history.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secrets Management & Zero Trust", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secrets Management & Zero Trust", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}, {"@type": "ListItem", "position": 4, "name": "Git history", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/git-history.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Secrets Management &amp; Zero Trust</a></nav>
+<article><h1>Git never forgets</h1>
+<p class="meta">Module 30 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Git stores every commit forever, and clones and forks copy it. A secret that was ever committed must be treated as compromised, even if you delete the file in the next commit or rewrite history. Rewriting history is cleanup for tidiness, not a fix, because someone may already hold a copy and scrapers read public pushes within minutes. The only real fix is to revoke and rotate the secret. This is why prevention matters more than cleanup: a block at commit time costs ten seconds, a leak found later costs a rotation, a review and sometimes a notice to customers. Example: committing <code>AWS_SECRET_ACCESS_KEY</code> and then running <code>git revert</code> leaves the key in the old commit.</p></div>
+<p>Imagine writing a password on a postcard and mailing it to a hundred friends. Tearing up your own copy does not get the other hundred back. That is a leaked secret in Git. Every commit is stored forever, every clone carries the whole history, and forks copy it again. Bots watch public pushes and can pick up a key within minutes.</p>
+<p>So a secret that was <strong>ever</strong> committed is compromised. Deleting the file in the next commit hides it from the latest version only. Rewriting history with a tool such as <code>git filter-repo</code> removes it from your copy, but it cannot reach clones that already exist. Both are cleanup, not a fix.</p>
+<p>The real fix has one name: <strong>revoke and rotate</strong>. Make the old value stop working, then issue a new one. That is why prevention is so valuable. A block at commit time costs ten seconds. A leak found later costs a rotation, a log review, an incident write-up and sometimes a notice to customers. Even a private repository is not a safe place, because people leave teams, laptops get stolen and repos change visibility. Build the habit: if a secret touched Git, assume it is burnt.</p>
+<p class="flow"><b>The animation shows:</b> Developer → Git repo → Someone&#x27;s clone → Scraper bot → Rotate key. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>In a scratch repo, commit a file with the text <code>fake-password-123</code>, delete it and commit again, then run <code>git log -p</code>. You succeed when you can see the password still sitting in the older commit.</p>
+<h2>Exercise</h2><p>Name the only real fix for a leaked secret.</p><pre tabindex="0"><code>The real fix is to revoke and ___ the secret.</code></pre><p class="hint">Hint: You swap the burnt value for a fresh one.</p>
+<p class="cta"><a class="btn" href="../../#secrets-mgmt/git-history">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="zero-trust.html">❮ Zero trust</a><a rel="next" href="gitleaks.html">Gitleaks ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

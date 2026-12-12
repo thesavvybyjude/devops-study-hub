@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Kubernetes security controls · DevSecOps Pipeline · DevOps Study Hub</title>
+<meta name="description" content="Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: RBAC…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/kubernetes-controls.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Kubernetes security controls · DevSecOps Pipeline · DevOps Study Hub">
+<meta property="og:description" content="Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: RBAC…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/kubernetes-controls.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kubernetes security controls · DevSecOps Pipeline · DevOps Study Hub">
+<meta name="twitter:description" content="Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: RBAC…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kubernetes security controls", "description": "Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: RBAC…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/kubernetes-controls.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DevSecOps Pipeline", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DevSecOps Pipeline", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}, {"@type": "ListItem", "position": 4, "name": "Kubernetes controls", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/kubernetes-controls.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. DevSecOps Pipeline</a></nav>
+<article><h1>Kubernetes security controls</h1>
+<p class="meta">Module 21 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Healthy is not secure: pods can be Running while a CI service account holds cluster-admin and a password sits in a manifest. The main controls: <strong>RBAC</strong> (ServiceAccount plus Role plus RoleBinding, namespaced, least privilege, verified with <code>kubectl auth can-i</code>), <strong>securityContext</strong> (non-root, no privilege escalation, drop all capabilities, seccomp RuntimeDefault), <strong>NetworkPolicy</strong> (all pods can talk to all pods by default; policies restrict by label and need a CNI that enforces them, such as Calico or Cilium), <strong>Secrets</strong> (only base64, not encrypted unless etcd encryption is on; use External Secrets or Sealed Secrets so Git holds references), <strong>admission policy</strong> (Kyverno or Pod Security Admission rejects bad objects before they run), and resource quotas per namespace.</p>
+<p><strong>GitOps as a security model.</strong> With GitOps, Git is the source of truth and a controller such as Argo CD or Flux reconciles the cluster to it. Security benefits: every change is a reviewed commit, there is an audit trail, rollback is a revert, and CI no longer needs cluster credentials (the controller pulls). The caveat: it only holds if nobody can change things outside Git, so restrict <code>kubectl</code> write access, manage Argo CD RBAC, and keep secrets out of the repo.</p></div>
+<p>A pod showing Running is like a shop with its lights on. It tells you nothing about whether the doors are locked. Kubernetes will happily run a pod while a CI service account holds cluster-admin and a password sits in a manifest, so healthy is not the same as secure.</p>
+<p>Six controls give you real protection:</p>
+<ul>
+<li><strong>RBAC</strong>: a ServiceAccount, a Role and a RoleBinding, kept in one namespace with only the verbs needed. Check it with <code>kubectl auth can-i</code>.</li>
+<li><strong>securityContext</strong>: run as non-root, forbid privilege escalation, drop all capabilities and use the seccomp RuntimeDefault profile.</li>
+<li><strong>NetworkPolicy</strong>: by default every pod can talk to every pod. A policy limits traffic by label, but needs a network plugin that enforces it, such as Calico or Cilium.</li>
+<li><strong>Secrets</strong>: only base64, not encrypted, unless etcd encryption is on. Keep references in Git and use External Secrets or Sealed Secrets.</li>
+<li><strong>Admission policy</strong>: Kyverno or Pod Security Admission rejects bad objects before they run.</li>
+<li><strong>Resource quotas</strong>: a ceiling per namespace.</li>
+</ul>
+<p>GitOps adds one more layer. Git holds the truth and a controller such as Argo CD or Flux pulls changes in, so every change is a reviewed commit and CI needs no cluster credentials. That only works if nobody can change the cluster by hand, so restrict <code>kubectl</code> write access.</p>
+<p class="flow"><b>The animation shows:</b> kubectl apply → API server → Kyverno policy → Pod → Database pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Non-root, read-only container</h3><p>Dropping root and capabilities limits what a compromised process can do. Multi-stage keeps compilers out of the final image.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci                                  # exact versions from the lock file
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+RUN addgroup -S app &amp;&amp; adduser -S app -G app   # unprivileged user
+COPY --from=build --chown=app:app /app/dist ./dist
+COPY --from=build --chown=app:app /app/node_modules ./node_modules
+# never run as root
+USER app
+EXPOSE 3000
+CMD [&quot;node&quot;, &quot;dist/index.js&quot;]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker run -d --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 100 --memory 256m \
+  -p 3000:3000 myapp:test                   # immutable FS, no extra powers, bounded resources
+</code></pre>
+<h3>Least-privilege RBAC for a CI deployer</h3><p>A CI identity should do one job in one namespace, not hold cluster-admin.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: v1
+kind: ServiceAccount
+metadata: { name: cicd-deployer, namespace: app }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: deployment-manager, namespace: app }
+rules:
+  - apiGroups: [&quot;apps&quot;]
+    resources: [&quot;deployments&quot;]
+    verbs: [&quot;get&quot;, &quot;list&quot;, &quot;watch&quot;, &quot;create&quot;, &quot;update&quot;, &quot;patch&quot;]   # no delete, no secrets
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: deployer-binding, namespace: app }
+subjects: [{ kind: ServiceAccount, name: cicd-deployer, namespace: app }]
+roleRef: { kind: Role, name: deployment-manager, apiGroup: rbac.authorization.k8s.io }
+</code></pre>
+<pre tabindex="0"><code class="language-bash">kubectl auth can-i patch deployments -n app --as=system:serviceaccount:app:cicd-deployer   # yes
+kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-deployer   # no
+</code></pre>
+<h3>Pod securityContext, secrets and network policy</h3><p>These three together are the minimum for a workload. The securityContext matches the "restricted" Pod Security Standard.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: app }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      automountServiceAccountToken: false      # the app does not call the K8s API
+      containers:
+        - name: api
+          image: ghcr.io/you/api:abc1234       # SHA tag, never latest
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [&quot;ALL&quot;] }
+            seccompProfile: { type: RuntimeDefault }
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: password } }  # not a literal
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: db-only-from-api, namespace: app }
+spec:
+  podSelector: { matchLabels: { app: db } }    # protect the database pods
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: api } } }]   # only the API may connect
+</code></pre>
+<h3>Admission policy with Kyverno</h3><p>Kubernetes accepts a plaintext secret or a <code>latest</code> tag without complaint. Admission policy rejects them before they run.</p>
+<pre tabindex="0"><code class="language-yaml">apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: { name: disallow-latest-tag }
+spec:
+  validationFailureAction: Enforce            # Audit first to see what would break
+  rules:
+    - name: no-latest
+      match: { any: [{ resources: { kinds: [&quot;Pod&quot;] } }] }
+      validate:
+        message: &quot;Image tag latest is not allowed.&quot;
+        pattern:
+          spec:
+            containers:
+              - image: &quot;!*:latest&quot;
+</code></pre>
+<pre tabindex="0"><code class="language-bash">kubectl run bad --image=nginx:latest   # rejected with the message above
+kubectl run ok  --image=nginx:1.27     # accepted
+</code></pre>
+<h2>Try it</h2><p>On a kind cluster, apply the ServiceAccount, Role and RoleBinding, then run <code>kubectl auth can-i get secrets -n app --as=system:serviceaccount:app:cicd-deployer</code>. The answer no means least privilege works.</p>
+<h2>Exercise</h2><p>Test whether the CI service account may read Secrets in the app namespace.</p><pre tabindex="0"><code>kubectl auth ___ get secrets -n app --as=system:serviceaccount:app:cicd-deployer</code></pre><p class="hint">Hint: It is a question phrased as a command: can I?</p>
+<p class="cta"><a class="btn" href="../../#devsecops/kubernetes-controls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="harden-ci-cd.html">❮ Harden CI/CD</a><a rel="next" href="detect-and-respond.html">Detect and respond ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

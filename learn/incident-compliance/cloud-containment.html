@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Containment in the cloud · Incident Response &amp; Compliance as Code · DevOps Study Hub</title>
+<meta name="description" content="Containment has two goals: stop the damage and keep the evidence. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/cloud-containment.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Containment in the cloud · Incident Response &amp; Compliance as Code · DevOps Study Hub">
+<meta property="og:description" content="Containment has two goals: stop the damage and keep the evidence. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/cloud-containment.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Containment in the cloud · Incident Response &amp; Compliance as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Containment has two goals: stop the damage and keep the evidence. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Containment in the cloud", "description": "Containment has two goals: stop the damage and keep the evidence. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/cloud-containment.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Incident Response & Compliance as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Incident Response & Compliance as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/"}, {"@type": "ListItem", "position": 4, "name": "Cloud containment", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/incident-compliance/cloud-containment.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">35. Incident Response &amp; Compliance as Code</a></nav>
+<article><h1>Containment in the cloud</h1>
+<p class="meta">Module 35 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Containment has two goals: stop the damage and <strong>keep the evidence</strong>. Isolate; do not delete. In AWS the usual moves are: deactivate or rotate the exposed access key; block old sessions of a role with a deny policy based on token issue time; replace the security groups of a suspect instance with a "quarantine" group that allows nothing; take a snapshot of its disk; and protect logs (CloudTrail log file validation, a separate logging account with write-once storage). Prefer short-lived credentials so a leaked one expires on its own.</p>
+<p>Short-term containment (hours) buys time; long-term containment (days) is the temporary fix while you rebuild properly. Keep a list of every change you made during containment so you can undo or formalise it afterwards.</p></div>
+<p>If a house is flooding you close the water main, you do not burn the house down. Containment in the cloud has two goals: stop the damage and keep the evidence. Isolate, never delete.</p>
+<p>The usual AWS moves, in order:</p>
+<ul>
+<li><strong>Disable the exposed access key</strong> by setting it to Inactive. It stops working at once, but you keep it for the investigation. Create a new key and store it in a secret manager.</li>
+<li><strong>Revoke role sessions.</strong> Temporary credentials from an assumed role keep working after you rotate keys, so attach a deny policy that blocks every session issued before now, using the <code>aws:TokenIssueTime</code> condition.</li>
+<li><strong>Quarantine instances.</strong> Swap the instance's security groups for a prepared group with no rules, then take a <strong>snapshot</strong> of its disk for analysis. Tag it with the incident ID.</li>
+<li><strong>Protect the logs.</strong> Turn on CloudTrail log file validation and keep logs in a separate account, so an intruder cannot edit the proof.</li>
+</ul>
+<p>Short-term containment lasts hours and buys time. Long-term containment is the temporary fix while you rebuild properly. Keep a list of every change you made so you can undo or formalise it afterwards.</p>
+<p>The best prevention is short-lived credentials, such as OIDC from CI to the cloud, so a leaked key expires by itself. Run these commands only in an account you own.</p>
+<p class="flow"><b>The animation shows:</b> Leaked key → CloudTrail → EC2 instance → Quarantine SG → Snapshot. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Disable keys and revoke role sessions</h3><p>Stop the leaked credential first; keep it (inactive) for the investigation, delete it later.</p>
+<pre tabindex="0"><code class="language-bash">USER=ci-deployer
+aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inactive   # instantly useless
+aws iam create-access-key --user-name $USER        # new key; store it in the secret manager, not in chat
+aws iam list-access-keys --user-name $USER         # confirm one Inactive, one Active
+# After the review is finished:
+aws iam delete-access-key --user-name $USER --access-key-id $KEY
+</code></pre>
+<p>Temporary credentials from an assumed role keep working after you rotate keys, so cut them off by issue time.</p>
+<pre tabindex="0"><code class="language-bash">NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+cat &gt; /tmp/revoke.json &lt;&lt;EOF
+{&quot;Version&quot;:&quot;2012-10-17&quot;,&quot;Statement&quot;:[{
+  &quot;Effect&quot;:&quot;Deny&quot;,&quot;Action&quot;:&quot;*&quot;,&quot;Resource&quot;:&quot;*&quot;,
+  &quot;Condition&quot;:{&quot;DateLessThan&quot;:{&quot;aws:TokenIssueTime&quot;:&quot;$NOW&quot;}}}]}
+EOF
+# Every session issued before now is denied; new legitimate sessions still work
+aws iam put-role-policy --role-name ci-deploy-role --policy-name RevokeOlderSessions \
+  --policy-document file:///tmp/revoke.json
+</code></pre>
+<h3>Quarantine a cloud instance and snapshot it</h3><p>Isolate a suspect EC2 instance without powering it off, and keep a copy of its disk.</p>
+<pre tabindex="0"><code class="language-bash">IID=i-0123456789abcdef0
+# A pre-built security group with NO inbound and NO outbound rules (create it before incidents)
+aws ec2 modify-instance-attribute --instance-id $IID --groups sg-0quarantine00000000
+VOL=$(aws ec2 describe-instances --instance-ids $IID \
+  --query 'Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId' --output text)
+aws ec2 create-snapshot --volume-id $VOL --description &quot;INC-2026-001 evidence&quot;  # disk copy for analysis
+aws ec2 create-tags --resources $IID --tags Key=status,Value=quarantined Key=incident,Value=INC-2026-001
+</code></pre>
+<h2>Try it</h2><p>In an AWS test account, create an access key for a throwaway user, set it to Inactive, and list the keys. It worked if list-access-keys shows the key as Inactive.</p>
+<h2>Exercise</h2><p>Disable a leaked access key without deleting it.</p><pre tabindex="0"><code>aws iam update-access-key --user-name ci-deployer --access-key-id $KEY --status ___</code></pre><p class="hint">Hint: The opposite of Active.</p>
+<p class="cta"><a class="btn" href="../../#incident-compliance/cloud-containment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="tabletop.html">❮ Tabletop</a><a rel="next" href="k8s-containment.html">K8s containment ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

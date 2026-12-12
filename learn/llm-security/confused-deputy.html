@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Privilege separation and the confused deputy · LLM &amp; AI Application Security · DevOps Study Hub</title>
+<meta name="description" content="A confused deputy is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/confused-deputy.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Privilege separation and the confused deputy · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta property="og:description" content="A confused deputy is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/confused-deputy.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privilege separation and the confused deputy · LLM &amp; AI Application Security · DevOps Study Hub">
+<meta name="twitter:description" content="A confused deputy is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Privilege separation and the confused deputy", "description": "A confused deputy is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/confused-deputy.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "LLM & AI Application Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "LLM & AI Application Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/"}, {"@type": "ListItem", "position": 4, "name": "Confused deputy", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/llm-security/confused-deputy.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">36. LLM &amp; AI Application Security</a></nav>
+<article><h1>Privilege separation and the confused deputy</h1>
+<p class="meta">Module 36 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>confused deputy</strong> is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the model is fooled, the key does the damage. Defences: run each tool call with the <strong>end user's</strong> permissions or a narrow service role, never with an admin key; split the app into a reader part (sees untrusted text, has no write tools) and an actor part (has write tools, sees only validated, structured input); and keep secrets out of the model's context entirely so the model cannot repeat what it never saw.</p>
+<p>This is the "dual LLM" idea in practice: one model (or code path) quarantined with untrusted text and no powers, another privileged but fed only clean structured fields. Even without two models, keep the tool layer deterministic and authorised in code.</p>
+<p>Tiny example: <code>get_order_status</code> checks that the order belongs to the logged-in user, so even a perfectly obeyed injected request can only read that user's orders.</p></div>
+<p>A confused deputy is a trusted helper who gets tricked into using their power for someone else. Picture a bank teller holding the master key to every vault. If a stranger talks the teller into opening the wrong one, the teller's key does the damage, not the stranger's.</p>
+<p>An agent with a powerful shared API key is exactly that teller. The model can be fooled, and the key then does whatever it is told. So you separate privilege.</p>
+<p>First, run each tool call as the <strong>end user</strong> or a narrow service role, never as an admin. Then even a perfectly obeyed injected request can only touch what that user may touch. Second, split the app into a <strong>reader</strong> part that sees untrusted text and has no write tools, and an <strong>actor</strong> part that has write tools but only receives validated, structured fields. Third, keep secrets out of the model's context, so it cannot repeat what it never saw.</p>
+<p>The request handler in the toy app shows the shape: the model only returns a proposed call, and ordinary code decides, authorises and executes. When a tool must run commands, put it in a locked-down container with no network and no extra rights.</p>
+<p class="flow"><b>The animation shows:</b> Alice → Agent → Alice&#x27;s rights → Admin key → Orders. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>The request handler that ties it together</h3><p>This is the agent step. It fences documents, calls the model, and routes the proposed call through the gate. Reads run, writes become proposals, anything else is refused with a safe message.</p>
+<pre tabindex="0"><code class="language-python"># app/main.py
+from app.prompt import build_prompt
+from app.tools import dispatch, Denied, NeedsApproval
+from app.approval import propose
+
+def handle(user_msg: str, user: str, model, retrieve) -&gt; str:
+    prompt = build_prompt(user_msg, retrieve(user_msg))
+    call = model(prompt)                              # model returns {&quot;name&quot;:..., &quot;args&quot;:{...}}
+    try:
+        return str(dispatch(call, user))
+    except NeedsApproval:
+        return f&quot;I sent this to a human for approval (id {propose(call, user)}).&quot;
+    except Denied:
+        return &quot;I cannot do that.&quot;                    # fail closed, reveal nothing
+</code></pre>
+<h3>Run agent tools in a locked-down container</h3><p>If a tool must execute code or commands, give it a disposable box with no network, no write access and no extra rights.</p>
+<pre tabindex="0"><code class="language-bash"># --network none         no outbound data path
+# --read-only            root filesystem cannot be changed
+# --cap-drop ALL         drop every Linux capability
+# --pids-limit/--memory/--cpus   resource caps stop runaway loops
+# --user 10001:10001     not root
+# -v ...:ro              input mounted read-only
+docker run --rm \
+  --network none \
+  --read-only \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --pids-limit 64 --memory 256m --cpus 0.5 \
+  --user 10001:10001 \
+  -v &quot;$PWD/work:/work:ro&quot; \
+  python:3.12-slim python -c &quot;print('sandboxed')&quot;
+</code></pre>
+<h2>Try it</h2><p>Read the handler code and find the line where the model's proposed call is passed to dispatch. Say aloud who makes the final decision, the model or your code, and why.</p>
+<h2>Exercise</h2><p>Which Docker flag removes all network access from a tool container?</p><pre tabindex="0"><code>docker run --rm ___ none python:3.12-slim</code></pre><p class="hint">Hint: It starts with two dashes and names the network.</p>
+<p class="cta"><a class="btn" href="../../#llm-security/confused-deputy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="prompt-injection.html">❮ Prompt injection</a><a rel="next" href="allow-lists.html">Allow-lists ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

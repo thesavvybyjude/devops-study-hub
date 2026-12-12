@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Environment, parameters and built-in variables · Jenkins · DevOps Study Hub</title>
+<meta name="description" content="environment { } sets variables for all steps. parameters { } adds a &quot;Build with Parameters&quot; form. Jenkins injects variables such as BUILDNUMBER, JOBNAME…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/variables-and-parameters.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Environment, parameters and built-in variables · Jenkins · DevOps Study Hub">
+<meta property="og:description" content="environment { } sets variables for all steps. parameters { } adds a &quot;Build with Parameters&quot; form. Jenkins injects variables such as BUILDNUMBER, JOBNAME…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/variables-and-parameters.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Environment, parameters and built-in variables · Jenkins · DevOps Study Hub">
+<meta name="twitter:description" content="environment { } sets variables for all steps. parameters { } adds a &quot;Build with Parameters&quot; form. Jenkins injects variables such as BUILDNUMBER, JOBNAME…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Environment, parameters and built-in variables", "description": "environment { } sets variables for all steps. parameters { } adds a \"Build with Parameters\" form. Jenkins injects variables such as BUILDNUMBER, JOBNAME…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/variables-and-parameters.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Jenkins", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Jenkins", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/"}, {"@type": "ListItem", "position": 4, "name": "Variables and parameters", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/jenkins/variables-and-parameters.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Jenkins</a></nav>
+<article><h1>Environment, parameters and built-in variables</h1>
+<p class="meta">Module 10 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><code>environment { }</code> sets variables for all steps. <code>parameters { }</code> adds a "Build with Parameters" form. Jenkins injects variables such as <code>BUILD_NUMBER</code>, <code>JOB_NAME</code>, <code>BUILD_URL</code>, <code>WORKSPACE</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code> (multibranch). A very common tag scheme is <code>myapp:${BUILD_NUMBER}</code> or the short Git SHA. In a <code>sh</code> step, double-quoted Groovy strings interpolate <code>${VAR}</code> before the shell runs, while single-quoted strings pass <code>$VAR</code> to the shell untouched. That difference matters for secrets (see Security notes).</p></div>
+<p>A restaurant order slip has fixed printed parts, such as the date, and blanks the waiter fills in, such as the table. Jenkins variables work like that too: some are filled in for you, and some are blanks you design.</p>
+<p><code>environment { }</code> sets variables that every step can use. <code>parameters { }</code> adds a <strong>Build with Parameters</strong> form, so the person who clicks Build chooses values such as <code>ENV</code> or whether to run scans. Inside the pipeline you read them as <code>params.ENV</code>.</p>
+<p>Jenkins also injects built-in variables: <code>BUILD_NUMBER</code>, <code>JOB_NAME</code>, <code>BUILD_URL</code>, <code>WORKSPACE</code>, <code>GIT_COMMIT</code> and, in multibranch jobs, <code>BRANCH_NAME</code>. A popular image tag is <code>myapp:${BUILD_NUMBER}</code> or the short Git SHA, because each build gets a unique, traceable label.</p>
+<p>An <code>input</code> step pauses the pipeline until a person approves. That is how <strong>continuous delivery</strong> (a human approves the release) differs from <strong>continuous deployment</strong> (everything passing goes live automatically).</p>
+<p>One trap matters a lot: in a <code>sh</code> step, double quotes let Groovy replace <code>${VAR}</code> before the shell runs, while single quotes hand <code>$VAR</code> to the shell untouched. For secrets, always choose single quotes.</p>
+<p class="flow"><b>The animation shows:</b> Engineer → Build with Params → Approve prod → Admin → Deploy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Parameters and a manual approval gate</h3><p>Use parameters for "which environment" and <code>input</code> for a human sign-off before production (continuous delivery).</p>
+<pre tabindex="0"><code class="language-groovy">pipeline {
+  agent any
+  parameters {
+    choice(name: 'ENV', choices: ['dev', 'staging', 'prod'], description: 'Target')
+    booleanParam(name: 'RUN_SCANS', defaultValue: true, description: 'Run security stages')
+  }
+  stages {
+    stage('Scan') {
+      when { expression { params.RUN_SCANS } }          // skip stage when unticked
+      steps { echo 'scanning' }
+    }
+    stage('Approve prod') {
+      when { expression { params.ENV == 'prod' } }
+      steps {
+        timeout(time: 30, unit: 'MINUTES') {            // do not wait forever
+          input message: 'Deploy to production?', ok: 'Deploy', submitter: 'admins'
+        }
+      }
+    }
+    stage('Deploy') {
+      steps { echo &quot;deploying to ${params.ENV}&quot; }        // double quotes: Groovy interpolates
+    }
+  }
+}
+</code></pre>
+<h2>Try it</h2><p>Add a choice parameter ENV with dev, staging and prod, then run Build with Parameters and pick staging. The console should print deploying to staging.</p>
+<h2>Exercise</h2><p>Read the pipeline parameter named ENV inside a double-quoted string.</p><pre tabindex="0"><code>echo &quot;deploying to ${___.ENV}&quot;</code></pre><p class="hint">Hint: It is the plural of the word parameter, shortened.</p>
+<p class="cta"><a class="btn" href="../../#jenkins/variables-and-parameters">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="triggers.html">❮ Triggers</a><a rel="next" href="docker-agents.html">Docker agents ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

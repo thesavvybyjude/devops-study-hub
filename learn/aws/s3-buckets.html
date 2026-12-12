@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>S3 and object storage · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="S3 stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/s3-buckets.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="S3 and object storage · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="S3 stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/s3-buckets.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="S3 and object storage · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="S3 stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "S3 and object storage", "description": "S3 stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/s3-buckets.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "S3 buckets", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/s3-buckets.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>S3 and object storage</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>S3</strong> stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique. Key features: versioning, lifecycle rules (move to cheaper classes, expire), encryption (on by default with S3-managed keys since 2023), and <strong>Block Public Access</strong> (on by default for new buckets, keep it on). It also hosts static websites, stores Terraform state, CI artifacts and logs. S3 is object storage, not a file system or database; for a shared disk use EFS, for a block disk use EBS.</p></div>
+<p>S3 is like a huge left-luggage office. You hand over a file, get a label (the key), and can collect it later from anywhere. You cannot open the file halfway and edit one line, because it stores whole objects, not a disk.</p>
+<p>S3 keeps objects of up to 5 TB in <strong>buckets</strong>. Data is copied across several AZs, and you pay for the GB stored, the requests and the data that leaves AWS. Bucket names are unique across every AWS account, so add a random suffix if you get <code>BucketAlreadyExists</code>.</p>
+<p>Features worth knowing:</p>
+<ul>
+<li><strong>Versioning</strong> keeps old copies of an object.</li>
+<li><strong>Lifecycle rules</strong> move data to cheaper classes or delete it.</li>
+<li><strong>Encryption</strong> is on by default with S3-managed keys.</li>
+<li><strong>Block Public Access</strong> is on by default for new buckets. Keep it on.</li>
+</ul>
+<p>S3 can host a static website, hold Terraform state, CI artifacts and logs. For a public site, put CloudFront with Origin Access Control in front of a private bucket instead of switching Block Public Access off.</p>
+<p>S3 is not a file system or a database. For a shared disk use EFS, and for a single server's block disk use EBS.</p>
+<p class="flow"><b>The animation shows:</b> You → S3 bucket → Anyone → Presigned URL. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>S3 basics and a static website</h3><p>S3 is the cheapest way to host a static site. Use <code>s3</code> for everyday copy and sync, <code>s3api</code> for settings.</p>
+<pre tabindex="0"><code class="language-bash">BUCKET=jude-lab-$RANDOM$RANDOM                 # names are globally unique
+aws s3 mb s3://$BUCKET --region us-east-1
+aws s3 cp index.html s3://$BUCKET/
+aws s3 sync ./site s3://$BUCKET --delete       # make the bucket match the folder
+aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
+aws s3 presign s3://$BUCKET/index.html --expires-in 300   # temporary private link, 5 minutes
+aws s3 rm s3://$BUCKET --recursive &amp;&amp; aws s3 rb s3://$BUCKET   # teardown
+</code></pre>
+<p>For a public website, front a private bucket with CloudFront and Origin Access Control rather than turning off Block Public Access.</p>
+<h2>Try it</h2><p>Create a bucket with a random suffix, upload one file, and run <code>aws s3 presign</code> with <code>--expires-in 120</code>. It worked if the link opens now and gives an error after two minutes. Delete the bucket afterwards.</p>
+<h2>Exercise</h2><p>Make the bucket match your local folder, deleting extra files.</p><pre tabindex="0"><code>aws s3 ___ ./site s3://$BUCKET --delete</code></pre><p class="hint">Hint: It keeps two places in step with each other.</p>
+<p class="cta"><a class="btn" href="../../#aws/s3-buckets">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="ec2-servers.html">❮ EC2 servers</a><a rel="next" href="infrastructure-as-code.html">Infrastructure as code ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

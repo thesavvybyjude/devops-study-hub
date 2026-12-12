@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Scanning is not enforcement · DevSecOps Pipeline · DevOps Study Hub</title>
+<meta name="description" content="A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/gates-not-reports.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Scanning is not enforcement · DevSecOps Pipeline · DevOps Study Hub">
+<meta property="og:description" content="A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/gates-not-reports.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scanning is not enforcement · DevSecOps Pipeline · DevOps Study Hub">
+<meta name="twitter:description" content="A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Scanning is not enforcement", "description": "A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/gates-not-reports.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DevSecOps Pipeline", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DevSecOps Pipeline", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/"}, {"@type": "ListItem", "position": 4, "name": "Gates, not reports", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/devsecops/gates-not-reports.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. DevSecOps Pipeline</a></nav>
+<article><h1>Scanning is not enforcement</h1>
+<p class="meta">Module 21 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A scanner that exits 0 on findings is a report, not a gate. A gate means a non-zero exit code on a chosen severity, wired into branch protection as a required check so a merge or deploy cannot proceed. Typical causes of "security theater": <code>exit-code: 0</code>, severity set to informational, a deploy job with no <code>needs:</code> on the scan job, or <code>continue-on-error: true</code> left over from a demo. Exceptions (ignored CVEs) must carry an owner and an expiry date or they quietly become permanent. Scan locally too, so feedback is fast and responsibility is shared.</p></div>
+<p>A smoke detector with the battery taken out still looks like a smoke detector. It hangs on the ceiling and nobody worries, but it will not wake you. A scanner that exits with code 0 on findings is that detector. It writes a report, the pipeline stays green and the vulnerable build still ships.</p>
+<p>A <strong>gate</strong> is different. It fails the job with a non-zero exit code at a severity you chose, and branch protection marks that job as a required check, so nothing merges or deploys until it passes.</p>
+<p>The usual causes of this kind of security theater are easy to spot:</p>
+<ul>
+<li><code>exit-code: 0</code> in the scanner settings</li>
+<li>severity set to informational only</li>
+<li>a deploy job with no <code>needs:</code> link to the scan job</li>
+<li><code>continue-on-error: true</code> left over from a demo</li>
+</ul>
+<p>Exceptions are fine, but every ignored CVE needs an owner and an expiry date. Without an expiry, a temporary exception quietly becomes permanent.</p>
+<p>To set it up for real, do three things. Make each scan exit non-zero on HIGH and CRITICAL. Make the deploy job depend on every scan with <code>needs:</code>. Then add those job names as required status checks in a ruleset on <code>main</code>. Also run the same scans on your own laptop so feedback is fast and everyone shares responsibility for fixing findings.</p>
+<p class="flow"><b>The animation shows:</b> Build image → Trivy scan → Required check → Deploy. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Scan an image and make it a real gate</h3><p><code>exit-code 1</code> on HIGH and CRITICAL turns Trivy from a report into a blocker. No space after the comma in the severity list.</p>
+<pre tabindex="0"><code class="language-bash">docker build -t myapp:test .
+trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed myapp:test
+echo $?                                       # 1 means the gate would block the pipeline
+trivy image --format json -o trivy.json myapp:test   # report to keep as an artifact
+</code></pre>
+<pre tabindex="0"><code class="language-yaml">      - name: Build image
+        run: docker build -t myapp:${{ github.sha }} .
+      - name: Trivy gate
+        uses: aquasecurity/trivy-action@0.28.0   # pin to a current release tag
+        with:
+          image-ref: myapp:${{ github.sha }}
+          severity: 'CRITICAL,HIGH'              # no space after the comma
+          exit-code: '1'                         # 0 would make this a report only
+          ignore-unfixed: true
+</code></pre>
+<h3>Protect main with a ruleset and code owners</h3><p>Branch protection stops direct pushes and makes scans mandatory. Configure it under Settings, Rules, then add a CODEOWNERS file.</p>
+<pre tabindex="0"><code class="language-bash"># Settings &gt; Rules &gt; Rulesets &gt; New branch ruleset (target: main, enforcement: Active)
+#   [x] Require a pull request before merging   (approvals: 1 or 2)
+#   [x] Require review from Code Owners
+#   [x] Require status checks to pass: secrets-scan, sast, deps-scan, build-scan
+#   [x] Block force pushes
+mkdir -p .github
+cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
+# Anything touching the pipeline or infra needs a security-aware reviewer
+/.github/workflows/  @your-user
+/terraform/          @your-user
+EOT
+</code></pre>
+<h2>Try it</h2><p>Run <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed nginx:latest; echo $?</code>. If the last line prints 1, the gate would have blocked a pipeline.</p>
+<h2>Exercise</h2><p>Make Trivy fail the job when it finds issues, by setting the exit code in the action.</p><pre tabindex="0"><code>exit-code: &#x27;___&#x27;</code></pre><p class="hint">Hint: Zero means success, so you need a different number.</p>
+<p class="cta"><a class="btn" href="../../#devsecops/gates-not-reports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scanner-families.html">❮ Scanner families</a><a rel="next" href="secret-layers.html">Secret layers ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

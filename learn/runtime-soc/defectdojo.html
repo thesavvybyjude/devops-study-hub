@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Vulnerability management with DefectDojo · Runtime Security, Detection &amp; SOC · DevOps Study Hub</title>
+<meta name="description" content="Scanners produce lists; teams need decisions. DefectDojo (open source) is a vulnerability management tool: you create a Product (your app), an Engagement…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/defectdojo.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Vulnerability management with DefectDojo · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta property="og:description" content="Scanners produce lists; teams need decisions. DefectDojo (open source) is a vulnerability management tool: you create a Product (your app), an Engagement…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/defectdojo.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vulnerability management with DefectDojo · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta name="twitter:description" content="Scanners produce lists; teams need decisions. DefectDojo (open source) is a vulnerability management tool: you create a Product (your app), an Engagement…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Vulnerability management with DefectDojo", "description": "Scanners produce lists; teams need decisions. DefectDojo (open source) is a vulnerability management tool: you create a Product (your app), an Engagement…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/defectdojo.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "DefectDojo", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/defectdojo.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>Vulnerability management with DefectDojo</h1>
+<p class="meta">Module 34 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Scanners produce lists; teams need decisions. <strong>DefectDojo</strong> (open source) is a vulnerability management tool: you create a <strong>Product</strong> (your app), an <strong>Engagement</strong> (a sprint or release test), and import scanner reports into <strong>Tests</strong>. It understands formats from Trivy, ZAP, Semgrep, Gitleaks and many others, <strong>deduplicates</strong> repeat findings, and tracks status (active, false positive, risk accepted, mitigated), owner and due date.</p>
+<p>The result: instead of five tools and five CSV files, one view of "what is open for this product, ordered by severity". Re-importing the next run with <strong>reimport</strong> closes fixed findings automatically. Warning: DefectDojo needs a few GB of RAM and a database, so run it only when you need it.</p></div>
+<p>Imagine five tools handing you five piles of paper. You cannot tell which problems are the same, who is fixing what, or what is still open. <strong>DefectDojo</strong> is the filing cabinet that sorts the piles.</p>
+<p>It has a simple hierarchy: a <strong>Product</strong> is your app, an <strong>Engagement</strong> is a sprint or release test, and each imported report becomes a <strong>Test</strong> with findings inside. It understands formats from Trivy, ZAP, Semgrep, Gitleaks and many more. It <strong>deduplicates</strong> repeat findings and tracks status (active, false positive, risk accepted, mitigated), owner and due date.</p>
+<p>You import with the API so it can run from CI. The scan type name must match DefectDojo's list exactly, for example <code>Trivy Scan</code>, <code>Semgrep JSON Report</code> or <code>ZAP Scan</code>. For the next run, use <strong>reimport</strong>. It adds new findings and closes the ones that disappeared, so you do not get duplicates.</p>
+<p>Two cautions. DefectDojo needs a few GB of RAM and a database, so start it only when you need it, and stop it after. And scan only your own image, code and app: a ZAP baseline scan against a system you do not own is not allowed.</p>
+<p class="flow"><b>The animation shows:</b> Trivy → Semgrep → ZAP → DefectDojo → Owner. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run scanners and keep the reports</h3><p>Produce reports in the formats DefectDojo understands. Scan only your own image, code and app.</p>
+<pre tabindex="0"><code class="language-bash">trivy image --format json --output trivy.json nginx:1.27           # image CVEs
+semgrep scan --config auto --metrics=off --json --output semgrep.json .   # code issues
+docker run --rm --network host -v &quot;$PWD:/zap/wrk:rw&quot; \
+  ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+  -t http://localhost:8081 -x zap.xml                              # passive scan of YOUR app only
+</code></pre>
+<h3>Start DefectDojo locally</h3><p>DefectDojo ships a Docker Compose setup. It is heavy, so start it only for this work and stop it after.</p>
+<pre tabindex="0"><code class="language-bash">git clone https://github.com/DefectDojo/django-DefectDojo.git
+cd django-DefectDojo
+docker compose build                       # first build takes several minutes
+docker compose up -d                       # check the repo README if helper scripts changed
+docker compose logs initializer | grep &quot;Admin password:&quot;   # first-run admin password
+# UI at http://localhost:8080 ; create an API key under your user menu (API v2 Key)
+</code></pre>
+<h3>Import scan results into DefectDojo</h3><p>Use the API so imports can run from CI. Scan type names must match DefectDojo's list exactly.</p>
+<pre tabindex="0"><code class="language-bash">export DD_URL=http://localhost:8080 DD_TOKEN='paste-api-key-here'
+curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot; \
+  -F scan_type=&quot;Trivy Scan&quot; -F file=@trivy.json \
+  -F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot; \
+  -F auto_create_context=true -F minimum_severity=Low
+curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot; \
+  -F scan_type=&quot;Semgrep JSON Report&quot; -F file=@semgrep.json \
+  -F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot; -F auto_create_context=true
+curl -s -X POST &quot;$DD_URL/api/v2/import-scan/&quot; -H &quot;Authorization: Token $DD_TOKEN&quot; \
+  -F scan_type=&quot;ZAP Scan&quot; -F file=@zap.xml \
+  -F product_name=&quot;demo-app&quot; -F engagement_name=&quot;sprint-1&quot; -F auto_create_context=true
+</code></pre>
+<h2>Try it</h2><p>Import one Trivy JSON report into a product called demo-app. Open the product in the UI and check that the findings count is above zero.</p>
+<h2>Exercise</h2><p>Give the scan type for a Trivy report.</p><pre tabindex="0"><code>curl -F scan_type=&quot;___&quot; -F file=@trivy.json -F product_name=demo-app</code></pre><p class="hint">Hint: Copy the name as DefectDojo spells it, two words, capital letters.</p>
+<p class="cta"><a class="btn" href="../../#runtime-soc/defectdojo">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="att-ck-map.html">❮ ATT&amp;CK map</a><a rel="next" href="ai-triage.html">AI triage ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

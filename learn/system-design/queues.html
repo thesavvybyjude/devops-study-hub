@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Queues and idempotency · Bonus: System Design, Project by Project · DevOps Study Hub</title>
+<meta name="description" content="A queue is the bakery&#x27;s order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/queues.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Queues and idempotency · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta property="og:description" content="A queue is the bakery&#x27;s order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/queues.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Queues and idempotency · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta name="twitter:description" content="A queue is the bakery&#x27;s order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Queues and idempotency", "description": "A queue is the bakery's order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/queues.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Queues", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/queues.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">39. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Queues and idempotency</h1>
+<p class="meta">Module 39 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A queue is the bakery's order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A producer puts messages on a queue and workers consume them, which absorbs traffic spikes, decouples services and allows retries.</p>
+<p>Most queues promise <strong>at-least-once</strong> delivery: a message may arrive twice, for example when a worker crashes after doing the work but before confirming. So consumers must be <strong>idempotent</strong>, meaning doing the same operation twice has the same effect as doing it once. Pressing the lift button five times still calls one lift.</p>
+<p>The standard tool is an <strong>idempotency key</strong>: the client sends a unique key with a request, the server stores the result under that key, and a repeat returns the stored result instead of doing the work again. This is how payments avoid charging twice when a phone loses signal and retries.</p></div>
+<p>At a bakery counter, the cashier takes an order, hangs the slip on a rail and serves the next customer. The bakers work through the slips at their own pace. If ten orders arrive at once, nobody is turned away: the slips simply wait on the rail. That rail is a <strong>message queue</strong>.</p>
+<p>A producer puts messages on the queue and workers take them off. A queue absorbs spikes, lets slow work happen later (sending an SMS, resizing an image), decouples two services so one can be down while the other keeps going, and allows retries.</p>
+<p>Most queues promise <strong>at-least-once delivery</strong>. If a worker finishes the job but crashes before confirming, the message is delivered again. So the worker must be <strong>idempotent</strong>: doing the same job twice must have the same effect as once. The lift button is the example: pressing it five times still calls one lift.</p>
+<p>The standard tool is an <strong>idempotency key</strong>. The client sends a unique key with each request, the server stores the result under the key, and a repeat returns the stored result instead of repeating the work.</p>
+<table>
+<thead>
+<tr>
+<th>Delivery promise</th>
+<th>Meaning</th>
+<th>Your job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>At most once</td>
+<td>May lose a message</td>
+<td>Accept loss</td>
+</tr>
+<tr>
+<td>At least once</td>
+<td>May repeat a message</td>
+<td>Make workers idempotent</td>
+</tr>
+<tr>
+<td>Exactly once</td>
+<td>Hard, usually emulated</td>
+<td>Idempotent plus dedupe</td>
+</tr>
+</tbody>
+</table>
+<p class="flow"><b>The animation shows:</b> App → Payments API → Key store → Card provider. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An idempotent payment handler</h3><p>The same request key always returns the same result, so a retry after a timeout never charges twice. The database is the source of truth for "have I seen this key?".</p>
+<pre tabindex="0"><code class="language-python"># idempotent.py: a sketch of the idempotency-key pattern (storage is a dict here)
+import uuid
+
+processed = {}          # in production this is a database table with a UNIQUE key column
+
+def charge(idempotency_key: str, amount_kobo: int):
+    if idempotency_key in processed:
+        return processed[idempotency_key]            # repeat: return the stored result
+    result = {&quot;id&quot;: str(uuid.uuid4()), &quot;amount_kobo&quot;: amount_kobo, &quot;status&quot;: &quot;paid&quot;}
+    processed[idempotency_key] = result              # save BEFORE telling the client
+    return result
+
+first = charge(&quot;order-1001&quot;, 500_000)
+retry = charge(&quot;order-1001&quot;, 500_000)                # network retry
+assert first == retry                                # same payment, charged once
+</code></pre>
+<h2>Try it</h2><p>Call the idempotent charge function three times with the same key and count the results. You know it worked when all three results are identical and only one payment exists.</p>
+<h2>Exercise</h2><p>Complete the check that returns the stored result for a repeated request.</p><pre tabindex="0"><code>if key ___ processed:
+    return processed[key]</code></pre><p class="hint">Hint: It is the Python keyword that tests membership in a dictionary.</p>
+<p class="cta"><a class="btn" href="../../#system-design/queues">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="data-at-scale.html">❮ Data at scale</a><a rel="next" href="consistency.html">Consistency ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

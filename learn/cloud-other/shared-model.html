@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The shared cloud model · Azure, GCP &amp; Serverless · DevOps Study Hub</title>
+<meta name="description" content="Every cloud organises things in layers. A top-level billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/shared-model.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The shared cloud model · Azure, GCP &amp; Serverless · DevOps Study Hub">
+<meta property="og:description" content="Every cloud organises things in layers. A top-level billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/shared-model.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The shared cloud model · Azure, GCP &amp; Serverless · DevOps Study Hub">
+<meta name="twitter:description" content="Every cloud organises things in layers. A top-level billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The shared cloud model", "description": "Every cloud organises things in layers. A top-level billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/shared-model.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Azure, GCP & Serverless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Azure, GCP & Serverless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/"}, {"@type": "ListItem", "position": 4, "name": "Shared model", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cloud-other/shared-model.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Azure, GCP &amp; Serverless</a></nav>
+<article><h1>The shared cloud model</h1>
+<p class="meta">Module 14 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Every cloud organises things in layers. A top-level billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds a mandatory middle layer, the resource group, which is a folder whose deletion deletes everything inside (excellent for lab cleanup). GCP projects play a similar "delete the project to clean up" role. Within that you create networks, compute, storage and identities in a region.</p>
+<p>Analogy: the billing boundary is a building, the resource group is a room, and resources are furniture. Example: <code>az group delete -n lab-rg</code> removes the whole room.</p></div>
+<p>Picture an office building. The building is your billing boundary, the rooms inside are folders that group your work, and the furniture is the actual stuff you rent: servers, disks, networks. Every big cloud follows this same layout, only the names change.</p>
+<p>The top layer is the thing that receives the bill. On AWS it is an <strong>account</strong>, on Azure a <strong>subscription</strong>, on GCP a <strong>project</strong>. Inside it you create resources such as networks, virtual machines, storage and identities, and each one lives in a <strong>region</strong>, which is a geographic location like West Europe.</p>
+<p>Azure adds one mandatory middle layer called the <strong>resource group</strong>. It is a folder for resources that share a lifecycle, and deleting the folder deletes everything inside it. That makes it perfect for labs: create one group, build freely, delete one group, and nothing is left billing you. GCP gives you the same habit by deleting the whole project.</p>
+<p>Use this model whenever you meet a new cloud. Ask three questions first: what is the billing boundary, how do I group resources, and how do I clean up? Answer those and the rest is mostly vocabulary plus a new command line tool.</p>
+<p class="flow"><b>The animation shows:</b> Subscription → Resource group → Virtual machine → Storage. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Resource group lifecycle (Azure)</h3><p>Use a resource group per lab so cleanup is one command.</p>
+<pre tabindex="0"><code class="language-bash">az group create -n lab-rg -l westeurope         # create the folder in a region
+az resource list -g lab-rg -o table             # see everything inside
+az group delete -n lab-rg --yes --no-wait       # delete it all, asynchronously
+az network public-ip list -o table              # afterwards, check for stray public IPs
+</code></pre>
+<h2>Try it</h2><p>Run az group create -n lab1-rg -l westeurope, then az group exists -n lab1-rg. It prints true, and after you delete the group it prints false.</p>
+<h2>Exercise</h2><p>Delete the resource group named lab-rg and everything in it, without a prompt.</p><pre tabindex="0"><code>az group ___ -n lab-rg --yes --no-wait</code></pre><p class="hint">Hint: It is the opposite of create.</p>
+<p class="cta"><a class="btn" href="../../#cloud-other/shared-model">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../aws/keyless-pipelines.html">❮ Keyless pipelines</a><a rel="next" href="service-mapping.html">Service mapping ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

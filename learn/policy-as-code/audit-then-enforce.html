@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Audit first, then enforce · IaC Security &amp; Policy as Code · DevOps Study Hub</title>
+<meta name="description" content="A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: Audit lets everything through but records…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/audit-then-enforce.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Audit first, then enforce · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta property="og:description" content="A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: Audit lets everything through but records…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/audit-then-enforce.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Audit first, then enforce · IaC Security &amp; Policy as Code · DevOps Study Hub">
+<meta name="twitter:description" content="A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: Audit lets everything through but records…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Audit first, then enforce", "description": "A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: Audit lets everything through but records…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/audit-then-enforce.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "IaC Security & Policy as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "IaC Security & Policy as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/"}, {"@type": "ListItem", "position": 4, "name": "Audit then enforce", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/policy-as-code/audit-then-enforce.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">33. IaC Security &amp; Policy as Code</a></nav>
+<article><h1>Audit first, then enforce</h1>
+<p class="meta">Module 33 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A new policy switched straight to blocking can break production deploys on day one. Kyverno has two modes: <code>Audit</code> lets everything through but records violations in policy reports, and <code>Enforce</code> rejects. Roll out in this order: write the policy in Audit, read the reports, fix or except the legitimate cases, then flip to Enforce. Conftest has the same idea with <code>warn</code> rules before <code>deny</code> rules, and scanners have <code>--soft-fail</code>.</p>
+<p>Rule of thumb: audit mode is a measurement, not a control. Put a date in the calendar to switch it, or it quietly stays in audit forever.</p></div>
+<p>Think of a new road rule. A sensible city first counts how many drivers would be affected, tells them the date, and only then starts issuing fines. Switching on blocking with no warning would jam the whole town on day one. Policy rollout works the same way.</p>
+<p>Each Kyverno rule has a <code>failureAction</code>. In <code>Audit</code> mode the request is allowed, but the violation is written to a policy report that you read with <code>kubectl get policyreport -A</code>. In <code>Enforce</code> mode the request is rejected. (Per-rule <code>failureAction</code> is the current form in Kyverno 1.13 and later; older releases used <code>spec.validationFailureAction</code>.)</p>
+<p>The safe order has four steps. Write the policy in Audit. Read the reports to find what would break. Fix the workloads, or grant narrow, dated exceptions for the legitimate cases. Then change the action to Enforce on an announced date.</p>
+<p>The same idea exists elsewhere. Conftest has <code>warn</code> rules that print a message without failing, before they become <code>deny</code> rules. Scanners have <code>--soft-fail</code>. In every case audit mode is a measurement, not a control, so put the switch date in a calendar, or the policy quietly stays in audit forever.</p>
+<p>The Kyverno CLI adds another safety net: <code>kyverno apply</code> and <code>kyverno test</code> check your policy against sample Pods in CI, with no cluster at all. That lets you prove a policy blocks the bad Pod and allows the good one before it ever reaches production.</p>
+<p class="flow"><b>The animation shows:</b> New policy → Audit mode → Policy report → Bad Pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Prove the policy works: audit, then enforce</h3><p>Apply a bad Pod while in Audit (it is admitted but reported), then switch to Enforce (it is rejected).</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -f pod-baseline.yaml
+cat &gt; bad-pod.yaml &lt;&lt;'EOF'
+apiVersion: v1
+kind: Pod
+metadata: { name: bad }
+spec:
+  containers:
+    - name: app
+      image: nginx:latest
+      securityContext: { privileged: true }
+EOF
+kubectl apply -f bad-pod.yaml                          # admitted in Audit mode
+kubectl get policyreport -A                            # violations are recorded here
+kubectl get policyreport -A -o json | jq '.items[].summary'   # counts of pass and fail
+
+kubectl delete pod bad
+# Flip every rule to Enforce (edit the file and re-apply, or patch it)
+sed -i 's/failureAction: Audit/failureAction: Enforce/' pod-baseline.yaml
+kubectl apply -f pod-baseline.yaml
+kubectl apply -f bad-pod.yaml                          # now rejected; the error names the policy and rule
+
+cat &gt; good-pod.yaml &lt;&lt;'EOF'
+apiVersion: v1
+kind: Pod
+metadata: { name: good }
+spec:
+  containers:
+    - name: app
+      image: nginxinc/nginx-unprivileged:1.27   # runs as a non-root user, listens on 8080
+      securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false }
+EOF
+kubectl apply -f good-pod.yaml                         # accepted
+</code></pre>
+<h3>Test Kyverno policies in CI without a cluster</h3><p>The Kyverno CLI evaluates policies against files, so the pipeline can prove a policy blocks the bad Pod before it ever reaches a cluster. Check the Kyverno docs for the current test file schema, since it has changed between releases.</p>
+<pre tabindex="0"><code class="language-bash">kyverno apply pod-baseline.yaml --resource bad-pod.yaml --resource good-pod.yaml   # pass and fail counts per resource
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># kyverno-test.yaml (run with: kyverno test .)
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: pod-baseline }
+policies: [pod-baseline.yaml]
+resources: [bad-pod.yaml, good-pod.yaml]
+results:
+  - policy: pod-baseline
+    rule: no-privileged
+    kind: Pod
+    resources: [bad]
+    result: fail
+  - policy: pod-baseline
+    rule: no-privileged
+    kind: Pod
+    resources: [good]
+    result: pass
+</code></pre>
+<h2>Try it</h2><p>Apply the policy in Audit, apply the bad Pod, then run kubectl get policyreport -A. You know it worked when the report lists a failure for your Pod, and a second apply after switching to Enforce is rejected.</p>
+<h2>Exercise</h2><p>Set the Kyverno rule to report violations without blocking.</p><pre tabindex="0"><code>failureAction: ___</code></pre><p class="hint">Hint: It is the word for a quiet review, with a capital letter.</p>
+<p class="cta"><a class="btn" href="../../#policy-as-code/audit-then-enforce">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="admission-control.html">❮ Admission control</a><a rel="next" href="cloud-custodian.html">Cloud Custodian ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

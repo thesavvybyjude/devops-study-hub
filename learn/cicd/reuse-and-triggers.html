@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reusable workflows, composite actions and triggers · CI/CD &amp; GitHub Actions · DevOps Study Hub</title>
+<meta name="description" content="A reusable workflow (on: workflowcall) is a pipeline other repos or workflows call with uses: org/repo/.github/workflows/x.yml@v1, which is how a platform…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/reuse-and-triggers.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reusable workflows, composite actions and triggers · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta property="og:description" content="A reusable workflow (on: workflowcall) is a pipeline other repos or workflows call with uses: org/repo/.github/workflows/x.yml@v1, which is how a platform…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/reuse-and-triggers.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reusable workflows, composite actions and triggers · CI/CD &amp; GitHub Actions · DevOps Study Hub">
+<meta name="twitter:description" content="A reusable workflow (on: workflowcall) is a pipeline other repos or workflows call with uses: org/repo/.github/workflows/x.yml@v1, which is how a platform…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reusable workflows, composite actions and triggers", "description": "A reusable workflow (on: workflowcall) is a pipeline other repos or workflows call with uses: org/repo/.github/workflows/x.yml@v1, which is how a platform…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/reuse-and-triggers.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "CI/CD & GitHub Actions", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "CI/CD & GitHub Actions", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/"}, {"@type": "ListItem", "position": 4, "name": "Reuse and triggers", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/cicd/reuse-and-triggers.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. CI/CD &amp; GitHub Actions</a></nav>
+<article><h1>Reusable workflows, composite actions and triggers</h1>
+<p class="meta">Module 9 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A reusable workflow (<code>on: workflow_call</code>) is a pipeline other repos or workflows call with <code>uses: org/repo/.github/workflows/x.yml@v1</code>, which is how a platform team standardizes CI. A composite action bundles several steps into one reusable <code>uses:</code> step. Trigger filters (<code>branches</code>, <code>paths</code>, <code>tags</code>) save minutes, but a wrong filter is a classic reason a workflow "did not run". Add <code>workflow_dispatch</code> so you can start it by hand while debugging.</p></div>
+<p>Think of a cookie cutter. Instead of shaping every cookie by hand, you make the shape once and press it again and again. A reusable workflow is a cookie cutter for whole pipelines, and a composite action is one for a handful of steps.</p>
+<p>A reusable workflow starts with <code>on: workflow_call</code>. Other workflows, or other repos, call it with a job-level <code>uses:</code> such as <code>uses: org/repo/.github/workflows/x.yml@v1</code>. This is how a platform team gives every project the same CI. A composite action bundles several steps into one <code>uses:</code> step inside a job.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Reusable workflow</th>
+<th>Composite action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contains</td>
+<td>Whole jobs</td>
+<td>A list of steps</td>
+</tr>
+<tr>
+<td>Called from</td>
+<td>A job, with <code>uses:</code></td>
+<td>A step, with <code>uses:</code></td>
+</tr>
+<tr>
+<td>Entry point</td>
+<td><code>on: workflow_call</code></td>
+<td><code>runs: using: composite</code></td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Standard pipelines</td>
+<td>Repeated setup steps</td>
+</tr>
+</tbody>
+</table>
+<p>Triggers deserve care. Filters such as <code>branches</code>, <code>paths</code> and <code>tags</code> save minutes, but a wrong filter is the classic reason a workflow did not run. Remember that editing the workflow file itself does not match an app-only <code>paths:</code> filter. Add <code>workflow_dispatch</code> so you can always start the workflow by hand while you debug.</p>
+
+<h2>Commands and examples</h2>
+<h3>Reusable workflow</h3><p>Define once, call from many repos or jobs.</p>
+<pre tabindex="0"><code class="language-yaml"># .github/workflows/ci-reusable.yml
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        default: &quot;20&quot;
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: &quot;${{ inputs.node-version }}&quot; }
+      - run: npm ci &amp;&amp; npm test
+</code></pre>
+<pre tabindex="0"><code class="language-yaml"># caller workflow
+jobs:
+  call-ci:
+    uses: ./.github/workflows/ci-reusable.yml
+    with:
+      node-version: &quot;22&quot;
+</code></pre>
+<h2>Try it</h2><p>Save the reusable workflow example as <code>ci-reusable.yml</code>, add the caller job in another file, and push. In the run graph you will see the called workflow's jobs nested under the caller.</p>
+<h2>Exercise</h2><p>Make this workflow callable from other workflows.</p><pre tabindex="0"><code>on:
+  ___:</code></pre><p class="hint">Hint: Two words joined by an underscore: the event is a call, not a push.</p>
+<p class="cta"><a class="btn" href="../../#cicd/reuse-and-triggers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="cache-and-matrix.html">❮ Cache and matrix</a><a rel="next" href="registry-and-tags.html">Registry and tags ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

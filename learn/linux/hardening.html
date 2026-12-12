@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Hardening and least privilege · Linux for DevOps · DevOps Study Hub</title>
+<meta name="description" content="A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (PasswordAuthentication no, PermitRootLogin…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/hardening.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Hardening and least privilege · Linux for DevOps · DevOps Study Hub">
+<meta property="og:description" content="A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (PasswordAuthentication no, PermitRootLogin…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/hardening.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hardening and least privilege · Linux for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (PasswordAuthentication no, PermitRootLogin…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Hardening and least privilege", "description": "A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (PasswordAuthentication no, PermitRootLogin…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/hardening.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Linux for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Linux for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}, {"@type": "ListItem", "position": 4, "name": "Hardening", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/hardening.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
+<article><h1>Hardening and least privilege</h1>
+<p class="meta">Module 3 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (<code>PasswordAuthentication no</code>, <code>PermitRootLogin no</code>), a default-deny firewall (<code>ufw</code>), <code>fail2ban</code> against brute force, automatic security updates, secrets in files with <code>600</code> permissions owned by the service user, services bound to localhost unless they must be public, and log rotation. Each control shrinks the blast radius if one thing fails. Order matters: put your key on the server and test a second login before you disable passwords, or you lock yourself out.</p></div>
+<p>Think of a house. You lock the front door, close the windows, give the cleaner a key to one room only, and put the valuables in a safe. If one lock fails, the others still protect you. Hardening a server is the same idea, and it is called least privilege.</p>
+<p>A fresh public server is scanned within minutes, so the baseline matters from the first hour. It has a non-root admin user with sudo, SSH keys only (<code>PasswordAuthentication no</code> and <code>PermitRootLogin no</code>), a default-deny firewall with <code>ufw</code>, <code>fail2ban</code> against repeated failed logins, automatic security updates, and services bound to localhost unless they must be public. Secrets live in files with <code>600</code> permissions owned by the service user, and logs rotate.</p>
+<p>Order matters. Put your key on the server and test a second login before you disable passwords. Allow SSH in the firewall before you enable it. Keep the provider's console as a fallback. Check the SSH config with <code>sshd -t</code> before reloading.</p>
+<p>Each control shrinks the blast radius, which is the amount of damage one failure can cause. No single control is perfect, and the layers together make an attacker's job much harder.</p>
+<p class="flow"><b>The animation shows:</b> Internet → ufw firewall → nginx :443 → sshd → Postgres. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Harden SSH</h3><p>Key-only, no root login. Keep a second session open while testing.</p>
+<pre tabindex="0"><code class="language-bash"># /etc/ssh/sshd_config.d/99-hardening.conf  (Ubuntu reads this directory)
+sudo tee /etc/ssh/sshd_config.d/99-hardening.conf &gt;/dev/null &lt;&lt;'CFG'
+PasswordAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+MaxAuthTries 3
+CFG
+sudo sshd -t                          # syntax check: prints nothing if OK
+sudo systemctl reload ssh             # service is &quot;ssh&quot; on Ubuntu (&quot;sshd&quot; on RHEL family)
+# From ANOTHER terminal: ssh prod  -&gt; must still work before you close the first one
+</code></pre>
+<h3>Firewall and automatic updates</h3><p>Default-deny inbound, patch automatically.</p>
+<pre tabindex="0"><code class="language-bash">sudo ufw default deny incoming        # block everything inbound by default
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH                # allow SSH FIRST, or you will cut yourself off
+sudo ufw allow 80/tcp &amp;&amp; sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+sudo apt install -y fail2ban unattended-upgrades   # brute-force bans, security patches
+sudo systemctl enable --now fail2ban
+</code></pre>
+<h2>Try it</h2><p>Run <code>sudo ufw status verbose</code> and <code>sudo sshd -T | grep -i passwordauthentication</code>. You should see whether the firewall is active and whether password login is on or off.</p>
+<h2>Exercise</h2><p>Set the firewall to block all inbound traffic by default.</p><pre tabindex="0"><code>sudo ufw default ___ incoming</code></pre><p class="hint">Hint: The opposite of allow.</p>
+<p class="cta"><a class="btn" href="../../#linux/hardening">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reading-the-machine.html">❮ Reading the machine</a><a rel="next" href="../networking/ip-addresses.html">IP addresses ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

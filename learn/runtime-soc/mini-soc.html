@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>A small SOC: Loki, Grafana and Elastic · Runtime Security, Detection &amp; SOC · DevOps Study Hub</title>
+<meta name="description" content="A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. Loki plus Grafana does this cheaply…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/mini-soc.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="A small SOC: Loki, Grafana and Elastic · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta property="og:description" content="A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. Loki plus Grafana does this cheaply…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/mini-soc.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A small SOC: Loki, Grafana and Elastic · Runtime Security, Detection &amp; SOC · DevOps Study Hub">
+<meta name="twitter:description" content="A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. Loki plus Grafana does this cheaply…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "A small SOC: Loki, Grafana and Elastic", "description": "A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. Loki plus Grafana does this cheaply…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/mini-soc.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Runtime Security, Detection & SOC", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Runtime Security, Detection & SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/"}, {"@type": "ListItem", "position": 4, "name": "Mini SOC", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/runtime-soc/mini-soc.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">34. Runtime Security, Detection &amp; SOC</a></nav>
+<article><h1>A small SOC: Loki, Grafana and Elastic</h1>
+<p class="meta">Module 34 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A SOC needs three things: a place that stores events, a way to search and chart them, and a way to alert people. <strong>Loki plus Grafana</strong> does this cheaply because Loki indexes only labels and stores log lines compressed, so it runs happily on a laptop. You query with LogQL, for example counting "Terminal shell" alerts per five minutes.</p>
+<p><strong>Elastic (Elasticsearch plus Kibana)</strong> indexes full text and has built-in security analytics, but it wants several GB of RAM, which makes it a heavier first choice. Both are valid; Falcosidekick can feed either. Start with Loki, move to Elastic when you need its detection engine or have a team and servers. Do not expose either to the internet.</p></div>
+<p>A SOC is a control room. It needs a place to keep events, a screen to search and chart them, and a way to alert people. Your laptop version has all three.</p>
+<p><strong>Loki</strong> stores the alerts. It indexes only labels and keeps log lines compressed, so it is cheap to run. <strong>Grafana</strong> is the screen. In its Explore view you write <strong>LogQL</strong> queries, for example counting Terminal shell alerts in five minutes. <strong>Falcosidekick</strong> is the feed between Falco and Loki.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Strength</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Loki + Grafana</td>
+<td>Light, simple, great for a laptop</td>
+<td>Weaker full-text search</td>
+</tr>
+<tr>
+<td>Elasticsearch + Kibana</td>
+<td>Full-text search and built-in detection</td>
+<td>Several GB of RAM</td>
+</tr>
+</tbody>
+</table>
+<p>Start with Loki and move to Elastic when you need its analytics or you have a team and servers. Falcosidekick can send to either one.</p>
+<p>Be careful with exposure. Loki and Grafana hold sensitive information about your systems. Keep them on localhost, behind a VPN or an authenticated proxy, and never open them to the internet. Create the Grafana admin password as a Secret instead of writing it in a manifest.</p>
+<p class="flow"><b>The animation shows:</b> Falcosidekick → Loki → Grafana → Analyst → Elastic. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Deploy Loki and Grafana inside the cluster</h3><p>A tiny single-instance Loki and Grafana for the lab. Filesystem storage is fine for a laptop; do not use this for production.</p>
+<pre tabindex="0"><code class="language-yaml"># soc-stack.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: grafana-ds, namespace: soc }
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki.soc.svc.cluster.local:3100
+        isDefault: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: loki, namespace: soc }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: loki } }
+  template:
+    metadata: { labels: { app: loki } }
+    spec:
+      containers:
+        - name: loki
+          image: grafana/loki:3.3.2       # default image config uses local filesystem storage
+          ports: [{ containerPort: 3100 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: loki, namespace: soc }
+spec:
+  selector: { app: loki }
+  ports: [{ port: 3100, targetPort: 3100 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: grafana, namespace: soc }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: grafana } }
+  template:
+    metadata: { labels: { app: grafana } }
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.4.0
+          ports: [{ containerPort: 3000 }]
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD   # from a Secret, never hardcoded
+              valueFrom: { secretKeyRef: { name: grafana-admin, key: password } }
+          volumeMounts:
+            - { name: ds, mountPath: /etc/grafana/provisioning/datasources }
+      volumes:
+        - name: ds
+          configMap: { name: grafana-ds }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: grafana, namespace: soc }
+spec:
+  selector: { app: grafana }
+  ports: [{ port: 3000, targetPort: 3000 }]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">kubectl create namespace soc
+kubectl -n soc create secret generic grafana-admin --from-literal=password=&quot;$(openssl rand -base64 18)&quot;
+kubectl apply -f soc-stack.yaml
+kubectl -n soc get pods                                   # both Running
+kubectl -n soc get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl -n soc port-forward svc/grafana 3000:3000         # open http://localhost:3000, user admin
+</code></pre>
+<h3>Query alerts in Grafana with LogQL</h3><p>In Grafana, open Explore, choose the Loki data source, and run these. They use a plain line filter so they work whatever label layout your version uses.</p>
+<pre tabindex="0"><code class="language-logql">{source=&quot;syscall&quot;} |= &quot;Terminal shell in container&quot;
+sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; [5m]))
+sum by (priority) (count_over_time({source=&quot;syscall&quot;} [1h]))
+</code></pre>
+<h2>Try it</h2><p>Port-forward Grafana, open Explore, run the filter query after triggering the canary rule, and check that a log line with pod=demo shows up.</p>
+<h2>Exercise</h2><p>Filter Loki lines that contain the text Canary read.</p><pre tabindex="0"><code>{source=&quot;syscall&quot;} ___ &quot;Canary read&quot;</code></pre><p class="hint">Hint: It is a line filter operator in LogQL, two characters.</p>
+<p class="cta"><a class="btn" href="../../#runtime-soc/mini-soc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="falcosidekick.html">❮ Falcosidekick</a><a rel="next" href="tuning-alerts.html">Tuning alerts ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

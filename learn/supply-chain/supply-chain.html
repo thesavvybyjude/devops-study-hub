@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The supply chain and where it breaks · Software Supply Chain Security · DevOps Study Hub</title>
+<meta name="description" content="Think of a restaurant. Food safety is not only about the chef: it is the farm, the truck, the storeroom and the kitchen. A supply chain attack poisons one…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/supply-chain.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="The supply chain and where it breaks · Software Supply Chain Security · DevOps Study Hub">
+<meta property="og:description" content="Think of a restaurant. Food safety is not only about the chef: it is the farm, the truck, the storeroom and the kitchen. A supply chain attack poisons one…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/supply-chain.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The supply chain and where it breaks · Software Supply Chain Security · DevOps Study Hub">
+<meta name="twitter:description" content="Think of a restaurant. Food safety is not only about the chef: it is the farm, the truck, the storeroom and the kitchen. A supply chain attack poisons one…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The supply chain and where it breaks", "description": "Think of a restaurant. Food safety is not only about the chef: it is the farm, the truck, the storeroom and the kitchen. A supply chain attack poisons one…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/supply-chain.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Software Supply Chain Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Software Supply Chain Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/"}, {"@type": "ListItem", "position": 4, "name": "Supply chain", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/supply-chain/supply-chain.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">31. Software Supply Chain Security</a></nav>
+<article><h1>The supply chain and where it breaks</h1>
+<p class="meta">Module 31 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Think of a restaurant. Food safety is not only about the chef: it is the farm, the truck, the storeroom and the kitchen. A supply chain attack poisons one ingredient upstream so that every kitchen using it serves bad food.</p>
+<p>Your software has the same links: <strong>source</strong> (repo, maintainers, pull requests), <strong>dependencies</strong> (packages, base images, GitHub Actions), <strong>build</strong> (runners, scripts, secrets), <strong>artifact</strong> (image in a registry), <strong>deploy</strong> (cluster, admission) and, for AI projects, <strong>models and data</strong>. Each link has a known failure: a stolen maintainer account, a malicious package name, a hijacked runner, an overwritten tag, an unverified deploy. Defence works by giving every link a check, so one failure cannot silently travel to production. From the TryHackMe CI/CD notes: sharing one runner between dev and prod, leaving default admin passwords, and reading secrets from a wrongly scoped variable are the build-side versions of the same idea.</p></div>
+<p>Think of a restaurant. Food safety is not only about the chef. It is the farm, the delivery truck, the storeroom and the kitchen. If one ingredient is poisoned upstream, every kitchen that buys it serves bad food, and the chef did nothing wrong.</p>
+<p>Software has the same chain. Your <strong>source</strong> comes from maintainers and pull requests. Your <strong>dependencies</strong> are packages, base images and CI actions. Your <strong>build</strong> runs on a runner with secrets. Your <strong>artifact</strong> sits in a registry, and your <strong>deploy</strong> step puts it on a cluster. For AI projects, add <strong>models and datasets</strong>. Every link can fail in a known way: a stolen maintainer account, a lookalike package name, a hijacked runner, an overwritten image tag, a deploy that trusts anything.</p>
+<p>Attackers like this because it is cheap. Breaking one popular library reaches thousands of victims, while breaking a well-defended app reaches one. That is why the 2020 SolarWinds breach, which came through a build system, and the 2024 xz backdoor, which came through a maintainer, both mattered so much.</p>
+<p>The defence is simple to say. Give every link a check, so one failure cannot silently travel to production. The rest of this module is those checks, in the order an artifact meets them: inventory, scan, prove, sign, verify, admit.</p>
+<table>
+<thead>
+<tr>
+<th>Link</th>
+<th>Typical failure</th>
+<th>Check you add</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dependencies</td>
+<td>Poisoned or lookalike package</td>
+<td>Pin, hash, review</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>Hijacked runner or leaked secret</td>
+<td>Isolate, scope secrets</td>
+</tr>
+<tr>
+<td>Artifact</td>
+<td>Overwritten tag</td>
+<td>Sign the digest</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Runs anything</td>
+<td>Admission policy</td>
+</tr>
+</tbody>
+</table>
+<p class="flow"><b>The animation shows:</b> Source → Dependencies → Poisoned dep → Build → Registry → Production. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Pick any project you own and write down its five links: source, dependencies, build, artifact, deploy. Next to each, note one person or system that could change it without you noticing.</p>
+<h2>Exercise</h2><p>Complete the phrase that SBOM stands for.</p><pre tabindex="0"><code>An SBOM is a software ___ of materials.</code></pre><p class="hint">Hint: Think of the list of ingredients on a food package, like a restaurant bill.</p>
+<p class="cta"><a class="btn" href="../../#supply-chain/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../secrets-mgmt/ai-agent-keys.html">❮ AI agent keys</a><a rel="next" href="sbom-basics.html">SBOM basics ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Worked case: a fintech wallet with Jira · Threat Modeling &amp; Security Requirements · DevOps Study Hub</title>
+<meta name="description" content="Take &quot;PayWallet&quot;, a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/fintech-case.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Worked case: a fintech wallet with Jira · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta property="og:description" content="Take &quot;PayWallet&quot;, a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/fintech-case.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Worked case: a fintech wallet with Jira · Threat Modeling &amp; Security Requirements · DevOps Study Hub">
+<meta name="twitter:description" content="Take &quot;PayWallet&quot;, a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Worked case: a fintech wallet with Jira", "description": "Take \"PayWallet\", a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/fintech-case.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Threat Modeling & Security Requirements", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Threat Modeling & Security Requirements", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/"}, {"@type": "ListItem", "position": 4, "name": "Fintech case", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/threat-modeling/fintech-case.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">28. Threat Modeling &amp; Security Requirements</a></nav>
+<article><h1>Worked case: a fintech wallet with Jira</h1>
+<p class="meta">Module 28 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Take "PayWallet", a small wallet app: mobile app, API, Postgres, an SMS provider and a bank-transfer partner. The DFD has two boundaries (internet to API, API to partner). STRIDE on the flow "mobile to API: transfer request" yields: S, stolen or replayed token; T, amount changed in transit or by the client; R, user denies a transfer; I, transaction history leaked through weak authorization; D, flood of requests; E, a normal user calling an admin endpoint. Ranking puts "transfer replay" and "broken authorization on history" on top. Responses: idempotency keys, ownership check on every read, signed audit log, per-user rate limits, role checks tested in CI. In Jira, create an epic "Threat model: transfer flow", one ticket per accepted mitigation with fields threat ID, STRIDE letter, severity and linked test, and a <strong>security gate</strong> in the workflow: a ticket cannot move to Done without a linked passing test or a signed-off risk acceptance. The sprint board then shows security work next to features, not in a separate spreadsheet.</p></div>
+<p>Let us follow one real-style example from start to finish. PayWallet is a small wallet app: a mobile app, an API, a Postgres database, an SMS provider and a bank-transfer partner. A bank-transfer flow is a good place to practise, because every control you add is visible and testable.</p>
+<p>The diagram has two trust boundaries: internet to API, and API to the bank partner. STRIDE on "mobile to API: transfer request" gives six candidate threats: a stolen or replayed token (S), a tampered amount (T), a user denying a transfer (R), history leaking to the wrong user (I), a request flood (D), and a normal user reaching an admin endpoint (E).</p>
+<p>Ranking puts replay and broken authorization at the top. The responses are idempotency keys, an ownership check on every read, an append-only audit log, rate limits, and tested role checks.</p>
+<p>In Jira, create an epic for the transfer-flow model and one ticket per accepted mitigation, with fields for threat ID, STRIDE letter and severity. Add a workflow rule: a ticket cannot move to Done without a linked passing test or a signed risk acceptance. Security work now sits on the same board as features, which is where it gets done.</p>
+<p class="flow"><b>The animation shows:</b> Mobile app → API → Bank partner → Jira ticket → Linked test. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Track threats as GitHub issues</h3><p>Free option for small teams. One issue per accepted mitigation, labelled with the STRIDE letter.</p>
+<pre tabindex="0"><code class="language-bash">gh auth login                                          # one-time login for the gh CLI
+gh label create stride-S --color D93F0B --description &quot;Spoofing&quot; 2&gt;/dev/null || true
+gh label create threat-model --color 0E8A16 2&gt;/dev/null || true
+gh issue create \
+  --title &quot;T-04: ownership check on transaction history&quot; \
+  --label threat-model --label stride-I \
+  --body &quot;Threat T-04 (Information disclosure, score 20). Requirement SR-21: every read checks the record belongs to the caller and writes an audit event. Done when test_history_ownership passes in CI.&quot;
+gh issue list --label threat-model                     # the security backlog
+</code></pre>
+<h3>Create the same ticket in Jira</h3><p>Jira Cloud's REST API takes a plain string description on version 2. Keep the token in an environment variable, never in the script.</p>
+<pre tabindex="0"><code class="language-bash">export JIRA_BASE=&quot;https://yourteam.atlassian.net&quot;      # your site
+export JIRA_EMAIL=&quot;you@example.com&quot;
+export JIRA_TOKEN=&quot;$(cat ~/.jira_token)&quot;               # API token stored with chmod 600
+curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -X POST &quot;$JIRA_BASE/rest/api/2/issue&quot; \
+  -d '{&quot;fields&quot;:{
+        &quot;project&quot;:{&quot;key&quot;:&quot;PAY&quot;},
+        &quot;issuetype&quot;:{&quot;name&quot;:&quot;Task&quot;},
+        &quot;summary&quot;:&quot;T-04 Ownership check on transaction history&quot;,
+        &quot;description&quot;:&quot;STRIDE: I. Score 20. Requirement SR-21. Done when linked test passes.&quot;,
+        &quot;labels&quot;:[&quot;threat-model&quot;,&quot;stride-I&quot;]}}'
+# Expected: JSON containing the new issue key such as PAY-123
+</code></pre>
+<h2>Try it</h2><p>Create one issue (or paper ticket) for your top threat, with the threat ID and the test that will prove it fixed. It worked if someone else could pick it up and know when it is done.</p>
+<h2>Exercise</h2><p>Create a GitHub issue for a mitigation and tag it for the threat-model backlog.</p><pre tabindex="0"><code>gh issue create --title &quot;T-04: ownership check&quot; ___ threat-model</code></pre><p class="hint">Hint: It is the flag that attaches a tag to an issue.</p>
+<p class="cta"><a class="btn" href="../../#threat-modeling/fintech-case">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="securing-ai-apps.html">❮ Securing AI apps</a><a rel="next" href="../secure-code/untrusted-input.html">Untrusted input ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

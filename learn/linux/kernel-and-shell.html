@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Kernel, shell and the filesystem tree · Linux for DevOps · DevOps Study Hub</title>
+<meta name="description" content="The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/kernel-and-shell.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Kernel, shell and the filesystem tree · Linux for DevOps · DevOps Study Hub">
+<meta property="og:description" content="The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/linux/kernel-and-shell.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kernel, shell and the filesystem tree · Linux for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Kernel, shell and the filesystem tree", "description": "The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/kernel-and-shell.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Linux for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Linux for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/"}, {"@type": "ListItem", "position": 4, "name": "Kernel and shell", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/linux/kernel-and-shell.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
+<article><h1>Kernel, shell and the filesystem tree</h1>
+<p class="meta">Module 3 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The shell (bash) is just a program that reads your typed commands and starts other programs. Servers usually have no GUI, which keeps them light, so the shell is your only interface.</p>
+<p>Everything hangs off a single tree starting at <code>/</code>. Learn the main branches: <code>/etc</code> (configuration), <code>/var/log</code> (logs), <code>/home</code> (user files), <code>/tmp</code> (scratch, cleared on reboot), <code>/usr/bin</code> (installed programs), <code>/opt</code> (third-party apps), <code>/proc</code> and <code>/sys</code> (live kernel information shown as files), <code>/dev</code> (devices), <code>/root</code> (root's home). Analogy: the tree is a building with fixed room names, so any engineer can walk into any server and find the boiler room.</p></div>
+<p>Think of a restaurant. You are the customer, the shell is the waiter, and the kernel is the kitchen with the only key to the stoves and the fridge. You never cook for yourself. You tell the waiter what you want, and the waiter carries your order to the kitchen.</p>
+<p>That is exactly how Linux works. The shell (bash) is an ordinary program that reads the line you type and starts another program, such as <code>ls</code> or <code>curl</code>. That program cannot touch the disk, memory or network by itself. It makes a system call, which is a polite request through the kernel's front door, and the kernel does the real work on the hardware and sends the answer back.</p>
+<p>Everything lives in one tree that starts at <code>/</code>. The branch names are the same on every Linux machine: <code>/etc</code> holds configuration, <code>/var/log</code> holds logs, <code>/home</code> holds user files, <code>/tmp</code> is scratch space, <code>/usr/bin</code> holds installed programs, and <code>/proc</code> and <code>/sys</code> show live kernel information.</p>
+<p>Why it matters for DevOps: servers have no desktop. The shell is your only window, and the fixed tree means you can walk into a server you have never seen and still find the boiler room. Cloud machines, Docker containers and CI runners all follow this layout, so one habit works everywhere.</p>
+<p class="flow"><b>The animation shows:</b> You → Shell bash → ls program → Kernel → Disk. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Orient yourself on a new box</h3><p>First commands on an unknown server.</p>
+<pre tabindex="0"><code class="language-bash">whoami; hostname; uname -a        # who am I, which machine, kernel and arch
+cat /etc/os-release               # distro and version
+uptime                            # load average 1/5/15 min
+nproc; free -h; df -h             # CPU count, memory, disk usage
+ip -br addr                       # interfaces and IPs, brief
+ss -tlnp                          # listening TCP ports and their processes (needs sudo for names)
+</code></pre>
+<h2>Try it</h2><p>Run <code>ls /</code> and then <code>cat /proc/loadavg</code>. You should see folders such as etc, var and home, and then three load numbers coming straight from the kernel.</p>
+<h2>Exercise</h2><p>List the top-level directory that holds system configuration files.</p><pre tabindex="0"><code>ls ___</code></pre><p class="hint">Hint: It is named after the Latin phrase for &#x27;and so on&#x27;, and it sits right under the root.</p>
+<p class="cta"><a class="btn" href="../../#linux/kernel-and-shell">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../roadmap/spaced-practice.html">❮ Spaced practice</a><a rel="next" href="files-and-paths.html">Files and paths ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

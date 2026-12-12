@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Roles, STS and temporary credentials · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="A role has two parts: a trust policy (who may assume it: an EC2 service, a Lambda, another account, GitHub&#x27;s OIDC provider) and permission policies (what…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/roles-and-sts.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Roles, STS and temporary credentials · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="A role has two parts: a trust policy (who may assume it: an EC2 service, a Lambda, another account, GitHub&#x27;s OIDC provider) and permission policies (what…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/roles-and-sts.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roles, STS and temporary credentials · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="A role has two parts: a trust policy (who may assume it: an EC2 service, a Lambda, another account, GitHub&#x27;s OIDC provider) and permission policies (what…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Roles, STS and temporary credentials", "description": "A role has two parts: a trust policy (who may assume it: an EC2 service, a Lambda, another account, GitHub's OIDC provider) and permission policies (what…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/roles-and-sts.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "Roles and STS", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/roles-and-sts.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>Roles, STS and temporary credentials</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A role has two parts: a <strong>trust policy</strong> (who may assume it: an EC2 service, a Lambda, another account, GitHub's OIDC provider) and <strong>permission policies</strong> (what it may do). Assuming a role calls <strong>STS</strong> (Security Token Service), which returns an access key, secret and session token that expire in minutes to hours. An EC2 instance gets its role through an <strong>instance profile</strong>, so the app calls AWS with no keys on disk. This solves the "bootstrapping trust" problem: a new machine proves who it is by the platform, not by a stored password. Check who you are at any time with <code>aws sts get-caller-identity</code>.</p></div>
+<p>A role is like a visitor badge at a front desk. The guard checks who you are, then hands you a badge that works for a few hours and then stops working. Nobody has to remember a permanent password.</p>
+<p>A role has two halves:</p>
+<ul>
+<li>A <strong>trust policy</strong> says who may assume the role: an EC2 service, a Lambda function, another account, or GitHub's OIDC provider.</li>
+<li><strong>Permission policies</strong> say what the role may do once assumed.</li>
+</ul>
+<p>When something assumes a role, it calls <strong>STS</strong> (the Security Token Service). STS returns three things: an access key, a secret and a session token. All three expire after minutes or hours.</p>
+<p>An EC2 instance receives its role through an <strong>instance profile</strong>, which is simply the container that attaches a role to a server. The app on that server then calls AWS with temporary credentials fetched from the platform, and no keys are ever written to disk.</p>
+<p>This solves the bootstrapping problem. A brand-new machine has no secret to prove who it is, so the platform itself vouches for it.</p>
+<p>At any moment you can ask AWS who you currently are with <code>aws sts get-caller-identity</code>. It is the first command to run when something says access denied.</p>
+<p class="flow"><b>The animation shows:</b> EC2 server → Instance profile → IAM role → STS → S3 bucket. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Give an EC2 instance a role (no keys on the box)</h3><p>The trust policy says who may assume the role; the instance profile attaches it to EC2.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt; trust.json &lt;&lt;'JSON'
+{ &quot;Version&quot;: &quot;2012-10-17&quot;, &quot;Statement&quot;: [{ &quot;Effect&quot;: &quot;Allow&quot;,
+  &quot;Principal&quot;: { &quot;Service&quot;: &quot;ec2.amazonaws.com&quot; }, &quot;Action&quot;: &quot;sts:AssumeRole&quot; }] }
+JSON
+aws iam create-role --role-name lab-ec2-role --assume-role-policy-document file://trust.json
+aws iam attach-role-policy --role-name lab-ec2-role \
+  --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam create-instance-profile --instance-profile-name lab-ec2-profile
+aws iam add-role-to-instance-profile --instance-profile-name lab-ec2-profile --role-name lab-ec2-role
+# then add --iam-instance-profile Name=lab-ec2-profile to run-instances
+</code></pre>
+<h2>Try it</h2><p>Run <code>aws sts get-caller-identity</code> once with your SSO profile and once with no profile set. The two different answers (or an error) show how roles and profiles change who you are.</p>
+<h2>Exercise</h2><p>Complete the CLI service name that issues temporary credentials.</p><pre tabindex="0"><code>aws ___ get-caller-identity</code></pre><p class="hint">Hint: It is the Security Token Service.</p>
+<p class="cta"><a class="btn" href="../../#aws/roles-and-sts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="least-privilege.html">❮ Least privilege</a><a rel="next" href="vpc-and-subnets.html">VPC and subnets ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

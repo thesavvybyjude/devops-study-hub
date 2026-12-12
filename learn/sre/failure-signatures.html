@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Containers and Kubernetes failure signatures · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub</title>
+<meta name="description" content="- Running is not Ready. A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/failure-signatures.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Containers and Kubernetes failure signatures · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta property="og:description" content="- Running is not Ready. A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/sre/failure-signatures.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Containers and Kubernetes failure signatures · SRE, Incidents &amp; Troubleshooting · DevOps Study Hub">
+<meta name="twitter:description" content="- Running is not Ready. A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Containers and Kubernetes failure signatures", "description": "- Running is not Ready. A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/failure-signatures.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "SRE, Incidents & Troubleshooting", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "SRE, Incidents & Troubleshooting", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/"}, {"@type": "ListItem", "position": 4, "name": "Failure signatures", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/sre/failure-signatures.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. SRE, Incidents &amp; Troubleshooting</a></nav>
+<article><h1>Containers and Kubernetes failure signatures</h1>
+<p class="meta">Module 20 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><ul>
+<li><strong>Running is not Ready.</strong> A pod can be Running but receive no traffic if the readiness probe fails; then the Service endpoints are empty and the Ingress returns 503.</li>
+<li><strong>CrashLoopBackOff:</strong> the container keeps exiting. The live container has no useful log; the previous one does: <code>kubectl logs --previous</code>. Causes: bad config or missing env var, a too-aggressive liveness probe, a bad image.</li>
+<li><strong>OOMKilled:</strong> the memory limit was hit. <code>kubectl describe pod</code> shows <code>Last State: Terminated, Reason: OOMKilled</code>, exit code 137.</li>
+<li><strong>ImagePullBackOff:</strong> wrong image name or tag, missing registry credentials, or a local image that the cluster cannot see (minikube needs <code>minikube image load</code>).</li>
+<li><strong>Pending:</strong> the scheduler cannot place the pod: not enough CPU or memory requested, taints, or an unbound volume. The Events section of <code>describe</code> says which.
+Always read Events first, then logs.</li>
+</ul></div>
+<p>A doctor recognises a rash by its look. Pod failures also have recognisable looks, and each points to a short list of causes. Learn the faces and you save hours.</p>
+<p><strong>Running is not Ready.</strong> A pod can be Running while its readiness probe fails. Then the Service has no endpoints and the Ingress returns 503. <strong>CrashLoopBackOff</strong> means the container keeps exiting. The live container has no useful log yet, but the previous one does, so run <code>kubectl logs --previous</code>. Common causes are a missing environment variable, a bad config, a bad image or a liveness probe that is too strict.</p>
+<p><strong>OOMKilled</strong> means the container hit its memory limit. <code>kubectl describe pod</code> shows <code>Reason: OOMKilled</code> and exit code 137. <strong>ImagePullBackOff</strong> means a wrong image name or tag, missing registry credentials, or a local image the cluster cannot see. <strong>Pending</strong> means the scheduler cannot place the pod, perhaps because of resource requests, taints or an unbound volume.</p>
+<p>The habit that ties it together: always read the Events section of <code>kubectl describe</code> first, then the logs. For plain Docker, <code>docker logs</code> and <code>docker inspect</code> play the same roles.</p>
+<p>Practise on minikube so the first time you see these is not during a real outage.</p>
+<p class="flow"><b>The animation shows:</b> web pod → Container → logs --previous → describe Events. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Docker triage</h3><p>Use for a container that restarts, hangs or misbehaves.</p>
+<pre tabindex="0"><code class="language-bash">docker ps -a --filter status=exited       # confirm the dead container exists
+docker logs --tail 200 -f myapp           # recent logs, follow
+docker inspect --format '{{.State.ExitCode}} {{.State.Error}}' myapp
+docker exec -it myapp sh -c 'env | sort'  # use sh, minimal images often lack bash
+docker stats --no-stream                  # CPU and memory per container
+docker compose ps                         # health column shows healthy or unhealthy
+docker compose logs --tail 100 api        # logs of one service in a stack
+docker history myimage:tag                # which layer made an image huge
+</code></pre>
+<h3>Kubernetes triage in the right order</h3><p>Use when a pod is not Ready, restarting, or the app returns 503.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get pods -o wide -n prod                      # status, restarts, which node
+kubectl describe pod mypod -n prod                    # read the Events section FIRST
+kubectl logs mypod -n prod --tail 100                 # current container
+kubectl logs mypod -n prod --previous                 # the crashed instance (CrashLoopBackOff)
+kubectl get events -n prod --sort-by=.lastTimestamp   # cluster events, newest last
+kubectl get svc,endpointslices -n prod                # empty endpoints = selector or readiness problem
+kubectl describe ingress myingress -n prod            # backend and rules
+kubectl top pods -n prod --sort-by=memory             # needs metrics-server (minikube addons enable metrics-server)
+kubectl exec -it mypod -n prod -- sh                  # look from inside
+kubectl debug -it mypod -n prod --image=busybox:1.36 --target=app   # ephemeral debug container
+</code></pre>
+<h3>Reproduce three classic incidents on minikube</h3><p>Practise for real before it is real. Use <code>minikube start --driver=docker</code>.</p>
+<pre tabindex="0"><code class="language-yaml"># oom.yaml: memory limit lower than what the process allocates -&gt; OOMKilled
+apiVersion: v1
+kind: Pod
+metadata: { name: oom-demo }
+spec:
+  containers:
+  - name: stress
+    image: polinux/stress
+    command: [&quot;stress&quot;]
+    args: [&quot;--vm&quot;, &quot;1&quot;, &quot;--vm-bytes&quot;, &quot;100M&quot;, &quot;--vm-hang&quot;, &quot;1&quot;]
+    resources:
+      limits: { memory: &quot;50Mi&quot; }
+---
+# crash.yaml: exits with an error immediately -&gt; CrashLoopBackOff
+apiVersion: v1
+kind: Pod
+metadata: { name: crash-demo }
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: [&quot;sh&quot;, &quot;-c&quot;, &quot;echo 'missing DB_URL' &gt;&amp;2; exit 1&quot;]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">kubectl apply -f oom.yaml -f crash.yaml
+kubectl get pods -w                                   # watch statuses change
+kubectl describe pod oom-demo | grep -A3 'Last State' # Reason: OOMKilled, exit 137
+kubectl logs crash-demo --previous                    # shows the &quot;missing DB_URL&quot; message
+</code></pre>
+<h2>Try it</h2><p>On minikube, apply crash.yaml from the examples and run <code>kubectl logs crash-demo --previous</code>. It worked if you see the 'missing DB_URL' message.</p>
+<h2>Exercise</h2><p>Read the logs of the crashed container instance, not the new one.</p><pre tabindex="0"><code>kubectl logs mypod -n prod ___</code></pre><p class="hint">Hint: A flag that names the instance that came before.</p>
+<p class="cta"><a class="btn" href="../../#sre/failure-signatures">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="network-ladder.html">❮ Network ladder</a><a rel="next" href="restart-layers.html">Restart layers ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

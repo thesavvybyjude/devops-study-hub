@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>IAM policies and least privilege · AWS for DevOps · DevOps Study Hub</title>
+<meta name="description" content="A policy statement has Effect (Allow or Deny), Action (such as s3:GetObject), Resource (an ARN) and optional Condition. Everything is denied by default…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/least-privilege.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="IAM policies and least privilege · AWS for DevOps · DevOps Study Hub">
+<meta property="og:description" content="A policy statement has Effect (Allow or Deny), Action (such as s3:GetObject), Resource (an ARN) and optional Condition. Everything is denied by default…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/aws/least-privilege.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IAM policies and least privilege · AWS for DevOps · DevOps Study Hub">
+<meta name="twitter:description" content="A policy statement has Effect (Allow or Deny), Action (such as s3:GetObject), Resource (an ARN) and optional Condition. Everything is denied by default…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "IAM policies and least privilege", "description": "A policy statement has Effect (Allow or Deny), Action (such as s3:GetObject), Resource (an ARN) and optional Condition. Everything is denied by default…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/least-privilege.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AWS for DevOps", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AWS for DevOps", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/"}, {"@type": "ListItem", "position": 4, "name": "Least privilege", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/aws/least-privilege.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. AWS for DevOps</a></nav>
+<article><h1>IAM policies and least privilege</h1>
+<p class="meta">Module 13 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A policy statement has <code>Effect</code> (Allow or Deny), <code>Action</code> (such as <code>s3:GetObject</code>), <code>Resource</code> (an ARN) and optional <code>Condition</code>. <strong>Everything is denied by default; an explicit Deny always beats any Allow.</strong> Least privilege means granting only the actions on only the resources needed. An ARN looks like <code>arn:aws:s3:::my-bucket/*</code> (format <code>arn:partition:service:region:account:resource</code>). AWS managed policies like <code>AdministratorAccess</code> are convenient in a lab and dangerous in real life. Use the policy simulator and IAM Access Analyzer to check what a policy really allows.</p></div>
+<p>Imagine a hotel key card. A cleaner's card opens the rooms on one floor, nothing else, and only during the shift. That is least privilege: give exactly the access a job needs.</p>
+<p>An IAM policy is a JSON document made of statements. Each statement has:</p>
+<ul>
+<li><strong>Effect</strong>: <code>Allow</code> or <code>Deny</code>.</li>
+<li><strong>Action</strong>: what may be done, such as <code>s3:GetObject</code>.</li>
+<li><strong>Resource</strong>: which thing, written as an ARN.</li>
+<li><strong>Condition</strong> (optional): extra rules, such as only for one prefix.</li>
+</ul>
+<p>Two rules decide every request. First, <strong>everything is denied by default</strong>. Second, <strong>an explicit Deny always beats any Allow</strong>, no matter how many Allows match.</p>
+<p>An ARN follows the pattern <code>arn:partition:service:region:account:resource</code>. For S3 it looks like <code>arn:aws:s3:::my-bucket/*</code>.</p>
+<p>Managed policies such as <code>AdministratorAccess</code> are handy in a lab and risky in real life, so never give them to apps or CI. Start narrow and widen only when something genuinely fails.</p>
+<p>You do not have to guess what a policy allows. The IAM policy simulator lets you test a role against an action and a resource, and IAM Access Analyzer points out access that is wider than you intended. Use both before you ship a policy.</p>
+<p class="flow"><b>The animation shows:</b> App role → Policy check → prod/ files → Other buckets. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Write and attach a least-privilege policy</h3><p>This policy lets a role read one bucket prefix and nothing else.</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;Version&quot;: &quot;2012-10-17&quot;,
+  &quot;Statement&quot;: [
+    { &quot;Sid&quot;: &quot;ReadAppConfig&quot;,
+      &quot;Effect&quot;: &quot;Allow&quot;,
+      &quot;Action&quot;: [&quot;s3:GetObject&quot;],
+      &quot;Resource&quot;: &quot;arn:aws:s3:::my-app-config/prod/*&quot; },
+    { &quot;Sid&quot;: &quot;ListThePrefix&quot;,
+      &quot;Effect&quot;: &quot;Allow&quot;,
+      &quot;Action&quot;: [&quot;s3:ListBucket&quot;],
+      &quot;Resource&quot;: &quot;arn:aws:s3:::my-app-config&quot;,
+      &quot;Condition&quot;: { &quot;StringLike&quot;: { &quot;s3:prefix&quot;: [&quot;prod/*&quot;] } } }
+  ]
+}
+</code></pre>
+<pre tabindex="0"><code class="language-bash">aws iam create-policy --policy-name AppConfigRead --policy-document file://policy.json
+aws iam simulate-principal-policy --policy-source-arn &lt;role-arn&gt; \
+  --action-names s3:GetObject --resource-arns arn:aws:s3:::my-app-config/prod/a.txt
+</code></pre>
+<h2>Try it</h2><p>Save the policy from the lesson as policy.json and run <code>aws iam simulate-principal-policy</code> against a role. It worked if the result shows <code>allowed</code> for the prod file and <code>implicitDeny</code> for anything else.</p>
+<h2>Exercise</h2><p>Fill in the action that lets a role download one object from S3.</p><pre tabindex="0"><code>&quot;Action&quot;: [&quot;___&quot;]</code></pre><p class="hint">Hint: The service name, a colon, then Get plus the thing you want.</p>
+<p class="cta"><a class="btn" href="../../#aws/least-privilege">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="root-and-iam.html">❮ Root and IAM</a><a rel="next" href="roles-and-sts.html">Roles and STS ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

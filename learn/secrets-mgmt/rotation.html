@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Rotation after a leak · Secrets Management &amp; Zero Trust · DevOps Study Hub</title>
+<meta name="description" content="When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/rotation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Rotation after a leak · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta property="og:description" content="When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/rotation.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rotation after a leak · Secrets Management &amp; Zero Trust · DevOps Study Hub">
+<meta name="twitter:description" content="When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Rotation after a leak", "description": "When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/rotation.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Secrets Management & Zero Trust", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Secrets Management & Zero Trust", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/"}, {"@type": "ListItem", "position": 4, "name": "Rotation", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/secrets-mgmt/rotation.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">30. Secrets Management &amp; Zero Trust</a></nav>
+<article><h1>Rotation after a leak</h1>
+<p class="meta">Module 30 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>When a secret leaks, speed and order matter more than neat history. First revoke or disable the credential so it stops working, then issue a new one and deploy it, then investigate what the old one did, and only then clean up history and write the lessons. Do not delete the commit first and feel safe. Check provider access logs (for example CloudTrail) for the window between leak and revoke. Look for the same secret in other repos, images, CI logs and chat. Afterwards, ask why it leaked: missing hook, missing CI gate, too-powerful key, or no expiry. Example: a leaked token is disabled in a minute, replaced in ten, and the post-incident fix is a short-lived OIDC credential instead of a token.</p></div>
+<p>When a fire alarm rings, you do not first tidy the desk. You get people out. Leaked secrets need the same order. Speed beats neatness.</p>
+<p>Step one is <strong>disable or revoke</strong> the credential so it stops working. Disabling is better than deleting at first, because you keep the evidence. Step two is <strong>replace</strong>: create a new credential, store it in the secret manager and deploy it. Step three is <strong>investigate</strong>: read the provider's access logs, such as CloudTrail, for the time between the leak and the revoke, and look for the same value in other repositories, images, CI logs and chat. Step four is <strong>clean up</strong>: delete the old key, remove it from history if you wish, and rotate any secret that might have been exposed alongside it. Step five is <strong>learn</strong>: ask which control was missing. A hook? A CI gate? A key with too much power? No expiry?</p>
+<p>Practise before you need it. A written runbook, with names and commands, lets a tired person act in minutes. Dynamic secrets and OIDC make this easier, because there may be nothing long-lived to revoke at all.</p>
+<p class="flow"><b>The animation shows:</b> Leak found → Revoke key → New key → Check logs → Clean up. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Run a rotation playbook after a leak</h3><p>Use this order when a key is exposed. Disable first, replace second, investigate third, clean up last. The AWS commands are an example; every provider has an equivalent.</p>
+<pre tabindex="0"><code class="language-bash"># 1. Disable the leaked key at once (does not delete it, so you keep the evidence)
+aws iam update-access-key --user-name ci-bot \
+  --access-key-id AKIAXXXXXXXXXXXXXXXX --status Inactive
+
+# 2. Create the replacement and store it in the secret manager, not in a file
+aws iam create-access-key --user-name ci-bot
+vault kv put secret/ci/aws access_key=... secret_key=...
+
+# 3. Investigate: what did the old key do between leak and disable?
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIAXXXXXXXXXXXXXXXX \
+  --max-results 50
+
+# 4. Find every other copy of the leaked value
+gitleaks git -v --redact .       # all repos, all history
+
+# 5. Only now: delete the old key and optionally clean history (cleanup, not the fix)
+aws iam delete-access-key --user-name ci-bot --access-key-id AKIAXXXXXXXXXXXXXXXX
+# git filter-repo --replace-text expressions.txt   (everyone must re-clone afterwards)
+</code></pre>
+<h2>Try it</h2><p>Write a ten-line rotation runbook for one real secret you use, with the disable command, where the new value goes and which logs you would read. You succeed when someone else could follow it without asking you.</p>
+<h2>Exercise</h2><p>Disable an AWS access key without deleting it.</p><pre tabindex="0"><code>aws iam update-access-key --user-name ci-bot --access-key-id AKIAXXXX --status ___</code></pre><p class="hint">Hint: The opposite of Active.</p>
+<p class="cta"><a class="btn" href="../../#secrets-mgmt/rotation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="oidc-keyless-ci.html">❮ OIDC keyless CI</a><a rel="next" href="ai-agent-keys.html">AI agent keys ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

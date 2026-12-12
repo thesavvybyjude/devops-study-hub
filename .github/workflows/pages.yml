@@ -19,11 +19,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
-      - name: Rebuild course data from the lesson files
-        run: python3 tools/build.py
-      - name: Committed data matches the lessons
-        run: git diff --exit-code -- data || (echo "Run python3 tools/build.py and commit data/" && exit 1)
+      - run: pip install pyyaml markdown==3.11
+      - name: Rebuild course data and the static pages from the lesson files
+        run: python3 tools/build.py && python3 tools/prerender.py
+      - name: Committed data and static pages match the lessons
+        run: git diff --exit-code -- data learn sitemap.xml robots.txt llms.txt 404.html || (echo "Run python3 tools/build.py && python3 tools/prerender.py and commit the result" && exit 1)
+      - name: Check the static pages (titles, canonicals, JSON-LD, links, sitemap)
+        run: python3 tools/check_static.py
       - name: Check every code block in the lessons
         run: python3 tools/check_code_blocks.py
       - name: Check the exam question bank

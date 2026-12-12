@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Multi-stage builds and slim or distroless images · Docker &amp; Compose · DevOps Study Hub</title>
+<meta name="description" content="A single-stage image ships compilers, package managers and source you only needed to build. A multi-stage Dockerfile has several FROM lines; earlier…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/multi-stage-builds.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Multi-stage builds and slim or distroless images · Docker &amp; Compose · DevOps Study Hub">
+<meta property="og:description" content="A single-stage image ships compilers, package managers and source you only needed to build. A multi-stage Dockerfile has several FROM lines; earlier…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/docker/multi-stage-builds.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Multi-stage builds and slim or distroless images · Docker &amp; Compose · DevOps Study Hub">
+<meta name="twitter:description" content="A single-stage image ships compilers, package managers and source you only needed to build. A multi-stage Dockerfile has several FROM lines; earlier…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Multi-stage builds and slim or distroless images", "description": "A single-stage image ships compilers, package managers and source you only needed to build. A multi-stage Dockerfile has several FROM lines; earlier…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/multi-stage-builds.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Docker & Compose", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Docker & Compose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/"}, {"@type": "ListItem", "position": 4, "name": "Multi-stage builds", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/docker/multi-stage-builds.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Docker &amp; Compose</a></nav>
+<article><h1>Multi-stage builds and slim or distroless images</h1>
+<p class="meta">Module 7 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A single-stage image ships compilers, package managers and source you only needed to build. A <strong>multi-stage</strong> Dockerfile has several <code>FROM</code> lines; earlier stages build, and the last stage copies only the output with <code>COPY --from=build</code>. Only the final stage becomes the image. Typical results: Node app 400 MB to about 80 MB, Go binary 860 MB to about 2 MB on <code>scratch</code>. Smaller means faster pulls and fewer CVEs. <strong>Distroless</strong> images (gcr.io/distroless) hold only the runtime: no shell, no package manager. Trade-off: debugging is harder (use a <code>:debug</code> tag or <code>docker debug</code>), and versions can lag. Go on <code>scratch</code> needs <code>CGO_ENABLED=0</code> for a static binary. Multi-stage is pointless if the final stage copies the whole previous stage.</p></div>
+<p>Building a house needs scaffolding, cement mixers and a skip full of waste. Nobody ships those to the buyer. A multi-stage build works the same way: use the heavy tools to build, then hand over only the finished house.</p>
+<p>A single-stage image keeps compilers, package managers and source code that you needed only while building. A <strong>multi-stage</strong> Dockerfile has several <code>FROM</code> lines. Early stages compile or bundle your app. The last stage starts from a small base and uses <code>COPY --from=build</code> to take just the output. Only that final stage becomes the image, and the earlier stages are thrown away.</p>
+<p>The savings are real: a Node front end can drop from about 400 MB to about 80 MB, and a Go program can shrink to about 2 MB on <code>scratch</code>, an empty image. Smaller images pull faster and contain fewer packages that can carry known vulnerabilities (CVEs).</p>
+<p><strong>Distroless</strong> images keep the language runtime but remove the shell and package manager, so there is little for an intruder to use. The trade-off is that debugging is harder. Go on <code>scratch</code> needs <code>CGO_ENABLED=0</code> for a static binary, and a build that copies the whole previous stage gains nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Final image</th>
+<th>Has a shell?</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>alpine / slim</td>
+<td>Yes</td>
+<td>General apps</td>
+</tr>
+<tr>
+<td>distroless</td>
+<td>No</td>
+<td>Runtimes like Node, Java</td>
+</tr>
+<tr>
+<td>scratch</td>
+<td>No</td>
+<td>Static Go binaries</td>
+</tr>
+</tbody>
+</table>
+<p class="flow"><b>The animation shows:</b> Source code → Build stage → dist / binary → Final stage. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Multi-stage build for a React/Vite front end served by Nginx</h3><p>Build with Node, ship only static files on Nginx.</p>
+<pre tabindex="0"><code class="language-dockerfile"># named stage
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+# build-time value baked into the JS bundle
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
+RUN npm run build                        # outputs to /app/dist
+
+# fresh, tiny final image
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+# nginx image already starts nginx in the foreground, so no CMD is needed
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker build --build-arg VITE_API_URL=/api -t shop-ui:1.0.0 .
+docker images shop-ui          # compare size with a single-stage node build
+</code></pre>
+<h3>Multi-stage Go on scratch (smallest possible)</h3><p>For static binaries the final image can be almost empty.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM golang:1.23 AS build
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 go build -o /app .     # static binary, needed for scratch
+
+# empty image: no shell, no package manager
+FROM scratch
+COPY --from=build /app /app
+# numeric nobody user, scratch has no /etc/passwd
+USER 65534:65534
+ENTRYPOINT [&quot;/app&quot;]
+</code></pre>
+<h3>Distroless runtime stage</h3><p>Keep a language runtime but drop the shell and package manager.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM node:22-slim AS build
+WORKDIR /build
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+
+# check the distroless README for current tags
+FROM gcr.io/distroless/nodejs22-debian12:nonroot
+WORKDIR /app
+COPY --from=build /build /app
+# entrypoint of this image is already node
+CMD [&quot;server.js&quot;]
+</code></pre>
+<pre tabindex="0"><code class="language-bash">docker run --rm -it --entrypoint sh myapi-distroless   # fails by design: no shell
+</code></pre>
+<h2>Try it</h2><p>Build the Go-on-scratch example from the lesson as <code>hello:multi</code>, then run <code>docker images hello</code>. The size column shows a few megabytes, far below a normal golang image.</p>
+<h2>Exercise</h2><p>Copy the built files from the earlier stage named build.</p><pre tabindex="0"><code>COPY ___=build /app/dist /usr/share/nginx/html</code></pre><p class="hint">Hint: It is a COPY flag that names where the files come from.</p>
+<p class="cta"><a class="btn" href="../../#docker/multi-stage-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="networks-ports.html">❮ Networks &amp; ports</a><a rel="next" href="compose.html">Compose ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

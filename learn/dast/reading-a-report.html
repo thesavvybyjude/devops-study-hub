@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reading a ZAP report · DAST &amp; API Security · DevOps Study Hub</title>
+<meta name="description" content="Every alert has a risk (High, Medium, Low, Informational) and a confidence (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/reading-a-report.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reading a ZAP report · DAST &amp; API Security · DevOps Study Hub">
+<meta property="og:description" content="Every alert has a risk (High, Medium, Low, Informational) and a confidence (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/dast/reading-a-report.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reading a ZAP report · DAST &amp; API Security · DevOps Study Hub">
+<meta name="twitter:description" content="Every alert has a risk (High, Medium, Low, Informational) and a confidence (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reading a ZAP report", "description": "Every alert has a risk (High, Medium, Low, Informational) and a confidence (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/reading-a-report.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "DAST & API Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "DAST & API Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/"}, {"@type": "ListItem", "position": 4, "name": "Reading a report", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/dast/reading-a-report.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">32. DAST &amp; API Security</a></nav>
+<article><h1>Reading a ZAP report</h1>
+<p class="meta">Module 32 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Every alert has a <strong>risk</strong> (High, Medium, Low, Informational) and a <strong>confidence</strong> (High, Medium, Low, User Confirmed, False Positive). Risk says how bad it would be if true. Confidence says how sure the tool is. A High-risk, Low-confidence alert is a lead to investigate, not a verdict.</p>
+<p>Each alert lists the rule ID (for example 10038 for "Content Security Policy Header Not Set"), the URLs affected, the evidence (the part of the response that triggered it), and a solution hint. Always read the evidence. The command-line scripts also print a summary like <code>FAIL-NEW: 0 WARN-NEW: 8 PASS: 58</code>, which is what your gate reads. Reports come as HTML for people, JSON for scripts, and Markdown for pull-request comments.</p></div>
+<p>A scan report is like a doctor's lab sheet. A number out of range is a clue, not a diagnosis, and you read the notes before you act.</p>
+<p>Every alert carries two ratings. Risk says how bad the problem would be if it were true: High, Medium, Low or Informational. Confidence says how sure the tool is: High, Medium, Low, User Confirmed or False Positive. A High-risk alert with Low confidence is a lead to investigate, not a verdict.</p>
+<p>Each alert also shows a rule ID, such as 10038 for a missing Content Security Policy header, the URLs affected, the evidence (the piece of the response that triggered it) and a solution hint. Always read the evidence first.</p>
+<p>The command-line scripts print a summary at the end, for example FAIL-NEW: 0 WARN-NEW: 8 PASS: 58. Your CI gate reads this summary through the exit code.</p>
+<p>Ask for the formats you need: HTML for people, JSON for scripts and Markdown for pull-request comments. With jq you can count alerts per risk level in one line and sort the work.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Risk</td>
+<td>Impact if the alert is true</td>
+</tr>
+<tr>
+<td>Confidence</td>
+<td>How sure ZAP is</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>The response text that triggered it</td>
+</tr>
+</tbody>
+</table>
+<p class="flow"><b>The animation shows:</b> ZAP scan → report.json → jq summary → Triage list. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Summarise findings from the JSON report</h3><p>Count alerts by risk and list rule IDs so you can triage quickly.</p>
+<pre tabindex="0"><code class="language-bash"># riskdesc looks like &quot;Medium (High)&quot;: risk then confidence in brackets
+jq -r '.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances|length)] | @tsv' zap-out/report.json | sort
+# totals per risk level
+jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | uniq -c
+</code></pre>
+<h2>Try it</h2><p>Run the jq summary example on your report.json. If you see a table of rule IDs and names, you have turned a report into a to-do list.</p>
+<h2>Exercise</h2><p>Print the rule ID and name of every alert from the JSON report.</p><pre tabindex="0"><code>jq -r &#x27;.site[].alerts[] | [.___, .name] | @tsv&#x27; report.json</code></pre><p class="hint">Hint: It is the field that holds the numeric rule ID.</p>
+<p class="cta"><a class="btn" href="../../#dast/reading-a-report">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="three-scan-types.html">❮ Three scan types</a><a rel="next" href="owasp-top-10.html">OWASP Top 10 ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

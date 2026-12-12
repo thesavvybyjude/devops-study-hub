@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Lifecycle, drift and changing existing infrastructure · Terraform &amp; Infrastructure as Code · DevOps Study Hub</title>
+<meta name="description" content="Drift is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. terraform plan detects it (it…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/drift-and-lifecycle.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Lifecycle, drift and changing existing infrastructure · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta property="og:description" content="Drift is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. terraform plan detects it (it…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/drift-and-lifecycle.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lifecycle, drift and changing existing infrastructure · Terraform &amp; Infrastructure as Code · DevOps Study Hub">
+<meta name="twitter:description" content="Drift is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. terraform plan detects it (it…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Lifecycle, drift and changing existing infrastructure", "description": "Drift is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. terraform plan detects it (it…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/drift-and-lifecycle.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Terraform & Infrastructure as Code", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Terraform & Infrastructure as Code", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/"}, {"@type": "ListItem", "position": 4, "name": "Drift and lifecycle", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/terraform/drift-and-lifecycle.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. Terraform &amp; Infrastructure as Code</a></nav>
+<article><h1>Lifecycle, drift and changing existing infrastructure</h1>
+<p class="meta">Module 15 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Drift</strong> is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. <code>terraform plan</code> detects it (it refreshes first) and proposes to revert it; Terraform is not bidirectional and never rewrites your code to match reality. <code>lifecycle</code> meta-arguments tune behaviour: <code>prevent_destroy</code> blocks deletion of precious resources, <code>create_before_destroy</code> avoids downtime on replacement, <code>ignore_changes</code> skips attributes managed elsewhere. To adopt existing resources use an <code>import</code> block (1.5+); to rename or move a block without destroying it use a <code>moved</code> block (1.1+); to stop managing something without deleting it use a <code>removed</code> block (1.7+). Force a rebuild with <code>apply -replace=ADDRESS</code> (this replaces the old <code>taint</code>). <code>terraform refresh</code> is deprecated: use <code>apply -refresh-only</code> to record real values in state without changing infrastructure.</p></div>
+<p>Imagine you tidy a shelf and write down where every item sits. Later someone moves a book. Your list is now out of date. That gap is <strong>drift</strong>: real infrastructure no longer matches the state, usually because someone clicked in the console.</p>
+<p><code>terraform plan</code> refreshes first and finds drift. It then proposes to put things back, so your code stays the source of truth. Terraform never rewrites your code to match reality.</p>
+<p>Tools for changing existing infrastructure:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lifecycle</code></td>
+<td><code>prevent_destroy</code>, <code>create_before_destroy</code>, <code>ignore_changes</code></td>
+</tr>
+<tr>
+<td><code>import</code> block (1.5+)</td>
+<td>Adopt an existing resource</td>
+</tr>
+<tr>
+<td><code>moved</code> block (1.1+)</td>
+<td>Rename code without destroying</td>
+</tr>
+<tr>
+<td><code>removed</code> block (1.7+)</td>
+<td>Stop managing without deleting</td>
+</tr>
+<tr>
+<td><code>apply -replace=ADDR</code></td>
+<td>Force a rebuild of one resource</td>
+</tr>
+<tr>
+<td><code>apply -refresh-only</code></td>
+<td>Record real values into state only</td>
+</tr>
+</tbody>
+</table>
+<p><code>terraform refresh</code> is deprecated, and <code>taint</code> has been replaced by <code>-replace</code>.</p>
+<p>Use <code>prevent_destroy</code> on anything precious, like a data volume. If the console change was right, update your code and then apply. If it was wrong, apply to revert it, and restrict console write access so it does not keep happening.</p>
+<p class="flow"><b>The animation shows:</b> Your .tf code → terraform plan → tf-web → Someone. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Detect and fix drift</h3><p>Change something by hand, then let Terraform notice.</p>
+<pre tabindex="0"><code class="language-bash">docker rm -f tf-web                              # simulate a manual change
+terraform plan                                   # shows 1 to add: Terraform wants it back
+terraform apply -refresh-only                    # accept real-world values into state only
+terraform apply -replace=docker_container.web    # force a clean rebuild of one resource
+</code></pre>
+<h3>Import existing resources and move code safely</h3><p>Config-driven import and refactor blocks (Terraform 1.5+).</p>
+<pre tabindex="0"><code class="language-hcl">import {
+  to = docker_container.web                      # address in your code
+  id = &quot;d3adb33f...&quot;                             # the real container ID
+}
+
+moved {
+  from = docker_container.web                    # renamed or moved into a module:
+  to   = module.app.docker_container.app         # state follows, nothing is destroyed
+}
+</code></pre>
+<pre tabindex="0"><code class="language-bash">terraform plan -generate-config-out=generated.tf   # draft HCL for the imported object
+# Old CLI form still works: terraform import hostinger_vps.prod &lt;vps-id&gt;
+</code></pre>
+<h2>Try it</h2><p>With your lab running, run <code>docker rm -f tf-web</code>, then <code>terraform plan</code>. It says <code>Plan: 1 to add, 0 to change, 0 to destroy</code>, which is Terraform noticing the drift.</p>
+<h2>Exercise</h2><p>Record real-world values into state without changing any infrastructure.</p><pre tabindex="0"><code>terraform apply -___-only</code></pre><p class="hint">Hint: It replaces the deprecated terraform refresh command.</p>
+<p class="cta"><a class="btn" href="../../#terraform/drift-and-lifecycle">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="count-and-for-each.html">❮ count and for_each</a><a rel="next" href="provisioners.html">Provisioners ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

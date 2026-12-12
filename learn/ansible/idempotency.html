@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Configuration management and idempotency · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="CM keeps many servers in the same declared state. The key property is idempotency: running the same automation once or ten times gives the same end…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/idempotency.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Configuration management and idempotency · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="CM keeps many servers in the same declared state. The key property is idempotency: running the same automation once or ten times gives the same end…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/idempotency.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Configuration management and idempotency · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="CM keeps many servers in the same declared state. The key property is idempotency: running the same automation once or ten times gives the same end…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Configuration management and idempotency", "description": "CM keeps many servers in the same declared state. The key property is idempotency: running the same automation once or ten times gives the same end…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/idempotency.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "Idempotency", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/idempotency.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Configuration management and idempotency</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>CM keeps many servers in the same declared state. The key property is <strong>idempotency</strong>: running the same automation once or ten times gives the same end result, and the tool only does the steps still needed. Analogy: a thermostat. You say "21 degrees"; it heats only if the room is colder. A shell script saying "append this line to a file" breaks that rule (the line is added every run); the Ansible <code>lineinfile</code> module checks first.</p>
+<p>Tiny example: <code>state: present</code> on a package means "make sure it is installed". If it already is, the task reports <code>ok</code>, not <code>changed</code>.</p>
+<p>Related ideas: <strong>configuration drift</strong> (servers slowly diverging because of hand edits), <strong>snowflake servers</strong> (unique, unrepeatable machines), and <strong>convergence</strong> (moving a system from wherever it is toward the desired state, as opposed to rebuilding from blank).</p></div>
+<p>Think of a thermostat. You set it to 21 degrees and walk away. If the room is already warm, it does nothing. If the room is cold, it heats until it reaches 21. You never tell it how many minutes to run. You only describe the end state.</p>
+<p>Configuration management (CM) works the same way for servers. You describe what should be true: nginx installed, a user present, a file with certain content. The tool looks at the machine and does only the steps still needed. That property is called <strong>idempotency</strong>: run the automation once or ten times and the end result is identical.</p>
+<p>A plain shell script that appends a line to a file is not idempotent, because the line is added again on every run. Ansible's <code>lineinfile</code> module checks first, so the line exists exactly once.</p>
+<p>When a task finds nothing to fix it reports <code>ok</code>. When it had to act it reports <code>changed</code>. This is how you read a run at a glance.</p>
+<p>Three words to know:</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drift</td>
+<td>Servers slowly differ because of hand edits</td>
+</tr>
+<tr>
+<td>Snowflake</td>
+<td>A unique server nobody can rebuild</td>
+</tr>
+<tr>
+<td>Convergence</td>
+<td>Moving a system toward the declared state</td>
+</tr>
+</tbody>
+</table>
+<p>Use CM whenever you have more than one server, or one server you might need to rebuild.</p>
+<p class="flow"><b>The animation shows:</b> Playbook → Server → Recap → Hand edit. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Install Ansible on Ubuntu</h3><p>The distro package is fine for learning; use pipx for the newest version.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y ansible     # distro package, simplest
+# newest ansible-core in an isolated environment instead:
+sudo apt install -y pipx &amp;&amp; pipx ensurepath
+pipx install --include-deps ansible                # full ansible package
+ansible --version                                  # shows version, config file, python
+pip install ansible-lint 2&gt;/dev/null || pipx install ansible-lint   # linter used later
+</code></pre>
+<h2>Try it</h2><p>Run <code>sudo apt update &amp;&amp; sudo apt install -y ansible</code>, then <code>ansible --version</code>. If you see a version number and a config file line, Ansible is ready.</p>
+<h2>Exercise</h2><p>Make sure nginx is installed, and report ok if it already is.</p><pre tabindex="0"><code>ansible.builtin.apt: { name: nginx, state: ___ }</code></pre><p class="hint">Hint: It means: make sure it exists.</p>
+<p class="cta"><a class="btn" href="../../#ansible/idempotency">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../terraform/terraform-vs-others.html">❮ Terraform vs others</a><a rel="next" href="agentless-push.html">Agentless push ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

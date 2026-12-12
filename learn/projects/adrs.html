@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Decision records instead of memory · Projects &amp; Capstones · DevOps Study Hub</title>
+<meta name="description" content="Short Architecture Decision Records (ADRs) capture why you picked something: &quot;Compose, not Kubernetes, for production on one VPS, because 12 requests per…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/adrs.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Decision records instead of memory · Projects &amp; Capstones · DevOps Study Hub">
+<meta property="og:description" content="Short Architecture Decision Records (ADRs) capture why you picked something: &quot;Compose, not Kubernetes, for production on one VPS, because 12 requests per…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/projects/adrs.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decision records instead of memory · Projects &amp; Capstones · DevOps Study Hub">
+<meta name="twitter:description" content="Short Architecture Decision Records (ADRs) capture why you picked something: &quot;Compose, not Kubernetes, for production on one VPS, because 12 requests per…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Decision records instead of memory", "description": "Short Architecture Decision Records (ADRs) capture why you picked something: \"Compose, not Kubernetes, for production on one VPS, because 12 requests per…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/adrs.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Projects & Capstones", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Projects & Capstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/"}, {"@type": "ListItem", "position": 4, "name": "ADRs", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/projects/adrs.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">26. Projects &amp; Capstones</a></nav>
+<article><h1>Decision records instead of memory</h1>
+<p class="meta">Module 26 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Short Architecture Decision Records (ADRs) capture why you picked something: "Compose, not Kubernetes, for production on one VPS, because 12 requests per second does not need it." Two or three lines each, stored in <code>docs/adr/</code>. They show judgment, and judgment is the senior skill. The AXEL runbook is a good model: its main thesis is to scale correctly on one machine before scaling out, and it states what the operator owns and does not own.</p></div>
+<p>Think of a ship's logbook. The captain does not trust memory for why the course changed at midnight. A short entry records the reason, the weather and the choice. An Architecture Decision Record, or ADR, is a logbook entry for a technical choice.</p>
+<p>Each ADR is two to five lines kept in <code>docs/adr/</code>. It says the date and status, the context, the decision and the consequences. For example: 'Compose, not Kubernetes, for production on one VPS, because 12 requests per second does not need it.' Keep one decision per file and number them, such as <code>ADR-003</code>.</p>
+<p>Why bother? Six months later you will not remember why you chose Caddy or skipped Kubernetes. A teammate, or an interviewer, will ask. With the record you answer with the real reasons and the trade-offs you accepted instead of guessing.</p>
+<p>Write an ADR when a choice is hard to undo or when reasonable people could pick differently: the database, the way you deploy, how you manage secrets. You do not need one for every small tool.</p>
+<p>If a decision changes, do not delete the old file. Mark it superseded and add a new record. The history of your thinking is part of the value, and it shows judgment, which is the senior skill.</p>
+<p class="flow"><b>The animation shows:</b> Hard choice → Weigh trade-offs → ADR-003 → Git repo → Future you. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An ADR in five lines</h3><p>Keep decisions short and dated so you can defend them later.</p>
+<pre tabindex="0"><code class="language-markdown"># ADR-003: Docker Compose on one VPS for production
+Date: 2026-12-05. Status: accepted.
+Context: about 12 requests per second, one operator, a small budget.
+Decision: Compose plus Caddy plus systemd, not Kubernetes.
+Consequences: simple to run; no autoscaling; revisit if traffic grows 10 times.
+</code></pre>
+<h2>Try it</h2><p>Create <code>docs/adr/ADR-001.md</code> with Date, Status, Context, Decision and Consequences for one choice you made recently. Reread it tomorrow and check that it still makes sense.</p>
+<h2>Exercise</h2><p>Fill in the folder where this course keeps decision records.</p><pre tabindex="0"><code>mkdir -p docs/___</code></pre><p class="hint">Hint: It is the three-letter abbreviation of Architecture Decision Record.</p>
+<p class="cta"><a class="btn" href="../../#projects/adrs">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="readme.html">❮ README</a><a rel="next" href="cost-control.html">Cost control ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>PromQL essentials · Monitoring, Logging &amp; Observability · DevOps Study Hub</title>
+<meta name="description" content="PromQL is the query language. The pieces you use daily: - Instant selectors: up, nodememoryMemAvailablebytes. - Label filters…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/promql.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="PromQL essentials · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta property="og:description" content="PromQL is the query language. The pieces you use daily: - Instant selectors: up, nodememoryMemAvailablebytes. - Label filters…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/observability/promql.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PromQL essentials · Monitoring, Logging &amp; Observability · DevOps Study Hub">
+<meta name="twitter:description" content="PromQL is the query language. The pieces you use daily: - Instant selectors: up, nodememoryMemAvailablebytes. - Label filters…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "PromQL essentials", "description": "PromQL is the query language. The pieces you use daily: - Instant selectors: up, nodememoryMemAvailablebytes. - Label filters…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/promql.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Monitoring, Logging & Observability", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Monitoring, Logging & Observability", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/"}, {"@type": "ListItem", "position": 4, "name": "PromQL", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/observability/promql.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Monitoring, Logging &amp; Observability</a></nav>
+<article><h1>PromQL essentials</h1>
+<p class="meta">Module 19 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>PromQL is the query language. The pieces you use daily:
+- Instant selectors: <code>up</code>, <code>node_memory_MemAvailable_bytes</code>.
+- Label filters: <code>http_requests_total{status=~"5.."}</code> (<code>=~</code> is regex match).
+- Range vectors and <code>rate()</code>: <code>rate(http_requests_total[5m])</code> is per-second average over 5 minutes.
+- Aggregation: <code>sum by (job) (...)</code>, <code>avg by (instance) (...)</code>.
+- Percentiles: <code>histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))</code>.
+- Prediction: <code>predict_linear(node_filesystem_avail_bytes[6h], 4*3600) &lt; 0</code> warns that the disk will fill in four hours.</p></div>
+<p>PromQL is like a spreadsheet formula for time. You pick a column (a metric), filter the rows (labels), choose a time window, and then add, average or divide the results.</p>
+<p>The pieces you will use every day:</p>
+<ul>
+<li><code>up</code> is an instant selector. It returns the latest value for every matching series.</li>
+<li><code>http_requests_total{status=~"5.."}</code> filters by label. The <code>=~</code> means regex match, so this matches every 5xx code.</li>
+<li><code>rate(http_requests_total[5m])</code> turns a counter into a per-second average over the last five minutes. The <code>[5m]</code> part is the range.</li>
+<li><code>sum by (job) (...)</code> and <code>avg by (instance) (...)</code> group the results.</li>
+<li><code>histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))</code> computes p95 latency from histogram buckets.</li>
+<li><code>predict_linear(node_filesystem_avail_bytes[6h], 4*3600) &lt; 0</code> looks at six hours of trend and warns if the disk will be full in four hours.</li>
+</ul>
+<p>A good habit is to build a query in steps. Start with the bare metric, wrap it in <code>rate()</code>, then aggregate, then divide to get a ratio like the error rate. Try each step in the Prometheus web page at port 9090 and read the result before adding the next. Paste the final query into a Grafana panel or an alert rule.</p>
+<p class="flow"><b>The animation shows:</b> Raw counter → rate [5m] → sum → Error ratio. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Everyday PromQL queries</h3><p>Paste these into Prometheus (port 9090) or a Grafana panel.</p>
+<pre tabindex="0"><code class="language-promql">up                                                   # 1 = target scraped OK, 0 = down
+probe_success                                        # black-box check passing?
+probe_duration_seconds                               # how slow was the probe
+100 - avg by (instance) (rate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m])) * 100   # host CPU percent
+(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100         # memory used percent
+sum by (name) (rate(container_cpu_usage_seconds_total{name!=&quot;&quot;}[5m]))           # CPU cores per container
+sum(rate(app_requests_total{status=&quot;500&quot;}[5m])) / sum(rate(app_requests_total[5m]))   # error ratio
+histogram_quantile(0.95, sum by (le) (rate(app_request_seconds_bucket[5m])))    # p95 latency in seconds
+predict_linear(node_filesystem_avail_bytes{mountpoint=&quot;/&quot;}[6h], 4*3600) &lt; 0     # disk full within 4h
+</code></pre>
+<h2>Try it</h2><p>In the Prometheus page at <code>http://localhost:9090</code> run <code>up</code>, then <code>rate(app_requests_total[5m])</code>, then the error-ratio query. You succeeded if each returns data and the ratio hovers near 0.1 while you send traffic.</p>
+<h2>Exercise</h2><p>Compute the 95th percentile latency from the histogram buckets.</p><pre tabindex="0"><code>histogram_quantile(___, sum by (le) (rate(app_request_seconds_bucket[5m])))</code></pre><p class="hint">Hint: The quantile is a fraction between 0 and 1.</p>
+<p class="cta"><a class="btn" href="../../#observability/promql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="prometheus-grafana.html">❮ Prometheus + Grafana</a><a rel="next" href="good-logging.html">Good logging ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

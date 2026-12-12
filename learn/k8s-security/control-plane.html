@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Hardening the control plane and nodes · Kubernetes Security · DevOps Study Hub</title>
+<meta name="description" content="On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/control-plane.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Hardening the control plane and nodes · Kubernetes Security · DevOps Study Hub">
+<meta property="og:description" content="On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/control-plane.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hardening the control plane and nodes · Kubernetes Security · DevOps Study Hub">
+<meta name="twitter:description" content="On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Hardening the control plane and nodes", "description": "On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/control-plane.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes Security", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes Security", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/"}, {"@type": "ListItem", "position": 4, "name": "Control plane", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-security/control-plane.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Kubernetes Security</a></nav>
+<article><h1>Hardening the control plane and nodes</h1>
+<p class="meta">Module 18 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with <code>--authorization-mode=Node,RBAC</code> and <code>--anonymous-auth=false</code>; the API endpoint private or IP-restricted; etcd reachable only by the API server over mutual TLS and encrypted at rest; kubelet with anonymous auth disabled and the read-only port off; supported Kubernetes versions only (end-of-support versions get no security fixes); minimal node OS patched regularly. Benchmark with <strong>CIS Kubernetes Benchmark</strong> using <code>kube-bench</code>.</p></div>
+<p>On a managed cluster such as EKS, AKS or GKE, the provider looks after most of the control plane. If you build the cluster yourself, you own every lock on the front desk, the vault and the caretaker's keys. It helps to walk through them one component at a time.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Hardening control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API server</td>
+<td><code>--authorization-mode=Node,RBAC</code> and <code>--anonymous-auth=false</code></td>
+</tr>
+<tr>
+<td>API endpoint</td>
+<td>Private, or restricted to known IP ranges</td>
+</tr>
+<tr>
+<td>etcd</td>
+<td>Reachable only by the API server, mutual TLS, encrypted at rest</td>
+</tr>
+<tr>
+<td>kubelet</td>
+<td>Anonymous auth off, read-only port off</td>
+</tr>
+<tr>
+<td>Nodes</td>
+<td>Minimal OS, patched regularly</td>
+</tr>
+<tr>
+<td>Version</td>
+<td>Only supported Kubernetes releases</td>
+</tr>
+</tbody>
+</table>
+<p>Supported versions matter because end-of-support releases receive no security fixes. A cluster that is a year behind is collecting known holes.</p>
+<p>How do you know your cluster follows good practice? Benchmark it. The <strong>CIS Kubernetes Benchmark</strong> is a long checklist from the security community, and <strong>kube-bench</strong> runs it for you on a node. It prints PASS, WARN and FAIL lines, which gives you a to-do list in priority order.</p>
+<p>On managed clusters, use the provider's own tools for the same job, and keep practice clusters on minikube so nothing is exposed to the internet.</p>
+
+<h2>Commands and examples</h2>
+<h3>Benchmark a node with kube-bench and read the audit trail</h3><p>CIS checks for self-managed clusters; use the provider's tools on managed ones.</p>
+<pre tabindex="0"><code class="language-bash"># Run kube-bench as a one-off Job (see the aquasecurity/kube-bench repo for the manifest)
+kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
+kubectl logs job/kube-bench | grep -E &quot;\[FAIL\]|\[WARN\]&quot; | head -20
+kubectl delete job kube-bench
+# Handy audit-style questions from kubectl events
+kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail
+</code></pre>
+<h2>Try it</h2><p>On minikube, run kubectl version and check your server version against the list of supported Kubernetes releases at kubernetes.io. Note how many minor versions old it is, if any.</p>
+<h2>Exercise</h2><p>Turn off anonymous requests to the API server.</p><pre tabindex="0"><code>--anonymous-auth=___</code></pre><p class="hint">Hint: You want the setting to be switched off.</p>
+<p class="cta"><a class="btn" href="../../#k8s-security/control-plane">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="supply-chain.html">❮ Supply chain</a><a rel="next" href="detection.html">Detection ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

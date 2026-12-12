@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Firewalls, security groups and SSH access · Networking Essentials · DevOps Study Hub</title>
+<meta name="description" content="A firewall allows or denies traffic by source, destination, port and protocol. Host firewalls (ufw, nftables, iptables) run on the machine. Cloud security…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/firewalls-and-ssh.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Firewalls, security groups and SSH access · Networking Essentials · DevOps Study Hub">
+<meta property="og:description" content="A firewall allows or denies traffic by source, destination, port and protocol. Host firewalls (ufw, nftables, iptables) run on the machine. Cloud security…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/firewalls-and-ssh.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Firewalls, security groups and SSH access · Networking Essentials · DevOps Study Hub">
+<meta name="twitter:description" content="A firewall allows or denies traffic by source, destination, port and protocol. Host firewalls (ufw, nftables, iptables) run on the machine. Cloud security…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Firewalls, security groups and SSH access", "description": "A firewall allows or denies traffic by source, destination, port and protocol. Host firewalls (ufw, nftables, iptables) run on the machine. Cloud security…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/firewalls-and-ssh.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Networking Essentials", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Networking Essentials", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}, {"@type": "ListItem", "position": 4, "name": "Firewalls and SSH", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/firewalls-and-ssh.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
+<article><h1>Firewalls, security groups and SSH access</h1>
+<p class="meta">Module 4 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A firewall allows or denies traffic by source, destination, port and protocol. Host firewalls (<code>ufw</code>, <code>nftables</code>, <code>iptables</code>) run on the machine. Cloud <strong>security groups</strong> attach to instances and are <strong>stateful</strong>: reply traffic to an allowed connection is allowed automatically. Network ACLs are stateless, subnet-level lists. Good rules are default-deny with a short allow-list, and rules that reference another security group (not an IP) so instances can come and go without edits.</p>
+<p>Example allow-list for a web server: 22 from your office IP only, 80 and 443 from anywhere, everything else denied. Restricting SSH to "my IP" protects you even if a private key leaks.</p>
+<p><strong>SSH, bastions and tunnels.</strong> SSH is encrypted remote login over port 22. Use key pairs (prefer <code>ed25519</code>), set a passphrase, give every person their own key, and disable password login once keys work. A <strong>bastion (jump) host</strong> is the only machine in a private network with SSH exposed; reach inner hosts with <code>ssh -J bastion target</code> (ProxyJump). Avoid agent forwarding (<code>ssh -A</code>) by default because root on the bastion can use your forwarded agent. An SSH <strong>tunnel</strong> (<code>ssh -L</code>) carries a local port to a private service, so you can reach a database or Grafana without publishing a port.</p></div>
+<p>A firewall is a doorman with a guest list. Anyone not on the list stays outside, however politely they knock. It checks the source, destination, port and protocol of each packet, then allows or denies it.</p>
+<p>There are two homes for these rules. Host firewalls such as <code>ufw</code> and <code>nftables</code> run on the machine itself. Cloud security groups attach to instances and are stateful, meaning replies to an allowed connection are let back in automatically. Network ACLs work at subnet level and are stateless. Best practice is default-deny with a short allow-list, and rules that name another security group instead of an IP address.</p>
+<p>A sensible web server list: port 22 from your own IP only, ports 80 and 443 from anywhere, and everything else denied.</p>
+<p>SSH is encrypted remote login on port 22. Use ed25519 key pairs with a passphrase, one key per person, and turn password login off once keys work. A bastion host is the only machine with SSH exposed, and you reach inner machines with <code>ssh -J</code>. An SSH tunnel made with <code>-L</code> carries a local port to a private service such as a database, so you never publish it.</p>
+<p>Allow SSH before you enable the firewall, and keep a second session open while you test.</p>
+<p class="flow"><b>The animation shows:</b> You → Stranger → ufw or SG → Your server. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Lock down a server with ufw</h3><p>Default-deny incoming, then allow only what you need. Allow SSH before you enable the firewall, or you will lock yourself out.</p>
+<pre tabindex="0"><code class="language-bash">sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH                    # or: sudo ufw allow from 203.0.113.5 to any port 22 proto tcp
+sudo ufw allow 80,443/tcp                 # web traffic
+sudo ufw limit OpenSSH                    # optional: rate-limit SSH to slow brute force
+sudo ufw enable
+sudo ufw status numbered                  # review rules; delete one with: sudo ufw delete 3
+</code></pre>
+<h3>Create and use SSH keys, jump hosts and tunnels</h3><p>Keys replace passwords; ProxyJump replaces agent forwarding; <code>-L</code> replaces publishing a database port.</p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -t ed25519 -C &quot;jude@laptop&quot;    # set a passphrase when asked
+ssh-copy-id user@server                   # installs the public key and fixes permissions
+chmod 400 ~/keys/server.pem               # cloud .pem keys must not be group/world readable
+ssh -i ~/keys/server.pem ubuntu@203.0.113.10   # default user on Ubuntu AMIs is ubuntu
+ssh -J bastion.example.com ubuntu@10.0.2.15    # reach a private host through a bastion
+ssh -L 5432:10.0.3.20:5432 bastion.example.com # local port 5432 now reaches the private DB
+</code></pre>
+<pre tabindex="0"><code class="language-ini"># ~/.ssh/config : shortcuts and safe defaults
+Host bastion
+    HostName bastion.example.com
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519
+    ForwardAgent no                  # do not expose your agent to the bastion
+Host 10.0.*
+    User ubuntu
+    ProxyJump bastion                # every private host goes through the bastion
+</code></pre>
+<h3>Harden sshd</h3><p>Edit <code>/etc/ssh/sshd_config.d/10-hardening.conf</code>, then test before closing your current session.</p>
+<pre tabindex="0"><code class="language-ini">PermitRootLogin no
+PasswordAuthentication no        # only after your key login works
+PubkeyAuthentication yes
+AllowUsers ubuntu deploy         # explicit allow-list of login accounts
+MaxAuthTries 3
+</code></pre>
+<pre tabindex="0"><code class="language-bash">sudo sshd -t &amp;&amp; sudo systemctl reload ssh   # syntax check first; keep your old session open
+</code></pre>
+<h2>Try it</h2><p>Run <code>ssh-keygen -t ed25519 -C "me@laptop"</code> and set a passphrase, then <code>ls ~/.ssh</code>. It worked if you see an <code>id_ed25519</code> private file and an <code>id_ed25519.pub</code> public file.</p>
+<h2>Exercise</h2><p>Make the host firewall refuse all incoming traffic by default.</p><pre tabindex="0"><code>sudo ufw default ___ incoming</code></pre><p class="hint">Hint: The opposite of allow.</p>
+<p class="cta"><a class="btn" href="../../#networking/firewalls-and-ssh">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="http-and-tls.html">❮ HTTP and TLS</a><a rel="next" href="proxies-and-balancers.html">Proxies and balancers ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -50,7 +50,7 @@ with sync_playwright() as p:
     term(pg, 'ci run'); check('ci pass', 'PIPELINE PASSED' in out(pg))
     term(pg, 'write cfg.py password = "x"'); term(pg, 'git add .'); term(pg, 'git commit -m "oops"'); term(pg, 'ci run'); check('ci secret scan fails', 'FAILED' in out(pg).split('git add')[-1])
     go('flow'); pg.click('#auto'); t1 = pg.inner_text('#kst'); check('flow runs', 'Day 20' in t1)
-    go('keys'); check('keys question', len(pg.inner_text('#kq')) > 5)
+    go('keys'); pg.wait_for_function("document.querySelector('#kq') && document.querySelector('#kq').innerText.length > 5"); check('keys question', len(pg.inner_text('#kq')) > 5)
     pg.fill('#ka', 'zzz'); pg.press('#ka', 'Enter'); check('keys feedback', 'Not quite' in pg.inner_text('#kfb'))
     go('review'); pg.wait_for_selector('#rq .op'); pg.click('#rq .op'); pg.wait_for_selector('#rnx'); check('review answer', 'Correct' in pg.inner_text('#rfb') or 'Not quite' in pg.inner_text('#rfb'))
     go('docs'); pg.fill('#df', 'grep'); check('docs filter', pg.locator('.dcard').count() >= 1)

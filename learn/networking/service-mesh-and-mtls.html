@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Service mesh and mTLS (advanced) · Networking Essentials · DevOps Study Hub</title>
+<meta name="description" content="Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod can read or spoof traffic. A service mesh (Istio, Linkerd, Consul) puts a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/service-mesh-and-mtls.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Service mesh and mTLS (advanced) · Networking Essentials · DevOps Study Hub">
+<meta property="og:description" content="Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod can read or spoof traffic. A service mesh (Istio, Linkerd, Consul) puts a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/networking/service-mesh-and-mtls.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Service mesh and mTLS (advanced) · Networking Essentials · DevOps Study Hub">
+<meta name="twitter:description" content="Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod can read or spoof traffic. A service mesh (Istio, Linkerd, Consul) puts a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Service mesh and mTLS (advanced)", "description": "Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod can read or spoof traffic. A service mesh (Istio, Linkerd, Consul) puts a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/service-mesh-and-mtls.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Networking Essentials", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Networking Essentials", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/"}, {"@type": "ListItem", "position": 4, "name": "Service mesh and mTLS", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/networking/service-mesh-and-mtls.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
+<article><h1>Service mesh and mTLS (advanced)</h1>
+<p class="meta">Module 4 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod can read or spoof traffic. A <strong>service mesh</strong> (Istio, Linkerd, Consul) puts a sidecar proxy (Envoy in Istio) beside each Pod to give automatic <strong>mutual TLS</strong> (both sides prove identity), retries, metrics and tracing without changing app code. In Istio, <code>PERMISSIVE</code> mode accepts both plain and mTLS (for migration) and <code>STRICT</code> accepts only mTLS. A Pod showing <code>2/2</code> ready has the app plus its sidecar. Meshes add CPU, memory and operational cost, so adopt one only when you need the security or traffic control.</p></div>
+<p>Imagine every employee in a large office gets a personal assistant who checks ID cards before any conversation. The employees do not change how they work, yet every chat is verified and private. A service mesh does that for Pods.</p>
+<p>Inside a cluster, Pod-to-Pod traffic is often plain HTTP, so one compromised Pod could read or fake it. A mesh such as Istio, Linkerd or Consul places a sidecar proxy (Envoy, in Istio) next to every Pod. The sidecars handle mutual TLS (mTLS): both sides present certificates issued by the mesh's own certificate authority and prove who they are. You also get retries, metrics and tracing with no change to your code.</p>
+<table>
+<thead>
+<tr>
+<th>Istio mode</th>
+<th>What it accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PERMISSIVE</td>
+<td>Plain and mTLS, useful while migrating</td>
+</tr>
+<tr>
+<td>STRICT</td>
+<td>mTLS only</td>
+</tr>
+</tbody>
+</table>
+<p>A Pod showing <code>2/2</code> ready is the app plus its sidecar. Meshes cost CPU, memory and effort to operate, so choose one only when you need the identity checks or fine traffic control. Most small projects do better with NetworkPolicies and TLS at the edge first.</p>
+<p class="flow"><b>The animation shows:</b> Mesh CA → Pod A → Sidecar A → Sidecar B → Pod B. Open the interactive page to watch it move.</p>
+<h2>Try it</h2><p>Run <code>kubectl get pods -A</code> on any cluster and read the READY column. A <code>2/2</code> on a Pod means it runs the app and a sidecar, and a plain <code>1/1</code> means no mesh is attached.</p>
+<h2>Exercise</h2><p>Set the Istio PeerAuthentication mode that accepts only mTLS.</p><pre tabindex="0"><code>mtls:
+  mode: ___</code></pre><p class="hint">Hint: The opposite of PERMISSIVE.</p>
+<p class="cta"><a class="btn" href="../../#networking/service-mesh-and-mtls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="k8s-services.html">❮ K8s Services</a><a rel="next" href="../scripting/the-shebang.html">The shebang ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

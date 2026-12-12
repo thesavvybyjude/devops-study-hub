@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Static pods and how the control plane starts · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub</title>
+<meta name="description" content="A static pod is defined by a YAML file in a folder on the node, /etc/kubernetes/manifests by default, and is run by the kubelet itself with no help from…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/static-pods.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Static pods and how the control plane starts · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub">
+<meta property="og:description" content="A static pod is defined by a YAML file in a folder on the node, /etc/kubernetes/manifests by default, and is run by the kubelet itself with no help from…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/static-pods.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Static pods and how the control plane starts · Kubernetes by Hand: kubeadm, etcd and Upgrades · DevOps Study Hub">
+<meta name="twitter:description" content="A static pod is defined by a YAML file in a folder on the node, /etc/kubernetes/manifests by default, and is run by the kubelet itself with no help from…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Static pods and how the control plane starts", "description": "A static pod is defined by a YAML file in a folder on the node, /etc/kubernetes/manifests by default, and is run by the kubelet itself with no help from…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/static-pods.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Kubernetes by Hand: kubeadm, etcd and Upgrades", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Kubernetes by Hand: kubeadm, etcd and Upgrades", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/"}, {"@type": "ListItem", "position": 4, "name": "Static pods", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/k8s-by-hand/static-pods.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
+<article><h1>Static pods and how the control plane starts</h1>
+<p class="meta">Module 42 of 48 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A <strong>static pod</strong> is defined by a YAML file in a folder on the node, <code>/etc/kubernetes/manifests</code> by default, and is run by the kubelet itself with no help from the API server. <code>kubeadm</code> writes manifests for <code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code> and <code>etcd</code> there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with <code>kubectl</code>.</p>
+<p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p></div>
+<p>A <strong>static pod</strong> is defined by a YAML file in a folder on the node, <code>/etc/kubernetes/manifests</code> by default, and is run by the kubelet itself with no help from the API server. <code>kubeadm</code> writes manifests for <code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code> and <code>etcd</code> there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with <code>kubectl</code>.</p>
+<p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p>
+<p class="flow"><b>The animation shows:</b> Manifest file → Kubelet → Control plane pod. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Look at the static pods and the certificates</h3><p>See the files the kubelet runs, the mirror pods in the API and the certificate dates.</p>
+<pre tabindex="0"><code class="language-bash">sudo ls /etc/kubernetes/manifests
+sudo grep staticPodPath /var/lib/kubelet/config.yaml
+kubectl -n kube-system get pods -o wide | grep -E 'etcd|apiserver|scheduler|controller'
+sudo kubeadm certs check-expiration
+sudo ls /etc/kubernetes/pki /etc/kubernetes/pki/etcd
+sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -dates
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which folder holds static pod manifests?</p><pre tabindex="0"><code>ls /etc/kubernetes/___</code></pre><p class="hint">Hint: Plural.</p>
+<p class="cta"><a class="btn" href="../../#k8s-by-hand/static-pods">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="scheduler-and-kubelet.html">❮ Scheduler and kubelet</a><a rel="next" href="certificates-and-pki.html">Certificates and PKI ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

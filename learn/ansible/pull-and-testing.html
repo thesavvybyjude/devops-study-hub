@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Push versus pull, and testing your automation · Ansible &amp; Configuration Management · DevOps Study Hub</title>
+<meta name="description" content="Push (ansible-playbook) is instant and explicit but hosts you forget will drift. Pull (ansible-pull, run from cron on each node, fetching playbooks from…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/pull-and-testing.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Push versus pull, and testing your automation · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta property="og:description" content="Push (ansible-playbook) is instant and explicit but hosts you forget will drift. Pull (ansible-pull, run from cron on each node, fetching playbooks from…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/pull-and-testing.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Push versus pull, and testing your automation · Ansible &amp; Configuration Management · DevOps Study Hub">
+<meta name="twitter:description" content="Push (ansible-playbook) is instant and explicit but hosts you forget will drift. Pull (ansible-pull, run from cron on each node, fetching playbooks from…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Push versus pull, and testing your automation", "description": "Push (ansible-playbook) is instant and explicit but hosts you forget will drift. Pull (ansible-pull, run from cron on each node, fetching playbooks from…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/pull-and-testing.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Ansible & Configuration Management", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Ansible & Configuration Management", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/"}, {"@type": "ListItem", "position": 4, "name": "Pull and testing", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ansible/pull-and-testing.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Ansible &amp; Configuration Management</a></nav>
+<article><h1>Push versus pull, and testing your automation</h1>
+<p class="meta">Module 16 of 48 · beginner → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>Push</strong> (<code>ansible-playbook</code>) is instant and explicit but hosts you forget will drift. <strong>Pull</strong> (<code>ansible-pull</code>, run from cron on each node, fetching playbooks from Git) keeps a fleet converging by itself; add a <code>--sleep</code> so restarts are spread out. Use push for deploys and pull for baseline config on fleets.</p>
+<p>Test infrastructure code like code: <code>--syntax-check</code>, <code>--check --diff</code> (dry run showing file diffs), <code>ansible-lint</code>, Molecule (spins up containers or VMs, applies a role, runs it twice and checks idempotence), and a canary run on one host (<code>--limit web1</code>) before the rest. Dry run cannot simulate everything: a task that needs a package not yet installed may fail in <code>--check</code> mode, which is expected.</p></div>
+<p>Changing a bridge needs a careful routine: inspect the plans, test on a small section, then open it to everyone. Infrastructure code deserves the same care, because one bad playbook can reach every server.</p>
+<p>A safe rollout moves in stages. First <code>--syntax-check</code> and <code>ansible-lint</code> catch mistakes in the code. Then <code>--check --diff</code> is a dry run that shows what would change, including file differences. Next, run on one host with <code>--limit web1</code>, called a canary. Only then run on the rest. For big fleets add <code>serial</code> and <code>max_fail_percentage: 0</code> to go in batches and stop on trouble. Molecule tests a role in a throwaway container and runs it twice to prove idempotence.</p>
+<p>Dry run has limits. A task that needs a package a previous task would install may fail in check mode, and that is expected on a blank host.</p>
+<p><strong>Push</strong> (<code>ansible-playbook</code>) is instant and explicit, but forgotten hosts drift. <strong>Pull</strong> (<code>ansible-pull</code>, run from cron on each node) lets every node fetch playbooks from Git and fix itself. Add <code>--sleep</code> so a whole fleet does not act at once.</p>
+<p>Use push for deploys and pull for baseline config.</p>
+<p class="flow"><b>The animation shows:</b> --check --diff → web1 canary → web2 → web3. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Dry run, diff, limit and tags</h3><p>Safe-change workflow: check first, canary on one host, then roll out.</p>
+<pre tabindex="0"><code class="language-bash">ansible-playbook site.yml --syntax-check          # YAML and playbook structure only
+ansible-lint site.yml                             # style and bad-practice check
+ansible-playbook site.yml --check --diff          # predict changes and show file diffs
+ansible-playbook site.yml --list-hosts            # which hosts would be hit
+ansible-playbook site.yml --limit web1            # canary: one host first
+ansible-playbook site.yml --limit web1 --tags nginx   # only tasks tagged nginx
+ansible-playbook site.yml --start-at-task &quot;Render site config&quot;
+ansible-playbook site.yml -K                      # -K asks the sudo password; -k asks the SSH password
+ansible-playbook site.yml -vvv                    # verbose: SSH details, Python discovery, module JSON
+</code></pre>
+<h3>Rolling updates with serial and error handling</h3><p>Update a few hosts at a time and stop if too many fail. Use <code>block/rescue</code> for real error handling.</p>
+<pre tabindex="0"><code class="language-yaml">- hosts: web
+  become: true
+  serial: 1                    # one host at a time (or &quot;25%&quot;)
+  max_fail_percentage: 0       # stop the rollout on first failure
+  tasks:
+    - name: Deploy with rollback on failure
+      block:
+        - name: Pull new image
+          ansible.builtin.command: docker compose -f /opt/app/compose.yml pull
+          changed_when: true
+        - name: Restart
+          ansible.builtin.command: docker compose -f /opt/app/compose.yml up -d
+          changed_when: true
+        - name: Health check
+          ansible.builtin.uri:
+            url: http://127.0.0.1:8080/health
+            status_code: 200
+          retries: 5
+          delay: 3
+          register: health
+          until: health.status == 200
+      rescue:
+        - name: Report failure
+          ansible.builtin.debug: { msg: &quot;Deploy failed on {{ inventory_hostname }}&quot; }
+        - name: Fail the host so serial stops the rollout
+          ansible.builtin.fail: { msg: &quot;rolled back&quot; }
+</code></pre>
+<h3>Pull mode with ansible-pull</h3><p>Each node fetches playbooks from Git and applies them on a schedule. Good for a self-healing baseline.</p>
+<pre tabindex="0"><code class="language-bash"># on the managed node (as root)
+apt install -y git ansible
+ansible-pull -U https://github.com/YOUR-USER/ansible-baseline.git local.yml -i localhost, --only-if-changed
+# cron: every 15 minutes, with a random sleep so a fleet does not restart at once
+echo '*/15 * * * * root ansible-pull -U https://github.com/YOUR-USER/ansible-baseline.git local.yml -i localhost, --sleep 60 &gt;&gt; /var/log/ansible-pull.log 2&gt;&amp;1' &gt; /etc/cron.d/ansible-pull
+</code></pre>
+<p><code>local.yml</code> should start with <code>hosts: localhost</code> and <code>connection: local</code>.</p>
+<h3>Test a role with Molecule</h3><p>Molecule applies a role in a throwaway container, runs it twice and checks nothing changes the second time.</p>
+<pre tabindex="0"><code class="language-bash">pipx install molecule --include-deps
+pipx inject molecule molecule-plugins[docker] ansible-lint   # docker driver; ansible-lint to lint
+cd roles/webserver
+molecule init scenario default --driver-name docker          # scaffolds molecule/default
+molecule test                                                # create, converge, idempotence, verify, destroy
+</code></pre>
+<h2>Try it</h2><p>Run <code>ansible-playbook local.yml --syntax-check</code>, then <code>ansible-playbook -i inventory.ini local.yml --check --diff -K</code>. You should see what would change, and nothing is actually modified.</p>
+<h2>Exercise</h2><p>Run the playbook on web1 only, as a canary.</p><pre tabindex="0"><code>ansible-playbook site.yml ___ web1</code></pre><p class="hint">Hint: The flag that restricts which hosts run.</p>
+<p class="cta"><a class="btn" href="../../#ansible/pull-and-testing">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="terraform-ansible.html">❮ Terraform + Ansible</a><a rel="next" href="../iac-cluster/providers-resources-plan.html">Providers, resources, plan ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
