@@ -935,6 +935,110 @@
     ],
     "hint": "It avoids hammering a busy service."
    }
+  },
+  {
+   "concept": "The fine-tuning pipeline from data to monitoring",
+   "title": "The fine-tuning pipeline from data to monitoring",
+   "examples": [
+    "Prepare a fine-tuning set: dedupe, redact, split by source and spot the overfit epoch"
+   ],
+   "body": "Treat fine-tuning as a pipeline with stages, because most failures come from the stages around the training run. **Data preparation** comes first and decides most of the quality: collect examples from your real task, clean them (remove duplicates and near-duplicates, strip personal data, fix formats), check class and topic balance, and **split before you look at results, by source or conversation**, so near-copies of a training example never land in the validation set. **Model initialisation** is choosing the base model, size, licence and context length that fit the task and the hardware; a smaller model that is tuned well often beats a larger one used raw. **Training setup** covers the learning rate (small for a pre-trained model), batch size, epochs, warm-up and a validation set you will not train on; search the hyperparameters on a small budget rather than by habit.\n\n**Choosing the method** is mostly a memory decision. Full fine-tuning updates every weight and needs the most memory. **LoRA** freezes the base weights and trains small low-rank matrices; **QLoRA** does the same on a quantized base. **DoRA** splits each weight into a magnitude and a direction and applies the low-rank update to the direction, which can close some of the gap to full fine-tuning at a similar cost. For **preference alignment**, **DPO** trains directly on chosen-versus-rejected pairs against a frozen reference model, while **ORPO** folds a preference term into the supervised loss and needs no separate reference model. After training, **evaluate** on held-out data with task metrics and a rubric, watch for **overfitting** (training loss keeps falling while validation loss rises, so stop early, use fewer epochs or more data or regularisation), check that general abilities did not collapse (**catastrophic forgetting**), and test safety and refusals. **Deploy** the adapter or merged model behind a versioned endpoint with a rollback, then **monitor** for drift, quality, latency and cost, and feed reviewed failures back into the next data set. Prompting and retrieval (module 59) are cheaper first steps, and fine-tuning is best for style, format, domain vocabulary and consistent behaviour rather than for adding fresh facts.",
+   "motion": {
+    "title": "The fine-tuning pipeline from data to monitoring",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prepare and split data",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pick base and method",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Train and watch validation",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Evaluate, deploy, monitor",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Most fine-tuning quality is decided by the data.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Split by source so validation stays honest.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Stop when validation loss turns upward.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Training loss keeps falling while validation loss rises, which problem is this?",
+    "code": "problem = '___'  # overfitting or underfitting",
+    "answers": [
+     [
+      "overfitting"
+     ]
+    ],
+    "hint": "The model memorises training examples."
+   }
   }
  ]
 }

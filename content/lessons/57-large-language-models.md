@@ -181,6 +181,22 @@ You cannot improve what you do not measure. Build an **evaluation set** of 50 to
 <!-- ex: 3 -->
 <!-- q: Retrying a failed API call with growing delays is called exponential ___ | time.sleep(0.5 * 2 ** attempt)  # exponential ___ | backoff | It avoids hammering a busy service. -->
 
+### The fine-tuning pipeline from data to monitoring
+Treat fine-tuning as a pipeline with stages, because most failures come from the stages around the training run. **Data preparation** comes first and decides most of the quality: collect examples from your real task, clean them (remove duplicates and near-duplicates, strip personal data, fix formats), check class and topic balance, and **split before you look at results, by source or conversation**, so near-copies of a training example never land in the validation set. **Model initialisation** is choosing the base model, size, licence and context length that fit the task and the hardware; a smaller model that is tuned well often beats a larger one used raw. **Training setup** covers the learning rate (small for a pre-trained model), batch size, epochs, warm-up and a validation set you will not train on; search the hyperparameters on a small budget rather than by habit.
+
+**Choosing the method** is mostly a memory decision. Full fine-tuning updates every weight and needs the most memory. **LoRA** freezes the base weights and trains small low-rank matrices; **QLoRA** does the same on a quantized base. **DoRA** splits each weight into a magnitude and a direction and applies the low-rank update to the direction, which can close some of the gap to full fine-tuning at a similar cost. For **preference alignment**, **DPO** trains directly on chosen-versus-rejected pairs against a frozen reference model, while **ORPO** folds a preference term into the supervised loss and needs no separate reference model. After training, **evaluate** on held-out data with task metrics and a rubric, watch for **overfitting** (training loss keeps falling while validation loss rises, so stop early, use fewer epochs or more data or regularisation), check that general abilities did not collapse (**catastrophic forgetting**), and test safety and refusals. **Deploy** the adapter or merged model behind a versioned endpoint with a rollback, then **monitor** for drift, quality, latency and cost, and feed reviewed failures back into the next data set. Prompting and retrieval (module 59) are cheaper first steps, and fine-tuning is best for style, format, domain vocabulary and consistent behaviour rather than for adding fresh facts.
+
+- **Data first:** clean, deduplicate, balance, and split by source.
+- **Method by memory:** full, LoRA, QLoRA, DoRA.
+- **Preference tuning:** DPO uses a reference model; ORPO does not.
+- **Overfitting signal:** training loss down, validation loss up.
+- **After training:** evaluate, deploy with rollback, monitor, loop back.
+
+<!-- flow: Prepare and split data:db|Pick base and method:gear|Train and watch validation:chart|Evaluate, deploy, monitor:check -->
+<!-- say: Most fine-tuning quality is decided by the data. | Split by source so validation stays honest. | Stop when validation loss turns upward. -->
+<!-- ex: 7 -->
+<!-- q: Training loss keeps falling while validation loss rises, which problem is this? | problem = '___'  # overfitting or underfitting | overfitting | The model memorises training examples. -->
+
 ## Commands and examples
 ### Temperature and top-p sampling, seen directly
 ```python
@@ -352,6 +368,50 @@ python convert_hf_to_gguf.py ./my-model --outfile model-f16.gguf --outtype f16
 ./llama-quantize model-f16.gguf model-q4km.gguf Q4_K_M
 ```
 
+### Prepare a fine-tuning set: dedupe, redact, split by source and spot the overfit epoch
+Everything below is small and deterministic. The loss values are invented for the illustration.
+```python
+import re, hashlib
+
+raw = [
+    {"src": "chat-1", "q": "How do I reset my password?", "a": "Open Settings, choose Security, then Reset password."},
+    {"src": "chat-1", "q": "how do i reset my password??", "a": "Open Settings, choose Security, then Reset password."},      # near-duplicate
+    {"src": "chat-2", "q": "Email me at ada@example.com about my refund", "a": "I have sent the refund details."},
+    {"src": "chat-3", "q": "What is your refund window?", "a": "Refunds are possible within 30 days."},
+    {"src": "chat-4", "q": "Hi", "a": "Hello"},                                                                       # too short to teach anything
+    {"src": "chat-5", "q": "Where is my order A-1042?", "a": "It ships tomorrow."},
+]
+
+def norm(t): return re.sub(r"[^a-z0-9 ]", "", t.lower()).strip()
+def redact(t): return re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<EMAIL>", t)
+
+seen, clean = set(), []
+for r in raw:
+    key = hashlib.sha1((norm(r["q"]) + "|" + norm(r["a"])).encode()).hexdigest()
+    if key in seen or len(r["q"]) + len(r["a"]) < 25: continue
+    seen.add(key)
+    clean.append({**r, "q": redact(r["q"]), "a": redact(r["a"])})
+print("kept", len(clean), "of", len(raw))
+print([c["q"] for c in clean])
+
+def split_by_source(rows, val_sources):
+    train = [r for r in rows if r["src"] not in val_sources]
+    val = [r for r in rows if r["src"] in val_sources]
+    assert not {r["src"] for r in train} & {r["src"] for r in val}, "leakage between train and validation"
+    return train, val
+train, val = split_by_source(clean, {"chat-5"})
+print("train", len(train), "validation", len(val))
+
+# Early stopping: stop at the epoch where validation loss is lowest.
+train_loss = [2.10, 1.40, 0.95, 0.60, 0.35, 0.18]
+val_loss   = [2.15, 1.55, 1.20, 1.18, 1.27, 1.45]
+best = min(range(len(val_loss)), key=val_loss.__getitem__)
+print(f"best epoch {best + 1}: validation loss {val_loss[best]:.2f}")
+for e in range(len(val_loss)):
+    gap = val_loss[e] - train_loss[e]
+    print(f"epoch {e + 1}: train {train_loss[e]:.2f}  val {val_loss[e]:.2f}  gap {gap:.2f}", "<- overfitting" if e > best else "")
+```
+
 ## Try it
 ### Lab 1: See temperature
 Goal: build intuition for sampling.
@@ -449,6 +509,15 @@ Goal: choose a level from evidence.
 
 **Q:** Why do language models hallucinate?
 **A:** They generate likely text, not verified facts, so they can produce confident but wrong statements. Grounding with retrieved sources, asking for citations and evaluation reduce the problem but do not remove it.
+
+**Q:** Walk me through a fine-tuning project from start to finish.
+**A:** I first measure a prompted and retrieval baseline. Then I prepare data (deduplicate, redact personal data, balance, split by source so validation is honest), pick a base model and a method by memory budget (LoRA or QLoRA, sometimes DoRA), train with a small learning rate while watching validation loss, evaluate against the baseline with task metrics and safety tests, deploy the adapter behind a versioned endpoint with rollback, and monitor and feed failures back into the data.
+
+**Q:** How do you tell that a fine-tune is overfitting, and what do you do?
+**A:** Training loss keeps falling while validation loss flattens and then rises. I stop at the best validation epoch, use fewer epochs or a lower rate, add data or regularisation, and check general abilities for catastrophic forgetting.
+
+**Q:** What is the difference between DPO and ORPO?
+**A:** Both align a model with preferences. DPO trains on chosen versus rejected pairs relative to a frozen reference model. ORPO adds an odds-ratio preference term to the supervised loss, so it needs no separate reference model and one training stage.
 
 ## Quiz
 ### What is a base model?

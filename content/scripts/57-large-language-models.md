@@ -1,7 +1,7 @@
 ---
 module: large-language-models
 title: AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,7 @@ character: Halima
 | 7 | First measure the prompted baseline. | FINE-TUNING: SFT, LORA | The Measure prompt baseline node lights up | diagram: Fine-tuning: SFT, LoRA and QLoRA | 5 |
 | 8 | Weights start in 16-bit floats. | QUANTIZATION AND RUNNI | The FP16 weights node lights up | diagram: Quantization and running models locally | 5 |
 | 9 | Build an evaluation set first. | EVALUATION, COST, RELI | The Eval set node lights up | diagram: Evaluation, cost, reliability and calling a model API | 5 |
+| 10 | Most fine-tuning quality is decided by the data. | THE FINE-TUNING PIPELI | The Prepare and split data node lights up | diagram: The fine-tuning pipeline from data to monitoring | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
