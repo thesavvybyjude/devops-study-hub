@@ -56,8 +56,8 @@ Every lesson is a plain `.md` file in `content/lessons/`, so the course reads fi
 | DevSecOps Track | DevSecOps Pipeline, Security Foundations (Security+), Threat Modeling & Security Requirements, Secure Coding, SAST & SCA, Secrets Management & Zero Trust, Software Supply Chain Security, DAST & API Security, IaC Security & Policy as Code, Runtime Security, Detection & SOC, Incident Response & Compliance as Code, "Capstone: Secure Pipeline to Kubernetes" |
 | AI-Native | AI, MLOps & AIOps, LLM & AI Application Security, The AI-Native DevSecOps Engineer |
 | Practice | Projects & Capstones, Interview Prep, Career: Interviews, CV and the Job Hunt, Ten Pet Projects on Real Machines |
-| Bonus Engineering | System Design (project: Savvy Links), Spec-Driven Development with AI Agents |
-| AI Engineering Path | AI Engineering Path: 18 Stages from Math to Shipped Projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects) |
+| Bonus Engineering | System Design (project: Savvy Links; patterns, distributed systems, messaging, disaster recovery, AI system design), Spec-Driven Development with AI Agents |
+| AI Engineering Path | AI Engineering Path: 19 Stages from Math to Shipped Projects (maths, Python, data, ML, deep learning, NLP, LLMs, generative AI, RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security, projects, agent evaluation) |
 
 ## Run it locally
 
