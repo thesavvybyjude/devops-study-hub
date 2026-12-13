@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Context engineering: spend the attention budget on purpose · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Prompt engineering is writing good instructions. Context engineering is the wider job of deciding which tokens are in the window at every step of an agent…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/context-engineering-spend-the-attention-budget-o.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Context engineering: spend the attention budget on purpose · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Prompt engineering is writing good instructions. Context engineering is the wider job of deciding which tokens are in the window at every step of an agent…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/context-engineering-spend-the-attention-budget-o.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Context engineering: spend the attention budget on purpose · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Prompt engineering is writing good instructions. Context engineering is the wider job of deciding which tokens are in the window at every step of an agent…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Context engineering: spend the attention budget on purpose", "description": "Prompt engineering is writing good instructions. Context engineering is the wider job of deciding which tokens are in the window at every step of an agent…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/context-engineering-spend-the-attention-budget-o.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Context engineering: spend the attention budget on purpose", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/context-engineering-spend-the-attention-budget-o.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Context engineering: spend the attention budget on purpose</h1>
+<p class="meta">Module 60 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Prompt engineering is writing good instructions. <strong>Context engineering</strong> is the wider job of deciding which tokens are in the window at every step of an agent loop: instructions, tool definitions, examples, message history, retrieved data and tool results. The reason it matters is that context is a finite resource. As the window fills, a model recalls and reasons less precisely over it (sometimes called <strong>context rot</strong>), because every token competes for attention and models see fewer long sequences in training. The aim is the smallest set of high-signal tokens that makes the right behaviour likely.</p>
+<p>Four failure modes are worth naming. <strong>Poisoning</strong>: a wrong fact or a hallucination enters the context and is repeated and built on. <strong>Distraction</strong>: a long history makes the model lean on past actions instead of thinking afresh. <strong>Confusion</strong>: too many or overlapping tools and irrelevant material lead to wrong choices. <strong>Clash</strong>: new information contradicts earlier information in the same window. The fixes are the same family: keep prompts at the right altitude (clear heuristics, not brittle if-else scripts), keep a small set of non-overlapping tools, curate a few diverse examples instead of a list of edge cases, and move bulk out of the window.</p>
+<p>Practical techniques: <strong>just-in-time retrieval</strong> (keep light references such as file paths or queries and load the data with a tool when needed, then disclose more progressively); <strong>compaction</strong> (summarise a long history and restart with the summary, tuned first for recall and then for precision, and clear old tool results first because that is the safest cut); <strong>structured notes</strong> (the agent writes progress to a file such as <code>NOTES.md</code> or a to-do list and reads it back later); and <strong>sub-agents</strong> (each explores in a clean window and returns a short summary). Two production habits from teams that ship agents: make compression <strong>restorable</strong> (drop a page body but keep its URL, drop a file body but keep its path) and design for the <strong>KV cache</strong>. Because agents read far more tokens than they write, a stable, append-only prefix lets the provider reuse cached work: avoid timestamps at the top of the prompt, never edit earlier turns, serialise JSON in a stable key order and do not add or remove tools mid-run (constrain choice by masking instead). Finally, keep failed actions and their errors in the context, since seeing them lowers the chance of repeating them, and vary the format of repeated steps so the model does not fall into copying its own pattern.</p>
+<ul>
+<li><strong>Context rot:</strong> recall and reasoning degrade as the window fills.</li>
+<li><strong>Four failures:</strong> poisoning, distraction, confusion, clash.</li>
+<li><strong>Compaction, notes, sub-agents:</strong> the three tools for long tasks.</li>
+<li><strong>Cache friendly:</strong> stable prefix, append-only, deterministic serialisation.</li>
+<li><strong>Restorable compression:</strong> drop the body, keep the pointer.</li>
+</ul>
+<!-- flow: Curate the prefix:gear|Load data just in time:db|Compact and write notes:doc|Reuse cached prefix:check -->
+<!-- say: Context is a budget, so keep only high-signal tokens. | Compress in ways you can undo: keep the path or URL. | A stable append-only prefix lets the cache work. -->
+<!-- ex: 7 -->
+<!-- q: Dropping a web page body but keeping its URL is a ___ compression | kind = '___'  # restorable or lossy | restorable | You can fetch it again. --></div>
+<p>Prompt engineering is writing good instructions. <strong>Context engineering</strong> is the wider job of deciding which tokens are in the window at every step of an agent loop: instructions, tool definitions, examples, message history, retrieved data and tool results. The reason it matters is that context is a finite resource. As the window fills, a model recalls and reasons less precisely over it (sometimes called <strong>context rot</strong>), because every token competes for attention and models see fewer long sequences in training. The aim is the smallest set of high-signal tokens that makes the right behaviour likely.</p>
+<p>Four failure modes are worth naming. <strong>Poisoning</strong>: a wrong fact or a hallucination enters the context and is repeated and built on. <strong>Distraction</strong>: a long history makes the model lean on past actions instead of thinking afresh. <strong>Confusion</strong>: too many or overlapping tools and irrelevant material lead to wrong choices. <strong>Clash</strong>: new information contradicts earlier information in the same window. The fixes are the same family: keep prompts at the right altitude (clear heuristics, not brittle if-else scripts), keep a small set of non-overlapping tools, curate a few diverse examples instead of a list of edge cases, and move bulk out of the window.</p>
+<p class="flow"><b>The animation shows:</b> Curate the prefix → Load data just in time → Compact and write notes → Reuse cached prefix. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Context budget: restorable compaction and a cache-friendly prefix</h3><p>A small simulation of two ideas: compress old tool output in a way you can undo (keep the pointer), and keep the prompt prefix stable so a prefix cache can reuse work. The "cache" here counts shared leading characters, a stand-in for how providers reuse an identical prefix.</p>
+<pre tabindex="0"><code class="language-python">import json, os
+
+def common_prefix(a, b):
+    n = 0
+    for x, y in zip(a, b):
+        if x != y: break
+        n += 1
+    return n
+
+def build_prompt(system, tools, history, now=None):
+    head = (f&quot;[{now}] &quot; if now else &quot;&quot;) + system            # a timestamp at the top changes every call
+    return head + json.dumps(tools, sort_keys=True) + &quot;&quot;.join(history)
+
+system = &quot;You are a support agent. Be brief.&quot;
+tools = [{&quot;name&quot;: &quot;get_order&quot;, &quot;args&quot;: [&quot;order_id&quot;]}, {&quot;name&quot;: &quot;refund&quot;, &quot;args&quot;: [&quot;order_id&quot;, &quot;amount&quot;]}]
+history = []
+bad_hits = good_hits = total = 0
+prev_bad = prev_good = &quot;&quot;
+for turn in range(1, 6):
+    history.append(f&quot;\nturn{turn}: observation &quot; + &quot;x&quot; * 200)      # append-only history
+    bad = build_prompt(system, tools, history, now=f&quot;12:00:0{turn}&quot;)
+    good = build_prompt(system, tools, history)
+    if turn &gt; 1:
+        bad_hits += common_prefix(prev_bad, bad)
+        good_hits += common_prefix(prev_good, good)
+        total += len(prev_good)
+    prev_bad, prev_good = bad, good
+print(f&quot;reusable prefix with a timestamp first: {bad_hits / total:.0%}&quot;)
+print(f&quot;reusable prefix with a stable prefix:   {good_hits / total:.0%}&quot;)
+
+# Restorable compaction: drop the bulky body of an old observation but keep a pointer to it.
+os.makedirs(&quot;/tmp/ctx_demo&quot;, exist_ok=True)
+def offload(step, body):
+    path = f&quot;/tmp/ctx_demo/step{step}.txt&quot;
+    open(path, &quot;w&quot;).write(body)
+    return {&quot;step&quot;: step, &quot;summary&quot;: body[:40] + &quot;...&quot;, &quot;restore&quot;: path, &quot;chars_saved&quot;: len(body) - 60}
+
+obs = offload(3, &quot;ORDER A-1042 &quot; + &quot;details &quot; * 400)
+print(obs[&quot;summary&quot;], &quot;| restore from&quot;, obs[&quot;restore&quot;], &quot;| saved&quot;, obs[&quot;chars_saved&quot;], &quot;chars&quot;)
+print(&quot;restored length:&quot;, len(open(obs[&quot;restore&quot;]).read()))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Dropping a web page body but keeping its URL is a ___ compression</p><pre tabindex="0"><code>kind = &#x27;___&#x27;  # restorable or lossy</code></pre><p class="hint">Hint: You can fetch it again.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/context-engineering-spend-the-attention-budget-o">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="evaluating-and-observing-agents.html">❮ Evaluating and observing agents</a><a rel="next" href="long-term-memory-that-learns-extract-consolidate.html">Long-term memory that learns: extract, consolidate, retrieve ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

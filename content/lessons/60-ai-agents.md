@@ -180,6 +180,56 @@ Use LLM judges for fuzzy goals but anchor them with deterministic checks where p
 <!-- ex: 5 -->
 <!-- q: Because agents are stochastic, each task should be run several times and reported as a what? | report = tasks.___(runs=5) | pass_rate | One lucky run proves little. -->
 
+### Context engineering: spend the attention budget on purpose
+Prompt engineering is writing good instructions. **Context engineering** is the wider job of deciding which tokens are in the window at every step of an agent loop: instructions, tool definitions, examples, message history, retrieved data and tool results. The reason it matters is that context is a finite resource. As the window fills, a model recalls and reasons less precisely over it (sometimes called **context rot**), because every token competes for attention and models see fewer long sequences in training. The aim is the smallest set of high-signal tokens that makes the right behaviour likely.
+
+Four failure modes are worth naming. **Poisoning**: a wrong fact or a hallucination enters the context and is repeated and built on. **Distraction**: a long history makes the model lean on past actions instead of thinking afresh. **Confusion**: too many or overlapping tools and irrelevant material lead to wrong choices. **Clash**: new information contradicts earlier information in the same window. The fixes are the same family: keep prompts at the right altitude (clear heuristics, not brittle if-else scripts), keep a small set of non-overlapping tools, curate a few diverse examples instead of a list of edge cases, and move bulk out of the window.
+
+Practical techniques: **just-in-time retrieval** (keep light references such as file paths or queries and load the data with a tool when needed, then disclose more progressively); **compaction** (summarise a long history and restart with the summary, tuned first for recall and then for precision, and clear old tool results first because that is the safest cut); **structured notes** (the agent writes progress to a file such as `NOTES.md` or a to-do list and reads it back later); and **sub-agents** (each explores in a clean window and returns a short summary). Two production habits from teams that ship agents: make compression **restorable** (drop a page body but keep its URL, drop a file body but keep its path) and design for the **KV cache**. Because agents read far more tokens than they write, a stable, append-only prefix lets the provider reuse cached work: avoid timestamps at the top of the prompt, never edit earlier turns, serialise JSON in a stable key order and do not add or remove tools mid-run (constrain choice by masking instead). Finally, keep failed actions and their errors in the context, since seeing them lowers the chance of repeating them, and vary the format of repeated steps so the model does not fall into copying its own pattern.
+
+- **Context rot:** recall and reasoning degrade as the window fills.
+- **Four failures:** poisoning, distraction, confusion, clash.
+- **Compaction, notes, sub-agents:** the three tools for long tasks.
+- **Cache friendly:** stable prefix, append-only, deterministic serialisation.
+- **Restorable compression:** drop the body, keep the pointer.
+
+<!-- flow: Curate the prefix:gear|Load data just in time:db|Compact and write notes:doc|Reuse cached prefix:check -->
+<!-- say: Context is a budget, so keep only high-signal tokens. | Compress in ways you can undo: keep the path or URL. | A stable append-only prefix lets the cache work. -->
+<!-- ex: 7 -->
+<!-- q: Dropping a web page body but keeping its URL is a ___ compression | kind = '___'  # restorable or lossy | restorable | You can fetch it again. -->
+
+### Long-term memory that learns: extract, consolidate, retrieve
+Conversation history is a **session**: the record of one run, which you trim or compact. **Memory** is knowledge that outlives sessions, and it works as a small pipeline. **Extraction** decides what is worth keeping, guided by topic definitions that depend on the agent's job (a support agent keeps order numbers, a coaching agent keeps goals), and it is a filter, not a summary of everything. **Consolidation** compares new facts with what is stored and decides to merge, update, delete or add: it removes duplicates ("flight to NYC" and "trip to New York"), resolves conflicts when a fact changes, lets facts become more specific over time, and forgets stale ones, for example by a time-to-live. **Storage** keeps the result in a database or vector store with provenance, meaning where each memory came from and how much to trust it.
+
+Retrieval needs care. Scoring by semantic similarity alone surfaces memories that sound related but are old or trivial, so strong systems blend **relevance, recency and importance**. Decide **when** to retrieve: proactively every turn (simple, but adds latency on turns that do not need it) or as a **memory tool** the agent calls when it decides it needs one (cheaper and more flexible, with an extra model call when used). Where to place retrieved memories also matters: in the system instructions they carry authority but can crowd the prompt, while in the conversation they are easier to mix with turn-level context. Treat memory as an attack surface too: never store secrets, keep untrusted content from writing memories without checks, scope memory to the right user, and make deletion possible. Test memory with real conversations: does it capture the right facts, retrieve them at the right time and update when facts change?
+
+- **Session versus memory:** one run versus knowledge across runs.
+- **Extract, consolidate, store:** filter, merge or delete, persist with provenance.
+- **Blend three scores:** relevance, recency, importance.
+- **Proactive or tool-based retrieval:** latency versus control.
+- **Safety:** scope per user, no secrets, deletable.
+
+<!-- flow: Extract what matters:doc|Consolidate with old facts:gear|Store with provenance:db|Retrieve by blended score:check -->
+<!-- say: Extraction is a filter, not a summary. | Consolidation merges, updates or deletes so memory stays coherent. | Rank memories by relevance, recency and importance together. -->
+<!-- ex: 8 -->
+<!-- q: Memory ranking should blend relevance, recency and ___ | score = relevance + recency + ___ | importance | A trivial old match can be similar but useless. -->
+
+### When more agents help and when they cost more
+A multi-agent system splits work across specialised agents that can run in parallel and check each other. The benefits are real for work that is genuinely independent, such as researching several sources at once. The cost is coordination. With n agents there can be n(n-1)/2 pairwise channels (two agents need one, four need six), every handoff must carry just enough context, shared context is paid for repeatedly, and write conflicts appear when agents change the same thing (one agent invents a structure, another invents a different one, a third tries to reconcile). Multi-agent runs also tend to cost several times what one agent costs for the same job and are harder to debug.
+
+Choose the shape by the work. **Centralised** (an orchestrator assigns tasks) is easy to reason about and debug but can bottleneck. **Decentralised** peers are resilient but harder to control. **Hierarchical** layers manage large workflows. **Hybrid** keeps a strategic centre with flexible edges. Before adding agents, ask: can a better prompt or tool design solve this? Are the subtasks truly independent and mostly read-only? Can you afford several times the cost and more latency? Do you have tracing to see each agent's decisions? If the answers are no, a single agent with good tools is usually the better design. Context is the main failure point here too, so give each agent only what it needs, return short summaries between agents, and measure the result.
+
+- **Channels:** n(n-1)/2 as agents are added.
+- **Best fit:** independent, read-heavy, parallel work.
+- **Worst fit:** shared writes and tightly coupled steps.
+- **Four shapes:** centralised, decentralised, hierarchical, hybrid.
+- **Default:** one agent with good tools until measurements say otherwise.
+
+<!-- flow: Try one agent first:robot|Check independence:chart|Add agents with clear contracts:gear|Trace and measure:eye -->
+<!-- say: Coordination cost grows faster than the number of agents. | Parallel read-only work suits several agents. | Start with one agent and add more only when measured need appears. -->
+<!-- ex: 9 -->
+<!-- q: With four agents there can be ___ pairwise channels | channels = 4 * (4 - 1) // ___ | 2 | n(n-1)/2 counts each pair once. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -454,6 +504,121 @@ def agent(client, goal, tools, registry, gate, max_steps=8):
 #     mcp.run()
 ```
 
+### Context budget: restorable compaction and a cache-friendly prefix
+A small simulation of two ideas: compress old tool output in a way you can undo (keep the pointer), and keep the prompt prefix stable so a prefix cache can reuse work. The "cache" here counts shared leading characters, a stand-in for how providers reuse an identical prefix.
+```python
+import json, os
+
+def common_prefix(a, b):
+    n = 0
+    for x, y in zip(a, b):
+        if x != y: break
+        n += 1
+    return n
+
+def build_prompt(system, tools, history, now=None):
+    head = (f"[{now}] " if now else "") + system            # a timestamp at the top changes every call
+    return head + json.dumps(tools, sort_keys=True) + "".join(history)
+
+system = "You are a support agent. Be brief."
+tools = [{"name": "get_order", "args": ["order_id"]}, {"name": "refund", "args": ["order_id", "amount"]}]
+history = []
+bad_hits = good_hits = total = 0
+prev_bad = prev_good = ""
+for turn in range(1, 6):
+    history.append(f"\nturn{turn}: observation " + "x" * 200)      # append-only history
+    bad = build_prompt(system, tools, history, now=f"12:00:0{turn}")
+    good = build_prompt(system, tools, history)
+    if turn > 1:
+        bad_hits += common_prefix(prev_bad, bad)
+        good_hits += common_prefix(prev_good, good)
+        total += len(prev_good)
+    prev_bad, prev_good = bad, good
+print(f"reusable prefix with a timestamp first: {bad_hits / total:.0%}")
+print(f"reusable prefix with a stable prefix:   {good_hits / total:.0%}")
+
+# Restorable compaction: drop the bulky body of an old observation but keep a pointer to it.
+os.makedirs("/tmp/ctx_demo", exist_ok=True)
+def offload(step, body):
+    path = f"/tmp/ctx_demo/step{step}.txt"
+    open(path, "w").write(body)
+    return {"step": step, "summary": body[:40] + "...", "restore": path, "chars_saved": len(body) - 60}
+
+obs = offload(3, "ORDER A-1042 " + "details " * 400)
+print(obs["summary"], "| restore from", obs["restore"], "| saved", obs["chars_saved"], "chars")
+print("restored length:", len(open(obs["restore"]).read()))
+```
+
+### Memory manager: extract, consolidate and blend the retrieval score
+A rule-based stand-in for the model calls (a real system asks an LLM to extract and to decide merge, update or delete). The point is the shape of the pipeline and the scoring.
+```python
+import math, time
+
+class MemoryStore:
+    def __init__(self): self.items = []
+    def consolidate(self, topic, value, source, now):
+        for m in self.items:
+            if m["topic"] == topic:
+                if m["value"] == value:
+                    m["seen"] += 1; m["updated"] = now; return "duplicate: refreshed"
+                old = m["value"]; m["value"] = value; m["updated"] = now; m["source"] = source
+                return f"conflict: replaced {old!r}"
+        self.items.append({"topic": topic, "value": value, "source": source, "updated": now, "seen": 1, "importance": 0.5})
+        return "new memory"
+    def forget_older_than(self, now, ttl):
+        before = len(self.items)
+        self.items = [m for m in self.items if now - m["updated"] <= ttl]
+        return before - len(self.items)
+
+def extract(utterance):                                   # stand-in for an LLM with topic definitions
+    u = utterance.lower()
+    if "i live in" in u: return ("city", u.split("i live in")[1].strip(" ."))
+    if "i prefer" in u: return ("preference", u.split("i prefer")[1].strip(" ."))
+    return None                                           # nothing matches a topic, so no memory is created
+
+def score(m, query_words, now, half_life=7 * 86400):
+    relevance = len(query_words & set((m["topic"] + " " + m["value"]).split())) / max(1, len(query_words))
+    recency = math.exp(-(now - m["updated"]) / half_life)
+    return 0.5 * relevance + 0.3 * recency + 0.2 * m["importance"]
+
+day = 86400; t0 = 1_700_000_000
+store = MemoryStore()
+for d, line in [(0, "Hi, thanks!"), (0, "I live in Jos."), (1, "I prefer short answers."),
+                (2, "I live in Jos."), (30, "I live in Kaduna.")]:
+    got = extract(line)
+    print(f"day {d:>2}: {line!r:26} ->", store.consolidate(*got, "chat", t0 + d * day) if got else "nothing worth keeping")
+now = t0 + 31 * day
+q = {"where", "city", "live"}
+for m in sorted(store.items, key=lambda m: -score(m, q, now)):
+    print(f"{score(m, q, now):.2f}", m["topic"], "=", m["value"])
+print("forgotten after a 20-day TTL:", store.forget_older_than(now, 20 * day))
+```
+
+### What coordination costs: channels and cost for one agent versus several
+```python
+def channels(n): return n * (n - 1) // 2
+
+def run_cost(agents, base_tokens=4000, price_per_1k=0.003, shared_context=1500, handoffs_per_agent=2):
+    if agents == 1:
+        tokens = base_tokens
+    else:
+        # each agent re-reads shared context and every handoff repeats a summary
+        tokens = base_tokens + agents * shared_context + agents * handoffs_per_agent * 600 + channels(agents) * 300
+    return tokens, tokens / 1000 * price_per_1k
+
+for n in (1, 2, 3, 4, 6, 8):
+    tokens, cost = run_cost(n)
+    print(f"{n} agents: channels={channels(n):>2}  tokens={tokens:>6}  cost=${cost:.3f}  x{tokens / 4000:.1f} versus one agent")
+
+def worth_it(parallel_fraction, agents, extra_cost_factor, tolerance=2.0):
+    speedup = 1 / ((1 - parallel_fraction) + parallel_fraction / agents)      # Amdahl's law
+    return speedup, extra_cost_factor <= tolerance * speedup
+
+for frac in (0.2, 0.9):
+    speedup, ok = worth_it(frac, 4, extra_cost_factor=run_cost(4)[0] / 4000)
+    print(f"parallel share {frac:.0%}: speedup x{speedup:.2f}, cost x{run_cost(4)[0] / 4000:.1f}, acceptable={ok}")
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -552,6 +717,21 @@ Goal: learn the protocol in practice.
 **Q:** How do you test an agent?
 **A:** I build scenario tests with expected tool calls and outcomes, check failure and recovery paths, replay recorded traces and track success rate, cost and steps over time.
 
+**Q:** What is context engineering and how does it differ from prompt engineering?
+**A:** Prompt engineering is writing good instructions. Context engineering is deciding which tokens are in the window at every step: instructions, tool definitions, examples, history, retrieved data and tool results. Context is a finite budget, because recall and reasoning degrade as it fills, so I aim for the smallest set of high-signal tokens and use just-in-time retrieval, compaction, notes and sub-agents to keep it small.
+
+**Q:** Name four ways long contexts fail and a fix for each.
+**A:** Poisoning (a wrong fact is repeated): validate and quarantine what gets written back. Distraction (the model leans on a long history): compact and keep notes. Confusion (too many or overlapping tools): a small, distinct tool set. Clash (new facts contradict old ones): consolidate and prefer newer, labelled information.
+
+**Q:** Why does a stable prompt prefix matter for an agent's cost?
+**A:** An agent reads far more tokens than it writes, and providers can reuse cached work for an identical prefix. A timestamp at the top, edited earlier turns, unstable JSON key order or tools added mid-run break the prefix and make every step pay full price, so I keep the prefix stable and the history append-only.
+
+**Q:** How do you design memory for an agent so it stays correct over months?
+**A:** I treat it as a pipeline: extract only what matches defined topics, consolidate against existing memories (merge duplicates, replace conflicts, forget stale items with a time-to-live), store with provenance, and retrieve by a blend of relevance, recency and importance. I scope it per user, keep secrets out and make deletion possible.
+
+**Q:** When would you choose several agents over one?
+**A:** When subtasks are independent, mostly read-only and can run in parallel, and the extra cost and latency are acceptable. Coordination channels grow roughly with n(n-1)/2, shared context is paid repeatedly and write conflicts appear, so I start with one agent and good tools and add agents only when measurement shows a gain.
+
 ## Quiz
 ### What best describes an agent compared with a workflow?
 - [ ] An agent never uses tools
@@ -622,6 +802,27 @@ Goal: learn the protocol in practice.
 - [ ] Put secrets in memory
 - [ ] Share memory between tenants
 > Wrong or injected memories persist.
+
+### Which compaction habit keeps information recoverable?
+- [ ] Deleting old tool results completely
+- [x] Dropping a bulky body but keeping its path or URL
+- [ ] Summarising without recording where it came from
+- [ ] Restarting the conversation with no notes
+> Restorable compression keeps a pointer so the agent can fetch the original again.
+
+### Why can one timestamp at the very top of a system prompt raise an agent's cost?
+- [ ] It makes the model slower to read
+- [x] It changes the prefix every call, so cached work cannot be reused
+- [ ] It is not allowed by providers
+- [ ] It uses too many tokens
+> Prefix caching only reuses an identical leading sequence of tokens.
+
+### In agent memory, what does consolidation do?
+- [ ] Encrypts the memories
+- [x] Merges duplicates, resolves conflicts and forgets stale items
+- [ ] Copies every message into storage
+- [ ] Trains the model
+> It keeps stored memory coherent as the user's facts change.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

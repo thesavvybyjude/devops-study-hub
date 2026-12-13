@@ -1,7 +1,7 @@
 ---
 module: mlops-llmops
 title: AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,7 @@ character: Halima
 | 7 | A prompt change is a pull request. | LLMOPS: WHAT CHANGES W | The Edit prompt in a branch node lights up | diagram: LLMOps: what changes when the model is a prompt, a provider and a retrieval stack | 5 |
 | 8 | Keep a versioned golden dataset. | LLM EVALUATION PIPELIN | The Golden dataset node lights up | diagram: LLM evaluation pipelines: golden sets, graders, judges and CI gates | 5 |
 | 9 | Trace every request with prompt version, tokens and cost. | LLM OBSERVABILITY, GUA | The Trace each request node lights up | diagram: LLM observability, guardrails, feedback loops and governance | 5 |
+| 10 | A judge is an instrument, so calibrate it against labels. | VALIDATING AN LLM JUDG | The Write the rubric node lights up | diagram: Validating an LLM judge before you trust it | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

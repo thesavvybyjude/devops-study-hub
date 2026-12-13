@@ -187,6 +187,22 @@ Report **statistics, not single numbers**: with a small test set, differences of
 <!-- ex: 8 -->
 <!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. -->
 
+### Validating an LLM judge before you trust it
+A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the **criteria** (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the **response format**, the judge model, and the checks around it. Prefer **discrete scales** such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.
+
+Then validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. **Precision** is how often a "good" verdict is right; **recall** is how many truly good answers it finds; both depend on the threshold, and **AUROC** summarises the trade-off across thresholds. For agreement with human reviewers use **Cohen's kappa**, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where "pass" is 90 percent of labels gives a much lower kappa. Then attack the known biases: **position** (shuffle or swap the order and run twice), **verbosity** (grade extracted claims, not length), **self-preference** or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.
+
+- **Discrete verdicts plus a reason:** easier to validate than a 1 to 10 score.
+- **Precision, recall, AUROC:** accuracy of the judge against labels.
+- **Cohen's kappa:** agreement with humans, corrected for chance.
+- **Bias checks:** position, verbosity, self-preference, consistency.
+- **Revalidate on change:** new model, prompt or data means new numbers.
+
+<!-- flow: Write the rubric:doc|Label a test set:db|Measure precision and kappa:chart|Fix biases and revalidate:check -->
+<!-- say: A judge is an instrument, so calibrate it against labels. | Kappa subtracts the agreement you would get by chance. | Swap answer order and compare to expose position bias. -->
+<!-- ex: 9 -->
+<!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. -->
+
 ## Commands and examples
 ### Track runs: parameters, metrics, data hash and a reproducibility check
 ```python
@@ -492,6 +508,53 @@ jobs:
         with: { name: eval-report, path: evals/report.json }
 ```
 
+### Validate a judge: precision, recall, Cohen's kappa and a position-bias swap
+Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers.
+```python
+def confusion(labels, verdicts):
+    tp = sum(l and v for l, v in zip(labels, verdicts))
+    fp = sum((not l) and v for l, v in zip(labels, verdicts))
+    fn = sum(l and (not v) for l, v in zip(labels, verdicts))
+    tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))
+    return tp, fp, fn, tn
+
+def kappa(labels, verdicts):
+    n = len(labels)
+    tp, fp, fn, tn = confusion(labels, verdicts)
+    po = (tp + tn) / n
+    pe = ((tp + fn) / n) * ((tp + fp) / n) + ((fp + tn) / n) * ((fn + tn) / n)
+    return (po - pe) / (1 - pe) if pe < 1 else 1.0
+
+# balanced test set: half good, half bad
+labels_a   = [True] * 10 + [False] * 10
+verdicts_a = [True] * 9 + [False] + [False] * 9 + [True]           # judge is right on 18 of 20
+# lopsided set: 18 good, 2 bad, and a judge that says "good" almost always
+labels_b   = [True] * 18 + [False] * 2
+verdicts_b = [True] * 20
+
+for name, l, v in (("balanced", labels_a, verdicts_a), ("lopsided", labels_b, verdicts_b)):
+    tp, fp, fn, tn = confusion(l, v)
+    precision = tp / (tp + fp) if tp + fp else 0
+    recall = tp / (tp + fn) if tp + fn else 0
+    agree = (tp + tn) / len(l)
+    print(f"{name:8s} agreement={agree:.2f} precision={precision:.2f} recall={recall:.2f} kappa={kappa(l, v):.2f}")
+
+# Position bias: judge the same pairs twice with the order swapped.
+def toy_judge(first, second):                                     # a biased judge that favours whichever answer comes first
+    return "first" if abs(len(first) - len(second)) < 15 else ("first" if len(first) >= len(second) else "second")
+
+pairs = [("short but right", "short and wrong"), ("a long answer " * 3, "tidy"), ("tidy", "a long answer " * 3)]
+flips = 0
+for a, b in pairs:
+    r1 = toy_judge(a, b)
+    r2 = toy_judge(b, a)
+    winner1 = a if r1 == "first" else b
+    winner2 = b if r2 == "first" else a
+    flips += winner1 != winner2
+    print(f"{a[:14]!r:18} vs {b[:14]!r:18} order1 -> {winner1[:14]!r}, swapped -> {winner2[:14]!r}")
+print("verdicts that changed when the order was swapped:", flips, "of", len(pairs))
+```
+
 ## Try it
 ### Lab 1: Make a run reproducible
 Goal: prove you can rebuild a result.
@@ -587,6 +650,12 @@ Goal: ship prompt changes safely.
 **Q:** How do you evaluate an LLM feature continuously?
 **A:** I keep a fixed evaluation set, run it on every prompt or model change, compare against the previous version and sample production traffic for review.
 
+**Q:** How do you validate an LLM judge before using it in CI?
+**A:** I label a representative test set (objective where possible, human annotations for subjective qualities), run the judge and measure precision, recall and agreement with humans using Cohen's kappa, which corrects for chance. I prefer discrete verdicts with a short reason, test for position and verbosity bias, and re-validate whenever the judge model or prompt changes.
+
+**Q:** Why can high raw agreement between a judge and humans still be a poor result?
+**A:** If one label dominates, a judge that always says the common answer agrees most of the time by chance. Kappa subtracts that chance agreement, so on a lopsided set it can be near zero even when raw agreement is 90 percent.
+
 ## Quiz
 ### What distinguishes MLOps level 1 from level 0?
 - [ ] Larger models
@@ -657,6 +726,13 @@ Goal: ship prompt changes safely.
 - [ ] Ask users to refresh
 - [ ] Delete the logs
 > That is why prompts are versioned and hashed.
+
+### What does Cohen's kappa add over raw agreement?
+- [ ] It measures judge latency
+- [x] It corrects agreement for what chance alone would produce
+- [ ] It scores answer length
+- [ ] It replaces human labels
+> Kappa is (observed agreement minus chance agreement) divided by (1 minus chance agreement).
 
 ## Cheat sheet
 | Topic | Rule of thumb |

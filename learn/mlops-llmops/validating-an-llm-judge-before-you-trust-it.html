@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Validating an LLM judge before you trust it · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub</title>
+<meta name="description" content="A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/validating-an-llm-judge-before-you-trust-it.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Validating an LLM judge before you trust it · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta property="og:description" content="A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/validating-an-llm-judge-before-you-trust-it.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Validating an LLM judge before you trust it · AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability) · DevOps Study Hub">
+<meta name="twitter:description" content="A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Validating an LLM judge before you trust it", "description": "A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/validating-an-llm-judge-before-you-trust-it.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/"}, {"@type": "ListItem", "position": 4, "name": "Validating an LLM judge before you trust it", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/mlops-llmops/validating-an-llm-judge-before-you-trust-it.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
+<article><h1>Validating an LLM judge before you trust it</h1>
+<p class="meta">Module 63 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the <strong>criteria</strong> (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the <strong>response format</strong>, the judge model, and the checks around it. Prefer <strong>discrete scales</strong> such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.</p>
+<p>Then validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. <strong>Precision</strong> is how often a "good" verdict is right; <strong>recall</strong> is how many truly good answers it finds; both depend on the threshold, and <strong>AUROC</strong> summarises the trade-off across thresholds. For agreement with human reviewers use <strong>Cohen's kappa</strong>, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where "pass" is 90 percent of labels gives a much lower kappa. Then attack the known biases: <strong>position</strong> (shuffle or swap the order and run twice), <strong>verbosity</strong> (grade extracted claims, not length), <strong>self-preference</strong> or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.</p>
+<ul>
+<li><strong>Discrete verdicts plus a reason:</strong> easier to validate than a 1 to 10 score.</li>
+<li><strong>Precision, recall, AUROC:</strong> accuracy of the judge against labels.</li>
+<li><strong>Cohen's kappa:</strong> agreement with humans, corrected for chance.</li>
+<li><strong>Bias checks:</strong> position, verbosity, self-preference, consistency.</li>
+<li><strong>Revalidate on change:</strong> new model, prompt or data means new numbers.</li>
+</ul>
+<!-- flow: Write the rubric:doc|Label a test set:db|Measure precision and kappa:chart|Fix biases and revalidate:check -->
+<!-- say: A judge is an instrument, so calibrate it against labels. | Kappa subtracts the agreement you would get by chance. | Swap answer order and compare to expose position bias. -->
+<!-- ex: 9 -->
+<!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. --></div>
+<p>A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the <strong>criteria</strong> (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the <strong>response format</strong>, the judge model, and the checks around it. Prefer <strong>discrete scales</strong> such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.</p>
+<p>Then validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. <strong>Precision</strong> is how often a "good" verdict is right; <strong>recall</strong> is how many truly good answers it finds; both depend on the threshold, and <strong>AUROC</strong> summarises the trade-off across thresholds. For agreement with human reviewers use <strong>Cohen's kappa</strong>, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where "pass" is 90 percent of labels gives a much lower kappa. Then attack the known biases: <strong>position</strong> (shuffle or swap the order and run twice), <strong>verbosity</strong> (grade extracted claims, not length), <strong>self-preference</strong> or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.</p>
+<p class="flow"><b>The animation shows:</b> Write the rubric → Label a test set → Measure precision and kappa → Fix biases and revalidate. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Validate a judge: precision, recall, Cohen&#x27;s kappa and a position-bias swap</h3><p>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers.</p>
+<pre tabindex="0"><code class="language-python">def confusion(labels, verdicts):
+    tp = sum(l and v for l, v in zip(labels, verdicts))
+    fp = sum((not l) and v for l, v in zip(labels, verdicts))
+    fn = sum(l and (not v) for l, v in zip(labels, verdicts))
+    tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))
+    return tp, fp, fn, tn
+
+def kappa(labels, verdicts):
+    n = len(labels)
+    tp, fp, fn, tn = confusion(labels, verdicts)
+    po = (tp + tn) / n
+    pe = ((tp + fn) / n) * ((tp + fp) / n) + ((fp + tn) / n) * ((fn + tn) / n)
+    return (po - pe) / (1 - pe) if pe &lt; 1 else 1.0
+
+# balanced test set: half good, half bad
+labels_a   = [True] * 10 + [False] * 10
+verdicts_a = [True] * 9 + [False] + [False] * 9 + [True]           # judge is right on 18 of 20
+# lopsided set: 18 good, 2 bad, and a judge that says &quot;good&quot; almost always
+labels_b   = [True] * 18 + [False] * 2
+verdicts_b = [True] * 20
+
+for name, l, v in ((&quot;balanced&quot;, labels_a, verdicts_a), (&quot;lopsided&quot;, labels_b, verdicts_b)):
+    tp, fp, fn, tn = confusion(l, v)
+    precision = tp / (tp + fp) if tp + fp else 0
+    recall = tp / (tp + fn) if tp + fn else 0
+    agree = (tp + tn) / len(l)
+    print(f&quot;{name:8s} agreement={agree:.2f} precision={precision:.2f} recall={recall:.2f} kappa={kappa(l, v):.2f}&quot;)
+
+# Position bias: judge the same pairs twice with the order swapped.
+def toy_judge(first, second):                                     # a biased judge that favours whichever answer comes first
+    return &quot;first&quot; if abs(len(first) - len(second)) &lt; 15 else (&quot;first&quot; if len(first) &gt;= len(second) else &quot;second&quot;)
+
+pairs = [(&quot;short but right&quot;, &quot;short and wrong&quot;), (&quot;a long answer &quot; * 3, &quot;tidy&quot;), (&quot;tidy&quot;, &quot;a long answer &quot; * 3)]
+flips = 0
+for a, b in pairs:
+    r1 = toy_judge(a, b)
+    r2 = toy_judge(b, a)
+    winner1 = a if r1 == &quot;first&quot; else b
+    winner2 = b if r2 == &quot;first&quot; else a
+    flips += winner1 != winner2
+    print(f&quot;{a[:14]!r:18} vs {b[:14]!r:18} order1 -&gt; {winner1[:14]!r}, swapped -&gt; {winner2[:14]!r}&quot;)
+print(&quot;verdicts that changed when the order was swapped:&quot;, flips, &quot;of&quot;, len(pairs))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Agreement between a judge and humans that corrects for chance is called Cohen&#x27;s ___</p><pre tabindex="0"><code>k = (po - pe) / (1 - pe)  # Cohen&#x27;s ___</code></pre><p class="hint">Hint: It is the standard agreement statistic.</p>
+<p class="cta"><a class="btn" href="../../#mlops-llmops/validating-an-llm-judge-before-you-trust-it">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="llm-observability-guardrails-feedback-loops-and-.html">❮ LLM observability, guardrails, feedback loops and governance</a><a rel="next" href="../ai-infrastructure/why-gpus-and-the-numbers-that-matter.html">Why GPUs, and the numbers that matter ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

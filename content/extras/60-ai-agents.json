@@ -938,6 +938,318 @@
     ],
     "hint": "One lucky run proves little."
    }
+  },
+  {
+   "concept": "Context engineering: spend the attention budget on purpose",
+   "title": "Context engineering: spend the attention budget on purpose",
+   "examples": [
+    "Context budget: restorable compaction and a cache-friendly prefix"
+   ],
+   "body": "Prompt engineering is writing good instructions. **Context engineering** is the wider job of deciding which tokens are in the window at every step of an agent loop: instructions, tool definitions, examples, message history, retrieved data and tool results. The reason it matters is that context is a finite resource. As the window fills, a model recalls and reasons less precisely over it (sometimes called **context rot**), because every token competes for attention and models see fewer long sequences in training. The aim is the smallest set of high-signal tokens that makes the right behaviour likely.\n\nFour failure modes are worth naming. **Poisoning**: a wrong fact or a hallucination enters the context and is repeated and built on. **Distraction**: a long history makes the model lean on past actions instead of thinking afresh. **Confusion**: too many or overlapping tools and irrelevant material lead to wrong choices. **Clash**: new information contradicts earlier information in the same window. The fixes are the same family: keep prompts at the right altitude (clear heuristics, not brittle if-else scripts), keep a small set of non-overlapping tools, curate a few diverse examples instead of a list of edge cases, and move bulk out of the window.",
+   "motion": {
+    "title": "Context engineering: spend the attention budget on purpose",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Curate the prefix",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Load data just in time",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compact and write notes",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Reuse cached prefix",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Context is a budget, so keep only high-signal tokens.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compress in ways you can undo: keep the path or URL.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A stable append-only prefix lets the cache work.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Dropping a web page body but keeping its URL is a ___ compression",
+    "code": "kind = '___'  # restorable or lossy",
+    "answers": [
+     [
+      "restorable"
+     ]
+    ],
+    "hint": "You can fetch it again."
+   }
+  },
+  {
+   "concept": "Long-term memory that learns: extract, consolidate, retrieve",
+   "title": "Long-term memory that learns: extract, consolidate, retrieve",
+   "examples": [
+    "Memory manager: extract, consolidate and blend the retrieval score"
+   ],
+   "body": "Conversation history is a **session**: the record of one run, which you trim or compact. **Memory** is knowledge that outlives sessions, and it works as a small pipeline. **Extraction** decides what is worth keeping, guided by topic definitions that depend on the agent's job (a support agent keeps order numbers, a coaching agent keeps goals), and it is a filter, not a summary of everything. **Consolidation** compares new facts with what is stored and decides to merge, update, delete or add: it removes duplicates (\"flight to NYC\" and \"trip to New York\"), resolves conflicts when a fact changes, lets facts become more specific over time, and forgets stale ones, for example by a time-to-live. **Storage** keeps the result in a database or vector store with provenance, meaning where each memory came from and how much to trust it.\n\nRetrieval needs care. Scoring by semantic similarity alone surfaces memories that sound related but are old or trivial, so strong systems blend **relevance, recency and importance**. Decide **when** to retrieve: proactively every turn (simple, but adds latency on turns that do not need it) or as a **memory tool** the agent calls when it decides it needs one (cheaper and more flexible, with an extra model call when used). Where to place retrieved memories also matters: in the system instructions they carry authority but can crowd the prompt, while in the conversation they are easier to mix with turn-level context. Treat memory as an attack surface too: never store secrets, keep untrusted content from writing memories without checks, scope memory to the right user, and make deletion possible. Test memory with real conversations: does it capture the right facts, retrieve them at the right time and update when facts change?",
+   "motion": {
+    "title": "Long-term memory that learns: extract, consolidate, retrieve",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Extract what matters",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Consolidate with old facts",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Store with provenance",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Retrieve by blended score",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Extraction is a filter, not a summary.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Consolidation merges, updates or deletes so memory stays coherent.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Rank memories by relevance, recency and importance together.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Memory ranking should blend relevance, recency and ___",
+    "code": "score = relevance + recency + ___",
+    "answers": [
+     [
+      "importance"
+     ]
+    ],
+    "hint": "A trivial old match can be similar but useless."
+   }
+  },
+  {
+   "concept": "When more agents help and when they cost more",
+   "title": "When more agents help and when they cost more",
+   "examples": [
+    "What coordination costs: channels and cost for one agent versus several"
+   ],
+   "body": "A multi-agent system splits work across specialised agents that can run in parallel and check each other. The benefits are real for work that is genuinely independent, such as researching several sources at once. The cost is coordination. With n agents there can be n(n-1)/2 pairwise channels (two agents need one, four need six), every handoff must carry just enough context, shared context is paid for repeatedly, and write conflicts appear when agents change the same thing (one agent invents a structure, another invents a different one, a third tries to reconcile). Multi-agent runs also tend to cost several times what one agent costs for the same job and are harder to debug.\n\nChoose the shape by the work. **Centralised** (an orchestrator assigns tasks) is easy to reason about and debug but can bottleneck. **Decentralised** peers are resilient but harder to control. **Hierarchical** layers manage large workflows. **Hybrid** keeps a strategic centre with flexible edges. Before adding agents, ask: can a better prompt or tool design solve this? Are the subtasks truly independent and mostly read-only? Can you afford several times the cost and more latency? Do you have tracing to see each agent's decisions? If the answers are no, a single agent with good tools is usually the better design. Context is the main failure point here too, so give each agent only what it needs, return short summaries between agents, and measure the result.",
+   "motion": {
+    "title": "When more agents help and when they cost more",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Try one agent first",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check independence",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Add agents with clear contracts",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Trace and measure",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Coordination cost grows faster than the number of agents.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Parallel read-only work suits several agents.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Start with one agent and add more only when measured need appears.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "With four agents there can be ___ pairwise channels",
+    "code": "channels = 4 * (4 - 1) // ___",
+    "answers": [
+     [
+      "2"
+     ]
+    ],
+    "hint": "n(n-1)/2 counts each pair once."
+   }
   }
  ]
 }

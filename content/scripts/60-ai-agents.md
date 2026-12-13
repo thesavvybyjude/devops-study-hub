@@ -1,7 +1,7 @@
 ---
 module: ai-agents
 title: AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)
-length: 55
+length: 70
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,9 @@ character: Halima
 | 7 | A lead model splits the task. | MULTI-STEP PATTERNS AN | The Orchestrator plans node lights up | diagram: Multi-step patterns and multi-agent systems | 5 |
 | 8 | Every tool request goes through code-enforced rules. | GUARDRAILS, PERMISSION | The Tool request node lights up | diagram: Guardrails, permissions, approvals and injection defence | 5 |
 | 9 | Build tasks with checkable success conditions, including attacks. | EVALUATING AND OBSERVI | The Task suite node lights up | diagram: Evaluating and observing agents | 5 |
+| 10 | Context is a budget, so keep only high-signal tokens. | CONTEXT ENGINEERING: S | The Curate the prefix node lights up | diagram: Context engineering: spend the attention budget on purpose | 5 |
+| 11 | Extraction is a filter, not a summary. | LONG-TERM MEMORY THAT  | The Extract what matters node lights up | diagram: Long-term memory that learns: extract, consolidate, retrieve | 5 |
+| 12 | Coordination cost grows faster than the number of agents. | WHEN MORE AGENTS HELP  | The Try one agent first node lights up | diagram: When more agents help and when they cost more | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

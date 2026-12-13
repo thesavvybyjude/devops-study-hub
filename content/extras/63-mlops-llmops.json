@@ -935,6 +935,110 @@
     ],
     "hint": "They make failures reproducible."
    }
+  },
+  {
+   "concept": "Validating an LLM judge before you trust it",
+   "title": "Validating an LLM judge before you trust it",
+   "examples": [
+    "Validate a judge: precision, recall, Cohen's kappa and a position-bias swap"
+   ],
+   "body": "A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the **criteria** (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the **response format**, the judge model, and the checks around it. Prefer **discrete scales** such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.\n\nThen validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. **Precision** is how often a \"good\" verdict is right; **recall** is how many truly good answers it finds; both depend on the threshold, and **AUROC** summarises the trade-off across thresholds. For agreement with human reviewers use **Cohen's kappa**, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where \"pass\" is 90 percent of labels gives a much lower kappa. Then attack the known biases: **position** (shuffle or swap the order and run twice), **verbosity** (grade extracted claims, not length), **self-preference** or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.",
+   "motion": {
+    "title": "Validating an LLM judge before you trust it",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Write the rubric",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Label a test set",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Measure precision and kappa",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fix biases and revalidate",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A judge is an instrument, so calibrate it against labels.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Kappa subtracts the agreement you would get by chance.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Swap answer order and compare to expose position bias.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Agreement between a judge and humans that corrects for chance is called Cohen's ___",
+    "code": "k = (po - pe) / (1 - pe)  # Cohen's ___",
+    "answers": [
+     [
+      "kappa"
+     ]
+    ],
+    "hint": "It is the standard agreement statistic."
+   }
   }
  ]
 }
