@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reliability, disaster recovery and the AI system design pattern · Bonus: System Design, Project by Project · DevOps Study Hub</title>
+<meta name="description" content="High availability (HA) removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation.…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/reliability-and-ai-design.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reliability, disaster recovery and the AI system design pattern · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta property="og:description" content="High availability (HA) removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation.…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/reliability-and-ai-design.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reliability, disaster recovery and the AI system design pattern · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta name="twitter:description" content="High availability (HA) removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation.…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reliability, disaster recovery and the AI system design pattern", "description": "High availability (HA) removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation.…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/reliability-and-ai-design.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Reliability and AI design", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/reliability-and-ai-design.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Reliability, disaster recovery and the AI system design pattern</h1>
+<p class="meta">Module 47 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p><strong>High availability (HA)</strong> removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. <strong>Disaster recovery (DR)</strong> plans for losing a whole site or region. Two numbers drive it: <strong>RPO</strong> (recovery point objective, how much data you can afford to lose, measured as time) and <strong>RTO</strong> (recovery time objective, how long you can be down). Strategies run from <strong>backup and restore</strong> (cheapest, slowest), through <strong>pilot light</strong> and <strong>warm standby</strong>, to <strong>active-active</strong> across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add <strong>authentication</strong> (who are you) and <strong>authorization</strong> (what may you do) at every boundary, with <strong>rate limiting</strong> at the edge and per user to protect capacity (module 47's limiter examples).</p>
+<p><strong>AI system design</strong> applies the same method to a model-centred product. Estimate load in <strong>requests, tokens per request and concurrent streams</strong>, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a <strong>retrieval layer</strong> (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a <strong>model-serving tier</strong> (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an <strong>agent loop</strong> with tool permissions and approval gates where actions have side effects; a <strong>queue and workers</strong> for slow jobs; storage for conversations, documents and feedback; and <strong>evaluation and monitoring</strong> (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).</p>
+<ul>
+<li><strong>HA versus DR:</strong> survive component failure versus survive losing a site.</li>
+<li><strong>RPO and RTO:</strong> data loss and downtime you accept.</li>
+<li><strong>DR ladder:</strong> backup and restore, pilot light, warm standby, active-active.</li>
+<li><strong>AI design:</strong> tokens drive load; retrieval, serving, agents, queues, evaluation, monitoring.</li>
+</ul>
+<!-- flow: Set RPO and RTO:chart|Pick a DR strategy:gear|Design the AI request path:server|Monitor quality and cost:eye -->
+<!-- say: RPO is data you can lose, RTO is time you can be down. | Test restores or they are only hopes. | For AI systems, tokens drive both cost and latency. -->
+<!-- ex: 18 -->
+<!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. --></div>
+<p><strong>High availability (HA)</strong> removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. <strong>Disaster recovery (DR)</strong> plans for losing a whole site or region. Two numbers drive it: <strong>RPO</strong> (recovery point objective, how much data you can afford to lose, measured as time) and <strong>RTO</strong> (recovery time objective, how long you can be down). Strategies run from <strong>backup and restore</strong> (cheapest, slowest), through <strong>pilot light</strong> and <strong>warm standby</strong>, to <strong>active-active</strong> across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add <strong>authentication</strong> (who are you) and <strong>authorization</strong> (what may you do) at every boundary, with <strong>rate limiting</strong> at the edge and per user to protect capacity (module 47's limiter examples).</p>
+<p><strong>AI system design</strong> applies the same method to a model-centred product. Estimate load in <strong>requests, tokens per request and concurrent streams</strong>, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a <strong>retrieval layer</strong> (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a <strong>model-serving tier</strong> (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an <strong>agent loop</strong> with tool permissions and approval gates where actions have side effects; a <strong>queue and workers</strong> for slow jobs; storage for conversations, documents and feedback; and <strong>evaluation and monitoring</strong> (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).</p>
+<p class="flow"><b>The animation shows:</b> Set RPO and RTO → Pick a DR strategy → Design the AI request path → Monitor quality and cost. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>RPO and RTO, nines and an AI request budget</h3><pre tabindex="0"><code class="language-python">from math import ceil
+
+def downtime_minutes_per_year(availability): return (1 - availability) * 365 * 24 * 60
+for a in (0.99, 0.999, 0.9999):
+    print(f&quot;{a:.2%} available -&gt; {downtime_minutes_per_year(a):8.1f} minutes of downtime a year&quot;)
+
+strategies = {&quot;backup and restore&quot;: (24 * 60, 8 * 60), &quot;pilot light&quot;: (15, 60), &quot;warm standby&quot;: (5, 15), &quot;active-active&quot;: (0, 1)}  # (RPO min, RTO min), invented
+need_rpo, need_rto = 15, 30
+print(&quot;strategies that meet RPO &lt;= 15 min and RTO &lt;= 30 min:&quot;,
+      [n for n, (rpo, rto) in strategies.items() if rpo &lt;= need_rpo and rto &lt;= need_rto])
+
+# An AI assistant: capacity planning from tokens, with invented numbers.
+users, req_per_user_day, in_tok, out_tok = 20000, 6, 1800, 350
+reqs_day = users * req_per_user_day
+peak_rps = reqs_day / 86400 * 4                                  # peak is about 4 times the average
+out_tokens_per_sec_peak = peak_rps * out_tok
+gpu_tokens_per_sec = 1500                                         # placeholder throughput for one serving GPU with batching
+print(f&quot;requests/day {reqs_day:,}  peak rps {peak_rps:.1f}  peak output tokens/s {out_tokens_per_sec_peak:,.0f}&quot;)
+print(&quot;GPUs needed at peak (placeholder throughput):&quot;, ceil(out_tokens_per_sec_peak / gpu_tokens_per_sec))
+daily_tokens = reqs_day * (in_tok + out_tok)
+print(f&quot;tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>RPO stands for recovery ___ objective</p><pre tabindex="0"><code>term = &#x27;recovery ___ objective&#x27;  # how much data you can lose</code></pre><p class="hint">Hint: It is measured as time of data loss.</p>
+<p class="cta"><a class="btn" href="../../#system-design/reliability-and-ai-design">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="messaging-and-kafka.html">❮ Messaging and Kafka</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

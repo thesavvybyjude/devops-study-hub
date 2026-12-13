@@ -125,6 +125,69 @@ You learn it by designing first and reading second. Spend 25 minutes sketching y
 
 The running project turns the first week into one real service. Savvy Links gives you short branded links with click counts and abuse protection. Day 1 adds create and redirect, day 2 the rate limiter, day 3 the Redis cache, day 4 paste mode, day 5 a load test and day 6 an asynchronous click counter. By the end you have a portfolio piece with measured numbers.
 
+### Architecture patterns: monolith, microservices, events, serverless and hexagonal
+No pattern is best; each trades simplicity against independence. A **monolith** deploys as one unit: simple to build, test and debug, with in-process calls, and a sensible start for most products until team size or scaling needs say otherwise. **Microservices** split the system into independently deployable services owned by teams, which lets teams ship and scale separately, at the price of network calls, partial failure, distributed data and heavy operations (tracing, versioned APIs, service discovery). **Event-driven** designs publish facts (an order was placed) and let other services react, which decouples producers from consumers and absorbs bursts, but makes flows harder to follow and needs careful handling of duplicates and ordering. **Serverless** functions run on demand and scale to zero, ideal for spiky or glue work, with limits on duration, cold starts and local state. **Hexagonal** (ports and adapters) architecture keeps business logic in the middle behind interfaces ("ports"), with databases, queues, web frameworks and external APIs as swappable "adapters", so the core can be tested without infrastructure and technology choices stay reversible.
+
+A good default is a **modular monolith**: one deployable with strict module boundaries, which can be split later along the seams that prove real. Choose by team structure, change rate, scaling profile and operational maturity, and write the decision down as a short record with the alternatives and the reasons.
+
+- **Monolith:** one unit, simplest, a good start.
+- **Microservices:** independent teams and scaling, higher operational cost.
+- **Event-driven:** decoupled and bursty-friendly, harder to trace.
+- **Serverless:** pay per use, limits on time and state.
+- **Hexagonal:** core logic behind ports, swappable adapters.
+
+<!-- flow: Start as a modular monolith:box|Find real seams:eye|Split where teams or scale demand:gear|Record the decision:doc -->
+<!-- say: Match the pattern to team and scale, not fashion. | A modular monolith keeps options open. | Ports and adapters keep business logic testable. -->
+<!-- ex: 15 -->
+<!-- q: An architecture that keeps business logic behind ports with swappable adapters is called ___ | style = '___'  # ports and adapters | hexagonal | The core does not depend on infrastructure. -->
+
+### Distributed systems essentials: CAP, quorums, consensus, locks and sagas
+Once data lives on several machines, networks fail and clocks disagree. The **CAP theorem** says that when a **partition** (a network split) happens, a system must choose between **consistency** (every read sees the latest write, so some requests are refused) and **availability** (every request gets an answer, possibly stale). The useful reading is not "pick two"; partitions are a fact, so you choose behaviour during them, and the **PACELC** extension adds that even without a partition you trade latency against consistency. **Eventual consistency** means replicas converge if writes stop, which is fine for likes and feeds and wrong for balances.
+
+**Quorums** make replicated reads and writes safe. With N replicas, writing to W and reading from R, you read the latest write whenever **R plus W is greater than N**. **Consensus** protocols such as **Raft** and **Paxos** let a group agree on a single leader and an ordered log despite failures, as long as a majority is alive, and they underpin systems like etcd and ZooKeeper; you rarely write one, but you must know what it guarantees. **Distributed locks** need care: a lock held by a paused or partitioned client can expire while the client still believes it owns it, so use **leases** with expiry and **fencing tokens** (a number that increases with each grant, which the resource checks, rejecting stale holders). For multi-service workflows without a global transaction, use a **saga**: a sequence of local transactions, each with a **compensating action** that undoes it (cancel the reservation, refund the payment) if a later step fails. **Two-phase commit** gives atomicity but blocks if the coordinator fails, so it is used sparingly. Design every operation to be **idempotent** and every consumer to tolerate duplicates and reordering.
+
+- **CAP and PACELC:** choose behaviour during partitions, and latency against consistency otherwise.
+- **Quorum rule:** R plus W greater than N reads the latest write.
+- **Consensus:** majority agreement on a leader and a log.
+- **Leases and fencing tokens:** safe distributed locks.
+- **Sagas with compensations:** workflows without a global transaction.
+
+<!-- flow: Replicate data:db|Choose consistency during partitions:gear|Use quorums and leases:check|Compensate with sagas:chart -->
+<!-- say: A partition forces a choice between consistency and availability. | R plus W greater than N overlaps the latest write. | Fencing tokens reject stale lock holders. -->
+<!-- ex: 16 -->
+<!-- q: To always read the latest write, R plus W must be greater than ___ | N = 3; W = 2; R = 2; ok = R + W > ___ | N | The read set must overlap the write set. -->
+
+### Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ
+Messaging decouples services in time: the sender does not wait for the receiver. A **message queue** delivers each message to one consumer in a group, which spreads work and smooths bursts; a **publish/subscribe** topic delivers each message to every subscriber. **RabbitMQ** is a broker built around exchanges, queues and routing, with acknowledgements, retries and dead-letter queues, a good fit for task queues and flexible routing. **Apache Kafka** is a distributed, partitioned, replicated **log**: producers append records to topic partitions, consumers track an **offset** per partition, and consumer groups share partitions so each record is processed by one member of a group. Because records are retained for a period, consumers can replay history, which suits event streams, analytics and event sourcing. Ordering is guaranteed only **within a partition**, so choose the partition key (such as the customer id) to keep related events together, and size partitions for parallelism.
+
+Delivery semantics matter. **At-most-once** may lose messages, **at-least-once** may duplicate them (the common default, so consumers must be idempotent), and **exactly-once** effects need idempotent consumers or transactional support end to end. Plan for **poison messages** (retry limits and a dead-letter queue), **backpressure** (consumers that cannot keep up, so monitor lag), **schema evolution** (versioned, compatible schemas) and the **outbox pattern** (write the event and the state change in one local transaction, then publish reliably) so a service never changes data without publishing, or publishes without changing it. **WebSockets** are a different tool: a long-lived two-way connection for pushing updates to clients, which needs sticky routing or a shared fan-out layer to scale.
+
+- **Queue versus pub/sub:** one consumer per message versus every subscriber.
+- **Kafka:** partitioned replicated log, offsets, consumer groups, replay.
+- **RabbitMQ:** broker with exchanges, routing, acknowledgements and dead letters.
+- **At-least-once plus idempotent consumers:** the practical default.
+- **Outbox pattern:** keep state and events consistent.
+
+<!-- flow: Producer appends event:server|Broker stores in partitions:db|Consumers read by offset:eye|Retry or dead-letter failures:check -->
+<!-- say: A log lets consumers replay history. | Ordering holds within a partition only. | Make consumers idempotent because duplicates happen. -->
+<!-- ex: 17 -->
+<!-- q: In Kafka, ordering is guaranteed within a ___ | scope = '___'  # unit of ordering | partition | Choose the key to keep related events together. -->
+
+### Reliability, disaster recovery and the AI system design pattern
+**High availability (HA)** removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. **Disaster recovery (DR)** plans for losing a whole site or region. Two numbers drive it: **RPO** (recovery point objective, how much data you can afford to lose, measured as time) and **RTO** (recovery time objective, how long you can be down). Strategies run from **backup and restore** (cheapest, slowest), through **pilot light** and **warm standby**, to **active-active** across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add **authentication** (who are you) and **authorization** (what may you do) at every boundary, with **rate limiting** at the edge and per user to protect capacity (module 47's limiter examples).
+
+**AI system design** applies the same method to a model-centred product. Estimate load in **requests, tokens per request and concurrent streams**, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a **retrieval layer** (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a **model-serving tier** (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an **agent loop** with tool permissions and approval gates where actions have side effects; a **queue and workers** for slow jobs; storage for conversations, documents and feedback; and **evaluation and monitoring** (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).
+
+- **HA versus DR:** survive component failure versus survive losing a site.
+- **RPO and RTO:** data loss and downtime you accept.
+- **DR ladder:** backup and restore, pilot light, warm standby, active-active.
+- **AI design:** tokens drive load; retrieval, serving, agents, queues, evaluation, monitoring.
+
+<!-- flow: Set RPO and RTO:chart|Pick a DR strategy:gear|Design the AI request path:server|Monitor quality and cost:eye -->
+<!-- say: RPO is data you can lose, RTO is time you can be down. | Test restores or they are only hopes. | For AI systems, tokens drive both cost and latency. -->
+<!-- ex: 18 -->
+<!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. -->
+
 ## Commands and examples
 ### Estimate load with a small script
 Turn the estimate formula into a script so you can change one assumption and see every number move.
@@ -422,6 +485,117 @@ export default function () {
 }
 ```
 
+### Patterns in code: ports and adapters
+```python
+from typing import Protocol
+
+class OrderStore(Protocol):                               # the port
+    def save(self, order: dict) -> None: ...
+
+class MemoryStore:                                        # adapter 1, used in tests
+    def __init__(self): self.rows = []
+    def save(self, order): self.rows.append(order)
+
+class LoggingStore:                                       # adapter 2, stands in for a real database
+    def save(self, order): print("would write to a database:", order)
+
+def place_order(store: OrderStore, item: str, qty: int):  # core logic knows only the port
+    if qty <= 0: raise ValueError("quantity must be positive")
+    order = {"item": item, "qty": qty}
+    store.save(order)
+    return order
+
+mem = MemoryStore()
+place_order(mem, "laptop", 2)
+place_order(LoggingStore(), "phone", 1)
+print("core logic tested without infrastructure:", mem.rows)
+```
+
+### Quorums and a saga with compensation
+```python
+def reads_latest(n, w, r): return r + w > n
+for n, w, r in [(3, 2, 2), (3, 1, 1), (5, 3, 3), (5, 2, 3)]:
+    print(f"N={n} W={w} R={r}: reads latest write guaranteed = {reads_latest(n, w, r)}")
+
+def run_saga(steps, fail_at=None):
+    done = []
+    for i, (name, do, undo) in enumerate(steps):
+        if i == fail_at:
+            print(f"step {name} FAILED, compensating {len(done)} earlier steps")
+            for dname, dundo in reversed(done): print("  undo:", dundo)
+            return False
+        print("do:", do); done.append((name, undo))
+    return True
+
+steps = [("reserve", "reserve stock", "release stock"), ("charge", "charge card", "refund card"), ("ship", "create shipment", "cancel shipment")]
+print("all steps ok:", run_saga(steps))
+print("shipping fails:", run_saga(steps, fail_at=2))
+```
+
+### A partitioned log with consumer groups, offsets and a stale-lock fence
+```python
+import hashlib
+
+class Log:
+    def __init__(self, partitions=3):
+        self.parts = [[] for _ in range(partitions)]
+    def append(self, key, value):
+        p = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(self.parts)
+        self.parts[p].append((key, value)); return p
+
+log = Log()
+for i, key in enumerate(["ada", "tunde", "ada", "chi", "tunde", "ada"]):
+    log.append(key, f"event{i}")
+print("per-partition contents:", [[v for _, v in p] for p in log.parts])
+
+class Consumer:
+    def __init__(self, name, partitions): self.name, self.partitions, self.offsets = name, partitions, {p: 0 for p in partitions}
+    def poll(self, log):
+        out = []
+        for p in self.partitions:
+            while self.offsets[p] < len(log.parts[p]):
+                out.append(log.parts[p][self.offsets[p]]); self.offsets[p] += 1
+        return out
+group = [Consumer("c1", [0, 1]), Consumer("c2", [2])]          # one group: each partition has exactly one owner
+for c in group: print(c.name, "read", [v for _, v in c.poll(log)])
+print("lag after reading:", [len(log.parts[p]) - c.offsets[p] for c in group for p in c.partitions])
+
+class FencedResource:
+    def __init__(self): self.highest = 0
+    def write(self, token, data):
+        if token < self.highest: return f"rejected stale holder (token {token} < {self.highest})"
+        self.highest = token; return f"accepted token {token}: {data}"
+res = FencedResource()
+print(res.write(34, "from client A"))
+print(res.write(35, "from client B after A's lease expired"))
+print(res.write(34, "late write from paused client A"))
+```
+
+### RPO and RTO, nines and an AI request budget
+```python
+from math import ceil
+
+def downtime_minutes_per_year(availability): return (1 - availability) * 365 * 24 * 60
+for a in (0.99, 0.999, 0.9999):
+    print(f"{a:.2%} available -> {downtime_minutes_per_year(a):8.1f} minutes of downtime a year")
+
+strategies = {"backup and restore": (24 * 60, 8 * 60), "pilot light": (15, 60), "warm standby": (5, 15), "active-active": (0, 1)}  # (RPO min, RTO min), invented
+need_rpo, need_rto = 15, 30
+print("strategies that meet RPO <= 15 min and RTO <= 30 min:",
+      [n for n, (rpo, rto) in strategies.items() if rpo <= need_rpo and rto <= need_rto])
+
+# An AI assistant: capacity planning from tokens, with invented numbers.
+users, req_per_user_day, in_tok, out_tok = 20000, 6, 1800, 350
+reqs_day = users * req_per_user_day
+peak_rps = reqs_day / 86400 * 4                                  # peak is about 4 times the average
+out_tokens_per_sec_peak = peak_rps * out_tok
+gpu_tokens_per_sec = 1500                                         # placeholder throughput for one serving GPU with batching
+print(f"requests/day {reqs_day:,}  peak rps {peak_rps:.1f}  peak output tokens/s {out_tokens_per_sec_peak:,.0f}")
+print("GPUs needed at peak (placeholder throughput):", ceil(out_tokens_per_sec_peak / gpu_tokens_per_sec))
+daily_tokens = reqs_day * (in_tok + out_tok)
+print(f"tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day")
+```
+
 ## Try it
 ### Lab 1: Estimate before you build
 Goal: produce the numbers that justify a design.
@@ -551,6 +725,30 @@ Goal: a working link shortener you can show someone.
 **Q:** How do you present trade-offs at the end of a design?
 **A:** Say what breaks first at ten times the load, what you chose not to build, and what you would measure to know when to change course.
 
+**Q:** When would you choose microservices over a monolith?
+**A:** When separate teams need to deploy and scale parts independently, the boundaries are well understood and the organisation can afford the operations cost (tracing, versioned APIs, partial-failure handling). Otherwise I start with a modular monolith and split along seams that prove real.
+
+**Q:** Explain the CAP theorem in practical terms.
+**A:** When a network partition happens, a system must either refuse some requests to stay consistent or answer possibly stale data to stay available. Partitions are a fact, so I choose per data type: strong consistency for balances and bookings, eventual consistency for feeds and counters. PACELC adds the latency versus consistency trade-off when there is no partition.
+
+**Q:** How do quorums guarantee that a read sees the latest write?
+**A:** With N replicas, a write acknowledged by W and a read from R always overlap on at least one replica when R plus W is greater than N, so the read includes the latest acknowledged write.
+
+**Q:** Why are distributed locks tricky, and how do fencing tokens help?
+**A:** A client can pause or be partitioned after its lease expires and still believe it holds the lock. Each grant carries an increasing token and the protected resource rejects writes with an older token, so a stale holder cannot corrupt data.
+
+**Q:** How do you handle a workflow across services without a global transaction?
+**A:** A saga: a sequence of local transactions, each with a compensating action (release stock, refund payment) that runs in reverse if a later step fails. Steps and compensations must be idempotent, and the outbox pattern keeps state and events consistent.
+
+**Q:** Compare Kafka and RabbitMQ.
+**A:** Kafka is a partitioned, replicated log with consumer offsets and replay, suited to event streams and high throughput, with ordering per partition. RabbitMQ is a broker with exchanges, routing, acknowledgements and dead-letter queues, suited to task queues and flexible routing. Both usually deliver at least once, so consumers must be idempotent.
+
+**Q:** What are RPO and RTO and how do they choose a DR strategy?
+**A:** RPO is how much data loss in time you accept and RTO is how long you can be down. Tight targets push towards warm standby or active-active at higher cost, loose ones allow backup and restore. I set them with the business, price the options and rehearse restores.
+
+**Q:** How would you design the backend for an AI assistant product?
+**A:** I estimate requests and tokens per request, then lay out a gateway with authentication and rate limits, a retrieval layer, a serving tier with timeouts, fallbacks and streaming, an agent loop with permissions and approvals, queues for slow work, storage, and evaluation and monitoring for quality, cost and latency. I state the trade-offs and measure them.
+
 ## Quiz
 ### Your service gets 1 million requests per day. About how many requests per second is that on average?
 - [ ] About 1,000
@@ -628,6 +826,27 @@ Goal: a working link shortener you can show someone.
 - [ ] You should disable rate limiting
 - [ ] It only affects IPv6
 > Carrier-grade NAT puts many people behind one address, so identity-based limits are fairer.
+
+### What does R + W > N guarantee in a replicated store?
+- [ ] Faster writes
+- [x] A read overlaps the latest acknowledged write
+- [ ] No partitions
+- [ ] Exactly-once delivery
+> The read set and write set must share at least one replica.
+
+### What does a fencing token prevent?
+- [ ] Slow queries
+- [x] A stale lock holder from writing after its lease expired
+- [ ] Cache misses
+- [ ] Duplicate DNS records
+> The resource rejects writes with an older token.
+
+### In Kafka, where is message ordering guaranteed?
+- [ ] Across the whole topic
+- [x] Within a partition
+- [ ] Across consumer groups
+- [ ] Across clusters
+> Pick the partition key to keep related events together.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Project 11: an execution sandbox for code and SQL agents · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub</title>
+<meta name="description" content="For a coding or data agent, reading the output is not enough: the code must run and be right. An execution-based grader takes the generated code or SQL…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Project 11: an execution sandbox for code and SQL agents · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta property="og:description" content="For a coding or data agent, reading the output is not enough: the code must run and be right. An execution-based grader takes the generated code or SQL…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project 11: an execution sandbox for code and SQL agents · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta name="twitter:description" content="For a coding or data agent, reading the output is not enough: the code must run and be right. An execution-based grader takes the generated code or SQL…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Project 11: an execution sandbox for code and SQL agents", "description": "For a coding or data agent, reading the output is not enough: the code must run and be right. An execution-based grader takes the generated code or SQL…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}, {"@type": "ListItem", "position": 4, "name": "Project 11: an execution sandbox for code and SQL agents", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
+<article><h1>Project 11: an execution sandbox for code and SQL agents</h1>
+<p class="meta">Module 67 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>For a coding or data agent, reading the output is not enough: the code must <strong>run and be right</strong>. An <strong>execution-based grader</strong> takes the generated code or SQL, runs it in an isolated environment against test inputs and compares the results with expected outputs or hidden tests. Isolation matters because the code comes from a model and may loop forever, delete files, read secrets or call the network. Use a container or a micro-VM with no network, a read-only or throwaway filesystem, CPU, memory and time limits, a non-root user and no real credentials; for SQL, run against a copy of the data with a read-only role and a statement timeout. A subprocess with resource limits (as in the example here) shows the idea but is not a security boundary.</p>
+<p>Grade more than pass or fail: did it <strong>compile</strong>, did it <strong>pass the tests</strong>, did it <strong>leave side effects</strong>, how <strong>fast</strong> was it, and does it handle <strong>edge cases</strong> (empty input, duplicates, nulls)? For SQL compare <strong>result sets</strong> (order-insensitive when the query has no order) rather than query text, because many different queries are correct. Watch for <strong>loopholes</strong>: an agent that edits the tests, hard-codes expected answers or reads the grader's files is gaming the eval, so keep hidden tests and the grader outside the agent's reach. Domain-specific executable rubrics prove business value better than saturated public benchmarks.</p>
+<ul>
+<li><strong>Run, do not read:</strong> execute and compare to expected results.</li>
+<li><strong>Isolation:</strong> container or micro-VM, no network, limits, throwaway filesystem.</li>
+<li><strong>Compare result sets for SQL:</strong> not query text.</li>
+<li><strong>Hidden tests, grader out of reach:</strong> stop reward hacking.</li>
+<li><strong>Grade more than pass:</strong> compile, tests, side effects, speed, edge cases.</li>
+</ul>
+<!-- flow: Take generated code:doc|Run in an isolated box:server|Compare with hidden tests:check|Report pass, speed, side effects:chart -->
+<!-- say: Execute the code, do not just read it. | Isolate it: no network, limits, throwaway disk. | Keep tests and grader out of the agent's reach. -->
+<!-- ex: 9 -->
+<!-- q: Generated code should be run with CPU and time ___ in a sandbox | limits = '___'  # caps on resources | limits | A loop must not hang the grader. --></div>
+<p>For a coding or data agent, reading the output is not enough: the code must <strong>run and be right</strong>. An <strong>execution-based grader</strong> takes the generated code or SQL, runs it in an isolated environment against test inputs and compares the results with expected outputs or hidden tests. Isolation matters because the code comes from a model and may loop forever, delete files, read secrets or call the network. Use a container or a micro-VM with no network, a read-only or throwaway filesystem, CPU, memory and time limits, a non-root user and no real credentials; for SQL, run against a copy of the data with a read-only role and a statement timeout. A subprocess with resource limits (as in the example here) shows the idea but is not a security boundary.</p>
+<p>Grade more than pass or fail: did it <strong>compile</strong>, did it <strong>pass the tests</strong>, did it <strong>leave side effects</strong>, how <strong>fast</strong> was it, and does it handle <strong>edge cases</strong> (empty input, duplicates, nulls)? For SQL compare <strong>result sets</strong> (order-insensitive when the query has no order) rather than query text, because many different queries are correct. Watch for <strong>loopholes</strong>: an agent that edits the tests, hard-codes expected answers or reads the grader's files is gaming the eval, so keep hidden tests and the grader outside the agent's reach. Domain-specific executable rubrics prove business value better than saturated public benchmarks.</p>
+<p class="flow"><b>The animation shows:</b> Take generated code → Run in an isolated box → Compare with hidden tests → Report pass, speed, side effects. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Execution sandbox: run generated code with limits and hidden tests</h3><pre tabindex="0"><code class="language-python">import os, resource, subprocess, sys, tempfile, textwrap
+
+def run_in_box(code, tests, timeout=2):
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, &quot;solution.py&quot;), &quot;w&quot;).write(code)
+        open(os.path.join(d, &quot;check.py&quot;), &quot;w&quot;).write(&quot;from solution import add\n&quot; + tests)
+        def limits():
+            resource.setrlimit(resource.RLIMIT_CPU, (1, 1))
+            resource.setrlimit(resource.RLIMIT_AS, (256 * 1024 ** 2, 256 * 1024 ** 2))
+        try:
+            p = subprocess.run([sys.executable, &quot;-E&quot;, &quot;-s&quot;, &quot;check.py&quot;], cwd=d, capture_output=True, text=True, timeout=timeout,
+                               preexec_fn=limits, env={})
+            if p.returncode &lt; 0: return f&quot;fail: killed by signal {-p.returncode} (a resource limit was hit)&quot;
+            return &quot;pass&quot; if p.returncode == 0 else &quot;fail: &quot; + (p.stderr.strip().splitlines() or [&quot;?&quot;])[-1]
+        except subprocess.TimeoutExpired:
+            return &quot;fail: timeout&quot;
+
+tests = textwrap.dedent(&quot;&quot;&quot;
+    assert add(2, 3) == 5
+    assert add(-1, 1) == 0
+    assert add(0, 0) == 0
+&quot;&quot;&quot;)
+print(&quot;correct   :&quot;, run_in_box(&quot;def add(a, b):\n    return a + b\n&quot;, tests))
+print(&quot;wrong     :&quot;, run_in_box(&quot;def add(a, b):\n    return a - b\n&quot;, tests))
+print(&quot;hangs     :&quot;, run_in_box(&quot;def add(a, b):\n    while True: pass\n&quot;, tests))
+print(&quot;hardcoded :&quot;, run_in_box(&quot;def add(a, b):\n    return 5\n&quot;, tests))        # the hidden tests catch it
+print(&quot;note: a subprocess with limits is a teaching tool, not a security boundary. Use a container or micro-VM.&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Generated code should be run with CPU and time ___ in a sandbox</p><pre tabindex="0"><code>limits = &#x27;___&#x27;  # caps on resources</code></pre><p class="hint">Hint: A loop must not hang the grader.</p>
+<p class="cta"><a class="btn" href="../../#agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-9-cost-accuracy-and-the-pareto-curve.html">❮ Project 9: cost, accuracy and the Pareto curve</a><a rel="next" href="project-12-a-reproducible-public-teardown.html">Project 12: a reproducible public teardown ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

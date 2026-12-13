@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Case study: rate limiter</h1>
-<p class="meta">Module 47 of 66 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 47 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>A rate limiter is a bouncer with a counter: it decides in about a millisecond whether a client has used up its allowance. It stops abuse and brute-force logins, protects the database and caps the bill on paid APIs. The counter must live in shared storage, because five servers each counting in their own memory allow five times the limit.</p>
 <p>The algorithms differ on bursts and memory. A <strong>fixed window</strong> counts per calendar minute and is tiny and simple, but a client can send a full limit at 12:00:59 and another at 12:01:00, which is double in two seconds. A <strong>token bucket</strong> refills steadily and lets a short burst through, which is usually what you want. Sliding windows are more exact at more cost.</p>
 <p>The deep dive is atomicity. Reading the count, checking it and writing it back as three steps races across servers. Use Redis <code>INCR</code>, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption. Decide what happens when Redis is down: <strong>fail open</strong> (allow everything, stay available) for link creation, <strong>fail closed</strong> for login and payments.</p></div>

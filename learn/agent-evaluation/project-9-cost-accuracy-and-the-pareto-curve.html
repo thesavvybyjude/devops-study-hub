@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Project 9: cost, accuracy and the Pareto curve · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub</title>
+<meta name="description" content="The smartest agent is useless if each run costs more than the task is worth. FinOps for agents treats cost as a first-class metric next to accuracy. Run…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-9-cost-accuracy-and-the-pareto-curve.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Project 9: cost, accuracy and the Pareto curve · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta property="og:description" content="The smartest agent is useless if each run costs more than the task is worth. FinOps for agents treats cost as a first-class metric next to accuracy. Run…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-9-cost-accuracy-and-the-pareto-curve.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project 9: cost, accuracy and the Pareto curve · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta name="twitter:description" content="The smartest agent is useless if each run costs more than the task is worth. FinOps for agents treats cost as a first-class metric next to accuracy. Run…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Project 9: cost, accuracy and the Pareto curve", "description": "The smartest agent is useless if each run costs more than the task is worth. FinOps for agents treats cost as a first-class metric next to accuracy. Run…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-9-cost-accuracy-and-the-pareto-curve.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}, {"@type": "ListItem", "position": 4, "name": "Project 9: cost, accuracy and the Pareto curve", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-9-cost-accuracy-and-the-pareto-curve.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
+<article><h1>Project 9: cost, accuracy and the Pareto curve</h1>
+<p class="meta">Module 67 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>The smartest agent is useless if each run costs more than the task is worth. <strong>FinOps for agents</strong> treats cost as a first-class metric next to accuracy. Run each candidate (a model and prompt combination, with or without retrieval, with different step limits) over the same golden set and record <strong>accuracy, cost per task, latency and tokens</strong>. A candidate is <strong>dominated</strong> when another is at least as accurate and at least as cheap; the remaining ones form the <strong>Pareto frontier</strong>. Choose from the frontier by a stated rule, such as "the cheapest candidate that reaches 95 percent of the best accuracy" or "the most accurate under a given cost per task". Include the <strong>cost of failure</strong> (a wrong refund costs more than a retry) and non-model costs (tools, retrieval, human review). Prices and token counts change often, so keep the pricing table in a config file with a date and recompute rather than hard-coding numbers.</p>
+<p>Routing is a natural follow-up: send easy requests to a small model and escalate hard ones, and measure the blended accuracy and cost against the single-model options.</p>
+<ul>
+<li><strong>Four numbers per candidate:</strong> accuracy, cost per task, latency, tokens.</li>
+<li><strong>Pareto frontier:</strong> drop dominated candidates.</li>
+<li><strong>Pick by a stated rule:</strong> cheapest within 95 percent of best, or best under a cap.</li>
+<li><strong>Dated price table in config:</strong> recompute, do not hard-code.</li>
+</ul>
+<!-- flow: Run candidates on one set:gear|Record accuracy and cost:db|Drop dominated options:chart|Choose by a stated rule:check -->
+<!-- say: Cost is a metric, not an afterthought. | A dominated candidate is worse on both axes. | Keep prices in dated config. -->
+<!-- ex: 8 -->
+<!-- q: A candidate that is both less accurate and more expensive than another is ___ | status = '___'  # worse on both axes | dominated | Remove it from the frontier. --></div>
+<p>The smartest agent is useless if each run costs more than the task is worth. <strong>FinOps for agents</strong> treats cost as a first-class metric next to accuracy. Run each candidate (a model and prompt combination, with or without retrieval, with different step limits) over the same golden set and record <strong>accuracy, cost per task, latency and tokens</strong>. A candidate is <strong>dominated</strong> when another is at least as accurate and at least as cheap; the remaining ones form the <strong>Pareto frontier</strong>. Choose from the frontier by a stated rule, such as "the cheapest candidate that reaches 95 percent of the best accuracy" or "the most accurate under a given cost per task". Include the <strong>cost of failure</strong> (a wrong refund costs more than a retry) and non-model costs (tools, retrieval, human review). Prices and token counts change often, so keep the pricing table in a config file with a date and recompute rather than hard-coding numbers.</p>
+<p>Routing is a natural follow-up: send easy requests to a small model and escalate hard ones, and measure the blended accuracy and cost against the single-model options.</p>
+<p class="flow"><b>The animation shows:</b> Run candidates on one set → Record accuracy and cost → Drop dominated options → Choose by a stated rule. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Pareto frontier and a &quot;cheapest within 95 percent of best&quot; rule</h3><pre tabindex="0"><code class="language-python"># Invented numbers. Keep real prices in a dated config file.
+candidates = {
+    &quot;small + short prompt&quot;:    {&quot;acc&quot;: 0.78, &quot;cost&quot;: 0.002},
+    &quot;small + retrieval&quot;:       {&quot;acc&quot;: 0.86, &quot;cost&quot;: 0.004},
+    &quot;medium + short prompt&quot;:   {&quot;acc&quot;: 0.90, &quot;cost&quot;: 0.012},
+    &quot;medium + retrieval&quot;:      {&quot;acc&quot;: 0.94, &quot;cost&quot;: 0.015},
+    &quot;large + long prompt&quot;:     {&quot;acc&quot;: 0.95, &quot;cost&quot;: 0.060},
+    &quot;medium + retrieval + judge&quot;: {&quot;acc&quot;: 0.93, &quot;cost&quot;: 0.030},   # worse and dearer than another one
+}
+def dominated(name):
+    a = candidates[name]
+    return any(o != name and v[&quot;acc&quot;] &gt;= a[&quot;acc&quot;] and v[&quot;cost&quot;] &lt;= a[&quot;cost&quot;] and (v[&quot;acc&quot;] &gt; a[&quot;acc&quot;] or v[&quot;cost&quot;] &lt; a[&quot;cost&quot;])
+               for o, v in candidates.items())
+frontier = sorted((n for n in candidates if not dominated(n)), key=lambda n: candidates[n][&quot;cost&quot;])
+print(&quot;frontier:&quot;, frontier)
+print(&quot;dominated:&quot;, [n for n in candidates if dominated(n)])
+best = max(v[&quot;acc&quot;] for v in candidates.values())
+pick = min((n for n in frontier if candidates[n][&quot;acc&quot;] &gt;= 0.95 * best), key=lambda n: candidates[n][&quot;cost&quot;])
+print(f&quot;cheapest within 95% of best ({0.95 * best:.3f}): {pick} at ${candidates[pick]['cost']}/task&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A candidate that is both less accurate and more expensive than another is ___</p><pre tabindex="0"><code>status = &#x27;___&#x27;  # worse on both axes</code></pre><p class="hint">Hint: Remove it from the frontier.</p>
+<p class="cta"><a class="btn" href="../../#agent-evaluation/project-9-cost-accuracy-and-the-pareto-curve">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="project-7-an-adversarial-red-team-fuzzer.html">❮ Project 7: an adversarial red-team fuzzer</a><a rel="next" href="project-11-an-execution-sandbox-for-code-and-sql.html">Project 11: an execution sandbox for code and SQL agents ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

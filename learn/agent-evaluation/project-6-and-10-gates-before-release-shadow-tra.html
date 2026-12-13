@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Project 6 and 10: gates before release, shadow traffic after · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub</title>
+<meta name="description" content="An eval that nobody runs protects nothing, so make it a deployment gate. Project 6 is a CI job that replays the golden tasks (or recorded trajectories) on…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-6-and-10-gates-before-release-shadow-tra.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Project 6 and 10: gates before release, shadow traffic after · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta property="og:description" content="An eval that nobody runs protects nothing, so make it a deployment gate. Project 6 is a CI job that replays the golden tasks (or recorded trajectories) on…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-6-and-10-gates-before-release-shadow-tra.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project 6 and 10: gates before release, shadow traffic after · AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works) · DevOps Study Hub">
+<meta name="twitter:description" content="An eval that nobody runs protects nothing, so make it a deployment gate. Project 6 is a CI job that replays the golden tasks (or recorded trajectories) on…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Project 6 and 10: gates before release, shadow traffic after", "description": "An eval that nobody runs protects nothing, so make it a deployment gate. Project 6 is a CI job that replays the golden tasks (or recorded trajectories) on…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-6-and-10-gates-before-release-shadow-tra.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/"}, {"@type": "ListItem", "position": 4, "name": "Project 6 and 10: gates before release, shadow traffic after", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/agent-evaluation/project-6-and-10-gates-before-release-shadow-tra.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
+<article><h1>Project 6 and 10: gates before release, shadow traffic after</h1>
+<p class="meta">Module 67 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An eval that nobody runs protects nothing, so make it a <strong>deployment gate</strong>. <strong>Project 6</strong> is a CI job that replays the golden tasks (or recorded trajectories) on every pull request and compares the result with the baseline from the main branch. It fails the check when a key metric, such as tool-call accuracy, drops by more than a set margin (for example two percentage points), and it prints the tasks that regressed. Because runs are noisy, use enough trials, compare paired results on the same tasks, and set the margin from measured run-to-run variation, not from taste. Keep the suite fast enough to run on every change (cheap deterministic graders first, a small judge pass second, the expensive full suite nightly), and store results as artifacts so trends are visible. Cap the spend of the gate itself.</p>
+<p><strong>Project 10</strong> accepts that offline evals are proxies. A <strong>shadow traffic</strong> pipeline sends a small, deterministic slice of live requests (say five percent, chosen by hashing the request or user id) to the candidate agent in parallel. The candidate runs in <strong>shadow mode</strong>: its actions are simulated or sandboxed so it cannot change real data, its trajectory is graded silently and compared with the production agent on the same requests, and an alert fires when the candidate is meaningfully worse (a statistical test, not a single bad request). Add privacy controls, because production traffic contains real user data. Promote the candidate in stages (shadow, canary, full) with an automatic rollback.</p>
+<ul>
+<li><strong>Gate on a margin:</strong> replay golden tasks, block on a measured drop.</li>
+<li><strong>Paired comparison, enough trials:</strong> noise-aware.</li>
+<li><strong>Tiered suites:</strong> cheap and fast on every change, full nightly.</li>
+<li><strong>Shadow mode:</strong> real traffic, no real side effects, silent grading.</li>
+<li><strong>Staged promotion with rollback:</strong> shadow, canary, full.</li>
+</ul>
+<!-- flow: Replay golden tasks on PR:gear|Compare with baseline:chart|Block on a drop:check|Shadow, canary, promote:server -->
+<!-- say: A gate turns an eval into a rule. | Set the margin from measured noise. | Shadow mode grades live traffic without side effects. -->
+<!-- ex: 6 -->
+<!-- q: A candidate that handles live traffic without making real changes runs in ___ mode | mode = '___'  # silent grading of live requests | shadow | Its actions are simulated or sandboxed. --></div>
+<p>An eval that nobody runs protects nothing, so make it a <strong>deployment gate</strong>. <strong>Project 6</strong> is a CI job that replays the golden tasks (or recorded trajectories) on every pull request and compares the result with the baseline from the main branch. It fails the check when a key metric, such as tool-call accuracy, drops by more than a set margin (for example two percentage points), and it prints the tasks that regressed. Because runs are noisy, use enough trials, compare paired results on the same tasks, and set the margin from measured run-to-run variation, not from taste. Keep the suite fast enough to run on every change (cheap deterministic graders first, a small judge pass second, the expensive full suite nightly), and store results as artifacts so trends are visible. Cap the spend of the gate itself.</p>
+<p><strong>Project 10</strong> accepts that offline evals are proxies. A <strong>shadow traffic</strong> pipeline sends a small, deterministic slice of live requests (say five percent, chosen by hashing the request or user id) to the candidate agent in parallel. The candidate runs in <strong>shadow mode</strong>: its actions are simulated or sandboxed so it cannot change real data, its trajectory is graded silently and compared with the production agent on the same requests, and an alert fires when the candidate is meaningfully worse (a statistical test, not a single bad request). Add privacy controls, because production traffic contains real user data. Promote the candidate in stages (shadow, canary, full) with an automatic rollback.</p>
+<p class="flow"><b>The animation shows:</b> Replay golden tasks on PR → Compare with baseline → Block on a drop → Shadow, canary, promote. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Regression gate: block when tool-call accuracy drops by more than two points</h3><pre tabindex="0"><code class="language-python">import sys
+
+def tool_call_accuracy(results):                                   # results: list of (expected_tool, called_tool)
+    return sum(e == c for e, c in results) / len(results)
+
+def gate(baseline, candidate, max_drop=0.02):
+    b, c = tool_call_accuracy(baseline), tool_call_accuracy(candidate)
+    regressed = [i for i, (x, y) in enumerate(zip(baseline, candidate)) if x[0] == x[1] and y[0] != y[1]]
+    ok = (b - c) &lt;= max_drop
+    return ok, b, c, regressed
+
+tools = [&quot;search&quot;, &quot;get_order&quot;, &quot;refund&quot;, &quot;email&quot;]
+baseline = [(tools[i % 4], tools[i % 4]) for i in range(100)]
+candidate = [(tools[i % 4], &quot;email&quot; if i % 20 == 1 else tools[i % 4]) for i in range(100)]   # 5 tasks now call the wrong tool
+ok, b, c, regressed = gate(baseline, candidate)
+print(f&quot;baseline {b:.2%}  candidate {c:.2%}  regressed tasks {regressed}&quot;)
+print(&quot;GATE:&quot;, &quot;pass&quot; if ok else &quot;FAIL (exit code 1)&quot;)
+if not ok:
+    print(&quot;a CI job would call sys.exit(1) here&quot;)
+</code></pre>
+<p>The matching workflow file, shown as configuration (adjust the script path for your repository):</p>
+<pre tabindex="0"><code class="language-yaml">name: agent-eval-gate
+on: [pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: &quot;3.12&quot;
+      - run: python evals/gate.py --baseline evals/baseline.json --max-drop 0.02
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A candidate that handles live traffic without making real changes runs in ___ mode</p><pre tabindex="0"><code>mode = &#x27;___&#x27;  # silent grading of live requests</code></pre><p class="hint">Hint: Its actions are simulated or sandboxed.</p>
+<p class="cta"><a class="btn" href="../../#agent-evaluation/project-6-and-10-gates-before-release-shadow-tra">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="projects-4-and-5-hostile-tools-and-long-memories.html">❮ Projects 4 and 5: hostile tools and long memories</a><a rel="next" href="project-7-an-adversarial-red-team-fuzzer.html">Project 7: an adversarial red-team fuzzer ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

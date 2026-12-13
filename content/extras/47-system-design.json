@@ -1806,6 +1806,422 @@
     "hint": "It is the k6 subcommand that executes a script."
    },
    "activity": "Create a repository named savvy-links with a README that lists the six days and what each adds. You know it worked when the README table matches your plan for the week."
+  },
+  {
+   "concept": "Architecture patterns: monolith, microservices, events, serverless and hexagonal",
+   "title": "Architecture patterns",
+   "examples": [
+    "Patterns in code: ports and adapters"
+   ],
+   "body": "No pattern is best; each trades simplicity against independence. A **monolith** deploys as one unit: simple to build, test and debug, with in-process calls, and a sensible start for most products until team size or scaling needs say otherwise. **Microservices** split the system into independently deployable services owned by teams, which lets teams ship and scale separately, at the price of network calls, partial failure, distributed data and heavy operations (tracing, versioned APIs, service discovery). **Event-driven** designs publish facts (an order was placed) and let other services react, which decouples producers from consumers and absorbs bursts, but makes flows harder to follow and needs careful handling of duplicates and ordering. **Serverless** functions run on demand and scale to zero, ideal for spiky or glue work, with limits on duration, cold starts and local state. **Hexagonal** (ports and adapters) architecture keeps business logic in the middle behind interfaces (\"ports\"), with databases, queues, web frameworks and external APIs as swappable \"adapters\", so the core can be tested without infrastructure and technology choices stay reversible.\n\nA good default is a **modular monolith**: one deployable with strict module boundaries, which can be split later along the seams that prove real. Choose by team structure, change rate, scaling profile and operational maturity, and write the decision down as a short record with the alternatives and the reasons.",
+   "motion": {
+    "title": "Architecture patterns",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Start as a modular monolith",
+      "icon": "box",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Find real seams",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Split where teams or scale demand",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Record the decision",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Match the pattern to team and scale, not fashion.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A modular monolith keeps options open.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Ports and adapters keep business logic testable.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "An architecture that keeps business logic behind ports with swappable adapters is called ___",
+    "code": "style = '___'  # ports and adapters",
+    "answers": [
+     [
+      "hexagonal"
+     ]
+    ],
+    "hint": "The core does not depend on infrastructure."
+   }
+  },
+  {
+   "concept": "Distributed systems essentials: CAP, quorums, consensus, locks and sagas",
+   "title": "Distributed systems",
+   "examples": [
+    "Quorums and a saga with compensation"
+   ],
+   "body": "Once data lives on several machines, networks fail and clocks disagree. The **CAP theorem** says that when a **partition** (a network split) happens, a system must choose between **consistency** (every read sees the latest write, so some requests are refused) and **availability** (every request gets an answer, possibly stale). The useful reading is not \"pick two\"; partitions are a fact, so you choose behaviour during them, and the **PACELC** extension adds that even without a partition you trade latency against consistency. **Eventual consistency** means replicas converge if writes stop, which is fine for likes and feeds and wrong for balances.\n\n**Quorums** make replicated reads and writes safe. With N replicas, writing to W and reading from R, you read the latest write whenever **R plus W is greater than N**. **Consensus** protocols such as **Raft** and **Paxos** let a group agree on a single leader and an ordered log despite failures, as long as a majority is alive, and they underpin systems like etcd and ZooKeeper; you rarely write one, but you must know what it guarantees. **Distributed locks** need care: a lock held by a paused or partitioned client can expire while the client still believes it owns it, so use **leases** with expiry and **fencing tokens** (a number that increases with each grant, which the resource checks, rejecting stale holders). For multi-service workflows without a global transaction, use a **saga**: a sequence of local transactions, each with a **compensating action** that undoes it (cancel the reservation, refund the payment) if a later step fails. **Two-phase commit** gives atomicity but blocks if the coordinator fails, so it is used sparingly. Design every operation to be **idempotent** and every consumer to tolerate duplicates and reordering.",
+   "motion": {
+    "title": "Distributed systems",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Replicate data",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Choose consistency during partitions",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Use quorums and leases",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Compensate with sagas",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A partition forces a choice between consistency and availability.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "R plus W greater than N overlaps the latest write.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fencing tokens reject stale lock holders.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "To always read the latest write, R plus W must be greater than ___",
+    "code": "N = 3; W = 2; R = 2; ok = R + W > ___",
+    "answers": [
+     [
+      "N"
+     ]
+    ],
+    "hint": "The read set must overlap the write set."
+   }
+  },
+  {
+   "concept": "Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ",
+   "title": "Messaging and Kafka",
+   "examples": [
+    "A partitioned log with consumer groups, offsets and a stale-lock fence"
+   ],
+   "body": "Messaging decouples services in time: the sender does not wait for the receiver. A **message queue** delivers each message to one consumer in a group, which spreads work and smooths bursts; a **publish/subscribe** topic delivers each message to every subscriber. **RabbitMQ** is a broker built around exchanges, queues and routing, with acknowledgements, retries and dead-letter queues, a good fit for task queues and flexible routing. **Apache Kafka** is a distributed, partitioned, replicated **log**: producers append records to topic partitions, consumers track an **offset** per partition, and consumer groups share partitions so each record is processed by one member of a group. Because records are retained for a period, consumers can replay history, which suits event streams, analytics and event sourcing. Ordering is guaranteed only **within a partition**, so choose the partition key (such as the customer id) to keep related events together, and size partitions for parallelism.\n\nDelivery semantics matter. **At-most-once** may lose messages, **at-least-once** may duplicate them (the common default, so consumers must be idempotent), and **exactly-once** effects need idempotent consumers or transactional support end to end. Plan for **poison messages** (retry limits and a dead-letter queue), **backpressure** (consumers that cannot keep up, so monitor lag), **schema evolution** (versioned, compatible schemas) and the **outbox pattern** (write the event and the state change in one local transaction, then publish reliably) so a service never changes data without publishing, or publishes without changing it. **WebSockets** are a different tool: a long-lived two-way connection for pushing updates to clients, which needs sticky routing or a shared fan-out layer to scale.",
+   "motion": {
+    "title": "Messaging and Kafka",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Producer appends event",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Broker stores in partitions",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Consumers read by offset",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Retry or dead-letter failures",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A log lets consumers replay history.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Ordering holds within a partition only.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Make consumers idempotent because duplicates happen.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In Kafka, ordering is guaranteed within a ___",
+    "code": "scope = '___'  # unit of ordering",
+    "answers": [
+     [
+      "partition"
+     ]
+    ],
+    "hint": "Choose the key to keep related events together."
+   }
+  },
+  {
+   "concept": "Reliability, disaster recovery and the AI system design pattern",
+   "title": "Reliability and AI design",
+   "examples": [
+    "RPO and RTO, nines and an AI request budget"
+   ],
+   "body": "**High availability (HA)** removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. **Disaster recovery (DR)** plans for losing a whole site or region. Two numbers drive it: **RPO** (recovery point objective, how much data you can afford to lose, measured as time) and **RTO** (recovery time objective, how long you can be down). Strategies run from **backup and restore** (cheapest, slowest), through **pilot light** and **warm standby**, to **active-active** across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add **authentication** (who are you) and **authorization** (what may you do) at every boundary, with **rate limiting** at the edge and per user to protect capacity (module 47's limiter examples).\n\n**AI system design** applies the same method to a model-centred product. Estimate load in **requests, tokens per request and concurrent streams**, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a **retrieval layer** (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a **model-serving tier** (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an **agent loop** with tool permissions and approval gates where actions have side effects; a **queue and workers** for slow jobs; storage for conversations, documents and feedback; and **evaluation and monitoring** (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).",
+   "motion": {
+    "title": "Reliability and AI design",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Set RPO and RTO",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pick a DR strategy",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Design the AI request path",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Monitor quality and cost",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "RPO is data you can lose, RTO is time you can be down.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Test restores or they are only hopes.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "For AI systems, tokens drive both cost and latency.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "RPO stands for recovery ___ objective",
+    "code": "term = 'recovery ___ objective'  # how much data you can lose",
+    "answers": [
+     [
+      "point"
+     ]
+    ],
+    "hint": "It is measured as time of data loss."
+   }
   }
  ]
 }

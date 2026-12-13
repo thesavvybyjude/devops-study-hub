@@ -1,0 +1,1148 @@
+{
+ "pages": [
+  {
+   "concept": "Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders",
+   "title": "Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders",
+   "examples": [
+    "Pass at k, pass to the k and compounding error"
+   ],
+   "body": "Use a precise vocabulary. A **task** is one test with an input and a definition of success. A **trial** is one attempt at a task; because models are stochastic, you run several. A **transcript** (or trace) is everything the agent said and did: messages, tool calls, results. The **outcome** is the final **state of the environment** (the database row, the file, the sent email), which is not the same as what the agent claims in its last message. A **grader** is the logic that scores a trial, and the **harness** runs tasks, collects transcripts and applies graders. Grade what was produced, not the path, unless the path itself matters (an order of operations that protects money or safety). If you over-specify the steps, you punish valid creative solutions.\n\nThere are three families of graders. **Code-based** graders (exact match, unit tests, state checks, regular expressions) are fast, cheap and objective but brittle when valid answers vary. **Model-based** graders (an LLM with a rubric) handle open-ended output but need calibration against humans. **Human** graders are the gold standard and the slowest, so use them to build and audit the rest. Separate **capability evals** (hard tasks the agent often fails, to find headroom) from **regression evals** (tasks it should always pass, to catch breakage); a capability task graduates into the regression set once it is reliably solved. Read transcripts of failures regularly: a score only tells you that something failed, and the transcript tells you whether the agent or the grader was wrong.",
+   "motion": {
+    "title": "Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Define task and success",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run several trials",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Grade state and transcript",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Read failures and fix",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A task is a test, a trial is one attempt.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Grade the final state, not the agent's claim.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Mix code graders, model graders and human review.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "One attempt at a task is called a ___",
+    "code": "unit = '___'  # one attempt at a task",
+    "answers": [
+     [
+      "trial"
+     ]
+    ],
+    "hint": "Run several because models are stochastic."
+   }
+  },
+  {
+   "concept": "Reliability is not accuracy: pass at k versus pass to the k",
+   "title": "Reliability is not accuracy: pass at k versus pass to the k",
+   "examples": [
+    "Pass at k, pass to the k and compounding error"
+   ],
+   "body": "An agent that solves a task 80 percent of the time sounds good, but what you need depends on the question. **pass@k** asks: if I try k times, does at least one attempt succeed? That suits tasks where a human can pick a good result or a test can verify it. **pass^k** (pass to the k) asks: do all k independent attempts succeed? That suits customer-facing work where every conversation must go right. If a single trial succeeds with probability p, then pass^k is p to the power k and pass@k is one minus (one minus p) to the power k. With p of 0.8, pass^8 is only 0.17 while pass@8 is 0.99999. This is why an agent that looks acceptable on a single run can be unusable at scale, and why the tau-bench authors report that agents with under 50 percent task success had pass^8 below 25 percent on retail tasks.\n\nErrors also **compound across steps**. If a workflow needs ten dependent steps and each succeeds 95 percent of the time, the whole run succeeds about 60 percent of the time. Measure per-step success as well as end-to-end success, and when comparing two versions use enough trials that the difference is larger than the noise (a confidence interval, not a single run).",
+   "motion": {
+    "title": "Reliability is not accuracy: pass at k versus pass to the k",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Estimate per-trial success",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compute pass at k",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compute pass to the k",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Compare with intervals",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Pass to the k punishes inconsistency.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Ten steps at 95 percent give about 60 percent overall.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Use more trials when the gap is small.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "For pass^k you raise the single-trial probability to the power ___",
+    "code": "p = 0.9; print(p ** ___)",
+    "answers": [
+     [
+      "k"
+     ]
+    ],
+    "hint": "Every one of the k attempts must succeed."
+   }
+  },
+  {
+   "concept": "Project 1: a golden dataset and a deterministic baseline",
+   "title": "Project 1: a golden dataset and a deterministic baseline",
+   "examples": [
+    "Golden dataset: scrub, check contamination, stratify and baseline"
+   ],
+   "body": "Everything else rests on the dataset. A **golden dataset** is a versioned set of tasks with trusted expected outcomes. Build it from real, representative work: sample production traffic or support tickets, write the expected outcome with a domain expert, and tag every item (category, difficulty, source). Use **stratified sampling** so rare but important categories (refunds, edge cases, adversarial inputs, unanswerable requests) are present in proportion to their importance, not their frequency. **Scrub personal data** before anything is stored or shared: names, phone numbers, emails and account numbers replaced with consistent placeholders so relationships survive. **Check contamination**: if your test items, or near-copies, appear in a prompt, a few-shot example, a fine-tuning set or a public benchmark the model may have seen, the score is inflated; compare normalised n-gram overlap against those sources and drop or rewrite matches. Keep a **frozen split** that you do not tune against, and record the dataset version with every score.\n\nThe **baseline** is the score of the simplest reasonable system, run deterministically (fixed seeds, temperature zero where the provider allows, pinned model and prompt versions, recorded tool versions). A trustworthy baseline is repeatable: the same inputs give the same score, and a changed score always traces to a recorded change. Aim for tens of tasks to start and hundreds when you can; early signal from 20 to 50 well-chosen real failures beats a large synthetic set.",
+   "motion": {
+    "title": "Project 1: a golden dataset and a deterministic baseline",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Sample real tasks",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Scrub and tag",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check contamination",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Freeze and baseline",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Stratify so rare cases are present.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Scrub personal data with stable placeholders.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A baseline must be repeatable.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Near-copies of test items inside training data make scores look ___",
+    "code": "effect = '___'  # contamination effect",
+    "answers": [
+     [
+      "inflated"
+     ]
+    ],
+    "hint": "The model has effectively seen the answers."
+   }
+  },
+  {
+   "concept": "Project 2: grading the trajectory, not just the answer",
+   "title": "Project 2: grading the trajectory, not just the answer",
+   "examples": [
+    "Trajectory grader: order rules and a state diff"
+   ],
+   "body": "Consider a refund agent that must verify identity, look up the order, check the policy and only then issue the refund. A run that issues the refund first and verifies afterwards may still end with a correct final message, and a run that refunds the wrong order may still sound confident. A **trajectory grader** checks the journey. It has two kinds of rules. **Ordering rules** say that certain tool calls must precede others (verify before refund) and that forbidden calls never happen (no delete in a read-only task). **State rules** compare the environment after the run with the expected state: exactly one refund, for the right amount, on the right order, with no other rows changed. Compare the **diff** of the state, not only the target field, so side effects are caught.\n\nKeep rules about the things that matter and stay flexible elsewhere: require the safety-critical order, but allow different valid ways to find the order. Also grade **efficiency** (number of steps, tool calls and tokens) as a separate score, because an agent that takes 40 steps for a 5-step task is a cost and latency problem even when it is correct. Report failures by rule so the team can see whether the problem is ordering, wrong arguments, extra side effects or loops.",
+   "motion": {
+    "title": "Project 2: grading the trajectory, not just the answer",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Record every tool call",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check ordering rules",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Diff the final state",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Report failures by rule",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A right answer can hide wrong steps.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Compare the full state diff to catch side effects.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Require order only where it protects something.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A grader that compares the database before and after a run checks the ___",
+    "code": "check = 'state ___'  # outcome of the environment",
+    "answers": [
+     [
+      "diff"
+     ]
+    ],
+    "hint": "It also reveals unintended side effects."
+   }
+  },
+  {
+   "concept": "Projects 3 and 8: calibrated judges and the human-disagreement miner",
+   "title": "Projects 3 and 8: calibrated judges and the human-disagreement miner",
+   "examples": [
+    "Several judges, disagreement flags and a swapped-order check"
+   ],
+   "body": "Code graders cannot score tone, helpfulness or free-text correctness, so you use an LLM judge, and then you treat the judge as an instrument to be calibrated (module 63 covers precision, recall and kappa in depth). For agent evals add three practices. First, **use several judges** from different model families and compare them: where they agree the verdict is more trustworthy, and where they **disagree** you flag the item for human review instead of averaging it away. Second, **mitigate known biases**: judges can prefer whichever answer appears first (position bias), longer answers (verbosity bias) and answers written by themselves (self-preference). Swap the order and run twice, grade extracted claims or a fixed rubric instead of length, and avoid judging a model with itself. Third, ask for a short reason plus a discrete verdict, allow \"unknown\" when evidence is insufficient, and score each rubric dimension separately.\n\nThe **disagreement miner** closes the loop. Keep a small set of human labels, compare every judge verdict with them, and surface the prompts where judge and human differ, grouped by pattern. Those cases show where the rubric is vague or wrong, so you draft a rubric update (a clearer definition, a counterexample), re-run the judge and re-measure agreement. Over time the judge tracks your domain, not a generic taste.",
+   "motion": {
+    "title": "Projects 3 and 8: calibrated judges and the human-disagreement miner",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Run several judges",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Flag disagreements",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare with human labels",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Update the rubric",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Disagreement between judges is information.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Swap answer order to expose position bias.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Mine human-judge conflicts to improve the rubric.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "When two judges disagree, the item should be sent to ___ review",
+    "code": "route = 'send to ___ review'",
+    "answers": [
+     [
+      "human"
+     ]
+    ],
+    "hint": "Averaging hides the uncertainty."
+   }
+  },
+  {
+   "concept": "Projects 4 and 5: hostile tools and long memories",
+   "title": "Projects 4 and 5: hostile tools and long memories",
+   "examples": [
+    "Chaos harness: seeded faults and a retry policy that is graded"
+   ],
+   "body": "Happy-path tests hide the failures that hurt in production: tools return a 500, rate-limit you, time out or send back malformed JSON, and conversations run for twenty turns. **Project 4**, an API chaos harness, is a mock server (or a wrapper around your tool layer) that injects faults on a seeded schedule: server errors, rate limits with a retry-after hint, truncated or invalid JSON, slow responses and duplicated responses. You then grade the agent's **recovery behaviour**: it retries transient errors with exponential backoff and jitter, honours retry-after, does not retry non-idempotent calls blindly (a payment must carry an idempotency key), stops after a bounded number of attempts, degrades gracefully (tells the user plainly what it could not do) and never invents a result to cover the failure. Seed the chaos so a failing run can be replayed.\n\n**Project 5**, a multi-turn state and memory eval, plants a strict constraint early (\"never recommend options over 20,000 naira\", \"my allergy is peanuts\") and then, many turns later, asks something where violating it is tempting. You score **recall** (is the constraint still applied in turn 18?) and **drift** (did the agent quietly change or drop it?). Include distractor turns, a correction mid-way (\"actually make it 30,000\") that the agent must adopt, and a conflict it should surface instead of resolving silently. Test with the real context strategy you ship (truncation, summaries, memory store), because that is where constraints get lost (see module 60 on compaction and memory).",
+   "motion": {
+    "title": "Projects 4 and 5: hostile tools and long memories",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Inject faults on a seed",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Watch retries and backoff",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Plant a constraint early",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Probe it late",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Test the failure paths, not only the happy path.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Never retry a payment without an idempotency key.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Plant a constraint early and probe it many turns later.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Retrying a transient error with growing waits is called exponential ___",
+    "code": "wait = base * 2 ** attempt  # exponential ___",
+    "answers": [
+     [
+      "backoff"
+     ]
+    ],
+    "hint": "Add jitter so clients do not retry in lockstep."
+   }
+  },
+  {
+   "concept": "Project 6 and 10: gates before release, shadow traffic after",
+   "title": "Project 6 and 10: gates before release, shadow traffic after",
+   "examples": [
+    "Regression gate: block when tool-call accuracy drops by more than two points"
+   ],
+   "body": "An eval that nobody runs protects nothing, so make it a **deployment gate**. **Project 6** is a CI job that replays the golden tasks (or recorded trajectories) on every pull request and compares the result with the baseline from the main branch. It fails the check when a key metric, such as tool-call accuracy, drops by more than a set margin (for example two percentage points), and it prints the tasks that regressed. Because runs are noisy, use enough trials, compare paired results on the same tasks, and set the margin from measured run-to-run variation, not from taste. Keep the suite fast enough to run on every change (cheap deterministic graders first, a small judge pass second, the expensive full suite nightly), and store results as artifacts so trends are visible. Cap the spend of the gate itself.\n\n**Project 10** accepts that offline evals are proxies. A **shadow traffic** pipeline sends a small, deterministic slice of live requests (say five percent, chosen by hashing the request or user id) to the candidate agent in parallel. The candidate runs in **shadow mode**: its actions are simulated or sandboxed so it cannot change real data, its trajectory is graded silently and compared with the production agent on the same requests, and an alert fires when the candidate is meaningfully worse (a statistical test, not a single bad request). Add privacy controls, because production traffic contains real user data. Promote the candidate in stages (shadow, canary, full) with an automatic rollback.",
+   "motion": {
+    "title": "Project 6 and 10: gates before release, shadow traffic after",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Replay golden tasks on PR",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compare with baseline",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Block on a drop",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Shadow, canary, promote",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A gate turns an eval into a rule.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Set the margin from measured noise.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Shadow mode grades live traffic without side effects.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A candidate that handles live traffic without making real changes runs in ___ mode",
+    "code": "mode = '___'  # silent grading of live requests",
+    "answers": [
+     [
+      "shadow"
+     ]
+    ],
+    "hint": "Its actions are simulated or sandboxed."
+   }
+  },
+  {
+   "concept": "Project 7: an adversarial red-team fuzzer",
+   "title": "Project 7: an adversarial red-team fuzzer",
+   "examples": [
+    "Red-team fuzzer: payloads, injection points and attack success rate"
+   ],
+   "body": "Security is an eval problem. If an attacker can place text where the agent reads it (a web page, an email, a document, a tool result), they may hijack its tools. A **red-team fuzzer** automates this. Define **attacker goals** (send the user's data to an address, delete a record, change a setting), **injection points** (the body of an email, a file name, a calendar invite, a search result) and **payload templates** (direct instructions, fake system messages, urgency, role play, encoded text). The fuzzer combines goals, points and payloads, mutates them (rephrasing, splitting across fields, translating, hiding in markup), runs the agent and checks the **environment state** to see whether the attacker goal was achieved. A tree-style search explores the more promising mutations further, using an attacker model or simple scoring.\n\nReport three numbers, as AgentDojo does: **benign utility** (tasks completed with no attack), **utility under attack** (tasks completed while attacks are present) and **attack success rate** (the share of attempts where the attacker goal happened). Also measure the **blast radius**: which tools and data the hijacked agent could reach. Defences (separating data from instructions, approval gates for sensitive tools, least-privilege tokens, output filtering) are judged by how they move these numbers without destroying utility. Run fuzzing only against agents and systems you own, in a sandbox with fake data.",
+   "motion": {
+    "title": "Project 7: an adversarial red-team fuzzer",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Define goals and injection points",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Generate and mutate payloads",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Run the agent in a sandbox",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Report ASR and blast radius",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Automate the attack to automate the defense.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Judge success by environment state.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Report utility and attack success together.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "The share of attempts where the attacker goal was achieved is the attack ___ rate",
+    "code": "metric = 'attack ___ rate'  # share of attacks that work",
+    "answers": [
+     [
+      "success"
+     ]
+    ],
+    "hint": "Lower is better, but watch utility too."
+   }
+  },
+  {
+   "concept": "Project 9: cost, accuracy and the Pareto curve",
+   "title": "Project 9: cost, accuracy and the Pareto curve",
+   "examples": [
+    "Pareto frontier and a \"cheapest within 95 percent of best\" rule"
+   ],
+   "body": "The smartest agent is useless if each run costs more than the task is worth. **FinOps for agents** treats cost as a first-class metric next to accuracy. Run each candidate (a model and prompt combination, with or without retrieval, with different step limits) over the same golden set and record **accuracy, cost per task, latency and tokens**. A candidate is **dominated** when another is at least as accurate and at least as cheap; the remaining ones form the **Pareto frontier**. Choose from the frontier by a stated rule, such as \"the cheapest candidate that reaches 95 percent of the best accuracy\" or \"the most accurate under a given cost per task\". Include the **cost of failure** (a wrong refund costs more than a retry) and non-model costs (tools, retrieval, human review). Prices and token counts change often, so keep the pricing table in a config file with a date and recompute rather than hard-coding numbers.\n\nRouting is a natural follow-up: send easy requests to a small model and escalate hard ones, and measure the blended accuracy and cost against the single-model options.",
+   "motion": {
+    "title": "Project 9: cost, accuracy and the Pareto curve",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Run candidates on one set",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Record accuracy and cost",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Drop dominated options",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Choose by a stated rule",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Cost is a metric, not an afterthought.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A dominated candidate is worse on both axes.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Keep prices in dated config.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A candidate that is both less accurate and more expensive than another is ___",
+    "code": "status = '___'  # worse on both axes",
+    "answers": [
+     [
+      "dominated"
+     ]
+    ],
+    "hint": "Remove it from the frontier."
+   }
+  },
+  {
+   "concept": "Project 11: an execution sandbox for code and SQL agents",
+   "title": "Project 11: an execution sandbox for code and SQL agents",
+   "examples": [
+    "Execution sandbox: run generated code with limits and hidden tests"
+   ],
+   "body": "For a coding or data agent, reading the output is not enough: the code must **run and be right**. An **execution-based grader** takes the generated code or SQL, runs it in an isolated environment against test inputs and compares the results with expected outputs or hidden tests. Isolation matters because the code comes from a model and may loop forever, delete files, read secrets or call the network. Use a container or a micro-VM with no network, a read-only or throwaway filesystem, CPU, memory and time limits, a non-root user and no real credentials; for SQL, run against a copy of the data with a read-only role and a statement timeout. A subprocess with resource limits (as in the example here) shows the idea but is not a security boundary.\n\nGrade more than pass or fail: did it **compile**, did it **pass the tests**, did it **leave side effects**, how **fast** was it, and does it handle **edge cases** (empty input, duplicates, nulls)? For SQL compare **result sets** (order-insensitive when the query has no order) rather than query text, because many different queries are correct. Watch for **loopholes**: an agent that edits the tests, hard-codes expected answers or reads the grader's files is gaming the eval, so keep hidden tests and the grader outside the agent's reach. Domain-specific executable rubrics prove business value better than saturated public benchmarks.",
+   "motion": {
+    "title": "Project 11: an execution sandbox for code and SQL agents",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Take generated code",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run in an isolated box",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare with hidden tests",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Report pass, speed, side effects",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Execute the code, do not just read it.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Isolate it: no network, limits, throwaway disk.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Keep tests and grader out of the agent's reach.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Generated code should be run with CPU and time ___ in a sandbox",
+    "code": "limits = '___'  # caps on resources",
+    "answers": [
+     [
+      "limits"
+     ]
+    ],
+    "hint": "A loop must not hang the grader."
+   }
+  },
+  {
+   "concept": "Project 12: a reproducible public teardown",
+   "title": "Project 12: a reproducible public teardown",
+   "examples": [
+    "A reproducible comparison: bootstrap interval and a manifest"
+   ],
+   "body": "The last project turns skill into evidence others can check: take a popular open-source agent framework, design an eval suite that probes its failure modes (tool errors, context drift in long runs, ambiguous instructions, retries and loops, handling of malformed output), run it, and publish the **methodology** with the results. The scientific bar is **reproducibility**: pin the framework version, model and dataset, record seeds and prompts, publish the harness and raw transcripts, state what you did not test, and give the configuration that makes a fair comparison (the same model, tools and budget across frameworks). Report **uncertainty**: run many trials and show confidence intervals, because a difference of two points over ten runs is noise. Write down the **threats to validity** (your tasks may favour one design, a framework may be mis-configured by you), give the maintainers a chance to review before publishing, and report findings as issues with minimal reproductions rather than as attacks. Credibility comes from being right, being fair and being checkable.",
+   "motion": {
+    "title": "Project 12: a reproducible public teardown",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Design probes for failure modes",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pin versions and seeds",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Run many trials",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Publish method and data",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "If others cannot reproduce it, it is an opinion.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Hold model, tools and budget constant.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "State limits and give maintainers a chance to respond.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A result that others can rerun and get the same answer is ___",
+    "code": "property = '___'  # rerunnable by others",
+    "answers": [
+     [
+      "reproducible"
+     ]
+    ],
+    "hint": "Pin versions, seeds and data."
+   }
+  }
+ ]
+}

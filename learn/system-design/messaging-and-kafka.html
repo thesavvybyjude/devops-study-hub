@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ · Bonus: System Design, Project by Project · DevOps Study Hub</title>
+<meta name="description" content="Messaging decouples services in time: the sender does not wait for the receiver. A message queue delivers each message to one consumer in a group, which…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/messaging-and-kafka.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta property="og:description" content="Messaging decouples services in time: the sender does not wait for the receiver. A message queue delivers each message to one consumer in a group, which…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/messaging-and-kafka.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ · Bonus: System Design, Project by Project · DevOps Study Hub">
+<meta name="twitter:description" content="Messaging decouples services in time: the sender does not wait for the receiver. A message queue delivers each message to one consumer in a group, which…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ", "description": "Messaging decouples services in time: the sender does not wait for the receiver. A message queue delivers each message to one consumer in a group, which…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/messaging-and-kafka.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Messaging and Kafka", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/messaging-and-kafka.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ</h1>
+<p class="meta">Module 47 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Messaging decouples services in time: the sender does not wait for the receiver. A <strong>message queue</strong> delivers each message to one consumer in a group, which spreads work and smooths bursts; a <strong>publish/subscribe</strong> topic delivers each message to every subscriber. <strong>RabbitMQ</strong> is a broker built around exchanges, queues and routing, with acknowledgements, retries and dead-letter queues, a good fit for task queues and flexible routing. <strong>Apache Kafka</strong> is a distributed, partitioned, replicated <strong>log</strong>: producers append records to topic partitions, consumers track an <strong>offset</strong> per partition, and consumer groups share partitions so each record is processed by one member of a group. Because records are retained for a period, consumers can replay history, which suits event streams, analytics and event sourcing. Ordering is guaranteed only <strong>within a partition</strong>, so choose the partition key (such as the customer id) to keep related events together, and size partitions for parallelism.</p>
+<p>Delivery semantics matter. <strong>At-most-once</strong> may lose messages, <strong>at-least-once</strong> may duplicate them (the common default, so consumers must be idempotent), and <strong>exactly-once</strong> effects need idempotent consumers or transactional support end to end. Plan for <strong>poison messages</strong> (retry limits and a dead-letter queue), <strong>backpressure</strong> (consumers that cannot keep up, so monitor lag), <strong>schema evolution</strong> (versioned, compatible schemas) and the <strong>outbox pattern</strong> (write the event and the state change in one local transaction, then publish reliably) so a service never changes data without publishing, or publishes without changing it. <strong>WebSockets</strong> are a different tool: a long-lived two-way connection for pushing updates to clients, which needs sticky routing or a shared fan-out layer to scale.</p>
+<ul>
+<li><strong>Queue versus pub/sub:</strong> one consumer per message versus every subscriber.</li>
+<li><strong>Kafka:</strong> partitioned replicated log, offsets, consumer groups, replay.</li>
+<li><strong>RabbitMQ:</strong> broker with exchanges, routing, acknowledgements and dead letters.</li>
+<li><strong>At-least-once plus idempotent consumers:</strong> the practical default.</li>
+<li><strong>Outbox pattern:</strong> keep state and events consistent.</li>
+</ul>
+<!-- flow: Producer appends event:server|Broker stores in partitions:db|Consumers read by offset:eye|Retry or dead-letter failures:check -->
+<!-- say: A log lets consumers replay history. | Ordering holds within a partition only. | Make consumers idempotent because duplicates happen. -->
+<!-- ex: 17 -->
+<!-- q: In Kafka, ordering is guaranteed within a ___ | scope = '___'  # unit of ordering | partition | Choose the key to keep related events together. --></div>
+<p>Messaging decouples services in time: the sender does not wait for the receiver. A <strong>message queue</strong> delivers each message to one consumer in a group, which spreads work and smooths bursts; a <strong>publish/subscribe</strong> topic delivers each message to every subscriber. <strong>RabbitMQ</strong> is a broker built around exchanges, queues and routing, with acknowledgements, retries and dead-letter queues, a good fit for task queues and flexible routing. <strong>Apache Kafka</strong> is a distributed, partitioned, replicated <strong>log</strong>: producers append records to topic partitions, consumers track an <strong>offset</strong> per partition, and consumer groups share partitions so each record is processed by one member of a group. Because records are retained for a period, consumers can replay history, which suits event streams, analytics and event sourcing. Ordering is guaranteed only <strong>within a partition</strong>, so choose the partition key (such as the customer id) to keep related events together, and size partitions for parallelism.</p>
+<p>Delivery semantics matter. <strong>At-most-once</strong> may lose messages, <strong>at-least-once</strong> may duplicate them (the common default, so consumers must be idempotent), and <strong>exactly-once</strong> effects need idempotent consumers or transactional support end to end. Plan for <strong>poison messages</strong> (retry limits and a dead-letter queue), <strong>backpressure</strong> (consumers that cannot keep up, so monitor lag), <strong>schema evolution</strong> (versioned, compatible schemas) and the <strong>outbox pattern</strong> (write the event and the state change in one local transaction, then publish reliably) so a service never changes data without publishing, or publishes without changing it. <strong>WebSockets</strong> are a different tool: a long-lived two-way connection for pushing updates to clients, which needs sticky routing or a shared fan-out layer to scale.</p>
+<p class="flow"><b>The animation shows:</b> Producer appends event → Broker stores in partitions → Consumers read by offset → Retry or dead-letter failures. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A partitioned log with consumer groups, offsets and a stale-lock fence</h3><pre tabindex="0"><code class="language-python">import hashlib
+
+class Log:
+    def __init__(self, partitions=3):
+        self.parts = [[] for _ in range(partitions)]
+    def append(self, key, value):
+        p = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(self.parts)
+        self.parts[p].append((key, value)); return p
+
+log = Log()
+for i, key in enumerate([&quot;ada&quot;, &quot;tunde&quot;, &quot;ada&quot;, &quot;chi&quot;, &quot;tunde&quot;, &quot;ada&quot;]):
+    log.append(key, f&quot;event{i}&quot;)
+print(&quot;per-partition contents:&quot;, [[v for _, v in p] for p in log.parts])
+
+class Consumer:
+    def __init__(self, name, partitions): self.name, self.partitions, self.offsets = name, partitions, {p: 0 for p in partitions}
+    def poll(self, log):
+        out = []
+        for p in self.partitions:
+            while self.offsets[p] &lt; len(log.parts[p]):
+                out.append(log.parts[p][self.offsets[p]]); self.offsets[p] += 1
+        return out
+group = [Consumer(&quot;c1&quot;, [0, 1]), Consumer(&quot;c2&quot;, [2])]          # one group: each partition has exactly one owner
+for c in group: print(c.name, &quot;read&quot;, [v for _, v in c.poll(log)])
+print(&quot;lag after reading:&quot;, [len(log.parts[p]) - c.offsets[p] for c in group for p in c.partitions])
+
+class FencedResource:
+    def __init__(self): self.highest = 0
+    def write(self, token, data):
+        if token &lt; self.highest: return f&quot;rejected stale holder (token {token} &lt; {self.highest})&quot;
+        self.highest = token; return f&quot;accepted token {token}: {data}&quot;
+res = FencedResource()
+print(res.write(34, &quot;from client A&quot;))
+print(res.write(35, &quot;from client B after A's lease expired&quot;))
+print(res.write(34, &quot;late write from paused client A&quot;))
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In Kafka, ordering is guaranteed within a ___</p><pre tabindex="0"><code>scope = &#x27;___&#x27;  # unit of ordering</code></pre><p class="hint">Hint: Choose the key to keep related events together.</p>
+<p class="cta"><a class="btn" href="../../#system-design/messaging-and-kafka">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="distributed-systems.html">❮ Distributed systems</a><a rel="next" href="reliability-and-ai-design.html">Reliability and AI design ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

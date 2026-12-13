@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Least privilege and the cluster-admin trap</h1>
-<p class="meta">Module 21 of 66 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<p class="meta">Module 21 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
 <div class="lead"><p>The classic root cause of cluster-wide compromise is a "temporary" <code>cluster-admin</code> binding added to make a deploy work and never removed. If CI holds it, anyone who steals the CI token can read all Secrets, delete workloads and change any namespace. That is the <strong>blast radius</strong>: how much damage one stolen identity can do.</p>
 <p>The fix is a narrow Role (for example, <code>get/list/watch/create/update/patch</code> on <code>deployments</code> in one namespace) plus regular audits. Watch for dangerous verbs and resources: <code>*</code> wildcards, <code>secrets</code> with <code>get/list</code>, <code>pods/exec</code>, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and anything that can create pods (creating a pod is a way to reach Secrets and nodes).</p></div>
 <p>Imagine giving the building's master key to a delivery driver because one door was stuck. If they lose it, every room is open. That is the cluster-admin trap. A pipeline fails once, someone binds cluster-admin to the CI account so it will work, and nobody ever removes it.</p>
