@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 6: Concurrency, async I/O, connection pools and backpressure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="A server with one thread per connection runs out of memory long before it runs out of work. Async I/O uses an event loop: one thread waits on many sockets…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-6-concurrency-async-i-o-connection-pools-a.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Stage 6: Concurrency, async I/O, connection pools and backpressure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="A server with one thread per connection runs out of memory long before it runs out of work. Async I/O uses an event loop: one thread waits on many sockets…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-6-concurrency-async-i-o-connection-pools-a.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 6: Concurrency, async I/O, connection pools and backpressure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="A server with one thread per connection runs out of memory long before it runs out of work. Async I/O uses an event loop: one thread waits on many sockets…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 6: Concurrency, async I/O, connection pools and backpressure", "description": "A server with one thread per connection runs out of memory long before it runs out of work. Async I/O uses an event loop: one thread waits on many sockets…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-6-concurrency-async-i-o-connection-pools-a.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Stage 6: Concurrency, async I/O, connection pools and backpressure", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-6-concurrency-async-i-o-connection-pools-a.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Stage 6: Concurrency, async I/O, connection pools and backpressure</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-14</p>
+<div class="lead"><p>A server with one thread per connection runs out of memory long before it runs out of work. <strong>Async I/O</strong> uses an <strong>event loop</strong>: one thread waits on many sockets and resumes tasks when data arrives, so waiting costs almost nothing, but one blocking call stalls everyone. CPU-heavy work belongs in a thread or process pool, not on the loop.</p>
+<p>Databases cannot accept unlimited connections, so a <strong>connection pool</strong> caps them, and a proxy such as PgBouncer shares a few server connections among many clients. In transaction pooling mode a connection is lent only for one transaction, which breaks session features such as prepared statements, <code>SET</code>, <code>LISTEN</code> and advisory locks. <strong>Backpressure</strong> means a full queue says no (or slows the producer) instead of growing without bound; a bounded queue and a semaphore turn overload into a fast, clear rejection.</p>
+<ul>
+<li><strong>Event loop:</strong> one thread, many waiting sockets.</li>
+<li><strong>Pool:</strong> a fixed number of database connections.</li>
+<li><strong>Pool modes:</strong> session, transaction, statement.</li>
+<li><strong>Bounded queue:</strong> overload becomes a rejection.</li>
+<li><strong>Semaphore:</strong> limits concurrent work.</li>
+</ul>
+<!-- flow: Many requests:users|Bounded queue:box|Pool of 20:db|Work:gear|Reject when full:shield -->
+<!-- say: Opening ten thousand connections would crash the database. | A pool caps concurrent work. | A full queue rejects instead of growing. -->
+<!-- ex: 8 -->
+<!-- q: What primitive limits how many tasks run at once in async code? | limiter = asyncio.___(20) | Semaphore | Counts permits. --></div>
+<p>A server with one thread per connection runs out of memory long before it runs out of work. <strong>Async I/O</strong> uses an <strong>event loop</strong>: one thread waits on many sockets and resumes tasks when data arrives, so waiting costs almost nothing, but one blocking call stalls everyone. CPU-heavy work belongs in a thread or process pool, not on the loop.</p>
+<p>Databases cannot accept unlimited connections, so a <strong>connection pool</strong> caps them, and a proxy such as PgBouncer shares a few server connections among many clients. In transaction pooling mode a connection is lent only for one transaction, which breaks session features such as prepared statements, <code>SET</code>, <code>LISTEN</code> and advisory locks. <strong>Backpressure</strong> means a full queue says no (or slows the producer) instead of growing without bound; a bounded queue and a semaphore turn overload into a fast, clear rejection.</p>
+<p class="flow"><b>The animation shows:</b> Many requests → Bounded queue → Pool of 20 → Work → Reject when full. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Ten thousand requests through a pool of twenty</h3><p>A semaphore limits concurrent work and a bounded queue rejects overflow, so peak connections stay at twenty. The unbounded version opens ten thousand.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;10,000 requests, 20 database connections: a semaphore pool and a bounded queue give backpressure.&quot;&quot;&quot;
+import asyncio, time
+async def main():
+    POOL, REQUESTS = 20, 10000
+    sem, live, peak, done, rejected = asyncio.Semaphore(POOL), [0], [0], [0], [0]
+    async def query():
+        async with sem:                                   # at most POOL connections are ever in use
+            live[0] += 1; peak[0] = max(peak[0], live[0])
+            await asyncio.sleep(0.002); live[0] -= 1; done[0] += 1
+    q = asyncio.Queue(maxsize=200)                        # bounded: a full queue means &quot;slow down&quot;
+    async def worker():
+        while True:
+            await q.get(); await query(); q.task_done()
+    workers = [asyncio.create_task(worker()) for _ in range(POOL)]
+    t0 = time.perf_counter()
+    for _ in range(REQUESTS):
+        try: q.put_nowait(1)
+        except asyncio.QueueFull:
+            rejected[0] += 1; await asyncio.sleep(0.001)  # shed or wait; here we wait then retry once
+            await q.put(1)
+    await q.join(); [w.cancel() for w in workers]
+    print(f&quot;{done[0]} requests done, peak connections in use = {peak[0]} (limit {POOL}), times the queue was full = {rejected[0]}&quot;)
+    print(f&quot;elapsed {time.perf_counter()-t0:.1f}s; throughput is bounded by pool/latency = {POOL/0.002:.0f}/s&quot;)
+    assert peak[0] &lt;= POOL and done[0] == REQUESTS
+    naive = [0]
+    async def naive_one():
+        naive[0] += 1; await asyncio.sleep(0.01)
+    await asyncio.gather(*(naive_one() for _ in range(REQUESTS)))
+    print(f&quot;unbounded gather opened {naive[0]} 'connections' at once; a Postgres default of 100 would refuse most of them&quot;)
+asyncio.run(main())
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What primitive limits how many tasks run at once in async code?</p><pre tabindex="0"><code>limiter = asyncio.___(20)</code></pre><p class="hint">Hint: Counts permits.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/stage-6-concurrency-async-i-o-connection-pools-a">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stage-5-caching-strategies-invalidation-stampede.html">❮ Stage 5: Caching strategies: invalidation, stampedes and consistent hashing</a><a rel="next" href="stage-7-infrastructure-as-code-and-orchestration.html">Stage 7: Infrastructure as code and orchestration for backend services ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-14 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

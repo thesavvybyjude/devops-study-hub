@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 1: Distributed systems: consistency, consensus and failure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. CAP…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-1-distributed-systems-consistency-consensu.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Stage 1: Distributed systems: consistency, consensus and failure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. CAP…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-1-distributed-systems-consistency-consensu.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 1: Distributed systems: consistency, consensus and failure · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. CAP…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 1: Distributed systems: consistency, consensus and failure", "description": "Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. CAP…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-1-distributed-systems-consistency-consensu.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Stage 1: Distributed systems: consistency, consensus and failure", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-1-distributed-systems-consistency-consensu.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Stage 1: Distributed systems: consistency, consensus and failure</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-14</p>
+<div class="lead"><p>Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. <strong>CAP</strong> says that during a partition you must choose between answering every request (availability) and answering correctly (consistency). <strong>PACELC</strong> adds the everyday case: with no partition you still trade latency against consistency. Neither is a product label; each operation in a system can sit at a different point.</p>
+<p>Two patterns carry most of the practical weight. <strong>Consensus</strong> (Raft, Paxos) lets a majority agree on one ordered log, so a cluster survives minority failures and never accepts a write that a majority has not seen. <strong>Sagas</strong> replace distributed transactions for business workflows: each step has a compensating action, and a retry with the same <strong>idempotency key</strong> changes nothing. Two-phase commit blocks when its coordinator dies, which is why services avoid it across boundaries. A stale leader that does not know it was replaced causes <strong>split-brain</strong>; terms or fencing tokens make the old leader's writes fail.</p>
+<ul>
+<li><strong>CAP and PACELC:</strong> the trade-off during a partition, and latency versus consistency otherwise.</li>
+<li><strong>Quorum:</strong> a majority (3 of 5) must agree, so two sides of a partition can never both commit.</li>
+<li><strong>Saga:</strong> local transactions plus compensations, instead of one global lock.</li>
+<li><strong>Idempotency key:</strong> the same request twice has the effect of once.</li>
+<li><strong>Fencing:</strong> a term or token number that makes a stale leader's writes fail.</li>
+</ul>
+<!-- flow: Request:users|Leader log:db|Majority acks:check|Commit:gear|Stale leader fenced:shield -->
+<!-- say: A write commits only when a majority has it. | A minority side cannot commit anything. | A stale leader is rejected because its term is old. -->
+<!-- ex: 0,1 -->
+<!-- q: In a 5-node cluster, how many nodes must acknowledge a write for a majority? | needed = 5 // 2 + ___ | 1 | Half, rounded down, plus one. --></div>
+<p>Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. <strong>CAP</strong> says that during a partition you must choose between answering every request (availability) and answering correctly (consistency). <strong>PACELC</strong> adds the everyday case: with no partition you still trade latency against consistency. Neither is a product label; each operation in a system can sit at a different point.</p>
+<p>Two patterns carry most of the practical weight. <strong>Consensus</strong> (Raft, Paxos) lets a majority agree on one ordered log, so a cluster survives minority failures and never accepts a write that a majority has not seen. <strong>Sagas</strong> replace distributed transactions for business workflows: each step has a compensating action, and a retry with the same <strong>idempotency key</strong> changes nothing. Two-phase commit blocks when its coordinator dies, which is why services avoid it across boundaries. A stale leader that does not know it was replaced causes <strong>split-brain</strong>; terms or fencing tokens make the old leader's writes fail.</p>
+<p class="flow"><b>The animation shows:</b> Request → Leader log → Majority acks → Commit → Stale leader fenced. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A booking saga with compensations and idempotency keys</h3><p>Three steps (flight, hotel, payment) run as local transactions. When payment fails, the completed steps are undone in reverse order, and a retry of an order that already finished changes nothing.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A booking saga across three services, with compensations and idempotency keys.&quot;&quot;&quot;
+class Service:
+    def __init__(self, name, fail_on=None):
+        self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}
+    def do(self, key, order):                      # idempotent: same key, same answer
+        if key in self.done:
+            return self.done[key]
+        if self.fail_on == order:
+            raise RuntimeError(f&quot;{self.name} unavailable&quot;)
+        self.state[order] = &quot;held&quot;
+        self.done[key] = f&quot;{self.name}:{order}:held&quot;
+        return self.done[key]
+    def undo(self, key, order):                    # compensation is idempotent too
+        self.state[order] = &quot;released&quot;
+        return f&quot;{self.name}:{order}:released&quot;
+
+def run_saga(order, services, ledger):
+    completed = []
+    for svc in services:
+        try:
+            ledger.append(svc.do(f&quot;{order}-{svc.name}&quot;, order))
+            completed.append(svc)
+        except RuntimeError as e:
+            ledger.append(f&quot;FAILED {e}; compensating {len(completed)} step(s)&quot;)
+            for done in reversed(completed):       # undo in reverse order
+                ledger.append(done.undo(f&quot;{order}-{done.name}-undo&quot;, order))
+            return &quot;rolled back&quot;
+    return &quot;booked&quot;
+
+flight, hotel, pay = Service(&quot;flight&quot;), Service(&quot;hotel&quot;), Service(&quot;payment&quot;, fail_on=&quot;o2&quot;)
+log = []
+print(&quot;o1:&quot;, run_saga(&quot;o1&quot;, [flight, hotel, pay], log))
+print(&quot;o2:&quot;, run_saga(&quot;o2&quot;, [flight, hotel, pay], log))
+print(*log, sep=&quot;\n&quot;)
+print(&quot;states:&quot;, {s.name: s.state for s in (flight, hotel, pay)})
+before = dict(flight.state)
+run_saga(&quot;o1&quot;, [flight, hotel, pay], [])           # a client retry of o1 must not double-book
+assert flight.state == before and len(flight.done) == 2
+print(&quot;retry of o1 changed nothing:&quot;, True)
+</code></pre>
+<h3>A five-node cluster split by a partition</h3><p>The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. After the partition heals every log matches. This is a simulation of the idea, not Raft itself.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenced by its term.&quot;&quot;&quot;
+class Node:
+    def __init__(self, i): self.id, self.log, self.term, self.up = i, [], 1, True
+nodes = [Node(i) for i in range(5)]
+partition = {0, 1, 2}                      # nodes 0-2 can talk to each other; 3-4 are cut off
+def write(leader, value, reachable):
+    acks = [n for n in nodes if n.id in reachable and n.term &lt;= leader.term]
+    if len(acks) * 2 &lt;= len(nodes):        # need a strict majority of ALL nodes
+        return f&quot;REJECT {value!r}: only {len(acks)}/5 reachable&quot;
+    for n in acks: n.log.append((leader.term, value))
+    return f&quot;COMMIT {value!r} on {len(acks)}/5&quot;
+print(&quot;healthy   :&quot;, write(nodes[0], &quot;a&quot;, {0, 1, 2, 3, 4}))
+print(&quot;majority  :&quot;, write(nodes[0], &quot;b&quot;, partition))
+print(&quot;minority  :&quot;, write(nodes[3], &quot;c&quot;, {3, 4}))
+print(&quot;logs      :&quot;, [[v for _, v in n.log] for n in nodes])
+for n in nodes[:3]: n.term = 2             # the majority side elected a new leader at term 2
+print(&quot;old leader:&quot;, write(nodes[3], &quot;d&quot;, {0, 1, 2, 3, 4}))   # term 1 &lt; term 2: fenced out
+nodes[3].term = nodes[4].term = 2
+for n in nodes[3:]:                        # heal: followers copy the leader's log
+    n.log = list(nodes[0].log)
+print(&quot;after heal:&quot;, [[v for _, v in n.log] for n in nodes])
+assert all(n.log == nodes[0].log for n in nodes)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In a 5-node cluster, how many nodes must acknowledge a write for a majority?</p><pre tabindex="0"><code>needed = 5 // 2 + ___</code></pre><p class="hint">Hint: Half, rounded down, plus one.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/stage-1-distributed-systems-consistency-consensu">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../spec-driven-dev/ladder-and-projects.html">❮ Ladder and projects</a><a rel="next" href="stage-2-database-internals-b-trees-lsm-trees-the.html">Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-14 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

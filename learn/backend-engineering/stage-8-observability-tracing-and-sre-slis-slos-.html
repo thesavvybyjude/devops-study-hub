@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Observability means you can ask new questions of a running system from its outputs: metrics for trends, logs for detail and traces for the path of one…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Observability means you can ask new questions of a running system from its outputs: metrics for trends, logs for detail and traces for the path of one…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Observability means you can ask new questions of a running system from its outputs: metrics for trends, logs for detail and traces for the path of one…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates", "description": "Observability means you can ask new questions of a running system from its outputs: metrics for trends, logs for detail and traces for the path of one…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-14</p>
+<div class="lead"><p>Observability means you can ask new questions of a running system from its outputs: <strong>metrics</strong> for trends, <strong>logs</strong> for detail and <strong>traces</strong> for the path of one request. <strong>OpenTelemetry</strong> standardises how they are produced, and the W3C <code>traceparent</code> header carries a trace id and parent span id across services so the spans join into one tree. Finding the bottleneck means comparing <strong>self time</strong> (a span's own work) rather than total time.</p>
+<p>An <strong>SLI</strong> is a measured ratio such as good requests over all requests; an <strong>SLO</strong> is the target, for example 99.9% over 30 days; the <strong>error budget</strong> is what is left (0.1%, about 43 minutes of full outage). Alerting on the <strong>burn rate</strong> pages you when the budget is being spent too fast: the Google SRE Workbook suggests paging at 14.4 times the sustainable pace over one hour (2% of the budget) with a short confirming window, and a slower ticket for gentler burns. Percentiles cannot be averaged across hosts; merge samples or histograms first.</p>
+<ul>
+<li><strong>Three signals:</strong> metrics, logs, traces.</li>
+<li><strong>traceparent:</strong> carries trace id and parent span id.</li>
+<li><strong>SLI, SLO, budget:</strong> measure, target, allowance.</li>
+<li><strong>Burn rate:</strong> how fast the budget is spent.</li>
+<li><strong>Percentiles:</strong> never average them.</li>
+</ul>
+<!-- flow: Request:users|Spans across services:eye|SLI ratio:chart|Burn rate alert:shield|Page or ticket:check -->
+<!-- say: Each service passes the trace context on. | The error budget is what the target leaves over. | Alert on how fast the budget burns. -->
+<!-- ex: 11,12 -->
+<!-- q: A 99.9% SLO leaves what error budget fraction? | budget = 1 - ___ | 0.999 | Target is 99.9%. --></div>
+<p>Observability means you can ask new questions of a running system from its outputs: <strong>metrics</strong> for trends, <strong>logs</strong> for detail and <strong>traces</strong> for the path of one request. <strong>OpenTelemetry</strong> standardises how they are produced, and the W3C <code>traceparent</code> header carries a trace id and parent span id across services so the spans join into one tree. Finding the bottleneck means comparing <strong>self time</strong> (a span's own work) rather than total time.</p>
+<p>An <strong>SLI</strong> is a measured ratio such as good requests over all requests; an <strong>SLO</strong> is the target, for example 99.9% over 30 days; the <strong>error budget</strong> is what is left (0.1%, about 43 minutes of full outage). Alerting on the <strong>burn rate</strong> pages you when the budget is being spent too fast: the Google SRE Workbook suggests paging at 14.4 times the sustainable pace over one hour (2% of the budget) with a short confirming window, and a slower ticket for gentler burns. Percentiles cannot be averaged across hosts; merge samples or histograms first.</p>
+<p class="flow"><b>The animation shows:</b> Request → Spans across services → SLI ratio → Burn rate alert → Page or ticket. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Error budgets, burn-rate alerts and why percentiles cannot be averaged</h3><p>The budget for 99.9% over thirty days is about 43 minutes. A two-window burn-rate rule fires during a simulated incident, and averaging two hosts' p99 values gives a wrong answer.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Error budgets, burn-rate paging, and why you cannot average p99s.&quot;&quot;&quot;
+import random
+slo, days = 0.999, 30
+budget_min = (1 - slo) * days * 24 * 60
+print(f&quot;99.9% over {days} days allows {budget_min:.1f} minutes of full outage&quot;)
+for window_h, pct in ((1, 2), (6, 5), (72, 10)):                   # the workbook's page/ticket tiers
+    burn = pct / 100 * days * 24 / window_h
+    print(f&quot;  burning {pct}% of the budget in {window_h}h means a burn rate of {burn:.1f}x the sustainable pace&quot;)
+rnd = random.Random(3)
+errs = [0.0005] * 300 + [0.05] * 40 + [0.0005] * 80                # error ratio per minute: a 40-minute incident
+def page(errs, t, long_m, short_m, burn):                          # BOTH windows must exceed the threshold
+    avg = lambda w: sum(errs[max(0, t-w+1):t+1]) / min(w, t+1)
+    return avg(long_m) &gt; burn * (1 - slo) and avg(short_m) &gt; burn * (1 - slo)
+fired = [t for t in range(len(errs)) if page(errs, t, 60, 5, 14.4)]
+print(f&quot;alert fires at minute {fired[0]} and clears at minute {fired[-1]+1} (incident ran minutes 300-339)&quot;)
+def p99(xs): s = sorted(xs); return s[int(0.99 * len(s)) - 1]
+fast = [rnd.gauss(50, 5) for _ in range(9900)]; slow = [rnd.gauss(400, 40) for _ in range(100)]
+print(f&quot;p99 of fast host {p99(fast):.0f} ms, slow host {p99(slow):.0f} ms; average of the two = {(p99(fast)+p99(slow))/2:.0f} ms&quot;)
+print(f&quot;true p99 of all requests together = {p99(fast+slow):.0f} ms  (merge the samples or histograms, never average percentiles)&quot;)
+</code></pre>
+<h3>Propagating a trace context and finding the bottleneck</h3><p>Three services pass a traceparent-style header so five spans share one trace id; ranking by self time points at the database, not the gateway.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Trace-context propagation across three services, then finding the bottleneck by self time.&quot;&quot;&quot;
+import secrets, time
+spans = []
+def new_span(trace, parent, name): return {&quot;trace&quot;: trace, &quot;id&quot;: secrets.token_hex(8), &quot;parent&quot;: parent, &quot;name&quot;: name, &quot;ms&quot;: 0.0}
+def header(s): return f&quot;00-{s['trace']}-{s['id']}-01&quot;                       # W3C traceparent
+def parse(h): v, t, p, f = h.split(&quot;-&quot;); assert len(t) == 32 and len(p) == 16; return t, p
+def service(name, work_ms, incoming, calls=()):
+    trace, parent = parse(incoming) if incoming else (secrets.token_hex(16), None)
+    s = new_span(trace, parent, name); spans.append(s); t0 = s[&quot;ms&quot;] = work_ms   # own work
+    for fn in calls: s[&quot;ms&quot;] += fn(header(s))                                    # child latency adds on
+    return s[&quot;ms&quot;]
+db      = lambda h: service(&quot;db&quot;, 120, h)
+cache   = lambda h: service(&quot;cache&quot;, 3, h)
+catalog = lambda h: service(&quot;catalog&quot;, 10, h, [cache, db])
+payment = lambda h: service(&quot;payment&quot;, 15, h)
+total = service(&quot;gateway&quot;, 5, None, [catalog, payment])
+byid = {s[&quot;id&quot;]: s for s in spans}
+print(f&quot;request took {total:.0f} ms; all {len(spans)} spans share trace id {spans[0]['trace'][:8]}...&quot;)
+for s in spans:
+    kids = sum(c[&quot;ms&quot;] for c in spans if c[&quot;parent&quot;] == s[&quot;id&quot;])
+    s[&quot;self&quot;] = s[&quot;ms&quot;] - kids
+for s in sorted(spans, key=lambda s: -s[&quot;self&quot;]): print(f&quot;  {s['name']:8} total {s['ms']:6.0f} ms   self {s['self']:6.0f} ms&quot;)
+assert len({s[&quot;trace&quot;] for s in spans}) == 1
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>A 99.9% SLO leaves what error budget fraction?</p><pre tabindex="0"><code>budget = 1 - ___</code></pre><p class="hint">Hint: Target is 99.9%.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stage-7-infrastructure-as-code-and-orchestration.html">❮ Stage 7: Infrastructure as code and orchestration for backend services</a><a rel="next" href="stage-9-security-authentication-and-cryptography.html">Stage 9: Security, authentication and cryptography for APIs ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-14 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

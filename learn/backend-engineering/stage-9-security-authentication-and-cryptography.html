@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 9: Security, authentication and cryptography for APIs · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially broken object-level…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-9-security-authentication-and-cryptography.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Stage 9: Security, authentication and cryptography for APIs · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially broken object-level…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-9-security-authentication-and-cryptography.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 9: Security, authentication and cryptography for APIs · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially broken object-level…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 9: Security, authentication and cryptography for APIs", "description": "Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially broken object-level…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-9-security-authentication-and-cryptography.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Stage 9: Security, authentication and cryptography for APIs", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-9-security-authentication-and-cryptography.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Stage 9: Security, authentication and cryptography for APIs</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-14</p>
+<div class="lead"><p>Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially <strong>broken object-level authorisation</strong> (changing an id in the URL to read someone else's record). <strong>OAuth 2 and OpenID Connect</strong> delegate login to an identity provider; a <strong>JWT</strong> is a signed token whose signature, issuer, audience and expiry must all be checked, and an algorithm taken from the token itself must never be trusted.</p>
+<p>Service-to-service traffic should use <strong>mTLS</strong> so both sides prove identity. For multi-tenant data, enforce isolation twice: the application builds every query through a tenant-scoped layer, and the database enforces <strong>row-level security</strong> as a backstop. Passwords are hashed with a slow, salted function, secrets live in a secret manager, and the OWASP API Security Top 10 is the checklist to test against.</p>
+<ul>
+<li><strong>AuthN vs AuthZ:</strong> who you are versus what you may do.</li>
+<li><strong>JWT checks:</strong> signature, issuer, audience, expiry.</li>
+<li><strong>mTLS:</strong> both ends authenticate.</li>
+<li><strong>Row-level security:</strong> the database refuses cross-tenant rows.</li>
+<li><strong>OWASP API Top 10:</strong> the standard test list.</li>
+</ul>
+<!-- flow: Request:users|Verify token:shield|Tenant scope:doc|Row-level rule:db|Allowed data:check -->
+<!-- say: The tenant comes from the verified token. | Every query is scoped to that tenant. | The database enforces the same rule as a backstop. -->
+<!-- ex: 14 -->
+<!-- q: Where must the tenant id come from: the request body or the verified token? | source = 'the verified ___' | token | Never trust the body. --></div>
+<p>Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially <strong>broken object-level authorisation</strong> (changing an id in the URL to read someone else's record). <strong>OAuth 2 and OpenID Connect</strong> delegate login to an identity provider; a <strong>JWT</strong> is a signed token whose signature, issuer, audience and expiry must all be checked, and an algorithm taken from the token itself must never be trusted.</p>
+<p>Service-to-service traffic should use <strong>mTLS</strong> so both sides prove identity. For multi-tenant data, enforce isolation twice: the application builds every query through a tenant-scoped layer, and the database enforces <strong>row-level security</strong> as a backstop. Passwords are hashed with a slow, salted function, secrets live in a secret manager, and the OWASP API Security Top 10 is the checklist to test against.</p>
+<p class="flow"><b>The animation shows:</b> Request → Verify token → Tenant scope → Row-level rule → Allowed data. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Tenant isolation: scoped queries, a test and row-level security</h3><p>A repository that always adds the tenant filter, a test that proves isolation in both directions, and the Postgres row-level security statements shown for reference (not run here).</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Tenant isolation: a scoped repository, a test that catches a forgotten filter, and the Postgres row-level-security SQL (not run here).&quot;&quot;&quot;
+import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;create table docs(id integer primary key, tenant_id int not null, title text)&quot;)
+db.executemany(&quot;insert into docs(tenant_id,title) values (?,?)&quot;, [(1, &quot;acme plan&quot;), (1, &quot;acme budget&quot;), (2, &quot;globex secrets&quot;)])
+class Repo:                                           # every query is built here, so the tenant filter cannot be forgotten
+    def __init__(self, tenant): self.t = tenant
+    def titles(self): return [r[0] for r in db.execute(&quot;select title from docs where tenant_id = ?&quot;, (self.t,))]
+    def insert(self, title): db.execute(&quot;insert into docs(tenant_id,title) values (?,?)&quot;, (self.t, title))
+print(&quot;tenant 1 sees:&quot;, Repo(1).titles())
+leaky = [r[0] for r in db.execute(&quot;select title from docs&quot;)]           # what a forgotten WHERE does
+print(&quot;a query that forgot the filter returns&quot;, len(leaky), &quot;rows, including:&quot;, [x for x in leaky if &quot;globex&quot; in x])
+def test_no_cross_tenant_reads():
+    for t, other in ((1, 2), (2, 1)):
+        assert not set(Repo(t).titles()) &amp; set(Repo(other).titles())
+test_no_cross_tenant_reads(); print(&quot;isolation test passed for both directions&quot;)
+print(&quot;&quot;&quot;
+-- Postgres, enforced by the database even when application code forgets the filter (documented behaviour; not run here):
+ALTER TABLE docs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE docs FORCE ROW LEVEL SECURITY;            -- the table owner is subject to it too
+CREATE POLICY tenant_isolation ON docs
+  USING (tenant_id = current_setting('app.tenant_id')::int)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id')::int);
+-- per request, inside the transaction:  SET LOCAL app.tenant_id = '1';   (connect as a role that is not a superuser)
+&quot;&quot;&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Where must the tenant id come from: the request body or the verified token?</p><pre tabindex="0"><code>source = &#x27;the verified ___&#x27;</code></pre><p class="hint">Hint: Never trust the body.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/stage-9-security-authentication-and-cryptography">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stage-8-observability-tracing-and-sre-slis-slos-.html">❮ Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates</a><a rel="next" href="stage-10-deployment-strategies-and-zero-downtime.html">Stage 10: Deployment strategies and zero-downtime database migrations ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-14 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

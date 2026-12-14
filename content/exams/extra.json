@@ -4126,5 +4126,245 @@
 "It encrypts the messages"
 ],
 "ex": "A lock or queue per session keeps appends in order. Without it, concurrent writers can produce a broken history."
+},
+{
+"m": "backend-engineering",
+"d": 1,
+"q": "A 7-node cluster needs a majority to commit. What is the smallest number of acknowledgements?",
+"o": [
+"4",
+"3",
+"5",
+"7"
+],
+"ex": "A majority of 7 is 4, so a 3-node minority can never commit."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "After a retry, a payment endpoint returns the original result and does not charge again. What makes that possible?",
+"o": [
+"It stores the result under the request's idempotency key",
+"It lowers the timeout",
+"It adds a second database",
+"It disables retries on the client"
+],
+"ex": "Looking up the key first turns a repeat into a replay of the stored answer."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "A stale leader tries to write after a new leader was elected. What stops it?",
+"o": [
+"Its term or fencing token is older than the cluster's",
+"Nothing; the write succeeds",
+"The client retries until it works",
+"The disk is full"
+],
+"ex": "Followers reject requests carrying an older term."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "Which is the likelier cost when choosing an LSM tree over a B-tree?",
+"o": [
+"Several files may be read, and compaction rewrites data in the background",
+"It cannot store numbers",
+"Data is lost on a crash",
+"Indexes are impossible"
+],
+"ex": "LSM trades read cost and write amplification for cheap sequential writes."
+},
+{
+"m": "backend-engineering",
+"d": 1,
+"q": "A query is answered entirely from an index with no table visit. What is that index called?",
+"o": [
+"A covering index",
+"A partial table",
+"A shadow log",
+"A sequence"
+],
+"ex": "It contains every column the query needs."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "Why does the write-ahead log make recovery possible?",
+"o": [
+"Changes are saved sequentially before data pages are modified",
+"It encrypts the data pages",
+"It removes the need to flush",
+"It copies the database nightly"
+],
+"ex": "After a crash, committed changes are replayed from the log."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "A consumer applies a message and crashes before committing the offset. What happens on restart?",
+"o": [
+"The message is delivered again, so processing must be idempotent",
+"The message is lost",
+"Kafka automatically undoes the side effect",
+"The partition is deleted"
+],
+"ex": "Offsets record what was acknowledged, so an uncommitted message repeats."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "Events for one order must be processed in order. What should be the partition key?",
+"o": [
+"The order id",
+"A random number",
+"The timestamp",
+"The consumer name"
+],
+"ex": "Order is only guaranteed within a partition, so all events of one entity share a key."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "In Protobuf, what identifies a field on the wire?",
+"o": [
+"Its field number combined with a wire type",
+"Its name",
+"Its position in the file",
+"Its length"
+],
+"ex": "The tag is the field number shifted left three bits, OR the wire type."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "Many keys expire at the same instant and the database spikes. Which change helps most?",
+"o": [
+"Add random jitter to the TTLs",
+"Raise the number of cache nodes only",
+"Disable the cache",
+"Use longer keys"
+],
+"ex": "Jitter spreads the rebuilds in time."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "What is the effect of PgBouncer's transaction pooling mode on prepared statements and session settings?",
+"o": [
+"They can break, because a client may get a different server connection each transaction",
+"They always work better",
+"They are encrypted",
+"Nothing changes"
+],
+"ex": "Session state belongs to a server connection that the client no longer keeps."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "A 99.9% SLO over 30 days. Roughly how many minutes of complete outage fit in the budget?",
+"o": [
+"About 43 minutes",
+"About 4 minutes",
+"About 7 hours",
+"About 3 days"
+],
+"ex": "0.1% of 43,200 minutes is 43.2 minutes."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "Why is the average of two servers' p99 latencies a poor estimate of the overall p99?",
+"o": [
+"A percentile depends on the whole distribution, which averaging discards",
+"Averages are always lower",
+"p99 cannot be measured",
+"It is exactly correct"
+],
+"ex": "Merge samples or histograms and compute once."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "In a trace, which value best points to the slow component?",
+"o": [
+"Self time: a span's duration minus its children",
+"Total time of the root span",
+"The trace id length",
+"The number of spans"
+],
+"ex": "Total time includes children and hides who spent it."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "Which migration order avoids downtime when replacing a column?",
+"o": [
+"Add new, dual write and backfill, switch reads, drop old",
+"Drop old, then add new",
+"Rename in place during the deploy",
+"Lock the table and copy"
+],
+"ex": "The old application version keeps working at every step."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "Going from 4 to 5 cache nodes, which placement moves the fewest keys?",
+"o": [
+"A consistent-hash ring with virtual nodes",
+"Hash modulo the node count",
+"Random reassignment",
+"Sorting keys alphabetically"
+],
+"ex": "Only about one fifth of keys move; mod-N moves most of them."
+},
+{
+"m": "backend-engineering",
+"d": 3,
+"q": "One tenant holds most of the rows and the data is sharded by tenant id. What is the likely problem?",
+"o": [
+"That tenant's shard becomes a hotspot",
+"Writes become faster",
+"Joins disappear",
+"Backups fail"
+],
+"ex": "A single key cannot be split across shards."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "With row-level security enabled, why use FORCE ROW LEVEL SECURITY in Postgres?",
+"o": [
+"So the table owner is also subject to the policies",
+"To speed up inserts",
+"To disable policies",
+"To encrypt columns"
+],
+"ex": "By default the owner bypasses row security."
+},
+{
+"m": "backend-engineering",
+"d": 2,
+"q": "In a Postgres policy, what does the WITH CHECK clause control?",
+"o": [
+"Which new or changed rows are allowed to be written",
+"Which rows are shown to the user",
+"The index used",
+"The connection limit"
+],
+"ex": "USING filters visible rows; WITH CHECK validates written rows."
+},
+{
+"m": "backend-engineering",
+"d": 1,
+"q": "Which items belong on a one-page architecture decision record?",
+"o": [
+"The context, options considered, the decision and its consequences",
+"Only the final code",
+"The server password",
+"A copy of the logs"
+],
+"ex": "It lets later readers understand why a choice was made."
 }
 ]

@@ -1,0 +1,900 @@
+---
+id: backend-engineering
+title: "Backend Engineering Path: Distributed Systems to Production (12 Stages)"
+group: Bonus Engineering
+order: 68
+level: advanced
+time: 30h
+summary: A twelve-stage backend roadmap with fifteen runnable simulations: consistency and consensus, database internals, events and streaming, API design, caching, concurrency, orchestration, observability and SLOs, security, deployments, scaling and profiling, and how to prove it in a portfolio
+---
+## Overview
+Backend work pays well because the hard parts are not syntax. They are what happens when machines fail, when two things happen at once, when data grows tenfold and when someone changes a schema while the old code is still running. This module walks through twelve stages that cover that ground, in an order where each stage uses the one before it.
+
+Each stage has a plain explanation, a short list of what to remember, and at least one **runnable simulation** written with the Python standard library. The simulations are small on purpose: they show the behaviour (a quorum refusing a write, a crash replayed from a log, a cache stampede, a burn-rate alert firing) so you can change a number and watch what happens.
+
+Honest limits: the simulations run in one process with made-up numbers, so they teach the idea, not production performance. Details about Postgres, Kafka, PgBouncer, Kubernetes and Terraform come from their documentation (linked in Go deeper) and were not run here. The one Postgres-only snippet is labelled as such. This module builds on module 47 (system design), 62 (AI backend APIs) and the operations modules.
+
+## Why it matters
+**Before:** a service works in testing, then in production a retry double-charges a customer, a cache expiry takes the database down, a migration locks a table for ten minutes and nobody can tell which service is slow.
+
+**After:** writes are idempotent, hot keys are protected, schema changes happen in safe steps, every request carries a trace, alerts fire on error-budget burn, and each design choice is written down with its trade-off.
+
+**Real-world example:** a payments team in Lagos moves from one database to several services. They add idempotency keys so a network retry cannot charge twice, switch a risky column rename to expand and contract, and replace a noisy latency alert with a burn-rate alert that pages only when the budget is really at risk.
+
+## Diagram
+```mermaid
+flowchart TB
+    C[Clients] --> E[Edge: auth, rate limit]
+    E --> A[API services]
+    A --> K[(Cache)]
+    A --> D[(Database: WAL, MVCC, replicas)]
+    A --> Q[[Event log]]
+    Q --> W[Consumers: idempotent]
+    A --> O[Traces, metrics, SLOs]
+    W --> O
+    D --> S[Shards when one primary is not enough]
+```
+Reading order: consistency and storage first, then the log, then the edges (API, cache, concurrency), then operating it (deploy, observe, secure, scale).
+
+## Core concepts
+### Stage 1: Distributed systems: consistency, consensus and failure
+Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. **CAP** says that during a partition you must choose between answering every request (availability) and answering correctly (consistency). **PACELC** adds the everyday case: with no partition you still trade latency against consistency. Neither is a product label; each operation in a system can sit at a different point.
+
+Two patterns carry most of the practical weight. **Consensus** (Raft, Paxos) lets a majority agree on one ordered log, so a cluster survives minority failures and never accepts a write that a majority has not seen. **Sagas** replace distributed transactions for business workflows: each step has a compensating action, and a retry with the same **idempotency key** changes nothing. Two-phase commit blocks when its coordinator dies, which is why services avoid it across boundaries. A stale leader that does not know it was replaced causes **split-brain**; terms or fencing tokens make the old leader's writes fail.
+
+- **CAP and PACELC:** the trade-off during a partition, and latency versus consistency otherwise.
+- **Quorum:** a majority (3 of 5) must agree, so two sides of a partition can never both commit.
+- **Saga:** local transactions plus compensations, instead of one global lock.
+- **Idempotency key:** the same request twice has the effect of once.
+- **Fencing:** a term or token number that makes a stale leader's writes fail.
+
+<!-- flow: Request:users|Leader log:db|Majority acks:check|Commit:gear|Stale leader fenced:shield -->
+<!-- say: A write commits only when a majority has it. | A minority side cannot commit anything. | A stale leader is rejected because its term is old. -->
+<!-- ex: 0,1 -->
+<!-- q: In a 5-node cluster, how many nodes must acknowledge a write for a majority? | needed = 5 // 2 + ___ | 1 | Half, rounded down, plus one. -->
+
+### Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC
+A **B-tree** keeps sorted pages on disk and updates them in place, so reads are quick and a small change rewrites a whole page. An **LSM tree** buffers writes in memory, flushes sorted files and merges them later (**compaction**), which makes writes cheap and reads check several files. The price of LSM is **write amplification**: one logical write is rewritten several times as files merge. Choose by workload: read-heavy and range-heavy leans B-tree, write-heavy and append-heavy leans LSM.
+
+Durability comes from the **write-ahead log**: record the change in a sequential log and flush it before touching data pages, so a crash is repaired by replaying the log. **MVCC** keeps several versions of a row so readers see a consistent snapshot while writers continue, with no read locks. Indexes are chosen by reading the **query plan**: a covering index answers a query from the index alone, so the table is never visited. In Postgres an index-only scan also needs the visibility map to be current, so vacuum matters.
+
+- **B-tree:** in-place sorted pages, strong for reads and ranges.
+- **LSM tree:** memtable, sorted files, compaction; strong for writes.
+- **WAL:** log first, apply second, replay after a crash.
+- **MVCC:** readers see a snapshot; writers add versions.
+- **Covering index:** holds every column the query needs.
+
+<!-- flow: Write:gear|WAL append:doc|Apply to pages:db|Crash:eye|Replay log:check -->
+<!-- say: The log is written before the data. | After a crash the log is replayed. | Readers keep their snapshot while writers continue. -->
+<!-- ex: 2,3 -->
+<!-- q: Which structure is written before data pages so a crash can be repaired? | structure = '___-ahead log' | write | It is written first. -->
+
+### Stage 3: Event-driven architecture, streaming and consumer groups
+In an event-driven system services publish facts ("order paid") to a log and others react. A partitioned log such as Kafka keeps order **within a partition**, not across them, so everything about one entity must share a key. A **consumer group** splits partitions among its members, and each member saves a **committed offset**. If a consumer crashes after doing the work but before committing, the message is delivered again, so the default guarantee is **at-least-once**.
+
+The practical answer is an idempotent consumer: remember what you applied, or make the write naturally repeatable. Kafka also offers an idempotent producer and transactions for exactly-once effects inside Kafka, but any side effect outside it (an email, a payment) still needs its own idempotency. **Event sourcing** stores events as the source of truth and builds read models from them; **CQRS** separates the write model from query-shaped read models. Poison messages go to a **dead-letter** list instead of blocking the partition, and out-of-order events are held until the gap fills.
+
+- **Partition key:** order is guaranteed only for one key.
+- **Consumer group:** partitions are shared among members; a rebalance moves them.
+- **At-least-once:** crash before commit means a repeat.
+- **Idempotent consumer:** repeats are harmless.
+- **Dead-letter list:** poison events are set aside, not retried forever.
+
+<!-- flow: Producer:gear|Partitioned log:db|Consumer group:users|Idempotent apply:check|Dead letters:shield -->
+<!-- say: Order is kept inside one partition. | A crash before commit causes a repeat. | An idempotent consumer makes repeats harmless. -->
+<!-- ex: 4,5 -->
+<!-- q: Delivery that may repeat but never loses a message is called at-least-___? | guarantee = 'at-least-___' | once | Think repeats. -->
+
+### Stage 4: High-performance API design: gRPC, Protobuf, REST, streaming and limits
+**REST over JSON** is readable and cacheable and is the right default for public APIs. **gRPC** uses HTTP/2 and **Protocol Buffers**, a binary format where each field is a numbered tag plus a value, so messages are small and clients are generated. Because fields are found by number, an old client simply skips fields it does not know, which is what makes adding fields safe and renumbering dangerous. **GraphQL** lets the client choose fields and fixes over-fetching, but moves cost control onto the server.
+
+For live updates choose **server-sent events** (one way, simple, proxy-friendly) or **WebSockets** (two way, you manage the connection state). Version by adding fields, never by reusing numbers; keep old behaviour until clients move. Protect every API with **rate limits** (token bucket per client) and return `429` with `Retry-After`. Pagination by cursor beats offset pagination on large, changing tables.
+
+- **Protobuf:** numbered fields, varints, unknown fields skipped.
+- **gRPC:** HTTP/2, generated clients, streaming.
+- **REST:** resources, verbs, cacheable.
+- **SSE or WebSocket:** one-way versus two-way push.
+- **Cursor pagination:** stable on changing data.
+
+<!-- flow: Client:users|Typed contract:doc|Binary message:box|Rate limit:shield|Response:check -->
+<!-- say: Fields are identified by number, not name. | Unknown fields are skipped so old clients keep working. | Never reuse a field number. -->
+<!-- ex: 6 -->
+<!-- q: What does a Protobuf reader do with a field number it does not know? | action = '___ it' | skip | Old clients stay compatible. -->
+
+### Stage 5: Caching strategies: invalidation, stampedes and consistent hashing
+A cache trades freshness for speed. **Cache-aside** (read the cache, on a miss read the database and fill) is the common default; **write-through** writes both together for fresher reads; **write-back** acknowledges after the cache and flushes later, which is fast and can lose data. Every entry needs a **TTL**, and the key should include tenant and version so one customer never reads another's data.
+
+The classic failure is the **stampede**: a hot key expires and thousands of requests hit the database at once. **Single-flight** lets one caller rebuild while the rest wait for its result, and **TTL jitter** stops many keys expiring together. Spreading keys over cache nodes with **consistent hashing** means adding a node moves only about 1/N of the keys instead of nearly all of them. A distributed lock is a last resort and needs an expiry and a fencing token.
+
+- **Cache-aside:** app fills the cache on a miss.
+- **Write-through / write-back:** freshness versus speed and risk.
+- **Single-flight:** one rebuild per key.
+- **Jitter:** spread expiry times.
+- **Consistent hashing:** adding a node moves few keys.
+
+<!-- flow: Request:users|Cache lookup:db|Miss:eye|One rebuild:gear|Fill and serve:check -->
+<!-- say: A hot key expires and many callers miss together. | Single-flight lets one caller rebuild. | The others wait and reuse the result. -->
+<!-- ex: 7 -->
+<!-- q: A hot key expires and thousands of requests hit the database at once. This is called a cache ___? | problem = 'cache ___' | stampede | Think herd. -->
+
+### Stage 6: Concurrency, async I/O, connection pools and backpressure
+A server with one thread per connection runs out of memory long before it runs out of work. **Async I/O** uses an **event loop**: one thread waits on many sockets and resumes tasks when data arrives, so waiting costs almost nothing, but one blocking call stalls everyone. CPU-heavy work belongs in a thread or process pool, not on the loop.
+
+Databases cannot accept unlimited connections, so a **connection pool** caps them, and a proxy such as PgBouncer shares a few server connections among many clients. In transaction pooling mode a connection is lent only for one transaction, which breaks session features such as prepared statements, `SET`, `LISTEN` and advisory locks. **Backpressure** means a full queue says no (or slows the producer) instead of growing without bound; a bounded queue and a semaphore turn overload into a fast, clear rejection.
+
+- **Event loop:** one thread, many waiting sockets.
+- **Pool:** a fixed number of database connections.
+- **Pool modes:** session, transaction, statement.
+- **Bounded queue:** overload becomes a rejection.
+- **Semaphore:** limits concurrent work.
+
+<!-- flow: Many requests:users|Bounded queue:box|Pool of 20:db|Work:gear|Reject when full:shield -->
+<!-- say: Opening ten thousand connections would crash the database. | A pool caps concurrent work. | A full queue rejects instead of growing. -->
+<!-- ex: 8 -->
+<!-- q: What primitive limits how many tasks run at once in async code? | limiter = asyncio.___(20) | Semaphore | Counts permits. -->
+
+### Stage 7: Infrastructure as code and orchestration for backend services
+A backend is more than code: it is the cluster, network, database and secrets around it, described as files. **Terraform** keeps a **state file** that maps resources in code to real ones, so state must be stored remotely, locked and never edited by hand. **Helm** packages Kubernetes manifests with values per environment, and **Kustomize** patches them without templates.
+
+In Kubernetes a **Service** gives pods a stable address, an **Ingress** or gateway routes outside traffic, and a **sidecar** runs beside the app for proxying, logging or mTLS. **HPA** scales pods on CPU or custom metrics and **KEDA** scales on events such as queue length. Set resource requests and limits, readiness and liveness probes, and a PodDisruptionBudget so rollouts do not take everything down. Modules 17 (Terraform), 19 to 22 (clusters and Kubernetes) cover the tools in depth; this stage is about knowing what a backend needs from them.
+
+- **Terraform state:** remote, locked, never hand-edited.
+- **Helm / Kustomize:** per-environment configuration.
+- **Probes:** readiness gates traffic, liveness restarts.
+- **HPA / KEDA:** scale on load or queue depth.
+- **PodDisruptionBudget:** keeps replicas during rollouts.
+
+<!-- flow: Code:doc|Plan:eye|Apply:gear|Cluster runs service:box|Autoscale:chart -->
+<!-- say: Infrastructure is described in files. | The plan shows changes before they happen. | Autoscaling follows load or queue depth. -->
+<!-- ex:  -->
+<!-- q: Which Kubernetes probe decides whether a pod receives traffic? | probe = '___ probe' | readiness | Gate for traffic. -->
+
+### Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates
+Observability means you can ask new questions of a running system from its outputs: **metrics** for trends, **logs** for detail and **traces** for the path of one request. **OpenTelemetry** standardises how they are produced, and the W3C `traceparent` header carries a trace id and parent span id across services so the spans join into one tree. Finding the bottleneck means comparing **self time** (a span's own work) rather than total time.
+
+An **SLI** is a measured ratio such as good requests over all requests; an **SLO** is the target, for example 99.9% over 30 days; the **error budget** is what is left (0.1%, about 43 minutes of full outage). Alerting on the **burn rate** pages you when the budget is being spent too fast: the Google SRE Workbook suggests paging at 14.4 times the sustainable pace over one hour (2% of the budget) with a short confirming window, and a slower ticket for gentler burns. Percentiles cannot be averaged across hosts; merge samples or histograms first.
+
+- **Three signals:** metrics, logs, traces.
+- **traceparent:** carries trace id and parent span id.
+- **SLI, SLO, budget:** measure, target, allowance.
+- **Burn rate:** how fast the budget is spent.
+- **Percentiles:** never average them.
+
+<!-- flow: Request:users|Spans across services:eye|SLI ratio:chart|Burn rate alert:shield|Page or ticket:check -->
+<!-- say: Each service passes the trace context on. | The error budget is what the target leaves over. | Alert on how fast the budget burns. -->
+<!-- ex: 11,12 -->
+<!-- q: A 99.9% SLO leaves what error budget fraction? | budget = 1 - ___ | 0.999 | Target is 99.9%. -->
+
+### Stage 9: Security, authentication and cryptography for APIs
+Authentication proves who you are; authorisation decides what you may do, and most API breaches are the second one, especially **broken object-level authorisation** (changing an id in the URL to read someone else's record). **OAuth 2 and OpenID Connect** delegate login to an identity provider; a **JWT** is a signed token whose signature, issuer, audience and expiry must all be checked, and an algorithm taken from the token itself must never be trusted.
+
+Service-to-service traffic should use **mTLS** so both sides prove identity. For multi-tenant data, enforce isolation twice: the application builds every query through a tenant-scoped layer, and the database enforces **row-level security** as a backstop. Passwords are hashed with a slow, salted function, secrets live in a secret manager, and the OWASP API Security Top 10 is the checklist to test against.
+
+- **AuthN vs AuthZ:** who you are versus what you may do.
+- **JWT checks:** signature, issuer, audience, expiry.
+- **mTLS:** both ends authenticate.
+- **Row-level security:** the database refuses cross-tenant rows.
+- **OWASP API Top 10:** the standard test list.
+
+<!-- flow: Request:users|Verify token:shield|Tenant scope:doc|Row-level rule:db|Allowed data:check -->
+<!-- say: The tenant comes from the verified token. | Every query is scoped to that tenant. | The database enforces the same rule as a backstop. -->
+<!-- ex: 14 -->
+<!-- q: Where must the tenant id come from: the request body or the verified token? | source = 'the verified ___' | token | Never trust the body. -->
+
+### Stage 10: Deployment strategies and zero-downtime database migrations
+**Blue/green** runs two full environments and switches traffic; **canary** sends a small share to the new version and widens it while health metrics hold; **feature flags** separate deploying code from releasing behaviour; **shadow traffic** copies real requests to a new version and discards its responses. Each needs a fast rollback path.
+
+Database changes are the hard part because the old and new application versions run together. The **expand / migrate / contract** pattern keeps both working: add new columns (expand), write both shapes and backfill old rows in small batches (migrate), switch reads, then drop the old column only when nothing uses it (contract). Never rename or drop a column in the same release that stops using it.
+
+- **Blue/green:** switch whole environments.
+- **Canary:** widen gradually on healthy metrics.
+- **Feature flag:** deploy now, release later.
+- **Expand / contract:** both versions always work.
+- **Batch backfill:** no giant locks.
+
+<!-- flow: Expand schema:gear|Dual write:doc|Backfill:db|Switch reads:eye|Contract:check -->
+<!-- say: Add the new column first. | Write both shapes while backfilling in batches. | Drop the old column last. -->
+<!-- ex: 9 -->
+<!-- q: Which phase drops the old column? | phase = '___' | contract | It comes last. -->
+
+### Stage 11: FinOps, scaling and profiling: sharding, leaks and cost
+Scale vertically first, then add read replicas, then **shard** when one primary cannot hold the data or writes. Sharding by a key such as tenant id keeps one tenant's data together (Citus calls this the distribution column and co-locates related tables), but a **hot tenant** still lands on one shard, and mod-N placement moves most keys when a node is added; a consistent-hash ring moves about 1/N.
+
+Profiling finds where time and memory go: a **flame graph** or `cProfile` shows the function that dominates, and snapshot diffs (for example `tracemalloc`) show which line keeps allocating when memory climbs, usually an unbounded cache or list. Cost follows the same discipline: model cost per request, use spot or preemptible capacity for work that can be retried, set budgets and alerts, and measure before optimising.
+
+- **Shard key:** decides locality and skew.
+- **Consistent hashing:** adding a node moves few keys.
+- **Hot tenant:** one key can overload one shard.
+- **Profile first:** flame graph, cProfile, snapshot diff.
+- **Unit cost:** cost per request, not per server.
+
+<!-- flow: Measure:eye|Find hotspot:chart|Fix or shard:gear|Re-measure:check|Cost per request:db -->
+<!-- say: Measure before changing anything. | Find the one function or line that dominates. | Re-measure to prove the fix. -->
+<!-- ex: 10,13 -->
+<!-- q: Adding a node to a mod-N scheme moves most keys. What placement method moves only about 1/N? | method = 'consistent ___' | hashing | Uses a ring. -->
+
+### Stage 12: Open source and system design portfolios: ADRs, RFCs and teardowns
+Employers trust evidence. A portfolio for a backend engineer is a small number of repositories with a clear problem, a design written before the code, benchmarks you can reproduce and an honest list of what does not work yet. An **architecture decision record (ADR)** is one short page: the context, the options considered, the choice and its consequences. An **RFC** is the same idea written for others to review before you build.
+
+Good projects to show: a rate limiter with load-test numbers, a small queue or key-value store with a crash-recovery test, a multi-tenant API with isolation tests, and a **teardown** where you read how a well-known system solves one problem and write it up in your own words. Contributing a fix to an open source project, even documentation or a failing test, shows you can work inside someone else's design.
+
+- **ADR:** context, options, decision, consequences.
+- **RFC:** a design reviewed before the build.
+- **Benchmarks:** scripts others can rerun.
+- **Teardown:** a system explained in your own words.
+- **Small contributions:** tests, docs, fixes.
+
+<!-- flow: Problem:eye|Write ADR:doc|Build small:gear|Benchmark and test:chart|Publish write-up:check -->
+<!-- say: Write the decision down before building. | Show a reproducible benchmark. | List what does not work yet. -->
+<!-- ex:  -->
+<!-- q: What does the D in ADR stand for? | word = 'architecture ___ record' | decision | It records a choice. -->
+
+## Commands and examples
+### A booking saga with compensations and idempotency keys
+Three steps (flight, hotel, payment) run as local transactions. When payment fails, the completed steps are undone in reverse order, and a retry of an order that already finished changes nothing.
+```python
+"""A booking saga across three services, with compensations and idempotency keys."""
+class Service:
+    def __init__(self, name, fail_on=None):
+        self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}
+    def do(self, key, order):                      # idempotent: same key, same answer
+        if key in self.done:
+            return self.done[key]
+        if self.fail_on == order:
+            raise RuntimeError(f"{self.name} unavailable")
+        self.state[order] = "held"
+        self.done[key] = f"{self.name}:{order}:held"
+        return self.done[key]
+    def undo(self, key, order):                    # compensation is idempotent too
+        self.state[order] = "released"
+        return f"{self.name}:{order}:released"
+
+def run_saga(order, services, ledger):
+    completed = []
+    for svc in services:
+        try:
+            ledger.append(svc.do(f"{order}-{svc.name}", order))
+            completed.append(svc)
+        except RuntimeError as e:
+            ledger.append(f"FAILED {e}; compensating {len(completed)} step(s)")
+            for done in reversed(completed):       # undo in reverse order
+                ledger.append(done.undo(f"{order}-{done.name}-undo", order))
+            return "rolled back"
+    return "booked"
+
+flight, hotel, pay = Service("flight"), Service("hotel"), Service("payment", fail_on="o2")
+log = []
+print("o1:", run_saga("o1", [flight, hotel, pay], log))
+print("o2:", run_saga("o2", [flight, hotel, pay], log))
+print(*log, sep="\n")
+print("states:", {s.name: s.state for s in (flight, hotel, pay)})
+before = dict(flight.state)
+run_saga("o1", [flight, hotel, pay], [])           # a client retry of o1 must not double-book
+assert flight.state == before and len(flight.done) == 2
+print("retry of o1 changed nothing:", True)
+```
+
+### A five-node cluster split by a partition
+The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. After the partition heals every log matches. This is a simulation of the idea, not Raft itself.
+```python
+"""Majority quorum writes: a 3/2 partition, and a stale leader fenced by its term."""
+class Node:
+    def __init__(self, i): self.id, self.log, self.term, self.up = i, [], 1, True
+nodes = [Node(i) for i in range(5)]
+partition = {0, 1, 2}                      # nodes 0-2 can talk to each other; 3-4 are cut off
+def write(leader, value, reachable):
+    acks = [n for n in nodes if n.id in reachable and n.term <= leader.term]
+    if len(acks) * 2 <= len(nodes):        # need a strict majority of ALL nodes
+        return f"REJECT {value!r}: only {len(acks)}/5 reachable"
+    for n in acks: n.log.append((leader.term, value))
+    return f"COMMIT {value!r} on {len(acks)}/5"
+print("healthy   :", write(nodes[0], "a", {0, 1, 2, 3, 4}))
+print("majority  :", write(nodes[0], "b", partition))
+print("minority  :", write(nodes[3], "c", {3, 4}))
+print("logs      :", [[v for _, v in n.log] for n in nodes])
+for n in nodes[:3]: n.term = 2             # the majority side elected a new leader at term 2
+print("old leader:", write(nodes[3], "d", {0, 1, 2, 3, 4}))   # term 1 < term 2: fenced out
+nodes[3].term = nodes[4].term = 2
+for n in nodes[3:]:                        # heal: followers copy the leader's log
+    n.log = list(nodes[0].log)
+print("after heal:", [[v for _, v in n.log] for n in nodes])
+assert all(n.log == nodes[0].log for n in nodes)
+```
+
+### Reading query plans and measuring LSM write amplification
+Real SQLite query plans show a table scan, an index search and then a covering index. A toy LSM counts how many times keys are rewritten during compaction. The B-tree page figure is a back-of-envelope estimate.
+```python
+"""Query plans with a real SQLite, plus a toy LSM tree that counts its own write amplification."""
+import sqlite3, random
+db = sqlite3.connect(":memory:")
+db.execute("create table orders(id integer primary key, customer int, status text, total real, note text)")
+rnd = random.Random(1)
+db.executemany("insert into orders(customer,status,total,note) values (?,?,?,?)",
+               [(rnd.randrange(2000), rnd.choice("ab"), rnd.random()*100, "x"*50) for _ in range(20000)])
+q = "select status, total from orders where customer = 42"
+def plan(): return db.execute("explain query plan " + q).fetchall()[0][3]
+print("1 no index      :", plan())
+db.execute("create index i_cust on orders(customer)")
+print("2 plain index   :", plan())
+db.execute("create index i_cover on orders(customer, status, total)")
+print("3 covering index:", plan())
+assert "COVERING" in plan()
+
+class Lsm:
+    def __init__(self, mem=100, ratio=4):
+        self.mem, self.ratio, self.buf, self.levels, self.user, self.disk = mem, ratio, {}, [], 0, 0
+    def put(self, k, v):
+        self.user += 1; self.buf[k] = v
+        if len(self.buf) >= self.mem: self.flush()
+    def flush(self):
+        run = dict(self.buf); self.buf = {}; self.disk += len(run)
+        i = 0
+        while True:
+            if i == len(self.levels): self.levels.append({})
+            if len(self.levels[i]) + len(run) <= self.mem * self.ratio ** (i + 1):
+                if self.levels[i]:                 # merge-rewrite the existing sorted run
+                    self.disk += len(self.levels[i]) + len(run)
+                self.levels[i] = {**self.levels[i], **run}; return
+            run = {**self.levels[i], **run}; self.levels[i] = {}; self.disk += len(run); i += 1
+lsm = Lsm()
+for n in range(30000): lsm.put(rnd.randrange(10**9), n)
+print(f"LSM: wrote {lsm.user} user keys, {lsm.disk} key-writes to disk -> write amplification ~{lsm.disk/lsm.user:.1f}x")
+print("B-tree note: changing one 100-byte row rewrites a whole 8192-byte page: ~82x at the page level, plus a WAL copy")
+```
+
+### Write-ahead log recovery and snapshot reads
+A commit is written to the log first. A reader holding an older snapshot keeps seeing the old value while a new reader sees the new one, and a simulated crash is repaired by replaying the log.
+```python
+"""Write-ahead log recovery and MVCC snapshots in about 50 lines."""
+class Store:
+    def __init__(self): self.log, self.versions, self.clock = [], {}, 0
+    def commit(self, writes, crash_before_apply=False):
+        self.clock += 1; txid = self.clock
+        self.log.append(("COMMIT", txid, writes))          # 1. log first (this is the durable fact)
+        if crash_before_apply: return txid                  # power cut before the data pages changed
+        self._apply(txid, writes); return txid
+    def _apply(self, txid, writes):
+        for k, v in writes.items(): self.versions.setdefault(k, []).append((txid, v))
+    def read(self, k, snapshot):                            # newest version visible to the snapshot
+        seen = [v for t, v in self.versions.get(k, []) if t <= snapshot]
+        return seen[-1] if seen else None
+    def recover(self):
+        self.versions = {}
+        for _, txid, writes in self.log: self._apply(txid, writes)   # replay the log
+s = Store()
+s.commit({"balance": 100})
+snap = s.clock                                              # a long report starts here
+s.commit({"balance": 80})
+print("report (snapshot 1) sees:", s.read("balance", snap), "| a new reader sees:", s.read("balance", s.clock))
+s.commit({"balance": 50}, crash_before_apply=True)
+print("after crash, data pages say:", s.read("balance", s.clock), "(the commit is only in the log)")
+s.recover()
+print("after replaying the WAL    :", s.read("balance", s.clock))
+assert s.read("balance", snap) == 100 and s.read("balance", s.clock) == 50
+```
+
+### An event-sourced order with ordering, duplicates and a dead-letter list
+Events carry a sequence number per order. Duplicates are dropped, an event that arrives early is held until the gap fills, an unknown type goes to the dead-letter list, and the read model rebuilt from the log equals the live one.
+```python
+"""Event-sourced orders: an append-only log, a rebuildable read model, out-of-order and duplicate events, a dead-letter list."""
+import json
+log, seen, view, dead, pending, nxt = [], set(), {}, [], {}, {}
+def apply(e):
+    o = view.setdefault(e["order"], {"status": "none", "total": 0})
+    if e["type"] == "created": o.update(status="created")
+    elif e["type"] == "item_added": o["total"] += e["price"]
+    elif e["type"] == "paid": o.update(status="paid")
+    else: raise ValueError("unknown event type " + e["type"])
+def handle(e):
+    if e["id"] in seen: return "duplicate ignored"         # at-least-once delivery means repeats happen
+    k = e["order"]; want = nxt.get(k, 1)
+    if e["seq"] > want:                                     # arrived early: park it, do not guess
+        pending.setdefault(k, {})[e["seq"]] = e; return f"held (waiting for seq {want})"
+    apply(e); seen.add(e["id"]); log.append(e); nxt[k] = want + 1   # a poison event raises before it is logged
+    while nxt[k] in pending.get(k, {}):                     # release anything now in order
+        nx = pending[k].pop(nxt[k]); apply(nx); seen.add(nx["id"]); log.append(nx); nxt[k] += 1
+    return "applied"
+E = lambda i, s, t, **kw: {"id": i, "order": "A", "seq": s, "type": t, **kw}
+stream = [E("e1", 1, "created"), E("e3", 3, "paid"), E("e2", 2, "item_added", price=30),
+          E("e2", 2, "item_added", price=30), E("e4", 4, "refund_requested")]
+for e in stream:
+    try: print(e["id"], "->", handle(e))
+    except ValueError as err: dead.append((e, str(err))); print(e["id"], "-> dead letter:", err)
+print("read model :", view)
+rebuilt = {}; view_backup, view = view, rebuilt
+for e in log: apply(e)
+assert rebuilt == view_backup
+print("rebuilt from the log equals the live view:", True, "| dead letters:", len(dead))
+```
+
+### A consumer group, a crash before commit and an idempotent sink
+Two consumers share three partitions and one dies, so the survivor takes over. A crash between the side effect and the offset commit produces a duplicate unless the sink remembers what it applied.
+```python
+"""A consumer group: partitions, committed offsets, a crash between 'process' and 'commit', and an idempotent sink."""
+partitions = {p: [f"p{p}-m{i}" for i in range(4)] for p in range(3)}      # 3 partitions, 4 messages each
+def assign(consumers): return {p: consumers[p % len(consumers)] for p in partitions}   # simple round-robin
+print("2 consumers      :", assign(["A", "B"]))
+print("B dies, rebalance:", assign(["A"]), "(A now owns every partition and resumes from the committed offsets)")
+def run(dedup, crash=(1, 2), commit_every=2):
+    committed = {p: 0 for p in partitions}; sink, seen, crashed = [], set(), False
+    for p, msgs in partitions.items():
+        pos = committed[p]
+        while pos < len(msgs):
+            if not dedup or (p, pos) not in seen:
+                sink.append(msgs[pos]); seen.add((p, pos))                 # the side effect happens first
+            if (p, pos) == crash and not crashed:                          # crash AFTER the effect, BEFORE the commit
+                crashed = True; pos = committed[p]; continue               # restart from the last committed offset
+            pos += 1
+            if pos % commit_every == 0: committed[p] = pos                 # offsets are saved every 2 messages
+    return sink
+plain, safe = run(False), run(True)
+print(f"at-least-once, no dedup: {len(plain)} effects for 12 messages (duplicates: {len(plain)-len(set(plain))})")
+print(f"same crash, idempotent : {len(safe)} effects for 12 messages (duplicates: {len(safe)-len(set(safe))})")
+assert len(safe) == 12 and len(plain) == 13
+```
+
+### Protobuf wire format written by hand
+Tags, varints, ZigZag numbers and length-delimited fields are encoded with a few lines of Python, compared with JSON size, and an old reader skips fields it does not know.
+```python
+"""Protobuf's wire format by hand: varints, field tags, ZigZag, and skipping a field we do not know."""
+import json
+def varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F; n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n: return bytes(out)
+def read_varint(buf, i):
+    n = shift = 0
+    while True:
+        b = buf[i]; i += 1; n |= (b & 0x7F) << shift; shift += 7
+        if not b & 0x80: return n, i
+zigzag = lambda n: (n << 1) ^ (n >> 63)
+def field_varint(num, n): return varint(num << 3 | 0) + varint(n)
+def field_bytes(num, data): return varint(num << 3 | 2) + varint(len(data)) + data
+assert field_varint(1, 150) == bytes([0x08, 0x96, 0x01])      # the documented example
+msg = field_varint(1, 150) + field_bytes(2, b"lagos") + field_varint(3, zigzag(-5)) + field_varint(9, 7)
+print("wire bytes:", msg.hex(), f"({len(msg)} bytes)")
+as_json = json.dumps({"id": 150, "city": "lagos", "delta": -5, "extra": 7}, separators=(",", ":"))
+print("same data as JSON:", len(as_json), "bytes ->", as_json)
+def decode(buf, known):
+    i, out = 0, {}
+    while i < len(buf):
+        tag, i = read_varint(buf, i); num, wt = tag >> 3, tag & 7
+        if wt == 0: v, i = read_varint(buf, i)
+        elif wt == 2: ln, i = read_varint(buf, i); v, i = buf[i:i+ln], i + ln
+        else: raise ValueError("wire type not handled in this sketch")
+        if num in known: out[known[num]] = v          # unknown fields are skipped, not errors
+    return out
+old_reader = {1: "id", 2: "city"}                       # an old client that never heard of fields 3 and 9
+print("old client reads:", decode(msg, old_reader))
+assert decode(msg, old_reader) == {"id": 150, "city": b"lagos"}
+```
+
+### A cache stampede, single-flight and TTL jitter
+Forty threads ask for one expired key. Without protection the database is called forty times; with single-flight it is called once. Jitter then spreads expiry times.
+```python
+"""A cache stampede: 40 threads miss on the same slow key. Single-flight makes it one database call."""
+import threading, time, random
+def run(single_flight):
+    cache, calls, lock, inflight = {}, [0], threading.Lock(), {}
+    def slow_db(key):
+        calls[0] += 1; time.sleep(0.05); return f"value-of-{key}"
+    def get(key):
+        if key in cache: return cache[key]
+        if not single_flight:
+            cache[key] = slow_db(key); return cache[key]
+        with lock:
+            ev = inflight.get(key); leader = ev is None
+            if leader: inflight[key] = ev = threading.Event()
+        if leader:
+            cache[key] = slow_db(key); ev.set()
+        else: ev.wait()
+        return cache[key]
+    ts = [threading.Thread(target=get, args=("hot",)) for _ in range(40)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    return calls[0]
+print("without single-flight: database calls =", run(False))
+print("with single-flight   : database calls =", run(True))
+assert run(True) == 1
+rnd = random.Random(7)
+ttls = [3600 + rnd.randint(-360, 360) for _ in range(5)]
+print("TTL with +/-10% jitter so entries do not all expire together:", ttls)
+```
+
+### Ten thousand requests through a pool of twenty
+A semaphore limits concurrent work and a bounded queue rejects overflow, so peak connections stay at twenty. The unbounded version opens ten thousand.
+```python
+"""10,000 requests, 20 database connections: a semaphore pool and a bounded queue give backpressure."""
+import asyncio, time
+async def main():
+    POOL, REQUESTS = 20, 10000
+    sem, live, peak, done, rejected = asyncio.Semaphore(POOL), [0], [0], [0], [0]
+    async def query():
+        async with sem:                                   # at most POOL connections are ever in use
+            live[0] += 1; peak[0] = max(peak[0], live[0])
+            await asyncio.sleep(0.002); live[0] -= 1; done[0] += 1
+    q = asyncio.Queue(maxsize=200)                        # bounded: a full queue means "slow down"
+    async def worker():
+        while True:
+            await q.get(); await query(); q.task_done()
+    workers = [asyncio.create_task(worker()) for _ in range(POOL)]
+    t0 = time.perf_counter()
+    for _ in range(REQUESTS):
+        try: q.put_nowait(1)
+        except asyncio.QueueFull:
+            rejected[0] += 1; await asyncio.sleep(0.001)  # shed or wait; here we wait then retry once
+            await q.put(1)
+    await q.join(); [w.cancel() for w in workers]
+    print(f"{done[0]} requests done, peak connections in use = {peak[0]} (limit {POOL}), times the queue was full = {rejected[0]}")
+    print(f"elapsed {time.perf_counter()-t0:.1f}s; throughput is bounded by pool/latency = {POOL/0.002:.0f}/s")
+    assert peak[0] <= POOL and done[0] == REQUESTS
+    naive = [0]
+    async def naive_one():
+        naive[0] += 1; await asyncio.sleep(0.01)
+    await asyncio.gather(*(naive_one() for _ in range(REQUESTS)))
+    print(f"unbounded gather opened {naive[0]} 'connections' at once; a Postgres default of 100 would refuse most of them")
+asyncio.run(main())
+```
+
+### Expand, backfill and contract on a live table
+A column is split in two without ever breaking the old application version: add, dual write, backfill in batches, switch reads and finally drop the old column.
+```python
+"""Expand / migrate / contract on a live table, with the OLD app version checked at every step."""
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("create table users(id integer primary key, name text not null)")
+db.executemany("insert into users(name) values (?)", [("Ada Lovelace",), ("Grace Hopper",), ("Linus",)])
+old_app = lambda: [r[0] for r in db.execute("select name from users order by id")]   # v1 reads `name`
+def old_insert(n): db.execute("insert into users(name) values (?)", (n,))
+base = old_app()
+
+db.execute("alter table users add column first_name text")        # EXPAND: add, nullable, nothing removed
+db.execute("alter table users add column last_name text")
+assert old_app() == base; print("1 expand       : v1 still reads", len(old_app()), "rows")
+
+def split(n): a, _, b = n.partition(" "); return a, b            # v2 writes BOTH shapes (dual write)
+def new_insert(n): f, l = split(n); db.execute("insert into users(name,first_name,last_name) values (?,?,?)", (n, f, l))
+new_insert("Alan Turing"); old_insert("Barbara Liskov")           # old and new app versions run side by side
+print("2 dual write   : v1 and v2 both inserting; v1 rows have first_name NULL")
+
+while True:                                                        # BACKFILL in small batches, never one giant lock
+    rows = db.execute("select id,name from users where first_name is null limit 2").fetchall()
+    if not rows: break
+    for i, n in rows: f, l = split(n); db.execute("update users set first_name=?, last_name=? where id=?", (f, l, i))
+    db.commit()
+print("3 backfill     : remaining NULLs =", db.execute("select count(*) from users where first_name is null").fetchone()[0])
+assert db.execute("select count(*) from users where first_name is null").fetchone()[0] == 0
+print("4 switch reads : v2 reads", [r[0] for r in db.execute("select first_name from users order by id")])
+db.execute("update users set name = first_name || ' ' || last_name where last_name != ''")   # keep `name` valid for v1 until it is gone
+print("5 retire v1, then CONTRACT: drop the old column only after nothing reads it")
+db.execute("alter table users drop column name")
+print("   columns now:", [r[1] for r in db.execute("pragma table_info(users)")])
+```
+
+### Moving keys when a node is added, and a hot tenant
+Mod-N placement moves about four fifths of the keys when going from four to five nodes; a consistent-hash ring with virtual nodes moves about one fifth. One huge tenant still overloads its shard.
+```python
+"""Adding a node: how many keys move with mod-N hashing versus a consistent-hash ring; and a hot tenant."""
+import hashlib, bisect
+h = lambda s: int(hashlib.md5(str(s).encode()).hexdigest(), 16)
+keys = [f"tenant-{i}" for i in range(20000)]
+def mod_assign(n): return {k: h(k) % n for k in keys}
+a, b = mod_assign(4), mod_assign(5)
+print(f"mod-N : 4 -> 5 nodes moves {sum(a[k]!=b[k] for k in keys)/len(keys):.0%} of keys")
+class Ring:
+    def __init__(self, nodes, vnodes=100):
+        self.ring = sorted((h(f"{n}#{v}"), n) for n in nodes for v in range(vnodes)); self.pts = [p for p, _ in self.ring]
+    def node(self, k): return self.ring[bisect.bisect(self.pts, h(k)) % len(self.ring)][1]
+r4, r5 = Ring(range(4)), Ring(range(5))
+moved = sum(r4.node(k) != r5.node(k) for k in keys) / len(keys)
+print(f"ring  : 4 -> 5 nodes moves {moved:.0%} of keys (ideal 1/5 = 20%)")
+assert moved < 0.3
+load = {}
+for k in keys: load[r5.node(k)] = load.get(r5.node(k), 0) + 1
+print("keys per node:", sorted(load.values()))
+rows = {k: 1 for k in keys}; rows["tenant-7"] = 50000            # one tenant is huge
+per = {}
+for k, n in rows.items(): per[r5.node(k)] = per.get(r5.node(k), 0) + n
+print("rows per node with one 50,000-row tenant:", sorted(per.values()), "-> sharding by tenant cannot split a hot tenant")
+```
+
+### Error budgets, burn-rate alerts and why percentiles cannot be averaged
+The budget for 99.9% over thirty days is about 43 minutes. A two-window burn-rate rule fires during a simulated incident, and averaging two hosts' p99 values gives a wrong answer.
+```python
+"""Error budgets, burn-rate paging, and why you cannot average p99s."""
+import random
+slo, days = 0.999, 30
+budget_min = (1 - slo) * days * 24 * 60
+print(f"99.9% over {days} days allows {budget_min:.1f} minutes of full outage")
+for window_h, pct in ((1, 2), (6, 5), (72, 10)):                   # the workbook's page/ticket tiers
+    burn = pct / 100 * days * 24 / window_h
+    print(f"  burning {pct}% of the budget in {window_h}h means a burn rate of {burn:.1f}x the sustainable pace")
+rnd = random.Random(3)
+errs = [0.0005] * 300 + [0.05] * 40 + [0.0005] * 80                # error ratio per minute: a 40-minute incident
+def page(errs, t, long_m, short_m, burn):                          # BOTH windows must exceed the threshold
+    avg = lambda w: sum(errs[max(0, t-w+1):t+1]) / min(w, t+1)
+    return avg(long_m) > burn * (1 - slo) and avg(short_m) > burn * (1 - slo)
+fired = [t for t in range(len(errs)) if page(errs, t, 60, 5, 14.4)]
+print(f"alert fires at minute {fired[0]} and clears at minute {fired[-1]+1} (incident ran minutes 300-339)")
+def p99(xs): s = sorted(xs); return s[int(0.99 * len(s)) - 1]
+fast = [rnd.gauss(50, 5) for _ in range(9900)]; slow = [rnd.gauss(400, 40) for _ in range(100)]
+print(f"p99 of fast host {p99(fast):.0f} ms, slow host {p99(slow):.0f} ms; average of the two = {(p99(fast)+p99(slow))/2:.0f} ms")
+print(f"true p99 of all requests together = {p99(fast+slow):.0f} ms  (merge the samples or histograms, never average percentiles)")
+```
+
+### Propagating a trace context and finding the bottleneck
+Three services pass a traceparent-style header so five spans share one trace id; ranking by self time points at the database, not the gateway.
+```python
+"""Trace-context propagation across three services, then finding the bottleneck by self time."""
+import secrets, time
+spans = []
+def new_span(trace, parent, name): return {"trace": trace, "id": secrets.token_hex(8), "parent": parent, "name": name, "ms": 0.0}
+def header(s): return f"00-{s['trace']}-{s['id']}-01"                       # W3C traceparent
+def parse(h): v, t, p, f = h.split("-"); assert len(t) == 32 and len(p) == 16; return t, p
+def service(name, work_ms, incoming, calls=()):
+    trace, parent = parse(incoming) if incoming else (secrets.token_hex(16), None)
+    s = new_span(trace, parent, name); spans.append(s); t0 = s["ms"] = work_ms   # own work
+    for fn in calls: s["ms"] += fn(header(s))                                    # child latency adds on
+    return s["ms"]
+db      = lambda h: service("db", 120, h)
+cache   = lambda h: service("cache", 3, h)
+catalog = lambda h: service("catalog", 10, h, [cache, db])
+payment = lambda h: service("payment", 15, h)
+total = service("gateway", 5, None, [catalog, payment])
+byid = {s["id"]: s for s in spans}
+print(f"request took {total:.0f} ms; all {len(spans)} spans share trace id {spans[0]['trace'][:8]}...")
+for s in spans:
+    kids = sum(c["ms"] for c in spans if c["parent"] == s["id"])
+    s["self"] = s["ms"] - kids
+for s in sorted(spans, key=lambda s: -s["self"]): print(f"  {s['name']:8} total {s['ms']:6.0f} ms   self {s['self']:6.0f} ms")
+assert len({s["trace"] for s in spans}) == 1
+```
+
+### Finding a memory leak and a hot function
+tracemalloc snapshot differences point at the unbounded cache line, and cProfile shows that the slow summation dominates while the closed form is negligible.
+```python
+"""Finding a memory leak with tracemalloc snapshots, and the hot function with cProfile."""
+import tracemalloc, cProfile, pstats, io
+_cache = {}                                   # the bug: entries are added and never evicted
+def handle(i): _cache[i] = bytearray(1000); return len(_cache)
+tracemalloc.start()
+for i in range(200): handle(i)
+before = tracemalloc.take_snapshot()
+for i in range(200, 5200): handle(i)
+after = tracemalloc.take_snapshot()
+top = after.compare_to(before, "lineno")[0]
+print(f"growth: {top.size_diff/1e6:.1f} MB in {top.count_diff} new objects at {top.traceback[0].filename.split('/')[-1]}:{top.traceback[0].lineno}")
+assert top.size_diff > 4_000_000
+_cache.clear()
+def slow_sum(n): return sum(i * i for i in range(n))
+def fast_sum(n): return n * (n - 1) * (2 * n - 1) // 6
+def endpoint():
+    for _ in range(30): slow_sum(20000)
+    for _ in range(30): fast_sum(20000)
+pr = cProfile.Profile(); pr.enable(); endpoint(); pr.disable()
+st = pstats.Stats(pr, stream=io.StringIO())
+cum = {name: round(v[3], 4) for (f, l, name), v in st.stats.items() if name in ("slow_sum", "fast_sum")}
+print("cumulative seconds by function:", cum)
+assert cum["slow_sum"] > 10 * cum["fast_sum"]
+print("fix the bounded-cache bug with an LRU (functools.lru_cache(maxsize=1000)) and re-run the snapshot diff")
+```
+
+### Tenant isolation: scoped queries, a test and row-level security
+A repository that always adds the tenant filter, a test that proves isolation in both directions, and the Postgres row-level security statements shown for reference (not run here).
+```python
+"""Tenant isolation: a scoped repository, a test that catches a forgotten filter, and the Postgres row-level-security SQL (not run here)."""
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("create table docs(id integer primary key, tenant_id int not null, title text)")
+db.executemany("insert into docs(tenant_id,title) values (?,?)", [(1, "acme plan"), (1, "acme budget"), (2, "globex secrets")])
+class Repo:                                           # every query is built here, so the tenant filter cannot be forgotten
+    def __init__(self, tenant): self.t = tenant
+    def titles(self): return [r[0] for r in db.execute("select title from docs where tenant_id = ?", (self.t,))]
+    def insert(self, title): db.execute("insert into docs(tenant_id,title) values (?,?)", (self.t, title))
+print("tenant 1 sees:", Repo(1).titles())
+leaky = [r[0] for r in db.execute("select title from docs")]           # what a forgotten WHERE does
+print("a query that forgot the filter returns", len(leaky), "rows, including:", [x for x in leaky if "globex" in x])
+def test_no_cross_tenant_reads():
+    for t, other in ((1, 2), (2, 1)):
+        assert not set(Repo(t).titles()) & set(Repo(other).titles())
+test_no_cross_tenant_reads(); print("isolation test passed for both directions")
+print("""
+-- Postgres, enforced by the database even when application code forgets the filter (documented behaviour; not run here):
+ALTER TABLE docs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE docs FORCE ROW LEVEL SECURITY;            -- the table owner is subject to it too
+CREATE POLICY tenant_isolation ON docs
+  USING (tenant_id = current_setting('app.tenant_id')::int)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id')::int);
+-- per request, inside the transaction:  SET LOCAL app.tenant_id = '1';   (connect as a role that is not a superuser)
+""")
+```
+
+## Try it
+### Lab 1: Break a quorum
+Goal: see why majorities matter.
+1. Change `quorum.py` to a 6-node cluster split 3 and 3.
+2. Predict which side commits, then run it.
+
+**Verify:** neither side can commit, and you can explain why an odd cluster size is preferred.
+
+### Lab 2: Make a consumer safe to repeat
+Goal: survive a crash before commit.
+1. Change the crash point in `consumers.py` to a different message.
+2. Add a unique constraint or a seen-set keyed by partition and offset to your own sink.
+
+**Verify:** the sink holds exactly one effect per message however many times you replay.
+
+### Lab 3: Read a query plan
+Goal: choose an index from evidence.
+1. In `storage.py` add a second query that filters on two columns.
+2. Compare `EXPLAIN QUERY PLAN` with no index, a single-column index and a covering index.
+
+**Verify:** you can say which plan avoids visiting the table and why.
+
+### Lab 4: Migrate without downtime
+Goal: practise expand and contract.
+1. Using `migrate.py` as a pattern, split a `phone` column into `country_code` and `number` on your own SQLite table.
+2. Keep a copy of the old reader running after each step.
+
+**Verify:** the old reader works after every step and no step needs a long lock.
+
+### Lab 5: Write a burn-rate alert
+Goal: alert on budget, not on noise.
+1. Edit `slo.py` so the incident lasts 8 minutes at a 20% error rate.
+2. Check whether the 14.4x rule fires, then test a slower, longer burn.
+
+**Verify:** you can explain which burn shapes page you and which only open a ticket.
+
+### Lab 6: Prove tenant isolation
+Goal: test the boundary, not the happy path.
+1. Add a `delete` method to `tenant.py` that is scoped to the tenant.
+2. Write a test that tenant 2 cannot delete tenant 1's row, even by guessing its id.
+
+**Verify:** the test fails if you remove the tenant filter. If you have Postgres, add the row-level security policy and repeat; that part was not run here.
+
+## Common mistakes
+- **Treating retries as free** - double charges and duplicate emails → idempotency keys and idempotent consumers.
+- **Assuming order across partitions** - wrong totals and races → one key per entity.
+- **Claiming exactly-once for outside effects** - duplicate emails and payments → make the effect idempotent.
+- **Letting a hot key expire all at once** - database stampede → single-flight and jitter.
+- **Unbounded queues and pools** - memory growth and cascading failure → bound them and reject early.
+- **Renaming a column in one release** - the old version breaks → expand, migrate, contract.
+- **Averaging percentiles** - a number nobody experienced → merge histograms.
+- **Trusting the tenant id from the request** - cross-tenant data leak → take it from the verified token and enforce it in the database too.
+- **Optimising before measuring** - effort on the wrong function → profile first.
+
+## Security notes
+- **Object-level authorisation** is the most common API flaw: test every id-taking route with another user's ids (OWASP API1).
+- **JWT handling:** verify signature, issuer, audience and expiry, fix the allowed algorithms on the server, keep tokens short-lived.
+- **Row-level security** is a backstop, not a replacement for scoped queries; connect as a role that does not bypass it.
+- **Replay and duplicate delivery** are security issues too: an unauthenticated retry of a payment endpoint must not repeat the charge.
+- **Secrets** belong in a secret manager, never in images, repos or traces; scrub headers and bodies from logs.
+- **Only attack systems you own.** Use your own test tenants and local databases for the labs.
+
+## Interview questions
+**Q:** What does CAP actually tell you?
+**A:** That during a network partition you must choose between consistency and availability for a given operation. It says nothing about normal operation, where PACELC reminds you that latency and consistency still trade off.
+
+**Q:** Why is exactly-once delivery hard?
+**A:** A sender cannot tell whether a lost acknowledgement meant the message was lost or processed. Systems get exactly-once effects by combining at-least-once delivery with idempotent processing, and any external side effect needs its own idempotency key.
+
+**Q:** When would you pick an LSM tree over a B-tree?
+**A:** For write-heavy, append-like workloads where cheap sequential writes matter more than the extra reads and the background compaction cost. B-trees suit read-heavy and range-heavy workloads.
+
+**Q:** How do you prevent a cache stampede?
+**A:** Let one caller rebuild an expired key while others wait for its result (single-flight), add random jitter to TTLs, and consider serving slightly stale data while refreshing in the background.
+
+**Q:** How would you rename a database column with no downtime?
+**A:** Add the new column, write to both while backfilling old rows in small batches, switch reads, wait until no old code runs, then drop the old column in a later release.
+
+**Q:** What is an error budget?
+**A:** The amount of unreliability the SLO allows. A 99.9% target over 30 days permits about 43 minutes of full outage, and burn-rate alerts tell you when it is being spent too quickly.
+
+**Q:** Why can you not average p99 latencies from several servers?
+**A:** A percentile depends on the whole distribution. Averaging two hosts' p99 values can be far from the real p99 of all requests; merge the raw samples or histograms and compute it once.
+
+**Q:** How do you stop one tenant reading another's data?
+**A:** Derive the tenant from the verified token, build every query through a tenant-scoped layer, test both directions, and add database row-level security as a second barrier.
+
+## Quiz
+### Why must two sides of a partition not both accept writes?
+- [ ] It saves disk space
+- [x] They could commit conflicting histories that cannot be merged safely
+- [ ] Partitions heal faster that way
+- [ ] Clients prefer a single node
+> A majority requirement guarantees only one side can commit.
+
+### What problem does an idempotency key solve?
+- [ ] Slow queries
+- [x] A repeated request being applied twice
+- [ ] Expired certificates
+- [ ] Large message sizes
+> The same key must produce the same effect once.
+
+### What is the main cost of an LSM tree?
+- [ ] It cannot store strings
+- [x] Write amplification from compaction and reads that check several files
+- [ ] It cannot be recovered after a crash
+- [ ] It needs a GPU
+> Compaction rewrites data to keep reads manageable.
+
+### What lets a reader keep a consistent view while others write?
+- [ ] A global lock
+- [x] Multiple row versions (MVCC)
+- [ ] A bigger cache
+- [ ] Disabling the log
+> Snapshots are served from versions.
+
+### Why does a Kafka consumer sometimes process a message twice?
+- [ ] Partitions are random
+- [x] It crashed after the work but before committing its offset
+- [ ] Producers always send duplicates
+- [ ] The broker is out of disk
+> Offsets are saved after the work, so a crash repeats it.
+
+### Why is it safe to add a new field to a Protobuf message?
+- [ ] JSON ignores it
+- [x] Readers skip field numbers they do not know
+- [ ] Field names are sent
+- [ ] Old clients are forced to upgrade
+> Fields are found by number.
+
+### What does single-flight do?
+- [ ] Sends every request to a different node
+- [x] Lets one caller rebuild a missing key while the others wait for the result
+- [ ] Removes the TTL
+- [ ] Encrypts the cache
+> It collapses many rebuilds into one.
+
+### What does a bounded queue give you under overload?
+- [ ] Unlimited memory use
+- [x] A fast, clear rejection instead of unbounded growth
+- [ ] Faster disks
+- [ ] Longer timeouts
+> Backpressure keeps the service alive.
+
+### What does a burn rate of 1 mean?
+- [ ] The service is down
+- [x] The budget is being spent exactly as fast as the SLO window allows
+- [ ] Twice the allowed errors
+- [ ] No traffic
+> Above 1 the budget runs out before the window ends.
+
+### Why add row-level security when queries already filter by tenant?
+- [ ] Filters are illegal
+- [x] It protects you when someone forgets the filter in a new query
+- [ ] It makes queries faster
+- [ ] It removes the need for authentication
+> Two independent barriers fail less often.
+
+## Cheat sheet
+| Stage | Rule of thumb |
+|---|---|
+| Consistency | Majority quorums; idempotency keys; fence stale leaders; sagas over 2PC across services |
+| Storage | B-tree for reads, LSM for writes; log before data; read the query plan |
+| Events | Order per key only; at-least-once plus idempotent consumers; dead-letter poison events |
+| APIs | Number fields never reused; cursor pagination; 429 with Retry-After |
+| Caching | TTL with jitter; single-flight; tenant and version in the key |
+| Concurrency | Bound pools, queues and concurrency; never block the event loop |
+| Orchestration | Remote locked state; probes; PodDisruptionBudget; scale on load or queue depth |
+| Observability | Trace context everywhere; rank by self time; alert on burn rate |
+| Security | Authorise every object; verify tokens fully; tenant from the token; row-level security as backstop |
+| Deploys | Canary and flags; expand, migrate, contract; fast rollback |
+| Scaling | Profile first; consistent hashing; plan for hot tenants; track cost per request |
+| Portfolio | ADRs, reproducible benchmarks, honest limits |
+
+## Go deeper
+- Modules 47 (system design), 62 (AI backend and APIs), 17 to 22 (infrastructure and Kubernetes), 23 to 25 (observability and SRE), 29 to 36 (DevSecOps, secure code and secrets).
+- Ongaro and Ousterhout, "In Search of an Understandable Consensus Algorithm" (Raft), USENIX ATC 2014: https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro
+- PostgreSQL documentation, index-only scans: https://www.postgresql.org/docs/current/indexes-index-only-scans.html
+- PostgreSQL documentation, row security policies: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+- Google SRE Workbook, alerting on SLOs: https://sre.google/workbook/alerting-on-slos/
+- Confluent documentation, Kafka delivery semantics: https://docs.confluent.io/kafka/design/delivery-semantics.html
+- PgBouncer features and pool modes: https://www.pgbouncer.org/features.html
+- Protocol Buffers, encoding guide: https://protobuf.dev/programming-guides/encoding/
+- W3C Trace Context: https://www.w3.org/TR/trace-context/
+- Citus documentation, co-location: https://docs.citusdata.com/en/latest/sharding/colocation.html
+- Microsoft Azure Architecture Center, Event Sourcing pattern: https://learn.microsoft.com/azure/architecture/patterns/event-sourcing
+- Dong et al., RocksDB write, space and read amplification analysis (search the paper title).
+- Source note: the twelve-stage outline came from a backend engineering roadmap post you shared; every explanation, example and exam question here is written fresh and the facts were checked against the documentation above.

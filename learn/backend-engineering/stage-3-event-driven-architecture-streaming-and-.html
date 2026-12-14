@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Stage 3: Event-driven architecture, streaming and consumer groups · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="In an event-driven system services publish facts (&quot;order paid&quot;) to a log and others react. A partitioned log such as Kafka keeps order within a partition…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-3-event-driven-architecture-streaming-and-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Stage 3: Event-driven architecture, streaming and consumer groups · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="In an event-driven system services publish facts (&quot;order paid&quot;) to a log and others react. A partitioned log such as Kafka keeps order within a partition…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-3-event-driven-architecture-streaming-and-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stage 3: Event-driven architecture, streaming and consumer groups · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="In an event-driven system services publish facts (&quot;order paid&quot;) to a log and others react. A partitioned log such as Kafka keeps order within a partition…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Stage 3: Event-driven architecture, streaming and consumer groups", "description": "In an event-driven system services publish facts (\"order paid\") to a log and others react. A partitioned log such as Kafka keeps order within a partition…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-3-event-driven-architecture-streaming-and-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Stage 3: Event-driven architecture, streaming and consumer groups", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/stage-3-event-driven-architecture-streaming-and-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Stage 3: Event-driven architecture, streaming and consumer groups</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-14</p>
+<div class="lead"><p>In an event-driven system services publish facts ("order paid") to a log and others react. A partitioned log such as Kafka keeps order <strong>within a partition</strong>, not across them, so everything about one entity must share a key. A <strong>consumer group</strong> splits partitions among its members, and each member saves a <strong>committed offset</strong>. If a consumer crashes after doing the work but before committing, the message is delivered again, so the default guarantee is <strong>at-least-once</strong>.</p>
+<p>The practical answer is an idempotent consumer: remember what you applied, or make the write naturally repeatable. Kafka also offers an idempotent producer and transactions for exactly-once effects inside Kafka, but any side effect outside it (an email, a payment) still needs its own idempotency. <strong>Event sourcing</strong> stores events as the source of truth and builds read models from them; <strong>CQRS</strong> separates the write model from query-shaped read models. Poison messages go to a <strong>dead-letter</strong> list instead of blocking the partition, and out-of-order events are held until the gap fills.</p>
+<ul>
+<li><strong>Partition key:</strong> order is guaranteed only for one key.</li>
+<li><strong>Consumer group:</strong> partitions are shared among members; a rebalance moves them.</li>
+<li><strong>At-least-once:</strong> crash before commit means a repeat.</li>
+<li><strong>Idempotent consumer:</strong> repeats are harmless.</li>
+<li><strong>Dead-letter list:</strong> poison events are set aside, not retried forever.</li>
+</ul>
+<!-- flow: Producer:gear|Partitioned log:db|Consumer group:users|Idempotent apply:check|Dead letters:shield -->
+<!-- say: Order is kept inside one partition. | A crash before commit causes a repeat. | An idempotent consumer makes repeats harmless. -->
+<!-- ex: 4,5 -->
+<!-- q: Delivery that may repeat but never loses a message is called at-least-___? | guarantee = 'at-least-___' | once | Think repeats. --></div>
+<p>In an event-driven system services publish facts ("order paid") to a log and others react. A partitioned log such as Kafka keeps order <strong>within a partition</strong>, not across them, so everything about one entity must share a key. A <strong>consumer group</strong> splits partitions among its members, and each member saves a <strong>committed offset</strong>. If a consumer crashes after doing the work but before committing, the message is delivered again, so the default guarantee is <strong>at-least-once</strong>.</p>
+<p>The practical answer is an idempotent consumer: remember what you applied, or make the write naturally repeatable. Kafka also offers an idempotent producer and transactions for exactly-once effects inside Kafka, but any side effect outside it (an email, a payment) still needs its own idempotency. <strong>Event sourcing</strong> stores events as the source of truth and builds read models from them; <strong>CQRS</strong> separates the write model from query-shaped read models. Poison messages go to a <strong>dead-letter</strong> list instead of blocking the partition, and out-of-order events are held until the gap fills.</p>
+<p class="flow"><b>The animation shows:</b> Producer → Partitioned log → Consumer group → Idempotent apply → Dead letters. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An event-sourced order with ordering, duplicates and a dead-letter list</h3><p>Events carry a sequence number per order. Duplicates are dropped, an event that arrives early is held until the gap fills, an unknown type goes to the dead-letter list, and the read model rebuilt from the log equals the live one.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Event-sourced orders: an append-only log, a rebuildable read model, out-of-order and duplicate events, a dead-letter list.&quot;&quot;&quot;
+import json
+log, seen, view, dead, pending, nxt = [], set(), {}, [], {}, {}
+def apply(e):
+    o = view.setdefault(e[&quot;order&quot;], {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})
+    if e[&quot;type&quot;] == &quot;created&quot;: o.update(status=&quot;created&quot;)
+    elif e[&quot;type&quot;] == &quot;item_added&quot;: o[&quot;total&quot;] += e[&quot;price&quot;]
+    elif e[&quot;type&quot;] == &quot;paid&quot;: o.update(status=&quot;paid&quot;)
+    else: raise ValueError(&quot;unknown event type &quot; + e[&quot;type&quot;])
+def handle(e):
+    if e[&quot;id&quot;] in seen: return &quot;duplicate ignored&quot;         # at-least-once delivery means repeats happen
+    k = e[&quot;order&quot;]; want = nxt.get(k, 1)
+    if e[&quot;seq&quot;] &gt; want:                                     # arrived early: park it, do not guess
+        pending.setdefault(k, {})[e[&quot;seq&quot;]] = e; return f&quot;held (waiting for seq {want})&quot;
+    apply(e); seen.add(e[&quot;id&quot;]); log.append(e); nxt[k] = want + 1   # a poison event raises before it is logged
+    while nxt[k] in pending.get(k, {}):                     # release anything now in order
+        nx = pending[k].pop(nxt[k]); apply(nx); seen.add(nx[&quot;id&quot;]); log.append(nx); nxt[k] += 1
+    return &quot;applied&quot;
+E = lambda i, s, t, **kw: {&quot;id&quot;: i, &quot;order&quot;: &quot;A&quot;, &quot;seq&quot;: s, &quot;type&quot;: t, **kw}
+stream = [E(&quot;e1&quot;, 1, &quot;created&quot;), E(&quot;e3&quot;, 3, &quot;paid&quot;), E(&quot;e2&quot;, 2, &quot;item_added&quot;, price=30),
+          E(&quot;e2&quot;, 2, &quot;item_added&quot;, price=30), E(&quot;e4&quot;, 4, &quot;refund_requested&quot;)]
+for e in stream:
+    try: print(e[&quot;id&quot;], &quot;-&gt;&quot;, handle(e))
+    except ValueError as err: dead.append((e, str(err))); print(e[&quot;id&quot;], &quot;-&gt; dead letter:&quot;, err)
+print(&quot;read model :&quot;, view)
+rebuilt = {}; view_backup, view = view, rebuilt
+for e in log: apply(e)
+assert rebuilt == view_backup
+print(&quot;rebuilt from the log equals the live view:&quot;, True, &quot;| dead letters:&quot;, len(dead))
+</code></pre>
+<h3>A consumer group, a crash before commit and an idempotent sink</h3><p>Two consumers share three partitions and one dies, so the survivor takes over. A crash between the side effect and the offset commit produces a duplicate unless the sink remembers what it applied.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between 'process' and 'commit', and an idempotent sink.&quot;&quot;&quot;
+partitions = {p: [f&quot;p{p}-m{i}&quot; for i in range(4)] for p in range(3)}      # 3 partitions, 4 messages each
+def assign(consumers): return {p: consumers[p % len(consumers)] for p in partitions}   # simple round-robin
+print(&quot;2 consumers      :&quot;, assign([&quot;A&quot;, &quot;B&quot;]))
+print(&quot;B dies, rebalance:&quot;, assign([&quot;A&quot;]), &quot;(A now owns every partition and resumes from the committed offsets)&quot;)
+def run(dedup, crash=(1, 2), commit_every=2):
+    committed = {p: 0 for p in partitions}; sink, seen, crashed = [], set(), False
+    for p, msgs in partitions.items():
+        pos = committed[p]
+        while pos &lt; len(msgs):
+            if not dedup or (p, pos) not in seen:
+                sink.append(msgs[pos]); seen.add((p, pos))                 # the side effect happens first
+            if (p, pos) == crash and not crashed:                          # crash AFTER the effect, BEFORE the commit
+                crashed = True; pos = committed[p]; continue               # restart from the last committed offset
+            pos += 1
+            if pos % commit_every == 0: committed[p] = pos                 # offsets are saved every 2 messages
+    return sink
+plain, safe = run(False), run(True)
+print(f&quot;at-least-once, no dedup: {len(plain)} effects for 12 messages (duplicates: {len(plain)-len(set(plain))})&quot;)
+print(f&quot;same crash, idempotent : {len(safe)} effects for 12 messages (duplicates: {len(safe)-len(set(safe))})&quot;)
+assert len(safe) == 12 and len(plain) == 13
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Delivery that may repeat but never loses a message is called at-least-___?</p><pre tabindex="0"><code>guarantee = &#x27;at-least-___&#x27;</code></pre><p class="hint">Hint: Think repeats.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/stage-3-event-driven-architecture-streaming-and-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stage-2-database-internals-b-trees-lsm-trees-the.html">❮ Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC</a><a rel="next" href="stage-4-high-performance-api-design-grpc-protobu.html">Stage 4: High-performance API design: gRPC, Protobuf, REST, streaming and limits ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-14 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
