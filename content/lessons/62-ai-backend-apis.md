@@ -180,6 +180,22 @@ Operate with the habits from earlier modules: configuration and secrets from the
 <!-- ex: 6 -->
 <!-- q: Which metric measures the delay before the first streamed token? | metrics.observe('___', seconds) | ttft | Time to first token. -->
 
+### REST in practice: resources, methods, status codes and safe retries
+Most AI endpoints are ordinary web APIs underneath, so the REST basics still decide whether clients can use them. REST models things as **resources** with addresses (`/notes/7`) that clients act on with a small fixed set of verbs, sending and receiving **representations** such as JSON. Calls are **stateless**: each request carries what the server needs, so any instance can answer it. The verbs differ in safety. `GET` reads and changes nothing. `PUT` replaces a resource at a known address, so repeating it leaves the same final state. `DELETE` removes, and repeating it is harmless in effect. `POST` creates or triggers something and is not idempotent, so a retry can duplicate the work unless you add an idempotency key.
+
+Status codes are part of the contract: `200` success, `201` created with a `Location` header, `204` success with no body, `400` bad request, `401` and `403` for who you are and what you may do, `404` not found, `409` conflict, `429` too many requests, and `5xx` for server faults. Return a consistent error body and use the right code, because clients, retries and monitoring all read it. When a client calls a third-party API, the same facts apply the other way: read its documentation, send keys in headers, never in URLs, and respect its rate limits.
+
+- **Resource:** a noun with an address.
+- **Safe and idempotent verbs:** GET reads; PUT and DELETE repeat safely.
+- **POST:** not safe to retry without a key.
+- **Status codes:** the machine-readable result.
+- **Stateless:** every request is self-contained.
+
+<!-- flow: Client:users|Request with verb:gear|Resource at address:doc|Status code back:check|Safe to retry?:shield -->
+<!-- say: A REST API exposes resources at addresses and a few verbs. | The status code tells the client what happened. | Idempotent verbs can be retried, POST needs a key. -->
+<!-- ex: 8 -->
+<!-- q: Which HTTP method creates a resource and is not safe to retry blindly? | method = ___ | POST | Think create. -->
+
 ## Commands and examples
 ### Validate a chat request: allowlists, ceilings and problem-style errors
 ```python
@@ -522,6 +538,65 @@ async def chat_stream(body: ChatIn, request: Request, tenant: str = Depends(curr
 async def healthz(): return {"status": "ok"}
 ```
 
+### A tiny REST server and what retries do to each verb
+A stdlib server on a free local port, called with urllib. Watch what happens when the same POST, PUT and DELETE are sent twice. Runs in memory and stops at the end.
+```python
+import json, threading, urllib.request, urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+NOTES = {}
+NEXT = [1]
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _send(self, code, body=None, headers=None):
+        data = json.dumps(body).encode() if body is not None else b""
+        self.send_response(code)
+        for k, v in (headers or {}).items(): self.send_header(k, v)
+        self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(data)))
+        self.end_headers(); self.wfile.write(data)
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        try: return json.loads(self.rfile.read(n) or b"{}")
+        except ValueError: return None
+    def do_GET(self):
+        if self.path == "/notes": return self._send(200, list(NOTES.values()))
+        i = self.path.rsplit("/", 1)[-1]
+        return self._send(200, NOTES[int(i)]) if i.isdigit() and int(i) in NOTES else self._send(404, {"error": "not found"})
+    def do_POST(self):                       # create: not idempotent, the server picks the id
+        b = self._body()
+        if not b or "text" not in b: return self._send(400, {"error": "text required"})
+        i = NEXT[0]; NEXT[0] += 1; NOTES[i] = {"id": i, "text": b["text"]}
+        self._send(201, NOTES[i], {"Location": f"/notes/{i}"})
+    def do_PUT(self):                        # replace at a known address: idempotent
+        i = int(self.path.rsplit("/", 1)[-1]); b = self._body()
+        if not b or "text" not in b: return self._send(400, {"error": "text required"})
+        existed = i in NOTES; NOTES[i] = {"id": i, "text": b["text"]}
+        self._send(200 if existed else 201, NOTES[i])
+    def do_DELETE(self):
+        i = int(self.path.rsplit("/", 1)[-1])
+        self._send(204) if NOTES.pop(i, None) else self._send(404, {"error": "not found"})
+
+srv = HTTPServer(("127.0.0.1", 0), H); port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+def call(method, path, body=None):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r: return r.status, r.read()[:60]
+    except urllib.error.HTTPError as e: return e.code, e.read()[:60]
+
+print("POST twice  :", call("POST", "/notes", {"text": "hi"})[0], call("POST", "/notes", {"text": "hi"})[0], "-> two notes, retry duplicates")
+print("PUT twice   :", call("PUT", "/notes/9", {"text": "x"})[0], call("PUT", "/notes/9", {"text": "x"})[0], "-> same end state")
+print("GET missing :", call("GET", "/notes/404")[0])
+print("bad body    :", call("POST", "/notes", {"nope": 1})[0])
+print("DELETE twice:", call("DELETE", "/notes/9")[0], call("DELETE", "/notes/9")[0])
+print("notes now   :", len(NOTES))
+srv.shutdown()
+```
+
 ## Try it
 ### Lab 1: Contract first
 Goal: design before coding.
@@ -620,6 +695,9 @@ Goal: apply the OWASP list.
 **Q:** How do you handle provider outages?
 **A:** Use timeouts, retries with backoff and jitter, circuit breakers and a fallback model or graceful degraded response, and monitor error rates.
 
+**Q:** Why is PUT safer to retry than POST?
+**A:** PUT replaces a resource at a known address, so a second identical call leaves the same state. POST usually creates something new each time, so a retry after a timeout can duplicate it unless the client sends an idempotency key.
+
 ## Quiz
 ### Why is streaming useful for LLM responses?
 - [ ] It reduces the cost per token
@@ -713,3 +791,4 @@ Goal: apply the OWASP list.
 - Retry and backoff guidance with jitter (for example the AWS Architecture Blog, Exponential Backoff and Jitter).
 - Practitioner write-ups on token-aware LLM rate limiting, AI gateways, semantic caching and resumable SSE streams.
 - Nigeria Data Protection Act 2023 for personal data handled by AI services.
+- freeCodeCamp, "APIs for Beginners" course (Craig Dennis, transcript read from captions): resources, methods, status codes, and calling APIs with curl and a client. The lesson wording is my own.

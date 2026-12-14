@@ -219,6 +219,22 @@ To find hotspots, annotate only the **first failure** in each failed trace. Late
 <!-- ex: 13 -->
 <!-- q: In a failed multi-turn trace, you annotate the ___ failure first | label = trace.first____  # later errors often cascade | first | Downstream failures usually follow from the first. -->
 
+### From a fuzzy goal to success criteria, and suspecting the grader first
+Evaluation starts before any test case: turn "make it good" into criteria that are **specific, measurable, achievable and relevant**. "Accurate intent labels" becomes "F1 of at least 0.85 on a held-out set"; "safe" becomes "fewer than 0.1 percent of 10,000 outputs flagged"; add latency and cost limits too, since a perfect answer that is too slow or too dear is still a failure. Set the targets from a baseline such as how the previous process performed, not from wishes.
+
+Then build the set from real life: 20 to 50 real failures is a good start, plus edge cases (empty input, very long input, typos, two requests in one message, another language), adversarial cases, and balance for behaviours that should *not* happen. Pick graders by speed and reliability, with code first, a calibrated model judge for nuance, and humans for ground truth. When a task fails across every trial, **suspect the test before the model**: a rigid grader (a capital letter against a lowercase label), a missing file path in the task, or an over-strict gold answer can make a good model look bad. Read transcripts to confirm that failures are fair, and layer defences: offline evals before launch, production monitoring, A/B tests, user feedback, manual review and occasional human studies each catch what the others miss.
+
+- **Criteria:** specific, measurable, achievable, relevant; include latency and cost.
+- **Test set:** real failures, edge cases, adversarial, balanced.
+- **Grader choice:** code, then calibrated judge, then humans.
+- **0 percent everywhere:** suspect the test.
+- **Layers:** evals, monitoring, A/B, feedback, review.
+
+<!-- flow: Fuzzy goal:users|Write criteria:doc|Build test set:db|Pick graders:gear|Read the failures:eye -->
+<!-- say: Turn a wish into numbers anyone can check. | Build cases from real failures and edge cases. | When everything fails, check the test before the model. -->
+<!-- ex: 14 -->
+<!-- q: What should you check first when a model fails every trial of a task? | suspect the ___ | test | The grader or the task itself. -->
+
 ## Commands and examples
 Every example below runs with the standard library only, uses no model calls and has invented numbers, so the logic is what you are learning. Section "not run here" shows the real framework call.
 
@@ -656,6 +672,44 @@ prefix, last = n_minus_1(convo, 4)
 print("replay prefix of", len(prefix), "turns, then send:", repr(last))
 ```
 
+### Normalised grading, a broken-test detector, pass^k and a criteria check
+Four cases with four trials each. The first grader is strict exact match; the second normalises case and spacing. Cases that still score zero are flagged as suspect tests. Then the pass-at-least-once versus pass-every-time contrast, and thresholds checked against measured values. All data is made up.
+```python
+import json
+
+def normalise(s): return " ".join(s.lower().split())
+
+CASES = [
+    {"id": 1, "gold": "refund", "outputs": ["Refund", " refund ", "refund", "REFUND"]},
+    {"id": 2, "gold": "cancel", "outputs": ["cancel", "cancel", "Cancel", "cancel"]},
+    {"id": 3, "gold": "escalate", "outputs": ["escalate to a human", "escalate to a human", "Escalate to a human", "escalate to a human"]},
+    {"id": 4, "gold": "refund", "outputs": ["cancel", "refund", "refund", "cancel"]},
+]
+
+def exact(gold, out): return gold == out
+def normed(gold, out): return normalise(gold) == normalise(out)
+
+def pass_rates(grader):
+    return {c["id"]: sum(grader(c["gold"], o) for o in c["outputs"]) / len(c["outputs"]) for c in CASES}
+
+raw, fixed = pass_rates(exact), pass_rates(normed)
+print("raw exact match :", raw)
+print("after normalising:", fixed)
+suspects = [i for i, r in fixed.items() if r == 0.0]
+print("0% across every trial -> suspect the TEST, not the model:", suspects)
+print("task 3: the model is right in spirit but the gold label is too strict; fix the label or accept a contains-match")
+
+# pass^k versus pass@k from the per-trial rate of the one flaky case.
+p, k = 0.5, 4
+print(f"case 4: per-trial {p}; at least one of {k} passes = {1 - (1 - p) ** k:.3f}; all {k} pass = {p ** k:.3f}")
+
+CRITERIA = {"intent_f1_min": 0.85, "invented_ids_max": 0, "p95_latency_ms_max": 2000}
+measured = {"intent_f1_min": 0.88, "invented_ids_max": 2, "p95_latency_ms_max": 1400}
+for name, limit in CRITERIA.items():
+    v = measured[name]; ok = v >= limit if name.endswith("_min") else v <= limit
+    print(f"{name:20} limit {limit:>6} measured {v:>6} {'PASS' if ok else 'FAIL'}")
+```
+
 ## Try it
 ### Lab 1: Golden set and baseline
 Goal: a small, honest dataset.
@@ -774,6 +828,9 @@ Goal: a reproducible write-up.
 **Q:** How do you find where a multi-step agent is failing?
 **A:** I label only the first failure in each failed trace, because later errors usually cascade from it, then count pairs of last good step and first failing step in a transition matrix. The biggest cell shows where to fix first, and I replay the real conversation up to the turn before the failure to reproduce it.
 
+**Q:** Your new eval shows a 0 percent pass rate on one task. What is your first move?
+**A:** Suspect the task or the grader. I read a few transcripts, check for a missing detail such as a file path, a case-sensitive match or an over-strict gold answer, and fix the test before I conclude anything about the model.
+
 ## Quiz
 ### What is the outcome of an agent eval?
 - [ ] The agent's last message
@@ -872,3 +929,4 @@ Goal: a reproducible write-up.
 - Module 60 (agents and context), module 63 (judges, evaluation pipelines and MLOps), module 65 (AI security) and module 66 (project blueprints) in this hub.
 - The galileo.ai "Mastering LLM as a Judge" and "Mastering multi agent systems" books, for judge validation and multi-agent failure points.
 - Added from the free resource map: the agentic-workflow and multi-turn sections of Hamel Husain and Shreya Shankar's AI Evals FAQ (hamel.dev/blog/posts/evals-faq/).
+- AREA GI (YouTube channel), "LLM evals" episode, read from captions: success criteria, test-set sources, three grader types, batch runs and layered defences, as paraphrased from the Anthropic and OpenAI documentation it cites. Written in my own words; model lineups and API features named there change quickly, so check current documentation.

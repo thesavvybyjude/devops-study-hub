@@ -1,7 +1,7 @@
 ---
 module: ai-backend-apis
 title: AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,7 @@ character: Halima
 | 7 | Build a key that includes the tenant and every parameter. | CACHING: PROMPT CACHIN | The Build key with tenant and version node lights up | diagram: Caching: prompt caching, exact caches and semantic caches | 5 |
 | 8 | Authenticate the caller with a proven mechanism. | AUTHENTICATION, AUTHOR | The Authenticate node lights up | diagram: Authentication, authorisation, multi-tenancy and the OWASP API Top 10 | 5 |
 | 9 | Log every request with ids, tokens and cost, minus secrets. | OBSERVABILITY AND OPER | The Log each request node lights up | diagram: Observability and operating the service | 5 |
+| 10 | A REST API exposes resources at addresses and a few verbs. | REST IN PRACTICE: RESO | The Client node lights up | diagram: REST in practice: resources, methods, status codes and safe retries | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

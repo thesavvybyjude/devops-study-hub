@@ -935,6 +935,133 @@
     ],
     "hint": "Time to first token."
    }
+  },
+  {
+   "concept": "REST in practice: resources, methods, status codes and safe retries",
+   "title": "REST in practice: resources, methods, status codes and safe retries",
+   "examples": [
+    "A tiny REST server and what retries do to each verb"
+   ],
+   "body": "Most AI endpoints are ordinary web APIs underneath, so the REST basics still decide whether clients can use them. REST models things as **resources** with addresses (`/notes/7`) that clients act on with a small fixed set of verbs, sending and receiving **representations** such as JSON. Calls are **stateless**: each request carries what the server needs, so any instance can answer it. The verbs differ in safety. `GET` reads and changes nothing. `PUT` replaces a resource at a known address, so repeating it leaves the same final state. `DELETE` removes, and repeating it is harmless in effect. `POST` creates or triggers something and is not idempotent, so a retry can duplicate the work unless you add an idempotency key.\n\nStatus codes are part of the contract: `200` success, `201` created with a `Location` header, `204` success with no body, `400` bad request, `401` and `403` for who you are and what you may do, `404` not found, `409` conflict, `429` too many requests, and `5xx` for server faults. Return a consistent error body and use the right code, because clients, retries and monitoring all read it. When a client calls a third-party API, the same facts apply the other way: read its documentation, send keys in headers, never in URLs, and respect its rate limits.",
+   "motion": {
+    "title": "REST in practice: resources, methods, status codes and safe retries",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Request with verb",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Resource at address",
+      "icon": "doc",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Status code back",
+      "icon": "check",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Safe to retry?",
+      "icon": "shield",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A REST API exposes resources at addresses and a few verbs.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The status code tells the client what happened.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Idempotent verbs can be retried, POST needs a key.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is safe to retry?.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which HTTP method creates a resource and is not safe to retry blindly?",
+    "code": "method = ___",
+    "answers": [
+     [
+      "POST"
+     ]
+    ],
+    "hint": "Think create."
+   }
   }
  ]
 }

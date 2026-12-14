@@ -224,6 +224,36 @@ Alignment training often narrows answers: people tend to prefer familiar, predic
 <!-- ex: 9 -->
 <!-- q: Matching the teacher's full probability distribution rather than only its chosen token is called ___-label distillation | loss = kl(teacher_probs, student_probs)  # ___-label distillation | soft | Hard-label keeps only the chosen token. -->
 
+### Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory
+Three ideas help you predict how a model will behave. First, the model's knowledge is a by-product of next-word prediction, so it is lopsided. A model can answer "who is X's mother?" and fail "who is Y's son?" for the same fact, a gap known as the **reversal curse**. Do not assume that a fact the model clearly knows is available from every direction; test both, and put the fact in the context or the retrieval index when it matters.
+
+Second, an ordinary model call is closer to fast, automatic thinking than to deliberate reasoning: each token costs about the same compute whether it is trivial or hard. Reasoning models and techniques such as chain of thought, sampling several answers and voting, or search over steps all try to **trade more time for more accuracy**. Third, the context window works like a computer's working memory: small, fast, and the only place the model can use information directly, while files, search and databases act like slower storage that something must page in. This is why retrieval, tool calls and memory systems exist, and why what you put in the window deserves as much care as what you leave out. Models are also trained and evaluated empirically, not understood part by part, so you learn how one behaves by measuring it.
+
+- **Reversal curse:** a fact is not automatically two-way.
+- **Time for accuracy:** more steps or samples can buy better answers.
+- **Context as working memory:** limited, so page things in deliberately.
+- **Measure, do not assume:** behaviour is found by testing.
+
+<!-- flow: Fact in text:doc|Trained one way:gear|Ask forward:check|Ask in reverse:eye|Test both:shield -->
+<!-- say: Prediction training stores facts in the direction they were written. | The same fact can fail when asked the other way round. | Test both directions and supply the fact in context when it matters. -->
+<!-- ex: 10 -->
+<!-- q: What name is given to a model knowing a fact one way but not the reverse? | the ___ curse | reversal | Think of reversing a sentence. -->
+
+### Spending more compute at answer time: sampling and majority vote
+If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is **self-consistency** or **majority voting**. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.
+
+Related ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.
+
+- **Majority vote:** most common final answer wins.
+- **Works when:** errors are scattered, answers are comparable.
+- **Fails when:** the favourite wrong answer beats the right one.
+- **Measure:** accuracy against number of samples, and the bill.
+
+<!-- flow: Question:users|Sample n answers:gear|Count final answers:chart|Pick the most common:check|Compare cost:eye -->
+<!-- say: Several samples give several answers. | Scattered mistakes lose the vote and the repeated right answer wins. | A consistent wrong answer wins instead, so measure on your own questions. -->
+<!-- ex: 11 -->
+<!-- q: What do you pick from several sampled answers in majority voting? | pick the ___ common answer | most | Highest count. -->
+
 ## Commands and examples
 ### Temperature and top-p sampling, seen directly
 ```python
@@ -527,6 +557,67 @@ total = vocab * tokens * bytes_each
 print("soft labels for the corpus: %.1e bytes = %.0f million GB" % (total, total / 1e9 / 1e6))
 ```
 
+### The reversal curse in a toy model
+A dictionary that memorises prefix to completion stands in for one-directional learning. It is a metaphor for the behaviour, not a model of how a neural network stores facts.
+```python
+# A toy "model" that memorises statements as prefix -> completion, the way a next-word
+# predictor stores a fact: only the direction it was trained in is retrievable.
+def train(statements):
+    memory = {}
+    for s in statements:
+        words = s.split()
+        for cut in range(2, len(words)):
+            memory[" ".join(words[:cut])] = " ".join(words[cut:])
+    return memory
+
+def complete(memory, prompt):
+    return memory.get(prompt, "(no idea)")
+
+facts = ["alice_smith's mother is dana_smith"]
+m1 = train(facts)
+print("forward :", complete(m1, "alice_smith's mother is"))
+print("reverse :", complete(m1, "dana_smith's son is"))
+
+# The usual fix: put both directions in the training text.
+m2 = train(facts + ["dana_smith's son is alice_smith"])
+print("both directions:", complete(m2, "dana_smith's son is"))
+print("lesson: a fact learned by one-way prediction is not automatically usable the other way round; test both directions.")
+```
+
+### Majority vote over noisy answers, and when it backfires
+A simulated answerer is right 55 percent of the time with errors spread over three wrong options. Accuracy against the number of samples is the curve to look at. This is a simulation, not a real model.
+```python
+import random
+from collections import Counter
+from math import comb
+
+def noisy_answer(truth, p_correct, rng, wrong_pool=("A", "B", "C", "D")):
+    if rng.random() < p_correct:
+        return truth
+    return rng.choice([w for w in wrong_pool if w != truth])   # errors spread over several wrong answers
+
+rng = random.Random(7)
+truth, p = "C", 0.55
+trials = 4000
+for n in (1, 3, 5, 11, 25):
+    right = 0
+    for _ in range(trials):
+        votes = Counter(noisy_answer(truth, p, rng) for _ in range(n))
+        top, count = votes.most_common(1)[0]
+        right += top == truth
+    print(f"samples per question {n:>2}: majority vote correct {right / trials:.3f}")
+
+# Why it works only sometimes: with two answers (no spread) the maths is a binomial tail.
+def p_majority_binary(p, n):
+    return sum(comb(n, k) * p**k * (1 - p)**(n - k) for k in range(n // 2 + 1, n + 1))
+print("binary case, p=0.55, n=11:", round(p_majority_binary(0.55, 11), 3))
+print("if the model repeats the SAME wrong answer more often than the right one, voting locks the mistake in")
+rng2 = random.Random(1)
+biased = lambda: "B" if rng2.random() < 0.6 else "C"          # truth is C but B is the favourite error
+v = Counter(biased() for _ in range(25)).most_common(1)[0][0]
+print("25 biased samples vote for:", v)
+```
+
 ## Try it
 ### Lab 1: See temperature
 Goal: build intuition for sampling.
@@ -644,6 +735,12 @@ Goal: choose a level from evidence.
 **Q:** Compare soft-label and hard-label distillation.
 **A:** Soft-label matches the teacher's full probability distribution, passing on its uncertainty, but needs those probabilities and a lot of storage. Hard-label uses only the teacher's chosen outputs, which is cheap and works through an API, but the student learns no uncertainty.
 
+**Q:** A model answers "Who is Maria's father?" correctly but fails the reverse question. What do you do?
+**A:** That is the reversal curse: knowledge learned in one direction is not always available in the other. I do not rely on the model's memory for two-way lookups, so I put the relationship in the prompt or in a retrieval index and test both directions.
+
+**Q:** When does majority voting over sampled answers help, and when does it hurt?
+**A:** It helps when the right answer repeats and the mistakes are scattered, so the correct one wins the count. It hurts when the model repeats the same wrong answer more than the right one, since voting then locks it in. I test accuracy against the number of samples before paying for it.
+
 ## Quiz
 ### What is a base model?
 - [ ] A model that always refuses
@@ -740,3 +837,4 @@ Goal: choose a level from evidence.
 - llama.cpp quantization documentation: https://github.com/ggml-org/llama.cpp
 - Andrej Karpathy, Neural Networks: Zero to Hero (builds a GPT): https://karpathy.ai/zero-to-hero.html
 - Daily Dose of Data Science, AI Engineering: System Design Patterns for LLMs, RAG and Agents (free book; only its opening sections, through prompt engineering, were available to read here). Verbalized sampling is from the paper it summarises; read the paper before relying on the reported numbers.
+- Andrej Karpathy, "Intro to Large Language Models" talk (YouTube, transcript read from captions): the two training stages, the one-direction knowledge point, the fast-versus-deliberate thinking framing and the context-window-as-memory view. Written in my own words; the talk is from an earlier period, so check current model details elsewhere.

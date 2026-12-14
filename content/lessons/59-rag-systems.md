@@ -195,6 +195,68 @@ Design for failure. Handle empty retrieval ("I could not find this in the knowle
 <!-- ex: 6 -->
 <!-- q: Where should document permissions be enforced in RAG? | results = index.search(q, ___=user.permissions) | filter | In the search itself, never left to the model. -->
 
+### Query translation: multi-query, fusion, decomposition, step-back and HyDE
+Embedding a question and a document never lines up perfectly, so one phrasing of a question can miss a passage that a slightly different phrasing would find. **Query translation** rewrites the question before retrieval. **Multi-query** asks a model for several paraphrases or viewpoints, retrieves for each, and takes the union of the results. **RAG-fusion** is multi-query with a better merge: instead of a plain union, it ranks each list and combines them with reciprocal rank fusion, so a passage that appears near the top of several lists wins.
+
+Other rewrites change the shape of the question. **Decomposition** splits a compound question into sub-questions, either answered independently and joined, or answered in sequence so each answer feeds the next search. **Step-back** also retrieves for a broader version of the question ("how do agents plan?") next to the specific one, which helps when the detail needs background to make sense. **HyDE** asks the model to write a hypothetical answer and searches with that, because an answer looks more like a document than a question does. Every one of these adds model calls and latency, and a bad rewrite can drift from what the user meant, so log the rewrites and measure retrieval with and without them.
+
+- **Multi-query:** several phrasings, union of hits.
+- **RAG-fusion:** several phrasings, merged by rank.
+- **Decomposition:** sub-questions, parallel or chained.
+- **Step-back:** add a more general question.
+- **HyDE:** search with a made-up answer.
+
+<!-- flow: Question:users|Rewrite several ways:gear|Retrieve for each:db|Fuse by rank:chart|Answer:check -->
+<!-- say: One phrasing can miss a passage that another finds. | Several rewrites give several ranked lists. | Rank fusion lifts passages that many lists agree on. -->
+<!-- ex: 7 -->
+<!-- q: Which method merges several ranked lists by position instead of a plain union? | method = reciprocal rank ___ | fusion | Think RAG-fusion. -->
+
+### Routing and query construction: pick the source, write the filter
+Real systems rarely have one index. **Logical routing** lets a model, or a cheap classifier, choose the data source that fits the question: a SQL database, a vector store of manual pages, a graph, or a web search. **Semantic routing** embeds the question and compares it with prompt templates or source descriptions, then uses the closest. Either way, keep a fallback for "none of these", because a forced choice sends odd questions to the wrong place.
+
+**Query construction** turns a natural question into the structured query the source understands. For a vector store with metadata, the model splits "videos on RAG after 2022 under 30 minutes" into the text to embed plus filters on year and length. For a database it writes SQL, and for a graph it writes a graph query. Treat the output as untrusted: validate filter names against an allow-list, bind values as parameters, run it with a read-only account and a row limit. A model-written query is user input in disguise.
+
+- **Logical routing:** a model picks the source from a short list.
+- **Semantic routing:** nearest description or template wins.
+- **Query construction:** text plus structured filters, or SQL.
+- **Validation:** allow-list, parameters, read-only, limits.
+
+<!-- flow: Question:users|Route to a source:gear|Build filters or SQL:doc|Validate:shield|Retrieve:db -->
+<!-- say: A router picks the right source from a short list. | Construction turns plain words into a text query plus filters. | Never run a generated query without validating it. -->
+<!-- ex: 8 -->
+<!-- q: What should you check generated filter names against before running them? | names must be in an ___ | allow-list | A short list of permitted fields. -->
+
+### Smarter indexes: multi-representation, RAPTOR trees and late interaction
+How you index decides what retrieval can find. **Multi-representation indexing** stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.
+
+**RAPTOR** handles questions that need information spread across many chunks. It clusters the leaf chunks, summarises each cluster, clusters the summaries, and repeats, building a tree. Every level goes into the index, so a detail question matches a leaf and an overview question matches a summary. **Late interaction** (the ColBERT family) keeps one vector per token instead of one per passage: each query token finds its best-matching document token, and the maxima are summed. It captures fine detail that a single averaged vector blurs, at the cost of much more storage, which is why it is usually a reranking or specialist stage. Check whether you need any of this: a long-context model can hold a lot, but needle tests on a single fact overstate how well models retrieve and reason over many facts at once, so measure on your own questions.
+
+- **Multi-representation:** search the summary, return the document.
+- **RAPTOR:** a tree of summaries, all levels searchable.
+- **Late interaction:** one vector per token, max-similarity per query token.
+- **Long context:** not a free replacement; test multi-fact questions.
+
+<!-- flow: Chunks:doc|Cluster and summarise:gear|Repeat up the tree:chart|Index every level:db|Match detail or overview:eye -->
+<!-- say: A summary can be a better thing to search than the full text. | A tree lets both detail and overview questions find a match. | Per-token vectors keep detail but cost storage. -->
+<!-- ex: 9 -->
+<!-- q: In multi-representation indexing, what do you return to the model after matching a summary? | return the full ___ | document | The summary is only for searching. -->
+
+### Corrective and self-checking RAG: grade, rewrite, fall back, regenerate
+A straight pipeline retrieves once and answers once. **Active RAG** puts checks in the loop and lets the flow branch. After retrieval, a grader labels each passage relevant or not; if none survive, the system rewrites the question and retries, or falls back to web search. After generation, two more checks run: is the answer **grounded** in the passages (no unsupported claims), and does it actually **answer** the question? A failed check sends the flow back to regenerate or to rewrite. This pattern appears as corrective RAG, self-RAG and adaptive RAG, and it is easiest to build as an explicit graph of nodes and conditional edges rather than as one long prompt.
+
+Cap the loops, because each retry costs money and time and a stubborn failure can cycle forever. Keep graders small and binary (yes or no), use a cheaper model for them, and log every branch taken so you can see where questions get stuck. The grader can be wrong too, so calibrate it against labelled examples as module 67 describes.
+
+- **Document grading:** drop passages that do not help.
+- **Rewrite and retry:** a fresh query when retrieval fails.
+- **Fallback:** web search or a plain "I could not find that".
+- **Grounding and answer checks:** gate the final output.
+- **Loop cap:** a hard limit on retries.
+
+<!-- flow: Retrieve:db|Grade passages:eye|Rewrite or search web:gear|Generate:doc|Check grounded:shield -->
+<!-- say: Grading passages stops bad context reaching the model. | A failed grade triggers a rewrite or a fallback. | A final check blocks answers the passages do not support. -->
+<!-- ex: 10 -->
+<!-- q: What must every retry loop have so it cannot run forever? | max_loops = ___ | cap | A fixed upper limit. -->
+
 ## Commands and examples
 ### Chunking: fixed with overlap, and structure-aware with a context prefix
 ```python
@@ -475,6 +537,225 @@ def answer(question, user_groups, search, embed, llm):
     return reply if all(i in ids for i in cited_ids(reply)) else "I could not verify that answer against the sources."
 ```
 
+### Query translation: multi-query, rank fusion, decomposition, step-back and HyDE
+Six tiny documents and a word-overlap scorer stand in for a vector store. The point is the shape: several rewrites, several ranked lists, one fused order. A model would write the rewrites; they are scripted here. Written from documentation and course material, not run against a real model.
+```python
+import math, re
+from collections import Counter
+
+DOCS = {
+    "d1": "task decomposition splits a hard goal into smaller subgoals an agent can plan",
+    "d2": "chain of thought prompting asks the model to write intermediate steps before answering",
+    "d3": "agent memory stores short term context and long term facts in a vector store",
+    "d4": "tool use lets an agent call apis and functions with structured arguments",
+    "d5": "planning with a tree of thoughts explores several reasoning branches and scores them",
+    "d6": "reflection lets an agent critique its own output and retry after a failure",
+}
+
+def tok(s): return re.findall(r"[a-z]+", s.lower())
+def score(q, d):
+    qc, dc = Counter(tok(q)), Counter(tok(d))
+    return sum(min(qc[w], dc[w]) for w in qc)
+
+def search(q, k=3):
+    ranked = sorted(DOCS, key=lambda i: (-score(q, DOCS[i]), i))
+    return [i for i in ranked if score(q, DOCS[i]) > 0][:k]
+
+def rrf(rankings, k=60):
+    s = {}
+    for r in rankings:
+        for pos, doc in enumerate(r, 1):
+            s[doc] = s.get(doc, 0) + 1 / (k + pos)
+    return sorted(s, key=lambda d: -s[d])
+
+question = "how do agents break a hard problem into steps"
+
+# 1. Multi-query: several phrasings (a model would write these; scripted here).
+variants = [question,
+            "task decomposition for an agent",
+            "planning with smaller subgoals",
+            "intermediate steps before answering"]
+runs = [search(v) for v in variants]
+for v, r in zip(variants, runs): print("%-45s -> %s" % (v, r))
+print("single query only :", search(question))
+print("fused (RAG-fusion):", rrf(runs)[:3])
+
+# 2. Decomposition: sub-questions answered in turn, each answer feeds the next.
+subs = ["what is task decomposition", "how does an agent plan with subgoals"]
+carried = ""
+for s in subs:
+    hits = search(carried + " " + s)
+    print("sub-question %-40s hits %s" % (s, hits))
+    carried = DOCS[hits[0]] if hits else carried
+
+# 3. Step-back: also retrieve for a more general question.
+step_back = "how do agents reason and plan"
+print("step-back question hits:", search(step_back))
+
+# 4. HyDE: search with a hypothetical answer, not the question.
+hypothetical = "an agent splits the goal into smaller subgoals and plans each one"
+print("HyDE (hypothetical answer) hits:", search(hypothetical))
+```
+
+### Routing and query construction with an allow-list
+A keyword router picks a source and a small parser turns a question into text plus filters. A real system would use a model for both. The allow-list at the end is the part to copy.
+```python
+import re, datetime
+
+CORPORA = {
+    "python_docs": ["python", "pandas", "function", "list", "dictionary", "import"],
+    "js_docs": ["javascript", "node", "react", "promise", "array"],
+    "videos": ["video", "tutorial", "lecture", "watch"],
+}
+
+def logical_route(q):
+    words = set(re.findall(r"[a-z]+", q.lower()))
+    scores = {name: len(words & set(kw)) for name, kw in CORPORA.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] else "fallback_general"
+
+def construct_query(q):
+    """Turn a natural question into a search string plus structured filters."""
+    f = {}
+    m = re.search(r"after (\d{4})", q); f["min_year"] = int(m[1]) if m else None
+    m = re.search(r"before (\d{4})", q); f["max_year"] = int(m[1]) if m else None
+    m = re.search(r"under (\d+) minutes", q); f["max_minutes"] = int(m[1]) if m else None
+    text = re.sub(r"(after|before) \d{4}|under \d+ minutes", "", q).strip()
+    return text, {k: v for k, v in f.items() if v is not None}
+
+VIDEOS = [
+    {"title": "Intro to RAG", "year": 2023, "minutes": 12},
+    {"title": "RAG deep dive", "year": 2024, "minutes": 55},
+    {"title": "Agents explained", "year": 2024, "minutes": 14},
+    {"title": "RAG basics", "year": 2021, "minutes": 9},
+]
+
+def filter_docs(docs, flt):
+    out = []
+    for d in docs:
+        if "min_year" in flt and d["year"] < flt["min_year"]: continue
+        if "max_year" in flt and d["year"] > flt["max_year"]: continue
+        if "max_minutes" in flt and d["minutes"] > flt["max_minutes"]: continue
+        out.append(d)
+    return out
+
+for q in ["how do I merge two pandas dataframes", "react promise error", "find a lecture about the weather"]:
+    print("%-40s -> %s" % (q, logical_route(q)))
+q = "RAG tutorial video after 2022 under 30 minutes"
+text, flt = construct_query(q)
+print("search text:", repr(text), "| filters:", flt)
+print([d["title"] for d in filter_docs(VIDEOS, flt)], "(a filter keeps the 2024 55-minute talk out)")
+# Always validate model-written filters against an allow-list before using them.
+ALLOWED = {"min_year", "max_year", "max_minutes"}
+bad = {"min_year": 2022, "drop_table": True}
+print("rejected keys:", sorted(set(bad) - ALLOWED))
+```
+
+### Advanced indexes: summaries, a tree of summaries, and late interaction
+Three toy indexes in one file. Embeddings are word counts and two-number vectors, so the numbers show the idea and not real retrieval quality.
+```python
+import math, re
+from collections import Counter
+
+def tok(s): return re.findall(r"[a-z]+", s.lower())
+def vec(s): return Counter(tok(s))
+def cos(a, b):
+    dot = sum(a[w] * b[w] for w in a)
+    na = math.sqrt(sum(v * v for v in a.values())); nb = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (na * nb) if na and nb else 0.0
+
+# --- Multi-representation: search a short summary, return the full document.
+FULL = {
+    "A": "Quarterly report. Revenue grew in the north region. Churn rose after the price change. Support tickets doubled in March because of a billing bug. " * 3,
+    "B": "Onboarding guide. Create an account, verify the email, install the CLI and run the first deployment. " * 3,
+}
+SUMMARY = {"A": "revenue churn billing bug support tickets", "B": "onboarding account install deployment"}
+q = "why did support tickets double"
+best = max(SUMMARY, key=lambda k: cos(vec(q), vec(SUMMARY[k])))
+print("multi-representation: matched summary of", best, "-> return the full document of", len(FULL[best]), "chars")
+
+# --- RAPTOR-style tree: cluster leaf chunks, summarise clusters, index every level.
+leaves = ["cats purr and sleep", "dogs bark and play", "python lists and dicts", "python functions and classes",
+          "cats hunt mice", "dogs fetch balls"]
+def group(texts):
+    pets = [t for t in texts if re.search(r"cat|dog", t)]
+    code = [t for t in texts if "python" in t]
+    return [pets, code]
+def summarise(cluster):          # a model would write this; scripted keyword union here
+    words = Counter(w for t in cluster for w in tok(t))
+    return " ".join(w for w, _ in words.most_common(4))
+level1 = [summarise(c) for c in group(leaves)]
+level2 = [summarise(level1)]
+index = [("leaf", t) for t in leaves] + [("summary-1", t) for t in level1] + [("summary-2", t) for t in level2]
+print("level-1 summaries:", level1, "| level-2:", level2)
+for question in ("what do cats do", "overview of cats dogs python topics"):
+    ranked = sorted(index, key=lambda it: -cos(vec(question), vec(it[1])))
+    print("%-42s best level: %s" % (question, ranked[0][0]))
+
+# --- ColBERT-style late interaction: every query token finds its best document token.
+EMB = {  # toy 2-d embeddings, one per word
+    "bank": (1.0, 0.0), "river": (0.0, 1.0), "money": (0.9, 0.1), "water": (0.1, 0.9),
+    "loan": (0.95, 0.05), "flow": (0.05, 0.95), "deposit": (0.9, 0.1), "shore": (0.1, 0.95),
+}
+def dot(a, b): return a[0] * b[0] + a[1] * b[1]
+def maxsim(query, doc):
+    return sum(max(dot(EMB[q], EMB[d]) for d in doc) for q in query if q in EMB)
+def single_vector(words):       # one averaged vector per text
+    vs = [EMB[w] for w in words if w in EMB]
+    return (sum(v[0] for v in vs) / len(vs), sum(v[1] for v in vs) / len(vs))
+query = ["bank", "loan"]
+docs = {"finance": ["money", "deposit", "loan"], "nature": ["river", "water", "shore"]}
+for name, d in docs.items():
+    print("%-8s maxsim %.2f | single-vector dot %.2f" % (name, maxsim(query, d), dot(single_vector(query), single_vector(d))))
+print("late interaction keeps per-token matches; storing one vector per token costs far more space")
+```
+
+### A corrective RAG loop with grading, rewrite, fallback and a loop cap
+Keyword overlap stands in for the model grader, and generation is scripted to copy its passages. The control flow is what matters: grade, rewrite, retry, fall back, then check grounding.
+```python
+import re
+
+DOCS = ["agent memory keeps short term and long term facts",
+        "reflection lets an agent critique and retry",
+        "pizza recipes need a hot oven"]
+WEB = ["web: tool use lets agents call apis with structured arguments"]
+
+def retrieve(q): 
+    qw = set(re.findall(r"[a-z]+", q.lower()))
+    scored = sorted(DOCS, key=lambda d: -len(qw & set(d.split())))
+    return scored[:2]
+
+def grade_doc(q, d):                      # a model grader in practice; keyword overlap here
+    return len(set(re.findall(r"[a-z]+", q.lower())) & set(d.split())) >= 2
+
+def generate(q, docs):                    # scripted: answers only from the given docs
+    return ("Based on: " + " | ".join(docs)) if docs else "I could not find that."
+
+def grounded(answer, docs):              # answer must only use text present in docs
+    return all(part.strip() in " | ".join(docs) for part in answer.replace("Based on:", "").split("|") if part.strip())
+
+def rewrite(q): return q + " agents"
+
+def corrective_rag(q, max_loops=2):
+    trace = []
+    for loop in range(max_loops + 1):
+        docs = retrieve(q); good = [d for d in docs if grade_doc(q, d)]
+        trace.append(("retrieve", q, len(good), "of", len(docs)))
+        if not good:
+            if loop < max_loops:
+                q = rewrite(q); trace.append(("rewrite", q)); continue
+            good = WEB; trace.append(("web fallback",))
+        ans = generate(q, good)
+        if grounded(ans, good):
+            trace.append(("grounded", True)); return ans, trace
+        trace.append(("grounded", False))
+    return "I could not produce a grounded answer.", trace
+
+for q in ["how does agent memory keep facts", "tool apis structured", "xyzzy plugh"]:
+    ans, trace = corrective_rag(q)
+    print("Q:", q); print("  trace:", trace); print("  answer:", ans[:70])
+```
+
 ## Try it
 ### Lab 1: Compare chunking
 Goal: see how chunking changes retrieval.
@@ -517,6 +798,20 @@ Goal: stop leaks.
 2. Ask the same question as two users and confirm the restricted chunk never reaches the prompt for the wrong user, then try an injection inside a document.
 
 **Verify:** the logs show filtered retrieval and the injection text was treated as data.
+
+### Lab 7: Fuse several rewrites
+Goal: see whether rewriting helps your own questions.
+1. Take 15 questions from your evaluation set and write two paraphrases of each by hand.
+2. Retrieve for the original and for all three phrasings, merge with reciprocal rank fusion, and compare recall@5 with the single query.
+
+**Verify:** you can say, with numbers, whether fusion helped, and what it cost in extra searches.
+
+### Lab 8: Add a grading loop
+Goal: stop bad context reaching the model.
+1. Add a yes-or-no relevance grader after retrieval and a loop cap of two.
+2. Run questions the corpus cannot answer and confirm the system says it could not find the answer instead of inventing one.
+
+**Verify:** the log shows each branch (graded, rewritten, fell back) for every question.
 
 ## Common mistakes
 - **Chunking by a magic number without testing** — thoughts get split, tables break → test structure-aware chunking on real questions.
@@ -572,6 +867,18 @@ Goal: stop leaks.
 
 **Q:** RAG or fine-tuning for a company knowledge base?
 **A:** RAG, because the knowledge changes, needs citations and access control, and is cheaper to update. Fine-tuning suits style or format, not facts.
+
+**Q:** One search keeps missing a passage that clearly exists. What do you try before changing the index?
+**A:** Query translation. I generate a few paraphrases, retrieve for each and merge by rank, or try HyDE, then compare recall@5 against the single query. If it helps I keep it, and I log the rewrites.
+
+**Q:** When would you use a RAPTOR-style index or a long-context model instead of ordinary chunks?
+**A:** When questions need facts spread across many chunks, such as "summarise the main themes". A tree of summaries gives those questions something to match. I would not trust long context alone without testing multi-fact questions, since single-fact needle tests flatter it.
+
+**Q:** Why validate a query a model constructed?
+**A:** It is untrusted input. A wrong filter returns wrong data and a malicious one can reach tables it should not, so I check names against an allow-list, bind values as parameters and use a read-only account.
+
+**Q:** What changes when RAG becomes a loop?
+**A:** It can grade its own passages, retry with a rewritten question, fall back, and check the answer is grounded. The costs are latency and money per retry, so I cap the loops and log each branch.
 
 ## Quiz
 ### What is the main benefit of RAG over relying on the model's memory?
@@ -667,3 +974,4 @@ Goal: stop leaks.
 - Cormack et al., Reciprocal Rank Fusion; Robertson and Zaragoza, The Probabilistic Relevance Framework: BM25 and Beyond.
 - Studies of chunking strategies and hybrid retrieval for RAG, for example https://arxiv.org/abs/2504.19754 and https://arxiv.org/abs/2401.07883
 - The pgvector project documentation: https://github.com/pgvector/pgvector
+- Lance Martin (LangChain), "RAG From Scratch" course, freeCodeCamp: the sequence of query translation, routing, query construction, indexing and active RAG used above. The lesson text is my own wording of the ideas, and the papers it names (RAG-Fusion, step-back prompting, HyDE, RAPTOR, ColBERT, corrective RAG, self-RAG) were not opened for this lesson.

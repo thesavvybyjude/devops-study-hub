@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Smarter indexes: multi-representation, RAPTOR trees and late interaction · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="How you index decides what retrieval can find. Multi-representation indexing stores a short model-written summary of each document (or a table, or an…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/smarter-indexes-multi-representation-raptor-tree.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Smarter indexes: multi-representation, RAPTOR trees and late interaction · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="How you index decides what retrieval can find. Multi-representation indexing stores a short model-written summary of each document (or a table, or an…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/smarter-indexes-multi-representation-raptor-tree.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Smarter indexes: multi-representation, RAPTOR trees and late interaction · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="How you index decides what retrieval can find. Multi-representation indexing stores a short model-written summary of each document (or a table, or an…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Smarter indexes: multi-representation, RAPTOR trees and late interaction", "description": "How you index decides what retrieval can find. Multi-representation indexing stores a short model-written summary of each document (or a table, or an…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/smarter-indexes-multi-representation-raptor-tree.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Smarter indexes: multi-representation, RAPTOR trees and late interaction", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/smarter-indexes-multi-representation-raptor-tree.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Smarter indexes: multi-representation, RAPTOR trees and late interaction</h1>
+<p class="meta">Module 59 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>How you index decides what retrieval can find. <strong>Multi-representation indexing</strong> stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.</p>
+<p><strong>RAPTOR</strong> handles questions that need information spread across many chunks. It clusters the leaf chunks, summarises each cluster, clusters the summaries, and repeats, building a tree. Every level goes into the index, so a detail question matches a leaf and an overview question matches a summary. <strong>Late interaction</strong> (the ColBERT family) keeps one vector per token instead of one per passage: each query token finds its best-matching document token, and the maxima are summed. It captures fine detail that a single averaged vector blurs, at the cost of much more storage, which is why it is usually a reranking or specialist stage. Check whether you need any of this: a long-context model can hold a lot, but needle tests on a single fact overstate how well models retrieve and reason over many facts at once, so measure on your own questions.</p>
+<ul>
+<li><strong>Multi-representation:</strong> search the summary, return the document.</li>
+<li><strong>RAPTOR:</strong> a tree of summaries, all levels searchable.</li>
+<li><strong>Late interaction:</strong> one vector per token, max-similarity per query token.</li>
+<li><strong>Long context:</strong> not a free replacement; test multi-fact questions.</li>
+</ul>
+<!-- flow: Chunks:doc|Cluster and summarise:gear|Repeat up the tree:chart|Index every level:db|Match detail or overview:eye -->
+<!-- say: A summary can be a better thing to search than the full text. | A tree lets both detail and overview questions find a match. | Per-token vectors keep detail but cost storage. -->
+<!-- ex: 9 -->
+<!-- q: In multi-representation indexing, what do you return to the model after matching a summary? | return the full ___ | document | The summary is only for searching. --></div>
+<p>How you index decides what retrieval can find. <strong>Multi-representation indexing</strong> stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.</p>
+<p><strong>RAPTOR</strong> handles questions that need information spread across many chunks. It clusters the leaf chunks, summarises each cluster, clusters the summaries, and repeats, building a tree. Every level goes into the index, so a detail question matches a leaf and an overview question matches a summary. <strong>Late interaction</strong> (the ColBERT family) keeps one vector per token instead of one per passage: each query token finds its best-matching document token, and the maxima are summed. It captures fine detail that a single averaged vector blurs, at the cost of much more storage, which is why it is usually a reranking or specialist stage. Check whether you need any of this: a long-context model can hold a lot, but needle tests on a single fact overstate how well models retrieve and reason over many facts at once, so measure on your own questions.</p>
+<p class="flow"><b>The animation shows:</b> Chunks → Cluster and summarise → Repeat up the tree → Index every level → Match detail or overview. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Advanced indexes: summaries, a tree of summaries, and late interaction</h3><p>Three toy indexes in one file. Embeddings are word counts and two-number vectors, so the numbers show the idea and not real retrieval quality.</p>
+<pre tabindex="0"><code class="language-python">import math, re
+from collections import Counter
+
+def tok(s): return re.findall(r&quot;[a-z]+&quot;, s.lower())
+def vec(s): return Counter(tok(s))
+def cos(a, b):
+    dot = sum(a[w] * b[w] for w in a)
+    na = math.sqrt(sum(v * v for v in a.values())); nb = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (na * nb) if na and nb else 0.0
+
+# --- Multi-representation: search a short summary, return the full document.
+FULL = {
+    &quot;A&quot;: &quot;Quarterly report. Revenue grew in the north region. Churn rose after the price change. Support tickets doubled in March because of a billing bug. &quot; * 3,
+    &quot;B&quot;: &quot;Onboarding guide. Create an account, verify the email, install the CLI and run the first deployment. &quot; * 3,
+}
+SUMMARY = {&quot;A&quot;: &quot;revenue churn billing bug support tickets&quot;, &quot;B&quot;: &quot;onboarding account install deployment&quot;}
+q = &quot;why did support tickets double&quot;
+best = max(SUMMARY, key=lambda k: cos(vec(q), vec(SUMMARY[k])))
+print(&quot;multi-representation: matched summary of&quot;, best, &quot;-&gt; return the full document of&quot;, len(FULL[best]), &quot;chars&quot;)
+
+# --- RAPTOR-style tree: cluster leaf chunks, summarise clusters, index every level.
+leaves = [&quot;cats purr and sleep&quot;, &quot;dogs bark and play&quot;, &quot;python lists and dicts&quot;, &quot;python functions and classes&quot;,
+          &quot;cats hunt mice&quot;, &quot;dogs fetch balls&quot;]
+def group(texts):
+    pets = [t for t in texts if re.search(r&quot;cat|dog&quot;, t)]
+    code = [t for t in texts if &quot;python&quot; in t]
+    return [pets, code]
+def summarise(cluster):          # a model would write this; scripted keyword union here
+    words = Counter(w for t in cluster for w in tok(t))
+    return &quot; &quot;.join(w for w, _ in words.most_common(4))
+level1 = [summarise(c) for c in group(leaves)]
+level2 = [summarise(level1)]
+index = [(&quot;leaf&quot;, t) for t in leaves] + [(&quot;summary-1&quot;, t) for t in level1] + [(&quot;summary-2&quot;, t) for t in level2]
+print(&quot;level-1 summaries:&quot;, level1, &quot;| level-2:&quot;, level2)
+for question in (&quot;what do cats do&quot;, &quot;overview of cats dogs python topics&quot;):
+    ranked = sorted(index, key=lambda it: -cos(vec(question), vec(it[1])))
+    print(&quot;%-42s best level: %s&quot; % (question, ranked[0][0]))
+
+# --- ColBERT-style late interaction: every query token finds its best document token.
+EMB = {  # toy 2-d embeddings, one per word
+    &quot;bank&quot;: (1.0, 0.0), &quot;river&quot;: (0.0, 1.0), &quot;money&quot;: (0.9, 0.1), &quot;water&quot;: (0.1, 0.9),
+    &quot;loan&quot;: (0.95, 0.05), &quot;flow&quot;: (0.05, 0.95), &quot;deposit&quot;: (0.9, 0.1), &quot;shore&quot;: (0.1, 0.95),
+}
+def dot(a, b): return a[0] * b[0] + a[1] * b[1]
+def maxsim(query, doc):
+    return sum(max(dot(EMB[q], EMB[d]) for d in doc) for q in query if q in EMB)
+def single_vector(words):       # one averaged vector per text
+    vs = [EMB[w] for w in words if w in EMB]
+    return (sum(v[0] for v in vs) / len(vs), sum(v[1] for v in vs) / len(vs))
+query = [&quot;bank&quot;, &quot;loan&quot;]
+docs = {&quot;finance&quot;: [&quot;money&quot;, &quot;deposit&quot;, &quot;loan&quot;], &quot;nature&quot;: [&quot;river&quot;, &quot;water&quot;, &quot;shore&quot;]}
+for name, d in docs.items():
+    print(&quot;%-8s maxsim %.2f | single-vector dot %.2f&quot; % (name, maxsim(query, d), dot(single_vector(query), single_vector(d))))
+print(&quot;late interaction keeps per-token matches; storing one vector per token costs far more space&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In multi-representation indexing, what do you return to the model after matching a summary?</p><pre tabindex="0"><code>return the full ___</code></pre><p class="hint">Hint: The summary is only for searching.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/smarter-indexes-multi-representation-raptor-tree">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="routing-and-query-construction-pick-the-source-w.html">❮ Routing and query construction: pick the source, write the filter</a><a rel="next" href="corrective-and-self-checking-rag-grade-rewrite-f.html">Corrective and self-checking RAG: grade, rewrite, fall back, regenerate ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

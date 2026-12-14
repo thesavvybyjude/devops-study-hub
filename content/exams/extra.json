@@ -3790,5 +3790,185 @@
 "A list of tools"
 ],
 "ex": "Short-term memory is the current run."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "A user question keeps missing a passage that exists, though a paraphrase of it finds the passage. Which technique targets this directly?",
+"o": [
+"Generate several rewrites, retrieve for each and merge the ranked lists",
+"Raise the chunk size to the maximum",
+"Remove the reranker so fewer passages are filtered",
+"Lower the temperature of the answering model"
+],
+"ex": "Different phrasings embed differently, so retrieving for several and fusing by rank recovers passages that one phrasing misses. The other changes do not touch the query-to-passage mismatch."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "What does reciprocal rank fusion reward when merging results from several rewrites?",
+"o": [
+"Passages that rank near the top of several lists",
+"Passages with the longest text",
+"Passages returned by only the first rewrite",
+"Passages with the highest raw similarity score in any one list"
+],
+"ex": "It adds a score based on rank position from each list, so agreement across lists lifts a passage. Raw scores from different searches are not comparable."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "In HyDE, what is embedded to search the index?",
+"o": [
+"A hypothetical answer written by a model",
+"The original question only",
+"The final cited answer",
+"The user profile"
+],
+"ex": "An invented answer looks more like a stored document than a short question does, so it can sit closer to the right passages in embedding space."
+},
+{
+"m": "rag-systems",
+"d": 3,
+"q": "Why validate a filter or SQL string that a model wrote from a user question?",
+"o": [
+"It is untrusted input that can return wrong data or reach tables it should not",
+"Models always write invalid syntax",
+"Validation makes the query run faster",
+"Databases cannot run model-written text at all"
+],
+"ex": "A model-written query is user input in disguise: check names against an allow-list, bind values as parameters and use a read-only account with limits."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "What does multi-representation indexing search, and what does it return to the model?",
+"o": [
+"It searches a short summary and returns the full document",
+"It searches the full document and returns only a title",
+"It searches titles and returns embeddings",
+"It searches the summary and returns only the summary"
+],
+"ex": "A compact summary matches queries well, while the full original gives the model the context it needs to answer."
+},
+{
+"m": "rag-systems",
+"d": 3,
+"q": "What problem does a RAPTOR-style tree of summaries help with?",
+"o": [
+"Questions that need information spread across many chunks",
+"Reducing the number of vectors stored",
+"Removing the need for embeddings",
+"Speeding up the answering model"
+],
+"ex": "Clustering and summarising chunks, level after level, gives broad questions a summary to match, while leaf chunks still serve detailed questions."
+},
+{
+"m": "rag-systems",
+"d": 3,
+"q": "In late interaction retrieval, how is a query scored against a document?",
+"o": [
+"Each query token takes its best match among the document tokens and the maxima are summed",
+"The query and document are averaged into one vector each and compared",
+"The document is translated into the query language",
+"The query is hashed and looked up exactly"
+],
+"ex": "Keeping one vector per token preserves detail that a single averaged vector blurs, at the cost of much more storage."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "In a corrective RAG loop, what should happen when the grader finds no relevant passages?",
+"o": [
+"Rewrite the question and retry, then fall back, within a loop cap",
+"Generate the answer anyway from the weak passages",
+"Raise the number of retrieved passages without limit",
+"Skip the answer check to save time"
+],
+"ex": "Grading exists to stop poor context reaching the model. A failed grade triggers a rewrite or a fallback, and a cap stops endless retries."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "A model correctly says \"Tom's mother is Ann\" but cannot say who Ann's son is. What is this behaviour called?",
+"o": [
+"The reversal curse",
+"Catastrophic forgetting",
+"Prompt injection",
+"Quantisation drift"
+],
+"ex": "Facts learned by predicting the next word in one direction are not always retrievable in the other, so test both directions or supply the fact in context."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "When does majority voting over sampled answers hurt rather than help?",
+"o": [
+"When the model repeats the same wrong answer more often than the right one",
+"When the answers are short",
+"When temperature is above zero",
+"When the question has a single correct answer"
+],
+"ex": "Voting amplifies whatever answer is most common. If the favourite answer is wrong, more samples make the wrong answer win more reliably."
+},
+{
+"m": "large-language-models",
+"d": 3,
+"q": "In the view of the context window as working memory, why do retrieval and tool calls exist?",
+"o": [
+"The window is small, so other information must be paged in deliberately",
+"The model cannot read text longer than one word",
+"Tools make the model train faster",
+"Retrieval replaces the need for a prompt"
+],
+"ex": "Only what is in the window is directly usable. Files, search and databases act like slower storage that something must bring in."
+},
+{
+"m": "ai-backend-apis",
+"d": 1,
+"q": "Which HTTP method is not safe to retry blindly because it can create a duplicate?",
+"o": [
+"POST",
+"GET",
+"PUT",
+"DELETE"
+],
+"ex": "POST usually creates a new resource each time. GET reads, and PUT and DELETE leave the same end state when repeated, unless an idempotency key protects the POST."
+},
+{
+"m": "ai-backend-apis",
+"d": 2,
+"q": "What should a successful creation response normally carry besides the 201 status?",
+"o": [
+"A Location header with the new resource address",
+"An empty body and a 500 header",
+"A password reset link",
+"The server's private key"
+],
+"ex": "201 means created, and the Location header tells the client where the new resource lives."
+},
+{
+"m": "agent-evaluation",
+"d": 2,
+"q": "A task shows a 0 percent pass rate across every trial. What should you check first?",
+"o": [
+"The test and grader, such as a case-sensitive match or a missing detail",
+"The learning rate of the model",
+"The font in the report",
+"Whether the model is too large"
+],
+"ex": "Failure on every trial usually points to a broken task or grader, so read transcripts and fix the test before judging the model."
+},
+{
+"m": "agent-evaluation",
+"d": 2,
+"q": "Which success criterion is measurable?",
+"o": [
+"At least 95 percent of replies arrive in under two seconds on a 5,000-case test set",
+"The bot should feel fast",
+"Users should like the answers",
+"Replies should be good"
+],
+"ex": "A measurable criterion names a number, a threshold and the data it is measured on, so anyone can tell whether it was met."
 }
 ]

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Corrective and self-checking RAG: grade, rewrite, fall back, regenerate · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="A straight pipeline retrieves once and answers once. Active RAG puts checks in the loop and lets the flow branch. After retrieval, a grader labels each…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/corrective-and-self-checking-rag-grade-rewrite-f.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Corrective and self-checking RAG: grade, rewrite, fall back, regenerate · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="A straight pipeline retrieves once and answers once. Active RAG puts checks in the loop and lets the flow branch. After retrieval, a grader labels each…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/corrective-and-self-checking-rag-grade-rewrite-f.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Corrective and self-checking RAG: grade, rewrite, fall back, regenerate · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="A straight pipeline retrieves once and answers once. Active RAG puts checks in the loop and lets the flow branch. After retrieval, a grader labels each…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Corrective and self-checking RAG: grade, rewrite, fall back, regenerate", "description": "A straight pipeline retrieves once and answers once. Active RAG puts checks in the loop and lets the flow branch. After retrieval, a grader labels each…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/corrective-and-self-checking-rag-grade-rewrite-f.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Corrective and self-checking RAG: grade, rewrite, fall back, regenerate", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/corrective-and-self-checking-rag-grade-rewrite-f.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Corrective and self-checking RAG: grade, rewrite, fall back, regenerate</h1>
+<p class="meta">Module 59 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A straight pipeline retrieves once and answers once. <strong>Active RAG</strong> puts checks in the loop and lets the flow branch. After retrieval, a grader labels each passage relevant or not; if none survive, the system rewrites the question and retries, or falls back to web search. After generation, two more checks run: is the answer <strong>grounded</strong> in the passages (no unsupported claims), and does it actually <strong>answer</strong> the question? A failed check sends the flow back to regenerate or to rewrite. This pattern appears as corrective RAG, self-RAG and adaptive RAG, and it is easiest to build as an explicit graph of nodes and conditional edges rather than as one long prompt.</p>
+<p>Cap the loops, because each retry costs money and time and a stubborn failure can cycle forever. Keep graders small and binary (yes or no), use a cheaper model for them, and log every branch taken so you can see where questions get stuck. The grader can be wrong too, so calibrate it against labelled examples as module 67 describes.</p>
+<ul>
+<li><strong>Document grading:</strong> drop passages that do not help.</li>
+<li><strong>Rewrite and retry:</strong> a fresh query when retrieval fails.</li>
+<li><strong>Fallback:</strong> web search or a plain "I could not find that".</li>
+<li><strong>Grounding and answer checks:</strong> gate the final output.</li>
+<li><strong>Loop cap:</strong> a hard limit on retries.</li>
+</ul>
+<!-- flow: Retrieve:db|Grade passages:eye|Rewrite or search web:gear|Generate:doc|Check grounded:shield -->
+<!-- say: Grading passages stops bad context reaching the model. | A failed grade triggers a rewrite or a fallback. | A final check blocks answers the passages do not support. -->
+<!-- ex: 10 -->
+<!-- q: What must every retry loop have so it cannot run forever? | max_loops = ___ | cap | A fixed upper limit. --></div>
+<p>A straight pipeline retrieves once and answers once. <strong>Active RAG</strong> puts checks in the loop and lets the flow branch. After retrieval, a grader labels each passage relevant or not; if none survive, the system rewrites the question and retries, or falls back to web search. After generation, two more checks run: is the answer <strong>grounded</strong> in the passages (no unsupported claims), and does it actually <strong>answer</strong> the question? A failed check sends the flow back to regenerate or to rewrite. This pattern appears as corrective RAG, self-RAG and adaptive RAG, and it is easiest to build as an explicit graph of nodes and conditional edges rather than as one long prompt.</p>
+<p>Cap the loops, because each retry costs money and time and a stubborn failure can cycle forever. Keep graders small and binary (yes or no), use a cheaper model for them, and log every branch taken so you can see where questions get stuck. The grader can be wrong too, so calibrate it against labelled examples as module 67 describes.</p>
+<p class="flow"><b>The animation shows:</b> Retrieve → Grade passages → Rewrite or search web → Generate → Check grounded. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A corrective RAG loop with grading, rewrite, fallback and a loop cap</h3><p>Keyword overlap stands in for the model grader, and generation is scripted to copy its passages. The control flow is what matters: grade, rewrite, retry, fall back, then check grounding.</p>
+<pre tabindex="0"><code class="language-python">import re
+
+DOCS = [&quot;agent memory keeps short term and long term facts&quot;,
+        &quot;reflection lets an agent critique and retry&quot;,
+        &quot;pizza recipes need a hot oven&quot;]
+WEB = [&quot;web: tool use lets agents call apis with structured arguments&quot;]
+
+def retrieve(q): 
+    qw = set(re.findall(r&quot;[a-z]+&quot;, q.lower()))
+    scored = sorted(DOCS, key=lambda d: -len(qw &amp; set(d.split())))
+    return scored[:2]
+
+def grade_doc(q, d):                      # a model grader in practice; keyword overlap here
+    return len(set(re.findall(r&quot;[a-z]+&quot;, q.lower())) &amp; set(d.split())) &gt;= 2
+
+def generate(q, docs):                    # scripted: answers only from the given docs
+    return (&quot;Based on: &quot; + &quot; | &quot;.join(docs)) if docs else &quot;I could not find that.&quot;
+
+def grounded(answer, docs):              # answer must only use text present in docs
+    return all(part.strip() in &quot; | &quot;.join(docs) for part in answer.replace(&quot;Based on:&quot;, &quot;&quot;).split(&quot;|&quot;) if part.strip())
+
+def rewrite(q): return q + &quot; agents&quot;
+
+def corrective_rag(q, max_loops=2):
+    trace = []
+    for loop in range(max_loops + 1):
+        docs = retrieve(q); good = [d for d in docs if grade_doc(q, d)]
+        trace.append((&quot;retrieve&quot;, q, len(good), &quot;of&quot;, len(docs)))
+        if not good:
+            if loop &lt; max_loops:
+                q = rewrite(q); trace.append((&quot;rewrite&quot;, q)); continue
+            good = WEB; trace.append((&quot;web fallback&quot;,))
+        ans = generate(q, good)
+        if grounded(ans, good):
+            trace.append((&quot;grounded&quot;, True)); return ans, trace
+        trace.append((&quot;grounded&quot;, False))
+    return &quot;I could not produce a grounded answer.&quot;, trace
+
+for q in [&quot;how does agent memory keep facts&quot;, &quot;tool apis structured&quot;, &quot;xyzzy plugh&quot;]:
+    ans, trace = corrective_rag(q)
+    print(&quot;Q:&quot;, q); print(&quot;  trace:&quot;, trace); print(&quot;  answer:&quot;, ans[:70])
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What must every retry loop have so it cannot run forever?</p><pre tabindex="0"><code>max_loops = ___</code></pre><p class="hint">Hint: A fixed upper limit.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/corrective-and-self-checking-rag-grade-rewrite-f">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="smarter-indexes-multi-representation-raptor-tree.html">❮ Smarter indexes: multi-representation, RAPTOR trees and late interaction</a><a rel="next" href="../ai-agents/workflows-versus-agents-and-when-to-use-which.html">Workflows versus agents, and when to use which ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

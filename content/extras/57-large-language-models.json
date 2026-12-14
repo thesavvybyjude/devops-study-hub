@@ -1247,6 +1247,260 @@
     ],
     "hint": "Hard-label keeps only the chosen token."
    }
+  },
+  {
+   "concept": "Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory",
+   "title": "Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory",
+   "examples": [
+    "The reversal curse in a toy model"
+   ],
+   "body": "Three ideas help you predict how a model will behave. First, the model's knowledge is a by-product of next-word prediction, so it is lopsided. A model can answer \"who is X's mother?\" and fail \"who is Y's son?\" for the same fact, a gap known as the **reversal curse**. Do not assume that a fact the model clearly knows is available from every direction; test both, and put the fact in the context or the retrieval index when it matters.\n\nSecond, an ordinary model call is closer to fast, automatic thinking than to deliberate reasoning: each token costs about the same compute whether it is trivial or hard. Reasoning models and techniques such as chain of thought, sampling several answers and voting, or search over steps all try to **trade more time for more accuracy**. Third, the context window works like a computer's working memory: small, fast, and the only place the model can use information directly, while files, search and databases act like slower storage that something must page in. This is why retrieval, tool calls and memory systems exist, and why what you put in the window deserves as much care as what you leave out. Models are also trained and evaluated empirically, not understood part by part, so you learn how one behaves by measuring it.",
+   "motion": {
+    "title": "Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Fact in text",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Trained one way",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Ask forward",
+      "icon": "check",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Ask in reverse",
+      "icon": "eye",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Test both",
+      "icon": "shield",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Prediction training stores facts in the direction they were written.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The same fact can fail when asked the other way round.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Test both directions and supply the fact in context when it matters.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is test both.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What name is given to a model knowing a fact one way but not the reverse?",
+    "code": "the ___ curse",
+    "answers": [
+     [
+      "reversal"
+     ]
+    ],
+    "hint": "Think of reversing a sentence."
+   }
+  },
+  {
+   "concept": "Spending more compute at answer time: sampling and majority vote",
+   "title": "Spending more compute at answer time: sampling and majority vote",
+   "examples": [
+    "Majority vote over noisy answers, and when it backfires"
+   ],
+   "body": "If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is **self-consistency** or **majority voting**. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.\n\nRelated ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.",
+   "motion": {
+    "title": "Spending more compute at answer time: sampling and majority vote",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Sample n answers",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Count final answers",
+      "icon": "chart",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Pick the most common",
+      "icon": "check",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Compare cost",
+      "icon": "eye",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Several samples give several answers.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Scattered mistakes lose the vote and the repeated right answer wins.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A consistent wrong answer wins instead, so measure on your own questions.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is compare cost.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you pick from several sampled answers in majority voting?",
+    "code": "pick the ___ common answer",
+    "answers": [
+     [
+      "most"
+     ]
+    ],
+    "hint": "Highest count."
+   }
   }
  ]
 }

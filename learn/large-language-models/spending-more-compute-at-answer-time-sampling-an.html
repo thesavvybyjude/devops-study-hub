@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Spending more compute at answer time: sampling and majority vote · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub</title>
+<meta name="description" content="If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model&#x27;s…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/spending-more-compute-at-answer-time-sampling-an.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Spending more compute at answer time: sampling and majority vote · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub">
+<meta property="og:description" content="If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model&#x27;s…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/spending-more-compute-at-answer-time-sampling-an.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spending more compute at answer time: sampling and majority vote · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · DevOps Study Hub">
+<meta name="twitter:description" content="If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model&#x27;s…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Spending more compute at answer time: sampling and majority vote", "description": "If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/spending-more-compute-at-answer-time-sampling-an.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}, {"@type": "ListItem", "position": 4, "name": "Spending more compute at answer time: sampling and majority vote", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/spending-more-compute-at-answer-time-sampling-an.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
+<article><h1>Spending more compute at answer time: sampling and majority vote</h1>
+<p class="meta">Module 57 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is <strong>self-consistency</strong> or <strong>majority voting</strong>. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.</p>
+<p>Related ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.</p>
+<ul>
+<li><strong>Majority vote:</strong> most common final answer wins.</li>
+<li><strong>Works when:</strong> errors are scattered, answers are comparable.</li>
+<li><strong>Fails when:</strong> the favourite wrong answer beats the right one.</li>
+<li><strong>Measure:</strong> accuracy against number of samples, and the bill.</li>
+</ul>
+<!-- flow: Question:users|Sample n answers:gear|Count final answers:chart|Pick the most common:check|Compare cost:eye -->
+<!-- say: Several samples give several answers. | Scattered mistakes lose the vote and the repeated right answer wins. | A consistent wrong answer wins instead, so measure on your own questions. -->
+<!-- ex: 11 -->
+<!-- q: What do you pick from several sampled answers in majority voting? | pick the ___ common answer | most | Highest count. --></div>
+<p>If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is <strong>self-consistency</strong> or <strong>majority voting</strong>. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.</p>
+<p>Related ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.</p>
+<p class="flow"><b>The animation shows:</b> Question → Sample n answers → Count final answers → Pick the most common → Compare cost. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Majority vote over noisy answers, and when it backfires</h3><p>A simulated answerer is right 55 percent of the time with errors spread over three wrong options. Accuracy against the number of samples is the curve to look at. This is a simulation, not a real model.</p>
+<pre tabindex="0"><code class="language-python">import random
+from collections import Counter
+from math import comb
+
+def noisy_answer(truth, p_correct, rng, wrong_pool=(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;)):
+    if rng.random() &lt; p_correct:
+        return truth
+    return rng.choice([w for w in wrong_pool if w != truth])   # errors spread over several wrong answers
+
+rng = random.Random(7)
+truth, p = &quot;C&quot;, 0.55
+trials = 4000
+for n in (1, 3, 5, 11, 25):
+    right = 0
+    for _ in range(trials):
+        votes = Counter(noisy_answer(truth, p, rng) for _ in range(n))
+        top, count = votes.most_common(1)[0]
+        right += top == truth
+    print(f&quot;samples per question {n:&gt;2}: majority vote correct {right / trials:.3f}&quot;)
+
+# Why it works only sometimes: with two answers (no spread) the maths is a binomial tail.
+def p_majority_binary(p, n):
+    return sum(comb(n, k) * p**k * (1 - p)**(n - k) for k in range(n // 2 + 1, n + 1))
+print(&quot;binary case, p=0.55, n=11:&quot;, round(p_majority_binary(0.55, 11), 3))
+print(&quot;if the model repeats the SAME wrong answer more often than the right one, voting locks the mistake in&quot;)
+rng2 = random.Random(1)
+biased = lambda: &quot;B&quot; if rng2.random() &lt; 0.6 else &quot;C&quot;          # truth is C but B is the favourite error
+v = Counter(biased() for _ in range(25)).most_common(1)[0][0]
+print(&quot;25 biased samples vote for:&quot;, v)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do you pick from several sampled answers in majority voting?</p><pre tabindex="0"><code>pick the ___ common answer</code></pre><p class="hint">Hint: Highest count.</p>
+<p class="cta"><a class="btn" href="../../#large-language-models/spending-more-compute-at-answer-time-sampling-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="mental-models-for-llms-one-way-knowledge-fast-th.html">❮ Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory</a><a rel="next" href="../generative-ai/the-families-of-generative-models.html">The families of generative models ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

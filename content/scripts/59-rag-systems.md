@@ -1,7 +1,7 @@
 ---
 module: rag-systems
 title: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)
-length: 55
+length: 70
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,9 @@ character: Halima
 | 7 | Wrap the best chunks in tags with ids. | GROUNDED GENERATION WI | The Ranked chunks node lights up | diagram: Grounded generation with citations | 5 |
 | 8 | Build a question set with known relevant chunks. | EVALUATING RAG: RETRIE | The Question set node lights up | diagram: Evaluating RAG: retrieval first, then the answer | 5 |
 | 9 | Know who is asking. | PRODUCTION RAG: ACCESS | The User identity node lights up | diagram: Production RAG: access, freshness, cost and failure handling | 5 |
+| 10 | One phrasing can miss a passage that another finds. | QUERY TRANSLATION: MUL | The Question node lights up | diagram: Query translation: multi-query, fusion, decomposition, step-back and HyDE | 5 |
+| 11 | A router picks the right source from a short list. | ROUTING AND QUERY CONS | The Question node lights up | diagram: Routing and query construction: pick the source, write the filter | 5 |
+| 12 | A summary can be a better thing to search than the full text. | SMARTER INDEXES: MULTI | The Chunks node lights up | diagram: Smarter indexes: multi-representation, RAPTOR trees and late interaction | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
