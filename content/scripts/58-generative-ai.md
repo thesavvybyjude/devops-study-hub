@@ -20,7 +20,7 @@ character: Halima
 | 8 | Screen the request before generating. | SAFETY, PROVENANCE, WA | The Screen the prompt node lights up | diagram: Safety, provenance, watermarking and licensing | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 58 of the Study Hub: AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance).
 **On-screen terms:** the families of generative models, diffusion: the forward and reverse process, latent diffusion and classifier-free guidance, controlling image generation, vision-language models: reading images, speech and audio: recognition and synthesis
 **Motion notes:**

@@ -28,7 +28,7 @@ character: Emeka
 | 16 | Emeka pushes. A stranger's image bounces. His own walks in. The door finally has a guard. | THE DOOR HAS A GUARD | Emeka presses a key. One box bounces off a shield and the signed box glides in as every dot turns emerald. | world scene | 6 |
 
 **Payoff line:** SIGN IT. VERIFY IT. / Only your own pipeline gets through the door.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Scanners find known bugs. Signatures prove who built it. Do both, and make the cluster check before anything runs.
 **On-screen terms:** SBOM, Syft, CycloneDX, Grype, CVE, provenance, SLSA, Cosign, keyless signing, digest, OIDC, Kyverno, admission policy, dependency pinning, AIBOM, safetensors
 **Motion notes:**

@@ -27,7 +27,7 @@ character: Ngozi
 | 15 | She does not list tools. She tells the story of one app. | ONE STORY | Ngozi and the interviewer face each other; a single glowing line connects laptop to cluster between them | world scene | 5 |
 
 **Payoff line:** ONE PROJECT BEATS FOUR CERTIFICATES / Build it in order. Prove it with a repo.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Four certificates and an empty GitHub is not a plan. Follow the map, build one app through every phase, and let the repo do the talking.
 **On-screen terms:** roadmap, eight phases, Linux, networking, Git, Docker, CI/CD pipeline, Kubernetes, skills tracker, evidence, gitleaks, status board, 140 hours
 **Motion notes:**

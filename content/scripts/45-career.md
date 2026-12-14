@@ -24,7 +24,7 @@ character: Halima
 | 12 | Make a list of companies. | JOB-SEARCH METHOD | The Target list node lights up | diagram: Job-search method | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 45 of the Study Hub: Career: Interviews, CV and the Job Hunt.
 **On-screen terms:** what employers look for, projects as proof, the cv, achievement lines, public profiles, three question kinds
 **Motion notes:**

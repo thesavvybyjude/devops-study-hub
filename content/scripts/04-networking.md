@@ -28,7 +28,7 @@ character: Zainab
 | 16 | Learn the whole ladder free, with the Study Hub. | LEARN IT FREE | Zainab waves from the dot-grid, the CTA card slides in under her | world scene | 4 |
 
 **Payoff line:** ASK IN ORDER / name, route, port, firewall, then restart nothing.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Site down? Do not restart anything yet. Ask four questions in order: name, route, port, firewall.
 **On-screen terms:** DNS, dig, ping, port, ss, listening, 127.0.0.1, 0.0.0.0, timeout, connection refused, firewall, security group, port 443, load balancer, curl, HTTP 200
 **Motion notes:**

@@ -28,7 +28,7 @@ character: Halima
 | 16 | Calm beats panic, and evidence beats memory. | CALM | The first phone returns, the alert now closed with a tick | world scene | 4 |
 
 **Payoff line:** CALM BEATS PANIC / evidence beats memory
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** A leaked token, a calm response, and a pipeline that keeps its own proof. Incident response and compliance as code, in under ninety seconds.
 **On-screen terms:** incident response, NIST lifecycle, containment, evidence, SHA-256, timeline, blameless postmortem, quarantine label, SOC 2, ISO 27001, NDPA, GDPR, Gitleaks, Conftest
 **Motion notes:**

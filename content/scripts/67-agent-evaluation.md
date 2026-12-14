@@ -24,7 +24,7 @@ character: Halima
 | 12 | Start with whether the goal was met. | WHERE AGENTS BREAK: FI | The Judge the whole task node lights up | diagram: Where agents break: first-failure labels, transition matrices and replaying real conversations | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 67 of the Study Hub: AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works).
 **On-screen terms:** anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders, reliability is not accuracy: pass at k versus pass to the k, project 1: a golden dataset and a deterministic baseline, project 2: grading the trajectory, not just the answer, projects 3 and 8: calibrated judges and the human-disagreement miner, projects 4 and 5: hostile tools and long memories
 **Motion notes:**

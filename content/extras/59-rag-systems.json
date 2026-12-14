@@ -1443,6 +1443,133 @@
     ],
     "hint": "A fixed upper limit."
    }
+  },
+  {
+   "concept": "Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG",
+   "title": "Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG",
+   "examples": [
+    "A context prefix that rescues a pronoun chunk, and a graph split into communities"
+   ],
+   "body": "A chunk cut from the middle of a document often loses the words that identify it. \"She became CEO in 2015\" says nothing about who she is, so a search for the person's name can miss it. **Contextual retrieval** fixes this at indexing time: a model writes a short line that places the chunk in its document (who, which product, which section) and you prepend it before embedding and before keyword indexing. **Late chunking** reaches a similar goal differently: embed the whole document with a long-context embedding model first, then split the token vectors into chunks, so each chunk's vector was computed with the surrounding text in view. Both cost more at indexing time and need an evaluation on your own questions to show a gain.\n\n**GraphRAG** is for questions about the whole collection rather than one passage (\"what themes run through these reports?\"). An indexing step extracts entities and relations into a graph, groups connected entities into communities, and writes a summary for each community. Specific questions then use **local search** (an entity and its neighbours), while broad questions use **global search** over the community summaries. It is heavier to build and refresh than chunk search, so reach for it when plain retrieval keeps failing on overview questions.",
+   "motion": {
+    "title": "Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Chunk",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add context line",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Embed and index",
+      "icon": "db",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Search",
+      "icon": "eye",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Right chunk found",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A chunk can lose the name that identifies it.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A context line puts the name back before indexing.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Graph communities give broad questions something to match.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is right chunk found.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is added to each chunk in contextual retrieval before it is embedded?",
+    "code": "prepend a short ___ line",
+    "answers": [
+     [
+      "context"
+     ]
+    ],
+    "hint": "It says what the chunk is about."
+   }
   }
  ]
 }

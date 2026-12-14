@@ -28,7 +28,7 @@ character: Halima
 | 16 | Safe AI starts small. | START SMALL | Single emerald dot pulses and grows into a ring | big number: 1 read-only bot | 3 |
 
 **Payoff line:** AI SUGGESTS. HUMANS DECIDE. / The allowlist, not the model, is the control.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** 2:10 a.m. and the alert already came with the runbook, the metrics and a proposed fix. The agent advises, a human approves, the allowlist enforces.
 **On-screen terms:** AIOps, RAG, runbook, vector store, embedding, MCP, ServiceAccount, read-only, prompt injection, allowlist, audit log, human in the loop
 **Motion notes:**

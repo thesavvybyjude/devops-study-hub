@@ -28,7 +28,7 @@ character: Halima
 | 16 | Healthy is not the same as safe. Watch behaviour, not just status. | WATCH BEHAVIOUR | Green Running stamps fade, an emerald eye opens over the cluster | big claim card | 5 |
 
 **Payoff line:** HEALTHY IS NOT SAFE / Watch behaviour: Falco, Loki, DefectDojo, human sign-off
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** A green dashboard only says pods are Running. Here are four blind spots, and the free tools that close them.
 **On-screen terms:** Falco, system calls, Falcosidekick, Loki, Grafana, canary rule, DefectDojo, Trivy, Semgrep, ZAP, MITRE ATT&CK, human sign-off
 **Motion notes:**

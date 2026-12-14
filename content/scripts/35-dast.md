@@ -28,7 +28,7 @@ character: Halima
 | 16 | Only scan what you own, or what you have written permission to test. Always. | OWN IT ONLY | World scene, one house glows, others dim | world scene | 4 |
 
 **Payoff line:** CLEAN CODE SCAN, UNTESTED APP / small subline: scan the running thing, on your own machine first
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** A clean code scan does not mean a safe app. Run ZAP on your own app, fix the headers, gate it in CI. Free, on Ubuntu.
 **On-screen terms:** DAST, OWASP ZAP, baseline scan, security headers, CSP, authenticated scan, BOLA, false positive, CI gate, exit code
 **Motion notes:**

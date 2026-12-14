@@ -1,4 +1,4 @@
-/* Optional anonymous feedback collector for the DevOps Study Hub. Runs free on Cloudflare Workers + KV.
+/* Optional anonymous feedback collector for the Digital Study Hub. Runs free on Cloudflare Workers + KV.
    Receives votes, notes and error reports from assets/feedback.js and lets you read a summary.
    Setup steps: docs/FEEDBACK_SETUP.md.
    Bindings: KV namespace FEEDBACK, secret ADMIN_KEY, variable ALLOWED_ORIGIN (e.g. https://thesavvybyjude.github.io) */
@@ -35,6 +35,6 @@ export default {
       const recent = async kind => { const out = []; for (let i = 0; i < 7; i++) { const day = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); out.push(...JSON.parse((await env.FEEDBACK.get(`${kind}:${day}`)) || '[]')); } return out.reverse().slice(0, 100); };
       return Response.json({ totals: { up: votes.reduce((a, v) => a + v.up, 0), down: votes.reduce((a, v) => a + v.down, 0) }, worstPages: votes.slice(0, 15), bestPages: [...votes].sort((a, b) => b.up - a.up).slice(0, 15), errors: await recent('error'), notes: await recent('note') });
     }
-    return new Response('DevOps Study Hub feedback collector', { headers: cors });
+    return new Response('Digital Study Hub feedback collector', { headers: cors });
   }
 };

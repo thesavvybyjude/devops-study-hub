@@ -254,6 +254,52 @@ Related ideas include best-of-n with a verifier or reward model, longer reasonin
 <!-- ex: 11 -->
 <!-- q: What do you pick from several sampled answers in majority voting? | pick the ___ common answer | most | Highest count. -->
 
+### Preference tuning in detail: reward models, PPO and the KL leash
+After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a **reward model** learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.
+
+Second, a reinforcement learning step adjusts the language model, the **policy**, to earn higher reward. **PPO** (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an **advantage** estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A **KL penalty** against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as **reward hacking**. **DPO** skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.
+
+- **Reward model:** learns "chosen beats rejected" from pairs.
+- **PPO clip:** limits how far one update can move the policy.
+- **KL penalty:** keeps the policy near the reference model.
+- **Reward hacking:** the policy exploits flaws in the proxy.
+- **DPO:** the same preferences, without a separate reward model or RL loop.
+
+<!-- flow: Preference pairs:users|Train reward model:gear|Sample answers:doc|Clipped update:chart|KL leash to SFT model:shield -->
+<!-- say: People pick the better of two answers and a reward model learns that taste. | PPO updates the model in small clipped steps. | A KL penalty stops it wandering far from the reference while chasing the reward. -->
+<!-- ex: 12 -->
+<!-- q: What does the KL penalty in preference tuning keep the policy close to? | stay near the ___ model | reference | The SFT model it started from. -->
+
+### Reinforcement learning with checkable rewards: GRPO and reasoning models
+Some tasks can be checked by code: a maths answer matches, a program passes its tests. For these you can skip the learned reward model and use a **verifiable reward**, often just 1 for correct and 0 for wrong. Reasoning models are trained this way: the model writes a long chain of thought, the final answer is checked, and answers (with their reasoning) that worked become more likely. This is how a model learns to try approaches, check its work and backtrack, and it is why spending more tokens at answer time can raise accuracy.
+
+**GRPO** (group relative policy optimization) is a popular algorithm for this. For each prompt it samples a group of answers, scores each, and defines an answer's advantage as how far its reward sits above the group's average, scaled by the group's spread. That removes the value network PPO needs, and it still keeps PPO's clipping and a KL leash. Two practical consequences: a prompt where every sample is right, or every sample is wrong, gives no signal, so training data must be neither trivial nor impossible; and a checkable reward is only as good as the check, so a loophole in the checker will be found. Where no automatic check exists, such as writing quality, you are back to preference models.
+
+- **Verifiable reward:** code decides right or wrong.
+- **Group-relative advantage:** compare answers to the others for the same prompt.
+- **No signal:** groups where all rewards are equal teach nothing.
+- **Loopholes:** a weak checker gets gamed.
+
+<!-- flow: Prompt:users|Sample a group:gear|Check each answer:check|Advantage vs group mean:chart|Update the model:doc -->
+<!-- say: The model writes several answers to the same problem. | Code checks which are right. | Answers better than the group average become more likely. -->
+<!-- ex: 13 -->
+<!-- q: In GRPO, an answer's advantage is measured against what? | compared with the ___ of its group | average | The mean reward of the sampled group. -->
+
+### Hallucination, abstention and tokens to think
+A model produces the most plausible continuation, so when it does not know, it still produces something fluent. Post-training can teach better behaviour: probe what the model reliably knows, then train examples where it answers confidently on those and says it does not know on questions it keeps getting wrong. The result is only as good as the model's **calibration**, whether its confidence matches how often it is right. Tools help too: search for facts that change, and a code runner for arithmetic, because the model is predicting text and not computing.
+
+Two further habits matter in practice. Each token costs roughly the same compute, so a hard step squeezed into one token is risky; a model does better when the working is spread across tokens (show the steps, then the answer), which is why the order of an answer matters and why a final answer should come after the reasoning, not before. And abstaining has a price: a model that declines more often is wrong less often but helps less, so choose the threshold from your own costs for a wrong answer versus a missing one.
+
+- **Abstain:** answer only when confident enough.
+- **Calibration:** confidence should match accuracy.
+- **Tools:** search for fresh facts, code for arithmetic.
+- **Reason first:** working before the answer, not after.
+
+<!-- flow: Question:users|Confidence score:chart|Above threshold?:eye|Answer or say not sure:check|Count wrong answers:chart -->
+<!-- say: A model can sound sure when it is wrong. | A confidence threshold lets it decline instead. | Fewer wrong answers costs coverage, and calibration decides how well it works. -->
+<!-- ex: 14 -->
+<!-- q: What must a confidence score be for a threshold to work well? | the score must be well ___ | calibrated | Matches how often the model is right. -->
+
 ## Commands and examples
 ### Temperature and top-p sampling, seen directly
 ```python
@@ -618,6 +664,116 @@ v = Counter(biased() for _ in range(25)).most_common(1)[0][0]
 print("25 biased samples vote for:", v)
 ```
 
+### Reward model from preference pairs, the PPO clip and a KL leash
+Three small numpy experiments with made-up data: a Bradley-Terry reward model learned from pairs, the clipped PPO objective for one sampled answer, and a flawed reward that a policy exploits unless a KL penalty holds it back. It is a toy, not a training recipe.
+```python
+import numpy as np
+rng = np.random.default_rng(3)
+
+# 1. Reward model from preference pairs (Bradley-Terry): P(chosen beats rejected) = sigmoid(r(chosen) - r(rejected))
+# Each response has 3 made-up features: [correct, polite, long]
+true_w = np.array([2.0, 1.0, 0.2])
+def make_pair():
+    a, b = rng.integers(0, 2, 3).astype(float), rng.integers(0, 2, 3).astype(float)
+    p_a = 1 / (1 + np.exp(-(true_w @ a - true_w @ b)))
+    return (a, b) if rng.random() < p_a else (b, a)          # (chosen, rejected) as a human labeller would pick
+pairs = [make_pair() for _ in range(600)]
+D = np.array([c - r for c, r in pairs])                       # feature difference chosen - rejected
+w = np.zeros(3)
+for _ in range(400):
+    p = 1 / (1 + np.exp(-(D @ w)))
+    w += 0.5 * ((1 - p)[:, None] * D).mean(axis=0)            # gradient of mean log-sigmoid(r_c - r_r)
+print("learned reward weights [correct, polite, long]:", np.round(w, 2), "(true", true_w.tolist(), ")")
+print("pairs ranked the way the labeller did:", round(float(((D @ w) > 0).mean()), 3))
+
+# 2. PPO clipped objective for one token: min(ratio*A, clip(ratio, 1-eps, 1+eps)*A)
+eps = 0.2
+def ppo(ratio, A): return min(ratio * A, np.clip(ratio, 1 - eps, 1 + eps) * A)
+print("\nratio  A=+1   A=-1   (ratio = new prob / old prob)")
+for r in (0.5, 0.8, 1.0, 1.2, 1.5):
+    print(f"{r:>5}  {ppo(r, 1):>5.2f}  {ppo(r, -1):>5.2f}")
+print("with A>0 the gain stops at 1.2; with A<0 pushing the ratio far below 0.8 earns nothing more: updates stay close to the old policy")
+
+# 3. KL leash: a reward model that wrongly loves long answers; the policy picks among 3 styles
+styles = ["short and right", "medium and right", "very long padding"]
+reward = np.array([1.0, 1.1, 1.6])                            # flawed: padding scores highest
+ref = np.array([0.6, 0.35, 0.05])                             # the SFT model rarely pads
+def train(beta, steps=3000, lr=0.05):
+    logits = np.log(ref).copy()
+    for _ in range(steps):
+        pi = np.exp(logits) / np.exp(logits).sum()
+        shaped = reward - beta * np.log(pi / ref)             # reward minus beta * log-ratio (KL estimate per sample)
+        grad = pi * (shaped - (pi * shaped).sum())            # exact policy gradient for a softmax over 3 styles
+        logits += lr * grad
+    pi = np.exp(logits) / np.exp(logits).sum()
+    return pi
+for beta in (0.0, 0.1, 1.0):
+    print(f"beta={beta:<4} policy:", {s: round(float(v), 3) for s, v in zip(styles, train(beta))})
+print("beta 0: the policy exploits the flawed reward; larger beta keeps it near the reference model")
+```
+
+### Group-relative advantages on a toy checkable task
+A table of logits stands in for a model. Each question has one correct answer, the reward is 1 or 0, and updates use rewards compared with the group average. The count at the end shows groups that taught nothing. Written from the lecture ideas, not a real training run.
+```python
+import numpy as np
+rng = np.random.default_rng(11)
+
+# A toy "reasoning" task: 6 questions, each with 5 candidate final answers, exactly one correct.
+# The policy is a table of logits per question. The reward is checkable by code: 1 if correct else 0.
+N_Q, N_A, G = 6, 5, 8
+truth = rng.integers(0, N_A, N_Q)
+logits = np.zeros((N_Q, N_A))
+
+def probs(q):
+    z = np.exp(logits[q] - logits[q].max()); return z / z.sum()
+def accuracy(): return float(np.mean([probs(q)[truth[q]] for q in range(N_Q)]))
+
+print("step 0 expected accuracy:", round(accuracy(), 3))
+dead_groups = 0
+for step in range(1, 201):
+    for q in range(N_Q):
+        p = probs(q)
+        samples = rng.choice(N_A, size=G, p=p)                # a group of G answers for the same question
+        r = (samples == truth[q]).astype(float)
+        if r.std() == 0:                                      # all right or all wrong: no signal in this group
+            dead_groups += 1; continue
+        adv = (r - r.mean()) / (r.std() + 1e-8)               # group-relative advantage: no value network needed
+        for a, A in zip(samples, adv):
+            g = -p.copy(); g[a] += 1                          # gradient of log prob of the sampled answer
+            logits[q] += 0.05 * A * g / G
+    if step in (10, 50, 100, 200):
+        print(f"step {step:>3} expected accuracy:", round(accuracy(), 3))
+print("groups that gave no learning signal (all rewards equal):", dead_groups, "of", 200 * N_Q)
+print("lesson: GRPO learns from differences inside a group; very easy or impossible questions teach nothing")
+```
+
+### Abstaining below a confidence threshold, with and without calibration
+Simulated confidences for a calibrated model and an overconfident one. Look at wrong answers as a share of all questions, and at how coverage falls as the threshold rises.
+```python
+import random
+rng = random.Random(5)
+
+def make_model(calibration):
+    items = []
+    for _ in range(5000):
+        conf = rng.random()                                   # the model's own confidence in its answer
+        p_right = conf if calibration == "calibrated" else conf ** 3   # overconfident: says 0.9, right ~0.73
+        items.append((conf, rng.random() < p_right))
+    return items
+
+def report(name, items, threshold):
+    answered = [(c, ok) for c, ok in items if c >= threshold]
+    wrong = sum(not ok for _, ok in answered)
+    acc = sum(ok for _, ok in answered) / max(1, len(answered))
+    print(f"{name:12} threshold {threshold:.1f}: answers {len(answered) / len(items):5.1%} of questions, accuracy when answering {acc:5.1%}, wrong answers {wrong / len(items):5.1%}")
+
+for name in ("calibrated", "overconfident"):
+    items = make_model(name)
+    for t in (0.0, 0.7, 0.9):
+        report(name, items, t)
+print("lesson: abstaining trades coverage for fewer confident mistakes; it only works as well as the confidence signal is calibrated")
+```
+
 ## Try it
 ### Lab 1: See temperature
 Goal: build intuition for sampling.
@@ -660,6 +816,13 @@ Goal: choose a level from evidence.
 2. Score the answers with your evaluation set and record speed and memory.
 
 **Verify:** you can justify the smallest level that keeps your quality.
+
+### Lab 7: Break a reward, then fix it
+Goal: see reward hacking happen.
+1. Run the preference example with the KL coefficient at 0, then 0.1, then 1.
+2. Change the reward numbers so the padded answer is no longer the best and watch the policy settle somewhere else.
+
+**Verify:** you can explain, in one sentence, what the coefficient trades away and what it protects.
 
 ## Common mistakes
 - **Raising temperature to fix wrong answers** — it adds randomness, not knowledge → lower it, add context and validate.
@@ -740,6 +903,18 @@ Goal: choose a level from evidence.
 
 **Q:** When does majority voting over sampled answers help, and when does it hurt?
 **A:** It helps when the right answer repeats and the mistakes are scattered, so the correct one wins the count. It hurts when the model repeats the same wrong answer more than the right one, since voting then locks it in. I test accuracy against the number of samples before paying for it.
+
+**Q:** Why does preference tuning use a KL penalty?
+**A:** The reward model is only a proxy, so an unchecked policy finds the proxy's flaws, such as rewarding long padding. The penalty measures how far the tuned model has moved from the reference model and subtracts it from the reward, so improvements must be worth the drift.
+
+**Q:** How does GRPO differ from PPO?
+**A:** Both clip updates and keep the model near a reference. PPO estimates advantage with a separate value network. GRPO samples a group of answers per prompt and compares each reward with the group's average, so it needs no value network, and it pairs naturally with checkable rewards.
+
+**Q:** A reasoning model is trained on questions that are all too easy. What goes wrong?
+**A:** Every sample in a group is correct, so rewards are equal, the group advantage is zero and nothing is learned. The same happens when every sample is wrong, so I filter for questions of middling difficulty.
+
+**Q:** How would you reduce confident wrong answers from an assistant?
+**A:** Add a confidence check and let it say it is not sure below a threshold, give it search for changing facts and code for arithmetic, and measure the rate of wrong answers against coverage. How well it works depends on how well calibrated the model's confidence is.
 
 ## Quiz
 ### What is a base model?
@@ -838,3 +1013,5 @@ Goal: choose a level from evidence.
 - Andrej Karpathy, Neural Networks: Zero to Hero (builds a GPT): https://karpathy.ai/zero-to-hero.html
 - Daily Dose of Data Science, AI Engineering: System Design Patterns for LLMs, RAG and Agents (free book; only its opening sections, through prompt engineering, were available to read here). Verbalized sampling is from the paper it summarises; read the paper before relying on the reported numbers.
 - Andrej Karpathy, "Intro to Large Language Models" talk (YouTube, transcript read from captions): the two training stages, the one-direction knowledge point, the fast-versus-deliberate thinking framing and the context-window-as-memory view. Written in my own words; the talk is from an earlier period, so check current model details elsewhere.
+- Stanford CME295 (Transformers and LLMs, Autumn 2025), lectures on tuning and reasoning, and Andrej Karpathy's "Deep Dive into LLMs like ChatGPT" (read from captions; I read parts, not every minute of the long ones). The explanations and examples above are my own wording; the numbers in the examples are made up for the toy models.
+- freeCodeCamp, "LLMs from Scratch: Practical Engineering from Base Model to PPO RLHF" (captions sampled, not read end to end).

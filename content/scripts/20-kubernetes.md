@@ -29,7 +29,7 @@ character: Ngozi
 | 17 | Declare it. Kubernetes keeps it true. | DECLARE IT | Emerald "replicas: 3" fills the frame, three pods lock into place. | big number: 3 | 4 |
 
 **Payoff line:** DECLARE IT / Kubernetes keeps it true
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** You delete one of three pods. How many are left in ten seconds? Three. That is the control loop, and it is why Kubernetes lets you sleep.
 **On-screen terms:** pod, Deployment, ReplicaSet, replicas: 3, kubectl apply, kubectl delete pod, kubectl get pods -w, controller, desired state, bare pod, Service, readiness probe, kubectl rollout undo, Role, ServiceAccount, cluster-admin
 **Motion notes:**

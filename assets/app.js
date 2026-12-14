@@ -1,4 +1,4 @@
-/* DevOps Study Hub: W3Schools-style router and renderer.
+/* Digital Study Hub: W3Schools-style router and renderer.
    Routes: #home  #setup  #plan  #reference  #labs  #cards  #library  #search
            #<module>            module home
            #<module>/<page>     a concept page
@@ -30,6 +30,7 @@
     initMer(); themeLabel();
     try { IDX = await (await fetch('data/index.json')).json(); } catch (e) { main.innerHTML = `<div class="col"><h1>Can't load the course data</h1><p>Open this site through a web server, not by double-clicking the file. In the folder run <code>python3 -m http.server 8000</code> then visit <code>http://localhost:8000</code>.</p></div>`; return; }
     strip.innerHTML = `<a href="#home" data-r="home">Home</a>` + IDX.map(m => `<a href="#${m.id}" data-r="${m.id}">${esc(short(m.title))}</a>`).join('');
+    try { await (window.Paths && Paths.ready); } catch (e) { }
     route(); addEventListener('hashchange', route);
   }
   async function mod(id) {
@@ -62,6 +63,7 @@
     } else {
       h += `<h4>Start here</h4><a href="#home" class="${cur === 'home' ? 'on' : ''}">Home</a><a href="#setup" class="${cur === 'setup' ? 'on' : ''}">Set up your toolbox</a><a href="#plan" class="${cur === 'plan' ? 'on' : ''}">Study plan</a>`;
     }
+    if (!m && window.Paths) h += Paths.sideHtml(cur);
     [...new Set(IDX.map(x => x.group))].forEach(g => {
       h += `<h5>${esc(g)}</h5>` + IDX.filter(x => x.group === g).map(x => { const [d, n] = progress(x); return `<a href="#${x.id}" class="${m && m.id === x.id && cur === x.id ? 'on' : ''} ${d === n && n ? 'done' : ''}"><i class="d"></i><span>${+x.order}. ${esc(short(x.title))}</span></a>`; }).join('');
     });
@@ -71,7 +73,7 @@
   }
   function markTop(r, mid) {
     strip.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.r === (mid || r)));
-    document.querySelectorAll('.bar nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + r));
+    document.querySelectorAll('.bar nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + (r.startsWith('path/') ? 'paths' : r)));
     const on = strip.querySelector('a.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     side.classList.remove('open'); $('#scrim').classList.remove('open');
   }
@@ -87,14 +89,14 @@
     const m = IDX.find(x => x.id === a);
     markTop(h, m ? m.id : (h === 'home' ? 'home' : ''));
     drawSide(h, m);
-    document.title = 'DevOps Study Hub';
+    document.title = 'Digital Study Hub';
     if (!m) {
-      const parts = h.split('/'), P = { home, setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), verify: () => Exam.verify(parts.slice(1)) }[a];
+      const parts = h.split('/'), P = { home, paths: () => window.Paths ? Paths.indexPage() : home(), path: () => window.Paths ? Paths.page(parts[1]) : home(), setup, plan, reference, labs: labsPage, share: () => Share.page(), cards, library, search: () => searchPage($('#q').value), exams: () => Exam.hub(), exam: () => Exam.run(parts[1]), certs: () => Exam.certs(), placement: () => Exam.placement(parts[1]), sandbox: () => window.Sandbox ? Sandbox.page(parts[1]) : home(), verify: () => Exam.verify(parts.slice(1)) }[a];
       return (P || home)();
     }
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
     let M; try { M = await mod(m.id); } catch (e) { window.Feedback && Feedback.log('load-fail', 'module data ' + m.id + ': ' + e.message); main.innerHTML = '<div class="col"><p>Could not load this module.</p></div>'; return; }
-    document.title = (b ? (m.pages.find(p => p[0] === b)?.[1] || b) + ' · ' : '') + m.title + ' · DevOps Study Hub';
+    document.title = (b ? (m.pages.find(p => p[0] === b)?.[1] || b) + ' · ' : '') + m.title + ' · Digital Study Hub';
     if (!b) return moduleHome(m, M);
     const page = M.pages.find(p => p.slug === b);
     if (page) return conceptPage(m, M, page);
@@ -116,7 +118,7 @@
     const col = document.createElement('article'); col.className = 'col';
     col.innerHTML = `<div class="crumb">${esc(m.group)} › <a href="#${m.id}">${+m.order}. ${esc(m.title)}</a>${crumbExtra ? ' › ' + esc(crumbExtra) : ''}</div><h1>${esc(title)}</h1>${pn}`;
     main.innerHTML = ''; main.appendChild(col);
-    return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">DevOps Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
+    return { col, end: () => { col.insertAdjacentHTML('beforeend', `<hr class="sep">${pn}<div class="foot">Digital Study Hub · free and open source · <a href="${REPO}">Star it on GitHub</a></div>`); window.Feedback && Feedback.widget(col, { route, title, file: `content/lessons/${String(m.order).padStart(2, '0')}-${m.id}.md` }); } };
   }
   function motion(host, spec) { if (spec && window.MotionDiagram) { try { MotionDiagram.mount(host, spec); } catch (e) { console.warn('motion', e); window.Feedback && Feedback.log('motion', (e && e.message) || 'animation failed'); } } }
   async function mermaidIn(el) { try { if (!el.querySelector('.mer')) return; await loadMer(); initMer(); await mermaid.run({ nodes: [...el.querySelectorAll('.mer pre.mermaid')] }); } catch (e) { window.Feedback && Feedback.log('diagram', (e && e.message) || 'diagram failed'); el.querySelectorAll('.mer').forEach(x => { if (!x.querySelector('svg')) x.innerHTML = '<pre style="text-align:left">' + esc(x.dataset.src) + '</pre>'; }); } }
@@ -127,6 +129,7 @@
   function moduleHome(m, M) {
     const { col, end } = frame(m, m.id, M.title + ' Tutorial');
     col.insertAdjacentHTML('beforeend', `<div class="chips"><span class="chip em">Module ${+M.order} of ${IDX.length}</span><span class="chip">${esc(M.level)}</span><span class="chip">⏱ ${esc(M.time)}</span><span class="chip">${m.pages.length} pages</span><span class="chip">${m.motions} animations</span><span class="chip">${m.labs} labs</span><span class="chip">${m.exercises} exercises</span></div><p class="lead">${esc(M.summary)}</p>`);
+    if (window.Paths) col.insertAdjacentHTML('beforeend', Paths.chipsFor(m.id));
     col.appendChild(md(M.overview));
     col.insertAdjacentHTML('beforeend', `<p class="hint">Not sure where to start? <a href="#placement/${m.id}">Take the 8-question placement check</a> and get a suggested starting point.</p>`);
     col.insertAdjacentHTML('beforeend', '<h2>Why it matters</h2>'); col.appendChild(md(M.why));
@@ -329,10 +332,11 @@
     const P = IDX.reduce((s, m) => s + m.pages.length, 0), MO = IDX.reduce((s, m) => s + m.motions, 0), L = IDX.reduce((s, m) => s + m.labs, 0), Q = IDX.reduce((s, m) => s + m.qa, 0), E = IDX.reduce((s, m) => s + m.exercises, 0);
     const done = Object.keys(seen).length;
     const first = IDX[0];
-    main.innerHTML = `<div class="hero"><div><h1>From zero to <em>AI-native DevSecOps</em> engineer. Watch it move, then build it.</h1>
-      <p>DevOps is how modern teams ship software: small changes, tested automatically, released safely and watched in production. This free course takes you from your first Linux command through Kubernetes and the cloud to DevSecOps (threat modeling, SAST, supply chain, policy as code, runtime security) and AI-native security work. It works like W3Schools: short pages, real examples, instant exercises. And every idea is animated.</p>
-      <div class="btns"><a class="btn" href="#${done ? (Object.keys(seen).sort((a, b) => seen[b] - seen[a])[0]) : first.id}">${done ? 'Continue where you left off ❯' : 'Start learning ❯'}</a><a class="btn ghost" href="#setup">Set up your toolbox</a><a class="btn ghost" href="#plan">Make a study plan</a></div></div>
+    main.innerHTML = `<div class="hero"><div><h1>Pick a path. <em>Finish it.</em> Get certified.</h1>
+      <p>A free study hub for DevOps, DevSecOps and AI engineering. Choose the path that fits your goal, or take the ultimate path that covers everything. Every path has short lessons that move, tasks, hands-on labs, sandbox simulators, exams and certificates.</p>
+      <div class="btns"><a class="btn" href="#${done ? (Object.keys(seen).sort((a, b) => seen[b] - seen[a])[0]) : 'path/ultimate'}">${done ? 'Continue where you left off ❯' : 'Take the ultimate path ❯'}</a><button class="btn ghost" id="pickbtn" type="button">Choose a path</button><a class="btn ghost" href="#setup">Set up your toolbox</a></div></div>
       <div class="loop" id="loop">${loopSVG()}</div></div>
+      ${window.Paths ? Paths.html() : ''}
       <div class="stats stats6"><div><b>${IDX.length}</b><span>modules</span></div><div><b>${P}</b><span>short pages</span></div><div><b>${MO}</b><span>animated diagrams</span></div><div><b>${E}</b><span>exercises</span></div><div><b>${L}</b><span>hands-on labs</span></div><div><b>${Q}</b><span>interview questions</span></div></div>
       <div class="sec-h"><h2>What is DevOps?</h2><small>Press play, or scroll and it plays itself</small></div>
       <p class="lead">Before DevOps, developers wrote code and threw it over a wall to an operations team who had to run it. Releases were rare, scary and slow. DevOps tears the wall down: one team owns the whole path from idea to production, and automation does the repetitive, error-prone parts.</p>
@@ -340,11 +344,12 @@
       <div class="pillars"><div><b>Culture</b><span>Shared ownership, blameless postmortems, small batches.</span></div><div><b>Automation</b><span>Pipelines build, test, scan and deploy every change.</span></div><div><b>Measurement</b><span>Metrics, logs and traces tell you what is really happening.</span></div><div><b>Sharing</b><span>Code, docs and dashboards everyone can read and improve.</span></div></div>
       <div class="sec-h"><h2>How every page works</h2></div>
       <div class="how">${HOW.map(h => `<div><svg viewBox="0 0 24 24">${h[2]}</svg><b>${h[0]}</b><span>${h[1]}</span></div>`).join('')}</div>
-      <div class="sec-h"><h2>The full curriculum</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
+      <div class="sec-h"><h2>All modules</h2><small>${IDX.length} modules · about ${IDX.reduce((s, m) => s + hours(m.time), 0)} hours</small></div>
       <div id="cur"></div>
-      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a></div></div>
+      <div class="xband"><div><h2>Test yourself. Earn a certificate.</h2><p>Timed exams for every module and eight certificate exams, from DevOps Foundations to the AI-Native DevSecOps Engineer capstone. Each path page shows the ones that belong to it. Wrong answers explain themselves, and the results page tells you what to revisit.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#exams">Take an exam ❯</a><a class="btn ghost" href="#certs">My certificates</a><a class="btn ghost" href="#sandbox">Try the sandbox</a></div></div>
       <div class="cta-band"><div><h2>Free, open source, built in public</h2><p>Use it, share it, fix a typo, add a lab. If it helps you, a star on GitHub helps more people find it.</p></div><div class="btns" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${REPO}">★ Star on GitHub</a><a class="btn ghost" style="color:#e5f0f5;border-color:#384d5c" href="#setup">Install the tools</a></div></div>
-      <div class="foot">DevOps Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
+      <div class="foot">Digital Study Hub · content from 30 books, a Security+ course and 140+ video lessons, rewritten in plain English. Lessons and code are free to use; see the licence in the repo.</div>`;
+    const pb = $('#pickbtn'); if (pb) pb.onclick = () => { const el = $('#pick'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
     runLoop($('#loop'));
     motion($('#what'), WHAT);
     const cur = $('#cur'); let g0 = '';

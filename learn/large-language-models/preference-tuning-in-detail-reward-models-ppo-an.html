@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Preference tuning in detail: reward models, PPO and the KL leash · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · Digital Study Hub</title>
+<meta name="description" content="After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/preference-tuning-in-detail-reward-models-ppo-an.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Preference tuning in detail: reward models, PPO and the KL leash · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · Digital Study Hub">
+<meta property="og:description" content="After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/preference-tuning-in-detail-reward-models-ppo-an.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Preference tuning in detail: reward models, PPO and the KL leash · AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization) · Digital Study Hub">
+<meta name="twitter:description" content="After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Preference tuning in detail: reward models, PPO and the KL leash", "description": "After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/preference-tuning-in-detail-reward-models-ppo-an.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/"}, {"@type": "ListItem", "position": 4, "name": "Preference tuning in detail: reward models, PPO and the KL leash", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/large-language-models/preference-tuning-in-detail-reward-models-ppo-an.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
+<article><h1>Preference tuning in detail: reward models, PPO and the KL leash</h1>
+<p class="meta">Module 57 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a <strong>reward model</strong> learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.</p>
+<p>Second, a reinforcement learning step adjusts the language model, the <strong>policy</strong>, to earn higher reward. <strong>PPO</strong> (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an <strong>advantage</strong> estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A <strong>KL penalty</strong> against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as <strong>reward hacking</strong>. <strong>DPO</strong> skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.</p>
+<ul>
+<li><strong>Reward model:</strong> learns "chosen beats rejected" from pairs.</li>
+<li><strong>PPO clip:</strong> limits how far one update can move the policy.</li>
+<li><strong>KL penalty:</strong> keeps the policy near the reference model.</li>
+<li><strong>Reward hacking:</strong> the policy exploits flaws in the proxy.</li>
+<li><strong>DPO:</strong> the same preferences, without a separate reward model or RL loop.</li>
+</ul>
+<!-- flow: Preference pairs:users|Train reward model:gear|Sample answers:doc|Clipped update:chart|KL leash to SFT model:shield -->
+<!-- say: People pick the better of two answers and a reward model learns that taste. | PPO updates the model in small clipped steps. | A KL penalty stops it wandering far from the reference while chasing the reward. -->
+<!-- ex: 12 -->
+<!-- q: What does the KL penalty in preference tuning keep the policy close to? | stay near the ___ model | reference | The SFT model it started from. --></div>
+<p>After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a <strong>reward model</strong> learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.</p>
+<p>Second, a reinforcement learning step adjusts the language model, the <strong>policy</strong>, to earn higher reward. <strong>PPO</strong> (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an <strong>advantage</strong> estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A <strong>KL penalty</strong> against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as <strong>reward hacking</strong>. <strong>DPO</strong> skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.</p>
+<p class="flow"><b>The animation shows:</b> Preference pairs → Train reward model → Sample answers → Clipped update → KL leash to SFT model. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Reward model from preference pairs, the PPO clip and a KL leash</h3><p>Three small numpy experiments with made-up data: a Bradley-Terry reward model learned from pairs, the clipped PPO objective for one sampled answer, and a flawed reward that a policy exploits unless a KL penalty holds it back. It is a toy, not a training recipe.</p>
+<pre tabindex="0"><code class="language-python">import numpy as np
+rng = np.random.default_rng(3)
+
+# 1. Reward model from preference pairs (Bradley-Terry): P(chosen beats rejected) = sigmoid(r(chosen) - r(rejected))
+# Each response has 3 made-up features: [correct, polite, long]
+true_w = np.array([2.0, 1.0, 0.2])
+def make_pair():
+    a, b = rng.integers(0, 2, 3).astype(float), rng.integers(0, 2, 3).astype(float)
+    p_a = 1 / (1 + np.exp(-(true_w @ a - true_w @ b)))
+    return (a, b) if rng.random() &lt; p_a else (b, a)          # (chosen, rejected) as a human labeller would pick
+pairs = [make_pair() for _ in range(600)]
+D = np.array([c - r for c, r in pairs])                       # feature difference chosen - rejected
+w = np.zeros(3)
+for _ in range(400):
+    p = 1 / (1 + np.exp(-(D @ w)))
+    w += 0.5 * ((1 - p)[:, None] * D).mean(axis=0)            # gradient of mean log-sigmoid(r_c - r_r)
+print(&quot;learned reward weights [correct, polite, long]:&quot;, np.round(w, 2), &quot;(true&quot;, true_w.tolist(), &quot;)&quot;)
+print(&quot;pairs ranked the way the labeller did:&quot;, round(float(((D @ w) &gt; 0).mean()), 3))
+
+# 2. PPO clipped objective for one token: min(ratio*A, clip(ratio, 1-eps, 1+eps)*A)
+eps = 0.2
+def ppo(ratio, A): return min(ratio * A, np.clip(ratio, 1 - eps, 1 + eps) * A)
+print(&quot;\nratio  A=+1   A=-1   (ratio = new prob / old prob)&quot;)
+for r in (0.5, 0.8, 1.0, 1.2, 1.5):
+    print(f&quot;{r:&gt;5}  {ppo(r, 1):&gt;5.2f}  {ppo(r, -1):&gt;5.2f}&quot;)
+print(&quot;with A&gt;0 the gain stops at 1.2; with A&lt;0 pushing the ratio far below 0.8 earns nothing more: updates stay close to the old policy&quot;)
+
+# 3. KL leash: a reward model that wrongly loves long answers; the policy picks among 3 styles
+styles = [&quot;short and right&quot;, &quot;medium and right&quot;, &quot;very long padding&quot;]
+reward = np.array([1.0, 1.1, 1.6])                            # flawed: padding scores highest
+ref = np.array([0.6, 0.35, 0.05])                             # the SFT model rarely pads
+def train(beta, steps=3000, lr=0.05):
+    logits = np.log(ref).copy()
+    for _ in range(steps):
+        pi = np.exp(logits) / np.exp(logits).sum()
+        shaped = reward - beta * np.log(pi / ref)             # reward minus beta * log-ratio (KL estimate per sample)
+        grad = pi * (shaped - (pi * shaped).sum())            # exact policy gradient for a softmax over 3 styles
+        logits += lr * grad
+    pi = np.exp(logits) / np.exp(logits).sum()
+    return pi
+for beta in (0.0, 0.1, 1.0):
+    print(f&quot;beta={beta:&lt;4} policy:&quot;, {s: round(float(v), 3) for s, v in zip(styles, train(beta))})
+print(&quot;beta 0: the policy exploits the flawed reward; larger beta keeps it near the reference model&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does the KL penalty in preference tuning keep the policy close to?</p><pre tabindex="0"><code>stay near the ___ model</code></pre><p class="hint">Hint: The SFT model it started from.</p>
+<p class="cta"><a class="btn" href="../../#large-language-models/preference-tuning-in-detail-reward-models-ppo-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="spending-more-compute-at-answer-time-sampling-an.html">❮ Spending more compute at answer time: sampling and majority vote</a><a rel="next" href="reinforcement-learning-with-checkable-rewards-gr.html">Reinforcement learning with checkable rewards: GRPO and reasoning models ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

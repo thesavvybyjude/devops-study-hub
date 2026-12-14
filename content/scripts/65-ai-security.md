@@ -21,7 +21,7 @@ character: Halima
 | 9 | Agree scope and authorisation before testing. | RED TEAMING, INCIDENT  | The Scope and authorise node lights up | diagram: Red teaming, incident response and governance | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 65 of the Study Hub: AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance).
 **On-screen terms:** the ai attack surface and threat modelling, the adversarial machine learning taxonomy, evasion and robustness: measuring how fragile your model is, data poisoning, backdoors and data integrity, privacy attacks, memorisation and differential privacy, model extraction, abuse detection and rate limiting
 **Motion notes:**

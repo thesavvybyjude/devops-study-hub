@@ -24,7 +24,7 @@ character: Halima
 | 12 | Cloud machines cost money every hour. | COST AND CLEANUP | The Running cloud node lights up | diagram: Cost and cleanup | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 19 of the Study Hub: Project: A Cluster with Terraform and Ansible.
 **On-screen terms:** providers, resources, plan, state and drift, variables, outputs, modules, replace, move, import, ansible inventory and playbooks, idempotence and creates
 **Motion notes:**

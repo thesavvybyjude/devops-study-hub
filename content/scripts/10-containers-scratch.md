@@ -21,7 +21,7 @@ character: Halima
 | 9 | Start from the symptom such as exit 137 or a missing network. | READING A FAILURE | The Symptom node lights up | diagram: Reading a failure | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 10 of the Study Hub: Containers from Scratch: Namespaces, cgroups and Layers.
 **On-screen terms:** a process in a box, namespaces, chroot and pivot_root, cgroups, capabilities, seccomp, users, images and layers
 **Motion notes:**

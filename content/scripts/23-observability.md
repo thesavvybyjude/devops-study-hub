@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | From one hour to one minute. | 60 MIN TO 1 | Big numbers swap: 60 shrinks into 1, with an emerald glow. | big number: 60 to 1 | 4 |
 
 **Payoff line:** SEE IT FIRST / alerts that mean act now, not noise
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Her users found the outage before she did. Metrics, logs and one good alert fix that. Full module is free.
 **On-screen terms:** Prometheus, Grafana, Loki, Alloy, Uptime Kuma, Alertmanager, scrape_interval, /metrics, PromQL, LogQL, for: 2m, metrics, logs, traces, golden signals, deploy marker
 **Motion notes:**

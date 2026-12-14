@@ -29,7 +29,7 @@ character: Ngozi
 | 17 | Assume it gets fooled. Design so it does not matter. | DESIGN FOR IT | Robot stumbles, the gate stays standing, calm emerald dot | world scene | 4 |
 
 **Payoff line:** THE MODEL CAN BE FOOLED / the controls must not be
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Text inside a document can steer your chatbot. Limit what it can do, gate the risky actions, and test with canaries on your own app.
 **On-screen terms:** prompt injection, indirect injection, allow-list, human approval, canary test, safetensors, promptfoo, redaction, Prometheus, OWASP LLM Top 10
 **Motion notes:**

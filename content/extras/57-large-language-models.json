@@ -1501,6 +1501,387 @@
     ],
     "hint": "Highest count."
    }
+  },
+  {
+   "concept": "Preference tuning in detail: reward models, PPO and the KL leash",
+   "title": "Preference tuning in detail: reward models, PPO and the KL leash",
+   "examples": [
+    "Reward model from preference pairs, the PPO clip and a KL leash"
+   ],
+   "body": "After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a **reward model** learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.\n\nSecond, a reinforcement learning step adjusts the language model, the **policy**, to earn higher reward. **PPO** (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an **advantage** estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A **KL penalty** against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as **reward hacking**. **DPO** skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.",
+   "motion": {
+    "title": "Preference tuning in detail: reward models, PPO and the KL leash",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Preference pairs",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Train reward model",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Sample answers",
+      "icon": "doc",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Clipped update",
+      "icon": "chart",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "KL leash to SFT model",
+      "icon": "shield",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "People pick the better of two answers and a reward model learns that taste.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "PPO updates the model in small clipped steps.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A KL penalty stops it wandering far from the reference while chasing the reward.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is kl leash to sft model.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the KL penalty in preference tuning keep the policy close to?",
+    "code": "stay near the ___ model",
+    "answers": [
+     [
+      "reference"
+     ]
+    ],
+    "hint": "The SFT model it started from."
+   }
+  },
+  {
+   "concept": "Reinforcement learning with checkable rewards: GRPO and reasoning models",
+   "title": "Reinforcement learning with checkable rewards: GRPO and reasoning models",
+   "examples": [
+    "Group-relative advantages on a toy checkable task"
+   ],
+   "body": "Some tasks can be checked by code: a maths answer matches, a program passes its tests. For these you can skip the learned reward model and use a **verifiable reward**, often just 1 for correct and 0 for wrong. Reasoning models are trained this way: the model writes a long chain of thought, the final answer is checked, and answers (with their reasoning) that worked become more likely. This is how a model learns to try approaches, check its work and backtrack, and it is why spending more tokens at answer time can raise accuracy.\n\n**GRPO** (group relative policy optimization) is a popular algorithm for this. For each prompt it samples a group of answers, scores each, and defines an answer's advantage as how far its reward sits above the group's average, scaled by the group's spread. That removes the value network PPO needs, and it still keeps PPO's clipping and a KL leash. Two practical consequences: a prompt where every sample is right, or every sample is wrong, gives no signal, so training data must be neither trivial nor impossible; and a checkable reward is only as good as the check, so a loophole in the checker will be found. Where no automatic check exists, such as writing quality, you are back to preference models.",
+   "motion": {
+    "title": "Reinforcement learning with checkable rewards: GRPO and reasoning models",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Prompt",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Sample a group",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check each answer",
+      "icon": "check",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Advantage vs group mean",
+      "icon": "chart",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Update the model",
+      "icon": "doc",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The model writes several answers to the same problem.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Code checks which are right.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Answers better than the group average become more likely.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is update the model.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In GRPO, an answer's advantage is measured against what?",
+    "code": "compared with the ___ of its group",
+    "answers": [
+     [
+      "average"
+     ]
+    ],
+    "hint": "The mean reward of the sampled group."
+   }
+  },
+  {
+   "concept": "Hallucination, abstention and tokens to think",
+   "title": "Hallucination, abstention and tokens to think",
+   "examples": [
+    "Abstaining below a confidence threshold, with and without calibration"
+   ],
+   "body": "A model produces the most plausible continuation, so when it does not know, it still produces something fluent. Post-training can teach better behaviour: probe what the model reliably knows, then train examples where it answers confidently on those and says it does not know on questions it keeps getting wrong. The result is only as good as the model's **calibration**, whether its confidence matches how often it is right. Tools help too: search for facts that change, and a code runner for arithmetic, because the model is predicting text and not computing.\n\nTwo further habits matter in practice. Each token costs roughly the same compute, so a hard step squeezed into one token is risky; a model does better when the working is spread across tokens (show the steps, then the answer), which is why the order of an answer matters and why a final answer should come after the reasoning, not before. And abstaining has a price: a model that declines more often is wrong less often but helps less, so choose the threshold from your own costs for a wrong answer versus a missing one.",
+   "motion": {
+    "title": "Hallucination, abstention and tokens to think",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Confidence score",
+      "icon": "chart",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Above threshold?",
+      "icon": "eye",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Answer or say not sure",
+      "icon": "check",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Count wrong answers",
+      "icon": "chart",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A model can sound sure when it is wrong.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A confidence threshold lets it decline instead.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fewer wrong answers costs coverage, and calibration decides how well it works.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is count wrong answers.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What must a confidence score be for a threshold to work well?",
+    "code": "the score must be well ___",
+    "answers": [
+     [
+      "calibrated"
+     ]
+    ],
+    "hint": "Matches how often the model is right."
+   }
   }
  ]
 }

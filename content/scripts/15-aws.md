@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | Ngozi leaves with no keys to leak, no surprise bill, and a clean account. | ALL CLEAR | Her figure stands under the emerald cloud as the dots around it pulse once. | world scene | 4 |
 
 **Payoff line:** NO KEYS TO LEAK / Roles, short-lived tokens and a budget keep AWS safe and cheap.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Stop pasting AWS keys into GitHub. Let your pipeline borrow a one-hour credential with OIDC instead.
 **On-screen terms:** AWS, IAM role, STS, OIDC, trust policy, id-token: write, role-to-assume, ECR, aws sts get-caller-identity, aws budgets create-budget, terraform destroy
 **Motion notes:**

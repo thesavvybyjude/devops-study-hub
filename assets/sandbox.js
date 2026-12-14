@@ -384,7 +384,7 @@
   /* ================= PAGE ================= */
   function page(tab) {
     const main = D().main; tab = TABS.some(t => t[0] === tab) ? tab : 'linux';
-    document.title = 'Sandbox · DevOps Study Hub';
+    document.title = 'Sandbox · Digital Study Hub';
     main.innerHTML = `<article class="col sbx"><div class="crumb">Practice › Sandbox</div><h1>Sandbox simulators</h1>
       <p class="lead">Small, simplified practice machines that run in this page. Nothing to install, nothing leaves your browser, and a refresh resets them. They teach the shape of the tools, so check real behaviour in a real lab (see the Toolbox page).</p>
       <div class="sbx-tabs" role="tablist" aria-label="Simulators">${TABS.map(([k, t]) => `<a role="tab" href="#sandbox/${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>

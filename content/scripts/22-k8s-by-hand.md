@@ -24,7 +24,7 @@ character: Halima
 | 12 | etcdctl snapshot save writes a file. | ETCD BACKUP AND RESTOR | The etcd node lights up | diagram: etcd backup and restore | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 22 of the Study Hub: Kubernetes by Hand: kubeadm, etcd and Upgrades.
 **On-screen terms:** layers of a cluster, reconcile loop, scheduler and kubelet, static pods, certificates and pki, bootstrapping with kubeadm
 **Motion notes:**

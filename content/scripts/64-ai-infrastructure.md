@@ -22,7 +22,7 @@ character: Halima
 | 10 | TTFT is queueing plus prefill. | LATENCY METRICS THAT M | The Request arrives node lights up | diagram: Latency metrics that matter: time to first token, token gaps and goodput | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 64 of the Study Hub: AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost).
 **On-screen terms:** why gpus, and the numbers that matter, memory arithmetic: weights, kv cache and training state, prefill and decode: two different workloads, the kv cache, fragmentation and paged attention, batching: static, dynamic and continuous, quantization and other ways to go faster or smaller
 **Motion notes:**

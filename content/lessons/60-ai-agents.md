@@ -322,6 +322,22 @@ A common checklist of building blocks is a clear **role**, a narrow **focus**, a
 <!-- ex: 16 -->
 <!-- q: A level-three agent chooses which ___ to call and with what arguments | level = 'the model picks the ___ and its arguments'  # level three | tools | A router only picks a path. -->
 
+### Durable sessions and testing agents without spending tokens
+An agent that talks to people needs **sessions**: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be **serialised**, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be **trimmed**: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.
+
+Test the **orchestration** separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of **eval tests** against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.
+
+- **Session store:** one history per thread, writes serialised.
+- **Trimming:** recent messages plus a summary.
+- **Fake-model tests:** orchestration without tokens.
+- **Eval tests:** a few real-model checks for prompt changes.
+- **Tool results are data:** never instructions.
+
+<!-- flow: User message:users|Load session:db|Trim to budget:gear|Model or fake model:robot|Save with lock:shield -->
+<!-- say: Each conversation has its own saved history. | A lock keeps two workers from writing at once. | A scripted fake model lets you test the loop for free. -->
+<!-- ex: 17 -->
+<!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -1005,6 +1021,71 @@ for name, s in systems.items():
 print("memory kinds:", ", ".join("%s = %s" % kv for kv in MEMORY.items()))
 ```
 
+### A locked session store, history trimming and fake-model tests
+A JSON-lines file per session with a lock file, a trim that keeps a summary line, and a scripted fake model driving three assertions about the agent loop. Runs offline.
+```python
+import json, os, tempfile, time
+
+class SessionStore:
+    """One JSON-lines file per conversation, guarded by a lock file so two workers cannot interleave writes."""
+    def __init__(self, root): self.root = root
+    def _path(self, sid): return os.path.join(self.root, f"{sid}.jsonl")
+    def append(self, sid, message, timeout=2.0):
+        lock = self._path(sid) + ".lock"; start = time.time()
+        while True:
+            try: fd = os.open(lock, os.O_CREAT | os.O_EXCL); break           # atomic create: only one holder
+            except FileExistsError:
+                if time.time() - start > timeout: raise TimeoutError("session is locked")
+                time.sleep(0.01)
+        try:
+            with open(self._path(sid), "a") as f: f.write(json.dumps(message) + "\n")
+        finally:
+            os.close(fd); os.remove(lock)
+    def load(self, sid):
+        try: return [json.loads(l) for l in open(self._path(sid))]
+        except FileNotFoundError: return []
+
+def trim(messages, keep=4):
+    """Keep the last few messages and replace the older ones with a one-line summary (a model writes it in practice)."""
+    if len(messages) <= keep: return messages
+    old = messages[:-keep]
+    return [{"role": "system", "content": f"Summary of {len(old)} earlier messages: " + "; ".join(m['content'][:20] for m in old)}] + messages[-keep:]
+
+class FakeModel:
+    """Scripted replies, so orchestration can be tested with no network and no tokens."""
+    def __init__(self, script): self.script, self.calls = list(script), 0
+    def __call__(self, messages): self.calls += 1; return self.script.pop(0) if self.script else {"final": "(out of script)"}
+
+def agent(model, tools, user, max_steps=4):
+    msgs = [{"role": "user", "content": user}]
+    for _ in range(max_steps):
+        reply = model(msgs)
+        if "final" in reply: return reply["final"], msgs
+        name, args = reply["tool"], reply["args"]
+        try: result = tools[name](**args)
+        except Exception as e: result = f"ERROR: {e}"               # surface the error to the model, do not hide it
+        msgs.append({"role": "tool", "content": str(result)})
+    return "stopped: step limit", msgs
+
+# --- tests: fast, free and deterministic
+tools = {"lookup": lambda key: {"a": 1}[key]}
+ok = FakeModel([{"tool": "lookup", "args": {"key": "a"}}, {"final": "value is 1"}])
+ans, msgs = agent(ok, tools, "what is a?"); assert ans == "value is 1" and msgs[-1]["content"] == "1"
+bad = FakeModel([{"tool": "lookup", "args": {"key": "zzz"}}, {"final": "sorry, no such key"}])
+ans, msgs = agent(bad, tools, "what is zzz?"); assert msgs[-1]["content"].startswith("ERROR"), "tool errors must reach the model"
+loop = FakeModel([{"tool": "lookup", "args": {"key": "a"}}] * 10)
+ans, _ = agent(loop, tools, "loop forever"); assert ans == "stopped: step limit" and loop.calls == 4
+print("3 orchestration tests passed with a fake model (no network, no tokens)")
+
+with tempfile.TemporaryDirectory() as d:
+    s = SessionStore(d)
+    for i in range(7): s.append("chat1", {"role": "user", "content": f"message number {i}"})
+    hist = s.load("chat1"); print("stored:", len(hist), "messages; sent to the model after trimming:", len(trim(hist)))
+    open(os.path.join(d, "chat1.jsonl.lock"), "w").close()                  # pretend another worker holds the lock
+    try: s.append("chat1", {"role": "user", "content": "x"}, timeout=0.1)
+    except TimeoutError as e: print("while locked:", e)
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -1154,6 +1235,9 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 **Q:** How do you decide how much autonomy an agent should have?
 **A:** I use the lowest level that solves the task: a fixed flow, then a router, then tool calling, then multiple agents, and code-writing autonomy last. Each level up needs more controls, such as an allow-list, per-agent budgets, and a sandbox with approval for generated code.
 
+**Q:** How do you test an agent loop without paying for model calls?
+**A:** I swap in a scripted fake model that returns a tool call and then a final answer, and assert that the tool ran, that a tool error reached the model, and that the loop stopped at the step limit. A smaller set of real-model eval tests runs less often for prompt regressions.
+
 ## Quiz
 ### What best describes an agent compared with a workflow?
 - [ ] An agent never uses tools
@@ -1273,3 +1357,4 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - Anthropic Engineering: effective harnesses for long-running agents (anthropic.com/engineering/effective-harnesses-for-long-running-agents) and harness design for long-running application development (anthropic.com/engineering/harness-design-long-running-apps).
 - Agent2Agent protocol documentation (a2a-protocol.org) and the Microsoft Agent Framework handoff orchestration docs (learn.microsoft.com/agent-framework).
 - Daily Dose of Data Science, The Illustrated Guidebook to AI Agents (free ebook; its 12 project walkthroughs are CrewAI tutorials and were skimmed, not rebuilt).
+- freeCodeCamp, "AI Agents for Beginners: OpenClaw case study" (sessions, tool errors, hard limits, the testing split and prompt injection through data), Tech With Tim's "How AI Agents Actually Work" (model, harness, tools, MCP and sandbox), and Laurie Voss's talk on agent design patterns (chains, routing, parallelisation, orchestrator-workers, evaluator-optimizer). Read from captions; the wording and the example are mine.

@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | Main stays green. Friday stays quiet. | GREEN MAIN | Huge emerald tick fills the grid | big number: green tick | 3 |
 
 **Payoff line:** THE LINE REMEMBERS / so you do not have to
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Stop deploying from memory. Put the whole path in one file and let GitLab CI run it on every push.
 **On-screen terms:** .gitlab-ci.yml, pipeline, stages, jobs, exit code, runner, artifacts, needs, include, Secret Detection, when: manual, protected variables, Jenkinsfile, azure-pipelines.yml, GitHub Actions
 **Motion notes:**

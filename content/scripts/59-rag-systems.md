@@ -24,7 +24,7 @@ character: Halima
 | 12 | A summary can be a better thing to search than the full text. | SMARTER INDEXES: MULTI | The Chunks node lights up | diagram: Smarter indexes: multi-representation, RAPTOR trees and late interaction | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 59 of the Study Hub: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation).
 **On-screen terms:** the rag pipeline and when to use it, ingestion and chunking, embeddings, similarity and what can go wrong, approximate nearest-neighbour indexes, hybrid search and rank fusion, reranking and query transformation
 **Motion notes:**

@@ -31,7 +31,7 @@ character: Emeka
 | 19 | Small services, one safe door, and eyes on everything. | PAYOFF | Four dots from the start reconnect into one glowing ring around the shop | big number | 4 |
 
 **Payoff line:** SMALL SERVICES / one safe front door, eyes on everything
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Split by business job, run with Compose, put one front door in front, then watch it. Four things that stop one bug from taking the whole shop down.
 **On-screen terms:** microservices, monolith, bounded context, Docker Compose, service name DNS, Caddy, reverse proxy, port 443, Service, Ingress, canary, weight, Uptime Kuma, Prometheus, k6, 502
 **Motion notes:**

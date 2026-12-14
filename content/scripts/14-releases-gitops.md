@@ -30,7 +30,7 @@ character: Tunde
 | 18 | Friday, five p.m. Tunde ships, and goes home. | BORING RELEASE | Tunde walks off the grid, a calm green status pill stays behind | world scene | 4 |
 
 **Payoff line:** RELEASES CAN BE BORING / Git is the undo button.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Deploying is not releasing. Roll out gradually, let Git be the source of truth, and undo a bad release with one git revert.
 **On-screen terms:** deploy, release, rolling update, maxSurge, maxUnavailable, readiness probe, kubectl rollout undo, blue-green, Service selector, canary, GitOps, Argo CD, self-heal, git revert
 **Motion notes:**

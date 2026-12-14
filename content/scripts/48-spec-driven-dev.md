@@ -29,7 +29,7 @@ character: Halima
 | 17 | The agent is fast. The spec is what makes fast safe. | THE POINT | The robot icon runs along a track the spec has drawn | world scene | 3 |
 
 **Payoff line:** THE SPEC IS THE BRAKE AND THE MAP / fast only helps when it is checkable
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** I stopped telling my AI agent "add a rate limiter" and started writing the rule first. A ten line script now tells me which requirement has no test. Module 48 of the Study Hub: spec-driven development with real code you can run.
 **On-screen terms:** requirements, EARS, traceability, ADR, OpenAPI, contract test, Spec Kit, constitution, spec drift, tasks
 **Motion notes:**

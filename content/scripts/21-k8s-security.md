@@ -28,7 +28,7 @@ character: Chidi
 | 16 | Healthy is not secure. Layers are. | LAYERS WIN | The five gates stack into one emerald shield, held to a hard cut | big claim card | 4 |
 
 **Payoff line:** HEALTHY IS NOT SECURE / Layer the gates: RBAC, Secrets, Pod Security, NetworkPolicy, Kyverno
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Green dashboards do not mean a safe cluster. Chidi adds five Kubernetes security gates, one at a time, and proves each one with a real command.
 **On-screen terms:** Kubernetes, RBAC, Role, RoleBinding, ServiceAccount, kubectl auth can-i, Secret, base64, etcd encryption, Pod Security Admission, restricted, NetworkPolicy, default-deny, Kyverno, Trivy, cosign, Falco, audit log
 **Motion notes:**

@@ -24,7 +24,7 @@ character: Halima
 | 12 | Start at the user symptom. | INVESTIGATING WITH MET | The Symptom node lights up | diagram: Investigating with metrics | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 25 of the Study Hub: Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces.
 **On-screen terms:** metrics and labels, counter, gauge, histogram, promql basics, aggregation, quantiles, recording and alert rules
 **Motion notes:**

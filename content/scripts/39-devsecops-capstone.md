@@ -30,7 +30,7 @@ character: Zainab
 | 18 | Green means nothing until every gate can say no. | THE POINT | The pipeline row returns, each pill lights emerald one after another | world scene | 3 |
 
 **Payoff line:** A GREEN TICK IS EARNED / every gate can say no
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** One small API, nine gates: threat model, secrets, SAST, SBOM, signing, DAST on my own app, policy as code and a human-approved AI review. Build it, break it, write it up.
 **On-screen terms:** threat model, STRIDE, Gitleaks, Semgrep, SBOM, Syft, Grype, Cosign, ZAP baseline, Conftest, Rego, kind, securityContext, required status check
 **Motion notes:**

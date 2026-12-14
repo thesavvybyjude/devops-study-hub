@@ -29,7 +29,7 @@ character: Zainab
 | 17 | Zainab pushes again. Red. Blocked. Fixed. Now the green means something. | GREEN MEANS SOMETHING | Zainab presses a key. The run shows red, then the fix lands, then every dot turns emerald and she smiles. | world scene | 6 |
 
 **Payoff line:** GREEN MEANS SOMETHING / A scanner only protects you when it can say no.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Her pipeline was green and her image had 23 known CVEs. Five small fixes turned a report into a real gate.
 **On-screen terms:** shift left, exit-code, Trivy, Gitleaks, pre-commit, required check, Semgrep, SCA, SAST, OIDC, non-root, admission policy, Kyverno
 **Motion notes:**

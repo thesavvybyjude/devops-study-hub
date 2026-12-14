@@ -24,7 +24,7 @@ character: Halima
 | 12 | You hit a limit of knowledge or time. | ESCALATION | The Limit reached node lights up | diagram: Escalation | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 26 of the Study Hub: On-Call Shift and Final Practical.
 **On-screen terms:** what on-call means, the handover, the system map, triage and severity, mitigate first, first questions
 **Motion notes:**

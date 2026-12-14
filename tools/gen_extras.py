@@ -110,7 +110,7 @@ def main():
                 break
         sc = (f"---\nmodule: {nid[3:]}\ntitle: {title}\nlength: {len(rows)*5+10}\nhook_style: problem-first\ncharacter: Halima\n---\n\n"
               f"**Topic tag:** MODULE {nid[:2]} / {nid[3:].upper()}\n\n| # | VO line | Pill label | Visual | Screen asset | Sec |\n|---|---|---|---|---|---|\n"
-              + '\n'.join(rows) + f"\n\n**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT\n**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)\n"
+              + '\n'.join(rows) + f"\n\n**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT\n**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)\n"
               f"**Caption:** Module {nid[:2]} of the Study Hub: {title}.\n**On-screen terms:** {', '.join(p['title'].lower() for p in pages[:6])}\n**Motion notes:**\n- Each beat reuses the matching motion diagram from the module.\n")
         open(os.path.join(C, 'scripts', nid + '.md'), 'w').write(sc)
         print(nid, len(pages), 'pages')

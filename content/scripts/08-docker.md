@@ -28,7 +28,7 @@ character: Tunde
 | 16 | Build once. Ship the same image everywhere. | BUILD ONCE | Dot grid dims, the claim writes on in white with one emerald word | big number: BUILD ONCE | 5 |
 
 **Payoff line:** BUILD ONCE, RUN ANYWHERE / One image, the same behaviour on every machine
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Container running, Nginx fine, browser blank? Check your -p flag. Docker in 80 seconds, with the commands that matter.
 **On-screen terms:** image, container, Dockerfile, layer cache, multi-stage build, scratch, docker run, -p 8080:80, named volume, Docker Compose, user-defined network, --user, --read-only, --cap-drop=ALL, --memory, Trivy, registry
 **Motion notes:**

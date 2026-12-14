@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DevOps Study Hub: toolbox installer for Ubuntu 22.04 / 24.04 (also Ubuntu on WSL2).
+# Digital Study Hub: toolbox installer for Ubuntu 22.04 / 24.04 (also Ubuntu on WSL2).
 # Read me before running. Everything comes from each tool's official package source or release page.
 #
 #   bash install-devops-toolbox.sh            ask tier by tier
@@ -111,7 +111,7 @@ want=()
 if [ "${1:-}" = "--all" ]; then want=("${TIERS[@]}")
 elif [ $# -gt 0 ]; then want=("$@")
 else
-  echo "DevOps Study Hub toolbox. Answer y/n for each tier (core is needed by the rest)."
+  echo "Digital Study Hub toolbox. Answer y/n for each tier (core is needed by the rest)."
   for t in "${TIERS[@]}"; do read -r -p "Install $t? [y/N] " a; [[ "$a" =~ ^[Yy] ]] && want+=("$t"); done
 fi
 [ ${#want[@]} -eq 0 ] && { echo "Nothing selected."; exit 0; }

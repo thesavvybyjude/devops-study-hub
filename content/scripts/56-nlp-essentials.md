@@ -20,7 +20,7 @@ character: Halima
 | 8 | Choose a metric for each task. | EVALUATING LANGUAGE TA | The Choose metrics node lights up | diagram: Evaluating language tasks and working across languages | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 56 of the Study Hub: AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search).
 **On-screen terms:** text processing and normalisation, tokenization: from words to subwords, counting representations: bag of words and tf-idf, embeddings and similarity, text classification, named entity recognition and sequence labelling
 **Motion notes:**

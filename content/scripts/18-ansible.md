@@ -28,7 +28,7 @@ character: Halima
 | 16 | Write the setup once. Run it anywhere. | WRITE ONCE | Playbook icon splits into a hundred small server dots, all green | big number: 1 PLAYBOOK, MANY SERVERS | 4 |
 
 **Payoff line:** WRITE IT ONCE / run it on every server, as often as you like
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Her second server never matched the first, until she put the setup in a playbook. Idempotent, agentless, and safe to rerun.
 **On-screen terms:** Ansible, control node, managed node, SSH, inventory, playbook, task, ansible.builtin.apt, state: present, idempotency, changed=0, handler, --check --diff, --limit, canary, Ansible Vault
 **Motion notes:**

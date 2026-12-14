@@ -28,8 +28,8 @@ character: Halima
 | 16 | Same check. New answer. | UID 10001 | Cut back to the first terminal, the same command, a new emerald result | world scene | 3 |
 
 **Payoff line:** ROOT IS A CHOICE / so is every control that stops it
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Same check, three containers, three times uid=0. Here is how Halima locks each layer, from Dockerfile to cluster. Free lessons in the DevOps Study Hub.
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**Caption:** Same check, three containers, three times uid=0. Here is how Halima locks each layer, from Dockerfile to cluster. Free lessons in the Digital Study Hub.
 **On-screen terms:** uid=0, root, kernel, multi-stage build, USER 10001, --read-only, --cap-drop=ALL, no-new-privileges, --pids-limit, Trivy, exit-code 1, HIGH,CRITICAL, BuildKit secret, cosign, digest, Pod Security restricted, NetworkPolicy
 **Motion notes:**
 - Beats 1 to 3 repeat the same line three times, each a little faster; the third lands with a bass hit and the three red pills.

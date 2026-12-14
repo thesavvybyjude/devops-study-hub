@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | Learn it free. | FREE COURSE | Logo and URL card on the dot grid | CTA card | 3 |
 
 **Payoff line:** WRITE THE CHECKLIST ONCE / Let Jenkins run it on every push
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** One push, nine checks, zero clicks. Watch Ngozi put her release checklist into a Jenkinsfile and stop skipping steps.
 **On-screen terms:** Jenkins, Jenkinsfile, pipeline, stages, Docker agent, credentials store, withCredentials, Gitleaks, Trivy, webhook, Argo CD, GitOps, executors
 **Motion notes:**

@@ -3970,5 +3970,161 @@
 "Replies should be good"
 ],
 "ex": "A measurable criterion names a number, a threshold and the data it is measured on, so anyone can tell whether it was met."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "What is the main job of the KL penalty in preference tuning?",
+"o": [
+"Keep the tuned model close to the reference model so it cannot exploit the reward model freely",
+"Make the reward model larger",
+"Speed up generation",
+"Remove the need for human preference data"
+],
+"ex": "The penalty subtracts a measure of drift from the reference model, so a gain in proxy reward must be worth the change in behaviour."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "A reward model is trained on pairs of answers. What is it trained to do?",
+"o": [
+"Score the chosen answer higher than the rejected one",
+"Predict the next word of the chosen answer",
+"Generate both answers",
+"Count the tokens in each answer"
+],
+"ex": "The pairwise loss pushes the score gap between chosen and rejected up, giving a proxy for human preference."
+},
+{
+"m": "large-language-models",
+"d": 3,
+"q": "What does clipping the probability ratio in PPO achieve?",
+"o": [
+"It limits how far one update can move the policy",
+"It doubles the learning rate",
+"It removes the reference model",
+"It makes the reward verifiable"
+],
+"ex": "Clipping to a narrow band stops one sampled answer from causing a large change, keeping updates proximal to the old policy."
+},
+{
+"m": "large-language-models",
+"d": 3,
+"q": "How does GRPO get its advantage without a value network?",
+"o": [
+"By comparing each answer's reward with the average of a group of answers to the same prompt",
+"By asking a human for every answer",
+"By using the reward model's hidden layers",
+"By training on the longest answers only"
+],
+"ex": "Sampling a group per prompt and scoring each answer relative to the group removes the need for a separately trained value function."
+},
+{
+"m": "large-language-models",
+"d": 3,
+"q": "In GRPO training, what happens for a prompt where every sampled answer is correct?",
+"o": [
+"The advantages are all zero, so it gives no learning signal",
+"The model learns fastest from it",
+"The reward becomes negative",
+"The KL penalty is switched off"
+],
+"ex": "With equal rewards nothing is better than the group average, so there is nothing to reinforce. Easy and impossible prompts teach little."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "Why are reasoning models often trained with verifiable rewards?",
+"o": [
+"A program can check the final answer, so no learned reward model is needed",
+"They cannot use human feedback",
+"Checks make the model smaller",
+"It avoids the need for any training data"
+],
+"ex": "Maths answers and code tests can be checked automatically, which gives a cheap, reliable reward signal for long reasoning attempts."
+},
+{
+"m": "large-language-models",
+"d": 2,
+"q": "An assistant says \"I am not sure\" below a confidence threshold. What does this usually trade?",
+"o": [
+"More refusals for fewer confident wrong answers",
+"Accuracy for speed",
+"Privacy for cost",
+"Latency for context length"
+],
+"ex": "Raising the threshold cuts the wrong answers given but also the questions answered, so you choose it from the cost of each kind of error."
+},
+{
+"m": "rag-systems",
+"d": 2,
+"q": "A chunk says \"She became CEO in 2015\" and is never found by searching the person's name. Which indexing change helps most directly?",
+"o": [
+"Prepend a short line naming the person and company before embedding",
+"Shrink the embedding dimension",
+"Remove stop words from the query",
+"Lower the number of results returned"
+],
+"ex": "The chunk lost the identifying words. A context line restores them for both the vector and keyword indexes."
+},
+{
+"m": "rag-systems",
+"d": 3,
+"q": "What kind of question is GraphRAG-style global search mainly for?",
+"o": [
+"Broad questions about themes across a whole collection",
+"Exact-match lookups of one phrase",
+"Questions about a single sentence",
+"Arithmetic questions"
+],
+"ex": "Community summaries give overview questions something to match; ordinary chunk retrieval suits specific facts."
+},
+{
+"m": "ai-frameworks-vector-databases",
+"d": 2,
+"q": "What does a checkpointer in an agent graph make possible?",
+"o": [
+"Resuming a run, continuing a thread later and replaying from an earlier step",
+"Free model calls",
+"Skipping the reducer",
+"Removing the step limit"
+],
+"ex": "A saved snapshot of the state after each node lets a workflow continue, recover from a crash and be replayed."
+},
+{
+"m": "ai-frameworks-vector-databases",
+"d": 2,
+"q": "What is the purpose of an interrupt before a risky node in an agent graph?",
+"o": [
+"Pause until a person approves, then resume from saved state",
+"Make the node run twice",
+"Skip the node when tired",
+"Hide the node from the logs"
+],
+"ex": "The saved state lets the workflow wait as long as needed for approval before an action that is hard to undo."
+},
+{
+"m": "ai-agents",
+"d": 2,
+"q": "How can you test an agent's loop logic without paying for model calls?",
+"o": [
+"Use a scripted fake model that returns fixed tool calls and answers",
+"Run the real model many times",
+"Skip testing the loop",
+"Test only the final answer text"
+],
+"ex": "A fake model makes the orchestration deterministic, fast and free; a smaller set of real-model evals covers prompts."
+},
+{
+"m": "ai-agents",
+"d": 2,
+"q": "Why serialise writes to a conversation's saved history?",
+"o": [
+"Two workers writing at once can interleave and corrupt it",
+"It makes the model faster",
+"It removes the need to trim",
+"It encrypts the messages"
+],
+"ex": "A lock or queue per session keeps appends in order. Without it, concurrent writers can produce a broken history."
 }
 ]

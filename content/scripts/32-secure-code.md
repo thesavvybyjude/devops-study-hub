@@ -27,7 +27,7 @@ character: Emeka
 | 15 | Same line. Now it is safe. | SAFE | The first terminal returns, the struck-through line is replaced by the placeholder query | world scene | 4 |
 
 **Payoff line:** WORKS IS NOT SAFE / a gate that can say no is
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** One string-built SQL line, caught by SAST, fixed with a placeholder, and blocked by a quality gate. Scanners report, gates decide, humans approve.
 **On-screen terms:** SAST, SCA, DAST, SonarLint, Snyk, Semgrep, SonarQube, quality gate, CVE, parameterized query, pip-audit, pytest
 **Motion notes:**

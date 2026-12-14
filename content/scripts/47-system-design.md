@@ -30,7 +30,7 @@ character: Emeka
 | 18 | Do the numbers before the boxes. | THE POINT | The pills collapse into the single word numbers | world scene | 3 |
 
 **Payoff line:** NUMBERS BEFORE BOXES / every design starts with a count
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** My promo link got five times the traffic limit because each server counted alone. The fix was seven boring steps, a shared Redis counter and a cache. Module 47 of the Study Hub walks through it with code you can run.
 **On-screen terms:** QPS, read to write ratio, cache-aside, hit ratio, Redis, Lua script, token bucket, 429, load balancer, stateless, idempotency key, trade-offs
 **Motion notes:**

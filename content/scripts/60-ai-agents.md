@@ -24,7 +24,7 @@ character: Halima
 | 12 | Coordination cost grows faster than the number of agents. | WHEN MORE AGENTS HELP  | The Try one agent first node lights up | diagram: When more agents help and when they cost more | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 60 of the Study Hub: AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation).
 **On-screen terms:** workflows versus agents, and when to use which, tool use and function calling, the agent loop: think, act, observe, stop, designing tools the model can use (the agent-computer interface), memory, state and context management, the model context protocol (mcp)
 **Motion notes:**

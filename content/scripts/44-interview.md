@@ -28,7 +28,7 @@ character: Tunde
 | 16 | Same knowledge. Better shape. Tunde gets the offer. | OFFER | The 503 from beat 1 turns into an emerald check mark; Tunde shakes hands with a faceless figure | world scene | 4 |
 
 **Payoff line:** SAME KNOWLEDGE / the shape of the answer is what gets the offer
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** A pod can be Running and still serve a 503. Interviews reward the method, not the guess. Claim, example, trade-off, every time.
 **On-screen terms:** 503, Running vs Ready, Ingress, Service, EndpointSlices, readiness probe, selector, requests per second, Docker Compose, Caddy, STAR, gitleaks, spaced repetition
 **Motion notes:**

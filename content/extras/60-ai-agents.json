@@ -1874,6 +1874,133 @@
     ],
     "hint": "A router only picks a path."
    }
+  },
+  {
+   "concept": "Durable sessions and testing agents without spending tokens",
+   "title": "Durable sessions and testing agents without spending tokens",
+   "examples": [
+    "A locked session store, history trimming and fake-model tests"
+   ],
+   "body": "An agent that talks to people needs **sessions**: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be **serialised**, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be **trimmed**: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.\n\nTest the **orchestration** separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of **eval tests** against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.",
+   "motion": {
+    "title": "Durable sessions and testing agents without spending tokens",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "User message",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Load session",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Trim to budget",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Model or fake model",
+      "icon": "robot",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Save with lock",
+      "icon": "shield",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each conversation has its own saved history.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A lock keeps two workers from writing at once.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A scripted fake model lets you test the loop for free.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The result is save with lock.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What replaces the model so agent orchestration can be tested without tokens?",
+    "code": "a scripted ___ model",
+    "answers": [
+     [
+      "fake"
+     ]
+    ],
+    "hint": "It returns fixed replies."
+   }
   }
  ]
 }

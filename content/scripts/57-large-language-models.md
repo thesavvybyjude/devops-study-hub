@@ -24,7 +24,7 @@ character: Halima
 | 12 | Soft labels carry the teacher's doubt. | DISTILLATION: SOFT LAB | The Teacher produces outputs node lights up | diagram: Distillation: soft labels, hard labels and co-distillation | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 57 of the Study Hub: AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization).
 **On-screen terms:** how an llm is trained: pretraining, sft and preference tuning, the decoder-only transformer and how generation works, sampling and decoding, tokens, context windows and memory, open and hosted models, and how to choose, prompting: clear instructions, structure, examples and format
 **Motion notes:**

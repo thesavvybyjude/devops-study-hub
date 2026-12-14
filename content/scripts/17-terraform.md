@@ -28,7 +28,7 @@ character: Chidi
 | 16 | Chidi leans back. Every change is in Git. | REVIEWED | Chidi sits back, hands behind his head. The emerald dots resolve into a neat grid of identical boxes. | world scene | 5 |
 
 **Payoff line:** CODE YOUR SERVERS / preview every change, rebuild any time
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Stop clicking servers into existence. Write them as code, preview the plan, scan for danger, then apply. Terraform in 80 seconds.
 **On-screen terms:** Terraform, HCL, provider, resource, terraform init, terraform plan, terraform apply, state file, .gitignore, drift, Checkov, module, for_each, pull request, CI
 **Motion notes:**

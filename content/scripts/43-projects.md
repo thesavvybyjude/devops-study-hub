@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | Next interview, Ngozi answers in two minutes. | TWO MINUTES | Ngozi faces the interviewer figure; a timer ring completes in emerald. | world scene | 5 |
 
 **Payoff line:** PROVE IT / Every project ends with a command that says it works.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Ten tutorials won't get you hired. One project with proof, gates and a restore drill will.
 **On-screen terms:** Statusboard, proof line, git tag, Trivy, exit-code 1, gitleaks, branch protection, docker compose, Prometheus, pg_dump, RPO, RTO, README, ADR
 **Motion notes:**

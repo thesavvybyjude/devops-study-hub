@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DevOps Study Hub: show which course tools are installed, with versions.
+# Digital Study Hub: show which course tools are installed, with versions.
 check() {
   local name=$1; shift
   if command -v "$name" >/dev/null 2>&1; then printf '  \033[32m✓\033[0m %-10s %s\n' "$name" "$("$@" 2>&1 | head -1)"

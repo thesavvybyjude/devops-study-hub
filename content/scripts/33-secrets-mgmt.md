@@ -28,7 +28,7 @@ character: Bitrus
 | 16 | Bitrus now sleeps well. No key lives long enough to hurt. | SLEEPS WELL | Bitrus leans back, dot grid dims, emerald glow | world scene | 6 |
 
 **Payoff line:** SHORT-LIVED KEYS / A leak that expires is not a breach
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Deleting the commit does not delete the key. Block it with Gitleaks, hand out short-lived credentials, and let leaks expire on their own.
 **On-screen terms:** secrets, zero trust, Gitleaks, pre-commit, Vault, OpenBao, dynamic secrets, TTL, External Secrets Operator, OIDC, rotation, API key
 **Motion notes:**

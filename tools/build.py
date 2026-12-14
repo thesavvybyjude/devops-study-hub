@@ -1,4 +1,4 @@
-"""Build the DevOps Study Hub data files from the course content.
+"""Build the Digital Study Hub data files from the course content.
 
 Source of truth (edit these):
   content/lessons/NN-id.md    one lesson per module (12 fixed ## sections)
@@ -137,6 +137,19 @@ def build():
     rank = {g: i for i, g in enumerate(GROUPS)}
     index.sort(key=lambda e: (rank.get(e['group'], 50), e['order']))
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    # Learning paths: content/paths.json is validated against the real modules and certificates, then copied to data/.
+    pj = json.load(open(os.path.join(ROOT, 'content', 'paths.json')))
+    ids = {e['id'] for e in index}; cert_ids = {'foundations', 'delivery', 'devsecops', 'ai-native', 'design', 'ai-foundations', 'ai-applied', 'engineer'}
+    allp = pj['paths'] + [pj['ultimate']]
+    for pa in allp:
+        for st in pa['stages']:
+            for mid in st['m']:
+                if mid not in ids: problems.append(f'paths.json: {pa["id"]} names unknown module {mid}')
+        for c in pa['certs']:
+            if c not in cert_ids: problems.append(f'paths.json: {pa["id"]} names unknown certificate {c}')
+    covered = [mid for st in pj['ultimate']['stages'] for mid in st['m']]
+    if sorted(covered) != sorted(ids): problems.append('paths.json: the ultimate path must contain every module exactly once')
+    json.dump(pj, open(os.path.join(OUT, 'paths.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     # Exam bank: every module quiz question plus the hand-written scenario questions in content/exams/extra.json.
     # Each question: i id, m module, d difficulty 1-3, q text, o options, a index of the right option, e explanation.
     bank = []; seen_q = set()

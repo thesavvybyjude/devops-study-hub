@@ -24,7 +24,7 @@ character: Halima
 | 12 | Start with a narrow filter. | TCPDUMP | The Filter node lights up | diagram: tcpdump | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 07 of the Study Hub: Network Troubleshooting: ARP, DHCP and the Path of a URL.
 **On-screen terms:** path of a url, arp, ip and routing, dhcp, dns, tcp and ports
 **Motion notes:**

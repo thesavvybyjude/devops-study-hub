@@ -20,7 +20,7 @@ character: Halima
 | 8 | Use pathlib so paths work everywhere. | FILES, DATES AND TEXT: | The Find the file node lights up | diagram: Files, dates and text: pathlib, json, datetime and re | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 52 of the Study Hub: AI Stage 3: Python for AI (NumPy, Pandas, Matplotlib, scikit-learn).
 **On-screen terms:** numpy: fast arrays, pandas: tables you can ask questions of, pandas: clean, join and summarise, matplotlib: look at the data, scikit-learn: models with one interface, jupyter notebooks, used well
 **Motion notes:**

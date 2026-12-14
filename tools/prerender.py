@@ -19,7 +19,7 @@ BASE = 'https://thesavvybyjude.github.io/devops-study-hub/'
 REPO = 'https://github.com/thesavvybyjude/devops-study-hub'
 AUTHOR = 'Jude Thompson'
 UPDATED = (ROOT / 'content' / 'updated.txt').read_text().strip() if (ROOT / 'content' / 'updated.txt').exists() else '2026-12-12'
-SITE = 'DevOps Study Hub'
+SITE = 'Digital Study Hub'
 MD = markdown.Markdown(extensions=['fenced_code', 'tables', 'sane_lists'])
 e = html.escape
 
@@ -200,6 +200,18 @@ def main():
     ldx = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'All modules · {SITE}', 'url': BASE + 'learn/', 'isAccessibleForFree': True,
             'hasPart': [{'@type': 'Course', 'name': m['title'], 'url': BASE + f'learn/{m["id"]}/'} for m in idx]}, crumbs([(SITE, ''), ('Modules', 'learn/')])]
     (out / 'index.html').write_text(head(f'All modules · {SITE}', f'{len(idx)} free DevOps, DevSecOps and AI-native security modules with {len(flat)} short pages.', 'learn/', '../', ''.join(jsonld(x) for x in ldx)) + chrome('../', '\n'.join(parts)), encoding='utf-8')
+    # --- learning paths: one plain-HTML page listing every path with links to its modules
+    pj = json.load(open(ROOT / 'data' / 'paths.json')); titles = {m['id']: m['title'] for m in idx}
+    allp = pj['paths'] + [pj['ultimate']]
+    pp = ['<article><h1>Learning paths</h1>', f'<p class="lead">Pick a path: DevOps, DevSecOps, AI engineering, individual tracks such as system design and spec-driven development, or the ultimate path with all {len(idx)} modules. Each path has modules, labs, exercises, sandbox simulators, exams and certificates in the interactive site.</p>']
+    for pa in allp:
+        pp.append(f'<h2>{e(pa["title"])}</h2><p>{e(pa["tag"])}. {e(pa["who"])}</p>')
+        for st in pa['stages']:
+            pp.append(f'<h3>{e(st["t"])}</h3><ul class="mods">' + ''.join(f'<li><a href="../{mid}/">{e(titles[mid])}</a></li>' for mid in st['m']) + '</ul>')
+    pp.append('<p class="cta"><a class="btn" href="../../">Open the interactive study hub</a></p></article>')
+    (out / 'paths').mkdir(exist_ok=True)
+    (out / 'paths' / 'index.html').write_text(head(f'Learning paths · {SITE}', f'{len(allp)} learning paths: DevOps, DevSecOps, AI engineering, system design, spec-driven development and the ultimate path.', 'learn/paths/', '../../', jsonld({'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Learning paths · {SITE}', 'url': BASE + 'learn/paths/', 'isAccessibleForFree': True}) + jsonld(crumbs([(SITE, ''), ('Paths', 'learn/paths/')]))) + chrome('../../', '\n'.join(pp)), encoding='utf-8')
+    urls.append(('learn/paths/', 0.9))
     # --- sitemap, robots, llms, 404
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f'<url><loc>{BASE}{u}</loc><lastmod>{UPDATED}</lastmod><priority>{pr}</priority></url>' for u, pr in urls]

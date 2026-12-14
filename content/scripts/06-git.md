@@ -29,7 +29,7 @@ character: Halima
 | 17 | Four layers. One leaked key, stopped before it ever ships. | STOPPED | The four gates light up in order, left to right, and a clean arrow reaches main. | checklist: gitignore, pre-commit, CI scan, protected main (all ticked) | 5 |
 
 **Payoff line:** GIT NEVER FORGETS / so build four layers and rotate first
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** You deleted the password, but Git still has it. Here are the four layers that stop a leaked key, and the one step you must always do first.
 **On-screen terms:** git commit, git push, git filter-repo, .gitignore, git check-ignore, pre-commit, Gitleaks, --no-verify, pull request, CI, branch protection, ruleset, rotate
 **Motion notes:**

@@ -24,7 +24,7 @@ character: Halima
 | 12 | Learn the raw calls first. | AI FRAMEWORKS | The Raw API node lights up | diagram: AI frameworks | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 49 of the Study Hub: AI Engineering Path: 18 Stages from Math to Shipped Projects.
 **On-screen terms:** math foundations, programming basics, python for ai, data engineering, machine learning, deep learning
 **Motion notes:**

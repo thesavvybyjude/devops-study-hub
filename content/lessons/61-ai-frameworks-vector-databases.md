@@ -186,6 +186,22 @@ Choose by constraints, not fashion: language and cloud fit, need for durable sta
 <!-- ex: 3 -->
 <!-- q: Before adopting an agent framework, you should first write the raw ___ yourself | step = 'write the raw ___ with a plain API'  # the cycle every framework wraps | loop | It shows what the framework hides. -->
 
+### Stateful agent graphs: state, reducers, checkpoints and human interrupts
+Graph-style agent frameworks (LangGraph is the best known) model a workflow as **nodes** that read a shared **state** and return updates, joined by **edges**, some of them conditional ("if the review fails, go back to the fix step"). A **reducer** says how an update merges into the state: lists are usually appended and plain values replaced, which matters when parallel branches write at once. A **checkpointer** saves the state after every step under a **thread id**, so a conversation can continue later, a crashed run can resume, and you can replay from an earlier step with a changed input.
+
+An **interrupt** pauses the graph before a risky node, such as sending an email or publishing, until a person approves, and the saved state means the pause can last minutes or days. All of this is ordinary code you could write yourself, which is a good way to learn it: state in, state out, a loop with a step limit, a snapshot after each node. Use a framework when you want persistence backends, streaming and tracing without building them; keep the logic of the flow readable either way, and cap loops so a bad review cannot cycle forever.
+
+- **State and reducer:** shared data and the rule for merging updates.
+- **Conditional edges:** routing decided by the state.
+- **Checkpoints:** a snapshot after each node, per thread.
+- **Interrupt:** pause for human approval, then resume.
+- **Step limit:** every loop needs one.
+
+<!-- flow: Node runs:gear|Reducer merges state:doc|Checkpoint saved:db|Interrupt for approval:shield|Resume or replay:check -->
+<!-- say: Each node returns an update and the reducer merges it into the state. | A snapshot after every step makes resume and replay possible. | An interrupt waits for a person before a risky step. -->
+<!-- ex: 7 -->
+<!-- q: What lets a paused agent graph continue later from where it stopped? | saved ___ per thread | checkpoint | A snapshot of the state. -->
+
 ## Commands and examples
 ### Your own VectorStore interface, two backends and one conformance test
 ```python
@@ -428,6 +444,65 @@ class QdrantStore:                                            # implements upser
 #   SELECT id FROM chunks WHERE tenant = $1 ORDER BY embedding <=> $2 LIMIT 10;
 ```
 
+### A tiny state graph with a reducer, checkpoints, an approval pause and a replay
+No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. The shape matches graph frameworks, and this is a sketch, not their API.
+```python
+import json, copy
+
+# A miniature stateful agent graph: nodes read and return partial state, a reducer merges lists,
+# a checkpoint is saved after every node, and one node asks a human before continuing.
+def merge(state, update):
+    out = dict(state)
+    for k, v in update.items():
+        out[k] = state.get(k, []) + v if isinstance(v, list) else v      # lists are appended (a reducer); scalars replace
+    return out
+
+def draft(s):  return {"draft": f"Post about {s['topic']}", "log": ["draft"]}
+def review(s): return {"needs_edit": len(s["draft"]) < 30, "log": ["review"]}
+def fix(s):    return {"draft": s["draft"] + " with two concrete details", "log": ["fix"]}
+def approve(s):return {"log": ["approve"]}
+def publish(s):return {"published": True, "log": ["publish"]}
+
+NODES = {"draft": draft, "review": review, "fix": fix, "approve": approve, "publish": publish}
+def next_node(name, s):
+    if name == "draft": return "review"
+    if name == "review": return "fix" if s["needs_edit"] else "approve"
+    if name == "fix": return "review"
+    if name == "approve": return "publish"
+    return None
+
+CHECKPOINTS = {}          # thread id -> list of (node just finished, state) snapshots
+INTERRUPT_BEFORE = {"publish"}
+
+def run(thread, state=None, start="draft", approved=False, limit=10):
+    state = state or {"topic": "rate limiting", "log": []}
+    node, steps = start, 0
+    while node and steps < limit:                      # a hard step limit, as every agent loop needs
+        if node in INTERRUPT_BEFORE and not approved:
+            CHECKPOINTS.setdefault(thread, []).append((f"paused before {node}", copy.deepcopy(state)))
+            return state, f"paused before {node}"
+        state = merge(state, NODES[node](state))
+        CHECKPOINTS.setdefault(thread, []).append((node, copy.deepcopy(state)))
+        node, steps = next_node(node, state), steps + 1
+    return state, "finished" if not node else "step limit"
+
+state, status = run("t1")
+print("first run:", status, "| log:", state["log"])
+print("checkpoints saved:", [name for name, _ in CHECKPOINTS["t1"]])
+
+# Resume later (even in another process) from the last snapshot, after a human says yes.
+_, last = CHECKPOINTS["t1"][-1]
+state2, status2 = run("t1", state=last, start="publish", approved=True)
+print("resumed:", status2, "| published:", state2.get("published"), "| log:", state2["log"])
+
+# Time travel: replay from an earlier checkpoint with a changed value.
+_, early = CHECKPOINTS["t1"][0]
+early = dict(early, topic="caching")
+state3, status3 = run("t2", state=early, start="draft")
+print("replay from the first checkpoint with a changed topic:", state3["draft"], "|", status3)
+print("lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic")
+```
+
 ## Try it
 ### Lab 1: Write the interfaces
 Goal: own your boundary.
@@ -530,6 +605,9 @@ Goal: compare two databases fairly.
 **Q:** How do you choose between LangGraph, CrewAI and a provider SDK?
 **A:** I write the raw loop first, then list the gap I want a framework to fill. A graph framework fits long-running work that needs checkpoints and human pauses, a role-based crew fits quick multi-agent prototypes, and a provider SDK fits when I want that provider's runtime and permissions. I keep tools, prompts and tests outside the framework so I can switch.
 
+**Q:** What do checkpoints and interrupts give an agent workflow?
+**A:** A snapshot of the state after every step lets a run resume after a crash, continue a conversation by thread id and replay from an earlier point. An interrupt pauses before a risky node until a person approves, and the snapshot means the wait can be as long as needed.
+
 ## Quiz
 ### What is the main risk of heavy framework abstraction?
 - [ ] It makes code run on GPUs only
@@ -624,3 +702,4 @@ Goal: compare two databases fairly.
 - Vendor index-selection guides for flat, IVFFlat, HNSW and DiskANN (for example Microsoft Learn's vector index selection guide).
 - ANN-Benchmarks, and Qdrant, Weaviate and Milvus documentation for filtering and quantization features.
 - Cosmic Python, Architecture Patterns with Python (ports and adapters).
+- freeCodeCamp, "Agentic AI: Complete Course for Beginners" (a very long LangChain and LangGraph course; I sampled sections on state graphs, memory, checkpoints and human approval, not the whole 20-plus hours). The lesson example is my own plain-Python sketch of those ideas.

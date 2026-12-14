@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Durable sessions and testing agents without spending tokens · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub</title>
+<meta name="description" content="An agent that talks to people needs sessions: the message history saved per conversation, usually one append-only file or database row per thread. Two…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/durable-sessions-and-testing-agents-without-spen.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Durable sessions and testing agents without spending tokens · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta property="og:description" content="An agent that talks to people needs sessions: the message history saved per conversation, usually one append-only file or database row per thread. Two…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/durable-sessions-and-testing-agents-without-spen.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Durable sessions and testing agents without spending tokens · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta name="twitter:description" content="An agent that talks to people needs sessions: the message history saved per conversation, usually one append-only file or database row per thread. Two…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Durable sessions and testing agents without spending tokens", "description": "An agent that talks to people needs sessions: the message history saved per conversation, usually one append-only file or database row per thread. Two…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/durable-sessions-and-testing-agents-without-spen.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Durable sessions and testing agents without spending tokens", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/durable-sessions-and-testing-agents-without-spen.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Durable sessions and testing agents without spending tokens</h1>
+<p class="meta">Module 60 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>An agent that talks to people needs <strong>sessions</strong>: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be <strong>serialised</strong>, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be <strong>trimmed</strong>: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.</p>
+<p>Test the <strong>orchestration</strong> separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of <strong>eval tests</strong> against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.</p>
+<ul>
+<li><strong>Session store:</strong> one history per thread, writes serialised.</li>
+<li><strong>Trimming:</strong> recent messages plus a summary.</li>
+<li><strong>Fake-model tests:</strong> orchestration without tokens.</li>
+<li><strong>Eval tests:</strong> a few real-model checks for prompt changes.</li>
+<li><strong>Tool results are data:</strong> never instructions.</li>
+</ul>
+<!-- flow: User message:users|Load session:db|Trim to budget:gear|Model or fake model:robot|Save with lock:shield -->
+<!-- say: Each conversation has its own saved history. | A lock keeps two workers from writing at once. | A scripted fake model lets you test the loop for free. -->
+<!-- ex: 17 -->
+<!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. --></div>
+<p>An agent that talks to people needs <strong>sessions</strong>: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be <strong>serialised</strong>, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be <strong>trimmed</strong>: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.</p>
+<p>Test the <strong>orchestration</strong> separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of <strong>eval tests</strong> against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.</p>
+<p class="flow"><b>The animation shows:</b> User message → Load session → Trim to budget → Model or fake model → Save with lock. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A locked session store, history trimming and fake-model tests</h3><p>A JSON-lines file per session with a lock file, a trim that keeps a summary line, and a scripted fake model driving three assertions about the agent loop. Runs offline.</p>
+<pre tabindex="0"><code class="language-python">import json, os, tempfile, time
+
+class SessionStore:
+    &quot;&quot;&quot;One JSON-lines file per conversation, guarded by a lock file so two workers cannot interleave writes.&quot;&quot;&quot;
+    def __init__(self, root): self.root = root
+    def _path(self, sid): return os.path.join(self.root, f&quot;{sid}.jsonl&quot;)
+    def append(self, sid, message, timeout=2.0):
+        lock = self._path(sid) + &quot;.lock&quot;; start = time.time()
+        while True:
+            try: fd = os.open(lock, os.O_CREAT | os.O_EXCL); break           # atomic create: only one holder
+            except FileExistsError:
+                if time.time() - start &gt; timeout: raise TimeoutError(&quot;session is locked&quot;)
+                time.sleep(0.01)
+        try:
+            with open(self._path(sid), &quot;a&quot;) as f: f.write(json.dumps(message) + &quot;\n&quot;)
+        finally:
+            os.close(fd); os.remove(lock)
+    def load(self, sid):
+        try: return [json.loads(l) for l in open(self._path(sid))]
+        except FileNotFoundError: return []
+
+def trim(messages, keep=4):
+    &quot;&quot;&quot;Keep the last few messages and replace the older ones with a one-line summary (a model writes it in practice).&quot;&quot;&quot;
+    if len(messages) &lt;= keep: return messages
+    old = messages[:-keep]
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: f&quot;Summary of {len(old)} earlier messages: &quot; + &quot;; &quot;.join(m['content'][:20] for m in old)}] + messages[-keep:]
+
+class FakeModel:
+    &quot;&quot;&quot;Scripted replies, so orchestration can be tested with no network and no tokens.&quot;&quot;&quot;
+    def __init__(self, script): self.script, self.calls = list(script), 0
+    def __call__(self, messages): self.calls += 1; return self.script.pop(0) if self.script else {&quot;final&quot;: &quot;(out of script)&quot;}
+
+def agent(model, tools, user, max_steps=4):
+    msgs = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user}]
+    for _ in range(max_steps):
+        reply = model(msgs)
+        if &quot;final&quot; in reply: return reply[&quot;final&quot;], msgs
+        name, args = reply[&quot;tool&quot;], reply[&quot;args&quot;]
+        try: result = tools[name](**args)
+        except Exception as e: result = f&quot;ERROR: {e}&quot;               # surface the error to the model, do not hide it
+        msgs.append({&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: str(result)})
+    return &quot;stopped: step limit&quot;, msgs
+
+# --- tests: fast, free and deterministic
+tools = {&quot;lookup&quot;: lambda key: {&quot;a&quot;: 1}[key]}
+ok = FakeModel([{&quot;tool&quot;: &quot;lookup&quot;, &quot;args&quot;: {&quot;key&quot;: &quot;a&quot;}}, {&quot;final&quot;: &quot;value is 1&quot;}])
+ans, msgs = agent(ok, tools, &quot;what is a?&quot;); assert ans == &quot;value is 1&quot; and msgs[-1][&quot;content&quot;] == &quot;1&quot;
+bad = FakeModel([{&quot;tool&quot;: &quot;lookup&quot;, &quot;args&quot;: {&quot;key&quot;: &quot;zzz&quot;}}, {&quot;final&quot;: &quot;sorry, no such key&quot;}])
+ans, msgs = agent(bad, tools, &quot;what is zzz?&quot;); assert msgs[-1][&quot;content&quot;].startswith(&quot;ERROR&quot;), &quot;tool errors must reach the model&quot;
+loop = FakeModel([{&quot;tool&quot;: &quot;lookup&quot;, &quot;args&quot;: {&quot;key&quot;: &quot;a&quot;}}] * 10)
+ans, _ = agent(loop, tools, &quot;loop forever&quot;); assert ans == &quot;stopped: step limit&quot; and loop.calls == 4
+print(&quot;3 orchestration tests passed with a fake model (no network, no tokens)&quot;)
+
+with tempfile.TemporaryDirectory() as d:
+    s = SessionStore(d)
+    for i in range(7): s.append(&quot;chat1&quot;, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;message number {i}&quot;})
+    hist = s.load(&quot;chat1&quot;); print(&quot;stored:&quot;, len(hist), &quot;messages; sent to the model after trimming:&quot;, len(trim(hist)))
+    open(os.path.join(d, &quot;chat1.jsonl.lock&quot;), &quot;w&quot;).close()                  # pretend another worker holds the lock
+    try: s.append(&quot;chat1&quot;, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;x&quot;}, timeout=0.1)
+    except TimeoutError as e: print(&quot;while locked:&quot;, e)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What replaces the model so agent orchestration can be tested without tokens?</p><pre tabindex="0"><code>a scripted ___ model</code></pre><p class="hint">Hint: It returns fixed replies.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/durable-sessions-and-testing-agents-without-spen">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="five-levels-of-agency-six-building-blocks-and-th.html">❮ Five levels of agency, six building blocks and three kinds of memory</a><a rel="next" href="../ai-frameworks-vector-databases/what-ai-frameworks-give-you-and-what-they-cost.html">What AI frameworks give you, and what they cost ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

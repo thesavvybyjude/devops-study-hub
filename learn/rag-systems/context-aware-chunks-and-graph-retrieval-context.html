@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · Digital Study Hub</title>
+<meta name="description" content="A chunk cut from the middle of a document often loses the words that identify it. &quot;She became CEO in 2015&quot; says nothing about who she is, so a search for…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/context-aware-chunks-and-graph-retrieval-context.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · Digital Study Hub">
+<meta property="og:description" content="A chunk cut from the middle of a document often loses the words that identify it. &quot;She became CEO in 2015&quot; says nothing about who she is, so a search for…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/context-aware-chunks-and-graph-retrieval-context.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG · AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation) · Digital Study Hub">
+<meta name="twitter:description" content="A chunk cut from the middle of a document often loses the words that identify it. &quot;She became CEO in 2015&quot; says nothing about who she is, so a search for…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG", "description": "A chunk cut from the middle of a document often loses the words that identify it. \"She became CEO in 2015\" says nothing about who she is, so a search for…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/context-aware-chunks-and-graph-retrieval-context.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/"}, {"@type": "ListItem", "position": 4, "name": "Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/rag-systems/context-aware-chunks-and-graph-retrieval-context.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
+<article><h1>Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG</h1>
+<p class="meta">Module 59 of 67 · intermediate → advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>A chunk cut from the middle of a document often loses the words that identify it. "She became CEO in 2015" says nothing about who she is, so a search for the person's name can miss it. <strong>Contextual retrieval</strong> fixes this at indexing time: a model writes a short line that places the chunk in its document (who, which product, which section) and you prepend it before embedding and before keyword indexing. <strong>Late chunking</strong> reaches a similar goal differently: embed the whole document with a long-context embedding model first, then split the token vectors into chunks, so each chunk's vector was computed with the surrounding text in view. Both cost more at indexing time and need an evaluation on your own questions to show a gain.</p>
+<p><strong>GraphRAG</strong> is for questions about the whole collection rather than one passage ("what themes run through these reports?"). An indexing step extracts entities and relations into a graph, groups connected entities into communities, and writes a summary for each community. Specific questions then use <strong>local search</strong> (an entity and its neighbours), while broad questions use <strong>global search</strong> over the community summaries. It is heavier to build and refresh than chunk search, so reach for it when plain retrieval keeps failing on overview questions.</p>
+<ul>
+<li><strong>Contextual prefix:</strong> a line of context added to each chunk.</li>
+<li><strong>Late chunking:</strong> embed the whole document, then cut the vectors.</li>
+<li><strong>Local search:</strong> an entity and its neighbours.</li>
+<li><strong>Global search:</strong> community summaries for broad questions.</li>
+</ul>
+<!-- flow: Chunk:doc|Add context line:gear|Embed and index:db|Search:eye|Right chunk found:check -->
+<!-- say: A chunk can lose the name that identifies it. | A context line puts the name back before indexing. | Graph communities give broad questions something to match. -->
+<!-- ex: 11 -->
+<!-- q: What is added to each chunk in contextual retrieval before it is embedded? | prepend a short ___ line | context | It says what the chunk is about. --></div>
+<p>A chunk cut from the middle of a document often loses the words that identify it. "She became CEO in 2015" says nothing about who she is, so a search for the person's name can miss it. <strong>Contextual retrieval</strong> fixes this at indexing time: a model writes a short line that places the chunk in its document (who, which product, which section) and you prepend it before embedding and before keyword indexing. <strong>Late chunking</strong> reaches a similar goal differently: embed the whole document with a long-context embedding model first, then split the token vectors into chunks, so each chunk's vector was computed with the surrounding text in view. Both cost more at indexing time and need an evaluation on your own questions to show a gain.</p>
+<p><strong>GraphRAG</strong> is for questions about the whole collection rather than one passage ("what themes run through these reports?"). An indexing step extracts entities and relations into a graph, groups connected entities into communities, and writes a summary for each community. Specific questions then use <strong>local search</strong> (an entity and its neighbours), while broad questions use <strong>global search</strong> over the community summaries. It is heavier to build and refresh than chunk search, so reach for it when plain retrieval keeps failing on overview questions.</p>
+<p class="flow"><b>The animation shows:</b> Chunk → Add context line → Embed and index → Search → Right chunk found. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A context prefix that rescues a pronoun chunk, and a graph split into communities</h3><p>Word-count vectors stand in for embeddings, so only the direction of the effect carries over. The graph part is a few lines that find connected groups; a model would write the community summaries.</p>
+<pre tabindex="0"><code class="language-python">import math, re
+from collections import Counter
+
+def vec(s): return Counter(re.findall(r&quot;[a-z]+&quot;, s.lower()))
+def cos(a, b):
+    dot = sum(a[w] * b[w] for w in a); na = math.sqrt(sum(v * v for v in a.values())); nb = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (na * nb) if na and nb else 0.0
+
+DOC_A = [&quot;Maria Chen founded Orbit Labs in 2009.&quot;, &quot;She became CEO in 2015.&quot;, &quot;The firm sells sensors.&quot;]
+DOC_B = [&quot;Tom Park founded Delta Works in 2011.&quot;, &quot;He became CEO in 2019.&quot;, &quot;The firm sells pumps.&quot;]
+query = &quot;when did Maria Chen become CEO&quot;
+
+ANSWER = &quot;She became CEO in 2015.&quot;
+def position(ranked):
+    return 1 + next(i for i, it in enumerate(ranked) if ANSWER in it[1])
+def rank(chunks):
+    return sorted(chunks, key=lambda it: -cos(vec(query), vec(it[1])))
+
+plain = [(&quot;A&quot;, c) for c in DOC_A] + [(&quot;B&quot;, c) for c in DOC_B]
+print(&quot;plain chunks: the chunk holding the answer ranks&quot;, position(rank(plain)), &quot;of&quot;, len(plain))
+
+# Contextual retrieval: prepend a one-line statement of what the chunk is about (a model writes it in practice).
+ctx = {&quot;A&quot;: &quot;About Maria Chen, founder of Orbit Labs.&quot;, &quot;B&quot;: &quot;About Tom Park, founder of Delta Works.&quot;}
+contextual = [(d, ctx[d] + &quot; &quot; + c) for d, c in plain]
+print(&quot;with a context prefix: it ranks&quot;, position(rank(contextual)), &quot;of&quot;, len(plain))
+
+# GraphRAG sketch: entities and relations; communities are connected groups; global questions use community summaries.
+edges = [(&quot;Maria Chen&quot;, &quot;founded&quot;, &quot;Orbit Labs&quot;), (&quot;Orbit Labs&quot;, &quot;sells&quot;, &quot;sensors&quot;), (&quot;Tom Park&quot;, &quot;founded&quot;, &quot;Delta Works&quot;),
+         (&quot;Delta Works&quot;, &quot;sells&quot;, &quot;pumps&quot;)]
+adj = {}
+for a, _, b in edges: adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
+print(&quot;\nlocal question about 'Orbit Labs': neighbours =&quot;, sorted(adj[&quot;Orbit Labs&quot;]))
+seen, comms = set(), []
+for n in adj:
+    if n in seen: continue
+    stack, comp = [n], set()
+    while stack:
+        x = stack.pop()
+        if x in comp: continue
+        comp.add(x); stack += list(adj[x] - comp)
+    seen |= comp; comms.append(sorted(comp))
+print(&quot;communities found:&quot;, len(comms), comms)
+print(&quot;global question 'what themes run through the data?' would read one summary per community, not 4 separate edges&quot;)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What is added to each chunk in contextual retrieval before it is embedded?</p><pre tabindex="0"><code>prepend a short ___ line</code></pre><p class="hint">Hint: It says what the chunk is about.</p>
+<p class="cta"><a class="btn" href="../../#rag-systems/context-aware-chunks-and-graph-retrieval-context">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="corrective-and-self-checking-rag-grade-rewrite-f.html">❮ Corrective and self-checking RAG: grade, rewrite, fall back, regenerate</a><a rel="next" href="../ai-agents/workflows-versus-agents-and-when-to-use-which.html">Workflows versus agents, and when to use which ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

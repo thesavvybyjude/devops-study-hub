@@ -27,7 +27,7 @@ character: Zainab
 | 15 | Her bill that month is almost nothing. | BILL: ALMOST ZERO | Zainab nods; the coin counter shrinks to a single dot | world scene | 4 |
 
 **Payoff line:** PAY FOR WORK / not for waiting
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Four things every cloud shares: a billing boundary, a service map, serverless compute and keyless identity. Learn them once, use them on Azure, GCP and AWS.
 **On-screen terms:** resource group, subscription, az group create, az group delete, Lambda, Azure Functions, Cloud Run, scale to zero, cold start, --no-allow-unauthenticated, --max-instances, 403, OIDC, workload identity federation, id-token: write
 **Motion notes:**

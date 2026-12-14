@@ -22,7 +22,7 @@ character: Halima
 | 10 | A REST API exposes resources at addresses and a few verbs. | REST IN PRACTICE: RESO | The Client node lights up | diagram: REST in practice: resources, methods, status codes and safe retries | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 62 of the Study Hub: AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security).
 **On-screen terms:** shapes of ai endpoints: sync, streaming and asynchronous jobs, api and schema design for llm endpoints, streaming with server-sent events, long-running work: queues, workers, idempotency and webhooks, reliability: timeouts, retries, circuit breakers and fallbacks, rate limiting, quotas and cost control
 **Motion notes:**

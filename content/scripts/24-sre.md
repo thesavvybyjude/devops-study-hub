@@ -28,7 +28,7 @@ character: Tunde
 | 16 | Reliability is a number, a method, and a habit. | NUMBER METHOD HABIT | Three pill labels pop in one by one around Tunde's calm figure, then dim to leave the emerald dot | world scene | 5 |
 
 **Payoff line:** RELIABILITY IS A NUMBER / measure it, spend it, learn from every outage
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** 43 minutes. That is all the downtime a 99.9% SLO allows per month. Here is how Tunde spends it: capture first, roll back, then write it up without blame.
 **On-screen terms:** SLO, error budget, 99.9%, 43 minutes, burn rate, 14.4x, reboot, evidence, df -h, lsof +L1, kubectl rollout undo, rollback, postmortem, blameless, action items
 **Motion notes:**

@@ -1,7 +1,7 @@
 ---
 module: ai-frameworks-vector-databases
 title: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,9 +19,10 @@ character: Halima
 | 7 | Build the new index beside the old one. | OPERATING A VECTOR DAT | The New embedding model node lights up | diagram: Operating a vector database: updates, migrations, backups and monitoring | 5 |
 | 8 | Decide the recall target before comparing anything. | BENCHMARKING AND VENDO | The Fix recall target node lights up | diagram: Benchmarking and vendor evaluation honestly | 5 |
 | 9 | Learn the loop before you adopt an abstraction. | THE AGENT SDK LANDSCAP | The Write the raw loop node lights up | diagram: The agent SDK landscape: raw loop first, then LangGraph, CrewAI, the lab SDKs and Microsoft Agent Framework | 5 |
+| 10 | Each node returns an update and the reducer merges it into the state. | STATEFUL AGENT GRAPHS: | The Node runs node lights up | diagram: Stateful agent graphs: state, reducers, checkpoints and human interrupts | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 61 of the Study Hub: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark).
 **On-screen terms:** what ai frameworks give you, and what they cost, the framework landscape and how to choose, using frameworks without being trapped, the vector database landscape, choosing a database and planning capacity, filtered search, hybrid search and multi-tenancy
 **Motion notes:**

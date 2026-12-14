@@ -28,7 +28,7 @@ character: Ngozi
 | 16 | Control and speed stop fighting when the pipeline writes the evidence. | PIPELINE WRITES PROOF | Wide shot: all the earlier pieces assemble into one glowing emerald line to production | world scene | 7 |
 
 **Payoff line:** THE PIPELINE IS THE PROOF / Control and speed stop fighting.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Your change board meets once a week. Your pipeline can prove every change, every day. Ngozi's POV on enterprise DevOps.
 **On-screen terms:** CAB, RFC, ticket ID, CODEOWNERS, standard change, normal change, emergency change, environment: production, verify_version.sh, gh run list, DORA, lead time, change failure rate, value stream map
 **Motion notes:**

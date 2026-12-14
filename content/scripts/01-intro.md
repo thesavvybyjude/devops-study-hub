@@ -29,7 +29,7 @@ character: Tunde
 | 17 | DevOps is culture first. Tools come second. | CULTURE FIRST | Tunde and Ops walk side by side along the loop line | world scene | 4 |
 
 **Payoff line:** NO MORE WALL / Culture first, tools second.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Tunde stopped throwing code over the wall. Here is the whole DevOps idea in under 90 seconds: a shared goal, a loop, a pipeline and four numbers that matter.
 **On-screen terms:** DevOps, wall of confusion, lifecycle loop, git commit, git push, CI, container image, docker build, docker run, curl, deployment frequency, lead time, change failure rate, time to restore service, blameless review
 **Motion notes:**

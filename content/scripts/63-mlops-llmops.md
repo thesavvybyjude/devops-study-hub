@@ -23,7 +23,7 @@ character: Halima
 | 11 | Start from traces, not from a metric. | ERROR ANALYSIS FIRST:  | The Read real traces node lights up | diagram: Error analysis first: read traces, name the failures, then build checks | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 63 of the Study Hub: AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability).
 **On-screen terms:** from devops to mlops, and the maturity levels, reproducibility: version everything and track every run, pipelines, feature stores and training-serving skew, the model registry, promotion gates and governance, releasing models safely: shadow, canary, a/b and rollback, monitoring: drift, performance and the retraining loop
 **Motion notes:**

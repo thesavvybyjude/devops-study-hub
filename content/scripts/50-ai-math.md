@@ -20,7 +20,7 @@ character: Halima
 | 8 | Predictions come from X times the weights. | PUTTING IT TOGETHER IN | The Forward pass node lights up | diagram: Putting it together in one model | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 50 of the Study Hub: AI Stage 1: Math Foundations for AI.
 **On-screen terms:** vectors and matrices, derivatives and gradients, probability and distributions, bayes' rule and uncertainty, statistics: describing and testing data, optimization and gradient descent
 **Motion notes:**

@@ -27,7 +27,7 @@ character: Tunde
 | 15 | Next time, the flaw dies on the whiteboard. | SHIFT LEFT | The pipeline row draws left, the red pill is caught at the first box before any code | world scene | 4 |
 
 **Payoff line:** SCANNERS CHECK CODE / THREAT MODELS CHECK THE DESIGN
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Three green checks and a wallet still leaked. A threat model asks who may see what before the code exists, then turns the answer into a ticket and a test.
 **On-screen terms:** threat model, data flow diagram, trust boundary, STRIDE, information disclosure, likelihood, impact, security requirement, pytest, mmdc
 **Motion notes:**

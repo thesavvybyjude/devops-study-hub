@@ -27,7 +27,7 @@ character: Zainab
 | 15 | Now the open port never gets in. | BLOCKED | The first terminal returns; the same push, a red denied line, and a closed door | world scene | 5 |
 
 **Payoff line:** VALID IS NOT SAFE / a rule that runs is
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Terraform said valid and the SSH port was open to the world. Four layers of policy as code, from Checkov to Kyverno to drift checks, make the rule run on every change.
 **On-screen terms:** Terraform, Checkov, Conftest, Rego, OPA, Kyverno, admission control, audit mode, drift, policy exception, plan JSON
 **Motion notes:**

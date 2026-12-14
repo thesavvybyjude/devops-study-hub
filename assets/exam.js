@@ -1,4 +1,4 @@
-/* Exams and certificates for DevOps Study Hub.
+/* Exams and certificates for Digital Study Hub.
    Routes: #exams (hub)  #exam/<id> (start, run, results)  #certs (your certificates)  #verify/<cert>/<score>/<date>/<code>/<name>
    Exam ids: m-<moduleId> for a 10-question module exam, or one of the certificate ids in CERTS.
    Everything is stored in this browser (localStorage). Certificates are self-assessed completion records, not accredited credentials,
@@ -8,7 +8,7 @@
   const inl = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
   const $ = s => document.querySelector(s);
   const D = () => window.DSH, ST = () => D().store;
-  const ISSUER = 'DevOps Study Hub';
+  const ISSUER = 'Digital Study Hub';
 
   /* the certificate exams: scope, length, time and pass mark */
   const ALL = null;
@@ -95,7 +95,7 @@
   /* ---------- hub ---------- */
   function hub() {
     const R = results(), C = certs(), main = D().main;
-    document.title = 'Exams and certificates · DevOps Study Hub';
+    document.title = 'Exams and certificates · Digital Study Hub';
     const card = c => {
       const r = R[c.id], got = C[c.id], rd = readiness(c), locked = c.requires && !c.requires.every(x => R[x]?.passed);
       const status = got ? `<span class="xs ok">Certificate issued</span>` : r?.passed ? `<span class="xs ok">Passed ${r.best}%, issue your certificate</span>` : r ? `<span class="xs">Best ${r.best}% · needs ${c.pass}%</span>` : `<span class="xs">Not taken yet</span>`;
@@ -130,7 +130,7 @@
     const def = defOf(id); if (!def) return hub();
     const main = D().main; main.innerHTML = '<div class="col"><p>Loading the exam…</p></div>';
     let bk; try { bk = await bank(); } catch (e) { window.Feedback && Feedback.log('load-fail', 'exam bank: ' + e.message); main.innerHTML = '<div class="col"><p>Could not load the question bank.</p></div>'; return; }
-    document.title = def.title + ' exam · DevOps Study Hub';
+    document.title = def.title + ' exam · Digital Study Hub';
     const live = ST().get('dsh-exam-live', null);
     if (live && live.id === id && live.mode === 'exam') {
       if (Date.now() > live.deadline) return finish(def, live, bk, true);
@@ -255,7 +255,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
 <text x="600" y="772" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#49555e">Self-assessed completion certificate issued by ${ISSUER}. Not an accredited or industry certification.</text></svg>`;
   }
   function certsPage() {
-    const C = certs(), R = results(); document.title = 'My certificates · DevOps Study Hub';
+    const C = certs(), R = results(); document.title = 'My certificates · Digital Study Hub';
     const items = CERTS.map(c => {
       const def = defOf(c.id), got = C[c.id], r = R[c.id];
       if (got) return `<div class="ccard" data-id="${c.id}"><div class="cprev">${certSVG(def, got)}</div><div class="btns"><button class="btn" data-a="png">Download PNG</button><button class="btn ghost" data-a="print">Print or save as PDF</button><a class="btn ghost" target="_blank" rel="noopener" href="${linkedin(def, got, c.id)}">Add to LinkedIn</a><button class="btn ghost" data-a="link">Copy verify link</button><button class="btn ghost" data-a="post">Copy post text</button></div><p class="hint">Wrong name? <button class="lnk" data-a="rename">Re-issue with a different name</button> (this changes the certificate ID).</p></div>`;
@@ -275,7 +275,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
       else if (a === 'link') copy(verifyUrl(id, c), b); else if (a === 'post') copy(postText(def, c, id), b);
       else if (a === 'rename') { const nm = cleanName(prompt('Name to print on the certificate', c.name) || ''); if (nm.length > 1) { const C2 = certs(); C2[id] = { ...c, name: nm, code: codeFor(nm, id, c.score, c.date) }; ST().set('dsh-certs', C2); ST().set('dsh-name', nm); certsPage(); } }
     });
-    $('#exp').onclick = () => { const blob = new Blob([JSON.stringify({ v: 1, exams: results(), certs: certs() }, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'devops-study-hub-results.json'; a.click(); };
+    $('#exp').onclick = () => { const blob = new Blob([JSON.stringify({ v: 1, exams: results(), certs: certs() }, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'digital-study-hub-results.json'; a.click(); };
     $('#imp').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (j.v !== 1 || typeof j.exams !== 'object' || typeof j.certs !== 'object') throw 0; const bad = Object.entries(j.certs).some(([id, c]) => !CERTS.find(x => x.id === id) || c.code !== codeFor(c.name, id, c.score, c.date)); if (bad) { alert('That file has a certificate whose ID does not match its details, so it was not imported.'); return; } ST().set('dsh-exams', { ...results(), ...j.exams }); ST().set('dsh-certs', { ...certs(), ...j.certs }); certsPage(); } catch (x) { alert('Could not read that file.'); } };
   }
   function linkedin(def, c, id) {
@@ -283,7 +283,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
     return 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(def.title) + '&organizationName=' + encodeURIComponent(ISSUER) + '&issueYear=' + +y + '&issueMonth=' + +m + '&certUrl=' + encodeURIComponent(verifyUrl(id, c)) + '&certId=' + encodeURIComponent(c.code);
   }
   function postText(def, c, id) {
-    return `I passed the "${def.title}" exam on DevOps Study Hub with ${c.score}%.\n\nIt is a self-assessed check, not an accredited certification, so here is what I actually learned instead of the badge:\n- (write 2 or 3 specific things you can now do or explain)\n\nThe free course: ${D().SITE}\nCertificate ID ${c.code}: ${verifyUrl(id, c)}`;
+    return `I passed the "${def.title}" exam on Digital Study Hub with ${c.score}%.\n\nIt is a self-assessed check, not an accredited certification, so here is what I actually learned instead of the badge:\n- (write 2 or 3 specific things you can now do or explain)\n\nThe free course: ${D().SITE}\nCertificate ID ${c.code}: ${verifyUrl(id, c)}`;
   }
   function copy(text, btn) { const old = btn.textContent; (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { btn.textContent = 'Copied'; setTimeout(() => btn.textContent = old, 1500); }, () => prompt('Copy this:', text)); }
   function png(def, c) {
@@ -298,7 +298,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
 
   /* ---------- verify ---------- */
   function verify(p) {
-    const [cert = '', score = '', date = '', code = '', name = ''] = p; document.title = 'Verify a certificate · DevOps Study Hub';
+    const [cert = '', score = '', date = '', code = '', name = ''] = p; document.title = 'Verify a certificate · Digital Study Hub';
     D().main.innerHTML = `<article class="col"><div class="crumb"><a href="#exams">Exams</a> › Verify</div><h1>Check a certificate</h1>
       <p class="lead">Enter the details printed on a certificate. This recomputes the ID from the name, certificate, score and date, and tells you whether they still match.</p>
       <form class="xv" id="vf"><label>Name<input id="vn" value="${esc(name)}" maxlength="60"></label><label>Certificate<select id="vc">${CERTS.map(c => `<option value="${c.id}" ${c.id === cert ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
@@ -318,7 +318,7 @@ ${lines.map((l, i) => `<text x="600" y="${500 + i * 46}" text-anchor="middle" fo
   async function placement(id) {
     const main = D().main, m = D().IDX().find(x => x.id === id);
     if (!m) return hub();
-    document.title = 'Placement check · ' + m.title + ' · DevOps Study Hub';
+    document.title = 'Placement check · ' + m.title + ' · Digital Study Hub';
     main.innerHTML = '<div class="col"><p>Loading…</p></div>';
     let bk; try { bk = await bank(); } catch (e) { main.innerHTML = '<div class="col"><p>Could not load the question bank.</p></div>'; return; }
     const r = rng((Date.now() ^ seedOf('place' + id)) >>> 0);

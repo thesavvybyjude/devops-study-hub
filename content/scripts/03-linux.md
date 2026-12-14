@@ -28,8 +28,8 @@ character: Tunde
 | 16 | Fewer midnight calls. More sleep. That is Linux, done properly. | SLEEP | Tunde sleeps at the desk. The phone sits dark and still, and a small emerald check glows above it. | world scene | 4 |
 
 **Payoff line:** SERVICES THAT SURVIVE / Crash it, close the tab, reboot it. It comes back.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
-**Caption:** Your app should not die when you close a tab. One systemd unit gives you auto-restart, boot start and clean logs. Free Linux lessons in the DevOps Study Hub.
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**Caption:** Your app should not die when you close a tab. One systemd unit gives you auto-restart, boot start and clean logs. Free Linux lessons in the Digital Study Hub.
 **On-screen terms:** systemd, PID 1, service account, nologin, unit file, Restart=on-failure, systemctl enable --now, SIGKILL, journalctl, loopback 127.0.0.1, ufw, df -h, du, logrotate
 **Motion notes:**
 - Beat 1 sets the POV: the red flash on the phone is the only non-emerald colour in the whole piece, so it reads as the problem.

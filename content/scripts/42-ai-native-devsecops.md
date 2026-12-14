@@ -27,7 +27,7 @@ character: Chidi
 | 15 | So, can the model decide? No. It drafts. The gate and the human decide. | ANSWER | Option B glows emerald on the first card, the robot steps aside from the gate | world scene | 6 |
 
 **Payoff line:** AI DRAFTS / RULES AND HUMANS DECIDE
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Can an AI model decide what blocks a release? No. Local triage, a JSON schema, a guard, a gate with no AI, and a human who merges.
 **On-screen terms:** AI-native, local model, Ollama, JSON schema, triage, de-duplication, guard, quality gate, prompt injection, golden set, audit log, Trivy
 **Motion notes:**

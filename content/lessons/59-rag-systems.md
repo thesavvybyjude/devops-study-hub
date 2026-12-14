@@ -257,6 +257,21 @@ Cap the loops, because each retry costs money and time and a stubborn failure ca
 <!-- ex: 10 -->
 <!-- q: What must every retry loop have so it cannot run forever? | max_loops = ___ | cap | A fixed upper limit. -->
 
+### Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG
+A chunk cut from the middle of a document often loses the words that identify it. "She became CEO in 2015" says nothing about who she is, so a search for the person's name can miss it. **Contextual retrieval** fixes this at indexing time: a model writes a short line that places the chunk in its document (who, which product, which section) and you prepend it before embedding and before keyword indexing. **Late chunking** reaches a similar goal differently: embed the whole document with a long-context embedding model first, then split the token vectors into chunks, so each chunk's vector was computed with the surrounding text in view. Both cost more at indexing time and need an evaluation on your own questions to show a gain.
+
+**GraphRAG** is for questions about the whole collection rather than one passage ("what themes run through these reports?"). An indexing step extracts entities and relations into a graph, groups connected entities into communities, and writes a summary for each community. Specific questions then use **local search** (an entity and its neighbours), while broad questions use **global search** over the community summaries. It is heavier to build and refresh than chunk search, so reach for it when plain retrieval keeps failing on overview questions.
+
+- **Contextual prefix:** a line of context added to each chunk.
+- **Late chunking:** embed the whole document, then cut the vectors.
+- **Local search:** an entity and its neighbours.
+- **Global search:** community summaries for broad questions.
+
+<!-- flow: Chunk:doc|Add context line:gear|Embed and index:db|Search:eye|Right chunk found:check -->
+<!-- say: A chunk can lose the name that identifies it. | A context line puts the name back before indexing. | Graph communities give broad questions something to match. -->
+<!-- ex: 11 -->
+<!-- q: What is added to each chunk in contextual retrieval before it is embedded? | prepend a short ___ line | context | It says what the chunk is about. -->
+
 ## Commands and examples
 ### Chunking: fixed with overlap, and structure-aware with a context prefix
 ```python
@@ -756,6 +771,54 @@ for q in ["how does agent memory keep facts", "tool apis structured", "xyzzy plu
     print("Q:", q); print("  trace:", trace); print("  answer:", ans[:70])
 ```
 
+### A context prefix that rescues a pronoun chunk, and a graph split into communities
+Word-count vectors stand in for embeddings, so only the direction of the effect carries over. The graph part is a few lines that find connected groups; a model would write the community summaries.
+```python
+import math, re
+from collections import Counter
+
+def vec(s): return Counter(re.findall(r"[a-z]+", s.lower()))
+def cos(a, b):
+    dot = sum(a[w] * b[w] for w in a); na = math.sqrt(sum(v * v for v in a.values())); nb = math.sqrt(sum(v * v for v in b.values()))
+    return dot / (na * nb) if na and nb else 0.0
+
+DOC_A = ["Maria Chen founded Orbit Labs in 2009.", "She became CEO in 2015.", "The firm sells sensors."]
+DOC_B = ["Tom Park founded Delta Works in 2011.", "He became CEO in 2019.", "The firm sells pumps."]
+query = "when did Maria Chen become CEO"
+
+ANSWER = "She became CEO in 2015."
+def position(ranked):
+    return 1 + next(i for i, it in enumerate(ranked) if ANSWER in it[1])
+def rank(chunks):
+    return sorted(chunks, key=lambda it: -cos(vec(query), vec(it[1])))
+
+plain = [("A", c) for c in DOC_A] + [("B", c) for c in DOC_B]
+print("plain chunks: the chunk holding the answer ranks", position(rank(plain)), "of", len(plain))
+
+# Contextual retrieval: prepend a one-line statement of what the chunk is about (a model writes it in practice).
+ctx = {"A": "About Maria Chen, founder of Orbit Labs.", "B": "About Tom Park, founder of Delta Works."}
+contextual = [(d, ctx[d] + " " + c) for d, c in plain]
+print("with a context prefix: it ranks", position(rank(contextual)), "of", len(plain))
+
+# GraphRAG sketch: entities and relations; communities are connected groups; global questions use community summaries.
+edges = [("Maria Chen", "founded", "Orbit Labs"), ("Orbit Labs", "sells", "sensors"), ("Tom Park", "founded", "Delta Works"),
+         ("Delta Works", "sells", "pumps")]
+adj = {}
+for a, _, b in edges: adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
+print("\nlocal question about 'Orbit Labs': neighbours =", sorted(adj["Orbit Labs"]))
+seen, comms = set(), []
+for n in adj:
+    if n in seen: continue
+    stack, comp = [n], set()
+    while stack:
+        x = stack.pop()
+        if x in comp: continue
+        comp.add(x); stack += list(adj[x] - comp)
+    seen |= comp; comms.append(sorted(comp))
+print("communities found:", len(comms), comms)
+print("global question 'what themes run through the data?' would read one summary per community, not 4 separate edges")
+```
+
 ## Try it
 ### Lab 1: Compare chunking
 Goal: see how chunking changes retrieval.
@@ -880,6 +943,12 @@ Goal: stop bad context reaching the model.
 **Q:** What changes when RAG becomes a loop?
 **A:** It can grade its own passages, retry with a rewritten question, fall back, and check the answer is grounded. The costs are latency and money per retry, so I cap the loops and log each branch.
 
+**Q:** A chunk saying "She became CEO in 2015" is never retrieved for the person's name. What do you change?
+**A:** I add context at indexing time: a short model-written line naming the person and company, prepended before embedding and before the keyword index. I check recall on my own question set to confirm it helps, and I account for the extra indexing cost.
+
+**Q:** When is GraphRAG worth its cost?
+**A:** When the questions are about themes across a whole collection and plain chunk retrieval keeps missing them. The graph and community summaries are expensive to build and refresh, so I would not use them for simple lookup questions.
+
 ## Quiz
 ### What is the main benefit of RAG over relying on the model's memory?
 - [ ] It removes the need for any evaluation
@@ -975,3 +1044,4 @@ Goal: stop bad context reaching the model.
 - Studies of chunking strategies and hybrid retrieval for RAG, for example https://arxiv.org/abs/2504.19754 and https://arxiv.org/abs/2401.07883
 - The pgvector project documentation: https://github.com/pgvector/pgvector
 - Lance Martin (LangChain), "RAG From Scratch" course, freeCodeCamp: the sequence of query translation, routing, query construction, indexing and active RAG used above. The lesson text is my own wording of the ideas, and the papers it names (RAG-Fusion, step-back prompting, HyDE, RAPTOR, ColBERT, corrective RAG, self-RAG) were not opened for this lesson.
+- freeCodeCamp, "Production RAG with LangChain and Vector Databases" (captions sampled; chunking, parent-document retrieval, late chunking and GraphRAG sections), plus the Tech With Tim and KodeKloud RAG tutorials for the basic pipeline. Written in my own words; I did not open the papers behind late chunking, contextual retrieval or GraphRAG.

@@ -27,7 +27,7 @@ character: Chidi
 | 15 | Security Plus gives you the words. Your pipeline gives you the practice. | SECURITY+ TO PIPELINE | Exam-style card slides into a pipeline of boxes and locks into place | big number: "5 DOMAINS, 1 PIPELINE" | 6 |
 
 **Payoff line:** LAYERS BEAT LOCKS / Prevent, detect, recover, and test the restore.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** One firewall is not a security plan. Here is the layered way, from least privilege to tested backups, in 80 seconds. #devops #security #securityplus
 **On-screen terms:** firewall, defence in depth, least privilege, default deny, ufw, shift left, pre-commit, gitleaks, Trivy, OIDC, short-lived credentials, SIEM, 3-2-1 backups, restic, RTO, Security+ SY0-701
 **Motion notes:**

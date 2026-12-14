@@ -28,7 +28,7 @@ character: Tunde
 | 16 | A scanner only protects you when it can fail the build. | GATE, NOT DASHBOARD | Final claim draws on in large letters | big number / text | 7 |
 
 **Payoff line:** A SCANNER MUST FAIL THE BUILD / Exit code one turns a report into a gate.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Green pipeline, 23 vulnerabilities. One line turned Tunde's scanner from a dashboard into a gate. Exit code one. #DevOps #CICD #GitHubActions
 **On-screen terms:** CI/CD, GitHub Actions, Trivy, exit-code, severity, CRITICAL,HIGH, needs, Gitleaks, branch protection, quality gate, CVE
 **Motion notes:**

@@ -29,7 +29,7 @@ character: Bitrus
 | 17 | Automate what you do twice. | DO IT ONCE | Bitrus waves; the dot grid fades out around one emerald dot | world scene | 4 |
 
 **Payoff line:** AUTOMATE WHAT YOU DO TWICE / One script beats forty logins.
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** A full disk at 3 a.m. is a scripting problem, not a people problem. Shebang, safe mode, trap, cron, ShellCheck. Free lesson in the Study Hub.
 **On-screen terms:** shebang, #!/bin/bash, set -euo pipefail, pipefail, quoting, exit code, df -h, trap, EXIT, mktemp, curl -fsS, jq, ShellCheck, cron, crontab
 **Motion notes:**

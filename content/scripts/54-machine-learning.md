@@ -22,7 +22,7 @@ character: Halima
 | 10 | Kernels bend the boundary without building every column. | KERNELS, POLYNOMIAL FE | The Scale the features node lights up | diagram: Kernels, polynomial features, voting and learning curves | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
-**CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
+**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
 **Caption:** Module 54 of the Study Hub: AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning).
 **On-screen terms:** the families of machine learning, regression and classification basics, trees, forests and boosting, unsupervised learning: clustering and dimensionality reduction, reinforcement learning in brief, evaluation: metrics, splits and baselines
 **Motion notes:**
