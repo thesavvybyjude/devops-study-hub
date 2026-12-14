@@ -301,6 +301,33 @@ Use it: ship publicly and share on GitHub, with a README, a diagram, a way to ru
 
 **Full lesson:** module 66.
 
+### Free learning map: twelve topics, a link each, a build each
+Courses and notes pile up in bookmarks and never get used. This map pairs each topic with free resources and one thing to build while you study, so every topic leaves something behind: a repo, a test set, a deployed endpoint.
+
+Work one row at a time. Read or watch until you can explain the idea, then build the project in the last column before you start the next row. The table links each row to the module here that covers the same ground.
+
+<!-- flow: Pick one topic:eye|Study it with the free links:doc|Build the matching project:gear|Move to the next row:check -->
+<!-- say: One topic at a time beats twelve open tabs. | Every topic ends with something you built. | Only then do you move on. -->
+<!-- ex: 0 -->
+<!-- q: Before starting the next row of the learning map, you should finish the ___ | step = '___'  # the last column of the row | build | A topic is done when it leaves a built project behind. -->
+
+| Topic | Where it lives in this course | Free resources | Build alongside |
+|---|---|---|---|
+| 1. LLM fundamentals and transformers | Large Language Models (stage 8) | [3Blue1Brown neural networks playlist](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi)<br>[Andrej Karpathy, Zero to Hero](https://karpathy.ai/zero-to-hero.html)<br>[Hugging Face NLP course](https://huggingface.co/learn/nlp-course)<br>[Stanford CS324, Large Language Models](https://stanford-cs324.github.io/winter2022/) | Write a tiny character-level GPT while you watch Zero to Hero |
+| 2. Embeddings and vector databases | Vector Databases (stage 13) | [DeepLearning.AI, Vector Databases: from Embeddings to Applications](https://www.deeplearning.ai/short-courses/vector-databases-embeddings-applications/)<br>[Cohere LLM University](https://cohere.com/llmu)<br>[Zebron](https://zebron.org) | Embed 200 of your own notes and search them by meaning |
+| 3. RAG and advanced retrieval | RAG Systems (stage 10) | [DeepLearning.AI, Advanced Retrieval for AI with Chroma](https://www.deeplearning.ai/short-courses/advanced-retrieval-for-ai/)<br>[Hamel Husain's blog](https://hamel.dev)<br>[Zebron](https://zebron.org) | A question-answering bot over one real document set, with a small test set |
+| 4. Context engineering and management | AI Agents (stage 11) and Agent Evaluation (stage 19) | [Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)<br>[LangChain Academy](https://academy.langchain.com)<br>[Machine Learning Mastery](https://machinelearningmastery.com) | Give an agent notes outside its context window and measure the difference |
+| 5. AI agents and multi-agent systems | AI Agents (stage 11) | [Hugging Face Agents course](https://huggingface.co/agents-course)<br>[Analytics Vidhya](https://www.analyticsvidhya.com)<br>[CrewAI docs](https://docs.crewai.com) | An agent with two tools and a step limit, then a second agent that reviews it |
+| 6. MCP and tool calling | AI Frameworks (stage 12) | [Hugging Face MCP course](https://huggingface.co/learn/mcp-course)<br>[DeepLearning.AI, MCP: Build Rich-Context AI Apps with Anthropic](https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/)<br>[Great Learning Academy](https://www.mygreatlearning.com/academy) | An MCP server that exposes one of your own scripts as a tool |
+| 7. LLM evals and observability | Agent Evaluation (stage 19) | [Hamel Husain, AI Evals FAQ](https://hamel.dev/blog/posts/evals-faq/)<br>[Hamel Husain, Your AI Product Needs Evals](https://hamel.dev/blog/posts/evals/)<br>[LangChain Academy](https://academy.langchain.com)<br>[Inspect AI](https://inspect.aisi.org.uk) | A 50-case golden set and a regression gate for something you built |
+| 8. Fine-tuning, LoRA and PEFT | Large Language Models (stage 8) and MLOps (stage 15) | [Maxime Labonne, LLM course](https://github.com/mlabonne/llm-course)<br>[IBM Cognitive Class](https://cognitiveclass.ai)<br>[Unsloth docs](https://docs.unsloth.ai)<br>[Hugging Face PEFT](https://huggingface.co/docs/peft/index) | Fine-tune a small model with LoRA on a narrow task and compare it with the base model |
+| 9. Inference engineering and model serving | AI Infrastructure (stage 16) | [Modular LLM Inference Handbook](https://github.com/modular/llm-inference-handbook)<br>[Stanford CS336 lectures](https://cs336.stanford.edu/lectures/)<br>[MIT EfficientML](https://efficientml.ai)<br>[vLLM docs](https://docs.vllm.ai)<br>[Mini-SGLang](https://github.com/sgl-project/mini-sglang)<br>[GPU MODE](https://github.com/gpu-mode) | Serve a small model with vLLM and measure latency under load |
+| 10. AI security and prompt injection | AI Security (stage 17) | [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/)<br>[Gandalf challenge by Lakera](https://gandalf.lakera.ai)<br>[Microsoft, Generative AI for Beginners](https://github.com/microsoft/generative-ai-for-beginners) | Attack your own agent in a sandbox, then add a defence and re-measure |
+| 11. Agent orchestration and workflows | AI Frameworks (stage 12) | [LangGraph and LangChain Academy](https://academy.langchain.com)<br>[Deep Agents overview](https://docs.langchain.com/oss/python/deepagents/overview)<br>[n8n docs](https://docs.n8n.io)<br>[n8n learning](https://n8n.io/learn/) | A workflow with a human approval step and a retry path |
+| 12. Production AI, deployment and scaling | MLOps and LLMOps (stage 15), AI Backend (stage 14) | [Made With ML](https://madewithml.com)<br>[Full Stack LLM Bootcamp](https://fullstackdeeplearning.com/llm-bootcamp/)<br>[NVIDIA AIPerf](https://github.com/NVIDIA/aiperf)<br>[Modal LLM Engineer's Almanac](https://modal.com/llm-almanac) | Deploy one of your builds behind an API with logging, a budget and a load test |
+
+Some platforms charge for certificates or extra features. The learning material linked here is free. A full copy of this map is in `docs/AI-ENGINEERING-RESOURCES.md` in the repository.
+
 ## Commands and examples
 ### Track your stages and pick the next one
 A tiny tracker that keeps the path honest. Each stage has a proof you can show, not just a tick.

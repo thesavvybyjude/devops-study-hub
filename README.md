@@ -21,7 +21,7 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 ## What you get
 
 - **67 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and a 19-stage AI Engineering Path (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps, AI security, shipped projects and agent evaluation)
-- **791 short pages**, one idea each, in the W3Schools style
+- **792 short pages**, one idea each, in the W3Schools style
 - **Exams and certificates**: a timed exam for every module and eight certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, AI Engineering Foundations, Applied AI Engineering, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 983 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
 - **Sandbox simulators** that run in the page with nothing to install: a toy Linux shell, Docker, Kubernetes with kubectl and Helm, a network with hidden faults to diagnose, Git with merge conflicts and a CI pipeline, a Kanban flow lab, an editor-keys drill, a spaced-repetition review queue and built-in docs. They are simplified on purpose and are not real machines
@@ -34,6 +34,7 @@ Free, open source, no sign-up, no tracking. Your progress is saved in your own b
 - **A video script for every module**, written for short animated explainers
 - **Works offline** once opened (installable as an app), and loads fast: home page about 190 KB, diagrams load only when a page needs them
 - **Feedback on every lesson**: 👍/👎, report a problem, suggest an improvement, flag wrong content, or edit the lesson on GitHub. Anything that breaks is captured and can be reported in one click. See [docs/FEEDBACK_SETUP.md](docs/FEEDBACK_SETUP.md)
+- **Free AI engineering resource map**: twelve topics, a link for each resource and a build to do alongside. See [docs/AI-ENGINEERING-RESOURCES.md](docs/AI-ENGINEERING-RESOURCES.md)
 - **Progress that survives a cleared browser**: no accounts, so everything lives in your browser; the Share page has a **Keep your progress safe** card that saves it to one JSON file and restores it on any device
 - **Share your progress**: a daily tracker with streaks, post drafts for X and LinkedIn, and a checker that flags AI-sounding filler and leaked secrets before you post
 
