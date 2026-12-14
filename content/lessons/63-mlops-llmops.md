@@ -203,6 +203,21 @@ Then validate it like a new hire. Gather a representative test set with trusted 
 <!-- ex: 9 -->
 <!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. -->
 
+### Error analysis first: read traces, name the failures, then build checks
+The most common mistake in LLM evaluation is to start with a metric. Practitioners who have built many evaluation setups, such as Hamel Husain and Shreya Shankar, describe the opposite order. Read real **traces** (the full record of an input, the steps taken and the output) before writing any check. Take notes on anything that looks wrong without a fixed list of categories; this is called **open coding**. Then group the notes into a small **failure taxonomy** with counts, which is **axial coding**. The counts tell you which failures to fix and which to turn into a test. Their guidance is to review on the order of a hundred diverse traces, annotate the first thirty or so yourself, and stop when new traces stop showing new kinds of failure, which is called **saturation**. Repeat after major changes, and in between look at a handful of traces each week.
+
+From the taxonomy you build checks. If a rule can detect the failure, write a code check. If it needs judgment, write one **LLM judge per failure mode** that returns pass or fail, not a one-to-five score, because adjacent scale points are applied inconsistently and people drift to the middle. For gradual progress, use several small pass or fail checks. Label 100 to 200 examples per judge and split them so that most go to dev and test, with only a small pool used as examples inside the prompt. Then measure the judge with two rates: the **true positive rate** (it flags real failures) and the **true negative rate** (it passes good outputs). Accuracy alone hides a judge that is lazy about one side. If you must report a failure rate from a judge, correct the observed rate using those two rates before you trust it. Generic scores such as ROUGE or BERTScore are rarely informative about LLM output quality, though they can help you find traces worth reading.
+
+- **Open coding then axial coding:** notes first, taxonomy second.
+- **Saturation:** stop when new traces show no new failure types.
+- **Binary checks, one per failure mode:** pass or fail beats a five-point scale.
+- **TPR and TNR:** both must be measured before you trust a judge.
+
+<!-- flow: Read real traces:eye|Take open notes:doc|Group into a taxonomy:chart|Build one check per failure:check -->
+<!-- say: Start from traces, not from a metric. | Counts show which failures matter most. | A judge is only trusted after its TPR and TNR are measured. -->
+<!-- ex: 10 -->
+<!-- q: A judge that catches real failures has a high true ___ rate | tpr = caught / (caught + missed)  # the ___ positive rate | positive | It measures how many real failures the judge flags. -->
+
 ## Commands and examples
 ### Track runs: parameters, metrics, data hash and a reproducibility check
 ```python
@@ -555,6 +570,51 @@ for a, b in pairs:
 print("verdicts that changed when the order was swapped:", flips, "of", len(pairs))
 ```
 
+### Error analysis in code: taxonomy, saturation, splits and judge rates
+The labels, notes and counts are invented to show the arithmetic.
+```python
+import random
+random.seed(7)
+# 1. Open coding: free-text notes from reading traces, then group the notes into a failure taxonomy.
+notes = ["gave wrong refund window", "asked for order id twice", "wrong refund window", "invented a discount",
+         "asked for order id again", "tone too curt", "invented a coupon code", "wrong refund window",
+         "ignored the user's date", "asked for order id twice", "invented a discount", "tone too curt"]
+taxonomy = {"wrong policy": ["refund window"], "repeats a question": ["order id"], "invents facts": ["discount", "coupon"],
+            "tone": ["curt"], "ignores input": ["ignored"]}
+def code(note):
+    for label, keys in taxonomy.items():
+        if any(k in note for k in keys): return label
+    return "uncoded"
+counts = {}
+for n in notes: counts[code(n)] = counts.get(code(n), 0) + 1
+print("failure taxonomy:", dict(sorted(counts.items(), key=lambda kv: -kv[1])))
+
+# 2. Saturation: keep reading traces until new batches add no new failure type.
+batches = [["a", "b"], ["a", "c"], ["b", "c", "d"], ["a", "d"], ["b", "c"], ["a"]]
+seen, quiet = set(), 0
+for i, b in enumerate(batches, 1):
+    new = set(b) - seen; seen |= set(b); quiet = 0 if new else quiet + 1
+    print(f"batch {i}: new types {sorted(new) or '-'}")
+    if quiet == 2: print("saturated: two quiet batches in a row"); break
+
+# 3. Split labelled examples for one judge: small train pool, then dev and test.
+n = 160
+idx = list(range(n)); random.shuffle(idx)
+train, dev, test = idx[:int(.15*n)], idx[int(.15*n):int(.575*n)], idx[int(.575*n):]
+print("split sizes:", len(train), len(dev), len(test))
+
+# 4. Validate a judge against human labels with two rates, not accuracy alone.
+human = [1]*40 + [0]*40            # 1 = the output really failed
+judge = [1]*34 + [0]*6 + [1]*8 + [0]*32
+tp = sum(h == 1 and j == 1 for h, j in zip(human, judge)); fn = sum(h == 1 and j == 0 for h, j in zip(human, judge))
+tn = sum(h == 0 and j == 0 for h, j in zip(human, judge)); fp = sum(h == 0 and j == 1 for h, j in zip(human, judge))
+tpr, tnr = tp / (tp + fn), tn / (tn + fp)
+print(f"catches real failures (TPR) = {tpr:.2f}; passes good outputs (TNR) = {tnr:.2f}")
+raw_rate = (tp + fp) / len(human)       # what the judge reports as the failure rate
+corrected = (raw_rate + tnr - 1) / (tpr + tnr - 1)   # correct the observed rate for the judge's own errors
+print(f"judge says {raw_rate:.2f} fail; corrected estimate {corrected:.2f} (true is 0.50)")
+```
+
 ## Try it
 ### Lab 1: Make a run reproducible
 Goal: prove you can rebuild a result.
@@ -656,6 +716,13 @@ Goal: ship prompt changes safely.
 **Q:** Why can high raw agreement between a judge and humans still be a poor result?
 **A:** If one label dominates, a judge that always says the common answer agrees most of the time by chance. Kappa subtracts that chance agreement, so on a lopsided set it can be near zero even when raw agreement is 90 percent.
 
+
+**Q:** Why start LLM evaluation with error analysis instead of a metric?
+**A:** A metric chosen in advance measures what you imagined, not what actually goes wrong. Reading real traces, noting failures freely and grouping them shows which failures are common and costly, and each group becomes a targeted check. I stop when new traces stop revealing new failure types.
+
+**Q:** Why prefer pass or fail judges to a five-point score, and how do you validate one?
+**A:** Adjacent points on a scale are applied inconsistently and graders cluster in the middle, while a binary question about one failure mode is easier to answer consistently. I label examples, hold out dev and test sets, and measure the true positive and true negative rates against human labels before using the judge's numbers.
+
 ## Quiz
 ### What distinguishes MLOps level 1 from level 0?
 - [ ] Larger models
@@ -756,3 +823,4 @@ Goal: ship prompt changes safely.
 - MLflow, DVC and Evidently documentation for tracking, versioning and drift reports.
 - Survey: A Survey on LLM-as-a-Judge (https://arxiv.org/abs/2411.15594) and guides to continuous LLM evaluation with golden datasets and CI regression gates.
 - Mitchell et al., Model Cards for Model Reporting (2019).
+- Added from the free resource map: Hamel Husain and Shreya Shankar's AI Evals FAQ (hamel.dev/blog/posts/evals-faq/) on error analysis, binary checks and judge validation. Explanations and numbers in the code are written for this course.

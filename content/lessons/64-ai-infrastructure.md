@@ -184,6 +184,21 @@ Reduce cost with the right-sized model, quantization, prefix and response cachin
 <!-- ex: 5 -->
 <!-- q: What do you divide GPU cost per hour by to get cost per token? | cost_per_token = gpu_cost_per_hour / ___ | tokens_per_hour | Use a measured throughput. -->
 
+### Latency metrics that matter: time to first token, token gaps and goodput
+A single average latency hides how a streaming model feels to use. Serving guides break it into four numbers. **Time to first token (TTFT)** is how long the user waits before anything appears, and it is dominated by queueing and the prefill step that reads the prompt. **Inter-token latency (ITL)** is the gap between streamed tokens, and **time per output token (TPOT)** is the average of those gaps for a request. **End-to-end latency** is the whole wait until the last token. A long prompt or a crowded queue hurts TTFT, while a batch that is too large slows each decode step and hurts ITL and TPOT.
+
+Throughput, the total tokens per second a server produces, can look excellent while users are unhappy, because pushing more requests into each batch raises it and also raises latency. **Goodput** counts only the work that met your service-level objectives, for example requests whose TTFT stayed under half a second and whose TPOT stayed under fifty milliseconds. Tune against goodput. Chunked prefill, continuous batching, prefix caching and limits on batch size are the levers that trade these numbers against each other. Measure percentiles such as p50 and p95, not only means, and test with prompts and output lengths that look like your real traffic.
+
+- **TTFT:** wait for the first token; queueing plus prefill.
+- **ITL and TPOT:** the gap between tokens; decode speed.
+- **End-to-end latency:** the whole response.
+- **Goodput:** throughput that met the SLO.
+
+<!-- flow: Request arrives:net|Queue and prefill (TTFT):server|Decode tokens (ITL):gear|Count work that met the SLO:check -->
+<!-- say: TTFT is queueing plus prefill. | ITL and TPOT describe decode speed. | Goodput counts only the work that met the targets. -->
+<!-- ex: 7 -->
+<!-- q: Throughput that still meets your latency targets is called ___ | metric = '___'  # tokens per second that met the SLO | goodput | Raw throughput can hide unhappy users. -->
+
 ## Commands and examples
 ### Memory calculator: weights, KV cache, how many users fit, and training state
 Model shapes below are illustrative; use the real configuration of your model.
@@ -402,6 +417,36 @@ spec:
       volumes: [{ name: models, persistentVolumeClaim: { claimName: model-cache } }]
 ```
 
+### Latency metrics from token timestamps, and goodput under an SLO
+The timings are invented to show the arithmetic.
+```python
+import statistics as st
+# Timestamps in seconds: request sent, then arrival of each streamed token.
+def metrics(sent, token_times):
+    ttft = token_times[0] - sent
+    gaps = [b - a for a, b in zip(token_times, token_times[1:])]
+    e2e = token_times[-1] - sent
+    return {"ttft": ttft, "itl_p50": st.median(gaps), "tpot": (e2e - ttft) / (len(token_times) - 1), "e2e": e2e, "tokens": len(token_times)}
+
+def stream(first, gap, n, jitter=0.0):
+    t, out = first, []
+    for i in range(n):
+        out.append(round(t, 3)); t += gap + (jitter if i % 17 == 16 else 0)
+    return out
+
+requests = [metrics(0.0, stream(0.30, 0.025, 120)), metrics(0.0, stream(0.45, 0.030, 200)),
+            metrics(0.0, stream(1.90, 0.026, 80)),                      # slow first token: queued behind a long prefill
+            metrics(0.0, stream(0.35, 0.090, 150)),                     # slow decode: batch too large
+            metrics(0.0, stream(0.28, 0.024, 90))]
+for i, m in enumerate(requests, 1):
+    print(f"req {i}: ttft {m['ttft']:.2f}s  itl p50 {m['itl_p50']*1000:.0f}ms  tpot {m['tpot']*1000:.0f}ms  e2e {m['e2e']:.1f}s")
+SLO = {"ttft": 0.5, "tpot": 0.05}
+good = [m for m in requests if m["ttft"] <= SLO["ttft"] and m["tpot"] <= SLO["tpot"]]
+total_tokens = sum(m["tokens"] for m in requests)
+good_tokens = sum(m["tokens"] for m in good)
+print(f"raw throughput: {total_tokens} tokens; goodput under SLO (ttft<=0.5s, tpot<=50ms): {good_tokens} tokens ({len(good)}/{len(requests)} requests)")
+```
+
 ## Try it
 ### Lab 1: Size a model on paper
 Goal: do the arithmetic before touching hardware.
@@ -497,6 +542,10 @@ Goal: decide with evidence.
 **Q:** Why use continuous batching?
 **A:** It admits new requests into a running batch as others finish, so the GPU stays busy and throughput rises compared with waiting for a whole batch.
 
+
+**Q:** What is goodput and why prefer it to raw throughput?
+**A:** Goodput is the throughput of requests that met the latency targets, such as time to first token and time per output token. Raw throughput can rise by packing larger batches while users wait longer, so tuning against goodput keeps the focus on experience.
+
 ## Quiz
 ### What mostly limits single-stream decode speed?
 - [ ] Disk size
@@ -590,3 +639,4 @@ Goal: decide with evidence.
 - Dao et al., FlashAttention; Frantar et al., GPTQ; Lin et al., AWQ.
 - A Survey on Efficient Inference for Large Language Models: https://arxiv.org/abs/2404.14294
 - vLLM, Hugging Face TGI, TensorRT-LLM, llama.cpp and NVIDIA GPU Operator documentation.
+- Added from the free resource map: the Modular LLM Inference Handbook (handbook.modular.com) and the vLLM docs (docs.vllm.ai) for the latency metrics and serving features. The timings in the code are invented.

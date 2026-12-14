@@ -526,7 +526,7 @@
    "examples": [
     "A real tool-calling loop and an MCP server (not run here)"
    ],
-   "body": "Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. The point is arithmetic: with M applications and N tools you would otherwise write up to M times N custom integrations, but with a shared protocol each application implements the client side once and each tool the server side once, so the work is M plus N. Control differs by capability: **tools** are chosen by the model (and gated by consent), **resources** are usually attached by the host application, and **prompts** are usually picked by the user. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer features back to servers, such as **sampling** (asking the host's model to generate text), **roots** (the folders or URIs a server may work in) and **elicitation** (asking the user for more input). Transports include a local standard-input-and-output process and HTTP, with an authorization framework for HTTP servers. The specification evolves, so check the current version and which features your host supports.\n\nMCP is a **plumbing standard, not a safety system**. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with **least privilege** (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions (\"tool poisoning\"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).",
+   "body": "Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. The point is arithmetic: with M applications and N tools you would otherwise write up to M times N custom integrations, but with a shared protocol each application implements the client side once and each tool the server side once, so the work is M plus N. Control differs by capability: **tools** are chosen by the model (and gated by consent), **resources** are usually attached by the host application, and **prompts** are usually picked by the user. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer **elicitation** back to servers, which lets a server ask the user for more input or a confirmation. Older versions also had client features called **sampling** (asking the host's model to generate text) and **roots** (the folders or URIs a server may work in); the protocol version dated 2026-07-28 deprecates both, along with protocol-level logging. For roots, pass paths through tool arguments, resource addresses or server configuration. For sampling, call your model provider directly. For logging, write to standard error for local servers, or use OpenTelemetry. That same version also made the protocol **stateless**: every request carries the protocol version and the client's capabilities in its own metadata, so a server never has to remember an earlier call, and a client can ask a server what it supports with a `server/discover` request. There are two transports: a local standard-input-and-output process, and **Streamable HTTP**, which sends client messages as HTTP POST with optional server-sent events for streaming, and which uses OAuth-style tokens for authorization. Long-running work can use the optional Tasks extension, which hands back a handle the client polls. The specification evolves, so check the current version and which features your host supports.\n\nMCP is a **plumbing standard, not a safety system**. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with **least privilege** (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions (\"tool poisoning\"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).",
    "motion": {
     "title": "The Model Context Protocol (MCP)",
     "nodes": [
@@ -1249,6 +1249,110 @@
      ]
     ],
     "hint": "n(n-1)/2 counts each pair once."
+   }
+  },
+  {
+   "concept": "Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks",
+   "title": "Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks",
+   "examples": [
+    "A harness with a plan, file offload and an isolated sub-task"
+   ],
+   "body": "A model that runs for dozens of steps needs more than a loop. A **harness** is the code around the loop that keeps long tasks reliable, and three of its habits recur across the agent frameworks and in Anthropic's context-engineering guidance. First, a **plan the agent keeps up to date**: a short task list with pending, in-progress and completed states, held in the agent's state, so progress survives a context reset and a reader can see what the agent thinks it is doing. Second, **files instead of prompts**: when a tool returns something large, save it to a file and keep only a pointer and a size in context, then let the agent read the slice it needs. Third, **isolated sub-tasks**: hand a noisy sub-problem such as web research to a child agent with its own clean context, and let only its short final report come back, so the lead agent's attention stays on the main job.\n\nEach habit trades something. A plan costs tokens and can go stale if nobody updates it. Files add a read step and need permission rules, such as which paths the agent may write. Sub-agents cost extra calls and can lose detail in the summary, so they pay off for work that is wide and parallel, not for a task that needs the whole picture at once. Keep optional parts opt-in, put a human approval at the risky points, and measure the effect on a test set before you keep a habit.",
+   "motion": {
+    "title": "Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Write the plan",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Run steps and offload big results",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Delegate noisy work",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Keep only short reports",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A visible plan survives a context reset.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Large results go to files, and the prompt keeps a pointer.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A sub-agent returns a report, not its whole search history.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context",
+    "code": "context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt",
+    "answers": [
+     [
+      "pointer"
+     ]
+    ],
+    "hint": "Keep a pointer and a size, not the payload."
    }
   }
  ]

@@ -1,7 +1,7 @@
 ---
 module: ai-infrastructure
 title: AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,7 @@ character: Halima
 | 7 | Pin the engine version and verify model files. | THE SERVING STACK: ENG | The Pin engine and model node lights up | diagram: The serving stack: engines, containers and GPUs on Kubernetes | 5 |
 | 8 | Data parallelism copies the model to each GPU. | DISTRIBUTED TRAINING:  | The Replicate model node lights up | diagram: Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP | 5 |
 | 9 | Measure the throughput of one GPU at your latency target. | CAPACITY, COST AND THE | The Measure tokens per second node lights up | diagram: Capacity, cost and the build-or-buy decision | 5 |
+| 10 | TTFT is queueing plus prefill. | LATENCY METRICS THAT M | The Request arrives node lights up | diagram: Latency metrics that matter: time to first token, token gaps and goodput | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

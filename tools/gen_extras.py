@@ -82,6 +82,8 @@ def main():
         todo[nid] = md_specs(nid, concepts, cmd)
     for nid, specs in todo.items():
         concepts, examples, cmd = concept_headings(nid)
+        if len(concepts) > len(specs) and nid < '50':
+            continue  # hand-extended module: its extra pages were appended to content/extras by hand
         assert len(concepts) == len(specs), (nid, len(concepts), len(specs))
         pages = []
         for h, (title, spec, says, exs, ex) in zip(concepts, specs):

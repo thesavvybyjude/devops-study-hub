@@ -204,6 +204,21 @@ The last project turns skill into evidence others can check: take a popular open
 <!-- ex: 10 -->
 <!-- q: A result that others can rerun and get the same answer is ___ | property = '___'  # rerunnable by others | reproducible | Pin versions, seeds and data. -->
 
+### Where agents break: first-failure labels, transition matrices and replaying real conversations
+End-to-end success tells you that an agent failed, not where. Practitioners who evaluate agents suggest two phases. First, treat the agent as a black box and judge whether the user's goal was met. Second, once you know which workflows fail most, add **step-level diagnostics**: was the right tool chosen, were the arguments extracted correctly, was an error handled, did the agent keep earlier context, and how many steps, seconds and tokens did it use. Test each tool call as its own check: name, arguments, result and the state it produced.
+
+To find hotspots, annotate only the **first failure** in each failed trace. Later errors usually cascade from the first one, so labelling all of them multiplies the noise. Then build a **transition failure matrix**: for each failed trace, record the last step that went well and the step where it first went wrong, and count the pairs. A pair with a big count, such as a query-generation step followed by a query-execution step, is where the next fix belongs. For multi-turn conversations, reproduce a failure with the simplest single-turn test that still fails, and use a multi-turn test only when the failure depends on earlier context. To build realistic multi-turn cases, take real conversations and **replay the first N-1 turns** before sending the turn that failed, or have a model play the user when you need new scenarios.
+
+- **Black box first, then steps:** goal met, then tool choice, arguments, errors, context, cost.
+- **First failure only:** later errors are usually side effects.
+- **Transition matrix:** counts of last-good step to first-failing step.
+- **N-1 replay:** real prefix, then the turn that broke.
+
+<!-- flow: Judge the whole task:check|Label the first failure:eye|Count step transitions:chart|Fix the biggest hotspot:gear -->
+<!-- say: Start with whether the goal was met. | Label only the first failure in each trace. | The biggest cell in the matrix shows where to fix first. -->
+<!-- ex: 13 -->
+<!-- q: In a failed multi-turn trace, you annotate the ___ failure first | label = trace.first____  # later errors often cascade | first | Downstream failures usually follow from the first. -->
+
 ## Commands and examples
 Every example below runs with the standard library only, uses no model calls and has invented numbers, so the logic is what you are learning. Section "not run here" shows the real framework call.
 
@@ -608,6 +623,39 @@ def tiny_math():
 # From a terminal:  inspect eval this_file.py --model <provider>/<model-name>
 ```
 
+### A transition failure matrix and an N-1 replay
+The traces are invented to show the counting.
+```python
+from collections import Counter
+# Each trace lists the steps taken and the first step that failed (None = success).
+traces = [
+ (["plan", "gen_sql", "exec_sql", "answer"], "exec_sql"),
+ (["plan", "gen_sql", "exec_sql", "answer"], "exec_sql"),
+ (["plan", "gen_sql", "exec_sql", "answer"], None),
+ (["plan", "gen_sql", "exec_sql", "answer"], "exec_sql"),
+ (["plan", "choose_tool", "call_tool", "answer"], "call_tool"),
+ (["plan", "choose_tool", "call_tool", "answer"], None),
+ (["plan", "gen_sql", "exec_sql", "answer"], "answer"),
+ (["plan", "choose_tool", "call_tool", "answer"], None),
+]
+# Annotate only the FIRST failure: later errors usually cascade from it.
+matrix = Counter()
+for steps, failed in traces:
+    if failed:
+        last_ok = steps[steps.index(failed) - 1]
+        matrix[(last_ok, failed)] += 1
+print("last good step -> first failure")
+for (a, b), n in matrix.most_common(): print(f"  {a:>10} -> {b:<9} {n}")
+worst = matrix.most_common(1)[0]
+print("hotspot:", worst[0], "with", worst[1], "of", sum(matrix.values()), "failures")
+
+# N-1 testing: replay the real conversation up to the turn before the failure.
+convo = ["hi", "I want to change my flight", "it is booking AB12", "move it to Friday", "cancel the return leg too"]
+def n_minus_1(turns, fail_turn): return turns[:fail_turn], turns[fail_turn]
+prefix, last = n_minus_1(convo, 4)
+print("replay prefix of", len(prefix), "turns, then send:", repr(last))
+```
+
 ## Try it
 ### Lab 1: Golden set and baseline
 Goal: a small, honest dataset.
@@ -722,6 +770,10 @@ Goal: a reproducible write-up.
 **Q:** A new prompt improves answer quality by two points but the gate fails. What do you do?
 **A:** I read the regressed transcripts to see whether the agent or the grader is wrong, and look at the per-rule failures. If it is a real regression, such as a skipped verification step, I fix the prompt or the tool contract and re-run, and I do not move the threshold to make the check pass.
 
+
+**Q:** How do you find where a multi-step agent is failing?
+**A:** I label only the first failure in each failed trace, because later errors usually cascade from it, then count pairs of last good step and first failing step in a transition matrix. The biggest cell shows where to fix first, and I replay the real conversation up to the turn before the failure to reproduce it.
+
 ## Quiz
 ### What is the outcome of an agent eval?
 - [ ] The agent's last message
@@ -819,3 +871,4 @@ Goal: a reproducible write-up.
 - Evaluating Large Language Models Trained on Code (Chen et al., 2021), where pass@k and its unbiased estimator come from: https://arxiv.org/abs/2107.03374
 - Module 60 (agents and context), module 63 (judges, evaluation pipelines and MLOps), module 65 (AI security) and module 66 (project blueprints) in this hub.
 - The galileo.ai "Mastering LLM as a Judge" and "Mastering multi agent systems" books, for judge validation and multi-agent failure points.
+- Added from the free resource map: the agentic-workflow and multi-turn sections of Hamel Husain and Shreya Shankar's AI Evals FAQ (hamel.dev/blog/posts/evals-faq/).

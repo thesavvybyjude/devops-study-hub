@@ -1143,6 +1143,110 @@
     ],
     "hint": "Pin versions, seeds and data."
    }
+  },
+  {
+   "concept": "Where agents break: first-failure labels, transition matrices and replaying real conversations",
+   "title": "Where agents break: first-failure labels, transition matrices and replaying real conversations",
+   "examples": [
+    "A transition failure matrix and an N-1 replay"
+   ],
+   "body": "End-to-end success tells you that an agent failed, not where. Practitioners who evaluate agents suggest two phases. First, treat the agent as a black box and judge whether the user's goal was met. Second, once you know which workflows fail most, add **step-level diagnostics**: was the right tool chosen, were the arguments extracted correctly, was an error handled, did the agent keep earlier context, and how many steps, seconds and tokens did it use. Test each tool call as its own check: name, arguments, result and the state it produced.\n\nTo find hotspots, annotate only the **first failure** in each failed trace. Later errors usually cascade from the first one, so labelling all of them multiplies the noise. Then build a **transition failure matrix**: for each failed trace, record the last step that went well and the step where it first went wrong, and count the pairs. A pair with a big count, such as a query-generation step followed by a query-execution step, is where the next fix belongs. For multi-turn conversations, reproduce a failure with the simplest single-turn test that still fails, and use a multi-turn test only when the failure depends on earlier context. To build realistic multi-turn cases, take real conversations and **replay the first N-1 turns** before sending the turn that failed, or have a model play the user when you need new scenarios.",
+   "motion": {
+    "title": "Where agents break: first-failure labels, transition matrices and replaying real conversations",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Judge the whole task",
+      "icon": "check",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Label the first failure",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Count step transitions",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fix the biggest hotspot",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start with whether the goal was met.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Label only the first failure in each trace.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The biggest cell in the matrix shows where to fix first.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In a failed multi-turn trace, you annotate the ___ failure first",
+    "code": "label = trace.first____  # later errors often cascade",
+    "answers": [
+     [
+      "first"
+     ]
+    ],
+    "hint": "Downstream failures usually follow from the first."
+   }
   }
  ]
 }

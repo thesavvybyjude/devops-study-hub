@@ -1039,6 +1039,110 @@
     ],
     "hint": "It is the standard agreement statistic."
    }
+  },
+  {
+   "concept": "Error analysis first: read traces, name the failures, then build checks",
+   "title": "Error analysis first: read traces, name the failures, then build checks",
+   "examples": [
+    "Error analysis in code: taxonomy, saturation, splits and judge rates"
+   ],
+   "body": "The most common mistake in LLM evaluation is to start with a metric. Practitioners who have built many evaluation setups, such as Hamel Husain and Shreya Shankar, describe the opposite order. Read real **traces** (the full record of an input, the steps taken and the output) before writing any check. Take notes on anything that looks wrong without a fixed list of categories; this is called **open coding**. Then group the notes into a small **failure taxonomy** with counts, which is **axial coding**. The counts tell you which failures to fix and which to turn into a test. Their guidance is to review on the order of a hundred diverse traces, annotate the first thirty or so yourself, and stop when new traces stop showing new kinds of failure, which is called **saturation**. Repeat after major changes, and in between look at a handful of traces each week.\n\nFrom the taxonomy you build checks. If a rule can detect the failure, write a code check. If it needs judgment, write one **LLM judge per failure mode** that returns pass or fail, not a one-to-five score, because adjacent scale points are applied inconsistently and people drift to the middle. For gradual progress, use several small pass or fail checks. Label 100 to 200 examples per judge and split them so that most go to dev and test, with only a small pool used as examples inside the prompt. Then measure the judge with two rates: the **true positive rate** (it flags real failures) and the **true negative rate** (it passes good outputs). Accuracy alone hides a judge that is lazy about one side. If you must report a failure rate from a judge, correct the observed rate using those two rates before you trust it. Generic scores such as ROUGE or BERTScore are rarely informative about LLM output quality, though they can help you find traces worth reading.",
+   "motion": {
+    "title": "Error analysis first: read traces, name the failures, then build checks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Read real traces",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Take open notes",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Group into a taxonomy",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Build one check per failure",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Start from traces, not from a metric.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Counts show which failures matter most.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A judge is only trusted after its TPR and TNR are measured.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A judge that catches real failures has a high true ___ rate",
+    "code": "tpr = caught / (caught + missed)  # the ___ positive rate",
+    "answers": [
+     [
+      "positive"
+     ]
+    ],
+    "hint": "It measures how many real failures the judge flags."
+   }
   }
  ]
 }

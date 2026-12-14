@@ -117,13 +117,14 @@ Be careful about **what gets remembered**. Do not store secrets, and do not let 
 <!-- q: What should every stored memory carry so you can trust, correct or delete it? | memory = {'text': t, '___': source} | provenance | Where, when and who it came from. -->
 
 ### The Model Context Protocol (MCP)
-Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. The point is arithmetic: with M applications and N tools you would otherwise write up to M times N custom integrations, but with a shared protocol each application implements the client side once and each tool the server side once, so the work is M plus N. Control differs by capability: **tools** are chosen by the model (and gated by consent), **resources** are usually attached by the host application, and **prompts** are usually picked by the user. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer features back to servers, such as **sampling** (asking the host's model to generate text), **roots** (the folders or URIs a server may work in) and **elicitation** (asking the user for more input). Transports include a local standard-input-and-output process and HTTP, with an authorization framework for HTTP servers. The specification evolves, so check the current version and which features your host supports.
+Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. The point is arithmetic: with M applications and N tools you would otherwise write up to M times N custom integrations, but with a shared protocol each application implements the client side once and each tool the server side once, so the work is M plus N. Control differs by capability: **tools** are chosen by the model (and gated by consent), **resources** are usually attached by the host application, and **prompts** are usually picked by the user. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer **elicitation** back to servers, which lets a server ask the user for more input or a confirmation. Older versions also had client features called **sampling** (asking the host's model to generate text) and **roots** (the folders or URIs a server may work in); the protocol version dated 2026-07-28 deprecates both, along with protocol-level logging. For roots, pass paths through tool arguments, resource addresses or server configuration. For sampling, call your model provider directly. For logging, write to standard error for local servers, or use OpenTelemetry. That same version also made the protocol **stateless**: every request carries the protocol version and the client's capabilities in its own metadata, so a server never has to remember an earlier call, and a client can ask a server what it supports with a `server/discover` request. There are two transports: a local standard-input-and-output process, and **Streamable HTTP**, which sends client messages as HTTP POST with optional server-sent events for streaming, and which uses OAuth-style tokens for authorization. Long-running work can use the optional Tasks extension, which hands back a handle the client polls. The specification evolves, so check the current version and which features your host supports.
 
 MCP is a **plumbing standard, not a safety system**. The specification itself stresses user consent and control: users must understand and agree to data access and operations, hosts must obtain explicit consent before invoking tools, and tools represent arbitrary code execution that must be treated with caution, including descriptions of tool behaviour from servers you do not trust. In practice: install only servers you trust or have reviewed, run them with **least privilege** (narrow roots, scoped tokens, read-only where possible), pin versions, review tool descriptions for hidden instructions ("tool poisoning"), watch for servers that change their tool list after approval, show the user what is about to run, and log calls. Building your own MCP server is a clean way to expose a narrow, well-validated set of tools for your business systems (module 62).
 
 - **Host, client, server:** the three roles in MCP.
 - **Tools, resources, prompts:** what a server can offer.
-- **Transports and auth:** local processes or HTTP with authorization.
+- **Transports and auth:** local standard input and output, or Streamable HTTP with tokens.
+- **Stateless requests:** each request carries its own version and capabilities; roots, sampling and logging are deprecated in the 2026-07-28 version.
 - **User consent:** a core requirement, not an option.
 - **Least privilege and review:** treat servers as code you are running.
 
@@ -229,6 +230,21 @@ Choose the shape by the work. **Centralised** (an orchestrator assigns tasks) is
 <!-- say: Coordination cost grows faster than the number of agents. | Parallel read-only work suits several agents. | Start with one agent and add more only when measured need appears. -->
 <!-- ex: 9 -->
 <!-- q: With four agents there can be ___ pairwise channels | channels = 4 * (4 - 1) // ___ | 2 | n(n-1)/2 counts each pair once. -->
+
+### Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks
+A model that runs for dozens of steps needs more than a loop. A **harness** is the code around the loop that keeps long tasks reliable, and three of its habits recur across the agent frameworks and in Anthropic's context-engineering guidance. First, a **plan the agent keeps up to date**: a short task list with pending, in-progress and completed states, held in the agent's state, so progress survives a context reset and a reader can see what the agent thinks it is doing. Second, **files instead of prompts**: when a tool returns something large, save it to a file and keep only a pointer and a size in context, then let the agent read the slice it needs. Third, **isolated sub-tasks**: hand a noisy sub-problem such as web research to a child agent with its own clean context, and let only its short final report come back, so the lead agent's attention stays on the main job.
+
+Each habit trades something. A plan costs tokens and can go stale if nobody updates it. Files add a read step and need permission rules, such as which paths the agent may write. Sub-agents cost extra calls and can lose detail in the summary, so they pay off for work that is wide and parallel, not for a task that needs the whole picture at once. Keep optional parts opt-in, put a human approval at the risky points, and measure the effect on a test set before you keep a habit.
+
+- **Plan list:** states the agent can update and you can read.
+- **Offload to files:** keep a pointer and a size, not the payload.
+- **Sub-agent isolation:** a clean context, a short report back.
+- **Cost:** extra tokens and calls, so measure before adopting.
+
+<!-- flow: Write the plan:doc|Run steps and offload big results:db|Delegate noisy work:server|Keep only short reports:check -->
+<!-- say: A visible plan survives a context reset. | Large results go to files, and the prompt keeps a pointer. | A sub-agent returns a report, not its whole search history. -->
+<!-- ex: 11 -->
+<!-- q: A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context | context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt | pointer | Keep a pointer and a size, not the payload. -->
 
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
@@ -619,6 +635,103 @@ for frac in (0.2, 0.9):
     print(f"parallel share {frac:.0%}: speedup x{speedup:.2f}, cost x{run_cost(4)[0] / 4000:.1f}, acceptable={ok}")
 ```
 
+### A stateless MCP-style exchange: discover, list, call, and a version error
+A teaching model of the message shapes in the protocol overview, using only the standard library. It is not the SDK and not the full specification; check the current spec before relying on any detail.
+```python
+"""A teaching model of an MCP-style exchange: stateless requests carrying metadata,
+discovery, listing and calling tools. It mimics the message shapes in the protocol
+overview; it is not the SDK and not the full specification."""
+import json
+
+VERSION = "2026-07-28"
+TOOLS = {
+    "order_status": {"title": "Order status", "description": "Look up one order by id (read-only).",
+                      "inputSchema": {"type": "object", "properties": {"order_id": {"type": "string"}}, "required": ["order_id"]}},
+}
+ORDERS = {"A100": "shipped", "A101": "packing"}
+
+def handle(request):
+    meta = request.get("params", {}).get("_meta", {})
+    if meta.get("protocolVersion") != VERSION:                      # every request carries its own version
+        return {"id": request["id"], "error": {"code": -32001, "message": "unsupported version", "supported": [VERSION]}}
+    method = request["method"]
+    if method == "server/discover":
+        return {"id": request["id"], "result": {"supportedVersions": [VERSION], "capabilities": {"tools": {"listChanged": True}}, "ttlMs": 3600000}}
+    if method == "tools/list":
+        return {"id": request["id"], "result": {"tools": [{"name": n, **t} for n, t in TOOLS.items()], "ttlMs": 300000}}
+    if method == "tools/call":
+        p = request["params"]
+        tool = TOOLS.get(p["name"])
+        if tool is None:
+            return {"id": request["id"], "error": {"code": -32602, "message": "unknown tool"}}
+        missing = [k for k in tool["inputSchema"]["required"] if k not in p["arguments"]]
+        if missing:                                                   # teach the model what to fix
+            return {"id": request["id"], "result": {"isError": True, "content": [{"type": "text", "text": f"missing argument(s): {missing}"}]}}
+        status = ORDERS.get(p["arguments"]["order_id"], "not found")
+        return {"id": request["id"], "result": {"content": [{"type": "text", "text": f"order {p['arguments']['order_id']}: {status}"}]}}
+    return {"id": request["id"], "error": {"code": -32601, "message": "method not found"}}
+
+def call(i, method, params=None, version=VERSION):
+    req = {"jsonrpc": "2.0", "id": i, "method": method,
+           "params": {**(params or {}), "_meta": {"protocolVersion": version, "clientInfo": {"name": "demo", "version": "1"}}}}
+    return handle(req)
+
+print("discover :", json.dumps(call(1, "server/discover")["result"]["capabilities"]))
+print("list     :", [t["name"] for t in call(2, "tools/list")["result"]["tools"]])
+print("call ok  :", call(3, "tools/call", {"name": "order_status", "arguments": {"order_id": "A100"}})["result"]["content"][0]["text"])
+print("bad args :", call(4, "tools/call", {"name": "order_status", "arguments": {}})["result"]["content"][0]["text"])
+print("old ver  :", call(5, "tools/list", version="2025-01-01")["error"]["message"], call(5, "tools/list", version="2025-01-01")["error"]["supported"])
+```
+
+### A harness with a plan, file offload and an isolated sub-task
+```python
+import json, tempfile, os
+
+class Harness:
+    """Three habits of a long-running agent harness: a visible plan, large results moved
+    to files, and sub-tasks run in isolation that return only a short report."""
+    def __init__(self, workdir, offload_over=200):
+        self.dir, self.limit = workdir, offload_over
+        self.todos, self.context = [], []
+
+    def plan(self, items):
+        self.todos = [{"task": t, "status": "pending"} for t in items]
+
+    def mark(self, i, status):
+        self.todos[i]["status"] = status
+
+    def tool_result(self, name, text):
+        if len(text) > self.limit:                                   # keep a pointer, not the payload
+            path = os.path.join(self.dir, f"{name}_{len(self.context)}.txt")
+            open(path, "w").write(text)
+            text = f"[{len(text)} characters saved to {os.path.basename(path)}; read part of it when needed]"
+        self.context.append(text)
+
+    def subagent(self, task, work):
+        private = []                                                  # its own clean context
+        report = work(task, private)
+        self.context.append(f"subagent report: {report}")             # only the short report returns
+        return len(private)
+
+    def context_size(self):
+        return sum(len(c) for c in self.context)
+
+with tempfile.TemporaryDirectory() as d:
+    h = Harness(d)
+    h.plan(["collect pricing pages", "compare plans", "write summary"])
+    h.mark(0, "in_progress")
+    h.tool_result("fetch", "x" * 5000)                                # a large page
+    def research(task, private):
+        for i in range(8): private.append("noisy search result " * 20)
+        return "3 vendors found; cheapest is B"
+    inner = h.subagent("find vendors", research)
+    h.mark(0, "completed")
+    print("todos     :", [(t["task"], t["status"]) for t in h.todos])
+    print("context   :", h.context_size(), "characters kept in the main context")
+    print("sub-agent :", inner, "private messages, 1 report returned")
+    print("naive way would have held:", 5000 + inner * 400, "characters")
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -738,6 +851,13 @@ Goal: learn the protocol in practice.
 **Q:** Who decides when a tool, a resource and a prompt are used in MCP?
 **A:** Tools are model-controlled, with consent and permissions enforced by the host. Resources are usually application-controlled, because the host decides what context to attach. Prompts are usually user-controlled templates the user picks.
 
+
+**Q:** What changed in recent MCP versions, and why does it matter?
+**A:** Requests became stateless, with the protocol version and client capabilities carried in each request's metadata and a discovery request for finding what a server supports. Roots, sampling and protocol logging were deprecated, with replacements such as tool arguments, direct model calls and standard error or OpenTelemetry. It matters because servers get simpler to scale and because older tutorials and SDK samples may use features that are being removed.
+
+**Q:** Name three habits that keep a long-running agent reliable.
+**A:** Keep a visible task list the agent updates, move large tool results into files and keep a pointer, and run noisy sub-tasks in isolated contexts that return short reports. Each costs tokens or calls, so I measure the effect on a test set first.
+
 ## Quiz
 ### What best describes an agent compared with a workflow?
 - [ ] An agent never uses tools
@@ -852,3 +972,4 @@ Goal: learn the protocol in practice.
 - Research on securing agents with information-flow control: https://arxiv.org/abs/2505.23643 and on authorization architectures for tool-using agents.
 - Catalogues of agent and multi-agent failure modes, for example the MAST taxonomy and published agent failure-testing guides.
 - OWASP Top 10 for LLM Applications, for the injection and excessive-agency entries.
+- Added from the free resource map: the MCP architecture overview (modelcontextprotocol.io/docs/learn/architecture), Anthropic's effective context engineering post, and the Deep Agents overview (docs.langchain.com/oss/python/deepagents/overview). Explanations are written for this course.

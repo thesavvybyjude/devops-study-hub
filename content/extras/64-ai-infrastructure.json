@@ -935,6 +935,110 @@
     ],
     "hint": "Use a measured throughput."
    }
+  },
+  {
+   "concept": "Latency metrics that matter: time to first token, token gaps and goodput",
+   "title": "Latency metrics that matter: time to first token, token gaps and goodput",
+   "examples": [
+    "Latency metrics from token timestamps, and goodput under an SLO"
+   ],
+   "body": "A single average latency hides how a streaming model feels to use. Serving guides break it into four numbers. **Time to first token (TTFT)** is how long the user waits before anything appears, and it is dominated by queueing and the prefill step that reads the prompt. **Inter-token latency (ITL)** is the gap between streamed tokens, and **time per output token (TPOT)** is the average of those gaps for a request. **End-to-end latency** is the whole wait until the last token. A long prompt or a crowded queue hurts TTFT, while a batch that is too large slows each decode step and hurts ITL and TPOT.\n\nThroughput, the total tokens per second a server produces, can look excellent while users are unhappy, because pushing more requests into each batch raises it and also raises latency. **Goodput** counts only the work that met your service-level objectives, for example requests whose TTFT stayed under half a second and whose TPOT stayed under fifty milliseconds. Tune against goodput. Chunked prefill, continuous batching, prefix caching and limits on batch size are the levers that trade these numbers against each other. Measure percentiles such as p50 and p95, not only means, and test with prompts and output lengths that look like your real traffic.",
+   "motion": {
+    "title": "Latency metrics that matter: time to first token, token gaps and goodput",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Request arrives",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Queue and prefill (TTFT)",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Decode tokens (ITL)",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Count work that met the SLO",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "TTFT is queueing plus prefill.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "ITL and TPOT describe decode speed.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Goodput counts only the work that met the targets.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Throughput that still meets your latency targets is called ___",
+    "code": "metric = '___'  # tokens per second that met the SLO",
+    "answers": [
+     [
+      "goodput"
+     ]
+    ],
+    "hint": "Raw throughput can hide unhappy users."
+   }
   }
  ]
 }
