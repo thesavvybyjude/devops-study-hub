@@ -170,6 +170,22 @@ Count the **total cost of ownership**: infrastructure, managed fees, the time to
 <!-- ex: 5 -->
 <!-- q: Which latency percentile is commonly used as a service-level target? | target = p___ < 150  # ms | 95 | p95 means 95 percent of requests are faster. -->
 
+### The agent SDK landscape: raw loop first, then LangGraph, CrewAI, the lab SDKs and Microsoft Agent Framework
+Write the raw loop against a provider API first, so you understand what any framework hides: the message list, the tool-calling cycle, the stop conditions and the budget. After that, a framework earns its place only if it removes work you would otherwise repeat. **LangGraph** models an agent as a graph with shared state, nodes, edges, checkpoints for resuming after failure, and pauses for a human, which suits long-running agents that need control. **CrewAI** is organised around role-based crews, where each agent has a role and goal and works through tasks, which makes quick multi-agent prototypes easy. The **OpenAI Agents SDK** and the **Claude Agent SDK** come from the model providers and bring the runtime pieces those labs use, such as tool execution, handoffs or sub-agents and permissions. **Microsoft Agent Framework** is an open-source SDK and runtime for .NET and Python that combines the earlier Semantic Kernel and AutoGen work, with sequential, concurrent, group-chat and handoff orchestrations and a distinction between handoffs and agents-as-tools.
+
+Choose by constraints, not fashion: language and cloud fit, need for durable state and human approval, how many agents you really need, how well the framework exposes traces, and how hard it is to leave. Keep your tools, prompts and evaluation set outside the framework so you can swap it, and re-read the current documentation before you commit, because these projects change quickly.
+
+- **Raw loop first:** learn the cycle before using an abstraction.
+- **Graph frameworks:** state, checkpoints and human pauses for control.
+- **Role-based crews:** fast multi-agent prototypes.
+- **Lab SDKs and Microsoft Agent Framework:** provider runtimes and enterprise orchestration.
+- **Stay portable:** tools, prompts and tests live outside the framework.
+
+<!-- flow: Write the raw loop:gear|List what you keep repeating:doc|Pick a framework for that gap:box|Keep tests framework-free:check -->
+<!-- say: Learn the loop before you adopt an abstraction. | Pick a framework for a real gap, not a brand. | Keep your tools and tests portable. -->
+<!-- ex: 3 -->
+<!-- q: Before adopting an agent framework, you should first write the raw ___ yourself | step = 'write the raw ___ with a plain API'  # the cycle every framework wraps | loop | It shows what the framework hides. -->
+
 ## Commands and examples
 ### Your own VectorStore interface, two backends and one conformance test
 ```python
@@ -509,6 +525,10 @@ Goal: compare two databases fairly.
 
 **Q:** What happens if you change the embedding model?
 **A:** Old and new vectors live in different spaces and are not comparable, so I must re-embed the corpus and rebuild the index.
+
+
+**Q:** How do you choose between LangGraph, CrewAI and a provider SDK?
+**A:** I write the raw loop first, then list the gap I want a framework to fill. A graph framework fits long-running work that needs checkpoints and human pauses, a role-based crew fits quick multi-agent prototypes, and a provider SDK fits when I want that provider's runtime and permissions. I keep tools, prompts and tests outside the framework so I can switch.
 
 ## Quiz
 ### What is the main risk of heavy framework abstraction?

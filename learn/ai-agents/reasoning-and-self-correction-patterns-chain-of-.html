@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="These patterns are different answers to one question: how should a model structure its thinking before and between actions? Chain of thought has the model…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/reasoning-and-self-correction-patterns-chain-of-.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="These patterns are different answers to one question: how should a model structure its thinking before and between actions? Chain of thought has the model…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/reasoning-and-self-correction-patterns-chain-of-.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="These patterns are different answers to one question: how should a model structure its thinking before and between actions? Chain of thought has the model…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion", "description": "These patterns are different answers to one question: how should a model structure its thinking before and between actions? Chain of thought has the model…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/reasoning-and-self-correction-patterns-chain-of-.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/reasoning-and-self-correction-patterns-chain-of-.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion</h1>
+<p class="meta">Module 60 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>These patterns are different answers to one question: how should a model structure its thinking before and between actions? <strong>Chain of thought</strong> has the model write intermediate steps before its answer, which helps on multi-step problems and costs tokens. <strong>ReAct</strong> interleaves a short reasoning step, an action (a tool call) and the observation that comes back, then repeats, so the model can adjust to real results; it is the loop most agents use. <strong>Tree-of-thoughts</strong> style search generates several candidate next steps, scores them (by a model or by a check) and keeps the best few, which suits puzzles and planning where a wrong early move is costly but is expensive because every branch costs calls. <strong>Plan-and-execute</strong> writes the whole plan first and then runs it step by step, replanning when a step fails; it gives reviewers something to read and cuts the number of large-model calls, but a stale plan is a risk, so the executor must be allowed to revise it.</p>
+<p><strong>Reflexion</strong> adds learning across attempts without changing weights. After a failed attempt, the agent writes a short verbal reflection on what went wrong and keeps it in an episodic memory that is placed in the context of the next attempt. The original paper reported large gains on coding and decision tasks, including 91 percent pass@1 on HumanEval against 80 percent for the GPT-4 baseline it compared with. The method depends on a good feedback signal, such as a failing test or an error message, and on the model's ability to judge itself, and it has no guarantee of success. In practice, use the simplest pattern that works, add a reflection step only where you have a reliable failure signal, and put hard limits on steps and spend so that retries cannot run away.</p>
+<ul>
+<li><strong>Chain of thought:</strong> write steps first; more tokens, better multi-step answers.</li>
+<li><strong>ReAct:</strong> reason, act, observe, repeat.</li>
+<li><strong>Tree search:</strong> several candidates scored and pruned; costly.</li>
+<li><strong>Plan-and-execute:</strong> written plan, with replanning when a step fails.</li>
+<li><strong>Reflexion:</strong> a written lesson from each failure, kept for the next try.</li>
+</ul>
+<!-- flow: Plan the steps:doc|Act and observe:gear|Reflect on a failure:eye|Retry with the lesson:check -->
+<!-- say: ReAct alternates thinking, acting and observing. | A written plan must be allowed to change. | Reflexion keeps a written lesson from each failure for the next attempt. -->
+<!-- ex: 12 -->
+<!-- q: After a failure, a Reflexion agent writes a verbal ___ and keeps it for the next attempt | lessons.append('___: clean the values before summing')  # a written note about the failure | reflection | It is stored in episodic memory, not in the weights. --></div>
+<p>These patterns are different answers to one question: how should a model structure its thinking before and between actions? <strong>Chain of thought</strong> has the model write intermediate steps before its answer, which helps on multi-step problems and costs tokens. <strong>ReAct</strong> interleaves a short reasoning step, an action (a tool call) and the observation that comes back, then repeats, so the model can adjust to real results; it is the loop most agents use. <strong>Tree-of-thoughts</strong> style search generates several candidate next steps, scores them (by a model or by a check) and keeps the best few, which suits puzzles and planning where a wrong early move is costly but is expensive because every branch costs calls. <strong>Plan-and-execute</strong> writes the whole plan first and then runs it step by step, replanning when a step fails; it gives reviewers something to read and cuts the number of large-model calls, but a stale plan is a risk, so the executor must be allowed to revise it.</p>
+<p><strong>Reflexion</strong> adds learning across attempts without changing weights. After a failed attempt, the agent writes a short verbal reflection on what went wrong and keeps it in an episodic memory that is placed in the context of the next attempt. The original paper reported large gains on coding and decision tasks, including 91 percent pass@1 on HumanEval against 80 percent for the GPT-4 baseline it compared with. The method depends on a good feedback signal, such as a failing test or an error message, and on the model's ability to judge itself, and it has no guarantee of success. In practice, use the simplest pattern that works, add a reflection step only where you have a reliable failure signal, and put hard limits on steps and spend so that retries cannot run away.</p>
+<p class="flow"><b>The animation shows:</b> Plan the steps → Act and observe → Reflect on a failure → Retry with the lesson. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Plan-and-execute with replanning, a reflection memory and a tiny beam search</h3><p>The model is scripted so the control logic is testable.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Plan-and-execute with replanning, plus a Reflexion-style memory of lessons.
+The 'model' is scripted so the control logic is real and testable.&quot;&quot;&quot;
+import json
+
+FILES = {&quot;q1.csv&quot;: &quot;10,20,30&quot;, &quot;q2.csv&quot;: &quot;5,x,15&quot;, &quot;q3.csv&quot;: &quot;1,2,3&quot;}      # q2 has a bad value
+
+def tool_sum(name):
+    if name not in FILES: raise FileNotFoundError(name)
+    return sum(int(v) for v in FILES[name].split(&quot;,&quot;))                     # raises ValueError on 'x'
+
+def make_plan(goal):                                                       # a planner would write this list
+    return [(&quot;sum&quot;, &quot;q1.csv&quot;), (&quot;sum&quot;, &quot;q2.csv&quot;), (&quot;sum&quot;, &quot;q3.csv&quot;), (&quot;report&quot;, None)]
+
+def reflect(step, error, lessons):                                         # a model would write the sentence
+    lessons.append(f&quot;when {step[1]} raised {type(error).__name__}, clean the values before summing&quot;)
+    return lessons
+
+def run(goal, max_steps=12):
+    plan, results, lessons, steps = make_plan(goal), {}, [], 0
+    while plan and steps &lt; max_steps:
+        steps += 1
+        step = plan.pop(0)
+        if step[0] == &quot;sum&quot;:
+            try:
+                results[step[1]] = tool_sum(step[1])
+            except Exception as e:
+                lessons = reflect(step, e, lessons)
+                FILES[step[1]] = &quot;,&quot;.join(v if v.isdigit() else &quot;0&quot; for v in FILES[step[1]].split(&quot;,&quot;))   # act on the lesson
+                plan.insert(0, step)                                       # replan: retry the step once the fix is applied
+                print(f&quot;step {steps}: {step[1]} failed ({type(e).__name__}); lesson saved, retrying&quot;)
+        else:
+            print(f&quot;step {steps}: report {json.dumps(results)} total={sum(results.values())}&quot;)
+    return results, lessons
+
+results, lessons = run(&quot;total the quarterly files&quot;)
+print(&quot;lessons kept for the next attempt:&quot;, lessons)
+# Tree search in miniature: expand 3 candidate next steps, score them, keep the best 2 (beam width 2).
+def expand(path): return [path + [c] for c in &quot;abc&quot;]
+def score(path): return sum({&quot;a&quot;: 1, &quot;b&quot;: 3, &quot;c&quot;: 2}[c] for c in path) - 0.5 * len(path)
+beam = [[]]
+for _ in range(2):
+    beam = sorted((p for b in beam for p in expand(b)), key=score, reverse=True)[:2]
+print(&quot;best partial paths after 2 levels:&quot;, beam)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>After a failure, a Reflexion agent writes a verbal ___ and keeps it for the next attempt</p><pre tabindex="0"><code>lessons.append(&#x27;___: clean the values before summing&#x27;)  # a written note about the failure</code></pre><p class="hint">Hint: It is stored in episodic memory, not in the weights.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/reasoning-and-self-correction-patterns-chain-of-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="agent-harness-habits-a-visible-plan-files-instea.html">❮ Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks</a><a rel="next" href="handoffs-agents-as-tools-and-agent-to-agent-prot.html">Handoffs, agents as tools and agent-to-agent protocols ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

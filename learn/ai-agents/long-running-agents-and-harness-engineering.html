@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Long-running agents and harness engineering · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub</title>
+<meta name="description" content="Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic&#x27;s engineering write-ups…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/long-running-agents-and-harness-engineering.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DevOps Study Hub">
+<meta property="og:title" content="Long-running agents and harness engineering · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta property="og:description" content="Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic&#x27;s engineering write-ups…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/long-running-agents-and-harness-engineering.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Long-running agents and harness engineering · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · DevOps Study Hub">
+<meta name="twitter:description" content="Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic&#x27;s engineering write-ups…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Long-running agents and harness engineering", "description": "Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/long-running-agents-and-harness-engineering.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-12", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DevOps Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Long-running agents and harness engineering", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/long-running-agents-and-harness-engineering.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> DevOps Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Long-running agents and harness engineering</h1>
+<p class="meta">Module 60 of 67 · advanced · by Jude Thompson · updated 2026-12-12</p>
+<div class="lead"><p>Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups on long-running agents describe a pattern that works: an <strong>initializer</strong> session that turns the goal into a structured feature list and sets up the project, then <strong>worker</strong> sessions that each take one feature, implement it, verify it, and leave clear artifacts, such as a progress file and a clean commit, for the next session. Without that structure, agents tried to do too much at once, ran out of context in the middle of a feature and left half-built work undocumented. Compaction alone was not enough. Another finding is that an agent grades its own work too leniently, and that a separate <strong>evaluator</strong> agent, tuned to be sceptical, is easier to improve than making the generator self-critical; a planner, generator and evaluator split produced richer results at the cost of more orchestration, tokens and latency.</p>
+<p><strong>Harness engineering</strong> is the practice of designing everything around the model: the task list, progress files, tools, tests the agent can run, permissions and the loop that decides when to continue. Its main rules are to make the application visible to the agent (so it can check its own work), to use durable files and version control as memory, to keep each unit of work small and verified, to cap steps and cost, and to re-test the harness as models improve, since some scaffolding that once helped becomes unnecessary and some assumptions go stale.</p>
+<ul>
+<li><strong>Initializer and workers:</strong> structure first, then one verified feature per session.</li>
+<li><strong>Artifacts as memory:</strong> progress file and commits carry state across sessions.</li>
+<li><strong>Separate evaluator:</strong> easier to make sceptical than a self-critic.</li>
+<li><strong>Re-test the harness:</strong> remove scaffolding the model no longer needs.</li>
+</ul>
+<!-- flow: Initializer lists features:doc|Worker builds one:gear|Evaluator verifies:check|Progress file updated:db -->
+<!-- say: Every session starts with no memory, so state lives in files. | One verified feature per session keeps work checkable. | A separate evaluator is easier to tune than a self-critic. -->
+<!-- ex: 14 -->
+<!-- q: In a long-running harness, agents hand context to the next session through a progress ___ | state_path = 'progress.___'  # the file the next session reads first | json | Files and commits are the memory between sessions. --></div>
+<p>Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups on long-running agents describe a pattern that works: an <strong>initializer</strong> session that turns the goal into a structured feature list and sets up the project, then <strong>worker</strong> sessions that each take one feature, implement it, verify it, and leave clear artifacts, such as a progress file and a clean commit, for the next session. Without that structure, agents tried to do too much at once, ran out of context in the middle of a feature and left half-built work undocumented. Compaction alone was not enough. Another finding is that an agent grades its own work too leniently, and that a separate <strong>evaluator</strong> agent, tuned to be sceptical, is easier to improve than making the generator self-critical; a planner, generator and evaluator split produced richer results at the cost of more orchestration, tokens and latency.</p>
+<p><strong>Harness engineering</strong> is the practice of designing everything around the model: the task list, progress files, tools, tests the agent can run, permissions and the loop that decides when to continue. Its main rules are to make the application visible to the agent (so it can check its own work), to use durable files and version control as memory, to keep each unit of work small and verified, to cap steps and cost, and to re-test the harness as models improve, since some scaffolding that once helped becomes unnecessary and some assumptions go stale.</p>
+<p class="flow"><b>The animation shows:</b> Initializer lists features → Worker builds one → Evaluator verifies → Progress file updated. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A long task across sessions with a progress file</h3><pre tabindex="0"><code class="language-python">import json, os, tempfile
+# A long task spans sessions. Each session starts with no memory, so the state lives in files.
+def initializer(path, features):
+    json.dump({&quot;features&quot;: [{&quot;name&quot;: f, &quot;passes&quot;: False, &quot;attempts&quot;: 0} for f in features], &quot;log&quot;: [&quot;initialised&quot;]}, open(path, &quot;w&quot;))
+
+def session(path, n, implement, verify, budget=1):
+    state = json.load(open(path))
+    todo = sorted((f for f in state[&quot;features&quot;] if not f[&quot;passes&quot;]), key=lambda f: f[&quot;attempts&quot;])   # least-tried first, so one blocked item cannot stall the run
+    if not todo: return False
+    for f in todo[:budget]:                         # one feature per session keeps the work small and checkable
+        f[&quot;attempts&quot;] += 1
+        implement(f[&quot;name&quot;])
+        if verify(f[&quot;name&quot;]):
+            f[&quot;passes&quot;] = True; state[&quot;log&quot;].append(f&quot;session {n}: {f['name']} done and verified&quot;)
+        else:
+            state[&quot;log&quot;].append(f&quot;session {n}: {f['name']} failed verification, left unfinished&quot;)
+    json.dump(state, open(path, &quot;w&quot;)); return True
+
+built = set()
+def implement(name): built.add(name)
+def verify(name): return name != &quot;export&quot; or &quot;login&quot; in built       # export depends on login
+
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, &quot;progress.json&quot;)
+    initializer(p, [&quot;export&quot;, &quot;login&quot;, &quot;search&quot;])
+    n = 0
+    while n &lt; 10 and session(p, n + 1, implement, verify): n += 1      # a hard cap guards against endless loops
+    state = json.load(open(p))
+    print(&quot;\n&quot;.join(state[&quot;log&quot;]))
+    print(&quot;passing:&quot;, [f[&quot;name&quot;] for f in state[&quot;features&quot;] if f[&quot;passes&quot;]])
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>In a long-running harness, agents hand context to the next session through a progress ___</p><pre tabindex="0"><code>state_path = &#x27;progress.___&#x27;  # the file the next session reads first</code></pre><p class="hint">Hint: Files and commits are the memory between sessions.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/long-running-agents-and-harness-engineering">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="handoffs-agents-as-tools-and-agent-to-agent-prot.html">❮ Handoffs, agents as tools and agent-to-agent protocols</a><a rel="next" href="action-types-computer-use-and-routing-models-by-.html">Action types, computer use and routing models by cost ❯</a></nav></article>
+</main>
+<footer>DevOps Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-12 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,7 +1,7 @@
 ---
 module: ai-frameworks-vector-databases
 title: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)
-length: 50
+length: 55
 hook_style: problem-first
 character: Halima
 ---
@@ -18,6 +18,7 @@ character: Halima
 | 6 | A query arrives with a metadata filter. | FILTERED SEARCH, HYBRI | The Query plus filter node lights up | diagram: Filtered search, hybrid search and multi-tenancy | 5 |
 | 7 | Build the new index beside the old one. | OPERATING A VECTOR DAT | The New embedding model node lights up | diagram: Operating a vector database: updates, migrations, backups and monitoring | 5 |
 | 8 | Decide the recall target before comparing anything. | BENCHMARKING AND VENDO | The Fix recall target node lights up | diagram: Benchmarking and vendor evaluation honestly | 5 |
+| 9 | Learn the loop before you adopt an abstraction. | THE AGENT SDK LANDSCAP | The Write the raw loop node lights up | diagram: The agent SDK landscape: raw loop first, then LangGraph, CrewAI, the lab SDKs and Microsoft Agent Framework | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

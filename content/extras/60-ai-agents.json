@@ -1354,6 +1354,422 @@
     ],
     "hint": "Keep a pointer and a size, not the payload."
    }
+  },
+  {
+   "concept": "Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion",
+   "title": "Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion",
+   "examples": [
+    "Plan-and-execute with replanning, a reflection memory and a tiny beam search"
+   ],
+   "body": "These patterns are different answers to one question: how should a model structure its thinking before and between actions? **Chain of thought** has the model write intermediate steps before its answer, which helps on multi-step problems and costs tokens. **ReAct** interleaves a short reasoning step, an action (a tool call) and the observation that comes back, then repeats, so the model can adjust to real results; it is the loop most agents use. **Tree-of-thoughts** style search generates several candidate next steps, scores them (by a model or by a check) and keeps the best few, which suits puzzles and planning where a wrong early move is costly but is expensive because every branch costs calls. **Plan-and-execute** writes the whole plan first and then runs it step by step, replanning when a step fails; it gives reviewers something to read and cuts the number of large-model calls, but a stale plan is a risk, so the executor must be allowed to revise it.\n\n**Reflexion** adds learning across attempts without changing weights. After a failed attempt, the agent writes a short verbal reflection on what went wrong and keeps it in an episodic memory that is placed in the context of the next attempt. The original paper reported large gains on coding and decision tasks, including 91 percent pass@1 on HumanEval against 80 percent for the GPT-4 baseline it compared with. The method depends on a good feedback signal, such as a failing test or an error message, and on the model's ability to judge itself, and it has no guarantee of success. In practice, use the simplest pattern that works, add a reflection step only where you have a reliable failure signal, and put hard limits on steps and spend so that retries cannot run away.",
+   "motion": {
+    "title": "Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Plan the steps",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Act and observe",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Reflect on a failure",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Retry with the lesson",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "ReAct alternates thinking, acting and observing.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A written plan must be allowed to change.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Reflexion keeps a written lesson from each failure for the next attempt.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "After a failure, a Reflexion agent writes a verbal ___ and keeps it for the next attempt",
+    "code": "lessons.append('___: clean the values before summing')  # a written note about the failure",
+    "answers": [
+     [
+      "reflection"
+     ]
+    ],
+    "hint": "It is stored in episodic memory, not in the weights."
+   }
+  },
+  {
+   "concept": "Handoffs, agents as tools and agent-to-agent protocols",
+   "title": "Handoffs, agents as tools and agent-to-agent protocols",
+   "examples": [
+    "Handoff versus agent-as-tool, and an A2A-style task lifecycle"
+   ],
+   "body": "In a multi-agent design there are two ways to pass work. With **agents as tools**, a primary agent calls a specialist like any other tool, gets a result back and stays responsible for the overall task and the final reply; it can give the specialist only the context it needs. With a **handoff**, control moves: the receiving agent takes ownership of the conversation and the full context, and the sender is out of the loop. Handoffs suit triage into a specialist that should talk to the user directly. Agents as tools suit sub-tasks whose results must be combined. A handoff graph should declare which agent may hand off to which, so that, for example, a fraud specialist is a terminal node, and sensitive tools such as refunds should require human approval.\n\nThe **Agent2Agent (A2A) protocol**, introduced by Google in April 2025, standardises how independent agents built on different frameworks talk to each other, as opaque services that do not expose their memory or tools. A server publishes an **agent card**, a JSON document that describes its skills, endpoint and authentication so clients can discover it. Work is organised as **tasks** that move through states such as submitted, working, input-required, completed, failed and canceled, with messages, parts and artifacts, over HTTP and JSON-RPC with streaming for long jobs. The usual summary is that MCP connects an agent to tools and data, while A2A connects agents to other agents. Treat remote agents as untrusted services: authenticate them, validate what they return, and do not let one agent's output become another's instructions without checks.",
+   "motion": {
+    "title": "Handoffs, agents as tools and agent-to-agent protocols",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Triage the request",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Hand off or call as a tool",
+      "icon": "users",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Track the task state",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Validate what comes back",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A handoff moves control and an agent-as-tool keeps it.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "An agent card tells clients what a remote agent can do.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Remote agents are untrusted services.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In A2A, a public JSON document describing an agent's skills and endpoint is called an agent ___",
+    "code": "doc = '/.well-known/agent.json'  # the agent ___",
+    "answers": [
+     [
+      "card"
+     ]
+    ],
+    "hint": "Clients read it to discover the agent."
+   }
+  },
+  {
+   "concept": "Long-running agents and harness engineering",
+   "title": "Long-running agents and harness engineering",
+   "examples": [
+    "A long task across sessions with a progress file"
+   ],
+   "body": "Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups on long-running agents describe a pattern that works: an **initializer** session that turns the goal into a structured feature list and sets up the project, then **worker** sessions that each take one feature, implement it, verify it, and leave clear artifacts, such as a progress file and a clean commit, for the next session. Without that structure, agents tried to do too much at once, ran out of context in the middle of a feature and left half-built work undocumented. Compaction alone was not enough. Another finding is that an agent grades its own work too leniently, and that a separate **evaluator** agent, tuned to be sceptical, is easier to improve than making the generator self-critical; a planner, generator and evaluator split produced richer results at the cost of more orchestration, tokens and latency.\n\n**Harness engineering** is the practice of designing everything around the model: the task list, progress files, tools, tests the agent can run, permissions and the loop that decides when to continue. Its main rules are to make the application visible to the agent (so it can check its own work), to use durable files and version control as memory, to keep each unit of work small and verified, to cap steps and cost, and to re-test the harness as models improve, since some scaffolding that once helped becomes unnecessary and some assumptions go stale.",
+   "motion": {
+    "title": "Long-running agents and harness engineering",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Initializer lists features",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Worker builds one",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Evaluator verifies",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Progress file updated",
+      "icon": "db",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every session starts with no memory, so state lives in files.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "One verified feature per session keeps work checkable.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A separate evaluator is easier to tune than a self-critic.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In a long-running harness, agents hand context to the next session through a progress ___",
+    "code": "state_path = 'progress.___'  # the file the next session reads first",
+    "answers": [
+     [
+      "json"
+     ]
+    ],
+    "hint": "Files and commits are the memory between sessions."
+   }
+  },
+  {
+   "concept": "Action types, computer use and routing models by cost",
+   "title": "Action types, computer use and routing models by cost",
+   "examples": [
+    "Risk tiers for actions and a cost-aware router with escalation"
+   ],
+   "body": "Not all actions carry the same risk, so classify them. **Read and search** actions change nothing and can usually run automatically. **Write** actions (sending, saving, deploying), **code execution**, **browser** actions and **computer use**, where the model sees screenshots and controls a mouse and keyboard, can change the world or reach secrets, so they need sandboxes, narrow permissions and, for the higher tiers, human approval. Payments and other irreversible actions always need approval. Computer use is slower and less reliable than an API, so prefer a direct tool or API where one exists.\n\nCost control is also a design task. **Model routing** sends easy, short, single-step tasks to a small cheap model and hard, tool-heavy or ambiguous ones to a larger model, and **escalates** to a bigger model only when a check on the cheaper answer fails. Combine it with prompt caching for static prefixes, short tool outputs, step limits and per-run budgets. Measure the routed quality and cost against always using the large model on your own test set, because routers can send hard tasks to weak models.",
+   "motion": {
+    "title": "Action types, computer use and routing models by cost",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Classify the action",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Require approval by tier",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Route to a model",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Escalate on failed checks",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Risk grows from reads to writes to computer use to payments.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Route easy tasks to small models.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Escalate only when a check fails.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Sending a task to a bigger model only after a check fails is called ___",
+    "code": "strategy = '___ on failed checks'  # cheap first, then move up",
+    "answers": [
+     [
+      "escalation"
+     ]
+    ],
+    "hint": "Pair it with a measured test set."
+   }
   }
  ]
 }

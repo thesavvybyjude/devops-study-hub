@@ -246,6 +246,67 @@ Each habit trades something. A plan costs tokens and can go stale if nobody upda
 <!-- ex: 11 -->
 <!-- q: A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context | context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt | pointer | Keep a pointer and a size, not the payload. -->
 
+### Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion
+These patterns are different answers to one question: how should a model structure its thinking before and between actions? **Chain of thought** has the model write intermediate steps before its answer, which helps on multi-step problems and costs tokens. **ReAct** interleaves a short reasoning step, an action (a tool call) and the observation that comes back, then repeats, so the model can adjust to real results; it is the loop most agents use. **Tree-of-thoughts** style search generates several candidate next steps, scores them (by a model or by a check) and keeps the best few, which suits puzzles and planning where a wrong early move is costly but is expensive because every branch costs calls. **Plan-and-execute** writes the whole plan first and then runs it step by step, replanning when a step fails; it gives reviewers something to read and cuts the number of large-model calls, but a stale plan is a risk, so the executor must be allowed to revise it.
+
+**Reflexion** adds learning across attempts without changing weights. After a failed attempt, the agent writes a short verbal reflection on what went wrong and keeps it in an episodic memory that is placed in the context of the next attempt. The original paper reported large gains on coding and decision tasks, including 91 percent pass@1 on HumanEval against 80 percent for the GPT-4 baseline it compared with. The method depends on a good feedback signal, such as a failing test or an error message, and on the model's ability to judge itself, and it has no guarantee of success. In practice, use the simplest pattern that works, add a reflection step only where you have a reliable failure signal, and put hard limits on steps and spend so that retries cannot run away.
+
+- **Chain of thought:** write steps first; more tokens, better multi-step answers.
+- **ReAct:** reason, act, observe, repeat.
+- **Tree search:** several candidates scored and pruned; costly.
+- **Plan-and-execute:** written plan, with replanning when a step fails.
+- **Reflexion:** a written lesson from each failure, kept for the next try.
+
+<!-- flow: Plan the steps:doc|Act and observe:gear|Reflect on a failure:eye|Retry with the lesson:check -->
+<!-- say: ReAct alternates thinking, acting and observing. | A written plan must be allowed to change. | Reflexion keeps a written lesson from each failure for the next attempt. -->
+<!-- ex: 12 -->
+<!-- q: After a failure, a Reflexion agent writes a verbal ___ and keeps it for the next attempt | lessons.append('___: clean the values before summing')  # a written note about the failure | reflection | It is stored in episodic memory, not in the weights. -->
+
+### Handoffs, agents as tools and agent-to-agent protocols
+In a multi-agent design there are two ways to pass work. With **agents as tools**, a primary agent calls a specialist like any other tool, gets a result back and stays responsible for the overall task and the final reply; it can give the specialist only the context it needs. With a **handoff**, control moves: the receiving agent takes ownership of the conversation and the full context, and the sender is out of the loop. Handoffs suit triage into a specialist that should talk to the user directly. Agents as tools suit sub-tasks whose results must be combined. A handoff graph should declare which agent may hand off to which, so that, for example, a fraud specialist is a terminal node, and sensitive tools such as refunds should require human approval.
+
+The **Agent2Agent (A2A) protocol**, introduced by Google in April 2025, standardises how independent agents built on different frameworks talk to each other, as opaque services that do not expose their memory or tools. A server publishes an **agent card**, a JSON document that describes its skills, endpoint and authentication so clients can discover it. Work is organised as **tasks** that move through states such as submitted, working, input-required, completed, failed and canceled, with messages, parts and artifacts, over HTTP and JSON-RPC with streaming for long jobs. The usual summary is that MCP connects an agent to tools and data, while A2A connects agents to other agents. Treat remote agents as untrusted services: authenticate them, validate what they return, and do not let one agent's output become another's instructions without checks.
+
+- **Agent as tool:** control returns; the primary agent owns the result.
+- **Handoff:** control moves; the receiver owns the conversation.
+- **A2A:** agent cards for discovery, tasks with a lifecycle.
+- **MCP versus A2A:** tools and data versus other agents.
+
+<!-- flow: Triage the request:gear|Hand off or call as a tool:users|Track the task state:doc|Validate what comes back:check -->
+<!-- say: A handoff moves control and an agent-as-tool keeps it. | An agent card tells clients what a remote agent can do. | Remote agents are untrusted services. -->
+<!-- ex: 13 -->
+<!-- q: In A2A, a public JSON document describing an agent's skills and endpoint is called an agent ___ | doc = '/.well-known/agent.json'  # the agent ___ | card | Clients read it to discover the agent. -->
+
+### Long-running agents and harness engineering
+Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups on long-running agents describe a pattern that works: an **initializer** session that turns the goal into a structured feature list and sets up the project, then **worker** sessions that each take one feature, implement it, verify it, and leave clear artifacts, such as a progress file and a clean commit, for the next session. Without that structure, agents tried to do too much at once, ran out of context in the middle of a feature and left half-built work undocumented. Compaction alone was not enough. Another finding is that an agent grades its own work too leniently, and that a separate **evaluator** agent, tuned to be sceptical, is easier to improve than making the generator self-critical; a planner, generator and evaluator split produced richer results at the cost of more orchestration, tokens and latency.
+
+**Harness engineering** is the practice of designing everything around the model: the task list, progress files, tools, tests the agent can run, permissions and the loop that decides when to continue. Its main rules are to make the application visible to the agent (so it can check its own work), to use durable files and version control as memory, to keep each unit of work small and verified, to cap steps and cost, and to re-test the harness as models improve, since some scaffolding that once helped becomes unnecessary and some assumptions go stale.
+
+- **Initializer and workers:** structure first, then one verified feature per session.
+- **Artifacts as memory:** progress file and commits carry state across sessions.
+- **Separate evaluator:** easier to make sceptical than a self-critic.
+- **Re-test the harness:** remove scaffolding the model no longer needs.
+
+<!-- flow: Initializer lists features:doc|Worker builds one:gear|Evaluator verifies:check|Progress file updated:db -->
+<!-- say: Every session starts with no memory, so state lives in files. | One verified feature per session keeps work checkable. | A separate evaluator is easier to tune than a self-critic. -->
+<!-- ex: 14 -->
+<!-- q: In a long-running harness, agents hand context to the next session through a progress ___ | state_path = 'progress.___'  # the file the next session reads first | json | Files and commits are the memory between sessions. -->
+
+### Action types, computer use and routing models by cost
+Not all actions carry the same risk, so classify them. **Read and search** actions change nothing and can usually run automatically. **Write** actions (sending, saving, deploying), **code execution**, **browser** actions and **computer use**, where the model sees screenshots and controls a mouse and keyboard, can change the world or reach secrets, so they need sandboxes, narrow permissions and, for the higher tiers, human approval. Payments and other irreversible actions always need approval. Computer use is slower and less reliable than an API, so prefer a direct tool or API where one exists.
+
+Cost control is also a design task. **Model routing** sends easy, short, single-step tasks to a small cheap model and hard, tool-heavy or ambiguous ones to a larger model, and **escalates** to a bigger model only when a check on the cheaper answer fails. Combine it with prompt caching for static prefixes, short tool outputs, step limits and per-run budgets. Measure the routed quality and cost against always using the large model on your own test set, because routers can send hard tasks to weak models.
+
+- **Risk tiers:** read, write, execute, browse, computer use, payment.
+- **Approval by tier:** automatic for reads, human for the risky ones.
+- **Routing and escalation:** cheapest adequate model, with a check.
+- **Measure:** compare routed cost and quality with always-large.
+
+<!-- flow: Classify the action:eye|Require approval by tier:check|Route to a model:gear|Escalate on failed checks:chart -->
+<!-- say: Risk grows from reads to writes to computer use to payments. | Route easy tasks to small models. | Escalate only when a check fails. -->
+<!-- ex: 15 -->
+<!-- q: Sending a task to a bigger model only after a check fails is called ___ | strategy = '___ on failed checks'  # cheap first, then move up | escalation | Pair it with a measured test set. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -732,6 +793,162 @@ with tempfile.TemporaryDirectory() as d:
     print("naive way would have held:", 5000 + inner * 400, "characters")
 ```
 
+### Plan-and-execute with replanning, a reflection memory and a tiny beam search
+The model is scripted so the control logic is testable.
+```python
+"""Plan-and-execute with replanning, plus a Reflexion-style memory of lessons.
+The 'model' is scripted so the control logic is real and testable."""
+import json
+
+FILES = {"q1.csv": "10,20,30", "q2.csv": "5,x,15", "q3.csv": "1,2,3"}      # q2 has a bad value
+
+def tool_sum(name):
+    if name not in FILES: raise FileNotFoundError(name)
+    return sum(int(v) for v in FILES[name].split(","))                     # raises ValueError on 'x'
+
+def make_plan(goal):                                                       # a planner would write this list
+    return [("sum", "q1.csv"), ("sum", "q2.csv"), ("sum", "q3.csv"), ("report", None)]
+
+def reflect(step, error, lessons):                                         # a model would write the sentence
+    lessons.append(f"when {step[1]} raised {type(error).__name__}, clean the values before summing")
+    return lessons
+
+def run(goal, max_steps=12):
+    plan, results, lessons, steps = make_plan(goal), {}, [], 0
+    while plan and steps < max_steps:
+        steps += 1
+        step = plan.pop(0)
+        if step[0] == "sum":
+            try:
+                results[step[1]] = tool_sum(step[1])
+            except Exception as e:
+                lessons = reflect(step, e, lessons)
+                FILES[step[1]] = ",".join(v if v.isdigit() else "0" for v in FILES[step[1]].split(","))   # act on the lesson
+                plan.insert(0, step)                                       # replan: retry the step once the fix is applied
+                print(f"step {steps}: {step[1]} failed ({type(e).__name__}); lesson saved, retrying")
+        else:
+            print(f"step {steps}: report {json.dumps(results)} total={sum(results.values())}")
+    return results, lessons
+
+results, lessons = run("total the quarterly files")
+print("lessons kept for the next attempt:", lessons)
+# Tree search in miniature: expand 3 candidate next steps, score them, keep the best 2 (beam width 2).
+def expand(path): return [path + [c] for c in "abc"]
+def score(path): return sum({"a": 1, "b": 3, "c": 2}[c] for c in path) - 0.5 * len(path)
+beam = [[]]
+for _ in range(2):
+    beam = sorted((p for b in beam for p in expand(b)), key=score, reverse=True)[:2]
+print("best partial paths after 2 levels:", beam)
+```
+
+### Handoff versus agent-as-tool, and an A2A-style task lifecycle
+Teaching models of the control flow, not an SDK.
+```python
+# Handoff versus agent-as-tool, and an A2A-style task lifecycle. Teaching models, not an SDK.
+class Agent:
+    def __init__(self, name, handles): self.name, self.handles = name, handles
+    def answer(self, text): return f"[{self.name}] handled: {text}"
+
+triage = Agent("triage", set()); refunds = Agent("refunds", {"refund"}); orders = Agent("orders", {"order"})
+specialists = [refunds, orders]
+
+def handoff(conversation):
+    """Control moves: the specialist takes ownership of the whole conversation."""
+    owner = triage
+    for a in specialists:
+        if any(w in conversation[-1] for w in a.handles):
+            owner = a; break                              # first match owns the conversation
+    return owner, owner.answer(conversation[-1])        # triage is out of the loop now
+
+def agent_as_tool(conversation):
+    """Control stays: the primary agent calls specialists as tools and writes the final reply."""
+    parts = [a.answer(conversation[-1]) for a in specialists if any(w in conversation[-1] for w in a.handles)]
+    return triage, f"[triage] combined: {parts}"
+
+conv = ["hi", "I need a refund for my order"]
+o, r = handoff(conv);       print("handoff       -> owner:", o.name, "|", r)
+o, r = agent_as_tool(conv); print("agent-as-tool -> owner:", o.name, "|", r)
+
+AGENT_CARD = {"name": "invoice-agent", "url": "https://agents.example/invoice", "skills": [{"id": "extract", "description": "Extract totals from invoices"}],
+              "capabilities": {"streaming": True}, "auth": "bearer"}
+ALLOWED = {"submitted": {"working", "canceled"}, "working": {"input-required", "completed", "failed", "canceled"},
+           "input-required": {"working", "canceled"}, "completed": set(), "failed": set(), "canceled": set()}
+class Task:
+    def __init__(self, tid): self.id, self.state, self.history = tid, "submitted", ["submitted"]
+    def move(self, new):
+        if new not in ALLOWED[self.state]: raise ValueError(f"illegal transition {self.state} -> {new}")
+        self.state = new; self.history.append(new)
+t = Task("t-1")
+for s in ["working", "input-required", "working", "completed"]: t.move(s)
+print("task path:", " -> ".join(t.history))
+try: t.move("working")
+except ValueError as e: print("blocked:", e)
+print("a client discovers", AGENT_CARD["name"], "skills:", [s["id"] for s in AGENT_CARD["skills"]])
+```
+
+### A long task across sessions with a progress file
+```python
+import json, os, tempfile
+# A long task spans sessions. Each session starts with no memory, so the state lives in files.
+def initializer(path, features):
+    json.dump({"features": [{"name": f, "passes": False, "attempts": 0} for f in features], "log": ["initialised"]}, open(path, "w"))
+
+def session(path, n, implement, verify, budget=1):
+    state = json.load(open(path))
+    todo = sorted((f for f in state["features"] if not f["passes"]), key=lambda f: f["attempts"])   # least-tried first, so one blocked item cannot stall the run
+    if not todo: return False
+    for f in todo[:budget]:                         # one feature per session keeps the work small and checkable
+        f["attempts"] += 1
+        implement(f["name"])
+        if verify(f["name"]):
+            f["passes"] = True; state["log"].append(f"session {n}: {f['name']} done and verified")
+        else:
+            state["log"].append(f"session {n}: {f['name']} failed verification, left unfinished")
+    json.dump(state, open(path, "w")); return True
+
+built = set()
+def implement(name): built.add(name)
+def verify(name): return name != "export" or "login" in built       # export depends on login
+
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "progress.json")
+    initializer(p, ["export", "login", "search"])
+    n = 0
+    while n < 10 and session(p, n + 1, implement, verify): n += 1      # a hard cap guards against endless loops
+    state = json.load(open(p))
+    print("\n".join(state["log"]))
+    print("passing:", [f["name"] for f in state["features"] if f["passes"]])
+```
+
+### Risk tiers for actions and a cost-aware router with escalation
+The prices are invented.
+```python
+# Action types ranked by risk, and a cost-aware model router with escalation. Prices are invented.
+ACTIONS = {"read": 0, "search": 0, "write_draft": 1, "write": 2, "run_code": 2, "browser": 2, "computer_use": 3, "payment": 3}
+def needs_approval(action, auto_below=2): return ACTIONS[action] >= auto_below
+for a in ("read", "write", "run_code", "computer_use", "payment"):
+    print(f"{a:13} risk {ACTIONS[a]} -> {'ask a human first' if needs_approval(a) else 'allowed automatically'}")
+
+MODELS = {"small": 0.2, "medium": 1.0, "large": 5.0}           # invented price per million tokens
+def pick(task):
+    if task["needs_tools"] or task["ambiguous"]: return "large"
+    return "small" if task["tokens"] < 800 else "medium"
+def run_with_escalation(task, check):
+    order = ["small", "medium", "large"]; cost = 0.0
+    for m in order[order.index(pick(task)):]:
+        cost += MODELS[m] * task["tokens"] / 1e6
+        if check(task, m): return m, cost
+    return None, cost
+tasks = [{"id": 1, "tokens": 300, "needs_tools": False, "ambiguous": False}, {"id": 2, "tokens": 3000, "needs_tools": False, "ambiguous": False},
+         {"id": 3, "tokens": 900, "needs_tools": True, "ambiguous": False}]
+good_enough = lambda t, m: m == "large" or (m == "medium" and t["id"] != 2) or (m == "small" and t["id"] == 1)
+spent = 0
+for t in tasks:
+    m, c = run_with_escalation(t, good_enough); spent += c
+    print(f"task {t['id']}: finished on {m}, cost ${c:.6f}")
+print(f"routed total ${spent:.6f} versus always-large ${sum(MODELS['large']*t['tokens']/1e6 for t in tasks):.6f}")
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -774,6 +991,9 @@ Goal: learn the protocol in practice.
 2. Connect it to a host that supports MCP and inspect the consent prompts and logs.
 
 **Verify:** the host asks before calling the tool, and the server returns only what the user is allowed to see.
+
+### Lab 7: Build TinyAgent from a raw loop
+Write an agent under 100 lines using only a provider's API or a scripted stand-in: a loop, two tools, a step limit, a budget and a log of every step. Then add a plan list, a reflection note after each failure and a progress file, and compare your version with one framework before adopting it.
 
 ## Common mistakes
 - **Starting with a complex agent framework** — layers hide prompts and make debugging hard → begin with plain model calls and a loop you understand.
@@ -857,6 +1077,22 @@ Goal: learn the protocol in practice.
 
 **Q:** Name three habits that keep a long-running agent reliable.
 **A:** Keep a visible task list the agent updates, move large tool results into files and keep a pointer, and run noisy sub-tasks in isolated contexts that return short reports. Each costs tokens or calls, so I measure the effect on a test set first.
+
+
+**Q:** Compare ReAct, plan-and-execute and Reflexion.
+**A:** ReAct alternates a short reasoning step, an action and the observation, so it adapts as results arrive. Plan-and-execute writes the plan first, which is easy to review and uses fewer large-model calls, but must replan when a step fails. Reflexion adds a written lesson after each failed attempt that is kept for the next one, and it needs a reliable failure signal such as a failing test.
+
+**Q:** What is the difference between a handoff and an agent-as-tool?
+**A:** With an agent-as-tool, the primary agent calls a specialist, gets a result and keeps responsibility for the task. With a handoff, control and the conversation move to the receiving agent, which owns the rest of the interaction. I use handoffs for triage into a specialist and agents-as-tools for sub-tasks that must be combined.
+
+**Q:** How do MCP and A2A differ?
+**A:** MCP connects an agent to tools and data. A2A connects independent agents to each other: a server publishes an agent card for discovery and work runs as tasks with a lifecycle. In both I treat the other side as untrusted and validate what it returns.
+
+**Q:** How do you keep an agent making progress over many context windows?
+**A:** An initializer session turns the goal into a feature list, and each worker session builds and verifies one feature, then updates a progress file and commits. State lives in files and version control because each session starts with no memory. A separate evaluator agent checks the work, and I cap steps and cost.
+
+**Q:** When would you use model routing?
+**A:** When tasks vary in difficulty and cost matters. Easy single-step tasks go to a small model, hard or tool-heavy ones to a larger model, and I escalate when a check on the cheaper answer fails. I compare routed cost and quality with always-large on my own test set.
 
 ## Quiz
 ### What best describes an agent compared with a workflow?
@@ -973,3 +1209,6 @@ Goal: learn the protocol in practice.
 - Catalogues of agent and multi-agent failure modes, for example the MAST taxonomy and published agent failure-testing guides.
 - OWASP Top 10 for LLM Applications, for the injection and excessive-agency entries.
 - Added from the free resource map: the MCP architecture overview (modelcontextprotocol.io/docs/learn/architecture), Anthropic's effective context engineering post, and the Deep Agents overview (docs.langchain.com/oss/python/deepagents/overview). Explanations are written for this course.
+- Papers behind the patterns here (verified: Reflexion, arXiv 2303.11366; the others are cited from memory, so check the titles): ReAct (arXiv 2210.03629), Chain-of-Thought prompting (arXiv 2201.11903), Tree of Thoughts (arXiv 2305.10601), Toolformer (arXiv 2302.04761), Generative Agents (arXiv 2304.03442).
+- Anthropic Engineering: effective harnesses for long-running agents (anthropic.com/engineering/effective-harnesses-for-long-running-agents) and harness design for long-running application development (anthropic.com/engineering/harness-design-long-running-apps).
+- Agent2Agent protocol documentation (a2a-protocol.org) and the Microsoft Agent Framework handoff orchestration docs (learn.microsoft.com/agent-framework).
