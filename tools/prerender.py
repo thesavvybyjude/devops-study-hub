@@ -109,7 +109,7 @@ def main():
         shutil.rmtree(out)
     out.mkdir()
     urls = [('', 1.0), ('learn/', 0.9)]
-    llms = [f'# {SITE}', '', "> A free, visual DevOps, DevSecOps and AI-native security course: short pages, animated diagrams, exercises, labs, quizzes, timed exams and in-browser sandbox simulators.", '',
+    llms = [f'# {SITE}', '', "> A free study hub with learning paths for DevOps, DevSecOps and AI engineering, individual tracks (system design, spec-driven development and more) and one ultimate path: short pages, animated diagrams, exercises, labs, quizzes, timed exams and in-browser sandbox simulators.", '',
             f'Source: {REPO}  ·  Author: {AUTHOR}  ·  Last updated: {UPDATED}', '', '## Modules', '']
     flat = []
     mods = {}
@@ -222,6 +222,7 @@ def main():
     rb += [f'User-agent: {b}\nAllow: /\n' for b in bots]
     rb += [f'Sitemap: {BASE}sitemap.xml']
     (ROOT / 'robots.txt').write_text('\n'.join(rb) + '\n', encoding='utf-8')
+    llms += ['', '## Learning paths', f'- [All learning paths]({BASE}learn/paths/): ' + '; '.join(pa['title'] for pa in allp)]
     llms += ['', '## Also', f'- [Study plan, setup, exams, sandbox simulators](' + BASE + '): the interactive app (needs JavaScript).', f'- [Source code and lesson files]({REPO})']
     (ROOT / 'llms.txt').write_text('\n'.join(llms) + '\n', encoding='utf-8')
     nf = head(f'Page not found · {SITE}', 'That page does not exist. Start from the module list.', '404.html', '/devops-study-hub/').replace('<meta property="og:type" content="article">', '<meta property="og:type" content="website">') + chrome('/devops-study-hub/', f'<article><h1>Page not found</h1><p>That address does not exist. Lesson links look like <code>learn/intro/what-it-is.html</code>.</p><p class="cta"><a class="btn" href="/devops-study-hub/learn/">Browse all modules</a> <a class="btn" href="/devops-study-hub/">Open the course</a></p></article>')
