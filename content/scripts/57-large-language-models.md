@@ -1,7 +1,7 @@
 ---
 module: large-language-models
 title: AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)
-length: 60
+length: 70
 hook_style: problem-first
 character: Halima
 ---
@@ -20,6 +20,8 @@ character: Halima
 | 8 | Weights start in 16-bit floats. | QUANTIZATION AND RUNNI | The FP16 weights node lights up | diagram: Quantization and running models locally | 5 |
 | 9 | Build an evaluation set first. | EVALUATION, COST, RELI | The Eval set node lights up | diagram: Evaluation, cost, reliability and calling a model API | 5 |
 | 10 | Most fine-tuning quality is decided by the data. | THE FINE-TUNING PIPELI | The Prepare and split data node lights up | diagram: The fine-tuning pipeline from data to monitoring | 5 |
+| 11 | Min-p tightens when the model is confident. | DECODING IN DEPTH: TOP | The Model gives probabilities node lights up | diagram: Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back | 5 |
+| 12 | Soft labels carry the teacher's doubt. | DISTILLATION: SOFT LAB | The Teacher produces outputs node lights up | diagram: Distillation: soft labels, hard labels and co-distillation | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

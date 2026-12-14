@@ -197,6 +197,33 @@ Treat fine-tuning as a pipeline with stages, because most failures come from the
 <!-- ex: 7 -->
 <!-- q: Training loss keeps falling while validation loss rises, which problem is this? | problem = '___'  # overfitting or underfitting | overfitting | The model memorises training examples. -->
 
+### Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back
+Beyond temperature, several filters decide which tokens may be sampled. **Top-k** keeps the k most likely tokens. **Top-p** (nucleus) keeps the smallest set whose probabilities add up to p, so the pool grows when the model is unsure. **Min-p** keeps tokens that are at least a set fraction as likely as the top token, so it tightens when the model is confident and loosens when it is not. **Frequency penalty** lowers a token's score more each time it has appeared, and **presence penalty** applies a flat reduction once it has appeared at all; both fight repetition. **Stop sequences** end generation at an exact marker, which keeps structured output from spilling extra text. Search strategies differ too: greedy always takes the top token and can loop, sampling adds variety, **beam search** keeps several partial sequences to find a higher-probability whole sentence (suited to translation), and **contrastive search** penalises tokens too similar to what has been written to reduce repetition in long text.
+
+Alignment training often narrows answers: people tend to prefer familiar, predictable replies, so a preference-trained model can collapse towards a few typical responses (mode collapse). **Verbalized sampling** is a prompting workaround: instead of asking for one answer, ask for several answers each with a probability, then sample from them. In the paper behind it, this raised diversity without extra training, though results depend on the model and task, so test it on yours. Note that a model's stated probabilities are not calibrated; they are a device for spreading the options, not measurements.
+
+- **Top-p, min-p:** adaptive pools; min-p follows the top token's confidence.
+- **Penalties:** frequency grows with count, presence is flat once seen.
+- **Beam search:** whole-sequence quality, for translation-like tasks.
+- **Verbalized sampling:** ask for a list with probabilities, then sample.
+
+<!-- flow: Model gives probabilities:chart|Filter with top-k, top-p or min-p:gear|Apply penalties:check|Sample or search:box -->
+<!-- say: Min-p tightens when the model is confident. | Penalties push against repeating tokens. | Verbalized sampling asks for a distribution, not one answer. -->
+<!-- ex: 8 -->
+<!-- q: A filter that keeps tokens at least a fraction as likely as the top token is called ___ sampling | sampler = '___'  # threshold follows the model's confidence | min-p | Top-p uses a fixed probability mass instead. -->
+
+### Distillation: soft labels, hard labels and co-distillation
+**Distillation** trains a smaller student to imitate a larger teacher. With **soft-label** distillation the student matches the teacher's whole probability distribution at every position, which passes on its doubt (for example that a second answer is also plausible). It needs the teacher's output probabilities, and storing them for a whole corpus is enormous, so it is often done on the fly. With **hard-label** distillation the student only learns the teacher's chosen token or generated text, which is cheap and works with a closed model's outputs, but loses the teacher's uncertainty; training smaller models on a stronger model's generated answers is a common form of it. With **co-distillation** the teacher and student train together, the student matching the teacher's probabilities while the teacher still learns from real labels, usually mixing both loss signals. Check the licence of any teacher's outputs before you train on them.
+
+- **Soft label:** match the full distribution; richer, needs teacher probabilities.
+- **Hard label:** match the chosen output; cheap, loses uncertainty.
+- **Co-distillation:** teacher and student learn together; mixed loss.
+
+<!-- flow: Teacher produces outputs:gear|Student learns to match:users|Mix with real labels:check|Evaluate the student:chart -->
+<!-- say: Soft labels carry the teacher's doubt. | Hard labels are cheap but lose it. | Co-distillation trains both at once. -->
+<!-- ex: 9 -->
+<!-- q: Matching the teacher's full probability distribution rather than only its chosen token is called ___-label distillation | loss = kl(teacher_probs, student_probs)  # ___-label distillation | soft | Hard-label keeps only the chosen token. -->
+
 ## Commands and examples
 ### Temperature and top-p sampling, seen directly
 ```python
@@ -412,6 +439,94 @@ for e in range(len(val_loss)):
     print(f"epoch {e + 1}: train {train_loss[e]:.2f}  val {val_loss[e]:.2f}  gap {gap:.2f}", "<- overfitting" if e > best else "")
 ```
 
+### Sampling filters, penalties and verbalized sampling in plain Python
+```python
+import math, random
+
+def softmax(xs, t=1.0):
+    m = max(xs); e = [math.exp((x - m) / t) for x in xs]; s = sum(e)
+    return [v / s for v in e]
+
+def top_k(p, k):
+    keep = sorted(range(len(p)), key=lambda i: -p[i])[:k]
+    q = [p[i] if i in keep else 0.0 for i in range(len(p))]
+    s = sum(q); return [v / s for v in q]
+
+def top_p(p, mass):
+    order = sorted(range(len(p)), key=lambda i: -p[i]); acc = 0.0; keep = set()
+    for i in order:
+        keep.add(i); acc += p[i]
+        if acc >= mass: break
+    q = [p[i] if i in keep else 0.0 for i in range(len(p))]
+    s = sum(q); return [v / s for v in q]
+
+def min_p(p, frac):
+    cut = frac * max(p)                      # threshold follows the model's confidence
+    q = [v if v >= cut else 0.0 for v in p]
+    s = sum(q); return [v / s for v in q]
+
+def penalise(logits, history, freq=0.0, pres=0.0):
+    out = list(logits)
+    for i in range(len(out)):
+        n = history.count(i)
+        out[i] -= freq * n + (pres if n else 0.0)
+    return out
+
+confident = softmax([5.0, 2.0, 1.0, 0.5, 0.0, -1.0])
+unsure    = softmax([1.2, 1.0, 0.9, 0.8, 0.7, 0.6])
+for name, p in (("confident", confident), ("unsure", unsure)):
+    print(name, "max p = %.2f" % max(p))
+    for label, q in (("top-k 3", top_k(p, 3)), ("top-p 0.9", top_p(p, 0.9)), ("min-p 0.1", min_p(p, 0.1))):
+        print("  %-9s keeps %d tokens" % (label, sum(1 for v in q if v > 0)))
+
+base = [2.0, 1.9, 0.5]
+print("repeat penalty: token 0 seen 3 times ->",
+      [round(v, 2) for v in penalise(base, [0, 0, 0], freq=0.4, pres=0.5)])
+
+# Verbalized sampling: ask for a distribution, then sample from the answer.
+reply = "joke A | 0.40\njoke B | 0.25\njoke C | 0.20\njoke D | 0.15"
+items = [(a.strip(), float(b)) for a, b in (ln.split("|") for ln in reply.splitlines())]
+random.seed(3)
+labels, weights = zip(*items)
+picks = [random.choices(labels, weights)[0] for _ in range(1000)]
+print({l: picks.count(l) for l in labels}, "(all four appear, not just one)")
+```
+
+### Soft-label, hard-label and mixed distillation losses
+```python
+import math
+
+def softmax(xs):
+    m = max(xs); e = [math.exp(x - m) for x in xs]; s = sum(e); return [v / s for v in e]
+
+def kl(p, q):
+    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)
+
+def xent(target, q):
+    return -sum(a * math.log(b) for a, b in zip(target, q) if a > 0)
+
+teacher = softmax([3.0, 2.5, 0.2, -1.0])        # a teacher that finds two answers plausible
+student = softmax([1.0, 1.0, 1.0, 1.0])         # an untrained student
+hard = [1.0, 0.0, 0.0, 0.0]                      # only the teacher's top token
+
+print("soft-label loss (KL to teacher): %.3f" % kl(teacher, student))
+print("hard-label loss (cross-entropy): %.3f" % xent(hard, student))
+# After a few steps the student copies the teacher's top choice but not its doubt:
+hard_trained = softmax([3.0, 0.0, 0.0, 0.0])
+soft_trained = softmax([3.0, 2.5, 0.2, -1.0])
+print("second-choice prob  teacher %.2f | hard-trained %.2f | soft-trained %.2f" % (teacher[1], hard_trained[1], soft_trained[1]))
+
+# Co-distillation mixes both signals while the teacher is still learning:
+alpha = 0.5
+mixed = alpha * kl(teacher, student) + (1 - alpha) * xent(hard, student)
+print("co-distillation style mixed loss: %.3f" % mixed)
+
+# Why soft labels over a whole corpus are rarely stored:
+vocab, tokens, bytes_each = 100_000, 5e12, 1
+total = vocab * tokens * bytes_each
+print("soft labels for the corpus: %.1e bytes = %.0f million GB" % (total, total / 1e9 / 1e6))
+```
+
 ## Try it
 ### Lab 1: See temperature
 Goal: build intuition for sampling.
@@ -519,6 +634,16 @@ Goal: choose a level from evidence.
 **Q:** What is the difference between DPO and ORPO?
 **A:** Both align a model with preferences. DPO trains on chosen versus rejected pairs relative to a frozen reference model. ORPO adds an odds-ratio preference term to the supervised loss, so it needs no separate reference model and one training stage.
 
+
+**Q:** How do top-p and min-p differ?
+**A:** Top-p keeps the smallest set of tokens whose probabilities add up to p. Min-p keeps tokens whose probability is at least a fraction of the top token's, so the pool narrows when the model is confident and widens when it is unsure.
+
+**Q:** What is verbalized sampling, and what is it for?
+**A:** A prompting technique that asks the model for several answers with probabilities and then samples from them, to counter the narrow, typical answers that preference tuning can produce. I would test it on my own task, because the probabilities it states are not calibrated.
+
+**Q:** Compare soft-label and hard-label distillation.
+**A:** Soft-label matches the teacher's full probability distribution, passing on its uncertainty, but needs those probabilities and a lot of storage. Hard-label uses only the teacher's chosen outputs, which is cheap and works through an API, but the student learns no uncertainty.
+
 ## Quiz
 ### What is a base model?
 - [ ] A model that always refuses
@@ -614,3 +739,4 @@ Goal: choose a level from evidence.
 - Jurafsky and Martin, Speech and Language Processing (3rd ed. draft): https://web.stanford.edu/~jurafsky/slp3/
 - llama.cpp quantization documentation: https://github.com/ggml-org/llama.cpp
 - Andrej Karpathy, Neural Networks: Zero to Hero (builds a GPT): https://karpathy.ai/zero-to-hero.html
+- Daily Dose of Data Science, AI Engineering: System Design Patterns for LLMs, RAG and Agents (free book; only its opening sections, through prompt engineering, were available to read here). Verbalized sampling is from the paper it summarises; read the paper before relying on the reported numbers.

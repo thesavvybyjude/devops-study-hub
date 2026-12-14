@@ -831,6 +831,110 @@
     ],
     "hint": "It lists processes and memory."
    }
+  },
+  {
+   "concept": "Autoencoders: compress, denoise and spot anomalies",
+   "title": "Autoencoders: compress, denoise and spot anomalies",
+   "examples": [
+    "A linear autoencoder, denoising and anomaly flags in NumPy"
+   ],
+   "body": "An **autoencoder** is a network trained to rebuild its own input through a narrow middle layer (the bottleneck or code). Because the code is smaller than the input, the network must keep the most useful structure and drop the rest, so it learns a compressed representation without labels. With purely linear layers and a squared-error loss it ends up learning the same subspace as PCA; non-linear layers can follow curved structure.\n\nThree practical variants matter. A **denoising autoencoder** is fed a corrupted input but scored against the clean one, which stops it from just copying. A **sparse** autoencoder penalises active units so few of them fire at once. A **variational autoencoder** learns a distribution in the code space so you can sample new items. For **anomaly detection**, train only on normal data and flag rows whose reconstruction error is far above the usual range, since the model has never learned to rebuild them. Choose the threshold on held-out normal data (for example a high percentile) and check it against known bad cases, because a model with a wide bottleneck can rebuild anything.",
+   "motion": {
+    "title": "Autoencoders: compress, denoise and spot anomalies",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Encode to a small code",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Decode back",
+      "icon": "box",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare with the input",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Flag a large error",
+      "icon": "eye",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The bottleneck forces the network to keep only the important structure.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A denoising autoencoder reconstructs the clean version of a noisy input.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Rows that rebuild badly are anomaly candidates.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "To detect anomalies with an autoencoder, you flag rows with a large reconstruction ___",
+    "code": "score = reconstruction____(row)  # the difference between input and rebuilt output",
+    "answers": [
+     [
+      "error"
+     ]
+    ],
+    "hint": "Train on normal data only and set the threshold on held-out normal rows."
+   }
   }
  ]
 }

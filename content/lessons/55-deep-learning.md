@@ -162,6 +162,21 @@ Good practice scales with project size: fix **random seeds**, log the **learning
 <!-- ex: 6 -->
 <!-- q: Which command line tool shows GPU memory use and utilisation on NVIDIA machines? | $ ___-smi | nvidia | It lists processes and memory. -->
 
+### Autoencoders: compress, denoise and spot anomalies
+An **autoencoder** is a network trained to rebuild its own input through a narrow middle layer (the bottleneck or code). Because the code is smaller than the input, the network must keep the most useful structure and drop the rest, so it learns a compressed representation without labels. With purely linear layers and a squared-error loss it ends up learning the same subspace as PCA; non-linear layers can follow curved structure.
+
+Three practical variants matter. A **denoising autoencoder** is fed a corrupted input but scored against the clean one, which stops it from just copying. A **sparse** autoencoder penalises active units so few of them fire at once. A **variational autoencoder** learns a distribution in the code space so you can sample new items. For **anomaly detection**, train only on normal data and flag rows whose reconstruction error is far above the usual range, since the model has never learned to rebuild them. Choose the threshold on held-out normal data (for example a high percentile) and check it against known bad cases, because a model with a wide bottleneck can rebuild anything.
+
+- **Bottleneck:** forces a compressed code; too wide and it just copies.
+- **Denoising:** corrupt the input, reconstruct the clean target.
+- **Anomaly detection:** high reconstruction error on rows unlike the training data.
+- **Variational:** a distribution in code space for sampling.
+
+<!-- flow: Encode to a small code:gear|Decode back:box|Compare with the input:chart|Flag a large error:eye -->
+<!-- say: The bottleneck forces the network to keep only the important structure. | A denoising autoencoder reconstructs the clean version of a noisy input. | Rows that rebuild badly are anomaly candidates. -->
+<!-- ex: 7 -->
+<!-- q: To detect anomalies with an autoencoder, you flag rows with a large reconstruction ___ | score = reconstruction____(row)  # the difference between input and rebuilt output | error | Train on normal data only and set the threshold on held-out normal rows. -->
+
 ## Commands and examples
 ### A neural network and backpropagation in NumPy
 Learns XOR, which no single linear layer can. If it cannot overfit this, there is a bug.
@@ -324,6 +339,46 @@ if torch.cuda.is_available():
 PY
 ```
 
+### A linear autoencoder, denoising and anomaly flags in NumPy
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+
+# 200 points near a 2-D plane inside 6-D space, plus a few off-plane outliers.
+basis = rng.normal(size=(2, 6))
+Z = rng.normal(size=(200, 2))
+X = Z @ basis + 0.05 * rng.normal(size=(200, 6))
+outliers = rng.normal(size=(5, 6)) * 2.0
+X_all = np.vstack([X, outliers])
+mu = X.mean(0); Xc = X - mu
+
+# A linear autoencoder 6 -> 2 -> 6 trained by gradient descent.
+W1 = rng.normal(scale=0.1, size=(6, 2)); W2 = rng.normal(scale=0.1, size=(2, 6))
+lr = 0.02
+for step in range(3000):
+    H = Xc @ W1; R = H @ W2; err = R - Xc
+    gW2 = H.T @ err / len(Xc); gW1 = Xc.T @ (err @ W2.T) / len(Xc)
+    W1 -= lr * gW1; W2 -= lr * gW2
+recon = lambda A: (((A - mu) @ W1) @ W2)
+mse = lambda A: ((recon(A) - (A - mu)) ** 2).mean(1)
+print("training reconstruction error: %.4f" % mse(X).mean())
+print("outlier reconstruction error:  %.4f" % mse(outliers).mean())
+thr = np.percentile(mse(X), 99)
+print("flagged as anomalies: %d of %d outliers, %d of %d normal rows" %
+      ((mse(outliers) > thr).sum(), len(outliers), (mse(X) > thr).sum(), len(X)))
+
+# A denoising autoencoder trains on corrupted inputs and targets the clean ones.
+noisy = Xc + 0.3 * rng.normal(size=Xc.shape)
+W1d = rng.normal(scale=0.1, size=(6, 2)); W2d = rng.normal(scale=0.1, size=(2, 6))
+for step in range(3000):
+    n = Xc + 0.3 * rng.normal(size=Xc.shape)
+    H = n @ W1d; err = H @ W2d - Xc
+    gW2 = H.T @ err / len(Xc); gW1 = n.T @ (err @ W2d.T) / len(Xc)
+    W1d -= lr * gW1; W2d -= lr * gW2
+print("noisy input error: %.4f -> after denoising: %.4f" %
+      (((noisy - Xc) ** 2).mean(), (((noisy @ W1d) @ W2d - Xc) ** 2).mean()))
+```
+
 ## Try it
 ### Lab 1: Overfit one batch
 Goal: use the most useful debugging trick.
@@ -423,6 +478,10 @@ Goal: survive a crash.
 
 **Q:** Why do transformers replace RNNs for most language tasks?
 **A:** Self-attention processes all tokens in parallel and links distant tokens directly, so training is faster and long-range dependencies are easier to learn than with sequential recurrence.
+
+
+**Q:** How can an autoencoder find anomalies?
+**A:** Train it only on normal data so it learns to rebuild that pattern. Rows it rebuilds badly, with a reconstruction error above a threshold chosen on held-out normal data, are anomaly candidates. A bottleneck that is too wide would let it rebuild anything, so I check the threshold against known bad cases.
 
 ## Quiz
 ### What does the backward pass compute?

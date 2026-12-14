@@ -307,6 +307,21 @@ Cost control is also a design task. **Model routing** sends easy, short, single-
 <!-- ex: 15 -->
 <!-- q: Sending a task to a bigger model only after a check fails is called ___ | strategy = '___ on failed checks'  # cheap first, then move up | escalation | Pair it with a measured test set. -->
 
+### Five levels of agency, six building blocks and three kinds of memory
+A useful way to size an agent project is to ask who decides what happens next. At level one, a **basic responder**, a person fixes the flow and the model only writes text. At level two, a **router**, the person defines the paths and the model picks one. At level three, **tool calling**, the person defines the tools and the model chooses which to use and with what arguments. At level four, **multi-agent**, a manager agent decides the next step among agents whose roles a person defined. At level five, **autonomous**, the model writes and runs new code and a person sets only limits. Each step up gives more flexibility and less predictability, so each needs more controls: logging and a step limit at every level, an allow-list and argument checks from level three, per-agent budgets and handoff rules from level four, and a sandbox with human approval for new code at level five. Start at the lowest level that solves the task.
+
+A common checklist of building blocks is a clear **role**, a narrow **focus**, a small set of useful **tools** (more tools can confuse the model), **cooperation** between specialists, **guardrails** (limits, validation, fallbacks) and **memory**. Memory is usually split three ways: **short-term** (this run), **long-term** (kept across runs, such as user preferences) and **entity** memory (facts about named things such as a customer or repository). Decide which kinds a build needs, where each is stored, and how stale entries get corrected.
+
+- **Levels:** responder, router, tool caller, multi-agent, autonomous.
+- **Controls scale with the level:** more freedom needs more limits.
+- **Blocks:** role, focus, tools, cooperation, guardrails, memory.
+- **Memory:** short-term, long-term, entity.
+
+<!-- flow: Pick the lowest level that works:check|Add controls for that level:gear|Choose memory kinds:db|Test and monitor:chart -->
+<!-- say: More agency means less predictability. | Add controls as the level rises. | Entity memory stores facts about named things. -->
+<!-- ex: 16 -->
+<!-- q: A level-three agent chooses which ___ to call and with what arguments | level = 'the model picks the ___ and its arguments'  # level three | tools | A router only picks a path. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -949,6 +964,47 @@ for t in tasks:
 print(f"routed total ${spent:.6f} versus always-large ${sum(MODELS['large']*t['tokens']/1e6 for t in tasks):.6f}")
 ```
 
+### Classify a system by level of agency and list the controls it needs
+```python
+# Five levels of agency, as who decides what happens next.
+LEVELS = {
+    1: ("basic responder", "human fixes the flow; model only writes text"),
+    2: ("router", "human defines the paths; model picks one"),
+    3: ("tool caller", "human defines the tools; model picks tools and arguments"),
+    4: ("multi-agent", "human defines roles; a manager agent decides the next step"),
+    5: ("autonomous", "model writes and runs new code; human sets limits only"),
+}
+
+def level_of(system):
+    if system.get("writes_and_runs_new_code"): return 5
+    if system.get("manager_agent") and system.get("sub_agents", 0) >= 2: return 4
+    if system.get("tools", 0) >= 1 and system.get("model_chooses_tools"): return 3
+    if system.get("paths", 0) >= 2 and system.get("model_picks_path"): return 2
+    return 1
+
+def controls_needed(level):
+    base = ["logging", "step limit"]
+    if level >= 3: base += ["tool allow-list", "argument validation"]
+    if level >= 4: base += ["per-agent budgets", "handoff rules"]
+    if level >= 5: base += ["sandbox", "human approval for new code"]
+    return base
+
+# Memory kinds a build needs to decide on.
+MEMORY = {"short-term": "this run only", "long-term": "survives runs", "entity": "facts about named things (a customer, a repo)"}
+
+systems = {
+    "faq bot": {},
+    "support router": {"paths": 3, "model_picks_path": True},
+    "research agent": {"tools": 3, "model_chooses_tools": True},
+    "report crew": {"manager_agent": True, "sub_agents": 3, "tools": 2, "model_chooses_tools": True},
+    "code agent": {"writes_and_runs_new_code": True, "tools": 4, "model_chooses_tools": True},
+}
+for name, s in systems.items():
+    lv = level_of(s)
+    print("%-15s level %d (%s) -> %s" % (name, lv, LEVELS[lv][0], ", ".join(controls_needed(lv))))
+print("memory kinds:", ", ".join("%s = %s" % kv for kv in MEMORY.items()))
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -1094,6 +1150,10 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 **Q:** When would you use model routing?
 **A:** When tasks vary in difficulty and cost matters. Easy single-step tasks go to a small model, hard or tool-heavy ones to a larger model, and I escalate when a check on the cheaper answer fails. I compare routed cost and quality with always-large on my own test set.
 
+
+**Q:** How do you decide how much autonomy an agent should have?
+**A:** I use the lowest level that solves the task: a fixed flow, then a router, then tool calling, then multiple agents, and code-writing autonomy last. Each level up needs more controls, such as an allow-list, per-agent budgets, and a sandbox with approval for generated code.
+
 ## Quiz
 ### What best describes an agent compared with a workflow?
 - [ ] An agent never uses tools
@@ -1212,3 +1272,4 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - Papers behind the patterns here (verified: Reflexion, arXiv 2303.11366; the others are cited from memory, so check the titles): ReAct (arXiv 2210.03629), Chain-of-Thought prompting (arXiv 2201.11903), Tree of Thoughts (arXiv 2305.10601), Toolformer (arXiv 2302.04761), Generative Agents (arXiv 2304.03442).
 - Anthropic Engineering: effective harnesses for long-running agents (anthropic.com/engineering/effective-harnesses-for-long-running-agents) and harness design for long-running application development (anthropic.com/engineering/harness-design-long-running-apps).
 - Agent2Agent protocol documentation (a2a-protocol.org) and the Microsoft Agent Framework handoff orchestration docs (learn.microsoft.com/agent-framework).
+- Daily Dose of Data Science, The Illustrated Guidebook to AI Agents (free ebook; its 12 project walkthroughs are CrewAI tutorials and were skimmed, not rebuilt).

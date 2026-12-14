@@ -1039,6 +1039,214 @@
     ],
     "hint": "The model memorises training examples."
    }
+  },
+  {
+   "concept": "Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back",
+   "title": "Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back",
+   "examples": [
+    "Sampling filters, penalties and verbalized sampling in plain Python"
+   ],
+   "body": "Beyond temperature, several filters decide which tokens may be sampled. **Top-k** keeps the k most likely tokens. **Top-p** (nucleus) keeps the smallest set whose probabilities add up to p, so the pool grows when the model is unsure. **Min-p** keeps tokens that are at least a set fraction as likely as the top token, so it tightens when the model is confident and loosens when it is not. **Frequency penalty** lowers a token's score more each time it has appeared, and **presence penalty** applies a flat reduction once it has appeared at all; both fight repetition. **Stop sequences** end generation at an exact marker, which keeps structured output from spilling extra text. Search strategies differ too: greedy always takes the top token and can loop, sampling adds variety, **beam search** keeps several partial sequences to find a higher-probability whole sentence (suited to translation), and **contrastive search** penalises tokens too similar to what has been written to reduce repetition in long text.\n\nAlignment training often narrows answers: people tend to prefer familiar, predictable replies, so a preference-trained model can collapse towards a few typical responses (mode collapse). **Verbalized sampling** is a prompting workaround: instead of asking for one answer, ask for several answers each with a probability, then sample from them. In the paper behind it, this raised diversity without extra training, though results depend on the model and task, so test it on yours. Note that a model's stated probabilities are not calibrated; they are a device for spreading the options, not measurements.",
+   "motion": {
+    "title": "Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Model gives probabilities",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Filter with top-k, top-p or min-p",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Apply penalties",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Sample or search",
+      "icon": "box",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Min-p tightens when the model is confident.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Penalties push against repeating tokens.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Verbalized sampling asks for a distribution, not one answer.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "A filter that keeps tokens at least a fraction as likely as the top token is called ___ sampling",
+    "code": "sampler = '___'  # threshold follows the model's confidence",
+    "answers": [
+     [
+      "min-p"
+     ]
+    ],
+    "hint": "Top-p uses a fixed probability mass instead."
+   }
+  },
+  {
+   "concept": "Distillation: soft labels, hard labels and co-distillation",
+   "title": "Distillation: soft labels, hard labels and co-distillation",
+   "examples": [
+    "Soft-label, hard-label and mixed distillation losses"
+   ],
+   "body": "**Distillation** trains a smaller student to imitate a larger teacher. With **soft-label** distillation the student matches the teacher's whole probability distribution at every position, which passes on its doubt (for example that a second answer is also plausible). It needs the teacher's output probabilities, and storing them for a whole corpus is enormous, so it is often done on the fly. With **hard-label** distillation the student only learns the teacher's chosen token or generated text, which is cheap and works with a closed model's outputs, but loses the teacher's uncertainty; training smaller models on a stronger model's generated answers is a common form of it. With **co-distillation** the teacher and student train together, the student matching the teacher's probabilities while the teacher still learns from real labels, usually mixing both loss signals. Check the licence of any teacher's outputs before you train on them.",
+   "motion": {
+    "title": "Distillation: soft labels, hard labels and co-distillation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Teacher produces outputs",
+      "icon": "gear",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Student learns to match",
+      "icon": "users",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Mix with real labels",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Evaluate the student",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Soft labels carry the teacher's doubt.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Hard labels are cheap but lose it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Co-distillation trains both at once.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Matching the teacher's full probability distribution rather than only its chosen token is called ___-label distillation",
+    "code": "loss = kl(teacher_probs, student_probs)  # ___-label distillation",
+    "answers": [
+     [
+      "soft"
+     ]
+    ],
+    "hint": "Hard-label keeps only the chosen token."
+   }
   }
  ]
 }

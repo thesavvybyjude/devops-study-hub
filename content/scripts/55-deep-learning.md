@@ -1,7 +1,7 @@
 ---
 module: deep-learning
 title: AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)
-length: 50
+length: 55
 hook_style: problem-first
 character: Halima
 ---
@@ -18,6 +18,7 @@ character: Halima
 | 6 | The loader hands over a batch. | PYTORCH: TENSORS, AUTO | The DataLoader batch node lights up | diagram: PyTorch: tensors, autograd and the training loop | 5 |
 | 7 | Define the layers. | TENSORFLOW, KERAS, JAX | The Define layers node lights up | diagram: TensorFlow, Keras, JAX and choosing a framework | 5 |
 | 8 | Start with a small model and a small dataset. | GPUS, MEMORY AND GOOD  | The Small model first node lights up | diagram: GPUs, memory and good practice | 5 |
+| 9 | The bottleneck forces the network to keep only the important structure. | AUTOENCODERS: COMPRESS | The Encode to a small code node lights up | diagram: Autoencoders: compress, denoise and spot anomalies | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)

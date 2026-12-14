@@ -183,6 +183,21 @@ Interviews and real projects keep returning to a handful of older tools. **Multi
 <!-- ex: 6 -->
 <!-- q: A rule's lift above 1 means the items appear together ___ than chance | lift = '___'  # more or less | more | Lift is confidence divided by the base rate. -->
 
+### Kernels, polynomial features, voting and learning curves
+When a straight line cannot separate the classes, you can bend the problem instead of the model. **Polynomial features** add products of the inputs (squares, cross terms) so a linear model can draw a curved boundary, at the cost of many more columns. A **kernel** gets a similar effect without building those columns: a support vector machine with an RBF kernel scores how close two points are, so it can carve flexible regions. Its two main settings pull in opposite directions: **C** sets how strictly it punishes training mistakes, and **gamma** sets how local each point's influence is (a large gamma tends to overfit). Always scale features first, because kernels are distance based.
+
+A **voting ensemble** combines different models by majority (hard voting) or by averaging probabilities (soft voting). It helps most when the members make different mistakes, and it is not guaranteed to beat the best single member. **Learning curves** plot training and validation scores as the training set grows, and they tell you what to do next: a large, persistent gap means variance (overfitting, so simplify or regularise, and more data helps only if the gap is closing), while both scores low and close means bias (use a richer model or better features).
+
+- **Polynomial features:** curved boundaries for linear models; many columns.
+- **RBF kernel SVM:** local, flexible; tune C and gamma; scale first.
+- **Voting:** hard (majority) or soft (average probabilities); diverse members.
+- **Learning curve:** gap shows variance, low plateau shows bias.
+
+<!-- flow: Scale the features:gear|Try a kernel or polynomial terms:box|Check the learning curve:chart|Vote only if members differ:users -->
+<!-- say: Kernels bend the boundary without building every column. | A big gap between train and validation means variance. | An ensemble is not guaranteed to beat its best member. -->
+<!-- ex: 7 -->
+<!-- q: In an RBF SVM, a very large ___ makes each point's influence very local and tends to overfit | model = SVC(kernel='rbf', ___=50)  # how local each point's influence is | gamma | C controls how strictly mistakes are punished. -->
+
 ## Commands and examples
 ### Frame the problem: baseline first
 A dummy model sets the bar. Here accuracy looks excellent and means nothing.
@@ -351,6 +366,42 @@ mae = lambda p: float(np.abs(test - p).mean())
 print(f"naive MAE {mae(naive):.2f}, seasonal naive MAE {mae(seasonal):.2f}")
 ```
 
+### Kernels, a voting ensemble and a learning curve on curved data
+Needs scikit-learn; numbers vary a little between versions.
+```python
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split, learning_curve
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler, PolynomialFeatures
+from sklearn.svm import SVC
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import VotingClassifier
+
+X, y = make_moons(n_samples=600, noise=0.25, random_state=0)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
+
+linear = make_pipeline(StandardScaler(), LogisticRegression())
+poly = make_pipeline(PolynomialFeatures(3), StandardScaler(), LogisticRegression(max_iter=1000))
+rbf = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=1.0, gamma=1.0))
+for name, m in (("linear", linear), ("poly-3 features", poly), ("rbf kernel", rbf)):
+    print("%-16s test accuracy %.3f" % (name, m.fit(Xtr, ytr).score(Xte, yte)))
+
+vote = VotingClassifier([("lr", poly), ("svm", rbf), ("tree", DecisionTreeClassifier(max_depth=4, random_state=0))],
+                        voting="hard")
+print("hard voting      test accuracy %.3f" % vote.fit(Xtr, ytr).score(Xte, yte))
+
+# Learning curve: gap between train and validation says what to do next.
+sizes, tr, va = learning_curve(DecisionTreeClassifier(random_state=0), Xtr, ytr,
+                               train_sizes=[0.2, 0.6, 1.0], cv=5)
+for s, a, b in zip(sizes, tr.mean(1), va.mean(1)):
+    print("n=%3d train %.2f validation %.2f gap %.2f" % (s, a, b, a - b))
+gap = (tr.mean(1) - va.mean(1))[-1]
+print("train is perfect and the gap stays near %.2f as n grows: more rows barely help; limit depth or add regularisation" % gap)
+print("note: voting beat linear but not the best single member here; an ensemble is not guaranteed to win")
+```
+
 ## Try it
 ### Lab 1: Baseline then model
 Goal: prove a model adds value.
@@ -454,6 +505,13 @@ Goal: put the ML Test Score ideas into code.
 **Q:** How do you detect and treat multicollinearity?
 **A:** Check pairwise correlations and the variance inflation factor, then drop or combine redundant features, or use regularisation or a tree-based model.
 
+
+**Q:** When would you use a kernel SVM instead of adding polynomial features?
+**A:** When the boundary is curved and adding many polynomial columns would be slow or noisy. An RBF kernel gets flexible boundaries from point-to-point similarity, but I scale the features first and tune C and gamma with cross-validation.
+
+**Q:** How do you read a learning curve?
+**A:** If training is near perfect and validation stays well below it, the gap is variance, so I simplify or regularise and check whether more data closes the gap. If both scores are low and close, it is bias, so I need a richer model or better features.
+
 ## Quiz
 ### What is the main danger of judging a fraud model by accuracy when only 2% of cases are fraud?
 - [ ] Accuracy is too hard to compute
@@ -547,3 +605,4 @@ Goal: put the ML Test Score ideas into code.
 - Breck et al., The ML Test Score: A Rubric for ML Production Readiness and Technical Debt Reduction (Google Research).
 - Aurélien Géron, Hands-On Machine Learning with Scikit-Learn, Keras and TensorFlow (O'Reilly).
 - Andrew Ng, Machine Learning Specialization (Coursera, DeepLearning.AI).
+- Hands-On Machine Learning with Scikit-Learn and TensorFlow (Aurelien Geron, first edition): chapters on SVMs, ensembles, dimensionality reduction and autoencoders. The TensorFlow code in that edition is outdated; use the concepts and the current Keras documentation.

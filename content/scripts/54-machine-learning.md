@@ -1,7 +1,7 @@
 ---
 module: machine-learning
 title: AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)
-length: 55
+length: 60
 hook_style: problem-first
 character: Halima
 ---
@@ -19,6 +19,7 @@ character: Halima
 | 7 | Decide which few settings to search. | TUNING, IMBALANCE AND  | The Define search space node lights up | diagram: Tuning, imbalance and model selection | 5 |
 | 8 | Decide the metrics before the model. | ENGINEERING ML WELL: G | The Metrics first node lights up | diagram: Engineering ML well: Google's rules and the ML Test Score | 5 |
 | 9 | Correlated features hide each other's effect, so measure VIF. | MORE CLASSIC TOOLS: CO | The Check correlation node lights up | diagram: More classic tools: collinearity, elastic net, AdaBoost, association rules, time series and HMMs | 5 |
+| 10 | Kernels bend the boundary without building every column. | KERNELS, POLYNOMIAL FE | The Scale the features node lights up | diagram: Kernels, polynomial features, voting and learning curves | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: DevOps Study Hub (github.com/thesavvybyjude/devops-study-hub)
