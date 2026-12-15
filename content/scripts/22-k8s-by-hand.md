@@ -1,7 +1,7 @@
 ---
 module: k8s-by-hand
 title: Kubernetes by Hand: kubeadm, etcd and Upgrades
-length: 70
+length: 80
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,8 @@ character: Halima
 | 10 | Each Pod gets a stable name. | STATEFULSETS | The StatefulSet node lights up | diagram: StatefulSets | 5 |
 | 11 | A RoleBinding links a user to a Role. | RBAC | The User node lights up | diagram: RBAC | 5 |
 | 12 | etcdctl snapshot save writes a file. | ETCD BACKUP AND RESTOR | The etcd node lights up | diagram: etcd backup and restore | 5 |
+| 13 | Upgrade the control plane first. | UPGRADING NODE BY NODE | The Control plane node lights up | diagram: Upgrading node by node | 5 |
+| 14 | Stop a component or expire a certificate in a lab. | BREAKING IT ON PURPOSE | The Break one thing node lights up | diagram: Breaking it on purpose | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

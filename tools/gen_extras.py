@@ -73,6 +73,20 @@ def md_specs(nid, concepts, cmd):
         specs.append((h, flow, [x.strip() for x in say.split(' | ')] if say else [], exs, qq))
     return specs
 
+def write_script(nid, pages):
+    # short video script (text only, not rendered into a video): one beat per page, no cap
+    t = open(os.path.join(C, 'lessons', nid + '.md')).read()
+    title = re.search(r'^title: "?(.+?)"?$', t, re.M).group(1)
+    rows = []
+    for i, p in enumerate(pages, 1):
+        for s in p['motion']['steps'][:1]:
+            rows.append(f"| {len(rows)+1} | {s['say']} | {p['title'].upper()[:22]} | The {p['motion']['nodes'][0]['label']} node lights up | diagram: {p['title']} | 5 |")
+    sc = (f"---\nmodule: {nid[3:]}\ntitle: {title}\nlength: {len(rows)*5+10}\nhook_style: problem-first\ncharacter: Halima\n---\n\n"
+          f"**Topic tag:** MODULE {nid[:2]} / {nid[3:].upper()}\n\n| # | VO line | Pill label | Visual | Screen asset | Sec |\n|---|---|---|---|---|---|\n"
+          + '\n'.join(rows) + f"\n\n**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT\n**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)\n"
+          f"**Caption:** Module {nid[:2]} of the Study Hub: {title}.\n**On-screen terms:** {', '.join(p['title'].lower() for p in pages[:6])}\n**Motion notes:**\n- Each beat reuses the matching motion diagram from the module.\n")
+    open(os.path.join(C, 'scripts', nid + '.md'), 'w').write(sc)
+
 def main():
     import glob
     mdl = {os.path.basename(f)[:-3] for f in glob.glob(os.path.join(C, 'lessons', '*.md')) if int(os.path.basename(f)[:2]) >= 50}
@@ -83,7 +97,10 @@ def main():
     for nid, specs in todo.items():
         concepts, examples, cmd = concept_headings(nid)
         if len(concepts) > len(specs) and nid < '50':
-            continue  # hand-extended module: its extra pages were appended to content/extras by hand
+            # hand-extended module: its extra pages were appended to content/extras by hand, so only rewrite the script
+            pages = json.load(open(os.path.join(C, 'extras', nid + '.json')))['pages']
+            write_script(nid, pages)
+            continue
         assert len(concepts) == len(specs), (nid, len(concepts), len(specs))
         pages = []
         for h, (title, spec, says, exs, ex) in zip(concepts, specs):
@@ -99,20 +116,7 @@ def main():
                 page['exercise'] = {'q': q, 'code': code, 'answers': answers, 'hint': hint}
             pages.append(page)
         json.dump({'pages': pages}, open(os.path.join(C, 'extras', nid + '.json'), 'w'), ensure_ascii=False, indent=1)
-        # short video script (text only, not rendered into a video)
-        t = open(os.path.join(C, 'lessons', nid + '.md')).read()
-        title = re.search(r'^title: "?(.+?)"?$', t, re.M).group(1)
-        rows = []
-        for i, p in enumerate(pages, 1):
-            for s in p['motion']['steps'][:1]:
-                rows.append(f"| {len(rows)+1} | {s['say']} | {p['title'].upper()[:22]} | The {p['motion']['nodes'][0]['label']} node lights up | diagram: {p['title']} | 5 |")
-            if len(rows) >= 12:
-                break
-        sc = (f"---\nmodule: {nid[3:]}\ntitle: {title}\nlength: {len(rows)*5+10}\nhook_style: problem-first\ncharacter: Halima\n---\n\n"
-              f"**Topic tag:** MODULE {nid[:2]} / {nid[3:].upper()}\n\n| # | VO line | Pill label | Visual | Screen asset | Sec |\n|---|---|---|---|---|---|\n"
-              + '\n'.join(rows) + f"\n\n**Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT\n**CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)\n"
-              f"**Caption:** Module {nid[:2]} of the Study Hub: {title}.\n**On-screen terms:** {', '.join(p['title'].lower() for p in pages[:6])}\n**Motion notes:**\n- Each beat reuses the matching motion diagram from the module.\n")
-        open(os.path.join(C, 'scripts', nid + '.md'), 'w').write(sc)
+        write_script(nid, pages)
         print(nid, len(pages), 'pages')
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 ---
 module: monitoring-deep
 title: Monitoring Deep Dive: PromQL, Alertmanager, LogQL and Traces
-length: 70
+length: 75
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,7 @@ character: Halima
 | 10 | A request passes through services. | TRACES | The Request node lights up | diagram: Traces | 5 |
 | 11 | USE asks utilization, saturation, errors. | USE AND RED | The Resource node lights up | diagram: USE and RED | 5 |
 | 12 | Start at the user symptom. | INVESTIGATING WITH MET | The Symptom node lights up | diagram: Investigating with metrics | 5 |
+| 13 | Node metrics show machine USE. | WATCHING KUBERNETES | The node_exporter node lights up | diagram: Watching Kubernetes | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

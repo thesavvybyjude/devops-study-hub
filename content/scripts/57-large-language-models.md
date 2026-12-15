@@ -1,7 +1,7 @@
 ---
 module: large-language-models
 title: AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)
-length: 70
+length: 95
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,11 @@ character: Halima
 | 10 | Most fine-tuning quality is decided by the data. | THE FINE-TUNING PIPELI | The Prepare and split data node lights up | diagram: The fine-tuning pipeline from data to monitoring | 5 |
 | 11 | Min-p tightens when the model is confident. | DECODING IN DEPTH: TOP | The Model gives probabilities node lights up | diagram: Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back | 5 |
 | 12 | Soft labels carry the teacher's doubt. | DISTILLATION: SOFT LAB | The Teacher produces outputs node lights up | diagram: Distillation: soft labels, hard labels and co-distillation | 5 |
+| 13 | Prediction training stores facts in the direction they were written. | MENTAL MODELS FOR LLMS | The Fact in text node lights up | diagram: Mental models for LLMs: one-way knowledge, fast thinking and the context window as memory | 5 |
+| 14 | Several samples give several answers. | SPENDING MORE COMPUTE  | The Question node lights up | diagram: Spending more compute at answer time: sampling and majority vote | 5 |
+| 15 | People pick the better of two answers and a reward model learns that taste. | PREFERENCE TUNING IN D | The Preference pairs node lights up | diagram: Preference tuning in detail: reward models, PPO and the KL leash | 5 |
+| 16 | The model writes several answers to the same problem. | REINFORCEMENT LEARNING | The Prompt node lights up | diagram: Reinforcement learning with checkable rewards: GRPO and reasoning models | 5 |
+| 17 | A model can sound sure when it is wrong. | HALLUCINATION, ABSTENT | The Question node lights up | diagram: Hallucination, abstention and tokens to think | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

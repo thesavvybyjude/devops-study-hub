@@ -1,7 +1,7 @@
 ---
 module: pet-projects
 title: Ten Pet Projects on Real Machines
-length: 70
+length: 85
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,9 @@ character: Halima
 | 10 | Terraform creates the machine. | PROJECT 6: MACHINE FRO | The Terraform node lights up | diagram: Project 6: Machine from code | 5 |
 | 11 | Back up to a second place. | PROJECT 7: BACKUPS | The Data node lights up | diagram: Project 7: Backups | 5 |
 | 12 | Two namespaces on two networks. | PROJECT 8: NETWORK LAB | The Inside ns node lights up | diagram: Project 8: Network lab | 5 |
+| 13 | Host your own repositories. | PROJECT 9: OWN GIT SER | The Gitea node lights up | diagram: Project 9: Own Git server | 5 |
+| 14 | Inject a fault. | PROJECT 10: PRACTICE I | The Break something node lights up | diagram: Project 10: Practice incident | 5 |
+| 15 | Polish about three projects. | PORTFOLIO | The Three best node lights up | diagram: Portfolio | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

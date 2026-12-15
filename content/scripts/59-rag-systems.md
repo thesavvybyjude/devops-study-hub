@@ -1,7 +1,7 @@
 ---
 module: rag-systems
 title: AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)
-length: 70
+length: 85
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,9 @@ character: Halima
 | 10 | One phrasing can miss a passage that another finds. | QUERY TRANSLATION: MUL | The Question node lights up | diagram: Query translation: multi-query, fusion, decomposition, step-back and HyDE | 5 |
 | 11 | A router picks the right source from a short list. | ROUTING AND QUERY CONS | The Question node lights up | diagram: Routing and query construction: pick the source, write the filter | 5 |
 | 12 | A summary can be a better thing to search than the full text. | SMARTER INDEXES: MULTI | The Chunks node lights up | diagram: Smarter indexes: multi-representation, RAPTOR trees and late interaction | 5 |
+| 13 | Grading passages stops bad context reaching the model. | CORRECTIVE AND SELF-CH | The Retrieve node lights up | diagram: Corrective and self-checking RAG: grade, rewrite, fall back, regenerate | 5 |
+| 14 | A chunk can lose the name that identifies it. | CONTEXT-AWARE CHUNKS A | The Chunk node lights up | diagram: Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG | 5 |
+| 15 | Every chunk gets an id built from its content and model version. | DETERMINISTIC CHUNK ID | The Documents node lights up | diagram: Deterministic chunk ids and incremental updates | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

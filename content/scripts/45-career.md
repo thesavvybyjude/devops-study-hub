@@ -1,7 +1,7 @@
 ---
 module: career
 title: Career: Interviews, CV and the Job Hunt
-length: 70
+length: 95
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,11 @@ character: Halima
 | 10 | Ask about anything unclear. | TAKE-HOME AND LIVE TAS | The Read the brief node lights up | diagram: Take-home and live tasks | 5 |
 | 11 | Ask how on-call and deploys work. | YOUR QUESTIONS FOR THE | The On-call node lights up | diagram: Your questions for them | 5 |
 | 12 | Make a list of companies. | JOB-SEARCH METHOD | The Target list node lights up | diagram: Job-search method | 5 |
+| 13 | Share what you build. | NETWORKING | The Be visible node lights up | diagram: Networking | 5 |
+| 14 | Read salary, duties and notice. | OFFERS AND GROWTH | The Offer node lights up | diagram: Offers and growth | 5 |
+| 15 | Never claim skills you do not have. | HONEST AND SUSTAINABLE | The Honest claims node lights up | diagram: Honest and sustainable | 5 |
+| 16 | Employers hire the value they can see quickly. | EMPLOYABILITY POSITION | The Expertise node lights up | diagram: Employability positioning and the LinkedIn audit | 5 |
+| 17 | A CV helps someone decide quickly. | THE CV AS A DECISION D | The Read the vacancy node lights up | diagram: The CV as a decision document: tailoring, consistency and ATS | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

@@ -1,7 +1,7 @@
 ---
 module: oncall-final
 title: On-Call Shift and Final Practical
-length: 70
+length: 80
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,8 @@ character: Halima
 | 10 | Say what you will do. | SAFE CHANGES | The Announce node lights up | diagram: Safe changes | 5 |
 | 11 | Each alert links to a short checklist. | RUNBOOKS | The Alert node lights up | diagram: Runbooks | 5 |
 | 12 | You hit a limit of knowledge or time. | ESCALATION | The Limit reached node lights up | diagram: Escalation | 5 |
+| 13 | Write what happened with times. | BLAMELESS POSTMORTEM | The Timeline node lights up | diagram: Blameless postmortem | 5 |
+| 14 | Tired people make mistakes. | LOOKING AFTER YOURSELF | The Long incident node lights up | diagram: Looking after yourself | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

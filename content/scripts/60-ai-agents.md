@@ -1,7 +1,7 @@
 ---
 module: ai-agents
 title: AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)
-length: 70
+length: 115
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,15 @@ character: Halima
 | 10 | Context is a budget, so keep only high-signal tokens. | CONTEXT ENGINEERING: S | The Curate the prefix node lights up | diagram: Context engineering: spend the attention budget on purpose | 5 |
 | 11 | Extraction is a filter, not a summary. | LONG-TERM MEMORY THAT  | The Extract what matters node lights up | diagram: Long-term memory that learns: extract, consolidate, retrieve | 5 |
 | 12 | Coordination cost grows faster than the number of agents. | WHEN MORE AGENTS HELP  | The Try one agent first node lights up | diagram: When more agents help and when they cost more | 5 |
+| 13 | A visible plan survives a context reset. | AGENT HARNESS HABITS:  | The Write the plan node lights up | diagram: Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks | 5 |
+| 14 | ReAct alternates thinking, acting and observing. | REASONING AND SELF-COR | The Plan the steps node lights up | diagram: Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion | 5 |
+| 15 | A handoff moves control and an agent-as-tool keeps it. | HANDOFFS, AGENTS AS TO | The Triage the request node lights up | diagram: Handoffs, agents as tools and agent-to-agent protocols | 5 |
+| 16 | Every session starts with no memory, so state lives in files. | LONG-RUNNING AGENTS AN | The Initializer lists features node lights up | diagram: Long-running agents and harness engineering | 5 |
+| 17 | Risk grows from reads to writes to computer use to payments. | ACTION TYPES, COMPUTER | The Classify the action node lights up | diagram: Action types, computer use and routing models by cost | 5 |
+| 18 | More agency means less predictability. | FIVE LEVELS OF AGENCY, | The Pick the lowest level that works node lights up | diagram: Five levels of agency, six building blocks and three kinds of memory | 5 |
+| 19 | Each conversation has its own saved history. | DURABLE SESSIONS AND T | The User message node lights up | diagram: Durable sessions and testing agents without spending tokens | 5 |
+| 20 | A supervisor chooses which specialist works next. | THE SUPERVISOR PATTERN | The Question node lights up | diagram: The supervisor pattern: one coordinator, many specialists | 5 |
+| 21 | Keep the latest messages word for word. | CONVERSATION MEMORY: A | The New message node lights up | diagram: Conversation memory: a recent window plus a rolling summary | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

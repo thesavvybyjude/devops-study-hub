@@ -1,7 +1,7 @@
 ---
 module: agent-evaluation
 title: AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)
-length: 70
+length: 75
 hook_style: problem-first
 character: Halima
 ---
@@ -22,6 +22,7 @@ character: Halima
 | 10 | Execute the code, do not just read it. | PROJECT 11: AN EXECUTI | The Take generated code node lights up | diagram: Project 11: an execution sandbox for code and SQL agents | 5 |
 | 11 | If others cannot reproduce it, it is an opinion. | PROJECT 12: A REPRODUC | The Design probes for failure modes node lights up | diagram: Project 12: a reproducible public teardown | 5 |
 | 12 | Start with whether the goal was met. | WHERE AGENTS BREAK: FI | The Judge the whole task node lights up | diagram: Where agents break: first-failure labels, transition matrices and replaying real conversations | 5 |
+| 13 | Turn a wish into numbers anyone can check. | FROM A FUZZY GOAL TO S | The Fuzzy goal node lights up | diagram: From a fuzzy goal to success criteria, and suspecting the grader first | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)
