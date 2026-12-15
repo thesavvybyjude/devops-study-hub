@@ -5,7 +5,7 @@ group: Bonus Engineering
 order: 68
 level: advanced
 time: 30h
-summary: A twelve-stage backend roadmap with fifteen runnable simulations: consistency and consensus, database internals, events and streaming, API design, caching, concurrency, orchestration, observability and SLOs, security, deployments, scaling and profiling, and how to prove it in a portfolio
+summary: A twelve-stage backend roadmap with eighteen runnable simulations: consistency and consensus, database internals, events and streaming, API design, caching, concurrency, orchestration, observability and SLOs, security, deployments, scaling and profiling, and how to prove it in a portfolio
 ---
 ## Overview
 Backend work pays well because the hard parts are not syntax. They are what happens when machines fail, when two things happen at once, when data grows tenfold and when someone changes a schema while the old code is still running. This module walks through twelve stages that cover that ground, in an order where each stage uses the one before it.
@@ -228,6 +228,54 @@ Good projects to show: a rate limiter with load-test numbers, a small queue or k
 <!-- say: Write the decision down before building. | Show a reproducible benchmark. | List what does not work yet. -->
 <!-- ex:  -->
 <!-- q: What does the D in ADR stand for? | word = 'architecture ___ record' | decision | It records a choice. -->
+
+### CPU-bound against I/O-bound work, threads, processes and the GIL
+Before choosing threads, processes or `asyncio`, ask what the work is waiting for. **I/O-bound** work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. **CPU-bound** work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.
+
+In standard CPython, the **global interpreter lock (GIL)** lets only one thread run Python bytecode at a time. Threads and `asyncio` therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use **processes** (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.
+
+- **I/O-bound:** mostly waiting; threads and asyncio help.
+- **CPU-bound:** mostly computing; processes or native code help.
+- **GIL:** one thread runs Python bytecode at a time in standard CPython.
+- **Process pool:** real parallelism with separate memory.
+- **Measure first:** time the work serially before you add concurrency.
+
+<!-- flow: Work arrives:users|Waiting or computing:eye|Waiting: threads or asyncio:server|Computing: processes:gear|Measure the speedup:chart -->
+<!-- say: First ask whether the work waits or computes. | Waiting overlaps well with threads or asyncio. | Pure Python computing needs processes because of the GIL. | Always time it serially first. -->
+<!-- ex: 15 -->
+<!-- q: Which pool gives real parallelism for CPU-bound pure Python in CPython? | pool = concurrent.futures.___PoolExecutor() | Process | Separate processes, separate GILs. -->
+
+### The LSM read path, Bloom filters and tombstones
+Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (**SSTables**), so a naive read checks each file, newest first. A **Bloom filter** per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.
+
+Deletes are writes too. Removing a key writes a **tombstone** marker that shadows older values, and the space is reclaimed only when **compaction** merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.
+
+- **Read path:** memtable, then files from newest to oldest.
+- **Bloom filter:** definitely absent or maybe present; never a false negative.
+- **False positive:** a wasted file read, not a wrong answer.
+- **Tombstone:** a delete marker that shadows older values.
+- **Compaction:** merges files and finally drops deleted data.
+
+<!-- flow: Lookup a key:users|Memtable:db|Bloom filter per file:shield|Read only maybe-files:server|Compaction merges files:gear -->
+<!-- say: A read may have to check several sorted files. | A Bloom filter skips files that cannot contain the key. | A delete is a tombstone that hides older values. | Compaction merges files and drops dead data. -->
+<!-- ex: 16 -->
+<!-- q: Can a Bloom filter wrongly say a key is absent when it is present? | False negatives: ___ | never | It only errs by saying maybe. -->
+
+### Clocks, causality and process pauses
+Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (**last write wins**), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.
+
+A **Lamport clock** orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects "this happened because of that", though it cannot tell you when two events were truly concurrent (**vector clocks** can). A second trap is the **process pause**: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A **fencing token** (a number that increases with each lock grant, checked by the storage) rejects the late write.
+
+- **Clock skew:** machines disagree about the time.
+- **Last write wins:** simple, but can keep the older value.
+- **Lamport clock:** a counter that respects cause and effect.
+- **Process pause:** a stalled client may wrongly think it still holds a lock.
+- **Fencing token:** an increasing number the storage checks.
+
+<!-- flow: Two nodes write:server|Clocks disagree:eye|Order by causality:gear|Lock with fencing token:shield|Stale writer rejected:check -->
+<!-- say: Server clocks disagree, so timestamps can pick the older write. | A Lamport counter orders events by cause and effect. | A paused client may still think it holds the lock. | A fencing token makes the storage reject its late write. -->
+<!-- ex: 17 -->
+<!-- q: What increasing number lets storage reject a write from a paused lock holder? | A ___ token | fencing | It fences out the stale client. -->
 
 ## Commands and examples
 ### A booking saga with compensations and idempotency keys
@@ -710,6 +758,162 @@ CREATE POLICY tenant_isolation ON docs
 """)
 ```
 
+### Threads, asyncio and processes on I/O-bound and CPU-bound work
+Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Save it as `concurrency.py`.
+```python
+"""I/O-bound work gains from threads and asyncio; CPU-bound work does not gain from threads in CPython (the GIL)."""
+import asyncio, multiprocessing, sys, time
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+
+def io_task(_):
+    time.sleep(0.2)                                   # waiting for a network reply: the CPU is idle
+
+def cpu_task(n):
+    total = 0
+    for i in range(n):
+        total += i * i                                # pure computation: the CPU is busy
+    return total
+
+def timed(fn, *args):
+    t = time.perf_counter(); out = fn(*args); return time.perf_counter() - t, out
+
+def serial_io():   [io_task(i) for i in range(8)]
+def threaded_io():
+    with ThreadPoolExecutor(8) as ex: list(ex.map(io_task, range(8)))
+async def _gather(): await asyncio.gather(*[asyncio.sleep(0.2) for _ in range(8)])
+def async_io():    asyncio.run(_gather())
+
+t_serial, _ = timed(serial_io); t_threads, _ = timed(threaded_io); t_async, _ = timed(async_io)
+print(f"I/O  8 tasks: serial {t_serial:.2f}s  threads {t_threads:.2f}s  asyncio {t_async:.2f}s")
+assert t_threads < t_serial / 3 and t_async < t_serial / 3
+
+N = 5_000_000
+def serial_cpu():   return [cpu_task(N) for _ in range(4)]
+def threaded_cpu():
+    with ThreadPoolExecutor(4) as ex: return list(ex.map(cpu_task, [N] * 4))
+def process_cpu():
+    ctx = multiprocessing.get_context("fork")         # Linux and macOS; Windows needs the spawn method and a main guard
+    with ProcessPoolExecutor(4, mp_context=ctx) as ex: return list(ex.map(cpu_task, [N] * 4))
+
+t1, r1 = timed(serial_cpu); t2, r2 = timed(threaded_cpu); t3, r3 = timed(process_cpu)
+gil = getattr(sys, "_is_gil_enabled", lambda: True)()
+print(f"CPU  4 tasks: serial {t1:.2f}s  threads {t2:.2f}s  processes {t3:.2f}s  (GIL enabled: {gil})")
+assert r1 == r2 == r3                                  # same answers whichever way they ran
+if gil:
+    assert t2 > t1 * 0.7                               # threads cannot run Python bytecode in parallel
+```
+
+### An LSM read path with Bloom filters, tombstones and compaction
+Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Save it as `bloom_lsm.py`.
+```python
+"""A tiny LSM store: a memtable, sorted immutable segments, tombstones for deletes,
+and a Bloom filter that lets a read skip segments that cannot contain the key."""
+import hashlib, math
+
+class Bloom:
+    def __init__(self, n, fp=0.01):
+        self.m = max(8, int(-n * math.log(fp) / math.log(2) ** 2))      # bits for n keys at the target false-positive rate
+        self.k = max(1, round(self.m / n * math.log(2)))                # number of hash functions
+        self.bits = bytearray(self.m)
+    def _slots(self, key):                             # k independent hashes: the same key always lands on the same bits
+        return [int.from_bytes(hashlib.sha256(f"{i}|{key}".encode()).digest()[:8], "big") % self.m for i in range(self.k)]
+    def add(self, key):
+        for s in self._slots(key): self.bits[s] = 1
+    def might_contain(self, key):                      # False means definitely absent; True means maybe present
+        return all(self.bits[s] for s in self._slots(key))
+
+TOMB = object()                                        # a delete is written as a marker, never in place
+
+class Segment:
+    def __init__(self, items):
+        self.data = dict(sorted(items.items())); self.bloom = Bloom(len(items))
+        for k in self.data: self.bloom.add(k)
+
+class LSM:
+    def __init__(self, limit=50):
+        self.mem, self.segs, self.limit, self.segment_reads = {}, [], limit, 0
+    def put(self, k, v):
+        self.mem[k] = v
+        if len(self.mem) >= self.limit: self.flush()
+    def delete(self, k): self.put(k, TOMB)
+    def flush(self):
+        if self.mem: self.segs.insert(0, Segment(self.mem)); self.mem = {}      # newest segment first
+    def get(self, k):
+        if k in self.mem: v = self.mem[k]; return None if v is TOMB else v
+        for seg in self.segs:
+            if not seg.bloom.might_contain(k): continue                          # skipped without reading the segment
+            self.segment_reads += 1
+            if k in seg.data: v = seg.data[k]; return None if v is TOMB else v
+        return None
+    def compact(self):
+        self.flush(); merged = {}
+        for seg in reversed(self.segs): merged.update(seg.data)                  # oldest first, so the newest value wins
+        merged = {k: v for k, v in merged.items() if v is not TOMB}              # tombstones can go: all segments merged
+        self.segs = [Segment(merged)] if merged else []
+
+db = LSM()
+for i in range(400): db.put(f"user{i}", i)
+db.delete("user3"); db.put("user7", 700)
+assert db.get("user7") == 700 and db.get("user3") is None and db.get("user399") == 399
+print("segments:", len(db.segs), "| each Bloom filter:", db.segs[0].bloom.m, "bits,", db.segs[0].bloom.k, "hashes for 50 keys")
+db.segment_reads = 0
+absent = [f"ghost{i}" for i in range(500)]
+assert all(db.get(k) is None for k in absent)
+no_bloom = 500 * len(db.segs)
+print(f"500 misses: {db.segment_reads} segment reads with Bloom filters, {no_bloom} without")
+assert db.segment_reads < no_bloom * 0.03             # about 1% of checks are false positives
+db.compact()
+assert len(db.segs) == 1 and db.get("user3") is None and db.get("user7") == 700 and TOMB not in db.segs[0].data.values()
+print("after compaction:", len(db.segs), "segment,", len(db.segs[0].data), "live keys")
+assert len(db.segs[0].data) == 399                          # 400 keys minus the deleted user3
+```
+
+### Wall-clock last-write-wins, a Lamport clock and a fencing token
+A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Save it as `be_clocks.py`.
+```python
+"""Wall clocks disagree, so last-write-wins by timestamp can keep the older write.
+A Lamport clock orders events by causality, and a fencing token stops a paused client from writing late."""
+
+class Node:
+    def __init__(self, name, skew): self.name, self.skew, self.lamport = name, skew, 0
+    def wall(self, true_time): return true_time + self.skew           # this machine's clock is off by 'skew' seconds
+    def event(self): self.lamport += 1; return self.lamport
+    def receive(self, stamp): self.lamport = max(self.lamport, stamp) + 1; return self.lamport
+
+a, b = Node("A", skew=0), Node("B", skew=-3)                          # B's clock runs 3 seconds behind
+write_a = ("v1", a.wall(100))                                        # true time 100
+write_b = ("v2", b.wall(101))                                        # true time 101: later, but B's clock reads 98
+winner = max([write_a, write_b], key=lambda w: w[1])
+print("last-write-wins by wall clock keeps:", winner[0], "(the newer write was v2)")
+assert winner[0] == "v1"
+
+sent = a.event()                                                      # A writes, then sends a message carrying its counter
+b.receive(sent)
+reply = b.event()                                                     # B's next event is ordered after the message it saw
+assert reply > sent
+print("Lamport counters: A sent", sent, "-> B's next event is", reply)
+
+class Storage:
+    def __init__(self): self.max_token, self.value = 0, None
+    def write(self, token, value):
+        if token < self.max_token: return False                       # a newer lock holder exists
+        self.max_token, self.value = token, value
+        return True
+
+class LockService:
+    def __init__(self): self.token = 0
+    def acquire(self): self.token += 1; return self.token
+
+locks, store = LockService(), Storage()
+t1 = locks.acquire()                                                  # client 1 gets the lock
+# ...client 1 checks "do I still hold the lock?", then its process pauses for 20 s (garbage collection, swap, a VM freeze)...
+t2 = locks.acquire()                                                  # the lease expired, so client 2 gets the lock
+assert store.write(t2, "client 2 writes")
+late = store.write(t1, "client 1 wakes up and writes")
+print("late write from the paused client accepted?", late, "-> value stays:", store.value)
+assert late is False and store.value == "client 2 writes"
+```
+
 ## Try it
 ### Lab 1: Break a quorum
 Goal: see why majorities matter.
@@ -753,6 +957,20 @@ Goal: test the boundary, not the happy path.
 
 **Verify:** the test fails if you remove the tenant filter. If you have Postgres, add the row-level security policy and repeat; that part was not run here.
 
+### Lab 7: Find the crossover
+Goal: learn where processes start to pay for themselves.
+1. In `concurrency.py` change the CPU work size from 5,000,000 to 50,000 and then to 50,000,000.
+2. Note when processes beat serial, and when starting them costs more than it saves.
+
+**Verify:** you can say why small CPU jobs should not use a process pool.
+
+### Lab 8: Tune a Bloom filter
+Goal: see the trade between filter size and wasted reads.
+1. In `bloom_lsm.py` halve the bits per key, then double them.
+2. Count segment reads for 500 missing keys each time.
+
+**Verify:** you can explain why fewer bits mean more false positives and more reads, never wrong answers.
+
 ## Common mistakes
 - **Treating retries as free** - double charges and duplicate emails → idempotency keys and idempotent consumers.
 - **Assuming order across partitions** - wrong totals and races → one key per entity.
@@ -764,6 +982,10 @@ Goal: test the boundary, not the happy path.
 - **Trusting the tenant id from the request** - cross-tenant data leak → take it from the verified token and enforce it in the database too.
 - **Optimising before measuring** - effort on the wrong function → profile first.
 
+- **Using threads for pure-Python CPU work** - no speedup in standard CPython → use processes or native libraries.
+- **Trusting wall-clock timestamps to order writes** - a fast clock keeps the older value → use causal ordering, versions or a single writer.
+- **Locks without a fencing token** - a paused client writes after the lock moved on → have storage reject out-of-date tokens.
+
 ## Security notes
 - **Object-level authorisation** is the most common API flaw: test every id-taking route with another user's ids (OWASP API1).
 - **JWT handling:** verify signature, issuer, audience and expiry, fix the allowed algorithms on the server, keep tokens short-lived.
@@ -771,6 +993,8 @@ Goal: test the boundary, not the happy path.
 - **Replay and duplicate delivery** are security issues too: an unauthenticated retry of a payment endpoint must not repeat the charge.
 - **Secrets** belong in a secret manager, never in images, repos or traces; scrub headers and bodies from logs.
 - **Only attack systems you own.** Use your own test tenants and local databases for the labs.
+
+- **Do not use timestamps for security decisions across machines** - a skewed clock can make a token or signature look valid or expired; allow small tolerances and use a trusted time source.
 
 ## Interview questions
 **Q:** What does CAP actually tell you?
@@ -796,6 +1020,15 @@ Goal: test the boundary, not the happy path.
 
 **Q:** How do you stop one tenant reading another's data?
 **A:** Derive the tenant from the verified token, build every query through a tenant-scoped layer, test both directions, and add database row-level security as a second barrier.
+
+**Q:** When do threads help and when do they not?
+**A:** Threads help when work mostly waits on I/O, because the waits overlap. In standard CPython the global interpreter lock lets one thread run Python bytecode at a time, so threads do not speed up pure-Python CPU work; use processes or native code for that.
+
+**Q:** What problem does a Bloom filter solve in an LSM tree?
+**A:** A read may have to check many files. A per-file Bloom filter says definitely not here or maybe here, so most files are skipped without a disk read. False positives cost an extra read but never lose a key.
+
+**Q:** Why is last-write-wins by timestamp dangerous?
+**A:** Clocks on different machines disagree, so the write with the later timestamp may not be the later write. Use version vectors, a single writer or logical clocks, and use fencing tokens to stop a paused client from writing after its lock expired.
 
 ## Quiz
 ### Why must two sides of a partition not both accept writes?
@@ -868,6 +1101,27 @@ Goal: test the boundary, not the happy path.
 - [ ] It removes the need for authentication
 > Two independent barriers fail less often.
 
+### Eight tasks each wait 0.2 seconds for a network reply. Roughly how long do eight threads or one asyncio loop take?
+- [ ] About 1.6 seconds
+- [x] About 0.2 seconds
+- [ ] About 8 seconds
+- [ ] Exactly 0 seconds
+> The waits overlap, so the total is close to the longest single wait.
+
+### A Bloom filter says a key is not in an SSTable. What does that mean?
+- [ ] It might still be there
+- [x] It is definitely not there, so the file can be skipped
+- [ ] The file is corrupt
+- [ ] The key was deleted
+> Bloom filters have no false negatives, so a no is certain.
+
+### What does a fencing token do?
+- [ ] Encrypts the lock
+- [x] Lets storage reject writes from a client holding an out-of-date lock
+- [ ] Speeds up the lock
+- [ ] Replaces TLS
+> The storage keeps the highest token seen and refuses lower ones, which stops a paused client.
+
 ## Cheat sheet
 | Stage | Rule of thumb |
 |---|---|
@@ -883,6 +1137,9 @@ Goal: test the boundary, not the happy path.
 | Deploys | Canary and flags; expand, migrate, contract; fast rollback |
 | Scaling | Profile first; consistent hashing; plan for hot tenants; track cost per request |
 | Portfolio | ADRs, reproducible benchmarks, honest limits |
+| Concurrency choice | Waiting work: threads or asyncio; Python CPU work: processes or native code; measure serial first |
+| LSM reads | Memtable then files newest first; Bloom filters skip files; tombstones and compaction handle deletes |
+| Time and order | Wall clocks skew; use logical clocks or versions for order and fencing tokens for locks |
 
 ## Go deeper
 - Modules 47 (system design), 62 (AI backend and APIs), 17 to 22 (infrastructure and Kubernetes), 23 to 25 (observability and SRE), 29 to 36 (DevSecOps, secure code and secrets).
@@ -898,3 +1155,7 @@ Goal: test the boundary, not the happy path.
 - Microsoft Azure Architecture Center, Event Sourcing pattern: https://learn.microsoft.com/azure/architecture/patterns/event-sourcing
 - Dong et al., RocksDB write, space and read amplification analysis (search the paper title).
 - Source note: the twelve-stage outline came from a backend engineering roadmap post you shared; every explanation, example and exam question here is written fresh and the facts were checked against the documentation above.
+- Python documentation: `concurrent.futures`, `asyncio` and the free-threaded build notes — for the current state of the GIL on your version.
+- Martin Kleppmann, Designing Data-Intensive Applications — chapter 8 on clocks, pauses and fencing tokens, and chapter 3 on SSTables and Bloom filters.
+- Leslie Lamport, Time, Clocks, and the Ordering of Events in a Distributed System — search the paper title.
+- Source note: the concurrency, LSM read-path and clock sections were studied from a live system design class you shared; the explanations and code are original.

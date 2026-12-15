@@ -188,6 +188,150 @@ Delivery semantics matter. **At-most-once** may lose messages, **at-least-once**
 <!-- ex: 18 -->
 <!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. -->
 
+### Latency budgets, percentiles and hedging
+A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.
+
+The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but **p99** shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. **Hedging** attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.
+
+- **Budget:** split the total time across steps before you build them.
+- **Sequential vs parallel:** sum of the steps vs the slowest step.
+- **N+1:** one call per item; batch it into one call.
+- **p99:** the latency 1 in 100 requests exceeds; averages hide it.
+- **Hedged request:** a second copy sent after a short wait; first answer wins.
+
+<!-- flow: Latency budget:chart|Split by step:gear|Parallel where possible:server|Measure p99:eye|Hedge slow reads:check -->
+<!-- say: A 300 ms budget has to be shared by every step. | Parallel calls cost the slowest one, sequential calls add up. | p99 shows the pain the mean hides. | A hedged read asks a second replica after a short wait. -->
+<!-- ex: 19 -->
+<!-- q: Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait? | wait_ms = ___(80, 120, 50) | max | Parallel work costs the slowest call. -->
+
+### Bulkheads and load shedding
+A **bulkhead** is a wall that keeps one failure from flooding the whole ship. In a service it means giving each dependency or each customer class its own small limit (its own thread pool, connection pool or semaphore) instead of one big shared pool. Without it, a single slow dependency, say a recommendations service that now takes ten seconds, holds every worker, and the unrelated menu endpoint starts failing too. That chain of failures is a **cascading failure**, and it is how a small outage becomes a big one.
+
+**Load shedding** is the second half. When you are over capacity, refuse some work quickly and cheaply (a 503 with `Retry-After`) rather than accepting everything and failing all of it slowly. Shed the least important work first, such as recommendations before payments, and decide the order in advance. The trade is honest: the bulkheaded service rejects more of the slow dependency's own traffic, and that is the point, because the healthy paths keep working.
+
+- **Bulkhead:** a separate limit per dependency or customer class.
+- **Cascading failure:** one slow part exhausts shared workers and drags others down.
+- **Load shedding:** reject excess work early and cheaply.
+- **Priority:** shed optional features before core ones.
+- **Timeouts:** every outbound call needs one, or the bulkhead never frees.
+
+<!-- flow: Slow dependency:server|Shared pool fills:db|Healthy paths fail:shield|Bulkhead per path:box|Shed low priority:check -->
+<!-- say: One slow dependency can hold every shared worker. | Then unrelated endpoints start failing. | A bulkhead gives each path its own limit. | Shedding refuses the least important work first. -->
+<!-- ex: 20 -->
+<!-- q: What gives each dependency its own small limit so one slow one cannot use every worker? | The pattern is called a ___ | bulkhead | Named after the walls in a ship's hull. -->
+
+### News feed fan-out: push, pull and hybrid
+A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. **Fan-out on write (push)**: when someone posts, copy the post id into the feed list of every follower, so reading a feed is one cheap lookup. **Fan-out on read (pull)**: store each author's posts once and, when a user opens the app, fetch and merge the recent posts of everyone they follow. Push makes reads fast and writes expensive; pull is the reverse.
+
+The celebrity problem decides it. One account with millions of followers makes push write millions of list entries for a single post, most for people who will never open the app. The usual answer is **hybrid**: push for ordinary accounts, and for very large accounts skip the push and merge their recent posts in at read time. The example counts the writes: the hybrid does about a thirtieth of the writes that pure push would. Feed lists hold ids only; the post bodies are fetched from a cache.
+
+- **Push (fan-out on write):** precompute each follower's feed.
+- **Pull (fan-out on read):** merge followed authors when the feed opens.
+- **Celebrity problem:** one post would need millions of writes.
+- **Hybrid:** push for normal accounts, pull for huge ones.
+- **Store ids, not posts:** keep the feed list small and fetch bodies from cache.
+
+<!-- flow: New post:doc|Normal author: push:users|Celebrity: skip push:server|Reader merges:gear|Feed:chart -->
+<!-- say: Push copies a post into every follower's list. | One huge account makes that far too many writes. | Hybrid skips the push for huge accounts. | The reader merges their posts in at read time. -->
+<!-- ex: 21 -->
+<!-- q: Which approach copies a new post into every follower's feed list when it is posted? | Fan-out on ___ | write | Push moves the cost to write time. -->
+
+### Chat design: message ids, sequences and device inboxes
+A chat system has three jobs that sound alike and are not. The first is **safe retries**: a phone on a weak mobile connection will send the same message twice, so the client creates the message id and the server remembers ids it has already accepted; a repeat returns the stored result instead of a second message. The second is **order**: instead of trusting timestamps from different phones, the server gives each chat its own increasing **sequence number**, and clients sort by it.
+
+The third job is **delivery to every device**. Each device has its own **inbox** (or a cursor into the chat's log), and a message stays in that inbox until that device acknowledges it. A phone that acknowledged does not hide the message from a laptop that has not. Connections are usually long-lived (WebSocket), with a push notification as the wake-up when the app is closed. In the example the sequence numbers come out 1, 1 (the retry) and 2, and the laptop still has one message waiting after the phone's acknowledgement.
+
+- **Client message id:** makes a retry harmless.
+- **Per-chat sequence number:** server-assigned order, not phone clocks.
+- **Device inbox or cursor:** each device acknowledges for itself.
+- **Ack and resend:** unacknowledged messages are sent again.
+- **WebSocket plus push:** a live connection, and a notification to wake the app.
+
+<!-- flow: Phone sends:users|Dedupe by id:shield|Assign sequence:gear|Store in inboxes:db|Devices ack:check -->
+<!-- say: The client creates the message id so a retry is harmless. | The server gives each chat an increasing sequence number. | Every device has its own inbox. | A message leaves an inbox only when that device acknowledges it. -->
+<!-- ex: 22 -->
+<!-- q: What does the server assign to each message in a chat so clients can sort them? | A per-chat ___ number | sequence | Do not trust phone clocks. -->
+
+### Video streaming: adaptive bitrate and the CDN
+Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a **manifest** (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is **adaptive bitrate (ABR)**. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.
+
+Segments are plain files, so they cache well. A **CDN** keeps copies on servers near viewers, so most requests never reach your **origin**; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.
+
+- **Segments:** a few seconds of video each, at several qualities.
+- **Manifest:** the list of segments and qualities (HLS or DASH).
+- **ABR:** pick quality from measured throughput and buffer level.
+- **Safety margin:** assume less speed than you measured.
+- **CDN:** edge caches serve segments close to the viewer; the origin sees few requests.
+
+<!-- flow: Upload:doc|Encode qualities:gear|Cut into segments:box|CDN edge cache:server|Player picks quality:eye -->
+<!-- say: Video is cut into short segments at several qualities. | The player measures its speed and picks the next quality. | A safety margin avoids stalls. | The CDN serves segments near the viewer. -->
+<!-- ex: 23 -->
+<!-- q: What does the player do before each segment to avoid stalling? | It picks a quality using the measured ___ | throughput/speed/bandwidth | Adaptive bitrate. -->
+
+### Geohash and proximity search
+"Find couriers near me" cannot scan every row and measure every distance. A **geohash** turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.
+
+The catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell **and its eight neighbours**, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A **quadtree** does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.
+
+- **Geohash:** a string for a map cell; longer means smaller.
+- **Shared prefix:** usually means near, but not always.
+- **Neighbours:** search the cell and the eight around it.
+- **Exact filter:** compute true distance on the candidates.
+- **Quadtree:** splits dense areas finer; good for uneven data.
+
+<!-- flow: Courier location:users|Encode to geohash:gear|Index by cell:db|Search cell and neighbours:server|Exact distance filter:check -->
+<!-- say: A geohash turns a location into a short cell name. | Nearby places share a prefix. | Border cases mean you search the neighbour cells too. | A final distance check removes false candidates. -->
+<!-- ex: 24 -->
+<!-- q: Why search the eight neighbouring cells as well as your own? | Two close points can sit in different ___ | cells | Borders split nearby points. -->
+
+### File sync: chunks and content hashes
+A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into **chunks**, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is **deduplication** (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).
+
+The server must never trust the client's claim: it recomputes the hash of every chunk it receives. Versions are committed against a **base version**: if you edit version 1 offline and someone else already created version 2, your commit is refused and the client must merge, instead of silently overwriting. The example sends 4 chunks, then 1 after a small edit, then 0 for a file whose chunk already exists, and refuses the stale commit.
+
+- **Chunking:** split files so a small edit moves a small piece.
+- **Content hash:** the chunk's identity; the server verifies it.
+- **Ask first:** the client asks which hashes are missing.
+- **Base version:** a commit built on an old version is rejected.
+- **Merge or keep both:** conflicts are resolved by the client, not hidden.
+
+<!-- flow: File:doc|Split into chunks:box|Hash each chunk:gear|Upload missing only:server|Commit on base version:check -->
+<!-- say: Large files are split into chunks and each chunk is hashed. | The server says which hashes it is missing. | Only those chunks are uploaded. | A commit on an old base version is refused. -->
+<!-- ex: 25 -->
+<!-- q: What identifies a chunk so the server can tell whether it already has it? | The chunk's content ___ | hash | Same content, same hash. -->
+
+### A double-entry ledger and reconciliation
+Money systems record every movement as a set of **entries** that add up to zero: every debit has an equal credit somewhere else. Paying 5,000 means one account goes down and another goes up, in one posting that is either all stored or all rejected. A posting that does not balance is refused at the door. Balances are never edited in place; they are the sum of the entries, and a mistake is fixed with a new, reversing entry so the history stays honest.
+
+Two more rules complete the design. Every posting carries an **idempotency key** (the payment id), so a retried request returns the first result and never posts twice. And a **reconciliation** job compares your ledger with the outside world, for example the payment provider's settlement file, and lists breaks: payments one side has and the other lacks. In the example the unbalanced posting is rejected, the duplicate is ignored, and reconciliation finds one payment the provider reported that the ledger never recorded.
+
+- **Double entry:** debits and credits sum to zero in one posting.
+- **Append-only:** fix mistakes with reversing entries, never edits.
+- **Idempotency key:** a retry cannot post twice.
+- **State machine:** pending, settled, failed, with allowed moves only.
+- **Reconciliation:** compare against the provider and list the breaks.
+
+<!-- flow: Payment request:users|Idempotency check:shield|Balanced entries:gear|Append to ledger:db|Reconcile with provider:check -->
+<!-- say: Every posting must balance to zero. | An idempotency key stops double posting. | Mistakes are fixed with reversing entries. | Reconciliation compares the ledger with the provider's file. -->
+<!-- ex: 26 -->
+<!-- q: Entries in one posting must add up to what number? | sum(entries) == ___ | 0 | Debits equal credits. -->
+
+### Search and typeahead: inverted index and trie
+A search box needs two different structures. To find documents, build an **inverted index**: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.
+
+**Typeahead** is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A **trie** (prefix tree) stores terms letter by letter, so the node for "sp" leads straight to every term that starts with "sp", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.
+
+- **Inverted index:** word to the documents that contain it.
+- **Intersect lists:** a multi-word query combines postings lists.
+- **Ranking:** order matches by simple relevance signals.
+- **Trie:** prefix tree for fast completions.
+- **Freshness:** the index trails the database by a little; say so.
+
+<!-- flow: Documents:doc|Tokenise words:gear|Inverted index:db|Query lookup:server|Ranked results:chart -->
+<!-- say: An inverted index maps each word to its documents. | A query intersects the lists for each word. | A trie finds completions for a prefix. | The index is built from a queue, so it can lag. -->
+<!-- ex: 27 -->
+<!-- q: Which structure maps each word to the documents that contain it? | An ___ index | inverted | Words point to documents. -->
+
 ## Commands and examples
 ### Estimate load with a small script
 Turn the estimate formula into a script so you can change one assumption and see every number move.
@@ -596,6 +740,361 @@ daily_tokens = reqs_day * (in_tok + out_tok)
 print(f"tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day")
 ```
 
+### Where a 300 ms budget goes: percentiles, batching and parallel calls
+Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Save it as `sd_latency.py`.
+```python
+"""A latency budget, percentiles instead of averages, and the cost of sequential round trips."""
+import random
+random.seed(7)
+budget = {"network": 50, "backend": 150, "render": 100}          # milliseconds for the menu page
+print("page budget:", sum(budget.values()), "ms")
+
+# 1) averages hide the tail: 98 ordinary requests and 2 very slow ones
+samples = [random.gauss(80, 10) for _ in range(98)] + [900, 1200]
+def pct(data, p):                                                # nearest-rank percentile
+    s = sorted(data)
+    return s[min(len(s) - 1, int(p / 100 * len(s)))]
+mean = sum(samples) / len(samples)
+print(f"mean={mean:.0f} ms  p50={pct(samples, 50):.0f}  p95={pct(samples, 95):.0f}  p99={pct(samples, 99):.0f}")
+assert mean < 120 and pct(samples, 99) > 800     # the mean looks fine, p99 shows the pain
+
+# 2) count round trips: 40 calls one after another versus one batched call
+RTT, WORK = 3, 1                                  # ms per round trip, ms of server work per dish
+sequential = 40 * (RTT + WORK)
+batched = RTT + 40 * WORK
+print("40 sequential calls:", sequential, "ms   one batched call:", batched, "ms")
+assert batched < sequential / 2.5
+
+# 3) independent calls in parallel cost the slowest one, not the sum
+calls = [30, 45, 20]
+print("one after another:", sum(calls), "ms   in parallel:", max(calls), "ms")
+assert max(calls) < sum(calls)
+```
+
+### Bulkheads: one slow dependency, shared pool against separate limits
+A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Save it as `sd_bulkhead.py`.
+```python
+"""One slow dependency, with and without bulkheads. Time is counted in ticks."""
+import random
+
+def run(shared, ticks=300, seed=3):
+    rnd = random.Random(seed)
+    pools = {"all": 10} if shared else {"pay": 4, "menu": 6}      # same 10 workers, split or not
+    busy = {k: [] for k in pools}                                  # ticks left for each running request
+    served = {"menu": 0, "pay": 0}
+    rejected = {"menu": 0, "pay": 0}
+    for _ in range(ticks):
+        for k in busy:
+            busy[k] = [x - 1 for x in busy[k] if x > 1]
+        arrivals = ["menu"] * 3 + (["pay"] if rnd.random() < 0.6 else [])
+        rnd.shuffle(arrivals)                                      # arrival order within a tick is arbitrary
+        for kind in arrivals:
+            pool = "all" if shared else kind
+            duration = 1 if kind == "menu" else 25                 # the payment provider is slow today
+            if len(busy[pool]) < pools[pool]:
+                busy[pool].append(duration)
+                served[kind] += 1
+            else:
+                rejected[kind] += 1
+    return served, rejected
+
+for name, shared in (("one shared pool", True), ("bulkheads", False)):
+    served, rejected = run(shared)
+    print(f"{name:16} menu served {served['menu']:4} rejected {rejected['menu']:4} | pay served {served['pay']:3} rejected {rejected['pay']:3}")
+s1, r1 = run(True)
+s2, r2 = run(False)
+assert r1["menu"] > 200 and r2["menu"] == 0       # the slow payments starve the menu only when the pool is shared
+assert r2["pay"] > 0                               # payments still suffer, but they are contained
+```
+
+### A hybrid news feed: push for normal accounts, pull for celebrities
+Counts the feed-list writes with the hybrid rule against pure push and builds a reader's merged feed. Save it as `sd_feed.py`.
+```python
+"""Feed fan-out: push for ordinary accounts, pull for celebrities, merged at read time."""
+followers = {"ana": [f"u{i}" for i in range(50)],
+             "bola": [f"u{i}" for i in range(10)],
+             "star": [f"u{i}" for i in range(2000)]}          # "star" is the celebrity
+THRESHOLD = 1000
+feeds, celeb_posts, writes = {}, {}, 0                         # pushed lists, pulled posts, counter
+
+def publish(author, post_id, t, hybrid=True):
+    global writes
+    if hybrid and len(followers[author]) >= THRESHOLD:         # big account: store once, do not fan out
+        celeb_posts.setdefault(author, []).append((t, post_id)); writes += 1
+        return
+    for f in followers[author]:                                # everyone else: push into each follower's list
+        feeds.setdefault(f, []).append((t, post_id)); writes += 1
+
+def read_feed(reader, follows_celebrities, limit=10):
+    items = list(feeds.get(reader, []))
+    for c in follows_celebrities:
+        items += celeb_posts.get(c, [])                        # a small read that many users share, so cache it
+    return [p for _, p in sorted(items, reverse=True)][:limit]
+
+posts = [("ana", "a1", 1), ("star", "s1", 2), ("bola", "b1", 3), ("star", "s2", 4), ("ana", "a2", 5)]
+for a, pid, t in posts:
+    publish(a, pid, t)
+pure_push = sum(len(followers[a]) for a, _, _ in posts)
+print("feed-list writes, hybrid:", writes, " pure push would be:", pure_push)
+print("u3 follows ana, bola and star ->", read_feed("u3", ["star"]))
+assert writes < pure_push / 20
+assert read_feed("u3", ["star"]) == ["a2", "s2", "b1", "s1", "a1"]
+assert read_feed("u1500", ["star"]) == ["s2", "s1"]            # reader who only follows the celebrity
+```
+
+### A chat server with idempotent message ids, sequences and device inboxes
+A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Save it as `sd_chat.py`.
+```python
+"""A chat server: client message ids make retries safe, per-chat sequence numbers give order,
+and an inbox keeps each message until the device acknowledges it."""
+class ChatServer:
+    def __init__(self):
+        self.seen = {}      # (chat, msg_id) -> sequence number: remembers messages already accepted
+        self.seq = {}       # chat -> last sequence number
+        self.inbox = {}     # device -> [(chat, seq, text)] waiting for an acknowledgement
+
+    def send(self, chat, msg_id, text, devices):
+        key = (chat, msg_id)
+        if key in self.seen:                          # a retry after a timeout: same answer, no duplicate
+            return self.seen[key]
+        self.seq[chat] = self.seq.get(chat, 0) + 1
+        n = self.seen[key] = self.seq[chat]
+        for d in devices:
+            self.inbox.setdefault(d, []).append((chat, n, text))
+        return n
+
+    def sync(self, device, last_seen):                # reconnect: everything after the last sequence number seen
+        return [m for m in self.inbox.get(device, []) if m[1] > last_seen.get(m[0], 0)]
+
+    def ack(self, device, chat, n):                   # delivered: the server can forget it
+        self.inbox[device] = [m for m in self.inbox.get(device, []) if not (m[0] == chat and m[1] <= n)]
+
+s = ChatServer()
+a = s.send("emma-liam", "m1", "hi", ["liam-phone", "liam-laptop"])
+b = s.send("emma-liam", "m1", "hi", ["liam-phone", "liam-laptop"])     # the phone retried
+c = s.send("emma-liam", "m2", "dinner?", ["liam-phone", "liam-laptop"])
+print("sequence numbers:", a, b, c)
+assert (a, b, c) == (1, 1, 2) and len(s.inbox["liam-phone"]) == 2
+assert [m[1] for m in s.sync("liam-phone", {})] == [1, 2]
+assert [m[1] for m in s.sync("liam-phone", {"emma-liam": 1})] == [2]    # he already has message 1
+s.ack("liam-phone", "emma-liam", 2)
+assert s.inbox["liam-phone"] == [] and len(s.inbox["liam-laptop"]) == 2  # each device has its own inbox
+print("phone inbox after ack:", s.inbox["liam-phone"], "| laptop still waiting:", len(s.inbox["liam-laptop"]))
+```
+
+### Adaptive bitrate against a fixed quality on a changing network
+The same network trace played by an adaptive player and by one that insists on the top quality. Save it as `sd_abr.py`.
+```python
+"""Adaptive bit rate: choose the best rung of a ladder that the measured bandwidth can carry."""
+LADDER = [(235, "240p"), (750, "360p"), (1750, "480p"), (3000, "720p"), (5800, "1080p")]   # kbit/s per rung
+SEGMENT_S = 4                                         # every segment holds 4 seconds of video
+
+def choose(measured_kbps, buffer_s, current=None, safety=0.8):
+    if buffer_s < 4:                                  # buffer almost empty: take the cheapest rung
+        return LADDER[0]
+    fit = [r for r in LADDER if r[0] <= measured_kbps * safety]
+    pick = fit[-1] if fit else LADDER[0]
+    if current and pick[0] > current[0] and buffer_s < 10:   # climb only while the buffer is healthy
+        return current
+    return pick
+
+bandwidth = [6000, 6200, 2500, 900, 700, 1500, 4000, 7000]    # measured kbit/s before each segment
+buffer_s, cur, played, stalls = 12.0, None, [], 0
+for kbps in bandwidth:
+    cur = choose(kbps, buffer_s, cur)
+    download_s = cur[0] * SEGMENT_S / kbps            # time to fetch one segment at this rung
+    buffer_s = buffer_s - download_s + SEGMENT_S      # it plays 4 s while we download
+    if buffer_s < 0:
+        stalls += 1; buffer_s = 0
+    played.append(cur[1])
+print(played, "stalls:", stalls)
+assert stalls == 0                                    # quality dipped, playback did not stop
+assert played[0] == "720p" and "240p" in played       # 80% of 6000 kbit/s only fits 720p; the dip went to 240p
+# without adaptation a fixed 1080p stream stalls when bandwidth falls to 900 kbit/s
+buf, fixed_stalls = 12.0, 0
+for kbps in bandwidth:
+    buf = buf - 5800 * SEGMENT_S / kbps + SEGMENT_S
+    if buf < 0: fixed_stalls += 1; buf = 0
+print("fixed 1080p stalls:", fixed_stalls)
+assert fixed_stalls > 0
+```
+
+### Geohash cells and nearby search checked against brute force
+A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Save it as `sd_geohash.py`.
+```python
+"""Geohash cells for "who is near me": look in the cell and its eight neighbours, then measure exactly."""
+import math, random
+B32 = "0123456789bcdefghjkmnpqrstuvwxyz"
+
+def encode(lat, lon, precision=5):
+    lat_r, lon_r = [-90.0, 90.0], [-180.0, 180.0]
+    out, bits, ch, even = "", 0, 0, True              # bits alternate: longitude, latitude, longitude...
+    while len(out) < precision:
+        rng, val = (lon_r, lon) if even else (lat_r, lat)
+        mid = (rng[0] + rng[1]) / 2
+        if val >= mid: ch, rng[0] = ch * 2 + 1, mid
+        else:          ch, rng[1] = ch * 2, mid
+        even, bits = not even, bits + 1
+        if bits == 5:
+            out, bits, ch = out + B32[ch], 0, 0
+    return out
+
+def cell_size(p):                                     # degrees of latitude and longitude covered by one cell
+    bits = 5 * p
+    return 180 / 2 ** (bits // 2), 360 / 2 ** ((bits + 1) // 2)
+
+def around(lat, lon, p):                              # the cell holding the point plus its 8 neighbours
+    dlat, dlon = cell_size(p)
+    return {encode(lat + i * dlat, lon + j * dlon, p) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+def km(a, b):                                         # haversine distance
+    (la1, lo1), (la2, lo2) = map(lambda x: tuple(map(math.radians, x)), (a, b))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+assert encode(57.64911, 10.40744, 11) == "u4pruydqqvj"      # a published reference value
+random.seed(5)
+couriers = [(9.9 + random.random() * 0.4, 8.7 + random.random() * 0.4) for _ in range(20000)]   # around Jos
+index = {}
+for i, (la, lo) in enumerate(couriers):
+    index.setdefault(encode(la, lo), []).append(i)
+
+me = (10.02, 8.90)
+candidates = [i for c in around(*me, 5) for i in index.get(c, [])]
+fast = sorted(i for i in candidates if km(me, couriers[i]) <= 1.0)
+slow = sorted(i for i in range(len(couriers)) if km(me, couriers[i]) <= 1.0)
+print(f"checked {len(candidates)} of {len(couriers)} couriers, found {len(fast)} within 1 km")
+assert fast == slow and len(candidates) < len(couriers) / 5
+```
+
+### File sync with chunk hashes, deduplication and conflict detection
+Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Save it as `sd_filesync.py`.
+```python
+"""File sync: split into chunks, hash each, upload only what the server lacks, then commit the version."""
+import hashlib
+CHUNK = 4                                            # bytes, tiny so the example is readable
+
+class Server:
+    def __init__(self): self.blobs, self.versions = {}, {}
+    def missing(self, hashes): return {h for h in hashes if h not in self.blobs}
+    def put(self, h, data):
+        assert hashlib.sha256(data).hexdigest() == h, "hash mismatch"     # never trust the client
+        self.blobs[h] = data
+    def commit(self, name, base, hashes):
+        current = self.versions.get(name, (0, []))[0]
+        if current != base or self.missing(hashes):  # lost a race, or a chunk never arrived
+            return False
+        self.versions[name] = (base + 1, hashes)
+        return True
+
+def sync(server, name, data, base):
+    parts = [data[i:i + CHUNK] for i in range(0, len(data), CHUNK)]
+    hashes = [hashlib.sha256(p).hexdigest() for p in parts]
+    todo, sent = server.missing(hashes), 0
+    for p, h in zip(parts, hashes):
+        if h in todo:
+            server.put(h, p); todo.discard(h); sent += 1       # a repeated chunk is sent once
+    return sent, server.commit(name, base, hashes)
+
+s = Server()
+print(sync(s, "notes.txt", b"AAAABBBBCCCCDDDD", 0))             # (4, True): everything is new
+print(sync(s, "notes.txt", b"AAAABBBBXXXXDDDD", 1))             # (1, True): only the edited chunk moves
+print(sync(s, "copy.txt", b"AAAAAAAAAAAA", 0))                  # (0, True): 'AAAA' was stored already
+assert sync(s, "other.txt", b"QQQQQQQQ", 0) == (1, True)        # two equal chunks, one upload
+assert s.versions["notes.txt"][0] == 2
+r = sync(s, "notes.txt", b"ZZZZ", 1)                              # still based on version 1, but version 2 exists
+assert r == (1, False)                                          # chunk stored, commit refused: the client must merge
+print("conflict detected:", r)
+```
+
+### A double-entry ledger with idempotent postings and reconciliation
+Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Save it as `sd_ledger.py`.
+```python
+"""A double-entry ledger: every payment is a set of balanced entries, retries are ignored,
+and a reconciliation compares our books with the provider's report."""
+from collections import defaultdict
+
+class Ledger:
+    def __init__(self): self.entries, self.seen = [], set()
+    def post(self, txn_id, lines):                   # lines: (account, amount in kobo); debits +, credits -
+        if txn_id in self.seen:
+            return "duplicate ignored"                # same transaction id, same result
+        if sum(a for _, a in lines) != 0:
+            raise ValueError(f"{txn_id}: entries do not balance")
+        self.seen.add(txn_id)
+        self.entries += [(txn_id, acc, amt) for acc, amt in lines]
+        return "posted"
+    def balances(self):
+        b = defaultdict(int)
+        for _, acc, amt in self.entries: b[acc] += amt
+        return dict(b)
+
+L = Ledger()
+sale = [("provider_receivable", 10_000), ("restaurant_payable", -8_000), ("courier_payable", -1_500), ("platform_revenue", -500)]
+print(L.post("pay-1", sale))
+print(L.post("pay-1", sale))                          # a retried message: nothing changes
+print(L.post("pay-2", [("provider_receivable", 5_000), ("restaurant_payable", -4_000), ("courier_payable", -750), ("platform_revenue", -250)]))
+try:
+    L.post("pay-3", [("provider_receivable", 3_000), ("platform_revenue", -2_500)])
+except ValueError as e:
+    print("rejected:", e)
+bal = L.balances()
+assert sum(bal.values()) == 0                         # the books always sum to zero
+assert bal["provider_receivable"] == 15_000 and bal["platform_revenue"] == -750
+
+provider_report = {"pay-1": 10_000}                    # what the card processor says it settled
+ours = {t: sum(a for tid, acc, a in L.entries if tid == t and acc == "provider_receivable") for t in L.seen}
+breaks = {t: (ours[t], provider_report.get(t)) for t in ours if ours[t] != provider_report.get(t)}
+print("reconciliation breaks:", breaks)
+assert breaks == {"pay-2": (5_000, None)}              # pay-2 is in our books but not yet settled by the provider
+```
+
+### An inverted index and a prefix trie for search and typeahead
+Find documents by word and suggest completions from a prefix, with no libraries. Save it as `sd_search.py`.
+```python
+"""Search and typeahead: an inverted index finds documents, a prefix trie suggests completions."""
+import re
+from collections import defaultdict
+docs = {1: "spicy noodle soup", 2: "noodle salad with peanuts", 3: "jollof rice and chicken", 4: "spicy rice bowl"}
+words = lambda text: re.findall(r"[a-z]+", text.lower())
+index = defaultdict(set)                              # word -> ids of the documents that contain it
+for d, text in docs.items():
+    for w in words(text):
+        index[w].add(d)
+
+def search(query):                                    # every query word must appear: intersect the posting lists
+    sets = [index.get(w, set()) for w in words(query)]
+    return sorted(set.intersection(*sets)) if sets else []
+
+assert search("spicy noodle") == [1] and search("rice") == [3, 4] and search("pizza") == []
+
+class Trie:
+    def __init__(self): self.kids, self.count = {}, 0
+    def add(self, phrase, n=1):
+        node = self
+        for ch in phrase:
+            node = node.kids.setdefault(ch, Trie())
+        node.count += n
+    def suggest(self, prefix, k=3):
+        node = self
+        for ch in prefix:
+            node = node.kids.get(ch)
+            if node is None:
+                return []
+        found = []
+        def walk(n, acc):
+            if n.count: found.append((-n.count, prefix + acc))
+            for ch, kid in n.kids.items(): walk(kid, acc + ch)
+        walk(node, "")
+        return [p for _, p in sorted(found)[:k]]       # the most searched completions first
+
+t = Trie()
+for phrase, n in [("spicy noodles", 90), ("spicy noodle soup", 40), ("spinach", 25), ("sushi", 60)]:
+    t.add(phrase, n)
+print(search("noodle"), t.suggest("sp"))
+assert t.suggest("sp") == ["spicy noodles", "spicy noodle soup", "spinach"] and t.suggest("z") == []
+```
+
 ## Try it
 ### Lab 1: Estimate before you build
 Goal: produce the numbers that justify a design.
@@ -638,6 +1137,27 @@ Goal: a working link shortener you can show someone.
 
 **Verify:** `docker compose up -d` brings up the stack; the curl example returns a 302; the sixteenth rapid creation call returns 429; and your README has measured numbers plus a short "what breaks at 100 times the load" section.
 
+### Lab 6: Hedge a slow read
+Goal: see why the tail, not the mean, hurts.
+1. Open `sd_latency.py` and change the slow-request chance from 1% to 5%.
+2. Predict how p99 and the 40-call page change, then run it.
+
+**Verify:** p99 rises sharply while the mean barely moves, and you can say why a page that fans out to many services feels the tail.
+
+### Lab 7: Give a cascading failure a wall
+Goal: stop one slow dependency from taking the rest.
+1. In `sd_bulkhead.py` make the slow dependency twice as slow.
+2. Change the bulkhead sizes and find the split where the menu is still never rejected.
+
+**Verify:** you can explain what the slow dependency's own users pay for keeping everything else healthy.
+
+### Lab 8: Design a chat or feed on one page
+Goal: practise the whole method, not just the parts.
+1. Pick the feed or chat design and write QPS, storage and the read to write ratio first.
+2. Draw the boxes, then spend most of your time on the one hardest problem (fan-out for a feed, ordering and multi-device delivery for chat).
+
+**Verify:** a friend can name the hardest problem and your chosen trade-off without looking at your diagram.
+
 ## Common mistakes
 - **Skipping the numbers** — you design for the wrong scale in both directions → write the QPS, storage and read to write ratio first, even if rough.
 - **Averages hide pain** — the mean latency looks fine while 1 in 100 users waits seconds → report p95 and p99 percentiles.
@@ -653,6 +1173,12 @@ Goal: a working link shortener you can show someone.
 - **Never deciding what happens when the limiter or cache fails** — the failure mode decides itself at 2 a.m. → choose fail open or fail closed per endpoint and write it down.
 - **Drawing boxes with no deep dive** — the diagram looks complete while the hard part is untouched → always solve the one or two hardest problems properly.
 
+- **Judging latency by the mean** - a 1,200 ms tail hides behind a 99 ms average → track p95 and p99 and set the budget on them.
+- **One shared worker pool for every dependency** - one slow call drags every endpoint → bulkhead each dependency and shed optional work first.
+- **Pure push for a feed with celebrities** - one post becomes millions of writes → use hybrid push and pull.
+- **Ordering chat by phone timestamps** - clocks disagree and messages swap places → use a server-assigned per-chat sequence.
+- **Editing balances in place** - history is lost and audits fail → append entries and fix with reversals.
+
 ## Security notes
 - **Rate limit authentication endpoints hardest** — login, password reset and OTP calls are brute-force targets; use per-account limits, not only per-IP, and fail closed.
 - **Never trust the client for limits or identity** — a limiter in the browser or app is a suggestion, so enforce on the server.
@@ -663,6 +1189,10 @@ Goal: a working link shortener you can show someone.
 - **Plan for abuse in the design** — anyone can create millions of short links to hide spam, so limit creation and add reporting and takedown.
 - **Load test only your own systems** — pointing k6 at a service you do not own can be an attack; use a copy you control.
 - **Defend with layers** — a rate limiter stops abusive clients, but a real distributed attack must be absorbed upstream by your cloud provider or a CDN.
+
+- **Verify chunk hashes on the server** - a client that lies about a hash can poison a shared, deduplicated store; recompute every hash on upload.
+- **Scope deduplication carefully** - cross-user dedup can reveal that someone else holds a file; prefer per-account scope for private data.
+- **Reconcile money, then alert on breaks** - an unexplained difference between the ledger and the provider can be fraud or a bug; investigate every break.
 
 ## Interview questions
 **Q:** What are the seven steps you follow in a system design interview?
@@ -748,6 +1278,18 @@ Goal: a working link shortener you can show someone.
 
 **Q:** How would you design the backend for an AI assistant product?
 **A:** I estimate requests and tokens per request, then lay out a gateway with authentication and rate limits, a retrieval layer, a serving tier with timeouts, fallbacks and streaming, an agent loop with permissions and approvals, queues for slow work, storage, and evaluation and monitoring for quality, cost and latency. I state the trade-offs and measure them.
+
+**Q:** Why do you design from p99 rather than the average?
+**A:** The average is dominated by fast requests, so it stays calm while a few users wait seconds. A page that calls many services is slow whenever any one call is slow, so the tail of each call becomes the typical page. You set the budget on percentiles and attack the tail with batching, parallelism, timeouts and hedged reads.
+
+**Q:** A feed works for ordinary users but one celebrity's posts take minutes to appear. What is happening and how do you fix it?
+**A:** Push fan-out writes one list entry per follower, so a post from an account with millions of followers becomes millions of writes queued behind each other. Use a hybrid: keep push for normal accounts, skip the push for very large ones and merge their recent posts into the reader's feed at read time.
+
+**Q:** How does a chat system avoid duplicate and out-of-order messages?
+**A:** The client generates a message id and the server stores accepted ids, so a retry returns the first result. The server assigns an increasing sequence number per chat, which clients sort by, instead of trusting device clocks. Each device acknowledges from its own inbox, so one device's ack never hides a message from another.
+
+**Q:** How does a payments ledger stay correct when requests are retried?
+**A:** Every posting balances to zero and carries an idempotency key, so a retry is recognised and ignored. Entries are append-only, mistakes are reversed with new entries, and a reconciliation job compares the ledger with the provider's settlement file and reports any breaks.
 
 ## Quiz
 ### Your service gets 1 million requests per day. About how many requests per second is that on average?
@@ -848,6 +1390,41 @@ Goal: a working link shortener you can show someone.
 - [ ] Across clusters
 > Pick the partition key to keep related events together.
 
+### A page calls 40 services, each slow in 1% of calls. About what share of page loads contain at least one slow call?
+- [ ] About 1%
+- [x] About a third
+- [ ] About 99%
+- [ ] Almost none, because the calls are independent
+> One minus 0.99 to the power 40 is about 0.33: independent small tails add up when one page needs many calls.
+
+### What does a bulkhead protect against?
+- [ ] Slow disks
+- [x] One slow dependency using every shared worker and dragging unrelated endpoints down
+- [ ] Expired TLS certificates
+- [ ] Clock drift
+> Separate limits per dependency stop a cascading failure.
+
+### Why does a hybrid feed skip push for accounts with millions of followers?
+- [ ] Followers dislike push
+- [x] One post would need millions of list writes, most for people who never open the app
+- [ ] Push cannot store post ids
+- [ ] Pull is always faster
+> The write cost of pushing grows with follower count, so huge accounts are merged at read time.
+
+### Why must a geohash search look at neighbouring cells?
+- [ ] Neighbours are always closer
+- [x] Two nearby points can fall in different cells that share no prefix
+- [ ] Cells have no prefix
+- [ ] It makes the hash shorter
+> Cell borders cut through neighbourhoods, so the nine-cell search avoids missing close points.
+
+### A file-sync commit is built on version 1 but version 2 already exists. What should the server do?
+- [ ] Overwrite version 2
+- [x] Refuse the commit so the client merges
+- [ ] Delete version 1
+- [ ] Accept it and hope
+> A base-version check turns a silent overwrite into a visible conflict.
+
 ## Cheat sheet
 | Command / term | What it does |
 |---|---|
@@ -880,6 +1457,18 @@ Goal: a working link shortener you can show someone.
 | Fail open / closed | Let traffic through or block it when the limiter fails |
 | 429 and Retry-After | The status and header that tell a client to slow down |
 | k6 | A load-testing tool for your own services |
+| Latency budget | Total time split across steps; sequential adds, parallel costs the slowest |
+| N+1 calls | One call per item in a loop; batch them into one call |
+| Hedged request | A second copy of an idempotent read sent after about p95 time; first answer wins |
+| Bulkhead | A separate small limit per dependency so one slow one cannot use every worker |
+| Load shedding | Reject low-priority work early and cheaply when over capacity |
+| Fan-out on write / read | Push copies a post to follower feeds; pull merges at read time; hybrid does both |
+| Sequence number | A server-assigned per-chat counter that fixes message order |
+| ABR and CDN | The player picks segment quality from measured speed; edge caches serve the segments |
+| Geohash | A string for a map cell; search the cell and its eight neighbours, then filter by distance |
+| Chunk hash | Content identity for sync and dedup; the server recomputes it |
+| Double entry | Entries in a posting sum to zero; append-only; reconcile with the provider |
+| Inverted index and trie | Word to documents, and prefix to completions |
 
 ## Go deeper
 - Your own 31-day system design calendar and the matching Claude study document: follow the daily loop of design first, learn, exercise, build, consolidate.
@@ -889,3 +1478,7 @@ Goal: a working link shortener you can show someone.
 - PostgreSQL documentation: https://www.postgresql.org/docs/ — for indexes, replication and transactions.
 - k6 documentation: https://grafana.com/docs/k6/ — for thresholds and load test scripts.
 - Nginx documentation: https://nginx.org/en/docs/ — for `upstream` and load balancing methods.
+- Jeff Dean and Luiz Barroso, The Tail at Scale (Communications of the ACM, 2013) — the source of the latency-tail and hedged-request ideas; search the paper title.
+- Apple's HTTP Live Streaming and the DASH specification — the segment and manifest formats behind adaptive bitrate.
+- Geohash on Wikipedia, and the Redis GEO commands — for cell encoding and a practical nearby search.
+- Source note: the case studies in this part (feed, chat, video, delivery, file sync, payments, search) were studied from a full system design course you shared; the explanations and code are original and every number comes from the examples above.

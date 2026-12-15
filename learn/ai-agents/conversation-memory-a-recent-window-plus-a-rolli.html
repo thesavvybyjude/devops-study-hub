@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Conversation memory: a recent window plus a rolling summary · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub</title>
+<meta name="description" content="Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/conversation-memory-a-recent-window-plus-a-rolli.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Conversation memory: a recent window plus a rolling summary · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta property="og:description" content="Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/conversation-memory-a-recent-window-plus-a-rolli.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Conversation memory: a recent window plus a rolling summary · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta name="twitter:description" content="Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Conversation memory: a recent window plus a rolling summary", "description": "Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/conversation-memory-a-recent-window-plus-a-rolli.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "Conversation memory: a recent window plus a rolling summary", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/conversation-memory-a-recent-window-plus-a-rolli.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>Conversation memory: a recent window plus a rolling summary</h1>
+<p class="meta">Module 60 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages <strong>word for word</strong> (the window), and a <strong>rolling summary</strong> of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.</p>
+<p>Two details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.</p>
+<ul>
+<li><strong>Window:</strong> the last few messages, verbatim.</li>
+<li><strong>Rolling summary:</strong> older messages folded into a short note.</li>
+<li><strong>Fixed prompt size:</strong> the window and summary have limits.</li>
+<li><strong>System prompt outside memory:</strong> never summarised away.</li>
+<li><strong>Exact facts in state:</strong> do not trust a paraphrase for ids or numbers.</li>
+</ul>
+<!-- flow: New message:users|Add to window:box|Window overflows:eye|Fold oldest into summary:gear|Prompt: system, summary, window:check -->
+<!-- say: Keep the latest messages word for word. | Fold older ones into a short summary. | The prompt stays a fixed size. | Keep exact facts in structured state. -->
+<!-- ex: 19 -->
+<!-- q: What stays outside the memory and is never summarised away? | The ___ prompt | system | It holds the standing instructions. --></div>
+<p>Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages <strong>word for word</strong> (the window), and a <strong>rolling summary</strong> of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.</p>
+<p>Two details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.</p>
+<p class="flow"><b>The animation shows:</b> New message → Add to window → Window overflows → Fold oldest into summary → Prompt: system, summary, window. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Chat memory: a sliding window plus a rolling summary</h3><p>Twenty exchanges are folded into a summary while the prompt stays small, and the system prompt is never summarised. Save it as <code>ai_chat_memory.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Chat memory with a sliding window and a rolling summary: keep the last few messages word for word,
+fold older ones into a short summary every time the window overflows, and compare token cost.&quot;&quot;&quot;
+def tokens(text): return len(text.split())             # crude stand-in for a tokenizer
+
+def summarise(old_summary, messages):                  # stand-in for a model call that merges old summary + dropped messages
+    kept = [m[&quot;text&quot;].split(&quot;.&quot;)[0][:60] for m in messages if m[&quot;role&quot;] == &quot;user&quot;]
+    return (old_summary + &quot; | &quot; if old_summary else &quot;&quot;) + &quot;; &quot;.join(kept)
+
+class Memory:
+    def __init__(self, window=6, fold=4):
+        self.window, self.fold, self.summary, self.messages = window, fold, &quot;&quot;, []
+    def add(self, role, text):
+        self.messages.append({&quot;role&quot;: role, &quot;text&quot;: text})
+        if len(self.messages) &gt; self.window:           # overflow: move the oldest 'fold' messages into the summary
+            old, self.messages = self.messages[:self.fold], self.messages[self.fold:]
+            self.summary = summarise(self.summary, old)
+    def prompt(self):
+        system = &quot;You are a helpful tutor.&quot;
+        parts = [system] + ([f&quot;Summary of earlier chat: {self.summary}&quot;] if self.summary else []) + [m[&quot;text&quot;] for m in self.messages]
+        return parts
+
+mem = Memory()
+full_history = []
+for i in range(1, 21):
+    mem.add(&quot;user&quot;, f&quot;Question {i}. Please explain topic {i} with a short example about databases and caching.&quot;)
+    mem.add(&quot;assistant&quot;, f&quot;Answer {i}. Topic {i} works like this, with an example and one common mistake to avoid.&quot;)
+    full_history += [mem.messages[-2][&quot;text&quot;], mem.messages[-1][&quot;text&quot;]]
+sent = sum(tokens(p) for p in mem.prompt())
+everything = sum(tokens(t) for t in full_history) + 5
+print(f&quot;messages kept verbatim: {len(mem.messages)}   tokens sent: {sent}   tokens if we sent everything: {everything}&quot;)
+assert len(mem.messages) &lt;= 6 and sent &lt; everything / 2
+assert &quot;Question 1&quot; in mem.summary and &quot;Question 20&quot; in mem.messages[-2][&quot;text&quot;]
+assert mem.prompt()[0] == &quot;You are a helpful tutor.&quot;   # the system prompt never gets summarised away
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What stays outside the memory and is never summarised away?</p><pre tabindex="0"><code>The ___ prompt</code></pre><p class="hint">Hint: It holds the standing instructions.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/conversation-memory-a-recent-window-plus-a-rolli">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-supervisor-pattern-one-coordinator-many-spec.html">❮ The supervisor pattern: one coordinator, many specialists</a><a rel="next" href="../ai-frameworks-vector-databases/what-ai-frameworks-give-you-and-what-they-cost.html">What AI frameworks give you, and what they cost ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

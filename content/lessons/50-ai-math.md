@@ -161,6 +161,54 @@ A neural network is the same pattern with more layers: more matrices, nonlinear 
 <!-- ex: 3 -->
 <!-- q: In which pass are gradients computed? | forward -> loss -> ___ -> update | backward | It runs from the loss back to the weights. -->
 
+### The normal curve, z-scores, the IQR and skew
+Most measurements pile up around a middle and thin out on both sides. The **normal curve** describes the neat version: about 68% of values fall within one standard deviation of the mean, 95% within two and 99.7% within three. A **z-score** says how many standard deviations a value sits from the mean (value minus mean, divided by the standard deviation), which lets you compare things measured on different scales. The example simulates normal data and gets shares of 0.679, 0.955 and 0.998.
+
+Real data is often not that tidy. The **mean** and **standard deviation** are pulled hard by outliers: adding a few absurd values in the example stretches the range from 18 to 190 and the standard deviation from 5.7 to 54.9, while the **IQR** (the spread of the middle half, from the 25th to the 75th percentile) barely moves, from 9.2 to 10.0. **Skew** means one long tail; in a right-skewed set the mean sits above the median, which sits above the mode. Look at the shape before you choose a summary.
+
+- **68-95-99.7:** shares within 1, 2 and 3 standard deviations of a normal curve.
+- **z-score:** (value minus mean) divided by standard deviation.
+- **IQR:** the middle 50% of the data; resistant to outliers.
+- **Outlier effect:** mean, range and standard deviation move a lot; median and IQR hardly.
+- **Skew:** right skew gives mean above median above mode.
+
+<!-- flow: Raw data:db|Look at the shape:eye|Standardise with z:gear|Check outliers with IQR:shield|Choose mean or median:chart -->
+<!-- say: Many values sit near the middle of a normal curve. | A z-score counts standard deviations from the mean. | Outliers drag the mean and standard deviation but not the IQR. | Skewed data has a mean above its median. -->
+<!-- ex: 5 -->
+<!-- q: Which summary of centre resists outliers? | summary = statistics.___(values) | median | The middle value ignores extremes. -->
+
+### The central limit theorem, standard error and confidence intervals
+A single sample gives one estimate of the population mean, and another sample would give a slightly different one. The **central limit theorem** says that the means of many samples form an approximately normal curve even when the data itself is not normal, centred on the true mean. The spread of that curve is the **standard error**, which equals the data's standard deviation divided by the square root of the sample size. The example confirms it: the spread of sample means is 22.3 at n equals 5, 9.1 at 30 and 3.5 at 200, matching sigma over the square root of n each time.
+
+The square root is the practical lesson: four times as much data only halves the error. A **95% confidence interval** is the estimate plus and minus about two standard errors. Its meaning is about the method, not the one interval: if you repeated the whole study many times, about 95% of the intervals built this way would contain the true value (the example finds 0.95). It is not a 95% probability that this particular interval holds the truth.
+
+- **CLT:** sample means look normal, even for non-normal data.
+- **Standard error:** sigma divided by the square root of n.
+- **Quadruple the data:** halves the error.
+- **95% interval:** estimate plus or minus about 1.96 standard errors.
+- **Meaning:** about 95% of intervals from repeated studies contain the truth.
+
+<!-- flow: Draw a sample:users|Compute the mean:gear|Repeat many times:chart|Means form a bell:eye|Interval from standard error:check -->
+<!-- say: Sample means form a normal curve around the truth. | Its spread is sigma over the square root of n. | Four times the data halves the error. | A 95% interval is a statement about the method. -->
+<!-- ex: 6 -->
+<!-- q: By what factor must n grow to halve the standard error? | factor = ___ | 4 | Error shrinks with the square root of n. -->
+
+### Hypothesis testing: p-values, errors and power
+A **hypothesis test** asks whether data is surprising if a boring assumption (the **null hypothesis**, such as "the mean height is 168 cm") were true. You compute a **test statistic** (here a z-score), and the **p-value** is the chance, assuming the null is true, of seeing a result at least this extreme. The example gets z of 2.15 and a two-tailed p of 0.0319, and a simulation of a world where the null is true gives 0.0311, which is the same idea reached by counting instead of by formula. A small p-value is evidence against the null, not a measure of how large or important the effect is, and it is not the probability that the null is true.
+
+You pick a significance level, often 0.05, before looking. Two errors follow. A **type I error** rejects a true null (a false alarm) and happens about as often as the level you chose; the example measures 0.048. A **type II error** misses a real effect, and **power** is one minus its chance. With only 36 people and a 2 cm real difference, the example's power is just 0.42, so the test would miss the effect more often than not. More data, a bigger effect or less noise raises power.
+
+- **Null hypothesis:** the boring assumption you try to reject.
+- **p-value:** the chance of a result this extreme if the null is true.
+- **Type I error:** a false alarm; its rate is about alpha.
+- **Type II error and power:** missing a real effect; power is one minus that chance.
+- **Not the same as important:** a small p says nothing about effect size.
+
+<!-- flow: State the null:doc|Compute test statistic:gear|Find the p-value:chart|Compare with alpha:check|Report effect size too:eye -->
+<!-- say: Assume the boring null hypothesis is true. | The p-value is how surprising the data would then be. | Alpha sets the false-alarm rate. | Power is the chance of catching a real effect. -->
+<!-- ex: 7 -->
+<!-- q: What kind of error is rejecting a null hypothesis that is actually true? | A type ___ error | I/1/one | A false alarm. -->
+
 ## Commands and examples
 ### Vectors, matrices and shapes
 Run these in a Python session with NumPy installed (`pip install numpy`).
@@ -269,6 +317,94 @@ print(shortest_path("web", "worker"))      # ['web', 'api', 'queue', 'worker']
 print(factorial(5), comb(5, 2))            # 120 orderings, 10 pairs
 ```
 
+### Normal shares, z-scores, outliers and skew, measured
+Simulates normal data, adds outliers to show what moves, and compares mean, median and mode on skewed data. Save it as `ai_stats_normal.py`.
+```python
+"""z-scores, the 68-95-99.7 rule, outlier fences, and how skew pulls the mean away from the median."""
+import random, statistics as st
+random.seed(4)
+heights = [random.gauss(170, 8) for _ in range(5000)]                 # centimetres
+mu, sd = st.fmean(heights), st.pstdev(heights)
+share = lambda k: sum(abs(x - mu) <= k * sd for x in heights) / len(heights)
+print("within 1, 2, 3 standard deviations:", [round(share(k), 3) for k in (1, 2, 3)])
+assert 0.66 < share(1) < 0.70 and 0.94 < share(2) < 0.965 and share(3) > 0.99
+z = lambda x: (x - mu) / sd                                           # how many SDs from the mean
+assert abs(z(mu + 2 * sd) - 2) < 1e-9 and abs(z(mu)) < 1e-9
+
+clean = [60, 62, 65, 66, 68, 70, 71, 73, 75, 78]
+dirty = clean + [250]                                                 # one data-entry slip
+iqr = lambda xs: (lambda q: q[2] - q[0])(st.quantiles(xs, n=4))
+print("range", max(clean) - min(clean), "->", max(dirty) - min(dirty),
+      "| sd", round(st.stdev(clean), 1), "->", round(st.stdev(dirty), 1),
+      "| iqr", round(iqr(clean), 1), "->", round(iqr(dirty), 1))
+assert max(dirty) - min(dirty) > 5 * (max(clean) - min(clean))         # the range explodes
+assert iqr(dirty) < 2 * iqr(clean)                                      # the IQR barely moves
+q1, _, q3 = st.quantiles(dirty, n=4)
+fence_lo, fence_hi = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)       # the 1.5 x IQR rule
+assert [x for x in dirty if x < fence_lo or x > fence_hi] == [250]
+
+incomes = [1] * 20 + [2] * 15 + [3] * 10 + [4] * 6 + [5] * 4 + [20] * 2   # a long right tail
+print("mode", st.mode(incomes), "median", st.median(incomes), "mean", round(st.fmean(incomes), 2))
+assert st.mode(incomes) <= st.median(incomes) < st.fmean(incomes)         # right skew: mode < median < mean
+```
+
+### Sample means, standard error and confidence-interval coverage
+Draws thousands of samples to show the spread of sample means equals sigma over the square root of n and that 95% intervals cover the truth 95% of the time. Save it as `ai_stats_clt.py`.
+```python
+"""The central limit theorem: means of samples from a skewed population are close to normal,
+and their spread (the standard error) shrinks like 1/sqrt(n)."""
+import math, random, statistics as st
+random.seed(11)
+population = [random.expovariate(1 / 50) for _ in range(100_000)]     # skewed waiting times, mean about 50
+pm, ps = st.fmean(population), st.pstdev(population)
+def sample_means(n, reps=2000):
+    return [st.fmean(random.sample(population, n)) for _ in range(reps)]
+
+for n in (5, 30, 200):
+    means = sample_means(n)
+    print(f"n={n:3}  mean of means {st.fmean(means):5.1f}  spread {st.stdev(means):5.2f}  theory sigma/sqrt(n) {ps / math.sqrt(n):5.2f}")
+means = sample_means(200)
+assert abs(st.stdev(means) - ps / math.sqrt(200)) < 0.5
+below = sum(m < st.fmean(means) for m in means) / len(means)            # a skewed population gives a near-symmetric histogram of means
+assert 0.45 < below < 0.55
+
+hits = 0
+for _ in range(1000):                                                  # 95% confidence interval from each sample of 100
+    s = random.sample(population, 100)
+    xbar, se = st.fmean(s), st.stdev(s) / math.sqrt(100)
+    hits += xbar - 1.96 * se <= pm <= xbar + 1.96 * se
+print("share of intervals that contain the true mean:", hits / 1000)
+assert 0.92 < hits / 1000 < 0.98
+```
+
+### A z-test by formula and by simulation, with type I error and power
+The same p-value from a formula and from counting, then the false-alarm rate and the power of the test. Save it as `hypothesis.py`.
+```python
+"""A hypothesis test two ways, by formula and by simulation, plus the two kinds of error."""
+import math, random, statistics as st
+random.seed(22)
+mu0, sigma, n = 168, 7, 36                       # H0: mean height is 168 cm; sd known; 36 people measured
+se = sigma / math.sqrt(n)
+Phi = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))               # standard normal CDF
+sample = [random.gauss(170, sigma) for _ in range(n)]                 # in truth the mean is 170
+xbar = st.fmean(sample); z = (xbar - mu0) / se
+p_two = 2 * (1 - Phi(abs(z))); p_right = 1 - Phi(z)
+print(f"mean {xbar:.1f}  z {z:.2f}  two-tailed p {p_two:.4f}  right-tailed p {p_right:.4f}")
+
+# the same p-value by simulation: in a world where H0 is true, how often is a sample mean this far away?
+sims = [st.fmean([random.gauss(mu0, sigma) for _ in range(n)]) for _ in range(20000)]
+p_sim = sum(abs(m - mu0) >= abs(xbar - mu0) for m in sims) / len(sims)
+print("simulated p:", round(p_sim, 4))
+assert abs(p_sim - p_two) < 0.01
+
+crit = 1.96                                       # alpha = 0.05, two-tailed
+reject = lambda true_mean: abs((st.fmean([random.gauss(true_mean, sigma) for _ in range(n)]) - mu0) / se) > crit
+type1 = sum(reject(mu0) for _ in range(4000)) / 4000               # H0 true: rejecting is a false alarm
+power = sum(reject(170) for _ in range(4000)) / 4000               # H0 false: rejecting is correct
+print(f"type I error rate {type1:.3f} (about alpha)   power at a true mean of 170: {power:.2f}   type II error {1 - power:.2f}")
+assert 0.03 < type1 < 0.07 and 0.3 < power < 0.55     # a 2 cm effect with 36 people is missed more often than not
+```
+
 ## Try it
 ### Lab 1: See the learning rate
 Goal: feel what a bad learning rate does.
@@ -302,6 +438,20 @@ Goal: avoid leakage.
 
 **Verify:** you can say why the first way is the honest one.
 
+### Lab 5: Break the mean, keep the median
+Goal: see which summaries survive an outlier.
+1. Take ten salaries and add one value a hundred times larger.
+2. Compute mean, median, standard deviation and IQR before and after.
+
+**Verify:** you can explain why a report on salaries should show the median and the IQR.
+
+### Lab 6: Buy power with data
+Goal: see how sample size changes what a test can detect.
+1. In `hypothesis.py` change n from 36 to 144 and run it.
+2. Compare power and the standard error with the first run.
+
+**Verify:** power rises, the standard error halves and you can say why.
+
 ## Common mistakes
 - **Memorising formulas without running them** — they do not stick → change a number in code and watch the result.
 - **Shape errors in matrix products** — `(m, n)` must meet `(n, p)` → print `.shape` before every multiplication.
@@ -312,12 +462,18 @@ Goal: avoid leakage.
 - **Unscaled features** — one large-valued feature dominates the gradient → standardise using training statistics.
 - **Overflow in `exp`** — `nan` appears in softmax → subtract the maximum first or use a library function.
 
+- **Reading a small p-value as a large effect** - tiny differences become significant on huge samples → report the size of the effect and an interval as well.
+- **Reading a 95% interval as a 95% chance for this one interval** - it describes the method over repeated studies.
+- **Averaging skewed data blindly** - a few huge values mislead → look at the shape and use the median or a log scale.
+
 ## Security notes
 - **Reproducibility is a safety property** — set random seeds and record library versions so a surprising result can be investigated.
 - **Numerical limits can be exploited** — extreme inputs can cause overflow or `nan` in unguarded code; validate input ranges at the API boundary.
 - **Do not leak test data into training** — it makes a weak or unsafe model look good and hides problems until production.
 - **Randomness for security needs a secure source** — use the `secrets` module for tokens, not a seeded model-style generator.
 - **Privacy and statistics** — small groups in aggregate results can identify people; suppress or generalise small counts.
+
+- **Do not trust a metric you can be tricked into moving** - a mean-based alert is easy for an attacker to hide in with a few extreme values; pair it with a robust measure such as the median or IQR.
 
 ## Interview questions
 **Q:** Explain gradient descent to a non-technical person.
@@ -355,6 +511,15 @@ Goal: avoid leakage.
 
 **Q:** Why does a very high learning rate break training?
 **A:** The steps overshoot the minimum and the loss bounces or diverges. Too low a rate is safe but slow, so I try a range and watch the loss curve.
+
+**Q:** What does a p-value of 0.03 mean, and what does it not mean?
+**A:** If the null hypothesis were true, results at least this extreme would turn up about 3% of the time. It does not say the null has a 3% chance of being true, and it says nothing about how big or important the effect is.
+
+**Q:** Why does the standard error shrink as the sample grows, and how fast?
+**A:** Averaging cancels random noise, so sample means cluster more tightly. The standard error is the data's standard deviation divided by the square root of n, so four times as much data only halves it.
+
+**Q:** Why can a test fail to find a real effect?
+**A:** Low power: with a small sample, a small effect or noisy data the sample mean often lands inside the range the null allows. Raising n, using a more precise measurement or targeting a larger effect raises power.
 
 ## Quiz
 ### What does the dot product of a weight vector and a feature vector produce?
@@ -427,6 +592,27 @@ Goal: avoid leakage.
 - [ ] Binary search
 > It explores level by level, so the first arrival is the shortest.
 
+### In a normal distribution about what share of values fall within two standard deviations of the mean?
+- [ ] 68%
+- [x] 95%
+- [ ] 99.7%
+- [ ] 50%
+> The rule is 68, 95 and 99.7 for one, two and three standard deviations.
+
+### Which statistic changes least when you add a few extreme outliers?
+- [ ] Mean
+- [ ] Range
+- [ ] Standard deviation
+- [x] IQR
+> The IQR uses the middle half of the data, so the extremes barely touch it.
+
+### Your test has a significance level of 0.05. About how often will it reject a true null hypothesis?
+- [x] About 5% of the time
+- [ ] About 95% of the time
+- [ ] Never
+- [ ] About 50% of the time
+> That is exactly what the level controls: the type I error rate.
+
 ## Cheat sheet
 | Idea | One line | Code or formula |
 |---|---|---|
@@ -442,6 +628,12 @@ Goal: avoid leakage.
 | Train/val/test | Fit, tune, judge once | `train_test_split` |
 | BFS | Shortest path by hops | `deque` queue |
 | Big-O | Growth of cost with size | `O(n)`, `O(n log n)`, `O(n^2)` |
+| z-score | (value minus mean) divided by standard deviation; counts standard deviations from the mean |
+| IQR | 75th minus 25th percentile; the spread of the middle half, robust to outliers |
+| Standard error | Standard deviation divided by the square root of n; the spread of sample means |
+| 95% confidence interval | Estimate plus or minus about 1.96 standard errors; a statement about the method |
+| p-value | Chance of a result this extreme if the null is true; not the chance the null is true |
+| Type I, type II, power | False alarm; missed effect; one minus the miss rate |
 
 ## Go deeper
 - Module 49 (AI Engineering Path) for the full roadmap, and Module 51 (Programming Basics for AI) next.
@@ -450,3 +642,5 @@ Goal: avoid leakage.
 - Khan Academy: linear algebra, multivariable calculus, statistics and probability: https://www.khanacademy.org/math
 - Scikit-learn user guide, model evaluation: https://scikit-learn.org/stable/modules/model_evaluation.html
 - Mathematics for Machine Learning (free book): https://mml-book.github.io/
+- Python `statistics` module and `random` documentation — the functions used in these examples need no extra libraries.
+- Source note: the statistics section was studied from a long Python, statistics and machine learning course you shared; the explanations and code are original.

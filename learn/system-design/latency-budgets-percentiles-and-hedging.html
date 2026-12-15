@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Latency budgets, percentiles and hedging · Bonus: System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/latency-budgets-percentiles-and-hedging.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Latency budgets, percentiles and hedging · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/latency-budgets-percentiles-and-hedging.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Latency budgets, percentiles and hedging · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Latency budgets, percentiles and hedging", "description": "A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/latency-budgets-percentiles-and-hedging.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Latency budgets, percentiles and hedging", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/latency-budgets-percentiles-and-hedging.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Latency budgets, percentiles and hedging</h1>
+<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
+<p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
+<ul>
+<li><strong>Budget:</strong> split the total time across steps before you build them.</li>
+<li><strong>Sequential vs parallel:</strong> sum of the steps vs the slowest step.</li>
+<li><strong>N+1:</strong> one call per item; batch it into one call.</li>
+<li><strong>p99:</strong> the latency 1 in 100 requests exceeds; averages hide it.</li>
+<li><strong>Hedged request:</strong> a second copy sent after a short wait; first answer wins.</li>
+</ul>
+<!-- flow: Latency budget:chart|Split by step:gear|Parallel where possible:server|Measure p99:eye|Hedge slow reads:check -->
+<!-- say: A 300 ms budget has to be shared by every step. | Parallel calls cost the slowest one, sequential calls add up. | p99 shows the pain the mean hides. | A hedged read asks a second replica after a short wait. -->
+<!-- ex: 19 -->
+<!-- q: Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait? | wait_ms = ___(80, 120, 50) | max | Parallel work costs the slowest call. --></div>
+<p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
+<p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
+<p class="flow"><b>The animation shows:</b> Latency budget → Split by step → Parallel where possible → Measure p99 → Hedge slow reads. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Where a 300 ms budget goes: percentiles, batching and parallel calls</h3><p>Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Save it as <code>sd_latency.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A latency budget, percentiles instead of averages, and the cost of sequential round trips.&quot;&quot;&quot;
+import random
+random.seed(7)
+budget = {&quot;network&quot;: 50, &quot;backend&quot;: 150, &quot;render&quot;: 100}          # milliseconds for the menu page
+print(&quot;page budget:&quot;, sum(budget.values()), &quot;ms&quot;)
+
+# 1) averages hide the tail: 98 ordinary requests and 2 very slow ones
+samples = [random.gauss(80, 10) for _ in range(98)] + [900, 1200]
+def pct(data, p):                                                # nearest-rank percentile
+    s = sorted(data)
+    return s[min(len(s) - 1, int(p / 100 * len(s)))]
+mean = sum(samples) / len(samples)
+print(f&quot;mean={mean:.0f} ms  p50={pct(samples, 50):.0f}  p95={pct(samples, 95):.0f}  p99={pct(samples, 99):.0f}&quot;)
+assert mean &lt; 120 and pct(samples, 99) &gt; 800     # the mean looks fine, p99 shows the pain
+
+# 2) count round trips: 40 calls one after another versus one batched call
+RTT, WORK = 3, 1                                  # ms per round trip, ms of server work per dish
+sequential = 40 * (RTT + WORK)
+batched = RTT + 40 * WORK
+print(&quot;40 sequential calls:&quot;, sequential, &quot;ms   one batched call:&quot;, batched, &quot;ms&quot;)
+assert batched &lt; sequential / 2.5
+
+# 3) independent calls in parallel cost the slowest one, not the sum
+calls = [30, 45, 20]
+print(&quot;one after another:&quot;, sum(calls), &quot;ms   in parallel:&quot;, max(calls), &quot;ms&quot;)
+assert max(calls) &lt; sum(calls)
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait?</p><pre tabindex="0"><code>wait_ms = ___(80, 120, 50)</code></pre><p class="hint">Hint: Parallel work costs the slowest call.</p>
+<p class="cta"><a class="btn" href="../../#system-design/latency-budgets-percentiles-and-hedging">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="reliability-and-ai-design.html">❮ Reliability and AI design</a><a rel="next" href="bulkheads-and-load-shedding.html">Bulkheads and load shedding ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

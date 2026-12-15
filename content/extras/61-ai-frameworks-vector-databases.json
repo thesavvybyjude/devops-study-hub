@@ -1062,6 +1062,133 @@
     ],
     "hint": "A snapshot of the state."
    }
+  },
+  {
+   "concept": "Agent middleware: fallback, call limits and trimming",
+   "title": "Agent middleware: fallback, call limits and trimming",
+   "examples": [
+    "Agent middleware: fallback, call limit and message trimming"
+   ],
+   "body": "Some behaviour belongs around every model call and not inside your agent's logic: switching to a backup model when the main one is down, stopping after too many calls, trimming a long message list. **Middleware** wraps the model call so each concern is a small, separate layer. Each layer takes a function that calls the model and returns a new function with the same shape, so you can stack them in any order, test each one alone and swap them without touching the agent loop. Frameworks such as LangChain ship ready-made versions of these layers; writing one yourself shows what they do.\n\nOrder matters. The first layer in your list is the outermost, so it sees the request first and the response last. In the example the call limit counts every attempt, the trimmer shortens the message list to four (keeping the system message), and the fallback is innermost, trying the backup model only when the primary raises a connection error. The fourth call raises an error that stops the run, and when every model fails the error reaches the caller instead of being swallowed. This is different from the pipe-style chain earlier in this module, which composes steps in a pipeline; middleware wraps one call with policy.",
+   "motion": {
+    "title": "Agent middleware: fallback, call limits and trimming",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Agent loop",
+      "icon": "robot",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Call limit",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Trim messages",
+      "icon": "box",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fallback",
+      "icon": "gear",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Model call",
+      "icon": "server",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Middleware wraps the model call.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each layer does one job.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The first layer in the list is the outermost.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Errors that nothing can handle still reach the caller.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which layer should raise an error after too many model calls?",
+    "code": "A ___ limit",
+    "answers": [
+     [
+      "call"
+     ]
+    ],
+    "hint": "It caps how many calls a run may make."
+   }
   }
  ]
 }

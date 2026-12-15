@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The supervisor pattern: one coordinator, many specialists · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub</title>
+<meta name="description" content="When one agent has too many tools and instructions, it gets confused. The supervisor pattern splits the job: a coordinator decides which specialist works…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-supervisor-pattern-one-coordinator-many-spec.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="The supervisor pattern: one coordinator, many specialists · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta property="og:description" content="When one agent has too many tools and instructions, it gets confused. The supervisor pattern splits the job: a coordinator decides which specialist works…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-supervisor-pattern-one-coordinator-many-spec.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The supervisor pattern: one coordinator, many specialists · AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation) · Digital Study Hub">
+<meta name="twitter:description" content="When one agent has too many tools and instructions, it gets confused. The supervisor pattern splits the job: a coordinator decides which specialist works…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The supervisor pattern: one coordinator, many specialists", "description": "When one agent has too many tools and instructions, it gets confused. The supervisor pattern splits the job: a coordinator decides which specialist works…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-supervisor-pattern-one-coordinator-many-spec.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/"}, {"@type": "ListItem", "position": 4, "name": "The supervisor pattern: one coordinator, many specialists", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ai-agents/the-supervisor-pattern-one-coordinator-many-spec.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
+<article><h1>The supervisor pattern: one coordinator, many specialists</h1>
+<p class="meta">Module 60 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>When one agent has too many tools and instructions, it gets confused. The <strong>supervisor pattern</strong> splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.</p>
+<p>The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a <strong>hop limit</strong> so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.</p>
+<ul>
+<li><strong>Supervisor:</strong> picks the next worker or finishes.</li>
+<li><strong>Specialist:</strong> a narrow prompt with only its own tools.</li>
+<li><strong>Shared state:</strong> what each worker reads and writes.</li>
+<li><strong>Validate the choice:</strong> only names on the allowed list may run.</li>
+<li><strong>Hop limit:</strong> stops a router that never finishes.</li>
+</ul>
+<!-- flow: Question:users|Supervisor picks a worker:robot|Specialist updates state:gear|Back to supervisor:chart|Finish with the answer:check -->
+<!-- say: A supervisor chooses which specialist works next. | Each specialist has a narrow job and its own tools. | The chosen name is validated before it runs. | A hop limit stops endless loops. -->
+<!-- ex: 18 -->
+<!-- q: What stops a supervisor that never answers FINISH from running forever? | Enforce a ___ limit | hop/step/iteration | Cap the number of rounds. --></div>
+<p>When one agent has too many tools and instructions, it gets confused. The <strong>supervisor pattern</strong> splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.</p>
+<p>The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a <strong>hop limit</strong> so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.</p>
+<p class="flow"><b>The animation shows:</b> Question → Supervisor picks a worker → Specialist updates state → Back to supervisor → Finish with the answer. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A supervisor agent with validated routing and a hop limit</h3><p>A rule-based router stands in for the model: researcher, then writer, then finish; an unknown worker is rejected and a stuck router is stopped. Save it as <code>supervisor.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A supervisor agent: one coordinator picks which specialist works next, validates the choice,
+caps the number of hops, and stops when the answer is ready. The router is a rule-based stand-in for a model call.&quot;&quot;&quot;
+SPECIALISTS = {}
+
+def specialist(fn):
+    SPECIALISTS[fn.__name__] = fn
+    return fn
+
+@specialist
+def researcher(state):
+    state[&quot;facts&quot;] = &quot;A tomato develops from the ovary of a flower, so botanically it is a fruit.&quot;
+    return state
+
+@specialist
+def writer(state):
+    state[&quot;answer&quot;] = &quot;Yes. &quot; + state[&quot;facts&quot;] + &quot; Cooks treat it as a vegetable.&quot;
+    return state
+
+def route(state):                                     # the supervisor's decision: in practice a model call returning a name
+    if &quot;facts&quot; not in state:  return &quot;researcher&quot;
+    if &quot;answer&quot; not in state: return &quot;writer&quot;
+    return &quot;FINISH&quot;
+
+def supervise(question, router=route, max_hops=6):
+    state, trace = {&quot;question&quot;: question}, []
+    for hop in range(max_hops):
+        choice = router(state)
+        if choice == &quot;FINISH&quot;:
+            return state, trace
+        if choice not in SPECIALISTS:                 # never trust the router's output: it is model text
+            trace.append(f&quot;rejected unknown worker {choice!r}&quot;)
+            state[&quot;error&quot;] = &quot;unknown worker&quot;; return state, trace
+        trace.append(choice)
+        state = SPECIALISTS[choice](state)
+    state[&quot;error&quot;] = &quot;hop limit reached&quot;              # a router that never finishes must not run forever
+    return state, trace
+
+state, trace = supervise(&quot;Is a tomato a fruit?&quot;)
+print(trace, &quot;-&gt;&quot;, state[&quot;answer&quot;])
+assert trace == [&quot;researcher&quot;, &quot;writer&quot;] and state[&quot;answer&quot;].startswith(&quot;Yes.&quot;)
+
+_, bad = supervise(&quot;x&quot;, router=lambda s: &quot;database_admin&quot;)
+assert bad == [&quot;rejected unknown worker 'database_admin'&quot;]
+final, loop = supervise(&quot;x&quot;, router=lambda s: &quot;researcher&quot;, max_hops=4)
+print(&quot;a stuck router stops after&quot;, len(loop), &quot;hops:&quot;, final[&quot;error&quot;])
+assert len(loop) == 4 and final[&quot;error&quot;] == &quot;hop limit reached&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What stops a supervisor that never answers FINISH from running forever?</p><pre tabindex="0"><code>Enforce a ___ limit</code></pre><p class="hint">Hint: Cap the number of rounds.</p>
+<p class="cta"><a class="btn" href="../../#ai-agents/the-supervisor-pattern-one-coordinator-many-spec">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="durable-sessions-and-testing-agents-without-spen.html">❮ Durable sessions and testing agents without spending tokens</a><a rel="next" href="conversation-memory-a-recent-window-plus-a-rolli.html">Conversation memory: a recent window plus a rolling summary ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

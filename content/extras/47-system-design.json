@@ -2222,6 +2222,1155 @@
     ],
     "hint": "It is measured as time of data loss."
    }
+  },
+  {
+   "concept": "Latency budgets, percentiles and hedging",
+   "title": "Latency budgets, percentiles and hedging",
+   "examples": [
+    "Where a 300 ms budget goes: percentiles, batching and parallel calls"
+   ],
+   "body": "A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.\n\nThe mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but **p99** shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. **Hedging** attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.",
+   "motion": {
+    "title": "Latency budgets, percentiles and hedging",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Latency budget",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Split by step",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Parallel where possible",
+      "icon": "server",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Measure p99",
+      "icon": "eye",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Hedge slow reads",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A 300 ms budget has to be shared by every step.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Parallel calls cost the slowest one, sequential calls add up.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "p99 shows the pain the mean hides.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A hedged read asks a second replica after a short wait.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait?",
+    "code": "wait_ms = ___(80, 120, 50)",
+    "answers": [
+     [
+      "max"
+     ]
+    ],
+    "hint": "Parallel work costs the slowest call."
+   }
+  },
+  {
+   "concept": "Bulkheads and load shedding",
+   "title": "Bulkheads and load shedding",
+   "examples": [
+    "Bulkheads: one slow dependency, shared pool against separate limits"
+   ],
+   "body": "A **bulkhead** is a wall that keeps one failure from flooding the whole ship. In a service it means giving each dependency or each customer class its own small limit (its own thread pool, connection pool or semaphore) instead of one big shared pool. Without it, a single slow dependency, say a recommendations service that now takes ten seconds, holds every worker, and the unrelated menu endpoint starts failing too. That chain of failures is a **cascading failure**, and it is how a small outage becomes a big one.\n\n**Load shedding** is the second half. When you are over capacity, refuse some work quickly and cheaply (a 503 with `Retry-After`) rather than accepting everything and failing all of it slowly. Shed the least important work first, such as recommendations before payments, and decide the order in advance. The trade is honest: the bulkheaded service rejects more of the slow dependency's own traffic, and that is the point, because the healthy paths keep working.",
+   "motion": {
+    "title": "Bulkheads and load shedding",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Slow dependency",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Shared pool fills",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Healthy paths fail",
+      "icon": "shield",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Bulkhead per path",
+      "icon": "box",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Shed low priority",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "One slow dependency can hold every shared worker.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Then unrelated endpoints start failing.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A bulkhead gives each path its own limit.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Shedding refuses the least important work first.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What gives each dependency its own small limit so one slow one cannot use every worker?",
+    "code": "The pattern is called a ___",
+    "answers": [
+     [
+      "bulkhead"
+     ]
+    ],
+    "hint": "Named after the walls in a ship's hull."
+   }
+  },
+  {
+   "concept": "News feed fan-out: push, pull and hybrid",
+   "title": "News feed fan-out: push, pull and hybrid",
+   "examples": [
+    "A hybrid news feed: push for normal accounts, pull for celebrities"
+   ],
+   "body": "A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. **Fan-out on write (push)**: when someone posts, copy the post id into the feed list of every follower, so reading a feed is one cheap lookup. **Fan-out on read (pull)**: store each author's posts once and, when a user opens the app, fetch and merge the recent posts of everyone they follow. Push makes reads fast and writes expensive; pull is the reverse.\n\nThe celebrity problem decides it. One account with millions of followers makes push write millions of list entries for a single post, most for people who will never open the app. The usual answer is **hybrid**: push for ordinary accounts, and for very large accounts skip the push and merge their recent posts in at read time. The example counts the writes: the hybrid does about a thirtieth of the writes that pure push would. Feed lists hold ids only; the post bodies are fetched from a cache.",
+   "motion": {
+    "title": "News feed fan-out: push, pull and hybrid",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "New post",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Normal author: push",
+      "icon": "users",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Celebrity: skip push",
+      "icon": "server",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Reader merges",
+      "icon": "gear",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Feed",
+      "icon": "chart",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Push copies a post into every follower's list.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "One huge account makes that far too many writes.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Hybrid skips the push for huge accounts.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The reader merges their posts in at read time.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which approach copies a new post into every follower's feed list when it is posted?",
+    "code": "Fan-out on ___",
+    "answers": [
+     [
+      "write"
+     ]
+    ],
+    "hint": "Push moves the cost to write time."
+   }
+  },
+  {
+   "concept": "Chat design: message ids, sequences and device inboxes",
+   "title": "Chat design: message ids, sequences and device inboxes",
+   "examples": [
+    "A chat server with idempotent message ids, sequences and device inboxes"
+   ],
+   "body": "A chat system has three jobs that sound alike and are not. The first is **safe retries**: a phone on a weak mobile connection will send the same message twice, so the client creates the message id and the server remembers ids it has already accepted; a repeat returns the stored result instead of a second message. The second is **order**: instead of trusting timestamps from different phones, the server gives each chat its own increasing **sequence number**, and clients sort by it.\n\nThe third job is **delivery to every device**. Each device has its own **inbox** (or a cursor into the chat's log), and a message stays in that inbox until that device acknowledges it. A phone that acknowledged does not hide the message from a laptop that has not. Connections are usually long-lived (WebSocket), with a push notification as the wake-up when the app is closed. In the example the sequence numbers come out 1, 1 (the retry) and 2, and the laptop still has one message waiting after the phone's acknowledgement.",
+   "motion": {
+    "title": "Chat design: message ids, sequences and device inboxes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Phone sends",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Dedupe by id",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Assign sequence",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Store in inboxes",
+      "icon": "db",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Devices ack",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client creates the message id so a retry is harmless.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The server gives each chat an increasing sequence number.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Every device has its own inbox.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A message leaves an inbox only when that device acknowledges it.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the server assign to each message in a chat so clients can sort them?",
+    "code": "A per-chat ___ number",
+    "answers": [
+     [
+      "sequence"
+     ]
+    ],
+    "hint": "Do not trust phone clocks."
+   }
+  },
+  {
+   "concept": "Video streaming: adaptive bitrate and the CDN",
+   "title": "Video streaming: adaptive bitrate and the CDN",
+   "examples": [
+    "Adaptive bitrate against a fixed quality on a changing network"
+   ],
+   "body": "Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a **manifest** (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is **adaptive bitrate (ABR)**. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.\n\nSegments are plain files, so they cache well. A **CDN** keeps copies on servers near viewers, so most requests never reach your **origin**; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.",
+   "motion": {
+    "title": "Video streaming: adaptive bitrate and the CDN",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Upload",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Encode qualities",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Cut into segments",
+      "icon": "box",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "CDN edge cache",
+      "icon": "server",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Player picks quality",
+      "icon": "eye",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Video is cut into short segments at several qualities.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The player measures its speed and picks the next quality.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A safety margin avoids stalls.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The CDN serves segments near the viewer.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the player do before each segment to avoid stalling?",
+    "code": "It picks a quality using the measured ___",
+    "answers": [
+     [
+      "throughput"
+     ],
+     [
+      "speed"
+     ],
+     [
+      "bandwidth"
+     ]
+    ],
+    "hint": "Adaptive bitrate."
+   }
+  },
+  {
+   "concept": "Geohash and proximity search",
+   "title": "Geohash and proximity search",
+   "examples": [
+    "Geohash cells and nearby search checked against brute force"
+   ],
+   "body": "\"Find couriers near me\" cannot scan every row and measure every distance. A **geohash** turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.\n\nThe catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell **and its eight neighbours**, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A **quadtree** does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.",
+   "motion": {
+    "title": "Geohash and proximity search",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Courier location",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Encode to geohash",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Index by cell",
+      "icon": "db",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Search cell and neighbours",
+      "icon": "server",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Exact distance filter",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A geohash turns a location into a short cell name.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Nearby places share a prefix.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Border cases mean you search the neighbour cells too.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A final distance check removes false candidates.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Why search the eight neighbouring cells as well as your own?",
+    "code": "Two close points can sit in different ___",
+    "answers": [
+     [
+      "cells"
+     ]
+    ],
+    "hint": "Borders split nearby points."
+   }
+  },
+  {
+   "concept": "File sync: chunks and content hashes",
+   "title": "File sync: chunks and content hashes",
+   "examples": [
+    "File sync with chunk hashes, deduplication and conflict detection"
+   ],
+   "body": "A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into **chunks**, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is **deduplication** (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).\n\nThe server must never trust the client's claim: it recomputes the hash of every chunk it receives. Versions are committed against a **base version**: if you edit version 1 offline and someone else already created version 2, your commit is refused and the client must merge, instead of silently overwriting. The example sends 4 chunks, then 1 after a small edit, then 0 for a file whose chunk already exists, and refuses the stale commit.",
+   "motion": {
+    "title": "File sync: chunks and content hashes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "File",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Split into chunks",
+      "icon": "box",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Hash each chunk",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Upload missing only",
+      "icon": "server",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Commit on base version",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Large files are split into chunks and each chunk is hashed.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The server says which hashes it is missing.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Only those chunks are uploaded.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A commit on an old base version is refused.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What identifies a chunk so the server can tell whether it already has it?",
+    "code": "The chunk's content ___",
+    "answers": [
+     [
+      "hash"
+     ]
+    ],
+    "hint": "Same content, same hash."
+   }
+  },
+  {
+   "concept": "A double-entry ledger and reconciliation",
+   "title": "A double-entry ledger and reconciliation",
+   "examples": [
+    "A double-entry ledger with idempotent postings and reconciliation"
+   ],
+   "body": "Money systems record every movement as a set of **entries** that add up to zero: every debit has an equal credit somewhere else. Paying 5,000 means one account goes down and another goes up, in one posting that is either all stored or all rejected. A posting that does not balance is refused at the door. Balances are never edited in place; they are the sum of the entries, and a mistake is fixed with a new, reversing entry so the history stays honest.\n\nTwo more rules complete the design. Every posting carries an **idempotency key** (the payment id), so a retried request returns the first result and never posts twice. And a **reconciliation** job compares your ledger with the outside world, for example the payment provider's settlement file, and lists breaks: payments one side has and the other lacks. In the example the unbalanced posting is rejected, the duplicate is ignored, and reconciliation finds one payment the provider reported that the ledger never recorded.",
+   "motion": {
+    "title": "A double-entry ledger and reconciliation",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Payment request",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Idempotency check",
+      "icon": "shield",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Balanced entries",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Append to ledger",
+      "icon": "db",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Reconcile with provider",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every posting must balance to zero.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "An idempotency key stops double posting.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Mistakes are fixed with reversing entries.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Reconciliation compares the ledger with the provider's file.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Entries in one posting must add up to what number?",
+    "code": "sum(entries) == ___",
+    "answers": [
+     [
+      "0"
+     ]
+    ],
+    "hint": "Debits equal credits."
+   }
+  },
+  {
+   "concept": "Search and typeahead: inverted index and trie",
+   "title": "Search and typeahead: inverted index and trie",
+   "examples": [
+    "An inverted index and a prefix trie for search and typeahead"
+   ],
+   "body": "A search box needs two different structures. To find documents, build an **inverted index**: a map from each word to the list of documents that contain it, made once when documents are added. A query for \"spicy noodle\" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.\n\n**Typeahead** is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A **trie** (prefix tree) stores terms letter by letter, so the node for \"sp\" leads straight to every term that starts with \"sp\", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.",
+   "motion": {
+    "title": "Search and typeahead: inverted index and trie",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Documents",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Tokenise words",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Inverted index",
+      "icon": "db",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Query lookup",
+      "icon": "server",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Ranked results",
+      "icon": "chart",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "An inverted index maps each word to its documents.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A query intersects the lists for each word.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A trie finds completions for a prefix.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "The index is built from a queue, so it can lag.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which structure maps each word to the documents that contain it?",
+    "code": "An ___ index",
+    "answers": [
+     [
+      "inverted"
+     ]
+    ],
+    "hint": "Words point to documents."
+   }
   }
  ]
 }

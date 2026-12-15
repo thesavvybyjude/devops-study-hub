@@ -1,7 +1,7 @@
 ---
 module: ai-math
 title: AI Stage 1: Math Foundations for AI
-length: 50
+length: 65
 hook_style: problem-first
 character: Halima
 ---
@@ -18,6 +18,9 @@ character: Halima
 | 6 | The forward pass gives the loss. | OPTIMIZATION AND GRADI | The Compute loss node lights up | diagram: Optimization and gradient descent | 5 |
 | 7 | Model the problem as nodes joined by edges. | DISCRETE MATHS: LOGIC, | The Nodes and edges node lights up | diagram: Discrete maths: logic, graphs and counting | 5 |
 | 8 | Predictions come from X times the weights. | PUTTING IT TOGETHER IN | The Forward pass node lights up | diagram: Putting it together in one model | 5 |
+| 9 | Many values sit near the middle of a normal curve. | THE NORMAL CURVE, Z-SC | The Raw data node lights up | diagram: The normal curve, z-scores, the IQR and skew | 5 |
+| 10 | Sample means form a normal curve around the truth. | THE CENTRAL LIMIT THEO | The Draw a sample node lights up | diagram: The central limit theorem, standard error and confidence intervals | 5 |
+| 11 | Assume the boring null hypothesis is true. | HYPOTHESIS TESTING: P- | The State the null node lights up | diagram: Hypothesis testing: p-values, errors and power | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

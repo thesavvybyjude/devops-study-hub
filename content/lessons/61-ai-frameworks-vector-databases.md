@@ -202,6 +202,22 @@ An **interrupt** pauses the graph before a risky node, such as sending an email 
 <!-- ex: 7 -->
 <!-- q: What lets a paused agent graph continue later from where it stopped? | saved ___ per thread | checkpoint | A snapshot of the state. -->
 
+### Agent middleware: fallback, call limits and trimming
+Some behaviour belongs around every model call and not inside your agent's logic: switching to a backup model when the main one is down, stopping after too many calls, trimming a long message list. **Middleware** wraps the model call so each concern is a small, separate layer. Each layer takes a function that calls the model and returns a new function with the same shape, so you can stack them in any order, test each one alone and swap them without touching the agent loop. Frameworks such as LangChain ship ready-made versions of these layers; writing one yourself shows what they do.
+
+Order matters. The first layer in your list is the outermost, so it sees the request first and the response last. In the example the call limit counts every attempt, the trimmer shortens the message list to four (keeping the system message), and the fallback is innermost, trying the backup model only when the primary raises a connection error. The fourth call raises an error that stops the run, and when every model fails the error reaches the caller instead of being swallowed. This is different from the pipe-style chain earlier in this module, which composes steps in a pipeline; middleware wraps one call with policy.
+
+- **Wrapper:** a function that takes a model call and returns a better one.
+- **Fallback:** try the backup model when the primary fails.
+- **Call limit:** raise an error after N calls so a loop cannot run up the bill.
+- **Trim:** shorten the message list but keep the system message.
+- **Order:** the first layer is the outermost.
+
+<!-- flow: Agent loop:robot|Call limit:shield|Trim messages:box|Fallback:gear|Model call:server -->
+<!-- say: Middleware wraps the model call. | Each layer does one job. | The first layer in the list is the outermost. | Errors that nothing can handle still reach the caller. -->
+<!-- ex: 8 -->
+<!-- q: Which layer should raise an error after too many model calls? | A ___ limit | call | It caps how many calls a run may make. -->
+
 ## Commands and examples
 ### Your own VectorStore interface, two backends and one conformance test
 ```python
@@ -503,6 +519,76 @@ print("replay from the first checkpoint with a changed topic:", state3["draft"],
 print("lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic")
 ```
 
+### Agent middleware: fallback, call limit and message trimming
+Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Save it as `middleware.py`.
+```python
+"""Agent middleware: small wrappers around a model call that add a fallback, a call limit and message trimming
+without touching the agent loop. The 'models' are stand-ins so the example runs offline."""
+class CallLimitExceeded(Exception): pass
+
+def fallback(*others):
+    def mw(call):
+        def wrapped(messages):
+            try:
+                return call(messages)
+            except ConnectionError:
+                for alt in others:                       # try the cheaper or alternative model in order
+                    try: return alt(messages)
+                    except ConnectionError: continue
+                raise
+        return wrapped
+    return mw
+
+def call_limit(max_calls):
+    def mw(call):
+        used = [0]
+        def wrapped(messages):
+            used[0] += 1
+            if used[0] > max_calls:                      # a runaway loop stops here, not on the invoice
+                raise CallLimitExceeded(f"more than {max_calls} model calls")
+            return call(messages)
+        return wrapped
+    return mw
+
+def trim(max_messages, keep_first=True):
+    def mw(call):
+        def wrapped(messages):
+            if len(messages) > max_messages:
+                head = messages[:1] if keep_first else []    # the system message always survives
+                messages = head + messages[-(max_messages - len(head)):]
+            return call(messages)
+        return wrapped
+    return mw
+
+def build(model, *middleware):
+    for mw in reversed(middleware):                      # first in the list is the outermost wrapper
+        model = mw(model)
+    return model
+
+seen = []
+def primary(messages):
+    raise ConnectionError("primary model down")
+def backup(messages):
+    seen.append(list(messages)); return f"backup answered ({len(messages)} messages)"
+
+agent_model = build(primary, call_limit(3), trim(4), fallback(backup))
+history = ["SYSTEM"] + [f"turn {i}" for i in range(1, 10)]
+print(agent_model(history))
+assert seen[0] == ["SYSTEM", "turn 7", "turn 8", "turn 9"]     # trimmed to 4, system message kept
+agent_model(history); agent_model(history)
+try:
+    agent_model(history)
+except CallLimitExceeded as e:
+    print("stopped:", e)
+else:
+    raise AssertionError("limit not enforced")
+
+def dead(messages): raise ConnectionError("also down")
+all_down = build(primary, fallback(dead))
+try: all_down(["hi"])
+except ConnectionError: print("every model failed: the error reaches the caller")
+```
+
 ## Try it
 ### Lab 1: Write the interfaces
 Goal: own your boundary.
@@ -546,6 +632,13 @@ Goal: compare two databases fairly.
 
 **Verify:** your table states the recall, hardware and data, and a reader can repeat it.
 
+### Lab 7: Reorder the layers
+Goal: see why order matters.
+1. In `middleware.py` move `call_limit` to the innermost position.
+2. Run the example with the primary model failing and count the calls the limit sees.
+
+**Verify:** you can explain why the limit counts differently when it sits outside or inside the fallback.
+
 ## Common mistakes
 - **Adopting a framework before writing the raw calls** — you cannot debug what you do not understand → write the plain version first.
 - **Importing framework types throughout the app** — migration touches everything → keep them behind adapters.
@@ -555,6 +648,8 @@ Goal: compare two databases fairly.
 - **Ignoring filter selectivity** — post-filtering returns too few results → test filters at several selectivities.
 - **Changing embedding models in place** — mixed vectors are meaningless → dual index, evaluate, cut over.
 - **No tenant filter test** — one missing clause leaks data → write an isolation test.
+
+- **Swallowing every error in a fallback layer** - real bugs look like outages → fall back only on the errors you expect, such as connection failures.
 
 ## Security notes
 - **Dependency and supply-chain risk** — AI frameworks pull in many packages and community integrations; use lockfiles with hashes, scan for advisories, install only the packages named in official documentation and review anything that executes code (module 41).
@@ -607,6 +702,9 @@ Goal: compare two databases fairly.
 
 **Q:** What do checkpoints and interrupts give an agent workflow?
 **A:** A snapshot of the state after every step lets a run resume after a crash, continue a conversation by thread id and replay from an earlier point. An interrupt pauses before a risky node until a person approves, and the snapshot means the wait can be as long as needed.
+
+**Q:** Why implement fallbacks and limits as middleware instead of inside the agent?
+**A:** They are policies that apply to every model call. As separate layers they can be tested alone, reordered, reused across agents and changed without touching the agent's logic.
 
 ## Quiz
 ### What is the main risk of heavy framework abstraction?
@@ -679,6 +777,13 @@ Goal: compare two databases fairly.
 - [ ] Nothing
 > Indexes are derived data.
 
+### In a middleware stack, which layer sees the request first?
+- [ ] The innermost
+- [x] The first one in the list, the outermost
+- [ ] The last in the list
+- [ ] The model
+> Each layer wraps the next, so the first in the list is the outside wrapper.
+
 ## Cheat sheet
 | Topic | Rule of thumb |
 |---|---|
@@ -692,6 +797,7 @@ Goal: compare two databases fairly.
 | Tenancy | Per tenant, shared with filter, or partitioned; test isolation |
 | Migrations | Version field, second index, dual-write, evaluate, cut over, roll back |
 | Benchmarks | Own data, same recall, percentiles, concurrency, cost, repeat |
+| Agent middleware | Wrappers around the model call for fallback, call limits and trimming; first layer is outermost |
 
 ## Go deeper
 - Module 59 (RAG and ANN internals), module 60 (agent frameworks and MCP), module 62 (APIs), module 63 (evaluation and observability), module 64 (serving), module 41 (supply-chain security).
@@ -703,3 +809,5 @@ Goal: compare two databases fairly.
 - ANN-Benchmarks, and Qdrant, Weaviate and Milvus documentation for filtering and quantization features.
 - Cosmic Python, Architecture Patterns with Python (ports and adapters).
 - freeCodeCamp, "Agentic AI: Complete Course for Beginners" (a very long LangChain and LangGraph course; I sampled sections on state graphs, memory, checkpoints and human approval, not the whole 20-plus hours). The lesson example is my own plain-Python sketch of those ideas.
+- LangChain documentation: agent middleware — the ready-made fallback, call-limit and summarisation layers.
+- Source note: the agent supervisor, memory and middleware sections were studied from a LangChain and LangGraph course you shared; the explanations and code are original.

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Clocks, causality and process pauses · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/clocks-causality-and-process-pauses.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Clocks, causality and process pauses · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/clocks-causality-and-process-pauses.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Clocks, causality and process pauses · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Clocks, causality and process pauses", "description": "Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/clocks-causality-and-process-pauses.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "Clocks, causality and process pauses", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/clocks-causality-and-process-pauses.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>Clocks, causality and process pauses</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (<strong>last write wins</strong>), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.</p>
+<p>A <strong>Lamport clock</strong> orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects "this happened because of that", though it cannot tell you when two events were truly concurrent (<strong>vector clocks</strong> can). A second trap is the <strong>process pause</strong>: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A <strong>fencing token</strong> (a number that increases with each lock grant, checked by the storage) rejects the late write.</p>
+<ul>
+<li><strong>Clock skew:</strong> machines disagree about the time.</li>
+<li><strong>Last write wins:</strong> simple, but can keep the older value.</li>
+<li><strong>Lamport clock:</strong> a counter that respects cause and effect.</li>
+<li><strong>Process pause:</strong> a stalled client may wrongly think it still holds a lock.</li>
+<li><strong>Fencing token:</strong> an increasing number the storage checks.</li>
+</ul>
+<!-- flow: Two nodes write:server|Clocks disagree:eye|Order by causality:gear|Lock with fencing token:shield|Stale writer rejected:check -->
+<!-- say: Server clocks disagree, so timestamps can pick the older write. | A Lamport counter orders events by cause and effect. | A paused client may still think it holds the lock. | A fencing token makes the storage reject its late write. -->
+<!-- ex: 17 -->
+<!-- q: What increasing number lets storage reject a write from a paused lock holder? | A ___ token | fencing | It fences out the stale client. --></div>
+<p>Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (<strong>last write wins</strong>), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.</p>
+<p>A <strong>Lamport clock</strong> orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects "this happened because of that", though it cannot tell you when two events were truly concurrent (<strong>vector clocks</strong> can). A second trap is the <strong>process pause</strong>: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A <strong>fencing token</strong> (a number that increases with each lock grant, checked by the storage) rejects the late write.</p>
+<p class="flow"><b>The animation shows:</b> Two nodes write → Clocks disagree → Order by causality → Lock with fencing token → Stale writer rejected. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Wall-clock last-write-wins, a Lamport clock and a fencing token</h3><p>A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Save it as <code>be_clocks.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Wall clocks disagree, so last-write-wins by timestamp can keep the older write.
+A Lamport clock orders events by causality, and a fencing token stops a paused client from writing late.&quot;&quot;&quot;
+
+class Node:
+    def __init__(self, name, skew): self.name, self.skew, self.lamport = name, skew, 0
+    def wall(self, true_time): return true_time + self.skew           # this machine's clock is off by 'skew' seconds
+    def event(self): self.lamport += 1; return self.lamport
+    def receive(self, stamp): self.lamport = max(self.lamport, stamp) + 1; return self.lamport
+
+a, b = Node(&quot;A&quot;, skew=0), Node(&quot;B&quot;, skew=-3)                          # B's clock runs 3 seconds behind
+write_a = (&quot;v1&quot;, a.wall(100))                                        # true time 100
+write_b = (&quot;v2&quot;, b.wall(101))                                        # true time 101: later, but B's clock reads 98
+winner = max([write_a, write_b], key=lambda w: w[1])
+print(&quot;last-write-wins by wall clock keeps:&quot;, winner[0], &quot;(the newer write was v2)&quot;)
+assert winner[0] == &quot;v1&quot;
+
+sent = a.event()                                                      # A writes, then sends a message carrying its counter
+b.receive(sent)
+reply = b.event()                                                     # B's next event is ordered after the message it saw
+assert reply &gt; sent
+print(&quot;Lamport counters: A sent&quot;, sent, &quot;-&gt; B's next event is&quot;, reply)
+
+class Storage:
+    def __init__(self): self.max_token, self.value = 0, None
+    def write(self, token, value):
+        if token &lt; self.max_token: return False                       # a newer lock holder exists
+        self.max_token, self.value = token, value
+        return True
+
+class LockService:
+    def __init__(self): self.token = 0
+    def acquire(self): self.token += 1; return self.token
+
+locks, store = LockService(), Storage()
+t1 = locks.acquire()                                                  # client 1 gets the lock
+# ...client 1 checks &quot;do I still hold the lock?&quot;, then its process pauses for 20 s (garbage collection, swap, a VM freeze)...
+t2 = locks.acquire()                                                  # the lease expired, so client 2 gets the lock
+assert store.write(t2, &quot;client 2 writes&quot;)
+late = store.write(t1, &quot;client 1 wakes up and writes&quot;)
+print(&quot;late write from the paused client accepted?&quot;, late, &quot;-&gt; value stays:&quot;, store.value)
+assert late is False and store.value == &quot;client 2 writes&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What increasing number lets storage reject a write from a paused lock holder?</p><pre tabindex="0"><code>A ___ token</code></pre><p class="hint">Hint: It fences out the stale client.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/clocks-causality-and-process-pauses">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="the-lsm-read-path-bloom-filters-and-tombstones.html">❮ The LSM read path, Bloom filters and tombstones</a><a rel="next" href="../ai-engineering-path/math-foundations.html">Math foundations ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

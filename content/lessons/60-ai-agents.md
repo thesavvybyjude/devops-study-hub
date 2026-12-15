@@ -338,6 +338,38 @@ Test the **orchestration** separately from the model. Replace the model with a s
 <!-- ex: 17 -->
 <!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. -->
 
+### The supervisor pattern: one coordinator, many specialists
+When one agent has too many tools and instructions, it gets confused. The **supervisor pattern** splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.
+
+The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a **hop limit** so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.
+
+- **Supervisor:** picks the next worker or finishes.
+- **Specialist:** a narrow prompt with only its own tools.
+- **Shared state:** what each worker reads and writes.
+- **Validate the choice:** only names on the allowed list may run.
+- **Hop limit:** stops a router that never finishes.
+
+<!-- flow: Question:users|Supervisor picks a worker:robot|Specialist updates state:gear|Back to supervisor:chart|Finish with the answer:check -->
+<!-- say: A supervisor chooses which specialist works next. | Each specialist has a narrow job and its own tools. | The chosen name is validated before it runs. | A hop limit stops endless loops. -->
+<!-- ex: 18 -->
+<!-- q: What stops a supervisor that never answers FINISH from running forever? | Enforce a ___ limit | hop/step/iteration | Cap the number of rounds. -->
+
+### Conversation memory: a recent window plus a rolling summary
+Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages **word for word** (the window), and a **rolling summary** of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.
+
+Two details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.
+
+- **Window:** the last few messages, verbatim.
+- **Rolling summary:** older messages folded into a short note.
+- **Fixed prompt size:** the window and summary have limits.
+- **System prompt outside memory:** never summarised away.
+- **Exact facts in state:** do not trust a paraphrase for ids or numbers.
+
+<!-- flow: New message:users|Add to window:box|Window overflows:eye|Fold oldest into summary:gear|Prompt: system, summary, window:check -->
+<!-- say: Keep the latest messages word for word. | Fold older ones into a short summary. | The prompt stays a fixed size. | Keep exact facts in structured state. -->
+<!-- ex: 19 -->
+<!-- q: What stays outside the memory and is never summarised away? | The ___ prompt | system | It holds the standing instructions. -->
+
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
 ```python
@@ -1086,6 +1118,95 @@ with tempfile.TemporaryDirectory() as d:
     except TimeoutError as e: print("while locked:", e)
 ```
 
+### A supervisor agent with validated routing and a hop limit
+A rule-based router stands in for the model: researcher, then writer, then finish; an unknown worker is rejected and a stuck router is stopped. Save it as `supervisor.py`.
+```python
+"""A supervisor agent: one coordinator picks which specialist works next, validates the choice,
+caps the number of hops, and stops when the answer is ready. The router is a rule-based stand-in for a model call."""
+SPECIALISTS = {}
+
+def specialist(fn):
+    SPECIALISTS[fn.__name__] = fn
+    return fn
+
+@specialist
+def researcher(state):
+    state["facts"] = "A tomato develops from the ovary of a flower, so botanically it is a fruit."
+    return state
+
+@specialist
+def writer(state):
+    state["answer"] = "Yes. " + state["facts"] + " Cooks treat it as a vegetable."
+    return state
+
+def route(state):                                     # the supervisor's decision: in practice a model call returning a name
+    if "facts" not in state:  return "researcher"
+    if "answer" not in state: return "writer"
+    return "FINISH"
+
+def supervise(question, router=route, max_hops=6):
+    state, trace = {"question": question}, []
+    for hop in range(max_hops):
+        choice = router(state)
+        if choice == "FINISH":
+            return state, trace
+        if choice not in SPECIALISTS:                 # never trust the router's output: it is model text
+            trace.append(f"rejected unknown worker {choice!r}")
+            state["error"] = "unknown worker"; return state, trace
+        trace.append(choice)
+        state = SPECIALISTS[choice](state)
+    state["error"] = "hop limit reached"              # a router that never finishes must not run forever
+    return state, trace
+
+state, trace = supervise("Is a tomato a fruit?")
+print(trace, "->", state["answer"])
+assert trace == ["researcher", "writer"] and state["answer"].startswith("Yes.")
+
+_, bad = supervise("x", router=lambda s: "database_admin")
+assert bad == ["rejected unknown worker 'database_admin'"]
+final, loop = supervise("x", router=lambda s: "researcher", max_hops=4)
+print("a stuck router stops after", len(loop), "hops:", final["error"])
+assert len(loop) == 4 and final["error"] == "hop limit reached"
+```
+
+### Chat memory: a sliding window plus a rolling summary
+Twenty exchanges are folded into a summary while the prompt stays small, and the system prompt is never summarised. Save it as `ai_chat_memory.py`.
+```python
+"""Chat memory with a sliding window and a rolling summary: keep the last few messages word for word,
+fold older ones into a short summary every time the window overflows, and compare token cost."""
+def tokens(text): return len(text.split())             # crude stand-in for a tokenizer
+
+def summarise(old_summary, messages):                  # stand-in for a model call that merges old summary + dropped messages
+    kept = [m["text"].split(".")[0][:60] for m in messages if m["role"] == "user"]
+    return (old_summary + " | " if old_summary else "") + "; ".join(kept)
+
+class Memory:
+    def __init__(self, window=6, fold=4):
+        self.window, self.fold, self.summary, self.messages = window, fold, "", []
+    def add(self, role, text):
+        self.messages.append({"role": role, "text": text})
+        if len(self.messages) > self.window:           # overflow: move the oldest 'fold' messages into the summary
+            old, self.messages = self.messages[:self.fold], self.messages[self.fold:]
+            self.summary = summarise(self.summary, old)
+    def prompt(self):
+        system = "You are a helpful tutor."
+        parts = [system] + ([f"Summary of earlier chat: {self.summary}"] if self.summary else []) + [m["text"] for m in self.messages]
+        return parts
+
+mem = Memory()
+full_history = []
+for i in range(1, 21):
+    mem.add("user", f"Question {i}. Please explain topic {i} with a short example about databases and caching.")
+    mem.add("assistant", f"Answer {i}. Topic {i} works like this, with an example and one common mistake to avoid.")
+    full_history += [mem.messages[-2]["text"], mem.messages[-1]["text"]]
+sent = sum(tokens(p) for p in mem.prompt())
+everything = sum(tokens(t) for t in full_history) + 5
+print(f"messages kept verbatim: {len(mem.messages)}   tokens sent: {sent}   tokens if we sent everything: {everything}")
+assert len(mem.messages) <= 6 and sent < everything / 2
+assert "Question 1" in mem.summary and "Question 20" in mem.messages[-2]["text"]
+assert mem.prompt()[0] == "You are a helpful tutor."   # the system prompt never gets summarised away
+```
+
 ## Try it
 ### Lab 1: Write three well-described tools
 Goal: practise the agent-computer interface.
@@ -1132,6 +1253,13 @@ Goal: learn the protocol in practice.
 ### Lab 7: Build TinyAgent from a raw loop
 Write an agent under 100 lines using only a provider's API or a scripted stand-in: a loop, two tools, a step limit, a budget and a log of every step. Then add a plan list, a reflection note after each failure and a progress file, and compare your version with one framework before adopting it.
 
+### Lab 8: Make the supervisor safe
+Goal: practise validating model output.
+1. Add a third worker to `supervisor.py` called `reviewer` and let the router call it after the writer.
+2. Make the router return a made-up worker name and a never-ending loop, one at a time.
+
+**Verify:** both failures end cleanly with an error and no worker runs for the invalid name.
+
 ## Common mistakes
 - **Starting with a complex agent framework** — layers hide prompts and make debugging hard → begin with plain model calls and a loop you understand.
 - **Trusting the system prompt for safety** — it can be argued around → enforce rules in code.
@@ -1142,6 +1270,9 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - **One lucky run counted as success** — agents are stochastic → repeat runs and report rates.
 - **Granting broad credentials "for convenience"** — confused-deputy attacks → least privilege per user and task.
 
+- **Running whatever worker name the router returns** - a bad or injected name reaches your code → validate against an allowed list.
+- **Summarising the system prompt with the chat** - the rules vanish after a long chat → keep it outside the memory.
+
 ## Security notes
 - **Prompt injection through tools and documents** — treat every observation as untrusted data, keep high-risk tools behind approval and never let external text choose recipients, URLs or commands (module 65).
 - **Tool poisoning and rug pulls (MCP)** — a server's descriptions or tool list can contain hidden instructions or change after approval; review descriptions, pin versions, alert on changes and run servers with minimal access.
@@ -1149,6 +1280,8 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - **Code execution** — sandbox it: no network, no secrets, throwaway filesystem, CPU, memory and time limits.
 - **Memory poisoning** — an injected "fact" saved to long-term memory persists; review untrusted writes and keep provenance and expiry.
 - **Secrets and logging** — never put keys in prompts or logs; mask arguments and store traces with access control because they contain user data.
+
+- **Treat supervisor output as untrusted** - text from a model, or from a document it read, can name a tool you did not intend; allow only a fixed list of workers and keep dangerous actions behind approval.
 
 ## Interview questions
 **Q:** What is the difference between a workflow and an agent?
@@ -1237,6 +1370,12 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 
 **Q:** How do you test an agent loop without paying for model calls?
 **A:** I swap in a scripted fake model that returns a tool call and then a final answer, and assert that the tool ran, that a tool error reached the model, and that the loop stopped at the step limit. A smaller set of real-model eval tests runs less often for prompt regressions.
+
+**Q:** When would you use a supervisor instead of a single agent?
+**A:** When one agent's prompt and tool list have grown so large that it picks wrong tools or behaves inconsistently. Splitting into specialists with narrow prompts is easier to test, but costs extra calls, so start with one agent.
+
+**Q:** How do you stop a long conversation overflowing the context window?
+**A:** Keep the last few messages verbatim and fold older ones into a rolling summary, keep the system prompt outside that memory and store exact facts in structured state, so the prompt stays a bounded size.
 
 ## Quiz
 ### What best describes an agent compared with a workflow?
@@ -1330,6 +1469,20 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - [ ] Trains the model
 > It keeps stored memory coherent as the user's facts change.
 
+### A supervisor model returns a worker name that is not in your list. What should the code do?
+- [ ] Run it anyway
+- [x] Reject it and stop with an error
+- [ ] Ask the worker to rename itself
+- [ ] Retry forever
+> Model output is untrusted text; only names on the allowed list may run.
+
+### What is kept word for word in a window plus rolling summary memory?
+- [ ] The oldest messages
+- [x] The most recent messages
+- [ ] Only the summary
+- [ ] Nothing
+> Recent turns stay verbatim and older ones are folded into the summary.
+
 ## Cheat sheet
 | Topic | Rule of thumb |
 |---|---|
@@ -1343,6 +1496,8 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 | Safety | Gate in code, approval for irreversible actions, sandbox, data tags |
 | Evaluation | Task suite with attacks, repeated runs, trajectory scoring |
 | Production | Trace every step, alert on loops and blocked calls, grow autonomy gradually |
+| Supervisor | A coordinator picks the next specialist; validate the name and cap the hops |
+| Window plus summary | Recent messages verbatim, older ones summarised, system prompt kept outside |
 
 ## Go deeper
 - Module 57 (prompting, structured output), module 59 (retrieval for agents), module 62 (APIs and MCP servers), module 63 (evaluation and monitoring), module 65 (AI security).
@@ -1358,3 +1513,4 @@ Write an agent under 100 lines using only a provider's API or a scripted stand-i
 - Agent2Agent protocol documentation (a2a-protocol.org) and the Microsoft Agent Framework handoff orchestration docs (learn.microsoft.com/agent-framework).
 - Daily Dose of Data Science, The Illustrated Guidebook to AI Agents (free ebook; its 12 project walkthroughs are CrewAI tutorials and were skimmed, not rebuilt).
 - freeCodeCamp, "AI Agents for Beginners: OpenClaw case study" (sessions, tool errors, hard limits, the testing split and prompt injection through data), Tech With Tim's "How AI Agents Actually Work" (model, harness, tools, MCP and sandbox), and Laurie Voss's talk on agent design patterns (chains, routing, parallelisation, orchestrator-workers, evaluator-optimizer). Read from captions; the wording and the example are mine.
+- LangGraph documentation: the supervisor and multi-agent patterns — the framework version of the pattern above.

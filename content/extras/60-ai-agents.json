@@ -2001,6 +2001,266 @@
     ],
     "hint": "It returns fixed replies."
    }
+  },
+  {
+   "concept": "The supervisor pattern: one coordinator, many specialists",
+   "title": "The supervisor pattern: one coordinator, many specialists",
+   "examples": [
+    "A supervisor agent with validated routing and a hop limit"
+   ],
+   "body": "When one agent has too many tools and instructions, it gets confused. The **supervisor pattern** splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.\n\nThe supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a **hop limit** so a router that never says \"finish\" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.",
+   "motion": {
+    "title": "The supervisor pattern: one coordinator, many specialists",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Question",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Supervisor picks a worker",
+      "icon": "robot",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Specialist updates state",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Back to supervisor",
+      "icon": "chart",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Finish with the answer",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A supervisor chooses which specialist works next.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each specialist has a narrow job and its own tools.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The chosen name is validated before it runs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A hop limit stops endless loops.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What stops a supervisor that never answers FINISH from running forever?",
+    "code": "Enforce a ___ limit",
+    "answers": [
+     [
+      "hop"
+     ],
+     [
+      "step"
+     ],
+     [
+      "iteration"
+     ]
+    ],
+    "hint": "Cap the number of rounds."
+   }
+  },
+  {
+   "concept": "Conversation memory: a recent window plus a rolling summary",
+   "title": "Conversation memory: a recent window plus a rolling summary",
+   "examples": [
+    "Chat memory: a sliding window plus a rolling summary"
+   ],
+   "body": "Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages **word for word** (the window), and a **rolling summary** of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.\n\nTwo details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.",
+   "motion": {
+    "title": "Conversation memory: a recent window plus a rolling summary",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "New message",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add to window",
+      "icon": "box",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Window overflows",
+      "icon": "eye",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fold oldest into summary",
+      "icon": "gear",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Prompt: system, summary, window",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Keep the latest messages word for word.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Fold older ones into a short summary.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The prompt stays a fixed size.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Keep exact facts in structured state.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What stays outside the memory and is never summarised away?",
+    "code": "The ___ prompt",
+    "answers": [
+     [
+      "system"
+     ]
+    ],
+    "hint": "It holds the standing instructions."
+   }
   }
  ]
 }

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Video streaming: adaptive bitrate and the CDN · Bonus: System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/video-streaming-adaptive-bitrate-and-the-cdn.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Video streaming: adaptive bitrate and the CDN · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/video-streaming-adaptive-bitrate-and-the-cdn.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Video streaming: adaptive bitrate and the CDN · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Video streaming: adaptive bitrate and the CDN", "description": "Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/video-streaming-adaptive-bitrate-and-the-cdn.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Video streaming: adaptive bitrate and the CDN", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/video-streaming-adaptive-bitrate-and-the-cdn.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Video streaming: adaptive bitrate and the CDN</h1>
+<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a <strong>manifest</strong> (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is <strong>adaptive bitrate (ABR)</strong>. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.</p>
+<p>Segments are plain files, so they cache well. A <strong>CDN</strong> keeps copies on servers near viewers, so most requests never reach your <strong>origin</strong>; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.</p>
+<ul>
+<li><strong>Segments:</strong> a few seconds of video each, at several qualities.</li>
+<li><strong>Manifest:</strong> the list of segments and qualities (HLS or DASH).</li>
+<li><strong>ABR:</strong> pick quality from measured throughput and buffer level.</li>
+<li><strong>Safety margin:</strong> assume less speed than you measured.</li>
+<li><strong>CDN:</strong> edge caches serve segments close to the viewer; the origin sees few requests.</li>
+</ul>
+<!-- flow: Upload:doc|Encode qualities:gear|Cut into segments:box|CDN edge cache:server|Player picks quality:eye -->
+<!-- say: Video is cut into short segments at several qualities. | The player measures its speed and picks the next quality. | A safety margin avoids stalls. | The CDN serves segments near the viewer. -->
+<!-- ex: 23 -->
+<!-- q: What does the player do before each segment to avoid stalling? | It picks a quality using the measured ___ | throughput/speed/bandwidth | Adaptive bitrate. --></div>
+<p>Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a <strong>manifest</strong> (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is <strong>adaptive bitrate (ABR)</strong>. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.</p>
+<p>Segments are plain files, so they cache well. A <strong>CDN</strong> keeps copies on servers near viewers, so most requests never reach your <strong>origin</strong>; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.</p>
+<p class="flow"><b>The animation shows:</b> Upload → Encode qualities → Cut into segments → CDN edge cache → Player picks quality. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Adaptive bitrate against a fixed quality on a changing network</h3><p>The same network trace played by an adaptive player and by one that insists on the top quality. Save it as <code>sd_abr.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Adaptive bit rate: choose the best rung of a ladder that the measured bandwidth can carry.&quot;&quot;&quot;
+LADDER = [(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720p&quot;), (5800, &quot;1080p&quot;)]   # kbit/s per rung
+SEGMENT_S = 4                                         # every segment holds 4 seconds of video
+
+def choose(measured_kbps, buffer_s, current=None, safety=0.8):
+    if buffer_s &lt; 4:                                  # buffer almost empty: take the cheapest rung
+        return LADDER[0]
+    fit = [r for r in LADDER if r[0] &lt;= measured_kbps * safety]
+    pick = fit[-1] if fit else LADDER[0]
+    if current and pick[0] &gt; current[0] and buffer_s &lt; 10:   # climb only while the buffer is healthy
+        return current
+    return pick
+
+bandwidth = [6000, 6200, 2500, 900, 700, 1500, 4000, 7000]    # measured kbit/s before each segment
+buffer_s, cur, played, stalls = 12.0, None, [], 0
+for kbps in bandwidth:
+    cur = choose(kbps, buffer_s, cur)
+    download_s = cur[0] * SEGMENT_S / kbps            # time to fetch one segment at this rung
+    buffer_s = buffer_s - download_s + SEGMENT_S      # it plays 4 s while we download
+    if buffer_s &lt; 0:
+        stalls += 1; buffer_s = 0
+    played.append(cur[1])
+print(played, &quot;stalls:&quot;, stalls)
+assert stalls == 0                                    # quality dipped, playback did not stop
+assert played[0] == &quot;720p&quot; and &quot;240p&quot; in played       # 80% of 6000 kbit/s only fits 720p; the dip went to 240p
+# without adaptation a fixed 1080p stream stalls when bandwidth falls to 900 kbit/s
+buf, fixed_stalls = 12.0, 0
+for kbps in bandwidth:
+    buf = buf - 5800 * SEGMENT_S / kbps + SEGMENT_S
+    if buf &lt; 0: fixed_stalls += 1; buf = 0
+print(&quot;fixed 1080p stalls:&quot;, fixed_stalls)
+assert fixed_stalls &gt; 0
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does the player do before each segment to avoid stalling?</p><pre tabindex="0"><code>It picks a quality using the measured ___</code></pre><p class="hint">Hint: Adaptive bitrate.</p>
+<p class="cta"><a class="btn" href="../../#system-design/video-streaming-adaptive-bitrate-and-the-cdn">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="chat-design-message-ids-sequences-and-device-inb.html">❮ Chat design: message ids, sequences and device inboxes</a><a rel="next" href="geohash-and-proximity-search.html">Geohash and proximity search ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

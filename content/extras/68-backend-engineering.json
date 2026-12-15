@@ -1524,6 +1524,387 @@
     ],
     "hint": "It records a choice."
    }
+  },
+  {
+   "concept": "CPU-bound against I/O-bound work, threads, processes and the GIL",
+   "title": "CPU-bound against I/O-bound work, threads, processes and the GIL",
+   "examples": [
+    "Threads, asyncio and processes on I/O-bound and CPU-bound work"
+   ],
+   "body": "Before choosing threads, processes or `asyncio`, ask what the work is waiting for. **I/O-bound** work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. **CPU-bound** work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.\n\nIn standard CPython, the **global interpreter lock (GIL)** lets only one thread run Python bytecode at a time. Threads and `asyncio` therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use **processes** (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.",
+   "motion": {
+    "title": "CPU-bound against I/O-bound work, threads, processes and the GIL",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Work arrives",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Waiting or computing",
+      "icon": "eye",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Waiting: threads or asyncio",
+      "icon": "server",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Computing: processes",
+      "icon": "gear",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Measure the speedup",
+      "icon": "chart",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "First ask whether the work waits or computes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Waiting overlaps well with threads or asyncio.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Pure Python computing needs processes because of the GIL.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Always time it serially first.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which pool gives real parallelism for CPU-bound pure Python in CPython?",
+    "code": "pool = concurrent.futures.___PoolExecutor()",
+    "answers": [
+     [
+      "Process"
+     ]
+    ],
+    "hint": "Separate processes, separate GILs."
+   }
+  },
+  {
+   "concept": "The LSM read path, Bloom filters and tombstones",
+   "title": "The LSM read path, Bloom filters and tombstones",
+   "examples": [
+    "An LSM read path with Bloom filters, tombstones and compaction"
+   ],
+   "body": "Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (**SSTables**), so a naive read checks each file, newest first. A **Bloom filter** per file makes that cheap. It is a small bit array that can say \"definitely not here\" or \"maybe here\"; a \"no\" skips the file with no disk read, and a \"maybe\" is occasionally wrong (a false positive) but never causes a missing key.\n\nDeletes are writes too. Removing a key writes a **tombstone** marker that shadows older values, and the space is reclaimed only when **compaction** merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.",
+   "motion": {
+    "title": "The LSM read path, Bloom filters and tombstones",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Lookup a key",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Memtable",
+      "icon": "db",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Bloom filter per file",
+      "icon": "shield",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Read only maybe-files",
+      "icon": "server",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Compaction merges files",
+      "icon": "gear",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A read may have to check several sorted files.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A Bloom filter skips files that cannot contain the key.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A delete is a tombstone that hides older values.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Compaction merges files and drops dead data.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Can a Bloom filter wrongly say a key is absent when it is present?",
+    "code": "False negatives: ___",
+    "answers": [
+     [
+      "never"
+     ]
+    ],
+    "hint": "It only errs by saying maybe."
+   }
+  },
+  {
+   "concept": "Clocks, causality and process pauses",
+   "title": "Clocks, causality and process pauses",
+   "examples": [
+    "Wall-clock last-write-wins, a Lamport clock and a fencing token"
+   ],
+   "body": "Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (**last write wins**), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.\n\nA **Lamport clock** orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects \"this happened because of that\", though it cannot tell you when two events were truly concurrent (**vector clocks** can). A second trap is the **process pause**: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A **fencing token** (a number that increases with each lock grant, checked by the storage) rejects the late write.",
+   "motion": {
+    "title": "Clocks, causality and process pauses",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Two nodes write",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Clocks disagree",
+      "icon": "eye",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Order by causality",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Lock with fencing token",
+      "icon": "shield",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Stale writer rejected",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Server clocks disagree, so timestamps can pick the older write.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A Lamport counter orders events by cause and effect.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A paused client may still think it holds the lock.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A fencing token makes the storage reject its late write.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What increasing number lets storage reject a write from a paused lock holder?",
+    "code": "A ___ token",
+    "answers": [
+     [
+      "fencing"
+     ]
+    ],
+    "hint": "It fences out the stale client."
+   }
   }
  ]
 }

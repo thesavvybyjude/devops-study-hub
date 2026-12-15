@@ -1,7 +1,7 @@
 ---
 module: nlp-essentials
 title: AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)
-length: 50
+length: 55
 hook_style: problem-first
 character: Halima
 ---
@@ -18,6 +18,7 @@ character: Halima
 | 6 | The model tags every token. | NAMED ENTITY RECOGNITI | The Tokens node lights up | diagram: Named entity recognition and sequence labelling | 5 |
 | 7 | The query is embedded. | SEMANTIC SEARCH AND QU | The Query node lights up | diagram: Semantic search and question answering | 5 |
 | 8 | Choose a metric for each task. | EVALUATING LANGUAGE TA | The Choose metrics node lights up | diagram: Evaluating language tasks and working across languages | 5 |
+| 9 | Each label becomes a short statement. | ZERO-SHOT CLASSIFICATI | The Text node lights up | diagram: Zero-shot classification by entailment | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

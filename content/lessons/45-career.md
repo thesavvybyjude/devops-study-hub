@@ -80,6 +80,38 @@ When an offer arrives, read the whole thing: salary, benefits, hours, on-call du
 ### Staying honest and sustainable
 Never claim skills you do not have. Rejections are common and say little about your worth. Keep learning, keep a routine and look after your health. A long search is easier with a weekly rhythm, one friend to share progress with and breaks.
 
+### Employability positioning and the LinkedIn audit
+Employers do not hire the person who knows the most; they hire the person whose value they can see quickly. A useful frame has four parts, each answering a question a recruiter silently asks. **Expertise**: what can you do, in one clear sentence? **Evidence**: what have you built, fixed or measured that proves it? **Exposure**: can the right people find you? **Engagement**: do you take part in the field by sharing, answering and replying? Visibility without real work behind it is noise, and real work nobody can find is wasted, so build both in that order.
+
+Your LinkedIn profile is the first page a recruiter reads, so audit it against what they check in thirty seconds. The headline should name the role you want and two or three core skills, not "fresher" or "looking for a job". The about section should say what you build, give at least one concrete result with a number and say what you are looking for. Two or more featured projects with links beat a long list of skills. A photo, a recent update and a headline that matches your CV complete the picture. The example turns this into a checklist function that finds nine problems in a weak profile and none in a strong one.
+
+- **Expertise:** one clear sentence about what you can do.
+- **Evidence:** projects and results you can show.
+- **Exposure:** being findable by the right people.
+- **Engagement:** taking part rather than lurking.
+- **Audit:** headline with role and skills, about with a number, featured projects, photo, recent update.
+
+<!-- flow: Expertise:code|Evidence:doc|Exposure:eye|Engagement:users|Audit the profile:check -->
+<!-- say: Employers hire the value they can see quickly. | Build expertise, evidence, exposure and engagement in that order. | Your headline names the role and the skills. | The about section gives one result with a number. -->
+<!-- ex: 5 -->
+<!-- q: Which level word fits a graduate's headline better than 'fresher'? | headline = '___ DevOps Engineer' | Junior | Entry-level roles use this word. -->
+
+### The CV as a decision document: tailoring, consistency and ATS
+A CV is not your life story; it is a document that helps a busy person decide whether to interview you, usually after a glance of well under a minute. Put the evidence a reader needs first: a clear title, what you can do, two or three projects with a result, then education. Use plain headings and a simple layout, since many companies run applications through an **applicant tracking system (ATS)** that reads text, and tables, columns and graphics can scramble it. Send a PDF unless the posting asks otherwise, and keep the length to one or two pages.
+
+**Tailoring** means reading the vacancy and mirroring the skills it names, but only the ones that are true. List the vacancy's key terms, tick those your CV already shows and decide honestly what to add, what to learn and what to leave out; never add a skill you cannot defend in an interview. **Consistency** matters just as much: your CV, LinkedIn headline and GitHub should tell the same story, with matching titles and dates, and contact details should be complete. The example matches a CV to a vacancy, finds the terms missing and checks phone, email and dates, for a 60% keyword match with four honest gaps.
+
+- **Decision document:** evidence first, short, easy to scan.
+- **Plain layout:** headings and text; avoid tables and graphics for ATS.
+- **Tailor:** mirror the vacancy's terms, only where true.
+- **Consistency:** CV, LinkedIn and GitHub agree.
+- **Gaps:** learn them or leave them; never invent skills.
+
+<!-- flow: Read the vacancy:doc|List its key terms:gear|Match against your CV:chart|Fix gaps honestly:shield|Send a clean PDF:check -->
+<!-- say: A CV helps someone decide quickly. | Mirror the vacancy's terms, but only true ones. | Keep the layout plain so a tracking system can read it. | Make your CV and profiles tell one story. -->
+<!-- ex: 6 -->
+<!-- q: What should you do about a skill the vacancy wants but you do not have? | Learn it or leave it out; never ___ it | invent/fake | Interviews expose invented skills. -->
+
 ## Commands and examples
 ### A one-page CV skeleton (plain text)
 Start here and replace everything with your own facts. Keep it honest and short.
@@ -197,6 +229,75 @@ Short explanation of the parts.
 EOF
 ```
 
+### A LinkedIn profile audit as a checklist function
+Nine checks a recruiter makes in thirty seconds, run on a weak profile and a strong one. Save it as `career_linkedin.py`.
+```python
+"""Audit a LinkedIn profile against the checks a recruiter makes in 30 seconds."""
+GENERIC = {"hardworking", "passionate", "team player", "looking for a job", "fresher", "dynamic"}
+
+def audit(p):
+    problems = []
+    h = p["headline"].lower()
+    if not any(t in h for t in p["target_titles"]):              problems.append("headline does not name the role you want")
+    if sum(s.lower() in h for s in p["skills"]) < 2:             problems.append("headline names fewer than two core skills")
+    if any(g in h or g in p["about"].lower() for g in GENERIC):  problems.append("generic phrases instead of evidence")
+    if not any(c.isdigit() for c in p["about"]):                 problems.append("about section has no number or concrete result")
+    if "seeking" not in p["about"].lower() and "looking to" not in p["about"].lower():
+                                                                  problems.append("about section does not say what you are seeking")
+    if len(p["featured"]) < 2:                                   problems.append("fewer than two featured projects")
+    if not p["photo"]:                                           problems.append("no profile photo")
+    if p["last_updated_months"] > 6:                             problems.append("profile not updated in over 6 months")
+    if p["cv_title"].lower() not in h:                           problems.append("CV title and headline disagree")
+    return problems
+
+weak = {"headline": "Fresher, hardworking graduate looking for a job", "about": "I am passionate and a team player.",
+        "skills": ["Linux", "Docker", "CI/CD"], "target_titles": ["devops engineer", "cloud engineer"],
+        "featured": [], "photo": False, "last_updated_months": 14, "cv_title": "DevOps Engineer"}
+strong = {"headline": "Junior DevOps Engineer | Linux, Docker, CI/CD pipelines",
+          "about": "I built a 68-module open-source study site with automated checks on every push. Seeking a remote DevOps internship.",
+          "skills": ["Linux", "Docker", "CI/CD"], "target_titles": ["devops engineer", "cloud engineer"],
+          "featured": ["Study hub", "Pipeline repo"], "photo": True, "last_updated_months": 1, "cv_title": "DevOps Engineer"}
+for name, p in (("weak", weak), ("strong", strong)):
+    found = audit(p)
+    print(f"{name}: {len(found)} problem(s)", *found, sep="\n  - " if found else "")
+assert len(audit(weak)) >= 7 and audit(strong) == []
+```
+
+### Match a CV to a vacancy: keywords, gaps and consistency checks
+Finds the vacancy terms your CV shows, the ones it lacks and whether contact details and dates are present. Save it as `career_cv_match.py`.
+```python
+"""Tailor a CV to a vacancy: find the vacancy keywords your CV already shows, the ones it lacks,
+and check that dates and contact details are present."""
+import re
+STOP = {"and", "the", "a", "to", "of", "in", "for", "with", "you", "will", "our", "we", "or", "is", "are", "be", "an", "on"}
+def keywords(text):
+    words = (w.strip("./-") for w in re.findall(r"[a-z][a-z+#./-]+", text.lower()))
+    return {w for w in words if w and w not in STOP}
+
+vacancy = """Junior DevOps engineer. You will build CI/CD pipelines with GitHub Actions, containerise services with Docker,
+write Terraform, and monitor with Prometheus. Linux and Git required. Kubernetes is a plus."""
+cv = """Jude Thompson | DevOps Engineer | Jos, Nigeria | +234 800 000 0000 | jude@example.com
+Built a study site with GitHub Actions pipelines (Jan 2026 - Dec 2026). Wrote Docker and Linux labs. Used Git daily.
+Jun 2025 - Aug 2025 Intern, built dashboards."""
+
+need, have = keywords(vacancy), keywords(cv)
+core = {"ci/cd", "github", "actions", "docker", "terraform", "prometheus", "linux", "git", "kubernetes", "pipelines"}
+required = need & core                                         # the skills this vacancy names that we track
+matched, gaps = sorted(required & have), sorted(required - have)
+print("matched:", matched)
+print("not on your CV (add only if true):", gaps)
+assert "docker" in matched and "terraform" in gaps and "prometheus" in gaps
+
+checks = {"phone": bool(re.search(r"\+\d[\d ]{8,}", cv)), "email": "@" in cv,
+          "dated roles": len(re.findall(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}", cv)) >= 3,
+          "title matches vacancy": "devops" in cv.lower().split("\n")[0]}
+print(checks)
+assert all(checks.values())
+score = len(matched) / len(required)
+print(f"keyword match: {score:.0%}")
+assert 0.4 < score < 0.8
+```
+
 ## Try it
 ### Lab 1: One project to show
 Goal: make one project easy to understand in two minutes.
@@ -246,6 +347,20 @@ Goal: a search you can keep up.
 
 **Verify:** the tracker shows steady activity and you adjusted your approach after the first review.
 
+### Lab 7: Audit your own profile
+Goal: find the gaps before a recruiter does.
+1. Copy your LinkedIn headline and about text into the audit function's profile dictionary.
+2. Fix every problem it reports, then run it again.
+
+**Verify:** the function reports no problems and your headline names the role you want.
+
+### Lab 8: Tailor a CV in twenty minutes
+Goal: practise honest tailoring.
+1. Paste a real vacancy and your CV into the matcher.
+2. For each gap write 'true, add it', 'learn it' or 'leave it'.
+
+**Verify:** every term you add is something you can show in a project or explain in an interview.
+
 ## Common mistakes
 - **A list of tools instead of proof** — it looks like everyone else's → lead with projects and results.
 - **Mass-sending one CV** — it ignores what each job asks → tailor the top lines to the posting.
@@ -257,6 +372,10 @@ Goal: a search you can keep up.
 - **Waiting for 100% of the requirements** — you never apply → apply when you meet most of them.
 - **Publishing secrets in portfolio repos** — it is an instant red flag → scan before you push.
 
+- **Posting a lot with nothing behind it** - visibility without evidence is noise → ship a project first, then write about it.
+- **Sending one CV to every job** - the reader cannot see the match → tailor the title and the top projects to each vacancy.
+- **A CV that disagrees with your profile** - mismatched titles and dates look careless or worse → align CV, LinkedIn and GitHub.
+
 ## Security notes
 - **Check every public repository for secrets** — a leaked key in a portfolio project can be used by attackers and shows poor habits; scan before you make it public.
 - **Do not publish employer or client information** — it can breach contracts, so describe the problem generally.
@@ -264,6 +383,9 @@ Goal: a search you can keep up.
 - **Be careful with take-home tasks** — never run unknown code on your main machine, and use a virtual machine if the task asks you to execute provided files.
 - **Limit personal information** on public profiles (home address, phone number, ID numbers).
 - **Use unique passwords and two-factor authentication** on job and email accounts.
+
+- **Keep private details off public profiles** - put an email and phone on the CV you send, not your home address or ID numbers on a public page.
+- **Be wary of paid or too-good job offers** - a real employer does not ask you to pay to be hired; verify the company and the recruiter before sharing documents.
 
 ## Interview questions
 **Q:** Tell me about yourself.
@@ -307,6 +429,12 @@ Goal: a search you can keep up.
 
 **Q:** How do you keep learning once you land the role?
 **A:** I keep a small lab, read incident reviews and release notes, write short notes on what I fix, and ask for work slightly beyond my current level.
+
+**Q:** How do you make yourself visible to employers as an early-career engineer?
+**A:** Build proof first: two or three projects with results. Then make them findable with a clear headline, a featured section and a profile that matches your CV, and take part by sharing what you learned. Visibility without real work behind it does not hold up.
+
+**Q:** What do you check when tailoring a CV to a vacancy?
+**A:** List the vacancy's key skills, mark those the CV already shows with evidence, add true ones that are missing, learn or leave the rest, and make sure the title, dates and contact details are consistent with your LinkedIn and GitHub.
 
 ## Quiz
 ### What makes a project line on a CV strong?
@@ -379,6 +507,20 @@ Goal: a search you can keep up.
 - [ ] Post it online
 > Legitimate employers do not charge candidates or need ID numbers at the application stage.
 
+### Which headline is strongest for a graduate seeking a DevOps role?
+- [ ] Fresher looking for a job
+- [ ] Hardworking team player
+- [x] Junior DevOps Engineer | Linux, Docker, CI/CD pipelines
+- [ ] Open to work
+> It names the role and the core skills a recruiter searches for.
+
+### Why keep a CV layout plain?
+- [ ] Plain looks cheap
+- [x] Applicant tracking systems read text, and tables or graphics can scramble it
+- [ ] Employers dislike colour
+- [ ] PDFs cannot hold text
+> Simple headings and text parse cleanly in screening software.
+
 ## Cheat sheet
 | Area | Rule |
 |---|---|
@@ -392,6 +534,9 @@ Goal: a search you can keep up.
 | Tracker | Company, role, date, status, next step |
 | Offers | Read all of it, ask questions, take time, negotiate politely |
 | Safety | No secrets in repos, verify recruiters, protect personal data |
+| Four Es | Expertise, evidence, exposure, engagement; build in that order |
+| LinkedIn audit | Headline with role and skills, about with a number and an ask, featured projects, photo, recent update |
+| CV as decision document | Evidence first, plain layout, tailored to the vacancy, consistent with your profiles |
 
 ## Go deeper
 - Your own mentors, your community and alumni networks are the best source of honest feedback.
@@ -399,3 +544,5 @@ Goal: a search you can keep up.
 - The Pragmatic Programmer, and The Phoenix Project for DevOps culture.
 - Roadmap.sh DevOps roadmap for skills mapping: https://roadmap.sh/devops
 - Module 26 (On-Call Shift and Final Practical) and Module 46 (Ten Pet Projects) in this course.
+- Your own 48-hour, 7-day and 30-day plan: first fix the headline and about section, then the featured projects, then a tailored CV for each application.
+- Source note: the profile and CV sections were studied from a recorded LinkedIn and CV review webinar you shared; the explanations and code are original.

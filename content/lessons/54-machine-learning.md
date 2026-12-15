@@ -198,6 +198,22 @@ A **voting ensemble** combines different models by majority (hard voting) or by 
 <!-- ex: 7 -->
 <!-- q: In an RBF SVM, a very large ___ makes each point's influence very local and tends to overfit | model = SVC(kernel='rbf', ___=50)  # how local each point's influence is | gamma | C controls how strictly mistakes are punished. -->
 
+### K-nearest neighbours and why feature scaling matters
+**K-nearest neighbours (KNN)** has almost no training step. To classify a new point it measures the distance to every stored example, takes the **k** closest and lets them vote. A small k follows the data closely and chases noise; a large k smooths it out and can blur real boundaries, so you choose k with validation data, using an odd k for two classes to avoid ties.
+
+Everything depends on distance, and distance depends on units. If one feature is measured in thousands (income) and another in single digits (age), the big one dominates the distance and the small one is ignored. **Scaling** puts features on a comparable footing, for example by standardising each to mean 0 and standard deviation 1, and you fit the scaler on the training data only. In the example, the same KNN scores 0.51 accuracy on raw features and 0.81 once they are scaled. KNN also stores all its data and compares against every example, so prediction gets slow as data grows; approximate nearest-neighbour indexes (the same idea as in vector search) fix that.
+
+- **KNN:** classify by a vote of the k closest stored examples.
+- **Small k:** noisy; **large k:** blurry.
+- **Distance depends on units:** large-valued features dominate.
+- **Scale first:** standardise, fitting on training data only.
+- **Slow to predict:** compares against every stored example.
+
+<!-- flow: New point:users|Measure distances:gear|Take k nearest:box|Vote on the label:check|Scale features first:shield -->
+<!-- say: KNN looks at the k closest stored examples. | Distance depends on feature units. | Scaling stops a big-valued feature dominating. | Fit the scaler on training data only. -->
+<!-- ex: 8 -->
+<!-- q: What should you do to features measured on very different scales before using KNN? | Apply feature ___ | scaling/standardisation/normalisation/standardization/normalization | Put them on a comparable footing. -->
+
 ## Commands and examples
 ### Frame the problem: baseline first
 A dummy model sets the bar. Here accuracy looks excellent and means nothing.
@@ -402,6 +418,38 @@ print("train is perfect and the gap stays near %.2f as n grows: more rows barely
 print("note: voting beat linear but not the best single member here; an ensemble is not guaranteed to win")
 ```
 
+### KNN from scratch: raw features against scaled features
+The same classifier and data, scored with and without scaling, and across several values of k. Save it as `ai_knn.py`.
+```python
+"""k-nearest neighbours from scratch, and why feature scaling changes the answer."""
+import math, random
+from collections import Counter
+random.seed(2)
+def make(n):
+    rows = []
+    for _ in range(n):
+        c = random.choice([0, 1])
+        age = random.gauss(30 if c == 0 else 45, 6)                          # informative: classes sit 2.5 SDs apart
+        income = random.gauss(300_000 if c == 0 else 320_000, 60_000)        # almost useless, but huge numbers
+        rows.append(([age, income], c))
+    return rows
+train, test = make(300), make(200)
+
+def knn(train, x, k, dist):
+    near = sorted(train, key=lambda r: dist(r[0], x))[:k]
+    return Counter(c for _, c in near).most_common(1)[0][0]
+accuracy = lambda k, dist: sum(knn(train, x, k, dist) == y for x, y in test) / len(test)
+
+mu = [sum(r[0][j] for r in train) / len(train) for j in range(2)]
+sd = [(sum((r[0][j] - mu[j]) ** 2 for r in train) / len(train)) ** 0.5 for j in range(2)]
+scaled = lambda a, b: math.dist([(a[j] - mu[j]) / sd[j] for j in range(2)], [(b[j] - mu[j]) / sd[j] for j in range(2)])
+raw = accuracy(5, math.dist); fixed = accuracy(5, scaled)
+print(f"k=5  raw distance {raw:.2f}   scaled distance {fixed:.2f}")
+assert fixed > raw + 0.15                                                   # income swamped age until we scaled
+print("scaled, by k:", {k: round(accuracy(k, scaled), 2) for k in (1, 5, 15, 51)})
+assert accuracy(1, scaled) <= max(accuracy(k, scaled) for k in (5, 15, 51))  # k=1 chases noise
+```
+
 ## Try it
 ### Lab 1: Baseline then model
 Goal: prove a model adds value.
@@ -450,6 +498,13 @@ Goal: put the ML Test Score ideas into code.
 
 **Verify:** breaking one of the three on purpose makes a test fail.
 
+### Lab 7: Break distance on purpose
+Goal: see how units decide the answer.
+1. Multiply one feature in the example by 1,000 and re-run without scaling.
+2. Then scale and re-run.
+
+**Verify:** accuracy drops without scaling and recovers with it, and you can explain why.
+
 ## Common mistakes
 - **Reporting accuracy on imbalanced data** — a lazy model looks great → use precision, recall, PR AUC and a dummy baseline.
 - **Fitting preprocessing on all data** — leakage → use a pipeline and fit on training only.
@@ -459,6 +514,8 @@ Goal: put the ML Test Score ideas into code.
 - **Ignoring features and data quality** — most gains come from there → invest in features and checks first.
 - **Treating feature importance as cause** — it shows association → be careful with claims, use experiments for cause.
 - **No monitoring after launch** — quiet decay as data changes → track inputs, outputs and a business metric.
+
+- **Fitting the scaler on all the data** - test information leaks into training → fit on training data only, then apply to the test set.
 
 ## Security notes
 - **Poisoned training data** — an attacker who can write to your data can bias or backdoor a model; control write access, track provenance and review sudden shifts.
@@ -511,6 +568,9 @@ Goal: put the ML Test Score ideas into code.
 
 **Q:** How do you read a learning curve?
 **A:** If training is near perfect and validation stays well below it, the gap is variance, so I simplify or regularise and check whether more data closes the gap. If both scores are low and close, it is bias, so I need a richer model or better features.
+
+**Q:** Why must features be scaled for KNN but not for a decision tree?
+**A:** KNN is built on distances, so a feature with large numbers dominates them. A tree splits on one feature at a time against a threshold, so the units do not change which split is best.
 
 ## Quiz
 ### What is the main danger of judging a fraud model by accuracy when only 2% of cases are fraud?
@@ -583,6 +643,13 @@ Goal: put the ML Test Score ideas into code.
 - [ ] The number of features
 > ROC AUC can look high because of the many true negatives.
 
+### Income is in naira (hundreds of thousands) and age is in years. What happens to unscaled KNN?
+- [ ] Both count equally
+- [x] Income dominates the distance and age is almost ignored
+- [ ] Age dominates
+- [ ] KNN refuses to run
+> Distances are driven by the feature with the largest numbers until you scale.
+
 ## Cheat sheet
 | Need | Tool | Note |
 |---|---|---|
@@ -597,6 +664,7 @@ Goal: put the ML Test Score ideas into code.
 | Tuning | `RandomizedSearchCV`, Optuna | In cross-validation |
 | Imbalance | class weights, threshold, PR AUC | Resample inside folds |
 | Guard rails | tests for data, model, infrastructure, monitoring | ML Test Score |
+| KNN | Vote of the k nearest stored examples; no training; scale features; slow to predict at scale |
 
 ## Go deeper
 - Module 53 (Data Engineering) before this one and Module 55 (Deep Learning) after.
@@ -606,3 +674,4 @@ Goal: put the ML Test Score ideas into code.
 - Aurélien Géron, Hands-On Machine Learning with Scikit-Learn, Keras and TensorFlow (O'Reilly).
 - Andrew Ng, Machine Learning Specialization (Coursera, DeepLearning.AI).
 - Hands-On Machine Learning with Scikit-Learn and TensorFlow (Aurelien Geron, first edition): chapters on SVMs, ensembles, dimensionality reduction and autoencoders. The TensorFlow code in that edition is outdated; use the concepts and the current Keras documentation.
+- scikit-learn user guide: nearest neighbours and preprocessing (`StandardScaler`) — the production versions of these ideas.

@@ -831,6 +831,133 @@
     ],
     "hint": "An average can hide a weak slice."
    }
+  },
+  {
+   "concept": "Zero-shot classification by entailment",
+   "title": "Zero-shot classification by entailment",
+   "examples": [
+    "Zero-shot classification with an abstain rule (toy scorer, structure only)"
+   ],
+   "body": "Normally a text classifier needs labelled examples for every label. **Zero-shot classification** skips that. You write each candidate label as a short statement, for example \"This review is happy\", and ask a model trained on **natural language inference (NLI)** whether the text **entails** that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.\n\nIt is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a **confidence threshold** below which the answer is \"unsure\", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.",
+   "motion": {
+    "title": "Zero-shot classification by entailment",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Text",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Write label statements",
+      "icon": "gear",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Score entailment",
+      "icon": "chart",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Pick best label",
+      "icon": "check",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Abstain if unsure",
+      "icon": "shield",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each label becomes a short statement.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "An entailment model scores how well the text supports each one.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The best score wins unless it is too low.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "A new label needs no retraining.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you return when the best label score is below your threshold?",
+    "code": "if best < threshold: return \"___\"",
+    "answers": [
+     [
+      "unsure"
+     ]
+    ],
+    "hint": "Abstain and route to a person."
+   }
   }
  ]
 }

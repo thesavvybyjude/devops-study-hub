@@ -272,6 +272,22 @@ A chunk cut from the middle of a document often loses the words that identify it
 <!-- ex: 11 -->
 <!-- q: What is added to each chunk in contextual retrieval before it is embedded? | prepend a short ___ line | context | It says what the chunk is about. -->
 
+### Deterministic chunk ids and incremental updates
+Re-embedding a whole knowledge base every night is slow and expensive, and deleting and rebuilding the index leaves it empty for a while. The fix is to give every chunk a **deterministic id** built from what identifies it: the document, the chunk position (or better, a hash of the chunk's text) and the embedding model version. Run the ingestion again and the same input produces the same ids, so you can compare the ids you have with the ids you now want.
+
+The sync is then a set difference. Ids present now but not in the index are **added**; ids in the index but no longer wanted are **removed**; the rest are untouched. In the example, the first run adds 3 chunks, an unchanged second run does nothing, one edited chunk adds 1 and removes 1, one deleted chunk removes 1, and changing the embedding model changes the version inside every id so all chunks are re-embedded and the old ones are removed. Because the ids are deterministic, running the job twice is safe, which makes retries and scheduled runs boring in the best way. Keep the source text so you can always rebuild.
+
+- **Deterministic id:** document, text hash and embedding-model version.
+- **Set difference:** add the new ids, remove the vanished ones.
+- **Unchanged chunks:** no embedding cost.
+- **Model version in the id:** a model change re-embeds everything cleanly.
+- **Idempotent job:** running it twice changes nothing.
+
+<!-- flow: Documents:doc|Split into chunks:box|Build deterministic ids:gear|Diff against the index:chart|Add and remove only the difference:check -->
+<!-- say: Every chunk gets an id built from its content and model version. | The new ids are compared with the stored ids. | Only the difference is embedded or removed. | Running the job twice is safe. -->
+<!-- ex: 12 -->
+<!-- q: What do you compute between the wanted ids and the stored ids to find what to add? | to_add = wanted ___ stored | - | A set difference. -->
+
 ## Commands and examples
 ### Chunking: fixed with overlap, and structure-aware with a context prefix
 ```python
@@ -819,6 +835,40 @@ print("communities found:", len(comms), comms)
 print("global question 'what themes run through the data?' would read one summary per community, not 4 separate edges")
 ```
 
+### Deterministic chunk ids and an incremental index sync
+Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Save it as `chunk_ids.py`.
+```python
+"""Deterministic chunk ids make ingestion idempotent: re-running adds nothing,
+an edit replaces only the changed chunk, and removed text is deleted from the index."""
+import hashlib
+
+def chunk_id(doc_id, text, model="embed-v1"):
+    return hashlib.sha256(f"{model}|{doc_id}|{text}".encode()).hexdigest()[:16]    # same content, same model -> same id
+
+class Index:
+    def __init__(self): self.store, self.embed_calls = {}, 0
+    def ingest(self, doc_id, chunks, model="embed-v1"):
+        wanted = {chunk_id(doc_id, c, model): c for c in chunks}
+        have = {i for i, (d, _) in self.store.items() if d == doc_id}
+        for i in wanted.keys() - have:                  # new or changed text: embed and upsert
+            self.embed_calls += 1; self.store[i] = (doc_id, wanted[i])
+        stale = have - wanted.keys()
+        for i in stale: del self.store[i]               # text that no longer exists must not stay searchable
+        return len(wanted.keys() - have), len(stale)
+
+ix = Index()
+doc = ["Fees are due in week one.", "Refunds take 14 days.", "Contact the bursar."]
+print("first run   (added, removed):", ix.ingest("handbook", doc))
+print("second run  (added, removed):", ix.ingest("handbook", doc))
+doc[1] = "Refunds take 7 days."
+print("one edit    (added, removed):", ix.ingest("handbook", doc))
+print("one deleted (added, removed):", ix.ingest("handbook", doc[:2]))
+assert ix.embed_calls == 4                              # 3 first time + 1 for the edit; nothing re-embedded since
+assert sorted(t for _, t in ix.store.values()) == sorted(doc[:2])
+print("new embedding model:", ix.ingest("handbook", doc[:2], model="embed-v2"), "-> every chunk re-embedded, old ones removed")
+assert ix.embed_calls == 6 and len(ix.store) == 2
+```
+
 ## Try it
 ### Lab 1: Compare chunking
 Goal: see how chunking changes retrieval.
@@ -876,6 +926,13 @@ Goal: stop bad context reaching the model.
 
 **Verify:** the log shows each branch (graded, rewritten, fell back) for every question.
 
+### Lab 9: Prove the job is safe to repeat
+Goal: check idempotence yourself.
+1. Run the sync job in `chunk_ids.py` three times in a row on the same input.
+2. Then edit one sentence and run it once more.
+
+**Verify:** the first repeats change nothing and the edit adds one chunk and removes one.
+
 ## Common mistakes
 - **Chunking by a magic number without testing** — thoughts get split, tables break → test structure-aware chunking on real questions.
 - **Orphan chunks** — "it is due in 14 days" with no subject → prepend title and heading.
@@ -885,6 +942,8 @@ Goal: stop bad context reaching the model.
 - **Evaluating only the final answer** — you cannot tell which stage broke → measure retrieval and generation separately.
 - **Filtering permissions after the model sees the text** — leaks data → filter inside the search.
 - **Never updating the index** — stale answers → incremental re-ingestion and deletions.
+
+- **Using a random id per chunk** - every run looks like all-new data → derive the id from content and model version.
 
 ## Security notes
 - **Indirect prompt injection** — a document can contain instructions aimed at the model; wrap retrieved text in data tags, strip wrapper-like text, give the model no powerful tools and validate output (module 65, module 41).
@@ -948,6 +1007,9 @@ Goal: stop bad context reaching the model.
 
 **Q:** When is GraphRAG worth its cost?
 **A:** When the questions are about themes across a whole collection and plain chunk retrieval keeps missing them. The graph and community summaries are expensive to build and refresh, so I would not use them for simple lookup questions.
+
+**Q:** How do you keep a RAG index up to date without rebuilding it?
+**A:** Give each chunk a deterministic id from its document, text hash and embedding-model version. On each run compute the ids you want, diff them against the stored ids, embed and add the new ones and delete the ones that disappeared.
 
 ## Quiz
 ### What is the main benefit of RAG over relying on the model's memory?
@@ -1020,6 +1082,13 @@ Goal: stop bad context reaching the model.
 - [ ] To remove citations
 > It reduces, but does not remove, injection risk.
 
+### Why include the embedding-model version in a chunk id?
+- [ ] To make ids shorter
+- [x] So changing the model changes every id and forces a clean re-embed
+- [ ] To speed up search
+- [ ] To hide the text
+> Vectors from different models are not comparable, so a model change must replace every chunk.
+
 ## Cheat sheet
 | Topic | Rule of thumb |
 |---|---|
@@ -1033,6 +1102,7 @@ Goal: stop bad context reaching the model.
 | Prompt | Instructions, tagged evidence with ids, "NOT FOUND" path, citations |
 | Evaluate | Recall@k, MRR, nDCG; faithfulness, answer relevance, context precision and recall |
 | Production | Permission filters, incremental updates, caching, fallbacks, logs |
+| Chunk id | Hash of document, text and model version; sync is add new ids, remove vanished ids |
 
 ## Go deeper
 - Module 56 (embeddings and semantic search) and module 57 (prompting); module 60 for agentic retrieval, module 61 for vector databases and frameworks, module 65 for injection defences.
@@ -1045,3 +1115,4 @@ Goal: stop bad context reaching the model.
 - The pgvector project documentation: https://github.com/pgvector/pgvector
 - Lance Martin (LangChain), "RAG From Scratch" course, freeCodeCamp: the sequence of query translation, routing, query construction, indexing and active RAG used above. The lesson text is my own wording of the ideas, and the papers it names (RAG-Fusion, step-back prompting, HyDE, RAPTOR, ColBERT, corrective RAG, self-RAG) were not opened for this lesson.
 - freeCodeCamp, "Production RAG with LangChain and Vector Databases" (captions sampled; chunking, parent-document retrieval, late chunking and GraphRAG sections), plus the Tech With Tim and KodeKloud RAG tutorials for the basic pipeline. Written in my own words; I did not open the papers behind late chunking, contextual retrieval or GraphRAG.
+- Your vector store's upsert and delete-by-id documentation — the calls the sync job relies on.

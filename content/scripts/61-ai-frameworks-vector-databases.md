@@ -1,7 +1,7 @@
 ---
 module: ai-frameworks-vector-databases
 title: AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)
-length: 60
+length: 65
 hook_style: problem-first
 character: Halima
 ---
@@ -20,6 +20,7 @@ character: Halima
 | 8 | Decide the recall target before comparing anything. | BENCHMARKING AND VENDO | The Fix recall target node lights up | diagram: Benchmarking and vendor evaluation honestly | 5 |
 | 9 | Learn the loop before you adopt an abstraction. | THE AGENT SDK LANDSCAP | The Write the raw loop node lights up | diagram: The agent SDK landscape: raw loop first, then LangGraph, CrewAI, the lab SDKs and Microsoft Agent Framework | 5 |
 | 10 | Each node returns an update and the reducer merges it into the state. | STATEFUL AGENT GRAPHS: | The Node runs node lights up | diagram: Stateful agent graphs: state, reducers, checkpoints and human interrupts | 5 |
+| 11 | Middleware wraps the model call. | AGENT MIDDLEWARE: FALL | The Agent loop node lights up | diagram: Agent middleware: fallback, call limits and trimming | 5 |
 
 **Payoff line:** YOU CAN EXPLAIN IT, THEN YOU CAN FIX IT
 **CTA card:** Learn it free: Digital Study Hub (github.com/thesavvybyjude/devops-study-hub)

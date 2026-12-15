@@ -1570,6 +1570,133 @@
     ],
     "hint": "It says what the chunk is about."
    }
+  },
+  {
+   "concept": "Deterministic chunk ids and incremental updates",
+   "title": "Deterministic chunk ids and incremental updates",
+   "examples": [
+    "Deterministic chunk ids and an incremental index sync"
+   ],
+   "body": "Re-embedding a whole knowledge base every night is slow and expensive, and deleting and rebuilding the index leaves it empty for a while. The fix is to give every chunk a **deterministic id** built from what identifies it: the document, the chunk position (or better, a hash of the chunk's text) and the embedding model version. Run the ingestion again and the same input produces the same ids, so you can compare the ids you have with the ids you now want.\n\nThe sync is then a set difference. Ids present now but not in the index are **added**; ids in the index but no longer wanted are **removed**; the rest are untouched. In the example, the first run adds 3 chunks, an unchanged second run does nothing, one edited chunk adds 1 and removes 1, one deleted chunk removes 1, and changing the embedding model changes the version inside every id so all chunks are re-embedded and the old ones are removed. Because the ids are deterministic, running the job twice is safe, which makes retries and scheduled runs boring in the best way. Keep the source text so you can always rebuild.",
+   "motion": {
+    "title": "Deterministic chunk ids and incremental updates",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Documents",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Split into chunks",
+      "icon": "box",
+      "x": 2.5,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Build deterministic ids",
+      "icon": "gear",
+      "x": 4.5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Diff against the index",
+      "icon": "chart",
+      "x": 6,
+      "y": 3
+     },
+     {
+      "id": "n4",
+      "label": "Add and remove only the difference",
+      "icon": "check",
+      "x": 7,
+      "y": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     },
+     {
+      "from": "n3",
+      "to": "n4"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Every chunk gets an id built from its content and model version.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The new ids are compared with the stored ids.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Only the difference is embedded or removed.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     },
+     {
+      "say": "Running the job twice is safe.",
+      "flow": [
+       [
+        "n3",
+        "n4"
+       ]
+      ],
+      "glow": [
+       "n4"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What do you compute between the wanted ids and the stored ids to find what to add?",
+    "code": "to_add = wanted ___ stored",
+    "answers": [
+     [
+      "-"
+     ]
+    ],
+    "hint": "A set difference."
+   }
   }
  ]
 }

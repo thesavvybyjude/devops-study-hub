@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>CPU-bound against I/O-bound work, threads, processes and the GIL · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Before choosing threads, processes or asyncio, ask what the work is waiting for. I/O-bound work spends its time waiting on a network, disk or database…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/cpu-bound-against-i-o-bound-work-threads-process.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="CPU-bound against I/O-bound work, threads, processes and the GIL · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Before choosing threads, processes or asyncio, ask what the work is waiting for. I/O-bound work spends its time waiting on a network, disk or database…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/cpu-bound-against-i-o-bound-work-threads-process.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CPU-bound against I/O-bound work, threads, processes and the GIL · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Before choosing threads, processes or asyncio, ask what the work is waiting for. I/O-bound work spends its time waiting on a network, disk or database…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "CPU-bound against I/O-bound work, threads, processes and the GIL", "description": "Before choosing threads, processes or asyncio, ask what the work is waiting for. I/O-bound work spends its time waiting on a network, disk or database…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/cpu-bound-against-i-o-bound-work-threads-process.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "CPU-bound against I/O-bound work, threads, processes and the GIL", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/cpu-bound-against-i-o-bound-work-threads-process.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>CPU-bound against I/O-bound work, threads, processes and the GIL</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Before choosing threads, processes or <code>asyncio</code>, ask what the work is waiting for. <strong>I/O-bound</strong> work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. <strong>CPU-bound</strong> work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.</p>
+<p>In standard CPython, the <strong>global interpreter lock (GIL)</strong> lets only one thread run Python bytecode at a time. Threads and <code>asyncio</code> therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use <strong>processes</strong> (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.</p>
+<ul>
+<li><strong>I/O-bound:</strong> mostly waiting; threads and asyncio help.</li>
+<li><strong>CPU-bound:</strong> mostly computing; processes or native code help.</li>
+<li><strong>GIL:</strong> one thread runs Python bytecode at a time in standard CPython.</li>
+<li><strong>Process pool:</strong> real parallelism with separate memory.</li>
+<li><strong>Measure first:</strong> time the work serially before you add concurrency.</li>
+</ul>
+<!-- flow: Work arrives:users|Waiting or computing:eye|Waiting: threads or asyncio:server|Computing: processes:gear|Measure the speedup:chart -->
+<!-- say: First ask whether the work waits or computes. | Waiting overlaps well with threads or asyncio. | Pure Python computing needs processes because of the GIL. | Always time it serially first. -->
+<!-- ex: 15 -->
+<!-- q: Which pool gives real parallelism for CPU-bound pure Python in CPython? | pool = concurrent.futures.___PoolExecutor() | Process | Separate processes, separate GILs. --></div>
+<p>Before choosing threads, processes or <code>asyncio</code>, ask what the work is waiting for. <strong>I/O-bound</strong> work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. <strong>CPU-bound</strong> work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.</p>
+<p>In standard CPython, the <strong>global interpreter lock (GIL)</strong> lets only one thread run Python bytecode at a time. Threads and <code>asyncio</code> therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use <strong>processes</strong> (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.</p>
+<p class="flow"><b>The animation shows:</b> Work arrives → Waiting or computing → Waiting: threads or asyncio → Computing: processes → Measure the speedup. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Threads, asyncio and processes on I/O-bound and CPU-bound work</h3><p>Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Save it as <code>concurrency.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;I/O-bound work gains from threads and asyncio; CPU-bound work does not gain from threads in CPython (the GIL).&quot;&quot;&quot;
+import asyncio, multiprocessing, sys, time
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+
+def io_task(_):
+    time.sleep(0.2)                                   # waiting for a network reply: the CPU is idle
+
+def cpu_task(n):
+    total = 0
+    for i in range(n):
+        total += i * i                                # pure computation: the CPU is busy
+    return total
+
+def timed(fn, *args):
+    t = time.perf_counter(); out = fn(*args); return time.perf_counter() - t, out
+
+def serial_io():   [io_task(i) for i in range(8)]
+def threaded_io():
+    with ThreadPoolExecutor(8) as ex: list(ex.map(io_task, range(8)))
+async def _gather(): await asyncio.gather(*[asyncio.sleep(0.2) for _ in range(8)])
+def async_io():    asyncio.run(_gather())
+
+t_serial, _ = timed(serial_io); t_threads, _ = timed(threaded_io); t_async, _ = timed(async_io)
+print(f&quot;I/O  8 tasks: serial {t_serial:.2f}s  threads {t_threads:.2f}s  asyncio {t_async:.2f}s&quot;)
+assert t_threads &lt; t_serial / 3 and t_async &lt; t_serial / 3
+
+N = 5_000_000
+def serial_cpu():   return [cpu_task(N) for _ in range(4)]
+def threaded_cpu():
+    with ThreadPoolExecutor(4) as ex: return list(ex.map(cpu_task, [N] * 4))
+def process_cpu():
+    ctx = multiprocessing.get_context(&quot;fork&quot;)         # Linux and macOS; Windows needs the spawn method and a main guard
+    with ProcessPoolExecutor(4, mp_context=ctx) as ex: return list(ex.map(cpu_task, [N] * 4))
+
+t1, r1 = timed(serial_cpu); t2, r2 = timed(threaded_cpu); t3, r3 = timed(process_cpu)
+gil = getattr(sys, &quot;_is_gil_enabled&quot;, lambda: True)()
+print(f&quot;CPU  4 tasks: serial {t1:.2f}s  threads {t2:.2f}s  processes {t3:.2f}s  (GIL enabled: {gil})&quot;)
+assert r1 == r2 == r3                                  # same answers whichever way they ran
+if gil:
+    assert t2 &gt; t1 * 0.7                               # threads cannot run Python bytecode in parallel
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which pool gives real parallelism for CPU-bound pure Python in CPython?</p><pre tabindex="0"><code>pool = concurrent.futures.___PoolExecutor()</code></pre><p class="hint">Hint: Separate processes, separate GILs.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/cpu-bound-against-i-o-bound-work-threads-process">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="stage-12-open-source-and-system-design-portfolio.html">❮ Stage 12: Open source and system design portfolios: ADRs, RFCs and teardowns</a><a rel="next" href="the-lsm-read-path-bloom-filters-and-tombstones.html">The LSM read path, Bloom filters and tombstones ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

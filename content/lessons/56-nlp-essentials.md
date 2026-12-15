@@ -162,6 +162,22 @@ Low-resource and code-switched text needs deliberate care. Nigeria alone has hun
 <!-- ex: 5 -->
 <!-- q: Reporting metrics for each language or customer group separately is called ___ analysis | analysis = '___'  # per-group metrics | slice | An average can hide a weak slice. -->
 
+### Zero-shot classification by entailment
+Normally a text classifier needs labelled examples for every label. **Zero-shot classification** skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on **natural language inference (NLI)** whether the text **entails** that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.
+
+It is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a **confidence threshold** below which the answer is "unsure", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.
+
+- **Entailment:** does the text support the statement?
+- **Label as a statement:** "This review is happy."
+- **No retraining:** a new label is just a new statement.
+- **Abstain below a threshold:** send unsure cases elsewhere.
+- **Check against labelled data:** measure accuracy before trusting it.
+
+<!-- flow: Text:doc|Write label statements:gear|Score entailment:chart|Pick best label:check|Abstain if unsure:shield -->
+<!-- say: Each label becomes a short statement. | An entailment model scores how well the text supports each one. | The best score wins unless it is too low. | A new label needs no retraining. -->
+<!-- ex: 7 -->
+<!-- q: What do you return when the best label score is below your threshold? | if best < threshold: return "___" | unsure | Abstain and route to a person. -->
+
 ## Commands and examples
 ### Normalise text safely
 ```python
@@ -327,6 +343,41 @@ scores = util.cos_sim(emb.encode("I want my money back"), emb.encode(docs))
 print(scores)
 ```
 
+### Zero-shot classification with an abstain rule (toy scorer, structure only)
+A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. A real NLI model would replace only the scoring function. Save it as `ai_zeroshot.py`.
+```python
+"""Zero-shot classification by entailment: turn each label into a sentence ("This review is unhappy"),
+score how well the text supports it, and keep the best label or say "unsure".
+The scorer below is a toy stand-in for a trained natural-language-inference model."""
+import math, re
+CUES = {"happy": {"love", "great", "excellent", "fast", "perfect"},
+        "unhappy": {"broken", "late", "refund", "terrible", "slow"},
+        "neutral": {"okay", "average", "arrived"}}
+
+def entail(premise, hypothesis):                      # toy score: cue words for this label count for it, other labels' cues count against
+    label = hypothesis.split()[-1]
+    words = set(re.findall(r"[a-z]+", premise.lower()))
+    for_, against = len(words & CUES[label]), sum(len(words & v) for k, v in CUES.items() if k != label)
+    return 2.0 * for_ - 1.5 * against
+
+def classify(text, labels, template="This review is {}", min_prob=0.6):
+    scores = {l: entail(text, template.format(l)) for l in labels}
+    z = sum(math.exp(s) for s in scores.values())
+    probs = {l: math.exp(s) / z for l, s in scores.items()}
+    best = max(probs, key=probs.get)
+    return (best if probs[best] >= min_prob else "unsure"), {l: round(p, 2) for l, p in probs.items()}
+
+labels = ["happy", "unhappy", "neutral"]
+for text in ["I love it, great and fast", "Arrived late and broken, I want a refund", "It was okay, average", "Great phone but it arrived late"]:
+    print(f"{text!r:46} ->", *classify(text, labels))
+assert classify("I love it, great and fast", labels)[0] == "happy"
+assert classify("Arrived late and broken, I want a refund", labels)[0] == "unhappy"
+assert classify("Great phone but it arrived late", labels)[0] == "unsure"     # mixed evidence: abstain instead of guessing
+# changing the label set needs no retraining: just new hypotheses
+CUES["delivery"] = {"late", "arrived", "courier"}
+assert classify("The courier arrived late", ["delivery", "happy"])[0] == "delivery"
+```
+
 ## Try it
 ### Lab 1: Count the tokens you pay for
 Goal: see tokenization costs.
@@ -373,6 +424,13 @@ Goal: expose hidden weaknesses.
 
 **Verify:** you can name the weakest language and one concrete step to improve it.
 
+### Lab 7: Add a label without training
+Goal: feel why zero-shot is flexible.
+1. Add a fourth label to the example, such as `delivery`, with a statement and some keywords.
+2. Run three sample reviews and read the scores.
+
+**Verify:** the new label works with no training step, and you can name one situation where it would still be unreliable.
+
 ## Common mistakes
 - **Over-cleaning for transformers** — stripping punctuation or stop words removes signal → use minimal cleaning and the model's own tokenizer.
 - **Mismatched tokenizer and model** — silent quality loss → always load both from the same model id.
@@ -382,6 +440,8 @@ Goal: expose hidden weaknesses.
 - **Comparing embeddings from different models** — the numbers mean nothing → use one model for queries and documents.
 - **Judging search by looking at a few examples** — misleading → build a labelled query set and measure recall@k.
 - **Sending raw personal text to third-party APIs** — a privacy risk → mask or avoid it, and check terms.
+
+- **Trusting zero-shot scores as probabilities** - a confident wrong label slips through → set an abstain threshold and evaluate on labelled examples.
 
 ## Security notes
 - **Mask personal data before logging or sending text out** — names, phone numbers and account numbers in prompts and logs are a breach waiting to happen; follow the Nigeria Data Protection Act and similar laws.
@@ -427,6 +487,9 @@ Goal: expose hidden weaknesses.
 
 **Q:** Why does a model trained on one domain fail on another?
 **A:** Vocabulary, style and label meaning shift between domains, so patterns learned in one do not transfer. The fix is domain data, adaptation and monitoring.
+
+**Q:** How does zero-shot classification work, and when would you not use it?
+**A:** Each label is turned into a statement and an entailment model scores whether the text supports it, so no labelled training data is needed. Avoid it when labels are subtle or domain-specific, or when you need consistent, measured accuracy; collect labelled data and train a classifier instead.
 
 ## Quiz
 ### What problem does subword tokenization solve?
@@ -499,6 +562,13 @@ Goal: expose hidden weaknesses.
 - [ ] Share the dataset by email
 > Embeddings and logs can expose private information.
 
+### In entailment-based zero-shot classification, what is a label turned into?
+- [ ] A numeric id
+- [x] A short statement the model checks the text against
+- [ ] A training set
+- [ ] A regular expression
+> The model asks whether the text supports the statement, so new labels need no retraining.
+
 ## Cheat sheet
 | Task | Method | Metric |
 |---|---|---|
@@ -511,6 +581,7 @@ Goal: expose hidden weaknesses.
 | Compare vectors | Cosine similarity, same model | n/a |
 | Summarise or translate | Model plus human review | ROUGE, BLEU, rubric |
 | Languages | Test each language separately | Per-slice score |
+| Zero-shot classification | Labels as statements, scored by entailment; add a threshold and an unsure path |
 
 ## Go deeper
 - Module 55 (Deep Learning) before this one and Module 57 (Large Language Models) after.
@@ -520,3 +591,4 @@ Goal: expose hidden weaknesses.
 - scikit-learn, text feature extraction: https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction
 - Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (BPE for NLP, 2016).
 - Devlin et al., BERT (2018), and Reimers and Gurevych, Sentence-BERT (2019).
+- Hugging Face documentation: the `zero-shot-classification` pipeline and NLI models — for a real model (download needed; not run here).

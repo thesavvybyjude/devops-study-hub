@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>News feed fan-out: push, pull and hybrid · Bonus: System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. Fan-out on write (push): when someone posts, copy…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/news-feed-fan-out-push-pull-and-hybrid.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="News feed fan-out: push, pull and hybrid · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. Fan-out on write (push): when someone posts, copy…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/news-feed-fan-out-push-pull-and-hybrid.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="News feed fan-out: push, pull and hybrid · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. Fan-out on write (push): when someone posts, copy…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "News feed fan-out: push, pull and hybrid", "description": "A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. Fan-out on write (push): when someone posts, copy…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/news-feed-fan-out-push-pull-and-hybrid.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "News feed fan-out: push, pull and hybrid", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/news-feed-fan-out-push-pull-and-hybrid.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>News feed fan-out: push, pull and hybrid</h1>
+<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. <strong>Fan-out on write (push)</strong>: when someone posts, copy the post id into the feed list of every follower, so reading a feed is one cheap lookup. <strong>Fan-out on read (pull)</strong>: store each author's posts once and, when a user opens the app, fetch and merge the recent posts of everyone they follow. Push makes reads fast and writes expensive; pull is the reverse.</p>
+<p>The celebrity problem decides it. One account with millions of followers makes push write millions of list entries for a single post, most for people who will never open the app. The usual answer is <strong>hybrid</strong>: push for ordinary accounts, and for very large accounts skip the push and merge their recent posts in at read time. The example counts the writes: the hybrid does about a thirtieth of the writes that pure push would. Feed lists hold ids only; the post bodies are fetched from a cache.</p>
+<ul>
+<li><strong>Push (fan-out on write):</strong> precompute each follower's feed.</li>
+<li><strong>Pull (fan-out on read):</strong> merge followed authors when the feed opens.</li>
+<li><strong>Celebrity problem:</strong> one post would need millions of writes.</li>
+<li><strong>Hybrid:</strong> push for normal accounts, pull for huge ones.</li>
+<li><strong>Store ids, not posts:</strong> keep the feed list small and fetch bodies from cache.</li>
+</ul>
+<!-- flow: New post:doc|Normal author: push:users|Celebrity: skip push:server|Reader merges:gear|Feed:chart -->
+<!-- say: Push copies a post into every follower's list. | One huge account makes that far too many writes. | Hybrid skips the push for huge accounts. | The reader merges their posts in at read time. -->
+<!-- ex: 21 -->
+<!-- q: Which approach copies a new post into every follower's feed list when it is posted? | Fan-out on ___ | write | Push moves the cost to write time. --></div>
+<p>A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. <strong>Fan-out on write (push)</strong>: when someone posts, copy the post id into the feed list of every follower, so reading a feed is one cheap lookup. <strong>Fan-out on read (pull)</strong>: store each author's posts once and, when a user opens the app, fetch and merge the recent posts of everyone they follow. Push makes reads fast and writes expensive; pull is the reverse.</p>
+<p>The celebrity problem decides it. One account with millions of followers makes push write millions of list entries for a single post, most for people who will never open the app. The usual answer is <strong>hybrid</strong>: push for ordinary accounts, and for very large accounts skip the push and merge their recent posts in at read time. The example counts the writes: the hybrid does about a thirtieth of the writes that pure push would. Feed lists hold ids only; the post bodies are fetched from a cache.</p>
+<p class="flow"><b>The animation shows:</b> New post → Normal author: push → Celebrity: skip push → Reader merges → Feed. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A hybrid news feed: push for normal accounts, pull for celebrities</h3><p>Counts the feed-list writes with the hybrid rule against pure push and builds a reader's merged feed. Save it as <code>sd_feed.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Feed fan-out: push for ordinary accounts, pull for celebrities, merged at read time.&quot;&quot;&quot;
+followers = {&quot;ana&quot;: [f&quot;u{i}&quot; for i in range(50)],
+             &quot;bola&quot;: [f&quot;u{i}&quot; for i in range(10)],
+             &quot;star&quot;: [f&quot;u{i}&quot; for i in range(2000)]}          # &quot;star&quot; is the celebrity
+THRESHOLD = 1000
+feeds, celeb_posts, writes = {}, {}, 0                         # pushed lists, pulled posts, counter
+
+def publish(author, post_id, t, hybrid=True):
+    global writes
+    if hybrid and len(followers[author]) &gt;= THRESHOLD:         # big account: store once, do not fan out
+        celeb_posts.setdefault(author, []).append((t, post_id)); writes += 1
+        return
+    for f in followers[author]:                                # everyone else: push into each follower's list
+        feeds.setdefault(f, []).append((t, post_id)); writes += 1
+
+def read_feed(reader, follows_celebrities, limit=10):
+    items = list(feeds.get(reader, []))
+    for c in follows_celebrities:
+        items += celeb_posts.get(c, [])                        # a small read that many users share, so cache it
+    return [p for _, p in sorted(items, reverse=True)][:limit]
+
+posts = [(&quot;ana&quot;, &quot;a1&quot;, 1), (&quot;star&quot;, &quot;s1&quot;, 2), (&quot;bola&quot;, &quot;b1&quot;, 3), (&quot;star&quot;, &quot;s2&quot;, 4), (&quot;ana&quot;, &quot;a2&quot;, 5)]
+for a, pid, t in posts:
+    publish(a, pid, t)
+pure_push = sum(len(followers[a]) for a, _, _ in posts)
+print(&quot;feed-list writes, hybrid:&quot;, writes, &quot; pure push would be:&quot;, pure_push)
+print(&quot;u3 follows ana, bola and star -&gt;&quot;, read_feed(&quot;u3&quot;, [&quot;star&quot;]))
+assert writes &lt; pure_push / 20
+assert read_feed(&quot;u3&quot;, [&quot;star&quot;]) == [&quot;a2&quot;, &quot;s2&quot;, &quot;b1&quot;, &quot;s1&quot;, &quot;a1&quot;]
+assert read_feed(&quot;u1500&quot;, [&quot;star&quot;]) == [&quot;s2&quot;, &quot;s1&quot;]            # reader who only follows the celebrity
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which approach copies a new post into every follower&#x27;s feed list when it is posted?</p><pre tabindex="0"><code>Fan-out on ___</code></pre><p class="hint">Hint: Push moves the cost to write time.</p>
+<p class="cta"><a class="btn" href="../../#system-design/news-feed-fan-out-push-pull-and-hybrid">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="bulkheads-and-load-shedding.html">❮ Bulkheads and load shedding</a><a rel="next" href="chat-design-message-ids-sequences-and-device-inb.html">Chat design: message ids, sequences and device inboxes ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

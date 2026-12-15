@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>The LSM read path, Bloom filters and tombstones · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub</title>
+<meta name="description" content="Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (SSTables), so a…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="The LSM read path, Bloom filters and tombstones · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta property="og:description" content="Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (SSTables), so a…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The LSM read path, Bloom filters and tombstones · Backend Engineering Path: Distributed Systems to Production (12 Stages) · Digital Study Hub">
+<meta name="twitter:description" content="Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (SSTables), so a…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "The LSM read path, Bloom filters and tombstones", "description": "Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (SSTables), so a…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Backend Engineering Path: Distributed Systems to Production (12 Stages)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/"}, {"@type": "ListItem", "position": 4, "name": "The LSM read path, Bloom filters and tombstones", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
+<article><h1>The LSM read path, Bloom filters and tombstones</h1>
+<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (<strong>SSTables</strong>), so a naive read checks each file, newest first. A <strong>Bloom filter</strong> per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.</p>
+<p>Deletes are writes too. Removing a key writes a <strong>tombstone</strong> marker that shadows older values, and the space is reclaimed only when <strong>compaction</strong> merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.</p>
+<ul>
+<li><strong>Read path:</strong> memtable, then files from newest to oldest.</li>
+<li><strong>Bloom filter:</strong> definitely absent or maybe present; never a false negative.</li>
+<li><strong>False positive:</strong> a wasted file read, not a wrong answer.</li>
+<li><strong>Tombstone:</strong> a delete marker that shadows older values.</li>
+<li><strong>Compaction:</strong> merges files and finally drops deleted data.</li>
+</ul>
+<!-- flow: Lookup a key:users|Memtable:db|Bloom filter per file:shield|Read only maybe-files:server|Compaction merges files:gear -->
+<!-- say: A read may have to check several sorted files. | A Bloom filter skips files that cannot contain the key. | A delete is a tombstone that hides older values. | Compaction merges files and drops dead data. -->
+<!-- ex: 16 -->
+<!-- q: Can a Bloom filter wrongly say a key is absent when it is present? | False negatives: ___ | never | It only errs by saying maybe. --></div>
+<p>Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (<strong>SSTables</strong>), so a naive read checks each file, newest first. A <strong>Bloom filter</strong> per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.</p>
+<p>Deletes are writes too. Removing a key writes a <strong>tombstone</strong> marker that shadows older values, and the space is reclaimed only when <strong>compaction</strong> merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.</p>
+<p class="flow"><b>The animation shows:</b> Lookup a key → Memtable → Bloom filter per file → Read only maybe-files → Compaction merges files. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An LSM read path with Bloom filters, tombstones and compaction</h3><p>Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Save it as <code>bloom_lsm.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A tiny LSM store: a memtable, sorted immutable segments, tombstones for deletes,
+and a Bloom filter that lets a read skip segments that cannot contain the key.&quot;&quot;&quot;
+import hashlib, math
+
+class Bloom:
+    def __init__(self, n, fp=0.01):
+        self.m = max(8, int(-n * math.log(fp) / math.log(2) ** 2))      # bits for n keys at the target false-positive rate
+        self.k = max(1, round(self.m / n * math.log(2)))                # number of hash functions
+        self.bits = bytearray(self.m)
+    def _slots(self, key):                             # k independent hashes: the same key always lands on the same bits
+        return [int.from_bytes(hashlib.sha256(f&quot;{i}|{key}&quot;.encode()).digest()[:8], &quot;big&quot;) % self.m for i in range(self.k)]
+    def add(self, key):
+        for s in self._slots(key): self.bits[s] = 1
+    def might_contain(self, key):                      # False means definitely absent; True means maybe present
+        return all(self.bits[s] for s in self._slots(key))
+
+TOMB = object()                                        # a delete is written as a marker, never in place
+
+class Segment:
+    def __init__(self, items):
+        self.data = dict(sorted(items.items())); self.bloom = Bloom(len(items))
+        for k in self.data: self.bloom.add(k)
+
+class LSM:
+    def __init__(self, limit=50):
+        self.mem, self.segs, self.limit, self.segment_reads = {}, [], limit, 0
+    def put(self, k, v):
+        self.mem[k] = v
+        if len(self.mem) &gt;= self.limit: self.flush()
+    def delete(self, k): self.put(k, TOMB)
+    def flush(self):
+        if self.mem: self.segs.insert(0, Segment(self.mem)); self.mem = {}      # newest segment first
+    def get(self, k):
+        if k in self.mem: v = self.mem[k]; return None if v is TOMB else v
+        for seg in self.segs:
+            if not seg.bloom.might_contain(k): continue                          # skipped without reading the segment
+            self.segment_reads += 1
+            if k in seg.data: v = seg.data[k]; return None if v is TOMB else v
+        return None
+    def compact(self):
+        self.flush(); merged = {}
+        for seg in reversed(self.segs): merged.update(seg.data)                  # oldest first, so the newest value wins
+        merged = {k: v for k, v in merged.items() if v is not TOMB}              # tombstones can go: all segments merged
+        self.segs = [Segment(merged)] if merged else []
+
+db = LSM()
+for i in range(400): db.put(f&quot;user{i}&quot;, i)
+db.delete(&quot;user3&quot;); db.put(&quot;user7&quot;, 700)
+assert db.get(&quot;user7&quot;) == 700 and db.get(&quot;user3&quot;) is None and db.get(&quot;user399&quot;) == 399
+print(&quot;segments:&quot;, len(db.segs), &quot;| each Bloom filter:&quot;, db.segs[0].bloom.m, &quot;bits,&quot;, db.segs[0].bloom.k, &quot;hashes for 50 keys&quot;)
+db.segment_reads = 0
+absent = [f&quot;ghost{i}&quot; for i in range(500)]
+assert all(db.get(k) is None for k in absent)
+no_bloom = 500 * len(db.segs)
+print(f&quot;500 misses: {db.segment_reads} segment reads with Bloom filters, {no_bloom} without&quot;)
+assert db.segment_reads &lt; no_bloom * 0.03             # about 1% of checks are false positives
+db.compact()
+assert len(db.segs) == 1 and db.get(&quot;user3&quot;) is None and db.get(&quot;user7&quot;) == 700 and TOMB not in db.segs[0].data.values()
+print(&quot;after compaction:&quot;, len(db.segs), &quot;segment,&quot;, len(db.segs[0].data), &quot;live keys&quot;)
+assert len(db.segs[0].data) == 399                          # 400 keys minus the deleted user3
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Can a Bloom filter wrongly say a key is absent when it is present?</p><pre tabindex="0"><code>False negatives: ___</code></pre><p class="hint">Hint: It only errs by saying maybe.</p>
+<p class="cta"><a class="btn" href="../../#backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="cpu-bound-against-i-o-bound-work-threads-process.html">❮ CPU-bound against I/O-bound work, threads, processes and the GIL</a><a rel="next" href="clocks-causality-and-process-pauses.html">Clocks, causality and process pauses ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

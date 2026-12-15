@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Zero-shot classification by entailment · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · Digital Study Hub</title>
+<meta name="description" content="Normally a text classifier needs labelled examples for every label. Zero-shot classification skips that. You write each candidate label as a short…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/zero-shot-classification-by-entailment.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Zero-shot classification by entailment · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · Digital Study Hub">
+<meta property="og:description" content="Normally a text classifier needs labelled examples for every label. Zero-shot classification skips that. You write each candidate label as a short…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/zero-shot-classification-by-entailment.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zero-shot classification by entailment · AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search) · Digital Study Hub">
+<meta name="twitter:description" content="Normally a text classifier needs labelled examples for every label. Zero-shot classification skips that. You write each candidate label as a short…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Zero-shot classification by entailment", "description": "Normally a text classifier needs labelled examples for every label. Zero-shot classification skips that. You write each candidate label as a short…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/zero-shot-classification-by-entailment.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/"}, {"@type": "ListItem", "position": 4, "name": "Zero-shot classification by entailment", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/nlp-essentials/zero-shot-classification-by-entailment.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
+<article><h1>Zero-shot classification by entailment</h1>
+<p class="meta">Module 56 of 68 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Normally a text classifier needs labelled examples for every label. <strong>Zero-shot classification</strong> skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on <strong>natural language inference (NLI)</strong> whether the text <strong>entails</strong> that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.</p>
+<p>It is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a <strong>confidence threshold</strong> below which the answer is "unsure", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.</p>
+<ul>
+<li><strong>Entailment:</strong> does the text support the statement?</li>
+<li><strong>Label as a statement:</strong> "This review is happy."</li>
+<li><strong>No retraining:</strong> a new label is just a new statement.</li>
+<li><strong>Abstain below a threshold:</strong> send unsure cases elsewhere.</li>
+<li><strong>Check against labelled data:</strong> measure accuracy before trusting it.</li>
+</ul>
+<!-- flow: Text:doc|Write label statements:gear|Score entailment:chart|Pick best label:check|Abstain if unsure:shield -->
+<!-- say: Each label becomes a short statement. | An entailment model scores how well the text supports each one. | The best score wins unless it is too low. | A new label needs no retraining. -->
+<!-- ex: 7 -->
+<!-- q: What do you return when the best label score is below your threshold? | if best < threshold: return "___" | unsure | Abstain and route to a person. --></div>
+<p>Normally a text classifier needs labelled examples for every label. <strong>Zero-shot classification</strong> skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on <strong>natural language inference (NLI)</strong> whether the text <strong>entails</strong> that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.</p>
+<p>It is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a <strong>confidence threshold</strong> below which the answer is "unsure", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.</p>
+<p class="flow"><b>The animation shows:</b> Text → Write label statements → Score entailment → Pick best label → Abstain if unsure. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Zero-shot classification with an abstain rule (toy scorer, structure only)</h3><p>A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. A real NLI model would replace only the scoring function. Save it as <code>ai_zeroshot.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Zero-shot classification by entailment: turn each label into a sentence (&quot;This review is unhappy&quot;),
+score how well the text supports it, and keep the best label or say &quot;unsure&quot;.
+The scorer below is a toy stand-in for a trained natural-language-inference model.&quot;&quot;&quot;
+import math, re
+CUES = {&quot;happy&quot;: {&quot;love&quot;, &quot;great&quot;, &quot;excellent&quot;, &quot;fast&quot;, &quot;perfect&quot;},
+        &quot;unhappy&quot;: {&quot;broken&quot;, &quot;late&quot;, &quot;refund&quot;, &quot;terrible&quot;, &quot;slow&quot;},
+        &quot;neutral&quot;: {&quot;okay&quot;, &quot;average&quot;, &quot;arrived&quot;}}
+
+def entail(premise, hypothesis):                      # toy score: cue words for this label count for it, other labels' cues count against
+    label = hypothesis.split()[-1]
+    words = set(re.findall(r&quot;[a-z]+&quot;, premise.lower()))
+    for_, against = len(words &amp; CUES[label]), sum(len(words &amp; v) for k, v in CUES.items() if k != label)
+    return 2.0 * for_ - 1.5 * against
+
+def classify(text, labels, template=&quot;This review is {}&quot;, min_prob=0.6):
+    scores = {l: entail(text, template.format(l)) for l in labels}
+    z = sum(math.exp(s) for s in scores.values())
+    probs = {l: math.exp(s) / z for l, s in scores.items()}
+    best = max(probs, key=probs.get)
+    return (best if probs[best] &gt;= min_prob else &quot;unsure&quot;), {l: round(p, 2) for l, p in probs.items()}
+
+labels = [&quot;happy&quot;, &quot;unhappy&quot;, &quot;neutral&quot;]
+for text in [&quot;I love it, great and fast&quot;, &quot;Arrived late and broken, I want a refund&quot;, &quot;It was okay, average&quot;, &quot;Great phone but it arrived late&quot;]:
+    print(f&quot;{text!r:46} -&gt;&quot;, *classify(text, labels))
+assert classify(&quot;I love it, great and fast&quot;, labels)[0] == &quot;happy&quot;
+assert classify(&quot;Arrived late and broken, I want a refund&quot;, labels)[0] == &quot;unhappy&quot;
+assert classify(&quot;Great phone but it arrived late&quot;, labels)[0] == &quot;unsure&quot;     # mixed evidence: abstain instead of guessing
+# changing the label set needs no retraining: just new hypotheses
+CUES[&quot;delivery&quot;] = {&quot;late&quot;, &quot;arrived&quot;, &quot;courier&quot;}
+assert classify(&quot;The courier arrived late&quot;, [&quot;delivery&quot;, &quot;happy&quot;])[0] == &quot;delivery&quot;
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What do you return when the best label score is below your threshold?</p><pre tabindex="0"><code>if best &lt; threshold: return &quot;___&quot;</code></pre><p class="hint">Hint: Abstain and route to a person.</p>
+<p class="cta"><a class="btn" href="../../#nlp-essentials/zero-shot-classification-by-entailment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="evaluating-language-tasks-and-working-across-lan.html">❮ Evaluating language tasks and working across languages</a><a rel="next" href="../large-language-models/how-an-llm-is-trained-pretraining-sft-and-prefer.html">How an LLM is trained: pretraining, SFT and preference tuning ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

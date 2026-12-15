@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Search and typeahead: inverted index and trie · Bonus: System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="A search box needs two different structures. To find documents, build an inverted index: a map from each word to the list of documents that contain it…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/search-and-typeahead-inverted-index-and-trie.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Search and typeahead: inverted index and trie · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="A search box needs two different structures. To find documents, build an inverted index: a map from each word to the list of documents that contain it…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/search-and-typeahead-inverted-index-and-trie.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Search and typeahead: inverted index and trie · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="A search box needs two different structures. To find documents, build an inverted index: a map from each word to the list of documents that contain it…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Search and typeahead: inverted index and trie", "description": "A search box needs two different structures. To find documents, build an inverted index: a map from each word to the list of documents that contain it…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/search-and-typeahead-inverted-index-and-trie.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Search and typeahead: inverted index and trie", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/search-and-typeahead-inverted-index-and-trie.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Search and typeahead: inverted index and trie</h1>
+<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>A search box needs two different structures. To find documents, build an <strong>inverted index</strong>: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.</p>
+<p><strong>Typeahead</strong> is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A <strong>trie</strong> (prefix tree) stores terms letter by letter, so the node for "sp" leads straight to every term that starts with "sp", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.</p>
+<ul>
+<li><strong>Inverted index:</strong> word to the documents that contain it.</li>
+<li><strong>Intersect lists:</strong> a multi-word query combines postings lists.</li>
+<li><strong>Ranking:</strong> order matches by simple relevance signals.</li>
+<li><strong>Trie:</strong> prefix tree for fast completions.</li>
+<li><strong>Freshness:</strong> the index trails the database by a little; say so.</li>
+</ul>
+<!-- flow: Documents:doc|Tokenise words:gear|Inverted index:db|Query lookup:server|Ranked results:chart -->
+<!-- say: An inverted index maps each word to its documents. | A query intersects the lists for each word. | A trie finds completions for a prefix. | The index is built from a queue, so it can lag. -->
+<!-- ex: 27 -->
+<!-- q: Which structure maps each word to the documents that contain it? | An ___ index | inverted | Words point to documents. --></div>
+<p>A search box needs two different structures. To find documents, build an <strong>inverted index</strong>: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.</p>
+<p><strong>Typeahead</strong> is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A <strong>trie</strong> (prefix tree) stores terms letter by letter, so the node for "sp" leads straight to every term that starts with "sp", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.</p>
+<p class="flow"><b>The animation shows:</b> Documents → Tokenise words → Inverted index → Query lookup → Ranked results. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>An inverted index and a prefix trie for search and typeahead</h3><p>Find documents by word and suggest completions from a prefix, with no libraries. Save it as <code>sd_search.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Search and typeahead: an inverted index finds documents, a prefix trie suggests completions.&quot;&quot;&quot;
+import re
+from collections import defaultdict
+docs = {1: &quot;spicy noodle soup&quot;, 2: &quot;noodle salad with peanuts&quot;, 3: &quot;jollof rice and chicken&quot;, 4: &quot;spicy rice bowl&quot;}
+words = lambda text: re.findall(r&quot;[a-z]+&quot;, text.lower())
+index = defaultdict(set)                              # word -&gt; ids of the documents that contain it
+for d, text in docs.items():
+    for w in words(text):
+        index[w].add(d)
+
+def search(query):                                    # every query word must appear: intersect the posting lists
+    sets = [index.get(w, set()) for w in words(query)]
+    return sorted(set.intersection(*sets)) if sets else []
+
+assert search(&quot;spicy noodle&quot;) == [1] and search(&quot;rice&quot;) == [3, 4] and search(&quot;pizza&quot;) == []
+
+class Trie:
+    def __init__(self): self.kids, self.count = {}, 0
+    def add(self, phrase, n=1):
+        node = self
+        for ch in phrase:
+            node = node.kids.setdefault(ch, Trie())
+        node.count += n
+    def suggest(self, prefix, k=3):
+        node = self
+        for ch in prefix:
+            node = node.kids.get(ch)
+            if node is None:
+                return []
+        found = []
+        def walk(n, acc):
+            if n.count: found.append((-n.count, prefix + acc))
+            for ch, kid in n.kids.items(): walk(kid, acc + ch)
+        walk(node, &quot;&quot;)
+        return [p for _, p in sorted(found)[:k]]       # the most searched completions first
+
+t = Trie()
+for phrase, n in [(&quot;spicy noodles&quot;, 90), (&quot;spicy noodle soup&quot;, 40), (&quot;spinach&quot;, 25), (&quot;sushi&quot;, 60)]:
+    t.add(phrase, n)
+print(search(&quot;noodle&quot;), t.suggest(&quot;sp&quot;))
+assert t.suggest(&quot;sp&quot;) == [&quot;spicy noodles&quot;, &quot;spicy noodle soup&quot;, &quot;spinach&quot;] and t.suggest(&quot;z&quot;) == []
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which structure maps each word to the documents that contain it?</p><pre tabindex="0"><code>An ___ index</code></pre><p class="hint">Hint: Words point to documents.</p>
+<p class="cta"><a class="btn" href="../../#system-design/search-and-typeahead-inverted-index-and-trie">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="a-double-entry-ledger-and-reconciliation.html">❮ A double-entry ledger and reconciliation</a><a rel="next" href="../spec-driven-dev/what-is-sdd.html">What is SDD ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

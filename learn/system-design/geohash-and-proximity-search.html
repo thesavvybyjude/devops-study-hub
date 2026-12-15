@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Geohash and proximity search · Bonus: System Design, Project by Project · Digital Study Hub</title>
+<meta name="description" content="&quot;Find couriers near me&quot; cannot scan every row and measure every distance. A geohash turns a latitude and longitude into a short string by repeatedly…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/geohash-and-proximity-search.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Geohash and proximity search · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta property="og:description" content="&quot;Find couriers near me&quot; cannot scan every row and measure every distance. A geohash turns a latitude and longitude into a short string by repeatedly…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/geohash-and-proximity-search.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Geohash and proximity search · Bonus: System Design, Project by Project · Digital Study Hub">
+<meta name="twitter:description" content="&quot;Find couriers near me&quot; cannot scan every row and measure every distance. A geohash turns a latitude and longitude into a short string by repeatedly…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Geohash and proximity search", "description": "\"Find couriers near me\" cannot scan every row and measure every distance. A geohash turns a latitude and longitude into a short string by repeatedly…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/geohash-and-proximity-search.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate → advanced", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Bonus: System Design, Project by Project", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bonus: System Design, Project by Project", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/"}, {"@type": "ListItem", "position": 4, "name": "Geohash and proximity search", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/system-design/geohash-and-proximity-search.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
+<article><h1>Geohash and proximity search</h1>
+<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>"Find couriers near me" cannot scan every row and measure every distance. A <strong>geohash</strong> turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.</p>
+<p>The catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell <strong>and its eight neighbours</strong>, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A <strong>quadtree</strong> does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.</p>
+<ul>
+<li><strong>Geohash:</strong> a string for a map cell; longer means smaller.</li>
+<li><strong>Shared prefix:</strong> usually means near, but not always.</li>
+<li><strong>Neighbours:</strong> search the cell and the eight around it.</li>
+<li><strong>Exact filter:</strong> compute true distance on the candidates.</li>
+<li><strong>Quadtree:</strong> splits dense areas finer; good for uneven data.</li>
+</ul>
+<!-- flow: Courier location:users|Encode to geohash:gear|Index by cell:db|Search cell and neighbours:server|Exact distance filter:check -->
+<!-- say: A geohash turns a location into a short cell name. | Nearby places share a prefix. | Border cases mean you search the neighbour cells too. | A final distance check removes false candidates. -->
+<!-- ex: 24 -->
+<!-- q: Why search the eight neighbouring cells as well as your own? | Two close points can sit in different ___ | cells | Borders split nearby points. --></div>
+<p>"Find couriers near me" cannot scan every row and measure every distance. A <strong>geohash</strong> turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.</p>
+<p>The catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell <strong>and its eight neighbours</strong>, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A <strong>quadtree</strong> does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.</p>
+<p class="flow"><b>The animation shows:</b> Courier location → Encode to geohash → Index by cell → Search cell and neighbours → Exact distance filter. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Geohash cells and nearby search checked against brute force</h3><p>A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Save it as <code>sd_geohash.py</code>.</p>
+<pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Geohash cells for &quot;who is near me&quot;: look in the cell and its eight neighbours, then measure exactly.&quot;&quot;&quot;
+import math, random
+B32 = &quot;0123456789bcdefghjkmnpqrstuvwxyz&quot;
+
+def encode(lat, lon, precision=5):
+    lat_r, lon_r = [-90.0, 90.0], [-180.0, 180.0]
+    out, bits, ch, even = &quot;&quot;, 0, 0, True              # bits alternate: longitude, latitude, longitude...
+    while len(out) &lt; precision:
+        rng, val = (lon_r, lon) if even else (lat_r, lat)
+        mid = (rng[0] + rng[1]) / 2
+        if val &gt;= mid: ch, rng[0] = ch * 2 + 1, mid
+        else:          ch, rng[1] = ch * 2, mid
+        even, bits = not even, bits + 1
+        if bits == 5:
+            out, bits, ch = out + B32[ch], 0, 0
+    return out
+
+def cell_size(p):                                     # degrees of latitude and longitude covered by one cell
+    bits = 5 * p
+    return 180 / 2 ** (bits // 2), 360 / 2 ** ((bits + 1) // 2)
+
+def around(lat, lon, p):                              # the cell holding the point plus its 8 neighbours
+    dlat, dlon = cell_size(p)
+    return {encode(lat + i * dlat, lon + j * dlon, p) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+def km(a, b):                                         # haversine distance
+    (la1, lo1), (la2, lo2) = map(lambda x: tuple(map(math.radians, x)), (a, b))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+assert encode(57.64911, 10.40744, 11) == &quot;u4pruydqqvj&quot;      # a published reference value
+random.seed(5)
+couriers = [(9.9 + random.random() * 0.4, 8.7 + random.random() * 0.4) for _ in range(20000)]   # around Jos
+index = {}
+for i, (la, lo) in enumerate(couriers):
+    index.setdefault(encode(la, lo), []).append(i)
+
+me = (10.02, 8.90)
+candidates = [i for c in around(*me, 5) for i in index.get(c, [])]
+fast = sorted(i for i in candidates if km(me, couriers[i]) &lt;= 1.0)
+slow = sorted(i for i in range(len(couriers)) if km(me, couriers[i]) &lt;= 1.0)
+print(f&quot;checked {len(candidates)} of {len(couriers)} couriers, found {len(fast)} within 1 km&quot;)
+assert fast == slow and len(candidates) &lt; len(couriers) / 5
+</code></pre>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Why search the eight neighbouring cells as well as your own?</p><pre tabindex="0"><code>Two close points can sit in different ___</code></pre><p class="hint">Hint: Borders split nearby points.</p>
+<p class="cta"><a class="btn" href="../../#system-design/geohash-and-proximity-search">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="video-streaming-adaptive-bitrate-and-the-cdn.html">❮ Video streaming: adaptive bitrate and the CDN</a><a rel="next" href="file-sync-chunks-and-content-hashes.html">File sync: chunks and content hashes ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>
