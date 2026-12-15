@@ -43,7 +43,7 @@ Paths are defined in `content/paths.json`. `tools/build.py` checks that every mo
 - **Animated diagrams** that show how things flow (a request through Kubernetes, a pipeline gate failing a build)
 - **A fill-in-the-blank exercise on every page**, checked instantly
 - **Labs with a Verify step** so you know it worked, plus a quiz, interview questions and a cheat sheet per module
-- **A toolbox installer** (`setup/`) that installs the free tools you need, and a verify script that checks them
+- **A toolbox installer** (`setup/`) that installs the free tools you need, including a Python environment with NumPy, pandas and scikit-learn for the maths, ML and NLP modules, and a verify script that checks them
 - **A local monitoring playground** (Prometheus, Grafana) in `setup/playground/`
 - **A video script for every module**, written for short animated explainers
 - **Works offline** once opened (installable as an app), and loads fast: home page about 190 KB, diagrams load only when a page needs them

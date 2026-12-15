@@ -6,10 +6,10 @@
 #   bash install-devops-toolbox.sh --all      install every tier
 #   bash install-devops-toolbox.sh core k8s   install only the named tiers
 #
-# Tiers: core containers cicd k8s iac cloud security observability ai
+# Tiers: core containers cicd k8s iac cloud security observability python ai
 set -euo pipefail
 
-TIERS=(core containers cicd k8s iac cloud security observability ai)
+TIERS=(core containers cicd k8s iac cloud security observability python ai)
 K8S_MINOR="${K8S_MINOR:-v1.34}"          # kubectl apt channel; change when a newer minor is out
 BIN=/usr/local/bin
 ARCH=$(dpkg --print-architecture)        # amd64 or arm64
@@ -99,6 +99,17 @@ tier_observability() {
   sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
   repo k6 "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main"
   sudo apt-get update && apt_i k6
+}
+
+tier_python() {
+  say "Python for the maths, ML and NLP modules: a virtual environment with NumPy, pandas, scikit-learn and Matplotlib"
+  apt_i python3-venv python3-pip
+  VENV="$HOME/.venvs/study-hub"
+  [ -d "$VENV" ] || python3 -m venv "$VENV"
+  "$VENV/bin/pip" install --quiet --upgrade pip
+  "$VENV/bin/pip" install --quiet numpy pandas scikit-learn matplotlib
+  warn "Activate it with: source $VENV/bin/activate"
+  warn "Large optional packages (transformers, torch, langchain, langgraph, qdrant-client) are not installed here; add them with pip inside the venv when a lab asks, and expect multi-GB downloads for torch."
 }
 
 tier_ai() {

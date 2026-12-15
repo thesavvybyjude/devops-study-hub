@@ -385,7 +385,8 @@
     ['Security', 'Cosign', 'Sign and verify container images', '34', 'release binary'],
     ['IaC', 'Checkov', 'Policy checks for Terraform, K8s and Dockerfiles', '17, 29, 36', 'pipx'],
     ['Observability', 'Prometheus + Grafana + Loki', 'A local monitoring stack (docker compose)', '23-24', 'setup/playground'],
-    ['Observability', 'k6', 'Load testing', '23-24', 'k6 apt repo'],
+    ['Observability', 'k6', 'Load testing and latency percentiles', '23-24, 47', 'k6 apt repo'],
+    ['Python', 'Python venv: NumPy, pandas, scikit-learn, Matplotlib', 'Run the maths, ML and NLP examples', '50, 54, 56', 'pip in a venv'],
     ['AI-native', 'Ollama', 'Run local LLMs for the AI triage labs', '40-42', 'official script']];
   function setup() {
     main.innerHTML = `<article class="col" style="max-width:960px"><div class="crumb">Start here</div><h1>Set up your DevOps toolbox</h1>
