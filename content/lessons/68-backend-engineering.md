@@ -382,7 +382,7 @@ print("retry of o1 changed nothing:", True)
 1. Read: <code>&quot;&quot;&quot;A booking saga across three services, with compensations and ide...</code>
 2. Read: <code>self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}</code>
 3. Read: <code>def do(self, key, order):                      # idempotent: same k...</code>
-4. Read: <code>return self.done[key]</code>
+4. Read: <code>return self.done&#91;key&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -421,8 +421,8 @@ assert all(n.log == nodes[0].log for n in nodes)
 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenc...</code>
-2. Read: <code>def __init__(self, i): self.id, self.log, self.term, self.up = i, [...</code>
-3. Read: <code>nodes = [Node(i) for i in range(5)]</code>
+2. Read: <code>def __init__(self, i): self.id, self.log, self.term, self.up = i, &#91;...</code>
+3. Read: <code>nodes = &#91;Node(i) for i in range(5)&#93;</code>
 4. Read: <code>partition = {0, 1, 2}                      # nodes 0-2 can talk to ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -521,7 +521,7 @@ assert s.read("balance", snap) == 100 and s.read("balance", s.clock) == 50
 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Write-ahead log recovery and MVCC snapshots in about 50 lines.&quot;&quot;&quot;</code>
-2. Read: <code>def __init__(self): self.log, self.versions, self.clock = [], {}, 0</code>
+2. Read: <code>def __init__(self): self.log, self.versions, self.clock = &#91;&#93;, {}, 0</code>
 3. Read: <code>self.clock += 1; txid = self.clock</code>
 4. Read: <code>self.log.append((&quot;COMMIT&quot;, txid, writes))          # 1. log first (...</code>
 
@@ -570,8 +570,8 @@ print("rebuilt from the log equals the live view:", True, "| dead letters:", len
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Event-sourced orders: an append-only log, a rebuildable read mod...</code>
 2. Read: <code>import json</code>
-3. Read: <code>log, seen, view, dead, pending, nxt = [], set(), {}, [], {}, {}</code>
-4. Read: <code>o = view.setdefault(e[&quot;order&quot;], {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})</code>
+3. Read: <code>log, seen, view, dead, pending, nxt = &#91;&#93;, set(), {}, &#91;&#93;, {}, {}</code>
+4. Read: <code>o = view.setdefault(e&#91;&quot;order&quot;&#93;, {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -609,9 +609,9 @@ assert len(safe) == 12 and len(plain) == 13
 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between...</code>
-2. Read: <code>partitions = {p: [f&quot;p{p}-m{i}&quot; for i in range(4)] for p in range(3)...</code>
-3. Read: <code>def assign(consumers): return {p: consumers[p % len(consumers)] for...</code>
-4. Read: <code>print(&quot;2 consumers      :&quot;, assign([&quot;A&quot;, &quot;B&quot;]))</code>
+2. Read: <code>partitions = {p: &#91;f&quot;p{p}-m{i}&quot; for i in range(4)&#93; for p in range(3)...</code>
+3. Read: <code>def assign(consumers): return {p: consumers&#91;p % len(consumers)&#93; for...</code>
+4. Read: <code>print(&quot;2 consumers      :&quot;, assign(&#91;&quot;A&quot;, &quot;B&quot;&#93;))</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -707,8 +707,8 @@ print("TTL with +/-10% jitter so entries do not all expire together:", ttls)
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;A cache stampede: 40 threads miss on the same slow key. Single-f...</code>
 2. Read: <code>import threading, time, random</code>
-3. Read: <code>cache, calls, lock, inflight = {}, [0], threading.Lock(), {}</code>
-4. Read: <code>calls[0] += 1; time.sleep(0.05); return f&quot;value-of-{key}&quot;</code>
+3. Read: <code>cache, calls, lock, inflight = {}, &#91;0&#93;, threading.Lock(), {}</code>
+4. Read: <code>calls&#91;0&#93; += 1; time.sleep(0.05); return f&quot;value-of-{key}&quot;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -757,7 +757,7 @@ asyncio.run(main())
 1. Read: <code>&quot;&quot;&quot;10,000 requests, 20 database connections: a semaphore pool and a...</code>
 2. Read: <code>import asyncio, time</code>
 3. Read: <code>POOL, REQUESTS = 20, 10000</code>
-4. Read: <code>sem, live, peak, done, rejected = asyncio.Semaphore(POOL), [0], [0]...</code>
+4. Read: <code>sem, live, peak, done, rejected = asyncio.Semaphore(POOL), &#91;0&#93;, &#91;0&#93;...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -847,7 +847,7 @@ print("rows per node with one 50,000-row tenant:", sorted(per.values()), "-> sha
 1. Read: <code>&quot;&quot;&quot;Adding a node: how many keys move with mod-N hashing versus a co...</code>
 2. Read: <code>import hashlib, bisect</code>
 3. Read: <code>h = lambda s: int(hashlib.md5(str(s).encode()).hexdigest(), 16)</code>
-4. Read: <code>keys = [f&quot;tenant-{i}&quot; for i in range(20000)]</code>
+4. Read: <code>keys = &#91;f&quot;tenant-{i}&quot; for i in range(20000)&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -926,7 +926,7 @@ assert len({s["trace"] for s in spans}) == 1
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Trace-context propagation across three services, then finding th...</code>
 2. Read: <code>import secrets, time</code>
-3. Read: <code>spans = []</code>
+3. Read: <code>spans = &#91;&#93;</code>
 4. Read: <code>def new_span(trace, parent, name): return {&quot;trace&quot;: trace, &quot;id&quot;: se...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -970,7 +970,7 @@ print("fix the bounded-cache bug with an LRU (functools.lru_cache(maxsize=1000))
 1. Read: <code>&quot;&quot;&quot;Finding a memory leak with tracemalloc snapshots, and the hot fu...</code>
 2. Read: <code>import tracemalloc, cProfile, pstats, io</code>
 3. Read: <code>_cache = {}                                   # the bug: entries ar...</code>
-4. Read: <code>def handle(i): _cache[i] = bytearray(1000); return len(_cache)</code>
+4. Read: <code>def handle(i): _cache&#91;i&#93; = bytearray(1000); return len(_cache)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

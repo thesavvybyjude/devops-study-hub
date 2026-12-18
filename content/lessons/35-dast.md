@@ -421,8 +421,8 @@ jq -r '.site[].alerts[].riskdesc' zap-out/report.json | sed 's/ (.*//' | sort | 
 **Predict first.** What is the goal of this example: Summarise findings from the JSON report? <details><summary>Check your prediction</summary>Count alerts by risk and list rule IDs so you can triage quickly. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>jq -r &#x27;.site[].alerts[] | [.riskdesc, .pluginid, .name, (.instances...</code>
-2. Read: <code>jq -r &#x27;.site[].alerts[].riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
+1. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93; | &#91;.riskdesc, .pluginid, .name, (.instances...</code>
+2. Read: <code>jq -r &#x27;.site&#91;&#93;.alerts&#91;&#93;.riskdesc&#x27; zap-out/report.json | sed &#x27;s/ (.*...</code>
 3. Compare the result with what the lesson says to expect.
 4. Compare the result with what the lesson says to expect.
 
@@ -457,8 +457,8 @@ jobs:
 
 **Trace it.**
 1. Read: <code>- name: juice</code>
-2. Read: <code>urls: [&quot;http://127.0.0.1:3000&quot;]</code>
-3. Read: <code>includePaths: [&quot;http://127.0.0.1:3000.*&quot;]      # stay inside your o...</code>
+2. Read: <code>urls: &#91;&quot;http://127.0.0.1:3000&quot;&#93;</code>
+3. Read: <code>includePaths: &#91;&quot;http://127.0.0.1:3000.*&quot;&#93;      # stay inside your o...</code>
 4. Read: <code>failOnError: true</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -532,9 +532,9 @@ jobs:
 
 **Trace it.**
 1. Read: <code>- name: shop</code>
-2. Read: <code>urls: [&quot;http://127.0.0.1:8080&quot;]</code>
-3. Read: <code>includePaths: [&quot;http://127.0.0.1:8080.*&quot;]</code>
-4. Read: <code>excludePaths: [&quot;http://127.0.0.1:8080/logout.*&quot;]   # never let the ...</code>
+2. Read: <code>urls: &#91;&quot;http://127.0.0.1:8080&quot;&#93;</code>
+3. Read: <code>includePaths: &#91;&quot;http://127.0.0.1:8080.*&quot;&#93;</code>
+4. Read: <code>excludePaths: &#91;&quot;http://127.0.0.1:8080/logout.*&quot;&#93;   # never let the ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -696,7 +696,7 @@ services:
 
 **Trace it.**
 1. Read: <code>image: bkimminich/juice-shop</code>
-2. Read: <code>test: [&quot;CMD&quot;, &quot;node&quot;, &quot;-e&quot;, &quot;fetch(&#x27;http://localhost:3000&#x27;).then(r=...</code>
+2. Read: <code>test: &#91;&quot;CMD&quot;, &quot;node&quot;, &quot;-e&quot;, &quot;fetch(&#x27;http://localhost:3000&#x27;).then(r=...</code>
 3. Read: <code>interval: 5s</code>
 4. Read: <code>retries: 20</code>
 
@@ -740,7 +740,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: dast</code>
-2. Read: <code>schedule: [{ cron: &quot;0 2 * * 1&quot; }]            # weekly, Monday 02:00...</code>
+2. Read: <code>schedule: &#91;{ cron: &quot;0 2 * * 1&quot; }&#93;            # weekly, Monday 02:00...</code>
 3. Read: <code>contents: read                                # least privilege for...</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -765,7 +765,7 @@ grep -i -E 'authorization|bearer|set-cookie|password|token' zap-out/for-triage.j
 **Predict first.** What is the goal of this example: Prepare a report for AI triage without leaking secrets? <details><summary>Check your prediction</summary>Strip risky fields, then hand only the alert summaries to a model. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>jq &#x27;[.site[].alerts[] | {pluginid, name, riskdesc, solution, urls: ...</code>
+1. Read: <code>jq &#x27;&#91;.site&#91;&#93;.alerts&#91;&#93; | {pluginid, name, riskdesc, solution, urls: ...</code>
 2. Read: <code>zap-out/report.json &gt; zap-out/for-triage.json</code>
 3. Read: <code>grep -i -E &#x27;authorization|bearer|set-cookie|password|token&#x27; zap-out...</code>
 4. Compare the result with what the lesson says to expect.

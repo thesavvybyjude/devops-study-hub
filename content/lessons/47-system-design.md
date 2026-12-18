@@ -486,9 +486,9 @@ print(encode(125_000_000))
 
 **Trace it.**
 1. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
-2. Read: <code>return ALPHABET[0]</code>
+2. Read: <code>return ALPHABET&#91;0&#93;</code>
 3. Read: <code>n, rem = divmod(n, 62)    # peel off one base-62 digit at a time</code>
-4. Read: <code>out.append(ALPHABET[rem])</code>
+4. Read: <code>out.append(ALPHABET&#91;rem&#93;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -681,7 +681,7 @@ print(f"mod N: {mod_moved / len(keys):.0%} of keys moved")                  # ab
 1. Read: <code>import bisect, hashlib</code>
 2. Read: <code>return int(hashlib.md5(s.encode()).hexdigest(), 16)</code>
 3. Read: <code>self.ring = sorted((h(f&quot;{n}#{i}&quot;), n) for n in nodes for i in range...</code>
-4. Read: <code>self.points = [p for p, _ in self.ring]</code>
+4. Read: <code>self.points = &#91;p for p, _ in self.ring&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -714,7 +714,7 @@ assert first == retry                                # same payment, charged onc
 **Trace it.**
 1. Read: <code>import uuid</code>
 2. Read: <code>processed = {}          # in production this is a database table wi...</code>
-3. Read: <code>return processed[idempotency_key]            # repeat: return the s...</code>
+3. Read: <code>return processed&#91;idempotency_key&#93;            # repeat: return the s...</code>
 4. Read: <code>result = {&quot;id&quot;: str(uuid.uuid4()), &quot;amount_kobo&quot;: amount_kobo, &quot;sta...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -800,10 +800,10 @@ return allowed
 **Predict first.** What is the goal of this example: Token bucket as a Redis Lua script? <details><summary>Check your prediction</summary>Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>local cap  = tonumber(ARGV[1])</code>
-2. Read: <code>local rate = tonumber(ARGV[2])</code>
+1. Read: <code>local cap  = tonumber(ARGV&#91;1&#93;)</code>
+2. Read: <code>local rate = tonumber(ARGV&#91;2&#93;)</code>
 3. Read: <code>local t    = redis.call(&quot;TIME&quot;)</code>
-4. Read: <code>local now  = t[1] * 1000 + math.floor(t[2] / 1000)       -- millise...</code>
+4. Read: <code>local now  = t&#91;1&#93; * 1000 + math.floor(t&#91;2&#93; / 1000)       -- millise...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -877,9 +877,9 @@ volumes:
 
 **Trace it.**
 1. Read: <code>image: nginx:1.27-alpine</code>
-2. Read: <code>ports: [&quot;8080:80&quot;]</code>
-3. Read: <code>volumes: [&quot;./nginx.conf:/etc/nginx/nginx.conf:ro&quot;]</code>
-4. Read: <code>depends_on: [app1, app2]</code>
+2. Read: <code>ports: &#91;&quot;8080:80&quot;&#93;</code>
+3. Read: <code>volumes: &#91;&quot;./nginx.conf:/etc/nginx/nginx.conf:ro&quot;&#93;</code>
+4. Read: <code>depends_on: &#91;app1, app2&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -989,7 +989,7 @@ print("shipping fails:", run_saga(steps, fail_at=2))
 **Trace it.**
 1. Read: <code>def reads_latest(n, w, r): return r + w &gt; n</code>
 2. Read: <code>print(f&quot;N={n} W={w} R={r}: reads latest write guaranteed = {reads_l...</code>
-3. Read: <code>done = []</code>
+3. Read: <code>done = &#91;&#93;</code>
 4. Read: <code>print(f&quot;step {name} FAILED, compensating {len(done)} earlier steps&quot;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -1041,9 +1041,9 @@ print(res.write(34, "late write from paused client A"))
 
 **Trace it.**
 1. Read: <code>import hashlib</code>
-2. Read: <code>self.parts = [[] for _ in range(partitions)]</code>
+2. Read: <code>self.parts = &#91;&#91;&#93; for _ in range(partitions)&#93;</code>
 3. Read: <code>p = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(self.parts)</code>
-4. Read: <code>self.parts[p].append((key, value)); return p</code>
+4. Read: <code>self.parts&#91;p&#93;.append((key, value)); return p</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1224,9 +1224,9 @@ assert read_feed("u1500", ["star"]) == ["s2", "s1"]            # reader who only
 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Feed fan-out: push for ordinary accounts, pull for celebrities, ...</code>
-2. Read: <code>followers = {&quot;ana&quot;: [f&quot;u{i}&quot; for i in range(50)],</code>
-3. Read: <code>&quot;bola&quot;: [f&quot;u{i}&quot; for i in range(10)],</code>
-4. Read: <code>&quot;star&quot;: [f&quot;u{i}&quot; for i in range(2000)]}          # &quot;star&quot; is the ce...</code>
+2. Read: <code>followers = {&quot;ana&quot;: &#91;f&quot;u{i}&quot; for i in range(50)&#93;,</code>
+3. Read: <code>&quot;bola&quot;: &#91;f&quot;u{i}&quot; for i in range(10)&#93;,</code>
+4. Read: <code>&quot;star&quot;: &#91;f&quot;u{i}&quot; for i in range(2000)&#93;}          # &quot;star&quot; is the ce...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1329,9 +1329,9 @@ assert fixed_stalls > 0
 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Adaptive bit rate: choose the best rung of a ladder that the mea...</code>
-2. Read: <code>LADDER = [(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720...</code>
+2. Read: <code>LADDER = &#91;(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720...</code>
 3. Read: <code>SEGMENT_S = 4                                         # every segme...</code>
-4. Read: <code>return LADDER[0]</code>
+4. Read: <code>return LADDER&#91;0&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1393,7 +1393,7 @@ assert fast == slow and len(candidates) < len(couriers) / 5
 1. Read: <code>&quot;&quot;&quot;Geohash cells for &quot;who is near me&quot;: look in the cell and its eig...</code>
 2. Read: <code>import math, random</code>
 3. Read: <code>B32 = &quot;0123456789bcdefghjkmnpqrstuvwxyz&quot;</code>
-4. Read: <code>lat_r, lon_r = [-90.0, 90.0], [-180.0, 180.0]</code>
+4. Read: <code>lat_r, lon_r = &#91;-90.0, 90.0&#93;, &#91;-180.0, 180.0&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1503,7 +1503,7 @@ assert breaks == {"pay-2": (5_000, None)}              # pay-2 is in our books b
 1. Read: <code>&quot;&quot;&quot;A double-entry ledger: every payment is a set of balanced entrie...</code>
 2. Read: <code>and a reconciliation compares our books with the provider&#x27;s report.&quot;&quot;&quot;</code>
 3. Read: <code>from collections import defaultdict</code>
-4. Read: <code>def __init__(self): self.entries, self.seen = [], set()</code>
+4. Read: <code>def __init__(self): self.entries, self.seen = &#91;&#93;, set()</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

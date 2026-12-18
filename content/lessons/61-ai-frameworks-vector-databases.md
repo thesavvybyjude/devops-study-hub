@@ -459,7 +459,7 @@ print("this is the kind of plumbing frameworks provide; know it so you can read 
 
 **Trace it.**
 1. Read: <code>import time</code>
-2. Read: <code>TRACE = []</code>
+2. Read: <code>TRACE = &#91;&#93;</code>
 3. Read: <code>self.fn, self.name, self.retries, self.fallback = fn, name or fn.__...</code>
 4. Read: <code>t = time.perf_counter()</code>
 
@@ -591,7 +591,7 @@ class QdrantStore:                                            # implements upser
 **Trace it.**
 1. Read: <code>image: pgvector/pgvector:&lt;verified-tag&gt;</code>
 2. Read: <code>environment: { POSTGRES_PASSWORD: change-me-locally }</code>
-3. Read: <code>ports: [&quot;5432:5432&quot;]</code>
+3. Read: <code>ports: &#91;&quot;5432:5432&quot;&#93;</code>
 4. Read: <code>image: qdrant/qdrant:&lt;verified-tag&gt;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -664,7 +664,7 @@ print("lesson: state + checkpoints + an interrupt give you memory, human approva
 **Trace it.**
 1. Read: <code>import json, copy</code>
 2. Read: <code>out = dict(state)</code>
-3. Read: <code>out[k] = state.get(k, []) + v if isinstance(v, list) else v      # ...</code>
+3. Read: <code>out&#91;k&#93; = state.get(k, &#91;&#93;) + v if isinstance(v, list) else v      # ...</code>
 4. Read: <code>return out</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

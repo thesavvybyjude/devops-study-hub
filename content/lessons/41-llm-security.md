@@ -302,7 +302,7 @@ if __name__ == "__main__":                            # run by a human: python -
 **Trace it.**
 1. Read: <code>import json, pathlib, time, uuid</code>
 2. Read: <code>QUEUE = pathlib.Path(&quot;proposals&quot;); QUEUE.mkdir(exist_ok=True)</code>
-3. Read: <code>pid = uuid.uuid4().hex[:8]</code>
+3. Read: <code>pid = uuid.uuid4().hex&#91;:8&#93;</code>
 4. Read: <code>{&quot;id&quot;: pid, &quot;user&quot;: user, &quot;call&quot;: call, &quot;at&quot;: time.time(), &quot;status&quot;...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -492,9 +492,9 @@ logging.getLogger().addFilter(RedactFilter())
 
 **Trace it.**
 1. Read: <code>import logging, re</code>
-2. Read: <code>&quot;EMAIL&quot;: re.compile(r&quot;[\w.+-]+@[\w-]+\.[\w.-]+&quot;),</code>
-3. Read: <code>&quot;PHONE&quot;: re.compile(r&quot;\+?\d[\d\s-]{8,14}\d&quot;),</code>
-4. Read: <code>&quot;KEY&quot;:   re.compile(r&quot;\b(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|A...</code>
+2. Read: <code>&quot;EMAIL&quot;: re.compile(r&quot;&#91;\w.+-&#93;+@&#91;\w-&#93;+\.&#91;\w.-&#93;+&quot;),</code>
+3. Read: <code>&quot;PHONE&quot;: re.compile(r&quot;\+?\d&#91;\d\s-&#93;{8,14}\d&quot;),</code>
+4. Read: <code>&quot;KEY&quot;:   re.compile(r&quot;\b(sk-&#91;A-Za-z0-9&#93;{16,}|ghp_&#91;A-Za-z0-9&#93;{20,}|A...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -561,7 +561,7 @@ pip-audit                                            # known CVEs in your Python
 1. Read: <code>from huggingface_hub import snapshot_download</code>
 2. Read: <code>repo_id=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;,   # a trusted, we...</code>
 3. Read: <code>revision=&quot;main&quot;,                                    # replace with ...</code>
-4. Read: <code>allow_patterns=[&quot;*.safetensors&quot;, &quot;*.json&quot;, &quot;*.txt&quot;],# refuse pickle...</code>
+4. Read: <code>allow_patterns=&#91;&quot;*.safetensors&quot;, &quot;*.json&quot;, &quot;*.txt&quot;&#93;,# refuse pickle...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -628,9 +628,9 @@ if __name__ == "__main__":
 
 **Trace it.**
 1. Read: <code>import hashlib, json, sys</code>
-2. Read: <code>blob = json.dumps(sorted(tools, key=lambda t: t[&quot;name&quot;]), sort_keys...</code>
+2. Read: <code>blob = json.dumps(sorted(tools, key=lambda t: t&#91;&quot;name&quot;&#93;), sort_keys...</code>
 3. Read: <code>return hashlib.sha256(blob).hexdigest()</code>
-4. Read: <code>tools = json.load(open(sys.argv[1]))          # export of the serve...</code>
+4. Read: <code>tools = json.load(open(sys.argv&#91;1&#93;))          # export of the serve...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -795,7 +795,7 @@ rails:
 **Trace it.**
 1. Read: <code>from llm_guard.input_scanners import PromptInjection, Secrets</code>
 2. Read: <code>from llm_guard.output_scanners import Sensitive</code>
-3. Read: <code>in_scanners = [PromptInjection(threshold=0.9), Secrets()]</code>
+3. Read: <code>in_scanners = &#91;PromptInjection(threshold=0.9), Secrets()&#93;</code>
 4. Read: <code>out_scanner = Sensitive(redact=True)                 # redacts pers...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -871,7 +871,7 @@ sum(rate(llm_tokens_total[15m])) > 3 * sum(rate(llm_tokens_total[1d]))
 **Trace it.**
 1. Read: <code>from prometheus_client import Counter, Histogram, start_http_server</code>
 2. Read: <code>TOOL_DENIED = Counter(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;...</code>
-3. Read: <code>APPROVALS   = Counter(&quot;llm_approvals_total&quot;, &quot;Human decisions&quot;, [&quot;d...</code>
+3. Read: <code>APPROVALS   = Counter(&quot;llm_approvals_total&quot;, &quot;Human decisions&quot;, &#91;&quot;d...</code>
 4. Read: <code>BLOCKED_OUT = Counter(&quot;llm_output_blocked_total&quot;, &quot;Outputs blocked ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

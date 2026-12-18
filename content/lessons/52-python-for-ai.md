@@ -247,8 +247,8 @@ print(merged["city"].value_counts())
 
 **Trace it.**
 1. Read: <code>import pandas as pd</code>
-2. Read: <code>users = pd.DataFrame({&quot;id&quot;: [1, 2, 3, 3], &quot;city&quot;: [&quot;Jos &quot;, &quot;lagos&quot;,...</code>
-3. Read: <code>orders = pd.DataFrame({&quot;user_id&quot;: [1, 1, 2, 3], &quot;amount&quot;: [20.0, 35...</code>
+2. Read: <code>users = pd.DataFrame({&quot;id&quot;: &#91;1, 2, 3, 3&#93;, &quot;city&quot;: &#91;&quot;Jos &quot;, &quot;lagos&quot;,...</code>
+3. Read: <code>orders = pd.DataFrame({&quot;user_id&quot;: &#91;1, 1, 2, 3&#93;, &quot;amount&quot;: &#91;20.0, 35...</code>
 4. Read: <code>users = users.drop_duplicates()</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

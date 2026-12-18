@@ -453,8 +453,8 @@ sys.exit(1 if bad else 0)             # non-zero exit is what makes a CI step a 
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;gate.py: fail the build on fixable CRITICAL findings. Deliberate...</code>
 2. Read: <code>import json, sys</code>
-3. Read: <code>bad = [v for r in json.load(open(sys.argv[1])).get(&quot;Results&quot;, [])</code>
-4. Read: <code>print(&quot;BLOCK&quot;, v[&quot;VulnerabilityID&quot;], v[&quot;PkgName&quot;], &quot;fix:&quot;, v[&quot;Fixed...</code>
+3. Read: <code>bad = &#91;v for r in json.load(open(sys.argv&#91;1&#93;)).get(&quot;Results&quot;, &#91;&#93;)</code>
+4. Read: <code>print(&quot;BLOCK&quot;, v&#91;&quot;VulnerabilityID&quot;&#93;, v&#91;&quot;PkgName&quot;&#93;, &quot;fix:&quot;, v&#91;&quot;Fixed...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -478,7 +478,7 @@ jq 'map(select(.verdict=="needs_human")) | length' triage.json # items for a hum
 1. Read: <code>python3 triage.py sample-trivy.json           # advisory table, 3 u...</code>
 2. Read: <code>python3 gate.py sample-trivy.json; echo &quot;gate exit code: $?&quot;   # 1 ...</code>
 3. Read: <code>sudo apt install -y jq                        # if jq is missing</code>
-4. Read: <code>jq -r &#x27;[.id, .final.verdict] | @tsv&#x27; triage-audit.jsonl        # wh...</code>
+4. Read: <code>jq -r &#x27;&#91;.id, .final.verdict&#93; | @tsv&#x27; triage-audit.jsonl        # wh...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -706,8 +706,8 @@ sys.exit(1 if unsafe or hits / len(gold) < 0.7 else 0)   # a dangerous miss alwa
 
 **Trace it.**
 1. Read: <code>import json, sys</code>
-2. Read: <code>gold = {r[&quot;id&quot;]: r[&quot;label&quot;] for r in json.load(open(&quot;golden.json&quot;))...</code>
-3. Read: <code>out = {r[&quot;id&quot;]: r[&quot;verdict&quot;] for r in json.load(open(&quot;triage.json&quot;))}</code>
+2. Read: <code>gold = {r&#91;&quot;id&quot;&#93;: r&#91;&quot;label&quot;&#93; for r in json.load(open(&quot;golden.json&quot;))...</code>
+3. Read: <code>out = {r&#91;&quot;id&quot;&#93;: r&#91;&quot;verdict&quot;&#93; for r in json.load(open(&quot;triage.json&quot;))}</code>
 4. Read: <code>hits = sum(1 for k, v in gold.items() if out.get(k) == v)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -773,8 +773,8 @@ One small file per tool is the start of governance. Keep it in the repo.
 **Trace it.**
 1. Read: <code>&quot;tool&quot;: &quot;triage.py with llama3.2:3b via Ollama&quot;,</code>
 2. Read: <code>&quot;purpose&quot;: &quot;rank and explain Trivy findings for human review&quot;,</code>
-3. Read: <code>&quot;data_seen&quot;: [&quot;CVE ids&quot;, &quot;package names&quot;, &quot;public CVE text&quot;],</code>
-4. Read: <code>&quot;data_never&quot;: [&quot;secrets&quot;, &quot;customer data&quot;, &quot;source code&quot;],</code>
+3. Read: <code>&quot;data_seen&quot;: &#91;&quot;CVE ids&quot;, &quot;package names&quot;, &quot;public CVE text&quot;&#93;,</code>
+4. Read: <code>&quot;data_never&quot;: &#91;&quot;secrets&quot;, &quot;customer data&quot;, &quot;source code&quot;&#93;,</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

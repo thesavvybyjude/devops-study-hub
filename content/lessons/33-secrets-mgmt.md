@@ -198,7 +198,7 @@ regexes = ['''svc_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE''']
 **Trace it.**
 1. Read: <code>title = &quot;team gitleaks config&quot;</code>
 2. Read: <code>useDefault = true            # keep all built-in rules</code>
-3. Read: <code>[[rules]]</code>
+3. Read: <code>&#91;&#91;rules&#93;&#93;</code>
 4. Read: <code>id = &quot;internal-service-token&quot;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -236,7 +236,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: secrets-scan</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>contents: read             # least privilege for the built-in token</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -327,7 +327,7 @@ VAULT_TOKEN=$APP_TOKEN vault kv get secret/other/thing   # denied: permission de
 **Trace it.**
 1. Read: <code>cat &gt; myapp-read.hcl &lt;&lt;&#x27;EOF&#x27;</code>
 2. Read: <code>path &quot;secret/data/myapp/*&quot; {</code>
-3. Read: <code>capabilities = [&quot;read&quot;]</code>
+3. Read: <code>capabilities = &#91;&quot;read&quot;&#93;</code>
 4. Read: <code>vault policy write myapp-read myapp-read.hcl      # load the policy</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -703,8 +703,8 @@ def run_tool(cmd_output: str) -> str:
 **Trace it.**
 1. Read: <code>import os</code>
 2. Read: <code>import re</code>
-3. Read: <code>API_KEY = os.environ[&quot;LLM_API_KEY&quot;]          # fails loudly if miss...</code>
-4. Read: <code>SECRET_RE = re.compile(r&quot;(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{36}...</code>
+3. Read: <code>API_KEY = os.environ&#91;&quot;LLM_API_KEY&quot;&#93;          # fails loudly if miss...</code>
+4. Read: <code>SECRET_RE = re.compile(r&quot;(sk-&#91;A-Za-z0-9_-&#93;{16,}|ghp_&#91;A-Za-z0-9&#93;{36}...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

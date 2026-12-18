@@ -650,9 +650,9 @@ Small, ordered, each with the requirements it covers and a runnable check.
 **Predict first.** What is the goal of this example: A tasks file? <details><summary>Check your prediction</summary>Small, ordered, each with the requirements it covers and a runnable check. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- [ ] T1 Write failing test `test_R3_1_eleventh_request_in_a_minute...</code>
+1. Read: <code>- &#91; &#93; T1 Write failing test `test_R3_1_eleventh_request_in_a_minute...</code>
 2. Read: <code>Done when: `pytest -k R3_1` fails for the right reason.</code>
-3. Read: <code>- [ ] T2 Add the in-memory limiter so T1 passes (covers R3.1)</code>
+3. Read: <code>- &#91; &#93; T2 Add the in-memory limiter so T1 passes (covers R3.1)</code>
 4. Read: <code>Done when: `pytest -k R3_1` passes and no other test breaks.</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -731,10 +731,10 @@ Use the same list every time, so reviewing is a routine and not a mood.
 **Predict first.** What is the goal of this example: A review checklist for agent diffs? <details><summary>Check your prediction</summary>Use the same list every time, so reviewing is a routine and not a mood. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>- [ ] I ran the tests myself and they pass.</code>
-2. Read: <code>- [ ] `python3 tools/trace.py` exits 0 (every requirement has a test).</code>
-3. Read: <code>- [ ] The tests would fail if the feature were removed (not weak or...</code>
-4. Read: <code>- [ ] Nothing was built that no requirement asked for.</code>
+1. Read: <code>- &#91; &#93; I ran the tests myself and they pass.</code>
+2. Read: <code>- &#91; &#93; `python3 tools/trace.py` exits 0 (every requirement has a test).</code>
+3. Read: <code>- &#91; &#93; The tests would fail if the feature were removed (not weak or...</code>
+4. Read: <code>- &#91; &#93; Nothing was built that no requirement asked for.</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -796,7 +796,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: spec-check</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>runs-on: ubuntu-latest</code>
 4. Read: <code>contents: read</code>
 

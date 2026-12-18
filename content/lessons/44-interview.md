@@ -263,7 +263,7 @@ docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp   # sam
 **Trace it.**
 1. Read: <code>kubectl describe pod api-7d9f -n demo | grep -A6 &#x27;Last State&#x27;   # r...</code>
 2. Read: <code>kubectl logs api-7d9f -n demo --previous                        # l...</code>
-3. Read: <code>kubectl get pod api-7d9f -n demo -o jsonpath=&#x27;{.spec.containers[0]....</code>
+3. Read: <code>kubectl get pod api-7d9f -n demo -o jsonpath=&#x27;{.spec.containers&#91;0&#93;....</code>
 4. Read: <code>kubectl top pod -n demo                                         # n...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -357,7 +357,7 @@ jobs:
 **Predict first.** What is the goal of this example: A two-minute pipeline you can defend (GitHub Actions)? <details><summary>Check your prediction</summary>Keep one small workflow in your portfolio that matches your spoken story. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>branches: [main]</code>
+1. Read: <code>branches: &#91;main&#93;</code>
 2. Read: <code>contents: read                          # least privilege for the d...</code>
 3. Read: <code>runs-on: ubuntu-latest</code>
 4. Read: <code>- uses: actions/checkout@v4</code>
@@ -416,8 +416,8 @@ print("replicas for peak at 150 req/s each:", max(2, round(peak_rps / 150 + 0.5)
 
 **Trace it.**
 1. Read: <code>import sys</code>
-2. Read: <code>requests_per_day = int(sys.argv[1])          # e.g. 1,000,000</code>
-3. Read: <code>kb_per_response = float(sys.argv[2])         # average payload in KB</code>
+2. Read: <code>requests_per_day = int(sys.argv&#91;1&#93;)          # e.g. 1,000,000</code>
+3. Read: <code>kb_per_response = float(sys.argv&#91;2&#93;)         # average payload in KB</code>
 4. Read: <code>avg_rps = requests_per_day / 86_400          # seconds per day</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -481,9 +481,9 @@ flowchart TD
 
 **Trace it.**
 1. Read: <code>flowchart TD</code>
-2. Read: <code>U[Users] --&gt; C[Caddy TLS 80 and 443]</code>
-3. Read: <code>C --&gt; W[web]</code>
-4. Read: <code>C --&gt; A[api x2]</code>
+2. Read: <code>U&#91;Users&#93; --&gt; C&#91;Caddy TLS 80 and 443&#93;</code>
+3. Read: <code>C --&gt; W&#91;web&#93;</code>
+4. Read: <code>C --&gt; A&#91;api x2&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -548,9 +548,9 @@ print("\nDone. Cards left due now:", len([c for c in cards if c["due"] <= time.t
 
 **Trace it.**
 1. Read: <code>import json, sys, random, time, pathlib</code>
-2. Read: <code>path = pathlib.Path(sys.argv[1])</code>
-3. Read: <code>cards = json.loads(path.read_text())        # [{&quot;q&quot;: &quot;...&quot;, &quot;a&quot;: &quot;....</code>
-4. Read: <code>gaps = [1, 3, 7, 21]                        # days between reviews ...</code>
+2. Read: <code>path = pathlib.Path(sys.argv&#91;1&#93;)</code>
+3. Read: <code>cards = json.loads(path.read_text())        # &#91;{&quot;q&quot;: &quot;...&quot;, &quot;a&quot;: &quot;....</code>
+4. Read: <code>gaps = &#91;1, 3, 7, 21&#93;                        # days between reviews ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -580,7 +580,7 @@ PY
 **Trace it.**
 1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27;</code>
 2. Read: <code>import re, json, glob</code>
-3. Read: <code>cards = []</code>
+3. Read: <code>cards = &#91;&#93;</code>
 4. Read: <code>text = open(f, encoding=&quot;utf-8&quot;).read()</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -641,7 +641,7 @@ Prometheus and Grafana, a runbook, and a blameless postmortem of a fire drill.
 **Predict first.** What is the goal of this example: Portfolio README skeleton? <details><summary>Check your prediction</summary>Recruiters read the first screen only. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>![architecture](docs/architecture.png)</code>
+1. Read: <code>!&#91;architecture&#93;(docs/architecture.png)</code>
 2. Read: <code>**Run it:** `docker compose up -d` then open http://localhost:8080</code>
 3. Read: <code>**What it shows:** multi-stage Docker builds, GitHub Actions CI wit...</code>
 4. Read: <code>Prometheus and Grafana, a runbook, and a blameless postmortem of a ...</code>

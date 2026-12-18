@@ -594,7 +594,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: security</code>
-2. Read: <code>on: [push, pull_request]</code>
+2. Read: <code>on: &#91;push, pull_request&#93;</code>
 3. Read: <code>contents: read                 # least privilege for GITHUB_TOKEN</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -711,7 +711,7 @@ kubectl auth can-i get secrets -n shop --as system:serviceaccount:shop:ci-deploy
 1. Read: <code>image: myorg/api:1.4.2@sha256:&lt;digest&gt;   # pinned version plus dige...</code>
 2. Read: <code>user: &quot;10001:10001&quot;                      # non-root</code>
 3. Read: <code>read_only: true                          # read-only root filesystem</code>
-4. Read: <code>tmpfs: [/tmp]</code>
+4. Read: <code>tmpfs: &#91;/tmp&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

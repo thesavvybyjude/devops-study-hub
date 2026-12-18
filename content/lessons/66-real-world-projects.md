@@ -389,10 +389,10 @@ print("critical tasks cannot slip without moving the finish date; slack tasks (d
 **Predict first.** What is the goal of this example: Plan the critical path and find the slack? <details><summary>Check your prediction</summary>Plan the critical path and find the slack Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>TASKS = {  # name: (days, [dependencies])</code>
-2. Read: <code>&quot;spec&quot;: (1, []), &quot;get data and consent&quot;: (4, [&quot;spec&quot;]), &quot;skeleton w...</code>
-3. Read: <code>&quot;ingestion&quot;: (3, [&quot;get data and consent&quot;, &quot;skeleton with stubs&quot;]), ...</code>
-4. Read: <code>&quot;evaluation script&quot;: (2, [&quot;golden set&quot;, &quot;skeleton with stubs&quot;]), &quot;t...</code>
+1. Read: <code>TASKS = {  # name: (days, &#91;dependencies&#93;)</code>
+2. Read: <code>&quot;spec&quot;: (1, &#91;&#93;), &quot;get data and consent&quot;: (4, &#91;&quot;spec&quot;&#93;), &quot;skeleton w...</code>
+3. Read: <code>&quot;ingestion&quot;: (3, &#91;&quot;get data and consent&quot;, &quot;skeleton with stubs&quot;&#93;), ...</code>
+4. Read: <code>&quot;evaluation script&quot;: (2, &#91;&quot;golden set&quot;, &quot;skeleton with stubs&quot;&#93;), &quot;t...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -517,8 +517,8 @@ run:
 
 **Trace it.**
 1. Read: <code>env_file: .env                       # real values stay out of Git;...</code>
-2. Read: <code>ports: [&quot;127.0.0.1:8000:8000&quot;]</code>
-3. Read: <code>depends_on: [vectordb]</code>
+2. Read: <code>ports: &#91;&quot;127.0.0.1:8000:8000&quot;&#93;</code>
+3. Read: <code>depends_on: &#91;vectordb&#93;</code>
 4. Read: <code>user: &quot;10001:10001&quot;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

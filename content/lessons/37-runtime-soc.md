@@ -263,7 +263,7 @@ A rule that fires when anything reads a decoy "canary" file, or starts a shell w
 
 **Trace it.**
 1. Read: <code>- list: lab_shells                # reusable list of shell program ...</code>
-2. Read: <code>items: [sh, bash, ash, dash]</code>
+2. Read: <code>items: &#91;sh, bash, ash, dash&#93;</code>
 3. Read: <code>- macro: in_lab_ns                # reusable condition: only our te...</code>
 4. Read: <code>condition: k8s.ns.name = &quot;lab&quot;</code>
 
@@ -472,8 +472,8 @@ sum by (priority) (count_over_time({source="syscall"} [1h]))
 
 **Trace it.**
 1. Read: <code>{source=&quot;syscall&quot;} |= &quot;Terminal shell in container&quot;</code>
-2. Read: <code>sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; [5m]))</code>
-3. Read: <code>sum by (priority) (count_over_time({source=&quot;syscall&quot;} [1h]))</code>
+2. Read: <code>sum(count_over_time({source=&quot;syscall&quot;} |= &quot;Canary read&quot; &#91;5m&#93;))</code>
+3. Read: <code>sum by (priority) (count_over_time({source=&quot;syscall&quot;} &#91;1h&#93;))</code>
 4. Compare the result with what the lesson says to expect.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -633,9 +633,9 @@ with open("triage-log.jsonl", "a") as f:
 
 **Trace it.**
 1. Read: <code>import json, sys, requests</code>
-2. Read: <code>ALLOWED = [&quot;rule&quot;, &quot;priority&quot;, &quot;time&quot;, &quot;output_fields&quot;]</code>
-3. Read: <code>FIELDS = [&quot;k8s.ns.name&quot;, &quot;k8s.pod.name&quot;, &quot;container.image.repository&quot;,</code>
-4. Read: <code>&quot;proc.name&quot;, &quot;proc.cmdline&quot;, &quot;user.name&quot;]</code>
+2. Read: <code>ALLOWED = &#91;&quot;rule&quot;, &quot;priority&quot;, &quot;time&quot;, &quot;output_fields&quot;&#93;</code>
+3. Read: <code>FIELDS = &#91;&quot;k8s.ns.name&quot;, &quot;k8s.pod.name&quot;, &quot;container.image.repository&quot;,</code>
+4. Read: <code>&quot;proc.name&quot;, &quot;proc.cmdline&quot;, &quot;user.name&quot;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

@@ -682,8 +682,8 @@ if __name__ == "__main__":
 
 **Trace it.**
 1. Read: <code>import json, re, sys, pathlib, urllib.request</code>
-2. Read: <code>SECRET_SHAPES = re.compile(r&quot;(ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}...</code>
-3. Read: <code>return SECRET_SHAPES.sub(&quot;[REDACTED]&quot;, text)</code>
+2. Read: <code>SECRET_SHAPES = re.compile(r&quot;(ghp_&#91;A-Za-z0-9&#93;{20,}|AKIA&#91;0-9A-Z&#93;{16}...</code>
+3. Read: <code>return SECRET_SHAPES.sub(&quot;&#91;REDACTED&#93;&quot;, text)</code>
 4. Read: <code>data = json.load(open(path))</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -778,7 +778,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: secure-pipeline</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>contents: read                         # default to least privilege</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -835,7 +835,7 @@ rm protection.json
 
 **Trace it.**
 1. Read: <code>cat &gt; protection.json &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: [&quot;secrets&quot;, ...</code>
+2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;secrets&quot;, ...</code>
 3. Read: <code>&quot;enforce_admins&quot;: true,</code>
 4. Read: <code>&quot;required_pull_request_reviews&quot;: {&quot;required_approving_review_count&quot;...</code>
 

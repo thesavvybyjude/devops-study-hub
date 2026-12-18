@@ -185,7 +185,7 @@ pip freeze > requirements.txt     # pin what you installed so the lab is reprodu
 **Trace it.**
 1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y python3-venv jq</code>
 2. Read: <code>python3 -m venv ~/.venvs/aiops &amp;&amp; source ~/.venvs/aiops/bin/activate</code>
-3. Read: <code>pip install ollama chromadb &quot;mcp[cli]&quot; mlflow scikit-learn scipy pa...</code>
+3. Read: <code>pip install ollama chromadb &quot;mcp&#91;cli&#93;&quot; mlflow scikit-learn scipy pa...</code>
 4. Read: <code>pip freeze &gt; requirements.txt     # pin what you installed so the l...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -307,8 +307,8 @@ python index.py && python ask.py "pod keeps restarting, what do I check first?"
 **Trace it.**
 1. Read: <code>import sys, ollama, chromadb</code>
 2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>question = &quot; &quot;.join(sys.argv[1:])</code>
-4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=[question])[&quot;e...</code>
+3. Read: <code>question = &quot; &quot;.join(sys.argv&#91;1:&#93;)</code>
+4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=&#91;question&#93;)&#91;&quot;e...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -339,8 +339,8 @@ raise SystemExit(0 if ok == len(cases) else 1)   # non-zero exit lets CI fail th
 **Trace it.**
 1. Read: <code>import ollama, chromadb</code>
 2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
-3. Read: <code>cases = [(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
-4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)]</code>
+3. Read: <code>cases = &#91;(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
+4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -522,7 +522,7 @@ open("audit.jsonl", "a").write(json.dumps({"ts": time.time(), **prop}) + "\n")  
 1. Read: <code>import json, time, uuid, pathlib</code>
 2. Read: <code>ACTIONS = {&quot;rollback&quot;, &quot;restart&quot;}</code>
 3. Read: <code>return &quot;rejected: unknown action&quot;</code>
-4. Read: <code>pid = uuid.uuid4().hex[:8]</code>
+4. Read: <code>pid = uuid.uuid4().hex&#91;:8&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -555,7 +555,7 @@ predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 4 * 3600) < 0
 **Trace it.**
 1. Read: <code>import time, requests, statistics</code>
 2. Read: <code>PROM = &quot;http://localhost:9090&quot;</code>
-3. Read: <code>q = &#x27;sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))&#x27;      # adap...</code>
+3. Read: <code>q = &#x27;sum(rate(http_requests_total{status=~&quot;5..&quot;}&#91;5m&#93;))&#x27;      # adap...</code>
 4. Read: <code>&quot;query&quot;: q, &quot;start&quot;: time.time() - 3600, &quot;end&quot;: time.time(), &quot;step&quot;...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -587,9 +587,9 @@ kubectl logs deploy/api --tail=80 | python summarize_alert.py
 
 **Trace it.**
 1. Read: <code>import re, sys, ollama</code>
-2. Read: <code>REDACT = [(re.compile(r&quot;(?i)(password|token|secret|apikey)\s*[=:]\s...</code>
-3. Read: <code>(re.compile(r&quot;\b\d{1,3}(\.\d{1,3}){3}\b&quot;), &quot;[IP]&quot;),</code>
-4. Read: <code>(re.compile(r&quot;AKIA[0-9A-Z]{16}&quot;), &quot;[AWS_KEY]&quot;)]</code>
+2. Read: <code>REDACT = &#91;(re.compile(r&quot;(?i)(password|token|secret|apikey)\s*&#91;=:&#93;\s...</code>
+3. Read: <code>(re.compile(r&quot;\b\d{1,3}(\.\d{1,3}){3}\b&quot;), &quot;&#91;IP&#93;&quot;),</code>
+4. Read: <code>(re.compile(r&quot;AKIA&#91;0-9A-Z&#93;{16}&quot;), &quot;&#91;AWS_KEY&#93;&quot;)&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -692,7 +692,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: rag-eval</code>
-2. Read: <code>paths: [&quot;runbooks/**&quot;, &quot;prompts/**&quot;, &quot;*.py&quot;]</code>
+2. Read: <code>paths: &#91;&quot;runbooks/**&quot;, &quot;prompts/**&quot;, &quot;*.py&quot;&#93;</code>
 3. Read: <code>contents: read              # least privilege for the token</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -755,7 +755,7 @@ def parse(model_text: str) -> Proposal | None:
 1. Read: <code>import json</code>
 2. Read: <code>from pydantic import BaseModel, Field, ValidationError   # installe...</code>
 3. Read: <code>action: str = Field(pattern=&quot;^(rollback|restart|none)$&quot;)</code>
-4. Read: <code>deployment: str = Field(pattern=r&quot;^[a-z0-9-]{1,63}$&quot;)</code>
+4. Read: <code>deployment: str = Field(pattern=r&quot;^&#91;a-z0-9-&#93;{1,63}$&quot;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

@@ -221,7 +221,7 @@ volumes:
 1. Read: <code>image: postgres:16-alpine</code>
 2. Read: <code>POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret from a file, ...</code>
 3. Read: <code>POSTGRES_DB: status</code>
-4. Read: <code>secrets: [db_pw]</code>
+4. Read: <code>secrets: &#91;db_pw&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -300,7 +300,7 @@ Then make `test` and `secrets` required checks under **Settings > Branches > Bra
 **Predict first.** What is the goal of this example: Project 2: A CI workflow that gates the merge? <details><summary>Check your prediction</summary>Runs on every pull request. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>push: { branches: [main] }</code>
+1. Read: <code>push: { branches: &#91;main&#93; }</code>
 2. Read: <code>contents: read                  # least privilege for the default t...</code>
 3. Read: <code>runs-on: ubuntu-latest</code>
 4. Read: <code>- uses: actions/checkout@v4</code>
@@ -344,7 +344,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: image</code>
-2. Read: <code>on: { push: { branches: [main] } }</code>
+2. Read: <code>on: { push: { branches: &#91;main&#93; } }</code>
 3. Read: <code>permissions: { contents: read, packages: write }   # packages:write...</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 

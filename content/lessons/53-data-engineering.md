@@ -268,9 +268,9 @@ print(quarantine[["id", "reason"]])
 
 **Trace it.**
 1. Read: <code>import pandas as pd</code>
-2. Read: <code>&quot;id&quot;: [1, 2, 2, 4, 5],</code>
-3. Read: <code>&quot;age&quot;: [25, 400, 31, None, 29],</code>
-4. Read: <code>&quot;country&quot;: [&quot;NG&quot;, &quot;Nigeria&quot;, &quot;NG&quot;, &quot;GH&quot;, &quot;XX&quot;],</code>
+2. Read: <code>&quot;id&quot;: &#91;1, 2, 2, 4, 5&#93;,</code>
+3. Read: <code>&quot;age&quot;: &#91;25, 400, 31, None, 29&#93;,</code>
+4. Read: <code>&quot;country&quot;: &#91;&quot;NG&quot;, &quot;Nigeria&quot;, &quot;NG&quot;, &quot;GH&quot;, &quot;XX&quot;&#93;,</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -335,7 +335,7 @@ except ImportError:
 **Trace it.**
 1. Read: <code>import sqlite3</code>
 2. Read: <code>import pandas as pd</code>
-3. Read: <code>raw = pd.DataFrame({&quot;user&quot;: [&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;], &quot;day&quot;: [&quot;2026-01-...</code>
+3. Read: <code>raw = pd.DataFrame({&quot;user&quot;: &#91;&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;&#93;, &quot;day&quot;: &#91;&quot;2026-01-...</code>
 4. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -367,9 +367,9 @@ print(leaky)
 
 **Trace it.**
 1. Read: <code>import pandas as pd</code>
-2. Read: <code>&quot;user&quot;: [&quot;a&quot;, &quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;],</code>
-3. Read: <code>&quot;ts&quot;: pd.to_datetime([&quot;2026-01-01&quot;, &quot;2026-01-05&quot;, &quot;2026-01-20&quot;, &quot;20...</code>
-4. Read: <code>&quot;spend&quot;: [10, 20, 40, 5, 50],</code>
+2. Read: <code>&quot;user&quot;: &#91;&quot;a&quot;, &quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;&#93;,</code>
+3. Read: <code>&quot;ts&quot;: pd.to_datetime(&#91;&quot;2026-01-01&quot;, &quot;2026-01-05&quot;, &quot;2026-01-20&quot;, &quot;20...</code>
+4. Read: <code>&quot;spend&quot;: &#91;10, 20, 40, 5, 50&#93;,</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -404,7 +404,7 @@ for label, b in [("good", good), ("renamed column", renamed), ("retyped column",
 
 **Trace it.**
 1. Read: <code>contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: ...</code>
-2. Read: <code>problems, notes = [], []</code>
+2. Read: <code>problems, notes = &#91;&#93;, &#91;&#93;</code>
 3. Read: <code>notes.append(f&quot;new column {name} (compatible if optional)&quot;)</code>
 4. Read: <code>return problems, notes</code>
 

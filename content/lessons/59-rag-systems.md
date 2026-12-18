@@ -383,7 +383,7 @@ for c in heading_chunks(doc):
 1. Read: <code>import re</code>
 2. Read: <code>words = text.split()</code>
 3. Read: <code>step = size - overlap</code>
-4. Read: <code>return [&quot; &quot;.join(words[i:i + size]) for i in range(0, max(1, len(wo...</code>
+4. Read: <code>return &#91;&quot; &quot;.join(words&#91;i:i + size&#93;) for i in range(0, max(1, len(wo...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -504,7 +504,7 @@ print("kept after threshold:", [i for i in reranked if pair_score(query, candida
 
 **Trace it.**
 1. Read: <code>import re</code>
-2. Read: <code>def toks(s): return re.findall(r&quot;[a-z0-9]+&quot;, s.lower())</code>
+2. Read: <code>def toks(s): return re.findall(r&quot;&#91;a-z0-9&#93;+&quot;, s.lower())</code>
 3. Read: <code>q, p = toks(query), toks(passage)</code>
 4. Read: <code>coverage = sum(w in p for w in set(q)) / len(set(q))               ...</code>
 
@@ -611,9 +611,9 @@ print(check_answer("Tuition is due in 7 days [H-99]. Refunds are fast.", used_id
 
 **Trace it.**
 1. Read: <code>import re</code>
-2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s*(chunk|context|question)\b[^&gt;]*&gt;&quot;...</code>
-3. Read: <code>parts, used = [], 0</code>
-4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c[&quot;id&quot;]}&quot; source=&quot;{c[&quot;source&quot;]}&quot;&gt;{esc(c[&quot;text...</code>
+2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s*(chunk|context|question)\b&#91;^&gt;&#93;*&gt;&quot;...</code>
+3. Read: <code>parts, used = &#91;&#93;, 0</code>
+4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c&#91;&quot;id&quot;&#93;}&quot; source=&quot;{c&#91;&quot;source&quot;&#93;}&quot;&gt;{esc(c&#91;&quot;text...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -661,9 +661,9 @@ print("unsupported claim:", crude_faithfulness("Refunds are issued within 14 day
 
 **Trace it.**
 1. Read: <code>import math, re</code>
-2. Read: <code>def recall_at_k(ranked, relevant, k):  return len(set(ranked[:k]) &amp;...</code>
+2. Read: <code>def recall_at_k(ranked, relevant, k):  return len(set(ranked&#91;:k&#93;) &amp;...</code>
 3. Read: <code>def mrr(ranked, relevant):             return next((1 / r for r, d ...</code>
-4. Read: <code>dcg = sum(1 / math.log2(r + 1) for r, d in enumerate(ranked[:k], 1)...</code>
+4. Read: <code>dcg = sum(1 / math.log2(r + 1) for r, d in enumerate(ranked&#91;:k&#93;, 1)...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -852,9 +852,9 @@ print("rejected keys:", sorted(set(bad) - ALLOWED))
 
 **Trace it.**
 1. Read: <code>import re, datetime</code>
-2. Read: <code>&quot;python_docs&quot;: [&quot;python&quot;, &quot;pandas&quot;, &quot;function&quot;, &quot;list&quot;, &quot;dictionary...</code>
-3. Read: <code>&quot;js_docs&quot;: [&quot;javascript&quot;, &quot;node&quot;, &quot;react&quot;, &quot;promise&quot;, &quot;array&quot;],</code>
-4. Read: <code>&quot;videos&quot;: [&quot;video&quot;, &quot;tutorial&quot;, &quot;lecture&quot;, &quot;watch&quot;],</code>
+2. Read: <code>&quot;python_docs&quot;: &#91;&quot;python&quot;, &quot;pandas&quot;, &quot;function&quot;, &quot;list&quot;, &quot;dictionary...</code>
+3. Read: <code>&quot;js_docs&quot;: &#91;&quot;javascript&quot;, &quot;node&quot;, &quot;react&quot;, &quot;promise&quot;, &quot;array&quot;&#93;,</code>
+4. Read: <code>&quot;videos&quot;: &#91;&quot;video&quot;, &quot;tutorial&quot;, &quot;lecture&quot;, &quot;watch&quot;&#93;,</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -926,7 +926,7 @@ print("late interaction keeps per-token matches; storing one vector per token co
 **Trace it.**
 1. Read: <code>import math, re</code>
 2. Read: <code>from collections import Counter</code>
-3. Read: <code>def tok(s): return re.findall(r&quot;[a-z]+&quot;, s.lower())</code>
+3. Read: <code>def tok(s): return re.findall(r&quot;&#91;a-z&#93;+&quot;, s.lower())</code>
 4. Read: <code>def vec(s): return Counter(tok(s))</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -985,9 +985,9 @@ for q in ["how does agent memory keep facts", "tool apis structured", "xyzzy plu
 
 **Trace it.**
 1. Read: <code>import re</code>
-2. Read: <code>DOCS = [&quot;agent memory keeps short term and long term facts&quot;,</code>
+2. Read: <code>DOCS = &#91;&quot;agent memory keeps short term and long term facts&quot;,</code>
 3. Read: <code>&quot;reflection lets an agent critique and retry&quot;,</code>
-4. Read: <code>&quot;pizza recipes need a hot oven&quot;]</code>
+4. Read: <code>&quot;pizza recipes need a hot oven&quot;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -1048,8 +1048,8 @@ print("global question 'what themes run through the data?' would read one summar
 **Trace it.**
 1. Read: <code>import math, re</code>
 2. Read: <code>from collections import Counter</code>
-3. Read: <code>def vec(s): return Counter(re.findall(r&quot;[a-z]+&quot;, s.lower()))</code>
-4. Read: <code>dot = sum(a[w] * b[w] for w in a); na = math.sqrt(sum(v * v for v i...</code>
+3. Read: <code>def vec(s): return Counter(re.findall(r&quot;&#91;a-z&#93;+&quot;, s.lower()))</code>
+4. Read: <code>dot = sum(a&#91;w&#93; * b&#91;w&#93; for w in a); na = math.sqrt(sum(v * v for v i...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

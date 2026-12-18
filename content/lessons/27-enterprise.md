@@ -143,7 +143,7 @@ jq -r '.[] | .createdAt[0:10]' runs.json \
 
 **Trace it.**
 1. Read: <code>gh run list --workflow deploy.yml --branch main --status success</code>
-2. Read: <code>jq -r &#x27;.[] | .createdAt[0:10]&#x27; runs.json</code>
+2. Read: <code>jq -r &#x27;.&#91;&#93; | .createdAt&#91;0:10&#93;&#x27; runs.json</code>
 3. Read: <code>| xargs -I{} date -d {} +%G-W%V</code>
 4. Read: <code>| sort | uniq -c</code>
 
@@ -252,7 +252,7 @@ Note: required reviewers on environments for private repositories need a paid pl
 
 **Trace it.**
 1. Read: <code>name: release</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>contents: read</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -288,7 +288,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: ticket-check</code>
-2. Read: <code>types: [opened, edited, synchronize]</code>
+2. Read: <code>types: &#91;opened, edited, synchronize&#93;</code>
 3. Read: <code>runs-on: ubuntu-latest</code>
 4. Read: <code>- name: PR title must contain a ticket</code>
 
@@ -345,7 +345,7 @@ JSON
 
 **Trace it.**
 1. Read: <code>gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - &lt;...</code>
-2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: [&quot;build-test...</code>
+2. Read: <code>&quot;required_status_checks&quot;: {&quot;strict&quot;: true, &quot;contexts&quot;: &#91;&quot;build-test...</code>
 3. Read: <code>&quot;enforce_admins&quot;: true,</code>
 4. Read: <code>&quot;required_pull_request_reviews&quot;: {</code>
 
@@ -389,7 +389,7 @@ body:
 **Trace it.**
 1. Read: <code>name: Standard change - TLS certificate renewal</code>
 2. Read: <code>description: Pre-approved, low risk. Use only when the certificate ...</code>
-3. Read: <code>labels: [standard-change]</code>
+3. Read: <code>labels: &#91;standard-change&#93;</code>
 4. Read: <code>- type: input</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -433,7 +433,7 @@ body:
 **Trace it.**
 1. Read: <code>name: RFC - normal change</code>
 2. Read: <code>description: Needs approval from the change authority before produc...</code>
-3. Read: <code>labels: [rfc]</code>
+3. Read: <code>labels: &#91;rfc&#93;</code>
 4. Read: <code>- type: textarea</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -525,7 +525,7 @@ exit $bad     # non-zero turns the pipeline red
 1. Read: <code>expected=$1; shift</code>
 2. Read: <code>for host in &quot;$@&quot;; do</code>
 3. Read: <code>got=$(curl -fsS &quot;http://$host/__version__&quot; | jq -r .commit)   # app...</code>
-4. Read: <code>if [ &quot;$got&quot; != &quot;$expected&quot; ]; then</code>
+4. Read: <code>if &#91; &quot;$got&quot; != &quot;$expected&quot; &#93;; then</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -652,8 +652,8 @@ print("biggest wait after:", max(steps, key=lambda s: s[2])[0])
 **Predict first.** What is the goal of this example: Value stream map arithmetic? <details><summary>Check your prediction</summary>Record working time and waiting time per step, then compute efficiency and find the biggest queue. Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>steps = [(&quot;code&quot;, 16, 8), (&quot;review&quot;, 2, 24), (&quot;test&quot;, 8, 72),</code>
-2. Read: <code>(&quot;approval&quot;, 1, 120), (&quot;deploy&quot;, 2, 0)]</code>
+1. Read: <code>steps = &#91;(&quot;code&quot;, 16, 8), (&quot;review&quot;, 2, 24), (&quot;test&quot;, 8, 72),</code>
+2. Read: <code>(&quot;approval&quot;, 1, 120), (&quot;deploy&quot;, 2, 0)&#93;</code>
 3. Read: <code>work = sum(w for _, w, _ in steps)</code>
 4. Read: <code>total = sum(w + q for _, w, q in steps)</code>
 
@@ -676,8 +676,8 @@ sum(rate(http_requests_total{code!~"5.."}[30d])) / sum(rate(http_requests_total[
 **Predict first.** What is the goal of this example: Availability and error budget with PromQL? <details><summary>Check your prediction</summary>SLO-style monitoring for a service exposing `http_requests_total` with a `code` label (assumed metric names; match your own). Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}[30d])) / sum(rate(http_re...</code>
-2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}[1h])) / sum(rate(http_re...</code>
+1. Read: <code>sum(rate(http_requests_total{code!~&quot;5..&quot;}&#91;30d&#93;)) / sum(rate(http_re...</code>
+2. Read: <code>(sum(rate(http_requests_total{code=~&quot;5..&quot;}&#91;1h&#93;)) / sum(rate(http_re...</code>
 3. Compare the result with what the lesson says to expect.
 4. Compare the result with what the lesson says to expect.
 

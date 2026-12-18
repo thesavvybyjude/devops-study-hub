@@ -350,7 +350,7 @@ EOF
 **Trace it.**
 1. Read: <code>cat &gt; README-template.md &lt;&lt;&#x27;EOF&#x27;</code>
 2. Read: <code>One sentence: the problem this solves and for whom.</code>
-3. Read: <code>![diagram](docs/diagram.png)</code>
+3. Read: <code>!&#91;diagram&#93;(docs/diagram.png)</code>
 4. Read: <code>Short explanation of the parts.</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -398,8 +398,8 @@ assert len(audit(weak)) >= 7 and audit(strong) == []
 **Trace it.**
 1. Read: <code>&quot;&quot;&quot;Audit a LinkedIn profile against the checks a recruiter makes in...</code>
 2. Read: <code>GENERIC = {&quot;hardworking&quot;, &quot;passionate&quot;, &quot;team player&quot;, &quot;looking for...</code>
-3. Read: <code>problems = []</code>
-4. Read: <code>h = p[&quot;headline&quot;].lower()</code>
+3. Read: <code>problems = &#91;&#93;</code>
+4. Read: <code>h = p&#91;&quot;headline&quot;&#93;.lower()</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

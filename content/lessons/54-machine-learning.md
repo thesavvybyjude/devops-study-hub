@@ -414,7 +414,7 @@ print("pulls per arm:", counts.astype(int), "estimates:", values.round(2), "aver
 **Trace it.**
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>true_rates = np.array([0.2, 0.5, 0.35])          # unknown to the a...</code>
+3. Read: <code>true_rates = np.array(&#91;0.2, 0.5, 0.35&#93;)          # unknown to the a...</code>
 4. Read: <code>counts = np.zeros(3); values = np.zeros(3); total = 0.0</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

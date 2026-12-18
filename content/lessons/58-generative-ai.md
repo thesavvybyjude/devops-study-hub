@@ -297,7 +297,7 @@ print("w=1 is the plain conditional model; large w pushes far past it, which can
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(2)</code>
 3. Read: <code>eps_uncond = rng.normal(0, 1, size=6)                 # noise predi...</code>
-4. Read: <code>direction = np.array([1, 0, 0, 0, 0, 0.0])            # what the pr...</code>
+4. Read: <code>direction = np.array(&#91;1, 0, 0, 0, 0, 0.0&#93;)            # what the pr...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -399,9 +399,9 @@ print("hallucinated :", round(wer(ref, ref + " thanks for watching and please su
 
 **Trace it.**
 1. Read: <code>r, h = reference.lower().split(), hypothesis.lower().split()</code>
-2. Read: <code>d = [[0] * (len(h) + 1) for _ in range(len(r) + 1)]</code>
-3. Read: <code>cost = 0 if r[i - 1] == h[j - 1] else 1</code>
-4. Read: <code>d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c...</code>
+2. Read: <code>d = &#91;&#91;0&#93; * (len(h) + 1) for _ in range(len(r) + 1)&#93;</code>
+3. Read: <code>cost = 0 if r&#91;i - 1&#93; == h&#91;j - 1&#93; else 1</code>
+4. Read: <code>d&#91;i&#93;&#91;j&#93; = min(d&#91;i - 1&#93;&#91;j&#93; + 1, d&#91;i&#93;&#91;j - 1&#93; + 1, d&#91;i - 1&#93;&#91;j - 1&#93; + c...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

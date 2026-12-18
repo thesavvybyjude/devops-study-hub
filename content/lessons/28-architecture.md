@@ -166,7 +166,7 @@ secrets:
 **Trace it.**
 1. Read: <code>build: ./web                  # uses ./web/Dockerfile</code>
 2. Read: <code>restart: unless-stopped</code>
-3. Read: <code>networks: [appnet]</code>
+3. Read: <code>networks: &#91;appnet&#93;</code>
 4. Read: <code>build: ./api</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -251,7 +251,7 @@ Only Caddy publishes host ports; the backends have no `ports:` at all.
 
 **Trace it.**
 1. Read: <code>image: caddy:2</code>
-2. Read: <code>ports: [&quot;80:80&quot;, &quot;443:443&quot;]</code>
+2. Read: <code>ports: &#91;&quot;80:80&quot;, &quot;443:443&quot;&#93;</code>
 3. Read: <code>- ./Caddyfile:/etc/caddy/Caddyfile:ro</code>
 4. Read: <code>- caddy_data:/data               # stores certificates, keep it per...</code>
 
@@ -689,7 +689,7 @@ probe_duration_seconds              # probe latency
 **Trace it.**
 1. Read: <code>global: { scrape_interval: 15s }</code>
 2. Read: <code>- job_name: prometheus</code>
-3. Read: <code>static_configs: [{ targets: [&#x27;prometheus:9090&#x27;] }]</code>
+3. Read: <code>static_configs: &#91;{ targets: &#91;&#x27;prometheus:9090&#x27;&#93; }&#93;</code>
 4. Read: <code>- job_name: cadvisor                 # per-container CPU and memory</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

@@ -392,8 +392,8 @@ print("probabilities at T=1:", {t: round(float(p), 3) for t, p in zip(tokens, so
 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
-2. Read: <code>tokens = [&quot;Lagos&quot;, &quot;Abuja&quot;, &quot;Jos&quot;, &quot;Kano&quot;, &quot;banana&quot;]</code>
-3. Read: <code>logits = np.array([3.0, 2.2, 1.8, 1.2, -1.0])</code>
+2. Read: <code>tokens = &#91;&quot;Lagos&quot;, &quot;Abuja&quot;, &quot;Jos&quot;, &quot;Kano&quot;, &quot;banana&quot;&#93;</code>
+3. Read: <code>logits = np.array(&#91;3.0, 2.2, 1.8, 1.2, -1.0&#93;)</code>
 4. Read: <code>rng = np.random.default_rng(0)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -573,7 +573,7 @@ for bits, block in ((8, None), (8, 32), (4, None), (4, 32)):
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(0)</code>
 3. Read: <code>w = rng.normal(0, 0.02, 4096 * 64).astype(np.float32)          # fa...</code>
-4. Read: <code>w[::997] *= 12                                                  # a...</code>
+4. Read: <code>w&#91;::997&#93; *= 12                                                  # a...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -744,9 +744,9 @@ print({l: picks.count(l) for l in labels}, "(all four appear, not just one)")
 
 **Trace it.**
 1. Read: <code>import math, random</code>
-2. Read: <code>m = max(xs); e = [math.exp((x - m) / t) for x in xs]; s = sum(e)</code>
-3. Read: <code>return [v / s for v in e]</code>
-4. Read: <code>keep = sorted(range(len(p)), key=lambda i: -p[i])[:k]</code>
+2. Read: <code>m = max(xs); e = &#91;math.exp((x - m) / t) for x in xs&#93;; s = sum(e)</code>
+3. Read: <code>return &#91;v / s for v in e&#93;</code>
+4. Read: <code>keep = sorted(range(len(p)), key=lambda i: -p&#91;i&#93;)&#91;:k&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -793,7 +793,7 @@ print("soft labels for the corpus: %.1e bytes = %.0f million GB" % (total, total
 
 **Trace it.**
 1. Read: <code>import math</code>
-2. Read: <code>m = max(xs); e = [math.exp(x - m) for x in xs]; s = sum(e); return ...</code>
+2. Read: <code>m = max(xs); e = &#91;math.exp(x - m) for x in xs&#93;; s = sum(e); return ...</code>
 3. Read: <code>return sum(a * math.log(a / b) for a, b in zip(p, q) if a &gt; 0)</code>
 4. Read: <code>return -sum(a * math.log(b) for a, b in zip(target, q) if a &gt; 0)</code>
 
@@ -835,7 +835,7 @@ print("lesson: a fact learned by one-way prediction is not automatically usable 
 **Trace it.**
 1. Read: <code>memory = {}</code>
 2. Read: <code>words = s.split()</code>
-3. Read: <code>memory[&quot; &quot;.join(words[:cut])] = &quot; &quot;.join(words[cut:])</code>
+3. Read: <code>memory&#91;&quot; &quot;.join(words&#91;:cut&#93;)&#93; = &quot; &quot;.join(words&#91;cut:&#93;)</code>
 4. Read: <code>return memory</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -945,7 +945,7 @@ print("beta 0: the policy exploits the flawed reward; larger beta keeps it near 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(3)</code>
-3. Read: <code>true_w = np.array([2.0, 1.0, 0.2])</code>
+3. Read: <code>true_w = np.array(&#91;2.0, 1.0, 0.2&#93;)</code>
 4. Read: <code>a, b = rng.integers(0, 2, 3).astype(float), rng.integers(0, 2, 3).a...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -1035,7 +1035,7 @@ print("lesson: abstaining trades coverage for fewer confident mistakes; it only 
 **Trace it.**
 1. Read: <code>import random</code>
 2. Read: <code>rng = random.Random(5)</code>
-3. Read: <code>items = []</code>
+3. Read: <code>items = &#91;&#93;</code>
 4. Read: <code>conf = rng.random()                                   # the model&#x27;s...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

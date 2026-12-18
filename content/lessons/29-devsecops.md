@@ -212,7 +212,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: secrets-scan</code>
-2. Read: <code>on: [pull_request, push, workflow_dispatch]</code>
+2. Read: <code>on: &#91;pull_request, push, workflow_dispatch&#93;</code>
 3. Read: <code>contents: read</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 

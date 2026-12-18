@@ -240,7 +240,7 @@ print(a == b, unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b)
 1. Read: <code>import re</code>
 2. Read: <code>import unicodedata</code>
 3. Read: <code>text = unicodedata.normalize(&quot;NFC&quot;, text)          # one canonical ...</code>
-4. Read: <code>text = re.sub(r&quot;&lt;[^&gt;]+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags</code>
+4. Read: <code>text = re.sub(r&quot;&lt;&#91;^&gt;&#93;+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -396,7 +396,7 @@ print(f"entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}")
 **Trace it.**
 1. Read: <code>import re</code>
 2. Read: <code>text = &quot;Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03.&quot;</code>
-3. Read: <code>patterns = {&quot;MONEY&quot;: r&quot;NGN\s?[\d,]+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;,...</code>
+3. Read: <code>patterns = {&quot;MONEY&quot;: r&quot;NGN\s?&#91;\d,&#93;+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;,...</code>
 4. Read: <code>pred = {(m.start(), m.end(), label) for label, p in patterns.items(...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -430,10 +430,10 @@ print("MRR:", round(sum(mrr(r, rel) for r, rel in runs) / len(runs), 3))
 **Predict first.** What is the goal of this example: Retrieval metrics: recall@k and MRR? <details><summary>Check your prediction</summary>Retrieval metrics: recall@k and MRR Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>return int(any(r in relevant for r in ranked[:k]))</code>
+1. Read: <code>return int(any(r in relevant for r in ranked&#91;:k&#93;))</code>
 2. Read: <code>return 1 / i</code>
 3. Read: <code>return 0.0</code>
-4. Read: <code>([&quot;d3&quot;, &quot;d1&quot;, &quot;d7&quot;], {&quot;d1&quot;}),</code>
+4. Read: <code>(&#91;&quot;d3&quot;, &quot;d1&quot;, &quot;d7&quot;&#93;, {&quot;d1&quot;}),</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

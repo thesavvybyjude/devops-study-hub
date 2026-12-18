@@ -264,10 +264,10 @@ print(f"fully covered threats: {coverage:.0f}%")
 **Predict first.** What is the goal of this example: A threat model as data, with a coverage check? <details><summary>Check your prediction</summary>A threat model as data, with a coverage check Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>(&quot;poisoned or mislabelled rows&quot;, 4, [&quot;provenance + hashes&quot;, &quot;valida...</code>
-2. Read: <code>(&quot;personal data in training set&quot;, 5, [&quot;minimise and deduplicate&quot;], ...</code>
-3. Read: <code>(&quot;tampered or unsafe model file&quot;, 5, [&quot;safetensors&quot;, &quot;hash and sign...</code>
-4. Read: <code>(&quot;model theft&quot;, 3, [&quot;auth and quotas&quot;], []),</code>
+1. Read: <code>(&quot;poisoned or mislabelled rows&quot;, 4, &#91;&quot;provenance + hashes&quot;, &quot;valida...</code>
+2. Read: <code>(&quot;personal data in training set&quot;, 5, &#91;&quot;minimise and deduplicate&quot;&#93;, ...</code>
+3. Read: <code>(&quot;tampered or unsafe model file&quot;, 5, &#91;&quot;safetensors&quot;, &quot;hash and sign...</code>
+4. Read: <code>(&quot;model theft&quot;, 3, &#91;&quot;auth and quotas&quot;&#93;, &#91;&#93;),</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

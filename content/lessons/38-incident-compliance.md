@@ -224,7 +224,7 @@ jq -r '.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv' /tmp/leaks.json
 **Trace it.**
 1. Read: <code>gitleaks detect --source . --redact --report-format json --report-p...</code>
 2. Read: <code>echo &quot;exit code: $?&quot;                                   # 1 means le...</code>
-3. Read: <code>jq -r &#x27;.[] | [.RuleID, .File, .Commit[0:8], .Date] | @tsv&#x27; /tmp/lea...</code>
+3. Read: <code>jq -r &#x27;.&#91;&#93; | &#91;.RuleID, .File, .Commit&#91;0:8&#93;, .Date&#93; | @tsv&#x27; /tmp/lea...</code>
 4. Compare the result with what the lesson says to expect.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -246,7 +246,7 @@ gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        # also delete 
 **Predict first.** What is the goal of this example: Find and remove a leaked CI artifact? <details><summary>Check your prediction</summary>Containment for the debug-log leak: list artifacts, save the evidence, then delete. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts[] | [.id...</code>
+1. Read: <code>gh api repos/OWNER/REPO/actions/artifacts --jq &#x27;.artifacts&#91;&#93; | &#91;.id...</code>
 2. Read: <code>gh run download RUN_ID -n debug-logs -D ./evidence   # keep a copy ...</code>
 3. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/artifacts/ARTIFACT_ID   #...</code>
 4. Read: <code>gh api -X DELETE repos/OWNER/REPO/actions/runs/RUN_ID/logs        #...</code>
@@ -534,8 +534,8 @@ Link each real technical check to the control IDs it supports, in a file you kee
 **Trace it.**
 1. Read: <code>- id: CHG-01</code>
 2. Read: <code>title: Production changes are reviewed before merge</code>
-3. Read: <code>soc2: [CC8.1]</code>
-4. Read: <code>iso27001: [A.8.32]</code>
+3. Read: <code>soc2: &#91;CC8.1&#93;</code>
+4. Read: <code>iso27001: &#91;A.8.32&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -585,7 +585,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: compliance-evidence</code>
-2. Read: <code>schedule: [{cron: &quot;0 5 * * 1&quot;}]     # every Monday 05:00 UTC</code>
+2. Read: <code>schedule: &#91;{cron: &quot;0 5 * * 1&quot;}&#93;     # every Monday 05:00 UTC</code>
 3. Read: <code>workflow_dispatch: {}</code>
 4. Read: <code>contents: read                      # least privilege for the defau...</code>
 
@@ -730,7 +730,7 @@ print("Time left:", "OVERDUE" if left.total_seconds() < 0 else str(left))
 1. Read: <code>&quot;&quot;&quot;Print the regulator-notification deadline (72h after becoming aw...</code>
 2. Read: <code>import sys</code>
 3. Read: <code>from datetime import datetime, timedelta, timezone</code>
-4. Read: <code>aware = datetime.strptime(sys.argv[1], &quot;%Y-%m-%dT%H:%MZ&quot;).replace(t...</code>
+4. Read: <code>aware = datetime.strptime(sys.argv&#91;1&#93;, &quot;%Y-%m-%dT%H:%MZ&quot;).replace(t...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -762,9 +762,9 @@ print(text)   # review the output yourself; regex redaction is a safety net, not
 
 **Trace it.**
 1. Read: <code>import re, sys</code>
-2. Read: <code>(re.compile(r&quot;AKIA[0-9A-Z]{16}&quot;), &quot;[AWS_KEY_ID]&quot;),</code>
-3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1[TOKEN]&quot;),</code>
-4. Read: <code>(re.compile(r&quot;gh[pousr]_[A-Za-z0-9]{30,}&quot;), &quot;[GITHUB_TOKEN]&quot;),</code>
+2. Read: <code>(re.compile(r&quot;AKIA&#91;0-9A-Z&#93;{16}&quot;), &quot;&#91;AWS_KEY_ID&#93;&quot;),</code>
+3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1&#91;TOKEN&#93;&quot;),</code>
+4. Read: <code>(re.compile(r&quot;gh&#91;pousr&#93;_&#91;A-Za-z0-9&#93;{30,}&quot;), &quot;&#91;GITHUB_TOKEN&#93;&quot;),</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

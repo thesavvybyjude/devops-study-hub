@@ -748,7 +748,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: drift-check</code>
-2. Read: <code>schedule: [{ cron: &quot;17 5 * * *&quot; }]     # every day at 05:17 UTC</code>
+2. Read: <code>schedule: &#91;{ cron: &quot;17 5 * * *&quot; }&#93;     # every day at 05:17 UTC</code>
 3. Read: <code>workflow_dispatch: {}</code>
 4. Read: <code>id-token: write                        # for OIDC to the cloud</code>
 
@@ -869,7 +869,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: iac-policy</code>
-2. Read: <code>on: { pull_request: { paths: [&quot;terraform/**&quot;, &quot;k8s/**&quot;, &quot;policy/**&quot;...</code>
+2. Read: <code>on: { pull_request: { paths: &#91;&quot;terraform/**&quot;, &quot;k8s/**&quot;, &quot;policy/**&quot;...</code>
 3. Read: <code>permissions: { contents: read }</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 

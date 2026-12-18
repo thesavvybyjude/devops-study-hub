@@ -353,8 +353,8 @@ reg.rollback("score"); print("after rollback:", reg.alias[("score", "production"
 **Trace it.**
 1. Read: <code>def __init__(self): self.versions, self.alias = {}, {}</code>
 2. Read: <code>v = len(self.versions.setdefault(name, {})) + 1</code>
-3. Read: <code>self.versions[name][v] = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
-4. Read: <code>m, c, reasons = self.versions[name][v][&quot;metrics&quot;], self.versions[na...</code>
+3. Read: <code>self.versions&#91;name&#93;&#91;v&#93; = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
+4. Read: <code>m, c, reasons = self.versions&#91;name&#93;&#91;v&#93;&#91;&quot;metrics&quot;&#93;, self.versions&#91;na...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -396,8 +396,8 @@ print("with big samples the KS p-value is tiny for small shifts: gate on PSI or 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
 2. Read: <code>from scipy.stats import ks_2samp</code>
-3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges[...</code>
-4. Read: <code>r = np.histogram(reference, edges)[0] / len(reference)</code>
+3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges&#91;...</code>
+4. Read: <code>r = np.histogram(reference, edges)&#91;0&#93; / len(reference)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -546,7 +546,7 @@ print("  swap-consistent: new wins both orders", round(float(both.mean()), 3), "
 1. Read: <code>import hashlib, random</code>
 2. Read: <code>import numpy as np</code>
 3. Read: <code>def stub_app(version, case):                                 # stan...</code>
-4. Read: <code>rng = random.Random(hashlib.md5(f&quot;{version}-{case[&#x27;id&#x27;]}&quot;.encode())...</code>
+4. Read: <code>rng = random.Random(hashlib.md5(f&quot;{version}-{case&#91;&#x27;id&#x27;&#93;}&quot;.encode())...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -627,10 +627,10 @@ print("a retrained model still passes through the registry gates before release"
 **Predict first.** What is the goal of this example: A retraining trigger with a cooldown? <details><summary>Check your prediction</summary>A retraining trigger with a cooldown Not executed for this prediction: check it yourself by running it.</details>
 
 **Trace it.**
-1. Read: <code>reasons = []</code>
-2. Read: <code>return False, [f&quot;cooldown: trained {s[&#x27;days_since_training&#x27;]} days ...</code>
-3. Read: <code>return False, [&quot;upstream data incident open: fix the pipeline befor...</code>
-4. Read: <code>return bool(reasons), reasons or [&quot;no trigger&quot;]</code>
+1. Read: <code>reasons = &#91;&#93;</code>
+2. Read: <code>return False, &#91;f&quot;cooldown: trained {s&#91;&#x27;days_since_training&#x27;&#93;} days ...</code>
+3. Read: <code>return False, &#91;&quot;upstream data incident open: fix the pipeline befor...</code>
+4. Read: <code>return bool(reasons), reasons or &#91;&quot;no trigger&quot;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -802,7 +802,7 @@ print(f"judge says {raw_rate:.2f} fail; corrected estimate {corrected:.2f} (true
 **Trace it.**
 1. Read: <code>import random</code>
 2. Read: <code>random.seed(7)</code>
-3. Read: <code>notes = [&quot;gave wrong refund window&quot;, &quot;asked for order id twice&quot;, &quot;w...</code>
+3. Read: <code>notes = &#91;&quot;gave wrong refund window&quot;, &quot;asked for order id twice&quot;, &quot;w...</code>
 4. Read: <code>&quot;asked for order id again&quot;, &quot;tone too curt&quot;, &quot;invented a coupon cod...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

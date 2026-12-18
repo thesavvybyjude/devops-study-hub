@@ -247,8 +247,8 @@ print("predictions:", p.round(2).ravel())
 **Trace it.**
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(0)</code>
-3. Read: <code>X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)</code>
-4. Read: <code>y = np.array([[0], [1], [1], [0]], dtype=float)</code>
+3. Read: <code>X = np.array(&#91;&#91;0, 0&#93;, &#91;0, 1&#93;, &#91;1, 0&#93;, &#91;1, 1&#93;&#93;, dtype=float)</code>
+4. Read: <code>y = np.array(&#91;&#91;0&#93;, &#91;1&#93;, &#91;1&#93;, &#91;0&#93;&#93;, dtype=float)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -349,7 +349,7 @@ print("rows sum to 1:", np.allclose(w.sum(-1), 1), " output shape:", out.shape)
 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
-2. Read: <code>d = Q.shape[-1]</code>
+2. Read: <code>d = Q.shape&#91;-1&#93;</code>
 3. Read: <code>scores = Q @ K.T / np.sqrt(d)</code>
 4. Read: <code>mask = np.triu(np.ones_like(scores), k=1).astype(bool)          # h...</code>
 

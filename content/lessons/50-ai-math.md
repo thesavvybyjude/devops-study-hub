@@ -274,8 +274,8 @@ print("cosine similarity:", round(float(cos), 3))    # 0.707
 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
-2. Read: <code>x = np.array([2.0, 3.0, 4.0])          # one example with 3 features</code>
-3. Read: <code>w = np.array([0.5, -1.0, 2.0])         # weights</code>
+2. Read: <code>x = np.array(&#91;2.0, 3.0, 4.0&#93;)          # one example with 3 features</code>
+3. Read: <code>w = np.array(&#91;0.5, -1.0, 2.0&#93;)         # weights</code>
 4. Read: <code>print(&quot;dot:&quot;, x @ w)                    # 2*0.5 + 3*(-1) + 4*2 = 6.0</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -310,9 +310,9 @@ print(grad(w), numeric_grad(w).round(4))      # both close to [-6.  4.]
 
 **Trace it.**
 1. Read: <code>import numpy as np</code>
-2. Read: <code>return (w[0] - 3) ** 2 + 2 * (w[1] + 1) ** 2</code>
+2. Read: <code>return (w&#91;0&#93; - 3) ** 2 + 2 * (w&#91;1&#93; + 1) ** 2</code>
 3. Read: <code>def grad(w):                                  # analytic gradient</code>
-4. Read: <code>return np.array([2 * (w[0] - 3), 4 * (w[1] + 1)])</code>
+4. Read: <code>return np.array(&#91;2 * (w&#91;0&#93; - 3), 4 * (w&#91;1&#93; + 1)&#93;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -384,7 +384,7 @@ for lr in (0.001, 0.1, 1.2):
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(1)</code>
 3. Read: <code>X = rng.normal(size=(100, 1))</code>
-4. Read: <code>y = 3 * X[:, 0] + 2 + rng.normal(scale=0.1, size=100)</code>
+4. Read: <code>y = 3 * X&#91;:, 0&#93; + 2 + rng.normal(scale=0.1, size=100)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -420,8 +420,8 @@ print(factorial(5), comb(5, 2))            # 120 orderings, 10 pairs
 **Trace it.**
 1. Read: <code>from collections import deque</code>
 2. Read: <code>from math import comb, factorial</code>
-3. Read: <code>graph = {&quot;web&quot;: [&quot;api&quot;, &quot;cache&quot;], &quot;api&quot;: [&quot;db&quot;, &quot;queue&quot;], &quot;cache&quot;: ...</code>
-4. Read: <code>seen, q = {start}, deque([[start]])</code>
+3. Read: <code>graph = {&quot;web&quot;: &#91;&quot;api&quot;, &quot;cache&quot;&#93;, &quot;api&quot;: &#91;&quot;db&quot;, &quot;queue&quot;&#93;, &quot;cache&quot;: ...</code>
+4. Read: <code>seen, q = {start}, deque(&#91;&#91;start&#93;&#93;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -466,7 +466,7 @@ assert st.mode(incomes) <= st.median(incomes) < st.fmean(incomes)         # righ
 1. Read: <code>&quot;&quot;&quot;z-scores, the 68-95-99.7 rule, outlier fences, and how skew pull...</code>
 2. Read: <code>import random, statistics as st</code>
 3. Read: <code>random.seed(4)</code>
-4. Read: <code>heights = [random.gauss(170, 8) for _ in range(5000)]              ...</code>
+4. Read: <code>heights = &#91;random.gauss(170, 8) for _ in range(5000)&#93;              ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

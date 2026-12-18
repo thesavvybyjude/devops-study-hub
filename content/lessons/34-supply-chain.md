@@ -184,7 +184,7 @@ jq -r '.components[].type' sbom.cdx.json | sort | uniq -c
 1. Read: <code>docker build -t myapp:test .</code>
 2. Read: <code>syft myapp:test -o cyclonedx-json=sbom.cdx.json -o spdx-json=sbom.s...</code>
 3. Read: <code>syft myapp:test -o table | head -20</code>
-4. Read: <code>jq -r &#x27;.components[].type&#x27; sbom.cdx.json | sort | uniq -c</code>
+4. Read: <code>jq -r &#x27;.components&#91;&#93;.type&#x27; sbom.cdx.json | sort | uniq -c</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -207,7 +207,7 @@ grep -l '"name": "log4j-core"' sboms/*.cdx.json
 
 **Trace it.**
 1. Read: <code>for f in sboms/*.cdx.json; do</code>
-2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components[] | select(.name==&quot;openssl&quot;) | &quot;\($...</code>
+2. Read: <code>jq -r --arg f &quot;$f&quot; &#x27;.components&#91;&#93; | select(.name==&quot;openssl&quot;) | &quot;\($...</code>
 3. Read: <code>grep -l &#x27;&quot;name&quot;: &quot;log4j-core&quot;&#x27; sboms/*.cdx.json</code>
 4. Compare the result with what the lesson says to expect.
 
@@ -477,7 +477,7 @@ cosign verify ghcr.io/ORG/REPO@sha256:DIGEST \
 
 **Trace it.**
 1. Read: <code>name: release</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>contents: read</code>
 4. Read: <code>packages: write        # push to GHCR</code>
 

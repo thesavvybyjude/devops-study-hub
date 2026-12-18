@@ -241,7 +241,7 @@ if __name__ == "__main__":
 1. Read: <code>import sqlite3, subprocess</code>
 2. Read: <code>from flask import Flask, request, jsonify</code>
 3. Read: <code>app = Flask(__name__)</code>
-4. Read: <code>app.config[&quot;SECRET_KEY&quot;] = &quot;super-secret-123&quot;        # flaw 1: secr...</code>
+4. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = &quot;super-secret-123&quot;        # flaw 1: secr...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -357,7 +357,7 @@ semgrep scan --config rules/no-sql-concat.yml app_good.py  # after the fix: 0 fi
 
 **Trace it.**
 1. Read: <code>- id: team.no-sql-concat</code>
-2. Read: <code>languages: [python]</code>
+2. Read: <code>languages: &#91;python&#93;</code>
 3. Read: <code>severity: ERROR</code>
 4. Read: <code>message: Build SQL with placeholders (?), never by joining strings.</code>
 
@@ -473,8 +473,8 @@ echo ".env" >> .gitignore
 **Trace it.**
 1. Read: <code>import os</code>
 2. Read: <code>from werkzeug.security import generate_password_hash, check_passwor...</code>
-3. Read: <code>app.config[&quot;SECRET_KEY&quot;] = os.environ[&quot;APP_SECRET_KEY&quot;]</code>
-4. Read: <code>@app.route(&quot;/register&quot;, methods=[&quot;POST&quot;])</code>
+3. Read: <code>app.config&#91;&quot;SECRET_KEY&quot;&#93; = os.environ&#91;&quot;APP_SECRET_KEY&quot;&#93;</code>
+4. Read: <code>@app.route(&quot;/register&quot;, methods=&#91;&quot;POST&quot;&#93;)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -549,7 +549,7 @@ def test_no_stack_trace_in_errors(client):
 1. Read: <code>import pytest</code>
 2. Read: <code>from app_good import app</code>
 3. Read: <code>@pytest.fixture</code>
-4. Read: <code>app.config[&quot;TESTING&quot;] = True</code>
+4. Read: <code>app.config&#91;&quot;TESTING&quot;&#93; = True</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -593,7 +593,7 @@ jobs:
 
 **Trace it.**
 1. Read: <code>name: code-security</code>
-2. Read: <code>branches: [main]</code>
+2. Read: <code>branches: &#91;main&#93;</code>
 3. Read: <code>contents: read</code>
 4. Read: <code>runs-on: ubuntu-latest</code>
 
@@ -652,7 +652,7 @@ repos:
 1. Read: <code>- repo: https://github.com/semgrep/pre-commit</code>
 2. Read: <code>rev: v1.100.0                  # pin a real release tag; check the ...</code>
 3. Read: <code>- id: semgrep</code>
-4. Read: <code>args: [&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;]</code>
+4. Read: <code>args: &#91;&quot;--config&quot;, &quot;p/ci&quot;, &quot;--error&quot;, &quot;--skip-unknown-certs&quot;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -714,7 +714,7 @@ semgrep scan --config p/ci --error . && pytest -q   # scanner AND tests must pas
 **Trace it.**
 1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27; &gt; triage_input.txt</code>
 2. Read: <code>import json</code>
-3. Read: <code>print(f&quot;{r[&#x27;check_id&#x27;]} {r[&#x27;path&#x27;]}:{r[&#x27;start&#x27;][&#x27;line&#x27;]} {r[&#x27;extra&#x27;...</code>
+3. Read: <code>print(f&quot;{r&#91;&#x27;check_id&#x27;&#93;} {r&#91;&#x27;path&#x27;&#93;}:{r&#91;&#x27;start&#x27;&#93;&#91;&#x27;line&#x27;&#93;} {r&#91;&#x27;extra&#x27;...</code>
 4. Read: <code>cat &gt; triage_prompt.md &lt;&lt;&#x27;EOF&#x27;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.

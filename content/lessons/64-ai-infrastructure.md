@@ -456,7 +456,7 @@ print("always confirm quality on your own task")
 1. Read: <code>import numpy as np</code>
 2. Read: <code>rng = np.random.default_rng(0)</code>
 3. Read: <code>W = rng.normal(0, 0.02, size=(512, 1024)).astype(np.float32)</code>
-4. Read: <code>W[:, 7] *= 40                                                  # a ...</code>
+4. Read: <code>W&#91;:, 7&#93; *= 40                                                  # a ...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -588,9 +588,9 @@ print(f"raw throughput: {total_tokens} tokens; goodput under SLO (ttft<=0.5s, tp
 
 **Trace it.**
 1. Read: <code>import statistics as st</code>
-2. Read: <code>ttft = token_times[0] - sent</code>
-3. Read: <code>gaps = [b - a for a, b in zip(token_times, token_times[1:])]</code>
-4. Read: <code>e2e = token_times[-1] - sent</code>
+2. Read: <code>ttft = token_times&#91;0&#93; - sent</code>
+3. Read: <code>gaps = &#91;b - a for a, b in zip(token_times, token_times&#91;1:&#93;)&#93;</code>
+4. Read: <code>e2e = token_times&#91;-1&#93; - sent</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

@@ -467,7 +467,7 @@ print("final text:", text)
 
 **Trace it.**
 1. Read: <code>import json</code>
-2. Read: <code>RUNS = {&quot;run-1&quot;: [&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
+2. Read: <code>RUNS = {&quot;run-1&quot;: &#91;&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
 3. Read: <code>out += &quot;&quot;.join(f&quot;data: {line}\n&quot; for line in str(data).split(&quot;\n&quot;))</code>
 4. Read: <code>return out + &quot;\n&quot;</code>
 
@@ -519,7 +519,7 @@ for threshold in (0.8, 0.9):
 1. Read: <code>import hashlib, json, math, re, time</code>
 2. Read: <code>from collections import Counter</code>
 3. Read: <code>canon = json.dumps({&quot;t&quot;: tenant, &quot;m&quot;: model, &quot;v&quot;: prompt_version, &quot;...</code>
-4. Read: <code>return hashlib.sha256(canon.encode()).hexdigest()[:16]</code>
+4. Read: <code>return hashlib.sha256(canon.encode()).hexdigest()&#91;:16&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -578,7 +578,7 @@ Q.put(None)
 1. Read: <code>import queue, threading, time, uuid</code>
 2. Read: <code>JOBS, KEYS, Q = {}, {}, queue.Queue()</code>
 3. Read: <code>LOCK = threading.Lock()</code>
-4. Read: <code>PROCESSED = []</code>
+4. Read: <code>PROCESSED = &#91;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -622,7 +622,7 @@ print(f"cascade cost ${sum(spend.values()):.2f} versus ${all_large:.2f} if every
 1. Read: <code>from collections import defaultdict</code>
 2. Read: <code>PRICES = {&quot;small-model&quot;: (0.20, 0.80), &quot;large-model&quot;: (3.00, 15.00)...</code>
 3. Read: <code>BUDGET = {&quot;tenant-a&quot;: 5.00, &quot;tenant-b&quot;: 0.50}</code>
-4. Read: <code>ledger, spend = [], defaultdict(float)</code>
+4. Read: <code>ledger, spend = &#91;&#93;, defaultdict(float)</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -754,7 +754,7 @@ srv.shutdown()
 1. Read: <code>import json, threading, urllib.request, urllib.error</code>
 2. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
 3. Read: <code>NOTES = {}</code>
-4. Read: <code>NEXT = [1]</code>
+4. Read: <code>NEXT = &#91;1&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text

@@ -172,9 +172,9 @@ Save that text (without the outer fence) as `threat-model/dfd.mmd`. Label every 
 
 **Trace it.**
 1. Read: <code>flowchart LR</code>
-2. Read: <code>user[User mobile app]</code>
-3. Read: <code>subgraph Internet_edge [Trust boundary: public internet to edge]</code>
-4. Read: <code>api[API process]</code>
+2. Read: <code>user&#91;User mobile app&#93;</code>
+3. Read: <code>subgraph Internet_edge &#91;Trust boundary: public internet to edge&#93;</code>
+4. Read: <code>api&#91;API process&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -258,9 +258,9 @@ if bad:
 
 **Trace it.**
 1. Read: <code>import csv, sys</code>
-2. Read: <code>rows = list(csv.DictReader(open(sys.argv[1])))</code>
-3. Read: <code>r[&quot;score&quot;] = int(r[&quot;likelihood&quot;]) * int(r[&quot;impact&quot;])   # 1-25</code>
-4. Read: <code>flag = &quot;FIX&quot; if r[&quot;score&quot;] &gt;= 12 and r[&quot;response&quot;] != &quot;accept&quot; else...</code>
+2. Read: <code>rows = list(csv.DictReader(open(sys.argv&#91;1&#93;)))</code>
+3. Read: <code>r&#91;&quot;score&quot;&#93; = int(r&#91;&quot;likelihood&quot;&#93;) * int(r&#91;&quot;impact&quot;&#93;)   # 1-25</code>
+4. Read: <code>flag = &quot;FIX&quot; if r&#91;&quot;score&quot;&#93; &gt;= 12 and r&#91;&quot;response&quot;&#93; != &quot;accept&quot; else...</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -400,9 +400,9 @@ git add .github/pull_request_template.md
 
 **Trace it.**
 1. Read: <code>cat &gt; .github/pull_request_template.md &lt;&lt;&#x27;EOF&#x27;</code>
-2. Read: <code>- [ ] Does this change add or alter a data flow, store, role or ext...</code>
-3. Read: <code>- [ ] New threats have IDs in threats.csv and a response (mitigate,...</code>
-4. Read: <code>- [ ] Each mitigation has a requirement ID and a test</code>
+2. Read: <code>- &#91; &#93; Does this change add or alter a data flow, store, role or ext...</code>
+3. Read: <code>- &#91; &#93; New threats have IDs in threats.csv and a response (mitigate,...</code>
+4. Read: <code>- &#91; &#93; Each mitigation has a requirement ID and a test</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```bash
@@ -582,7 +582,7 @@ json.dump(good, open("ai-checked.json", "w"), indent=2)
 1. Read: <code>import json, sys</code>
 2. Read: <code>ELEMENTS = {&quot;user&quot;, &quot;api&quot;, &quot;db&quot;, &quot;sms&quot;, &quot;user-&gt;api&quot;, &quot;api-&gt;db&quot;, &quot;ap...</code>
 3. Read: <code>STRIDE = set(&quot;STRIDE&quot;)</code>
-4. Read: <code>good, bad = [], []</code>
+4. Read: <code>good, bad = &#91;&#93;, &#91;&#93;</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
@@ -645,7 +645,7 @@ def run_tool(name, args, tools, audit):
 **Trace it.**
 1. Read: <code>READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run a...</code>
 2. Read: <code>NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects:...</code>
-3. Read: <code>ok = input(f&quot;Approve {name} {args}? [y/N] &quot;).strip().lower() == &quot;y&quot;</code>
+3. Read: <code>ok = input(f&quot;Approve {name} {args}? &#91;y/N&#93; &quot;).strip().lower() == &quot;y&quot;</code>
 4. Read: <code>audit.append((&quot;denied&quot;, name, args))</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
@@ -682,7 +682,7 @@ evals: threat-model/evals/            # regression prompts that must keep failin
 
 **Trace it.**
 1. Read: <code>feature: support-assistant</code>
-2. Read: <code>untrusted_inputs: [user_message, retrieved_documents, tool_output] ...</code>
+2. Read: <code>untrusted_inputs: &#91;user_message, retrieved_documents, tool_output&#93; ...</code>
 3. Read: <code>- name: read_ticket</code>
 4. Read: <code>worst_case_if_model_is_fooled: reads another customer&#x27;s ticket</code>
 
