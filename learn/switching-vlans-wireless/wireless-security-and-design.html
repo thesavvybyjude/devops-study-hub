@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Wireless security and design</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Radio passes through walls, so anyone nearby can hear. Encryption is the lock. Never use the broken old kind, use WPA3 or WPA2 with a strong passphrase, and keep guests on a separate VLAN.</p></div>
 <div class="lead"><p>Radio waves pass through walls, so anyone nearby can capture your frames; encryption is the only protection. <strong>WEP</strong> is broken and must never be used. <strong>WPA2</strong> with <strong>AES-CCMP</strong> is the long-standing baseline and <strong>WPA3</strong> improves on it: it replaces the pre-shared-key handshake with <strong>SAE</strong>, which resists offline password guessing, and adds forward secrecy. <strong>Personal</strong> mode uses one shared passphrase; <strong>Enterprise</strong> mode uses <strong>802.1X</strong> with a <strong>RADIUS</strong> server so each user has their own credentials and can be removed individually. Turn <strong>WPS</strong> off, and do not rely on hiding the SSID or MAC filtering, which stop nobody.</p>
 <p>Threats include <strong>rogue access points</strong> (an unauthorised AP plugged into your wired network), the <strong>evil twin</strong> (a fake AP copying your SSID) and <strong>deauthentication attacks</strong>; WPA3 and management-frame protection reduce the last. Design starts with a <strong>site survey</strong>: map walls and users, place APs for coverage and capacity (more APs at lower power beats one loud AP), choose non-overlapping channels, map SSIDs to VLANs, and give guests an isolated network with internet-only access.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A site survey shows coverage and walls. | APs are placed and channels chosen. | Each SSID gets the right security mode. | SSIDs are mapped to VLANs. -->
 <!-- ex: 7 -->
 <!-- q: Which Wi-Fi security protocol uses SAE? | protocol = 'WPA___'
-print(protocol) | 3 | The newer one. --></div>
+print(protocol) | 3 | The newer one. -->
+
+<!-- simple: Radio passes through walls, so anyone nearby can hear. Encryption is the lock. Never use the broken old kind, use WPA3 or WPA2 with a strong passphrase, and keep guests on a separate VLAN. -->
+<!-- deep: WEP is broken. WPA2 with AES-CCMP is the baseline, WPA3 adds stronger key exchange (SAE) and protection against offline guessing. WPA2/3-Enterprise uses 802.1X with per-user credentials. Map each SSID to a VLAN, and place access points for overlap and capacity. --></div>
 <p>Radio waves pass through walls, so anyone nearby can capture your frames; encryption is the only protection. <strong>WEP</strong> is broken and must never be used. <strong>WPA2</strong> with <strong>AES-CCMP</strong> is the long-standing baseline and <strong>WPA3</strong> improves on it: it replaces the pre-shared-key handshake with <strong>SAE</strong>, which resists offline password guessing, and adds forward secrecy. <strong>Personal</strong> mode uses one shared passphrase; <strong>Enterprise</strong> mode uses <strong>802.1X</strong> with a <strong>RADIUS</strong> server so each user has their own credentials and can be removed individually. Turn <strong>WPS</strong> off, and do not rely on hiding the SSID or MAC filtering, which stop nobody.</p>
 <p>Threats include <strong>rogue access points</strong> (an unauthorised AP plugged into your wired network), the <strong>evil twin</strong> (a fake AP copying your SSID) and <strong>deauthentication attacks</strong>; WPA3 and management-frame protection reduce the last. Design starts with a <strong>site survey</strong>: map walls and users, place APs for coverage and capacity (more APs at lower power beats one loud AP), choose non-overlapping channels, map SSIDs to VLANs, and give guests an isolated network with internet-only access.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>WEP is broken. WPA2 with AES-CCMP is the baseline, WPA3 adds stronger key exchange (SAE) and protection against offline guessing. WPA2/3-Enterprise uses 802.1X with per-user credentials. Map each SSID to a VLAN, and place access points for overlap and capacity.</p></div>
 <p class="flow"><b>The animation shows:</b> Survey → Place APs → Secure SSIDs → Map to VLANs. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Plan VLANs for a small office</h3><p>A table you can fill in is the best design tool. This script checks that a VLAN plan has no overlapping subnets and shows how many hosts each VLAN can hold.</p>
@@ -61,6 +66,16 @@ clash = [(a, b) for i, a in enumerate(vs) for b in vs[i + 1:] if nets[a].overlap
 print(&quot;overlapping VLAN subnets:&quot;, clash or &quot;none&quot;)
 </code></pre>
 <p>Expected: four VLANs with gateways at the first usable address, host counts 254, 254, 126 and 14, and no overlaps.</p>
+<p><strong>Predict first.</strong> Which VLAN has the fewest usable hosts, and why does the script report none overlapping? <details><summary>Check your prediction</summary>VLAN 40 (servers) with 14 usable hosts on a /28. Each VLAN has its own non-overlapping subnet. I ran it and it printed 254, 254, 126 and 14 usable hosts and 'overlapping VLAN subnets: none'.</details></p>
+<p><strong>Trace it.</strong>
+1. List VLANs with subnets.
+2. Compute usable hosts as 2^(32-prefix)-2.
+3. Compare pairs for overlap.
+4. Print the plan.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">usable = 2 ** (32 - prefix) - ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>2</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which Wi-Fi security protocol uses SAE?</p><pre tabindex="0"><code>protocol = &#x27;WPA___&#x27;
 print(protocol)</code></pre><p class="hint">Hint: The newer one.</p>

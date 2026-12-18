@@ -6,6 +6,7 @@ order: 71
 level: intermediate
 time: 16h
 summary: Addressing from first principles: binary and masks, the block-size method for subnetting, VLSM and CIDR summarisation, IPv6 formats and types, SLAAC, DHCP lease exchange, NAT and PAT, and a fault-finding routine, each with a calculator or simulator you can run
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ You will convert between decimal and binary, find the network, broadcast and usa
 Module 04 gave the quick version aimed at cloud and containers. This module is the slower, exam-level version that matches the CompTIA Network+ addressing objectives and the first half of most networking university courses.
 
 After this lesson you will be able to: turn any IPv4 address and mask into its network, broadcast and host range by hand and with code; split a block into equal and variable-size subnets; summarise a list of routes; read, compress and classify IPv6 addresses; follow a DHCP exchange and a NAT translation; and diagnose the common addressing faults.
+
+**You will be able to:**
+- Find the network, broadcast and usable range of an IPv4 address by hand and by program.
+- Plan subnets with VLSM and summarise routes with CIDR without claiming addresses you do not own.
+- Read and classify IPv6 addresses, and follow DHCP and NAT/PAT step by step.
+- Explain how a wrong mask changes whether a host sends directly or to its gateway.
+
+**Before you start:** You know what an IP address and a prefix like /24 mean ([Networking Essentials](#networking)) and can read binary.
 
 ## Why it matters
 **Before:** an engineer is given 192.168.10.0/24 and told 'make room for sales, engineering, management and two router links'. They guess equal /26 subnets, run out of addresses in sales, waste a whole block on a two-host link, and overlap two ranges that silently break routing weeks later.
@@ -52,6 +61,9 @@ Some ranges mean something special. **Private** addresses (RFC 1918) are not rou
 <!-- q: Which address range is Class C by default? | first_octet_range = '192 to ___'
 print(first_octet_range) | 223 | Class C starts at 192. -->
 
+<!-- simple: An IPv4 address is four numbers from 0 to 255, each made of eight bits, like a house number split into four parts. Some ranges are set aside: private ones for inside a network, loopback for talking to yourself. -->
+<!-- deep: 32 bits in four octets. Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Loopback is 127.0.0.0/8, link-local is 169.254.0.0/16 (what a host gives itself when DHCP fails). Classes are historical, CIDR prefixes replaced them. -->
+
 ### Masks, prefixes and the network/host split
 A **subnet mask** says which bits of the address are the network and which are the host. A 1 in the mask means network, a 0 means host. **255.255.255.0** is the same as **/24** (24 ones). The **network address** is the address **AND** the mask, which sets every host bit to 0. The **broadcast address** sets every host bit to 1. The addresses in between are **usable hosts**.
 
@@ -67,6 +79,9 @@ With h host bits, a subnet holds **2^h addresses and 2^h − 2 usable hosts** (t
 <!-- ex: 1,0 -->
 <!-- q: How many usable hosts does a /26 subnet hold? | host_bits = 32 - ___
 print(2 ** host_bits - 2) | 26 | The host bits are the remainder of 32. -->
+
+<!-- simple: The mask is a stencil: ones mark the network part and zeros mark the host part. Laying it over the address with AND reveals the network. -->
+<!-- deep: Network address = address AND mask. Broadcast = network with all host bits set. Usable hosts = 2^(host bits) - 2. For 192.168.10.100/26 the network is .64, broadcast .127 and 62 usable hosts. -->
 
 ### Subnetting by hand: the block-size method
 Subnetting means borrowing host bits to make more, smaller networks. Borrow **n** bits and you get **2^n subnets**, each with fewer hosts. The fastest paper method uses the **block size**: find the interesting octet (the one where the mask is not 0 or 255), then **block size = 256 − mask value in that octet**. Subnets start at multiples of the block size.
@@ -84,6 +99,9 @@ Example: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so
 <!-- q: What is the block size of the mask 255.255.255.224? | block_size = 256 - ___
 print(block_size) | 224 | 256 minus the mask octet. -->
 
+<!-- simple: Subnetting by block size means slicing the range into equal pieces whose size is 256 minus the mask octet. To find which slice an address is in, divide and round down. -->
+<!-- deep: Borrow n bits for 2^n subnets. Block size = 256 minus the interesting mask octet. For /26 the mask octet is 192 and the block size is 64, so subnets start at 0, 64, 128 and 192. Network is the first address, broadcast the last. -->
+
 ### VLSM and CIDR: right-sizing and summarising
 Equal subnets waste addresses when needs differ. **Variable Length Subnet Masking (VLSM)** uses different masks within one block so each subnet fits its need. The method: list requirements from **largest to smallest**, give each the smallest block that holds hosts plus 2, place them one after another from the start of the block so nothing overlaps, and keep the tail free for growth. Router links become /30 (or /31).
 
@@ -99,6 +117,9 @@ Equal subnets waste addresses when needs differ. **Variable Length Subnet Maskin
 <!-- ex: 3,4 -->
 <!-- q: What prefix summarises four contiguous /24 networks? | prefix = '/___'   # four /24s combine into one shorter prefix
 print(prefix) | 22 | Four blocks need two fewer bits. -->
+
+<!-- simple: VLSM cuts big pieces for big groups and tiny pieces for point-to-point links, so little is wasted. CIDR joins neighbouring blocks into one shorter route, but only if they line up exactly. -->
+<!-- deep: Allocate largest first so blocks stay aligned. Summarising needs contiguous blocks aligned to a power of two. A summary that is too wide claims addresses you do not own and can attract traffic for them. -->
 
 ### IPv6: addresses, types and autoconfiguration
 IPv6 addresses are **128 bits**, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop **leading zeros** in each group, and replace **one run** of all-zero groups with `::` (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.
@@ -116,6 +137,9 @@ Types: **global unicast** (2000::/3, routable on the internet), **link-local** (
 <!-- q: How many times may :: appear in one IPv6 address? | times = ___
 print(times) | 1 | More than once would be ambiguous. -->
 
+<!-- simple: IPv6 addresses are 128 bits written in hex, with shortcuts for runs of zeros. Instead of broadcasts it uses multicast, and it often builds its own interface ID from the MAC. -->
+<!-- deep: Drop leading zeros and replace one run of zero groups with <code>::</code>. Types: loopback ::1, link-local fe80::/10, unique local fc00::/7, multicast ff00::/8, global unicast 2000::/3. EUI-64 inserts ff:fe in the MAC and flips the universal/local bit. A /48 holds 65,536 subnets of /64. -->
+
 ### DHCP: how a host gets its settings
 **DHCP** (Dynamic Host Configuration Protocol) hands out an IP address, mask, default gateway, DNS servers and other options on a **lease**. The client has no address yet, so it uses broadcasts: **Discover** (is there a server?), **Offer** (here is an address), **Request** (I accept that one), **Acknowledge** (it is yours for the lease time). Remember **DORA**. At half the lease time the client asks to **renew**; if the lease expires the address returns to the pool.
 
@@ -131,6 +155,9 @@ An administrator defines a **scope** (the address pool, mask, gateway, DNS, leas
 <!-- ex: 6 -->
 <!-- q: What does the D in DORA stand for? | first_message = '___'
 print(first_message) | Discover | The client's first broadcast. -->
+
+<!-- simple: DHCP is a hotel desk that lends you a room (address) for a limited time. If you leave without checking out, the lease expires and the room goes back in the pool. -->
+<!-- deep: DORA over UDP 67 and 68 delivers address, mask, gateway and DNS on a lease. Clients renew at about half the lease time. Reservations pin an address to a MAC. A relay agent forwards requests across routers. A full pool leaves new clients with no address. -->
 
 ### NAT and PAT: sharing public addresses
 **NAT** (Network Address Translation) rewrites addresses as packets cross a router, usually so private hosts can reach the internet through public addresses. **Static NAT** maps one private address to one public address (for a server). **Dynamic NAT** takes a public address from a pool. **PAT** (Port Address Translation, also called NAT overload) maps many private hosts onto **one public address** by giving each connection a different **source port**; the router keeps a translation table to send replies back to the right host. This is what your home router does, and it is why IPv4 lasted so long.
@@ -148,6 +175,9 @@ NAT has costs. Outside hosts cannot start a connection to a private host unless 
 <!-- q: Which NAT type maps many private hosts onto one public IP using ports? | nat_type = '___'
 print(nat_type) | PAT | Also called overload. -->
 
+<!-- simple: NAT is a receptionist swapping private desk numbers for one public number on outgoing calls, and remembering which reply belongs to whom. PAT tells conversations apart by port number. -->
+<!-- deep: PAT (overload) rewrites source address and port and records the mapping in a table. Replies are matched by the translated port. Unsolicited inbound packets have no entry and are dropped unless a port forward exists. NAT is not a firewall, though it behaves a little like one. -->
+
 ### Address design and troubleshooting
 A good plan is boring. Give each VLAN or site its own block, leave room to grow (aim for about half empty at the start), reserve the first or last addresses for gateways and infrastructure, and **document everything** in a spreadsheet or an IPAM tool so overlaps are found before they hurt. Keep the scheme consistent: for example the third octet matches the VLAN ID.
 
@@ -163,6 +193,9 @@ For faults, work from the host outward. **169.254.x.x** means DHCP failed. **Can
 <!-- ex: 9,8 -->
 <!-- q: Which address range appears when DHCP fails on a Windows or Linux client? | range = '169.254.0.0/___'
 print(range) | 16 | The link-local block. -->
+
+<!-- simple: A good address plan is boring: one block per site or VLAN, spare room to grow, and fixed spots for gateways and servers. When something breaks, check address, mask, gateway and DNS in that order. -->
+<!-- deep: Give each VLAN or site its own block, aim to start about half empty, reserve the first address for the gateway and document everything. Troubleshoot: <code>ip -br addr</code>, then route and gateway reachability, then DNS. A wrong mask is a classic cause of one-way or partial connectivity. -->
 
 ## Commands and examples
 ### IPv4 in binary: network, broadcast and hosts
@@ -191,6 +224,21 @@ print("matches the ipaddress module")
 ```
 Expected: network 192.168.10.64, broadcast 192.168.10.127, usable hosts 62, and the library agrees.
 
+**Predict first.** For 192.168.10.100/26, what are the network and broadcast addresses? <details><summary>Check your prediction</summary>Network 192.168.10.64, broadcast 192.168.10.127, usable 65 to 126, which is 62 hosts. I ran the program and it matched Python's ipaddress module.</details>
+
+**Trace it.**
+1. Convert to binary.
+2. Build the mask for 26 ones.
+3. AND them to get the network.
+4. Set all host bits for the broadcast.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+network = ip & mask
+broadcast = network | (~mask & 0x___)
+```
+<details><summary>Check the blanks</summary><code>FFFFFFFF</code></details>
+
 ### The block-size method as a program
 Subnet 192.168.10.0/24 into four equal subnets using the paper method, and place an address into its subnet by division.
 ```python
@@ -214,6 +262,21 @@ print(f"host .{host} belongs to the subnet starting at .{(host // block) * block
 ```
 Expected: four subnets starting at .0, .64, .128 and .192 and host .100 in the .64 subnet.
 
+**Predict first.** Which subnet does host .100 belong to when a /24 is split into four? <details><summary>Check your prediction</summary>The subnet starting at .64 (the /26 block 64 to 127). Block size is 64 because the mask octet is 192. I ran it and it printed that.</details>
+
+**Trace it.**
+1. Borrow 2 bits to get 4 subnets.
+2. Block size is 256 minus 192.
+3. List the starts 0, 64, 128, 192.
+4. Divide .100 by 64 and round down.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+block = 256 - ___
+start = (host // block) * block
+```
+<details><summary>Check the blanks</summary><code>192</code></details>
+
 ### Subnet by host count: how many bits do I need?
 Given the number of hosts you must support, find the smallest prefix, and check how many hosts fit.
 ```python
@@ -228,6 +291,21 @@ for need in (2, 12, 30, 31, 100, 500, 1000):
     print(f"{need:5d} hosts needs /{p:<2d} ({2 ** (32 - p) - 2} usable, {2 ** (32 - p) - 2 - need} spare)")
 ```
 Expected: 30 hosts fits a /27, 31 hosts needs a /26 (the classic off-by-one trap), 100 needs a /25 and 500 needs a /23.
+
+**Predict first.** Why does 31 hosts need a /26 and not a /27? <details><summary>Check your prediction</summary>A /27 has only 30 usable addresses, so 31 does not fit. A /26 gives 62, with 31 spare. The program printed that, and 12 hosts needed /28.</details>
+
+**Trace it.**
+1. Add 2 for network and broadcast.
+2. Find the smallest power of two that fits.
+3. Subtract the host bits from 32.
+4. Check spare capacity.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+bits = math.ceil(math.log2(hosts + ___))
+prefix = 32 - bits
+```
+<details><summary>Check the blanks</summary><code>2</code></details>
 
 ### A VLSM planner
 Allocate subnets for five requirements inside 192.168.10.0/24, largest first, and confirm there are no overlaps.
@@ -259,6 +337,20 @@ print(f"used {used} of {pool.num_addresses} addresses; free tail starts at {ipad
 ```
 Expected: /25 for Sales, /26 for Engineering, /27 for Management and two /30 links, in order, with no overlaps and a free tail.
 
+**Predict first.** Why allocate the largest subnet first? <details><summary>Check your prediction</summary>Large blocks need alignment, so placing them first leaves smaller blocks to fill the gaps without overlap. I ran it: Sales got /25, Engineering /26, Management /27, two /30 links, using 232 of 256 addresses with no overlaps.</details>
+
+**Trace it.**
+1. Sort requirements largest first.
+2. Find the prefix for each.
+3. Assign the next aligned block.
+4. Check for overlaps.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+needs.sort(key=lambda r: r[1], reverse=___)
+```
+<details><summary>Check the blanks</summary><code>True</code></details>
+
 ### Summarise routes with CIDR
 Combine contiguous blocks into one prefix, and see what goes wrong when blocks do not line up.
 ```python
@@ -280,6 +372,20 @@ print("collapse keeps them apart:", list(ipaddress.collapse_addresses(gappy)))
 print("one covering summary:", s, "covers", s.num_addresses, "addresses but you only own", sum(n.num_addresses for n in gappy))
 ```
 Expected: 10.1.0.0/22 for the contiguous case, and for the gappy case a covering /21 that includes addresses you do not own, which is why summaries need aligned contiguous blocks.
+
+**Predict first.** When can several routes be summarised into one? <details><summary>Check your prediction</summary>When they are contiguous and aligned: four /24s from 10.1.0.0 became 10.1.0.0/22. A forced summary of 10.1.0.0/21 would cover 2048 addresses while you own only 768. I ran it and printed those.</details>
+
+**Trace it.**
+1. List the routes.
+2. Collapse if contiguous.
+3. Notice the gap case.
+4. Compare a covering summary with what you own.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ipaddress.___(routes)
+```
+<details><summary>Check the blanks</summary><code>collapse_addresses</code></details>
 
 ### Read and classify IPv6 addresses
 Compress and expand addresses, classify their type, build an EUI-64 interface identifier and count /64 subnets in a /48.
@@ -308,6 +414,20 @@ print("EUI-64 for 3c:22:fb:12:ab:cd ->", eui64("3c:22:fb:12:ab:cd"))
 print("a /48 contains", 2 ** (64 - 48), "subnets of size /64")
 ```
 Expected: the compressed form 2001:db8::ff00:42:8329, the right type for each address (note that Python treats 2001:db8:: as documentation space), the EUI-64 identifier 3e22:fbff:fe12:abcd, and 65536 subnets in a /48.
+
+**Predict first.** What does the EUI-64 identifier for 3c:22:fb:12:ab:cd start with? <details><summary>Check your prediction</summary><code>3e22:fbff:fe12:abcd</code>: ff:fe is inserted in the middle and the universal/local bit is flipped, turning 3c into 3e. I ran it and printed that, plus 65536 /64 subnets in a /48.</details>
+
+**Trace it.**
+1. Split the MAC in half.
+2. Insert ff:fe.
+3. Flip the second-lowest bit of the first byte.
+4. Read the result as four groups.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+first ^= 0x___
+```
+<details><summary>Check the blanks</summary><code>02</code></details>
 
 ### A DHCP server in 40 lines
 Watch DORA, a reservation, lease renewal, exhaustion and expiry on a simulated clock.
@@ -338,6 +458,20 @@ for t, mac in [(0, "laptop"), (5, "phone"), (6, "printer"), (7, "tablet"), (30, 
 ```
 Expected: the first two clients take pool addresses, the printer gets its reservation, the tablet is refused when the pool is empty, the laptop renews at t=30, and at t=65 the phone's lease has expired so the tablet succeeds.
 
+**Predict first.** Why does the tablet get no address at t=7 but one at t=65? <details><summary>Check your prediction</summary>The pool of three addresses was full until the phone's 60-second lease expired at t=65 and its address returned to the pool. I ran it and it printed that.</details>
+
+**Trace it.**
+1. Offer from the free pool.
+2. A reservation pins the printer.
+3. Leases expire.
+4. Returned addresses can be reused.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if now >= lease_end: pool.append(___)
+```
+<details><summary>Check the blanks</summary><code>ip</code></details>
+
 ### A NAT and PAT translation table
 Two private hosts reach the same server through one public address. Watch the router pick unique source ports, map replies back, and drop an unsolicited inbound packet.
 ```python
@@ -361,6 +495,20 @@ print(nat.inbound(40009, "198.51.100.99", 22))
 ```
 Expected: the two hosts use the same private source port but get public ports 40000 and 40001, the reply maps back to the second host, and the unsolicited packet is dropped.
 
+**Predict first.** What happens to an unsolicited packet to port 40009? <details><summary>Check your prediction</summary>It is dropped, because no translation entry exists for it. Replies to ports 40000 and 40001 map back to the two private hosts. I ran it and it printed those lines.</details>
+
+**Trace it.**
+1. Assign a unique public source port.
+2. Store the mapping.
+3. Look up replies by port.
+4. Drop packets with no entry.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+table[public_port] = (___, private_port)
+```
+<details><summary>Check the blanks</summary><code>private_ip</code></details>
+
 ### Check and debug addressing on Ubuntu
 The routine from the troubleshooting concept, as commands.
 ```bash
@@ -373,6 +521,22 @@ sudo arping -D -c 2 -I eth0 192.168.1.50   # duplicate address detection (replac
 resolvectl status | head -20        # which DNS servers are in use
 ```
 Not run here: the output depends on your own network. Run the commands in order and stop at the first one that fails; that is where the fault is.
+
+**Predict first.** Which command shows whether the interface has the right address and mask? <details><summary>Check your prediction</summary><code>ip -br addr</code>. Then <code>ip route</code> shows the gateway and a ping tests it. Not run here: the workspace has no real network.</details>
+
+**Trace it.**
+1. Check the address.
+2. Check the default route.
+3. Ping the gateway.
+4. Test DNS.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ip -br ___
+ip ___
+ping -c 2 "$GW"
+```
+<details><summary>Check the blanks</summary><code>addr</code>, <code>route</code></details>
 
 ### Does this host send directly or via the gateway?
 A host decides by comparing its own network with the destination's. A wrong mask changes the answer, which is how a mask error splits a LAN.
@@ -388,6 +552,20 @@ print("wrong /26 mask ->", next_hop("192.168.10.20/26", "192.168.10.200", "192.1
 print("remote network ->", next_hop("192.168.10.20/24", "10.9.9.9", "192.168.10.1"))
 ```
 Expected: the first and third lines behave normally; with the wrong /26 mask the host thinks .200 is remote and sends it to the gateway, which is one way a wrong mask causes odd, partial connectivity.
+
+**Predict first.** Why does the wrong /26 mask send traffic via the gateway? <details><summary>Check your prediction</summary>With /26 the destination looks like a different network, so the host sends to the gateway instead of ARPing it directly. I ran it: the correct /24 delivered directly, the /26 went via 192.168.10.1.</details>
+
+**Trace it.**
+1. Compute the host's network.
+2. Compute the destination's network with the same mask.
+3. Same means direct.
+4. Different means via the gateway.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+same = ipaddress.ip_interface(f"{src}/{prefix}").___ == ipaddress.ip_network(f"{dst}/{prefix}", strict=False)
+```
+<details><summary>Check the blanks</summary><code>network</code></details>
 
 ## Try it
 ### Lab 1: Subnet by hand, then check
@@ -535,6 +713,27 @@ Goal: meet link-local and global addresses.
 - [ ] DNS names fail but IPs work
 - [ ] The link light is off
 > A mask that is too long or short mislabels hosts as remote or local.
+
+### Recall (Switching, VLANs and Wireless): why does each VLAN usually get its own subnet?
+- [x] It is its own broadcast domain
+- [ ] It speeds up the cable
+- [ ] It encrypts traffic
+- [ ] It removes the need for a gateway
+> A VLAN is a broadcast domain, and a subnet maps neatly to one.
+
+### Recall (Network Devices and Media): which device decides by the destination IP?
+- [x] Router
+- [ ] Hub
+- [ ] Repeater
+- [ ] Switch
+> Routers work at layer 3.
+
+### Recall (Networking Essentials): which range is private?
+- [x] 192.168.0.0/16
+- [ ] 8.8.8.0/24
+- [ ] 1.1.1.0/24
+- [ ] 203.0.113.0/24 as a real internet block
+> RFC 1918 reserves 10/8, 172.16/12 and 192.168/16 for private use.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

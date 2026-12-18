@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Virtual networks, overlays and SDN</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Virtual machines share one physical server, and virtual networks stretch layer 2 over layer 3 with overlays. Software-defined networking separates the brain that decides from the boxes that forward.</p></div>
 <div class="lead"><p>Virtualisation puts many virtual machines on one physical server. A <strong>Type 1 hypervisor</strong> runs directly on hardware (ESXi, KVM, Hyper-V) and is the data-centre standard; a <strong>Type 2 hypervisor</strong> runs on top of a normal operating system (VirtualBox, VMware Workstation) and suits laptops. Inside the host, a <strong>virtual switch</strong> connects VM network cards to each other and to physical NICs, and supports VLANs. Containers reach the network through bridges, namespaces and overlays (module 08).</p>
 <p>Traditional VLANs are limited to 4094 segments and to one layer 2 domain. <strong>Overlay networks</strong> such as <strong>VXLAN</strong> wrap the original Ethernet frame in a UDP packet (port 4789) with a 24-bit <strong>VNI</strong> identifier, giving about 16 million segments over any routed network, at the cost of roughly 50 bytes of overhead per packet, so the underlay MTU must be raised. <strong>Software-defined networking (SDN)</strong> separates the <strong>control plane</strong> (decisions, run by a central controller) from the <strong>data plane</strong> (forwarding in switches), so policy is configured through APIs and automation, the same way you configure servers. Cloud virtual networks (VPCs) are SDN offered as a service.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A VM sends a frame. | The virtual switch handles it. | The overlay wraps it for the underlay. | The remote host unwraps it for the other VM. -->
 <!-- ex: 8 -->
 <!-- q: How many bits is the VXLAN network identifier? | bits = ___
-print(bits, 'bits ->', 2 ** bits, 'segments') | 24 | About 16 million. --></div>
+print(bits, 'bits ->', 2 ** bits, 'segments') | 24 | About 16 million. -->
+
+<!-- simple: Virtual machines share one physical server, and virtual networks stretch layer 2 over layer 3 with overlays. Software-defined networking separates the brain that decides from the boxes that forward. -->
+<!-- deep: A Type 1 hypervisor runs on hardware, and a virtual switch connects VMs. VXLAN wraps Ethernet frames in UDP with 50 bytes of overhead, so the underlay MTU must be larger. SDN splits the control plane from the data plane. --></div>
 <p>Virtualisation puts many virtual machines on one physical server. A <strong>Type 1 hypervisor</strong> runs directly on hardware (ESXi, KVM, Hyper-V) and is the data-centre standard; a <strong>Type 2 hypervisor</strong> runs on top of a normal operating system (VirtualBox, VMware Workstation) and suits laptops. Inside the host, a <strong>virtual switch</strong> connects VM network cards to each other and to physical NICs, and supports VLANs. Containers reach the network through bridges, namespaces and overlays (module 08).</p>
 <p>Traditional VLANs are limited to 4094 segments and to one layer 2 domain. <strong>Overlay networks</strong> such as <strong>VXLAN</strong> wrap the original Ethernet frame in a UDP packet (port 4789) with a 24-bit <strong>VNI</strong> identifier, giving about 16 million segments over any routed network, at the cost of roughly 50 bytes of overhead per packet, so the underlay MTU must be raised. <strong>Software-defined networking (SDN)</strong> separates the <strong>control plane</strong> (decisions, run by a central controller) from the <strong>data plane</strong> (forwarding in switches), so policy is configured through APIs and automation, the same way you configure servers. Cloud virtual networks (VPCs) are SDN offered as a service.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A Type 1 hypervisor runs on hardware, and a virtual switch connects VMs. VXLAN wraps Ethernet frames in UDP with 50 bytes of overhead, so the underlay MTU must be larger. SDN splits the control plane from the data plane.</p></div>
 <p class="flow"><b>The animation shows:</b> VM → Virtual switch → Overlay tunnel → Remote VM. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Everyday service and monitoring commands on Ubuntu</h3><p>A quick service check, DNS investigation, certificate check and a look at logs, for your own machines.</p>
@@ -58,6 +63,17 @@ chronyc tracking                                       # is the clock synchronis
 journalctl -p warning --since &quot;1 hour ago&quot; | tail -20  # recent warnings and worse
 </code></pre>
 <p>Not run here: it needs internet access and your own system's services. Read each result and say which layer of the stack it tells you about.</p>
+<p><strong>Predict first.</strong> Which command lists the listening services and the programs behind them? <details><summary>Check your prediction</summary><code>sudo ss -tulpn</code>. Not run here: it needs a real machine with services running.</details></p>
+<p><strong>Trace it.</strong>
+1. List listeners.
+2. Query DNS.
+3. Check a certificate.
+4. Read logs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ss -___
+dig example.com MX +short
+</code></pre>
+<details><summary>Check the blanks</summary><code>tulpn</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many bits is the VXLAN network identifier?</p><pre tabindex="0"><code>bits = ___
 print(bits, &#x27;bits -&gt;&#x27;, 2 ** bits, &#x27;segments&#x27;)</code></pre><p class="hint">Hint: About 16 million.</p>

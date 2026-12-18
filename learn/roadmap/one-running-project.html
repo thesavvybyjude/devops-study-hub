@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">2. Roadmap &amp; Career Path</a></nav>
 <article><h1>Project-based learning: one app, every phase</h1>
 <p class="meta">Module 2 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Every lesson in this hub ends with a lab that takes one app through that lesson's part of the pipeline. Use the same app all the way. Start small: a status board API that shows whether a few services are up. By the end it will be: version-controlled (06), containerised (07), scanned and signed (08), built and tested by a pipeline (09), released safely (12), deployed to cloud infrastructure created by Terraform (13, 15), running on Kubernetes (17), hardened (18), monitored (19) with SLOs (20), security-gated (21) and optionally given an AI runbook helper (25). Nothing is more convincing in an interview than "here is the repository, here is the pipeline run, here is the dashboard."</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Use one app all the way through, like building one house room by room instead of starting ten houses. Each lesson adds a new part: version control, a container, a pipeline, cloud, monitoring. At the end you have a finished thing that you can show.</p></div>
+<div class="lead"><p>Every lesson in this hub ends with a lab that takes one app through that lesson's part of the pipeline. Use the same app all the way. Start small: a status board API that shows whether a few services are up. By the end it will be: version-controlled (06), containerised (07), scanned and signed (08), built and tested by a pipeline (09), released safely (12), deployed to cloud infrastructure created by Terraform (13, 15), running on Kubernetes (17), hardened (18), monitored (19) with SLOs (20), security-gated (21) and optionally given an AI runbook helper (25). Nothing is more convincing in an interview than "here is the repository, here is the pipeline run, here is the dashboard."</p>
+<!-- simple: Use one app all the way through, like building one house room by room instead of starting ten houses. Each lesson adds a new part: version control, a container, a pipeline, cloud, monitoring. At the end you have a finished thing that you can show. -->
+<!-- deep: A single running project makes every lab cumulative. A small status-board API is enough, because the interesting work is the delivery around it. The project becomes the portfolio evidence and the test bed for every later tool. --></div>
 <p>Picture a small house that you keep extending. First the foundations, then walls, then plumbing, then a solar panel. You never start a new house, so every lesson adds to something you can already walk through.</p>
 <p>That is the running project. It is a tiny status board API that shows whether a few services are up. Every module ends with a lab that takes this same app one step further. In module 06 it goes into Git. In 07 it becomes a container image. In 08 the image is scanned and signed. In 09 a pipeline builds and tests it on every push. In 12 it is released safely. In 15 Terraform builds its cloud home. In 17 it runs on Kubernetes, in 19 it is monitored, and in 21 security checks guard it.</p>
 <p>The folders you create now match the modules: app, docker, .github/workflows, infra/terraform, k8s, monitoring and docs/adr. A Makefile gives the whole project one honest front door, such as make test and make run.</p>
 <p>The payoff is the interview. 'Here is the repository, here is the pipeline run, here is the dashboard' is a stronger answer than a list of twenty tool names.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A single running project makes every lab cumulative. A small status-board API is enough, because the interesting work is the delivery around it. The project becomes the portfolio evidence and the test bed for every later tool.</p></div>
 <p class="flow"><b>The animation shows:</b> statusboard → Git repo → Image 07 → Pipeline 09 → Kubernetes 17 → Monitoring 19. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Lay out the running project repository</h3><p>This layout grows as you go through the modules. Create the folders now, fill them later.</p>
@@ -45,6 +49,16 @@ printf '.env\n*.tfstate\n*.tfstate.*\n.terraform/\n__pycache__/\n' &gt; .gitigno
 find . -maxdepth 2 -type d | sort            # preview the tree
 </code></pre>
 <p>Which folder is for which module: <code>app</code> (06), <code>docker</code> (07, 08), <code>.github/workflows</code> (09), <code>infra/terraform</code> (13, 15), <code>k8s</code> (17, 18), <code>monitoring</code> (19, 20), <code>docs/adr</code> (23).</p>
+<p><strong>Predict first.</strong> Which patterns in <code>.gitignore</code> protect secrets and state? <details><summary>Check your prediction</summary><code>.env</code> keeps local secrets out of Git, and <code>*.tfstate</code> plus <code>.terraform/</code> keep Terraform state and plugins out, because state can contain secret values.</details></p>
+<p><strong>Trace it.</strong>
+1. The first <code>mkdir -p</code> creates the project folder and enters it.
+2. The second creates the sub-folders for app, docker, infra, k8s, monitoring, docs and scripts.
+3. <code>touch</code> creates empty README, Makefile and .gitignore.
+4. <code>printf</code> writes the ignore patterns.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">printf '.___\n*.tfstate\n.terraform/\n' &gt; .gitignore
+</code></pre>
+<details><summary>Check the blanks</summary><code>env</code></details>
 <h3>One-command workflow with a Makefile</h3><p>A Makefile is a tiny, honest interface to the project. Later labs add <code>scan</code>, <code>deploy</code> and others.</p>
 <pre tabindex="0"><code class="language-makefile"># ~/devops-hub/projects/statusboard/Makefile
 .PHONY: run test lint
@@ -58,6 +72,22 @@ test:                        # run the unit tests with the standard library only
 lint:                        # basic syntax check of every Python file
     python3 -m compileall -q app
 </code></pre>
+<p><strong>Predict first.</strong> Why does a Makefile need a literal tab before each recipe line? <details><summary>Check your prediction</summary>Because <code>make</code> treats a line that starts with a tab as part of a recipe. Spaces break it. The targets <code>run</code>, <code>test</code> and <code>lint</code> then give one short command each.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>.PHONY</code> says the targets are not files.
+2. <code>make run</code> starts the app.
+3. <code>make test</code> runs the standard-library tests.
+4. <code>make lint</code> runs basic checks.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">.___: run test lint
+
+run:
+    python3 app/main.py
+
+test:
+    python3 -m ___ discover -s app -v
+</code></pre>
+<details><summary>Check the blanks</summary><code>PHONY</code>, <code>unittest</code></details>
 <h3>Create the GitHub repo and one issue per phase</h3><p>The GitHub CLI turns the roadmap into trackable issues. Authenticate first with <code>gh auth login</code>.</p>
 <pre tabindex="0"><code class="language-bash">cd ~/devops-hub/projects/statusboard
 git add -A &amp;&amp; git commit -m &quot;chore: project skeleton&quot;          # first commit
@@ -71,6 +101,17 @@ for p in &quot;Phase 1 Foundations (03-06)&quot; &quot;Phase 2 Containers (07-08
 done
 gh issue list --label roadmap       # confirm the eight issues exist
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>gh repo create ... --push</code> add to what <code>git commit</code> already did? <details><summary>Check your prediction</summary>It creates the repository on GitHub, sets the remote and pushes your existing commit in one go. The commit itself was only local. Not run here: it needs a GitHub login.</details></p>
+<p><strong>Trace it.</strong>
+1. Commit the skeleton locally.
+2. Create the GitHub repository from the current folder.
+3. Create a label and one issue per phase.
+4. The board now shows the whole path.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git add -A &amp;&amp; git commit -m &quot;chore: project skeleton&quot;
+gh repo ___ statusboard --public --source=. --remote=origin --___
+</code></pre>
+<details><summary>Check the blanks</summary><code>create</code>, <code>push</code></details>
 <h2>Try it</h2><p>Run the mkdir and touch lines to create the statusboard layout, then print it with find. It worked if find lists app, docker, infra, k8s, monitoring and docs folders.</p>
 <h2>Exercise</h2><p>Complete the folder name that holds your architecture decision records.</p><pre tabindex="0"><code>mkdir -p app docker .github/workflows infra/terraform k8s monitoring docs/___</code></pre><p class="hint">Hint: Three letters, short for architecture decision record.</p>
 <p class="cta"><a class="btn" href="../../#roadmap/one-running-project">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

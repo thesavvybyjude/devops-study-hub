@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Pull requests, code review and branch protection</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals are recorded. Branch protection (GitHub "rulesets" or classic branch protection rules) enforces the process: no direct pushes to <code>main</code>, a PR with a minimum number of approvals, required status checks, resolved conversations, no force pushes or deletions. CODEOWNERS names who must review which paths. Together these make <code>main</code> always deployable and give you an audit trail.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A pull request is a polite request: please merge my branch. It is where tests run, people comment and approvals are recorded. Branch protection turns the polite habits into rules the system enforces.</p></div>
+<div class="lead"><p>A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals are recorded. Branch protection (GitHub "rulesets" or classic branch protection rules) enforces the process: no direct pushes to <code>main</code>, a PR with a minimum number of approvals, required status checks, resolved conversations, no force pushes or deletions. CODEOWNERS names who must review which paths. Together these make <code>main</code> always deployable and give you an audit trail.</p>
+<!-- simple: A pull request is a polite request: please merge my branch. It is where tests run, people comment and approvals are recorded. Branch protection turns the polite habits into rules the system enforces. -->
+<!-- deep: A PR hosts the discussion, status checks and review approvals. Branch protection or rulesets can require passing checks, approving reviews, up-to-date branches and block force pushes. Rules in code are stronger than team promises, and admins can be included in them. --></div>
 <p>A pull request is like handing a draft to a colleague with the words 'please look this over before it goes in the book'. You ask to merge one branch into another, and the team can discuss, test and approve the change first.</p>
 <p>The PR page is where several things happen at once. Tests run automatically, reviewers leave comments, and approvals are recorded. That record becomes your audit trail.</p>
 <p><strong>Branch protection</strong>, set up as GitHub rulesets or classic rules, makes the process compulsory. Typical rules are:</p>
@@ -44,6 +47,7 @@
 <p><code>CODEOWNERS</code> is a file that names who must review which paths, for example the <code>/infra/</code> folder. With 'require code owner review' switched on, those people are asked automatically and must approve.</p>
 <p>Together these rules keep <code>main</code> always deployable. From the terminal, the daily loop is <code>git push -u origin feature/percentage</code>, then <code>gh pr create --fill</code>, then <code>gh pr merge --squash --delete-branch</code> after approval.</p>
 <p>Note that free private repositories may not enforce rulesets, while public ones do.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A PR hosts the discussion, status checks and review approvals. Branch protection or rulesets can require passing checks, approving reviews, up-to-date branches and block force pushes. Rules in code are stronger than team promises, and admins can be included in them.</p></div>
 <p class="flow"><b>The animation shows:</b> You → Feature branch → Pull request → Reviewer → CI checks → main. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Feature-branch and pull-request flow</h3><p>The daily loop on most teams.</p>
@@ -58,6 +62,18 @@ gh pr merge --squash --delete-branch                 # after approval; keeps mai
 git switch main &amp;&amp; git pull --rebase                 # sync your local main
 git branch -d feature/percentage                     # delete the local branch
 </code></pre>
+<p><strong>Predict first.</strong> Why start with <code>git pull --rebase</code> on main before making a feature branch? <details><summary>Check your prediction</summary>So the branch starts from the latest main and avoids needless merge commits. The branch is then pushed with <code>-u</code> and a pull request opened. Not run here: it needs a remote.</details></p>
+<p><strong>Trace it.</strong>
+1. Update main.
+2. Create a branch for one task.
+3. Commit and push the branch.
+4. Open a pull request.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git switch main &amp;&amp; git pull ___
+git switch -c feature/percentage
+git push -___ origin feature/percentage
+</code></pre>
+<details><summary>Check the blanks</summary><code>--rebase</code>, <code>u</code></details>
 <h3>Protect main from the command line</h3><p>Branch protection can also be scripted with the GitHub CLI and API (you need admin rights on the repo; on private repos the Free plan may not enforce rules, public repos always can).</p>
 <pre tabindex="0"><code class="language-bash">gh api -X PUT repos/YOU/calculator/branches/main/protection \
   -H &quot;Accept: application/vnd.github+json&quot; \
@@ -73,6 +89,20 @@ git branch -d feature/percentage                     # delete the local branch
 EOT
 git push origin main   # direct push should now be rejected (if you are not bypassing as admin)
 </code></pre>
+<p><strong>Predict first.</strong> What do you need before this command can succeed? <details><summary>Check your prediction</summary>Admin rights on the repository (and a plan that enforces rules on private repos). Not run here: it needs a GitHub token and a real repository.</details></p>
+<p><strong>Trace it.</strong>
+1. Call the branch protection API.
+2. Send a JSON body of rules.
+3. Require reviews and checks.
+4. Block force pushes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gh api -X ___ repos/YOU/calculator/branches/main/protection \
+  -H &quot;Accept: application/vnd.github+json&quot; \
+  --input - &lt;&lt;'EOT'
+{}
+EOT
+</code></pre>
+<details><summary>Check the blanks</summary><code>PUT</code></details>
 <h3>Audit repository access with the GitHub API</h3><p>A small script for access reviews and offboarding: list who has read access. Keep the token in an environment variable, never in the script.</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 # usage: ./list-users.sh OWNER REPO   (needs: sudo apt install -y jq curl)
@@ -83,6 +113,17 @@ curl -s -H &quot;Authorization: Bearer ${GITHUB_TOKEN}&quot; \
   &quot;https://api.github.com/repos/$1/$2/collaborators&quot; |        # note: api.github.com, not github.com
   jq -r '.[] | select(.permissions.pull == true) | .login'    # keep only users with read access
 </code></pre>
+<p><strong>Predict first.</strong> Where does the token come from and why is it never written in the script? <details><summary>Check your prediction</summary>From an environment variable. A token in a script ends up in version control and history. The script lists who has access for access reviews and offboarding. Not run here: it needs a token.</details></p>
+<p><strong>Trace it.</strong>
+1. Check two arguments.
+2. Read the token from the environment.
+3. Call the API for collaborators.
+4. Print one line per user.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">[ &quot;$#&quot; -ne ___ ] &amp;&amp; { echo &quot;usage: $0 owner repo&quot;; exit 1; }
+: &quot;${GITHUB_TOKEN:?export GITHUB_TOKEN first}&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>2</code></details>
 <h2>Try it</h2><p>On a practice repo, push a feature branch and run <code>gh pr create --fill</code>. The command prints a URL, and opening it shows your pull request.</p>
 <h2>Exercise</h2><p>Open a pull request from the terminal, filling the title and body from your commits.</p><pre tabindex="0"><code>gh pr ___ --fill --base main</code></pre><p class="hint">Hint: You are making a brand new pull request.</p>
 <p class="cta"><a class="btn" href="../../#git/pull-requests">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

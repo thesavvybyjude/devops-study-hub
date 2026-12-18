@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Monitoring: SNMP, syslog, flow data and packet capture</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Four ways to watch a network: ask devices for counters (SNMP), read their diary (syslog), count conversations (flow data) and, as a last resort, listen to everything (packet capture).</p></div>
 <div class="lead"><p>Monitoring gives you four complementary views. <strong>SNMP</strong> (Simple Network Management Protocol) lets a manager <strong>poll</strong> devices for counters (interface bytes, errors, CPU, temperature) identified by <strong>OIDs</strong>, and lets devices send <strong>traps</strong> when something happens. Use <strong>SNMPv3</strong> with authentication and encryption; v1 and v2c send a community string in clear text. <strong>Syslog</strong> collects log messages with a <strong>facility</strong> and a <strong>severity</strong> from 0 (emergency) to 7 (debug); ship logs to a central server so they survive a failed device and can be correlated. <strong>Flow data</strong> (NetFlow, sFlow, IPFIX) summarises conversations (who talked to whom, on which ports, how many bytes), which answers 'what is using the bandwidth' without storing every packet. <strong>Packet capture</strong> (tcpdump, Wireshark) is the microscope for the final detail.</p>
 <p>What to watch: <strong>availability</strong> (is it up), <strong>utilisation</strong> (percent of capacity), <strong>errors and discards</strong> (CRC errors mean a bad cable, discards mean congestion), <strong>latency, jitter and loss</strong>, and device health. Alert on conditions that need a human, and tune out noise, or the real alert will be ignored.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Devices expose counters and logs. | A collector gathers them. | Dashboards and alerts show what matters. | An engineer investigates. -->
 <!-- ex: 3,4 -->
 <!-- q: What is the most severe syslog level number? | most_severe = ___
-print(most_severe) | 0 | Emergency. --></div>
+print(most_severe) | 0 | Emergency. -->
+
+<!-- simple: Four ways to watch a network: ask devices for counters (SNMP), read their diary (syslog), count conversations (flow data) and, as a last resort, listen to everything (packet capture). -->
+<!-- deep: SNMP polls counters such as interface octets, and SNMPv3 adds authentication and encryption. Syslog collects event messages by severity. NetFlow or IPFIX summarise who talked to whom. Packet capture is the most detail and the most data, so use it for short, targeted looks. --></div>
 <p>Monitoring gives you four complementary views. <strong>SNMP</strong> (Simple Network Management Protocol) lets a manager <strong>poll</strong> devices for counters (interface bytes, errors, CPU, temperature) identified by <strong>OIDs</strong>, and lets devices send <strong>traps</strong> when something happens. Use <strong>SNMPv3</strong> with authentication and encryption; v1 and v2c send a community string in clear text. <strong>Syslog</strong> collects log messages with a <strong>facility</strong> and a <strong>severity</strong> from 0 (emergency) to 7 (debug); ship logs to a central server so they survive a failed device and can be correlated. <strong>Flow data</strong> (NetFlow, sFlow, IPFIX) summarises conversations (who talked to whom, on which ports, how many bytes), which answers 'what is using the bandwidth' without storing every packet. <strong>Packet capture</strong> (tcpdump, Wireshark) is the microscope for the final detail.</p>
 <p>What to watch: <strong>availability</strong> (is it up), <strong>utilisation</strong> (percent of capacity), <strong>errors and discards</strong> (CRC errors mean a bad cable, discards mean congestion), <strong>latency, jitter and loss</strong>, and device health. Alert on conditions that need a human, and tune out noise, or the real alert will be ignored.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SNMP polls counters such as interface octets, and SNMPv3 adds authentication and encryption. Syslog collects event messages by severity. NetFlow or IPFIX summarise who talked to whom. Packet capture is the most detail and the most data, so use it for short, targeted looks.</p></div>
 <p class="flow"><b>The animation shows:</b> Devices → Collect SNMP syslog flow → Dashboards and alerts → Human acts. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Parse syslog and summarise by severity</h3><p>Turn raw log lines into counts by host and severity and find repeated authentication failures.</p>
@@ -73,6 +78,16 @@ for ip, n in fails.items():
     if n &gt;= 3: print(f&quot;ALERT: {n} failed logins from {ip} within a minute&quot;)
 </code></pre>
 <p>Expected: three failed SSH logins from 203.0.113.99 produce an alert, and severity counts show one critical, one warning and five info entries (PRI mod 8 gives the severity).</p>
+<p><strong>Predict first.</strong> What triggers the failed-login alert? <details><summary>Check your prediction</summary>Three failed logins from 203.0.113.99 within a minute. The summary counted 1 critical, 1 warning and 5 info messages. I ran it and it printed that.</details></p>
+<p><strong>Trace it.</strong>
+1. Parse each line with a regex.
+2. Count by severity and host.
+3. Group failures by source IP.
+4. Alert when the count in a minute reaches three.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if len(recent[ip]) &gt;= ___: alert
+</code></pre>
+<details><summary>Check the blanks</summary><code>3</code></details>
 <h3>SNMP counters to utilisation</h3><p>Interface counters only go up, and 32-bit counters wrap around. Turn two samples into a utilisation percentage, handling the wrap.</p>
 <pre tabindex="0"><code class="language-python">WRAP = 2 ** 32
 
@@ -88,6 +103,17 @@ for (t0, c0), (t1, c1) in zip(samples, samples[1:]):
     print(f&quot;{t0:3d}s to {t1:3d}s: {u:5.1f}% utilised (naive subtraction says {naive:7.1f}%)&quot; + (&quot;   &lt;-- over 80%, alert&quot; if u &gt; 80 else &quot;&quot;))
 </code></pre>
 <p>Expected: 60.0, 93.3 and 40.0 percent. The middle interval spans the counter wrap, so naive subtraction shows a large negative number while the modulo gives the right answer, and only the 93.3 percent interval raises the alert.</p>
+<p><strong>Predict first.</strong> Why does naive subtraction give -479 percent in the second interval? <details><summary>Check your prediction</summary>The 32-bit counter wrapped around, so the second sample is smaller than the first. Adding the counter's range back gives the true 93.3 percent. I ran it and it printed both numbers.</details></p>
+<p><strong>Trace it.</strong>
+1. Read two counter samples.
+2. Subtract.
+3. If negative, add the wrap value.
+4. Convert to a percentage of link capacity.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">delta = b - a
+if delta &lt; 0: delta += ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>WRAP</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the most severe syslog level number?</p><pre tabindex="0"><code>most_severe = ___
 print(most_severe)</code></pre><p class="hint">Hint: Emergency.</p>

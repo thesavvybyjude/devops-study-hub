@@ -34,6 +34,12 @@
 <h2>Overview</h2><p>"The network is down" is the most common and least useful bug report. A network is a stack of small jobs, and each job can fail in a way that looks different. This module teaches you to follow a single request, such as opening <code>https://shop.example.com</code>, through every job in order: find the address, find the next machine on your own network, send the packet along the route, open a connection, set up encryption, speak HTTP and finally reach the application behind a proxy.</p>
 <p>At each step you learn what the step does, which command shows it, what a healthy answer looks like and what each kind of failure looks like. The goal is a habit: never guess, test the layers from the bottom up and stop at the first one that fails.</p>
 <p>Module 4 taught the concepts (IP, subnets, TCP, DNS, TLS). Here you apply them to broken systems. You need a Linux machine, or WSL, with <code>ip</code>, <code>ping</code>, <code>dig</code>, <code>curl</code>, <code>ss</code>, <code>tcpdump</code> and <code>openssl</code>. Some commands need <code>sudo</code>. Capture packets only on networks you own or are allowed to test.</p>
+<p><strong>You will be able to:</strong>
+- Name the steps behind opening a URL and say which tool checks each one.
+- Tell apart connection refused, timeout, DNS failure, TLS failure and 502 versus 504.
+- Work bottom-up with ip, dig, nc, openssl and curl, and capture packets with tcpdump when commands disagree.
+- Run a read-only triage script that stops at the first failing layer.</p>
+<p><strong>Before you start:</strong> You can use a Linux shell (<a href="#linux">Linux for DevOps</a>) and know what IP, DNS and ports are (<a href="#networking">Networking Essentials</a>).</p>
 <h2>Why it matters</h2><p><strong>Before:</strong> a user says "the site is slow". An engineer restarts the web server, then the database, then the load balancer. Nothing changes because the real problem is a DNS server that answers after four seconds.</p>
 <p><strong>After:</strong> the engineer times each step with <code>curl -w</code>, sees <code>time_namelookup</code> at 4.0 seconds and the rest under 100 ms, and fixes the resolver in one change.</p>
 <p><strong>Real-world example:</strong> a 504 Gateway Timeout means the proxy waited for the app and gave up. A 502 Bad Gateway means the proxy got an invalid answer or could not connect. They look alike and have different fixes, so reading the status code correctly saves an hour.</p>

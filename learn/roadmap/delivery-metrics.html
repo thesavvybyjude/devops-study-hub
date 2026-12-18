@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">2. Roadmap &amp; Career Path</a></nav>
 <article><h1>Measure yourself with the delivery metrics</h1>
 <p class="meta">Module 2 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 27 uses for whole organisations.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>You can measure yourself the way teams do. How often do you ship your own project? How long from commit to live? How often does a release break? How fast do you fix it? Seeing the numbers improve is real evidence.</p></div>
+<div class="lead"><p>The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 27 uses for whole organisations.</p>
+<!-- simple: You can measure yourself the way teams do. How often do you ship your own project? How long from commit to live? How often does a release break? How fast do you fix it? Seeing the numbers improve is real evidence. -->
+<!-- deep: Track deployment frequency, lead time, change failure rate and time to restore from your first pipeline. Git tags and workflow runs are enough to get rough values. They are proxies, not official figures, and are useful because they are countable and honest. --></div>
 <p>Think of a fitness watch. It does not make you fitter, but it shows honestly whether you are improving. The four delivery metrics from module 01 are that watch for your project.</p>
 <p>Deployment frequency tells you how often you ship to production. Lead time for changes tells you how long a commit takes to run in production. Change failure rate is the share of deployments that cause a failure. Time to restore is how fast service recovers afterwards. The first two measure speed, the last two measure stability, and you need both.</p>
 <p>You can collect rough numbers from your own repository. Tag every release with git tag and list the tags with their dates to see frequency. Ask the GitHub CLI for recent workflow runs as JSON, then use jq to get the average run duration and the percentage of runs that did not succeed.</p>
 <p>Start tracking from your very first pipeline. Then you can write an honest line such as 'lead time fell from 40 to 8 minutes'. These are the same numbers module 23 applies to whole organisations, and they are what the DORA research studies.</p>
 <p>Do not treat ten deploys a day as a goal. It is a result of small, safe, automated changes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Track deployment frequency, lead time, change failure rate and time to restore from your first pipeline. Git tags and workflow runs are enough to get rough values. They are proxies, not official figures, and are useful because they are countable and honest.</p></div>
 <p class="flow"><b>The animation shows:</b> Commit → Pipeline → Production → Failure → Restored. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Measure delivery metrics from your own repo</h3><p>Rough numbers from Git tags and GitHub Actions runs. Tag every release with <code>git tag v0.1.0</code>.</p>
@@ -49,6 +53,17 @@ jq '[.[] | ((.updatedAt|fromdate) - (.createdAt|fromdate))] | add/length' runs.j
 # change failure proxy: percent of runs that did not succeed
 jq '[.[] | select(.conclusion != &quot;success&quot;)] | length * 100 / length' runs.json
 </code></pre>
+<p><strong>Predict first.</strong> Which of the four metrics can you read straight from release tags? <details><summary>Check your prediction</summary>Deployment frequency, from how many tags exist and how far apart their dates are. Lead time and failure rate need run or incident data too, so they are proxies from workflow runs.</details></p>
+<p><strong>Trace it.</strong>
+1. List tags sorted by date for frequency.
+2. Export recent workflow runs as JSON.
+3. Compare run times and conclusions.
+4. Read the numbers as rough, honest proxies.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git tag --sort=creatordate --format='%(creatordate:short) %(refname:short)'
+gh run list --workflow ci.yml --limit ___ --json createdAt,updatedAt,___
+</code></pre>
+<details><summary>Check the blanks</summary><code>20</code>, <code>conclusion</code></details>
 <h2>Try it</h2><p>Tag your project with git tag v0.1.0 and run the tag listing command from the examples. It worked if you see today's date next to v0.1.0.</p>
 <h2>Exercise</h2><p>List your release tags ordered by creation date.</p><pre tabindex="0"><code>git tag --sort=___</code></pre><p class="hint">Hint: The tag creator&#x27;s date, written as one word.</p>
 <p class="cta"><a class="btn" href="../../#roadmap/delivery-metrics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

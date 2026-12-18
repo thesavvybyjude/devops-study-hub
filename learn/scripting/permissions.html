@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Running a script and file permissions</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Linux does not run a new file until you say so. The execute permission is a switch you turn on. You can also hand the file to bash directly, which ignores the switch.</p></div>
 <div class="lead"><p>Linux refuses to run a new file until it has the execute bit. This is by design. Run it with <code>./script.sh</code> after <code>chmod u+x script.sh</code>, or with <code>bash script.sh</code> (no execute bit needed, and the shebang is ignored).</p>
-<p>Permissions are three digits (owner, group, others). Each digit is read 4 plus write 2 plus execute 1. So 7 is rwx, 5 is r-x, 0 is nothing. Course demos often use <code>chmod 777</code>; that makes the file writable by everyone and is bad practice. Use <code>chmod 750</code> (owner full, group read and run) or <code>chmod 700</code> for private scripts.</p></div>
+<p>Permissions are three digits (owner, group, others). Each digit is read 4 plus write 2 plus execute 1. So 7 is rwx, 5 is r-x, 0 is nothing. Course demos often use <code>chmod 777</code>; that makes the file writable by everyone and is bad practice. Use <code>chmod 750</code> (owner full, group read and run) or <code>chmod 700</code> for private scripts.</p>
+<!-- simple: Linux does not run a new file until you say so. The execute permission is a switch you turn on. You can also hand the file to bash directly, which ignores the switch. -->
+<!-- deep: chmod sets the owner, group and other permission bits. <code>chmod u+x</code> adds execute for the owner. Running <code>./script.sh</code> needs the bit and uses the shebang, while <code>bash script.sh</code> reads the file as input and needs only read permission. The current directory is not on PATH by default, which is why the <code>./</code> is required. --></div>
 <p>A new door at a school has a lock, and you must be given a key before you can walk through. A new file on Linux is the same: it starts without the execute bit, so the system refuses to run it. That is by design, so a text file you downloaded cannot start running by itself.</p>
 <p>Give the key with <code>chmod u+x script.sh</code>, then run <code>./script.sh</code>. Or skip the key and call the interpreter yourself with <code>bash script.sh</code>; this needs no execute bit, and the shebang is ignored.</p>
 <p>Permissions are three digits: owner, group, others. Each digit adds read (4), write (2) and execute (1).</p>
@@ -68,6 +71,7 @@
 </table>
 <p>So <code>chmod 750</code> means the owner can do everything, the group can read and run, and others get nothing. Many tutorials use <code>chmod 777</code>. Avoid it: everybody can then edit your script, and if root runs that script, you have handed out a way to take over the machine. Choose 750 for shared scripts and 700 for private ones.</p>
 <p>A related idea: a hard link (<code>ln</code>) is a second name for the same data, while a soft link (<code>ln -s</code>) is only a pointer to a path.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>chmod sets the owner, group and other permission bits. <code>chmod u+x</code> adds execute for the owner. Running <code>./script.sh</code> needs the bit and uses the shebang, while <code>bash script.sh</code> reads the file as input and needs only read permission. The current directory is not on PATH by default, which is why the <code>./</code> is required.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Hard links and soft links</h3><p>A frequent interview and troubleshooting topic.</p>
@@ -79,6 +83,18 @@ rm original.txt
 cat hard.txt                                 # still works, data lives until the last name goes
 cat soft.txt                                 # fails: dangling link, the target path is gone
 </code></pre>
+<p><strong>Predict first.</strong> After <code>rm original.txt</code>, which still works: <code>hard.txt</code> or <code>soft.txt</code>? <details><summary>Check your prediction</summary><code>hard.txt</code>. A hard link is another name for the same data, so the data stays until the last name is removed. <code>soft.txt</code> points at the path of the removed file and is now broken. I ran this check here and <code>cat soft.txt</code> printed 'No such file or directory'.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a file.
+2. <code>ln</code> makes a hard link sharing the inode.
+3. <code>ln -s</code> makes a pointer to the path.
+4. <code>ls -li</code> shows inode numbers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ln original.txt ___.txt
+ln -___ original.txt soft.txt
+ls -___ original.txt hard.txt soft.txt
+</code></pre>
+<details><summary>Check the blanks</summary><code>hard</code>, <code>s</code>, <code>li</code></details>
 <h2>Try it</h2><p>Make a file with <code>touch t.sh</code> and try <code>./t.sh</code>; you get Permission denied. Run <code>chmod u+x t.sh</code>, check <code>ls -l t.sh</code> for an x in the first group of letters, and try again.</p>
 <h2>Exercise</h2><p>Give the owner full rights, the group read and run, and others nothing.</p><pre tabindex="0"><code>chmod ___ deploy.sh</code></pre><p class="hint">Hint: Add 4, 2 and 1 for the owner, then 4 and 1 for the group.</p>
 <p class="cta"><a class="btn" href="../../#scripting/permissions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

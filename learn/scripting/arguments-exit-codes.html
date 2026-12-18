@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Arguments and exit codes</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Arguments are the extra words after the script's name. The exit code is a pass or fail grade the script hands back: 0 is a pass, anything else is a fail. Pipelines and other scripts read that grade to decide what to do next.</p></div>
 <div class="lead"><p>Scripts receive arguments as <code>$1</code>, <code>$2</code>, ... <code>$#</code> is the count, <code>"$@"</code> is all of them, <code>$0</code> is the script name. Every command returns an <strong>exit code</strong> in <code>$?</code>: 0 means success, anything else means failure. <code>exit 1</code> ends your script with failure, which is how CI knows a step failed. Exit codes are the contract between your script and everything that calls it.</p>
 <pre tabindex="0"><code class="language-bash">[ $# -eq 2 ] || { echo &quot;usage: $0 &lt;owner&gt; &lt;repo&gt;&quot; &gt;&amp;2; exit 1; }
-</code></pre></div>
+</code></pre>
+<!-- simple: Arguments are the extra words after the script's name. The exit code is a pass or fail grade the script hands back: 0 is a pass, anything else is a fail. Pipelines and other scripts read that grade to decide what to do next. -->
+<!-- deep: <code>$1</code> to <code>$9</code> are positional, <code>$#</code> is the count, <code>"$@"</code> is every argument preserved as separate words, and <code>$0</code> is the script name. <code>$?</code> holds the last exit code. Validate input early and exit non-zero with a message on stderr so callers can detect failure. --></div>
 <p>When you order at a counter, you say what you want, and afterwards the cashier says done or sorry, we are out. Scripts work the same way. The words after the script name are its arguments, and the last thing the script does is give back an exit code.</p>
 <p>Inside the script, <code>$1</code> is the first argument, <code>$2</code> the second, <code>$#</code> is how many arrived, <code>"$@"</code> is all of them (quoted), and <code>$0</code> is the script's own name. Check the count first and fail fast with a helpful message, as in <code>[[ $# -eq 2 ]] || usage</code>.</p>
 <p>Every command ends with an exit code, stored in <code>$?</code>. Zero means success. Any other number means failure. <code>exit 1</code> ends your script with failure, and that is exactly how CI knows that a step went wrong. You can use different codes for different problems, for example 1 for wrong usage and 2 for a bad value.</p>
 <p>Put messages meant for people on stderr with <code>&gt;&amp;2</code>, so that stdout stays clean for data that another command may read. Exit codes are the contract between your script and everything that calls it: a script that prints errors but still exits 0 will pass a broken build straight through.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>$1</code> to <code>$9</code> are positional, <code>$#</code> is the count, <code>"$@"</code> is every argument preserved as separate words, and <code>$0</code> is the script name. <code>$?</code> holds the last exit code. Validate input early and exit non-zero with a message on stderr so callers can detect failure.</p></div>
 <p class="flow"><b>The animation shows:</b> Terminal → deploy.sh → CI job → stderr. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Arguments, validation and usage</h3><p>Validate input first so the script fails fast with a helpful message.</p>
@@ -53,6 +57,17 @@ case &quot;$env_name&quot; in                          # case is cleaner than ma
 esac
 echo &quot;deploying $version to $env_name&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What happens if you run the script with only one argument? <details><summary>Check your prediction</summary><code>[[ $# -eq 2 ]] || usage</code> fails the test, so <code>usage</code> prints the message to stderr and exits with code 1. Other values of the environment are rejected by the <code>case</code>.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>$#</code> counts the arguments.
+2. Anything but two calls <code>usage</code>.
+3. The first two arguments are copied to names.
+4. <code>case</code> allows only dev, stage or prod.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">usage() { echo &quot;usage: $0 &lt;environment&gt; &lt;version&gt;&quot; &gt;&amp;2; exit ___; }
+[[ $# -eq ___ ]] || usage
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code>, <code>2</code></details>
 <h2>Try it</h2><p>Save <code>echo "first: $1, count: $#"; exit 3</code> as args.sh, run <code>bash args.sh a b</code>, then type <code>echo $?</code>. You see the count 2 and then the number 3.</p>
 <h2>Exercise</h2><p>Print how many arguments the script received.</p><pre tabindex="0"><code>echo &quot;got ___ arguments&quot;</code></pre><p class="hint">Hint: It is a dollar sign followed by a hash.</p>
 <p class="cta"><a class="btn" href="../../#scripting/arguments-exit-codes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

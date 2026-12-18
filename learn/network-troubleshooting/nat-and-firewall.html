@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>NAT and the firewall</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>NAT is a receptionist who answers the company's single public phone number and passes calls to the right private desk. A firewall is the guard who decides which calls are allowed in at all.</p></div>
 <div class="lead"><p>Your home or cloud network usually has private addresses, and a router rewrites them to one public address with <strong>NAT</strong>. For incoming traffic, a <strong>port forward</strong> or <strong>DNAT</strong> rule maps a public port to a private machine. On Linux, rules live in netfilter, shown by <code>nft list ruleset</code> or <code>iptables -t nat -L -n -v</code>, and the <strong>conntrack</strong> table (<code>conntrack -L</code>) remembers active connections. A packet counter that does not move in a rule tells you the traffic never reached it.</p>
-<p>Think of a firewall as a list read from top to bottom, with the first match winning. A single rule in the wrong order explains many "it works from here but not from there" faults.</p></div>
+<p>Think of a firewall as a list read from top to bottom, with the first match winning. A single rule in the wrong order explains many "it works from here but not from there" faults.</p>
+<!-- simple: NAT is a receptionist who answers the company's single public phone number and passes calls to the right private desk. A firewall is the guard who decides which calls are allowed in at all. -->
+<!-- deep: NAT rewrites addresses and ports and tracks flows in conntrack. DNAT or a port forward maps a public port to a private host. On Linux, netfilter holds the rules (<code>iptables</code> or <code>nft</code>). A rule whose packet counter never moves is not matching your traffic. IP forwarding must be on for a router. --></div>
 <p>Your home or cloud network usually has private addresses, and a router rewrites them to one public address with <strong>NAT</strong>. For incoming traffic, a <strong>port forward</strong> or <strong>DNAT</strong> rule maps a public port to a private machine. On Linux, rules live in netfilter, shown by <code>nft list ruleset</code> or <code>iptables -t nat -L -n -v</code>, and the <strong>conntrack</strong> table (<code>conntrack -L</code>) remembers active connections. A packet counter that does not move in a rule tells you the traffic never reached it.</p>
 <p>Think of a firewall as a list read from top to bottom, with the first match winning. A single rule in the wrong order explains many "it works from here but not from there" faults.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>NAT rewrites addresses and ports and tracks flows in conntrack. DNAT or a port forward maps a public port to a private host. On Linux, netfilter holds the rules (<code>iptables</code> or <code>nft</code>). A rule whose packet counter never moves is not matching your traffic. IP forwarding must be on for a router.</p></div>
 <p class="flow"><b>The animation shows:</b> Private host → NAT router → Public internet. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Look at NAT and firewall rules</h3><p>Read the counters: a rule whose packet count never moves is not matching your traffic.</p>
@@ -42,6 +46,17 @@ sudo nft list ruleset | head -60
 sudo conntrack -L 2&gt;/dev/null | head
 sysctl net.ipv4.ip_forward
 </code></pre>
+<p><strong>Predict first.</strong> What does a rule whose packet counter stays at zero tell you? <details><summary>Check your prediction</summary>That no traffic matched it, so the rule is wrong, in the wrong place or the traffic takes another path. <code>ip_forward</code> must be 1 for routing. Not run here: it needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. List the NAT table with counters.
+2. Read nftables.
+3. Check conntrack.
+4. Check forwarding.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo iptables -t ___ -L -n -v --line-numbers
+sysctl net.ipv4.___
+</code></pre>
+<details><summary>Check the blanks</summary><code>nat</code>, <code>ip_forward</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which table remembers active connections on Linux netfilter?</p><pre tabindex="0"><code>___ table</code></pre><p class="hint">Hint: Connection tracking.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/nat-and-firewall">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

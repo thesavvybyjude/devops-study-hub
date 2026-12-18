@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Routing, gateways and NAT</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Your computer only talks directly to neighbours in its own subnet. For anywhere else it hands the packet to the gateway, like leaving a parcel at the front desk. Routers choose the most specific route they know, and NAT lets many private machines share one public address.</p></div>
 <div class="lead"><p>A host sends traffic for its own subnet directly; for anything else it sends to its <strong>default gateway</strong> (a router). Routers compare the destination with a <strong>route table</strong> and pick the most specific match (longest prefix), with <code>0.0.0.0/0</code> as the "everything else" default. In the cloud this is how public and private subnets differ: a <strong>public subnet</strong> has a route <code>0.0.0.0/0 -&gt; Internet Gateway</code>; a <strong>private subnet</strong> has no such route, or sends <code>0.0.0.0/0</code> to a <strong>NAT gateway</strong> so it can make outbound calls (updates, APIs) without being reachable from outside.</p>
-<p><strong>NAT</strong> rewrites addresses: many private hosts share one public IP for outbound traffic (source NAT), and port forwarding maps a public port to a private host (destination NAT). Docker and Kubernetes both rely on this internally. Cost warning: AWS NAT gateways bill per hour plus per GB, so tear down lab ones.</p></div>
+<p><strong>NAT</strong> rewrites addresses: many private hosts share one public IP for outbound traffic (source NAT), and port forwarding maps a public port to a private host (destination NAT). Docker and Kubernetes both rely on this internally. Cost warning: AWS NAT gateways bill per hour plus per GB, so tear down lab ones.</p>
+<!-- simple: Your computer only talks directly to neighbours in its own subnet. For anywhere else it hands the packet to the gateway, like leaving a parcel at the front desk. Routers choose the most specific route they know, and NAT lets many private machines share one public address. -->
+<!-- deep: A host compares the destination with its own subnet; if it is not local it sends to the default gateway. Routers pick the longest matching prefix, with 0.0.0.0/0 as the default route. Source NAT (masquerade) rewrites private source addresses to a public one and remembers the mapping so replies find their way back. NAT is not a security feature, even though it hides internal addresses. --></div>
 <p>Think of a person who delivers letters to neighbours by hand but hands everything else to the post office. Your computer does the same. Traffic for its own subnet goes straight out. Anything else goes to the default gateway, which is a router.</p>
 <p>The router holds a route table and picks the most specific match, called the longest prefix. The entry <code>0.0.0.0/0</code> matches everything, so it works as the default of last resort.</p>
 <p>In the cloud this one idea decides what is public. A public subnet has a route <code>0.0.0.0/0</code> to an Internet Gateway. A private subnet has no such route, or sends its default route to a NAT gateway, so its servers can fetch updates but nobody outside can start a connection to them.</p>
 <p>NAT rewrites addresses on the way through. Many private hosts share one public IP for outbound traffic, and port forwarding maps a public port to one private host. Docker and Kubernetes both use NAT internally as well.</p>
 <p>Watch the bill: an AWS NAT gateway charges per hour and per GB, so delete lab ones when you finish. Check your own table with <code>ip route</code>, and ask which path an address would take with <code>ip route get 8.8.8.8</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A host compares the destination with its own subnet; if it is not local it sends to the default gateway. Routers pick the longest matching prefix, with 0.0.0.0/0 as the default route. Source NAT (masquerade) rewrites private source addresses to a public one and remembers the mapping so replies find their way back. NAT is not a security feature, even though it hides internal addresses.</p></div>
 <p class="flow"><b>The animation shows:</b> Private server → Route table → NAT gateway → Internet. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>AWS VPC layout with Terraform (read, then try on a free tier carefully)</h3><p>Public subnets route to an Internet Gateway; private subnets do not. Note: a NAT gateway bills hourly, so skip it in labs.</p>
@@ -78,6 +82,21 @@ resource &quot;aws_security_group&quot; &quot;db&quot; {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Which subnet gets a route to the internet gateway, and why is the NAT gateway skipped in labs? <details><summary>Check your prediction</summary>The public subnet. The private subnet has no such route. A NAT gateway bills by the hour, so it is skipped in labs. Not run here: it needs an AWS account.</details></p>
+<p><strong>Trace it.</strong>
+1. The VPC defines the address range.
+2. Public and private subnets are slices of it.
+3. Only the public route table points at the internet gateway.
+4. Private traffic needs NAT to reach out.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">resource &quot;aws_vpc&quot; &quot;main&quot; {
+  cidr_block = &quot;10.0.0.0/___&quot;
+}
+resource &quot;aws_subnet&quot; &quot;public&quot; {
+  cidr_block = &quot;10.0.___.0/24&quot;
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>16</code>, <code>1</code></details>
 <h2>Try it</h2><p>Run <code>ip route</code> and find the line that starts with <code>default via</code>, then run <code>ip route get 8.8.8.8</code>. It worked if both show the same gateway address.</p>
 <h2>Exercise</h2><p>Write the default route that matches every destination.</p><pre tabindex="0"><code>cidr_block = &quot;___&quot;</code></pre><p class="hint">Hint: A prefix of zero fixes no bits at all.</p>
 <p class="cta"><a class="btn" href="../../#networking/routing-and-nat">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>TCP, ports and what &quot;connection refused&quot; means</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Connecting to a port is knocking on a door. 'Refused' means someone opened and said nobody here by that name. 'Timeout' means nobody opened at all, often because the road is blocked on the way.</p></div>
 <div class="lead"><p>A TCP connection starts with a three-way handshake. The three most common results are different problems. <strong>Connection refused</strong> means the machine answered and nothing listens on that port (or a firewall actively rejected it). <strong>Timeout</strong> means no answer at all, usually a firewall that drops packets or a wrong route. <strong>Reset</strong> means a connection was open and one side closed it abruptly.</p>
-<p><code>ss -tlnp</code> lists what is listening locally and which program owns it. <code>nc -vz host port</code> or <code>curl -v telnet://host:port</code> tests whether a port accepts connections from where you stand.</p></div>
+<p><code>ss -tlnp</code> lists what is listening locally and which program owns it. <code>nc -vz host port</code> or <code>curl -v telnet://host:port</code> tests whether a port accepts connections from where you stand.</p>
+<!-- simple: Connecting to a port is knocking on a door. 'Refused' means someone opened and said nobody here by that name. 'Timeout' means nobody opened at all, often because the road is blocked on the way. -->
+<!-- deep: TCP uses SYN, SYN-ACK, ACK. A refusal means a RST came back: the host is reachable but nothing listens, or a firewall rejects. A timeout means no reply, typically a firewall dropping packets or a routing problem. <code>ss -tlnp</code> lists local listeners. --></div>
 <p>A TCP connection starts with a three-way handshake. The three most common results are different problems. <strong>Connection refused</strong> means the machine answered and nothing listens on that port (or a firewall actively rejected it). <strong>Timeout</strong> means no answer at all, usually a firewall that drops packets or a wrong route. <strong>Reset</strong> means a connection was open and one side closed it abruptly.</p>
 <p><code>ss -tlnp</code> lists what is listening locally and which program owns it. <code>nc -vz host port</code> or <code>curl -v telnet://host:port</code> tests whether a port accepts connections from where you stand.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>TCP uses SYN, SYN-ACK, ACK. A refusal means a RST came back: the host is reachable but nothing listens, or a firewall rejects. A timeout means no reply, typically a firewall dropping packets or a routing problem. <code>ss -tlnp</code> lists local listeners.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → SYN → Server port. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Test a port, a listener and a refusal</h3><p>Show which program listens locally, then probe a remote port and read the three possible outcomes.</p>
@@ -42,6 +46,18 @@ nc -vz example.com 443
 nc -vz -w 3 example.com 81
 curl -sS -o /dev/null --connect-timeout 3 http://example.com:81/ ; echo &quot;exit: $?&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Which of the three probes will print 'refused' and which will time out? <details><summary>Check your prediction</summary>A closed port on a reachable host usually refuses quickly; a filtered port times out after the wait. The curl exit code 7 means connection failed and 28 means timeout. Not run here: it needs internet access.</details></p>
+<p><strong>Trace it.</strong>
+1. List local listeners.
+2. Probe a port that should be open.
+3. Probe a closed port with a timeout.
+4. Read the exit code.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ss -___
+nc -vz example.com 443
+nc -vz -w ___ example.com 81
+</code></pre>
+<details><summary>Check the blanks</summary><code>tlnp</code>, <code>3</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command lists listening TCP ports?</p><pre tabindex="0"><code>ss -___</code></pre><p class="hint">Hint: t l n p.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/tcp-and-ports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

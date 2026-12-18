@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Durable sessions and testing agents without spending tokens</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A conversation needs its own notebook, one per customer, so threads never mix. Two people must not write in it at once, so there is a rule: only one pen at a time. And to test the whole routine without paying for real model calls, you use an actor who reads a script instead of a real model.</p></div>
 <div class="lead"><p>An agent that talks to people needs <strong>sessions</strong>: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be <strong>serialised</strong>, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be <strong>trimmed</strong>: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.</p>
 <p>Test the <strong>orchestration</strong> separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of <strong>eval tests</strong> against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: User message:users|Load session:db|Trim to budget:gear|Model or fake model:robot|Save with lock:shield -->
 <!-- say: Each conversation has its own saved history. | A lock keeps two workers from writing at once. | A scripted fake model lets you test the loop for free. -->
 <!-- ex: 17 -->
-<!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. --></div>
+<!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. -->
+
+<!-- simple: A conversation needs its own notebook, one per customer, so threads never mix. Two people must not write in it at once, so there is a rule: only one pen at a time. And to test the whole routine without paying for real model calls, you use an actor who reads a script instead of a real model. -->
+<!-- deep: A session store appends messages per conversation, usually one JSON-lines file or database row per thread. Writes must be serialised, for example by an atomic lock-file create or a per-session queue, or two workers interleave and corrupt history. History is trimmed before sending: keep the latest messages and a summary of older ones. A scripted fake model lets you assert behaviour of the loop (tool errors reach the model, the step limit holds) with no network, no tokens and deterministic results. --></div>
 <p>An agent that talks to people needs <strong>sessions</strong>: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be <strong>serialised</strong>, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be <strong>trimmed</strong>: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.</p>
 <p>Test the <strong>orchestration</strong> separately from the model. Replace the model with a scripted fake that returns a fixed tool call and then a final answer, and assert that the loop runs the tool, surfaces a tool error to the model, and stops at the step limit. These tests are fast, free and deterministic. Then add a smaller set of <strong>eval tests</strong> against the real model for prompt regressions, run less often because they cost money and vary. One more risk comes from data, not users: text in a calendar entry, web page or email can carry instructions, so treat tool results as data, limit what tools can do, and require approval for risky actions.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A session store appends messages per conversation, usually one JSON-lines file or database row per thread. Writes must be serialised, for example by an atomic lock-file create or a per-session queue, or two workers interleave and corrupt history. History is trimmed before sending: keep the latest messages and a summary of older ones. A scripted fake model lets you assert behaviour of the loop (tool errors reach the model, the step limit holds) with no network, no tokens and deterministic results.</p></div>
 <p class="flow"><b>The animation shows:</b> User message → Load session → Trim to budget → Model or fake model → Save with lock. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A locked session store, history trimming and fake-model tests</h3><p>A JSON-lines file per session with a lock file, a trim that keeps a summary line, and a scripted fake model driving three assertions about the agent loop. Runs offline.</p>
@@ -109,6 +114,18 @@ with tempfile.TemporaryDirectory() as d:
     try: s.append(&quot;chat1&quot;, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;x&quot;}, timeout=0.1)
     except TimeoutError as e: print(&quot;while locked:&quot;, e)
 </code></pre>
+<p><strong>Predict first.</strong> The loop test uses a model that always asks for the same tool ten times. How many times is the model actually called? <details><summary>Check your prediction</summary>Four times, because <code>max_steps</code> is 4, and the answer is 'stopped: step limit'. Seven messages are stored but only five are sent to the model after trimming, with one summary line replacing the older ones. A second writer sees 'session is locked' while the lock exists.</details></p>
+<p><strong>Trace it.</strong>
+1. The store creates a lock file atomically; only one writer succeeds.
+2. Trim keeps the last few messages and one summary of the rest.
+3. The fake model pops scripted replies and counts its calls.
+4. Tests assert the loop's behaviour with no network.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">fd = os.open(lock, os.O_CREAT | os.___)
+if time.time() - start &gt; ___:
+    raise TimeoutError(&quot;session is locked&quot;)
+</code></pre>
+<details><summary>Check the blanks</summary><code>O_EXCL</code>, <code>timeout</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What replaces the model so agent orchestration can be tested without tokens?</p><pre tabindex="0"><code>a scripted ___ model</code></pre><p class="hint">Hint: It returns fixed replies.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/durable-sessions-and-testing-agents-without-spen">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

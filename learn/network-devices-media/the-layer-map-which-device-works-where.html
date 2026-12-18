@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>The layer map: which device works where</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Sort devices by the deepest thing they open and read. A repeater only boosts a signal, so it works at the bottom. A switch reads the hardware address, a router reads the IP address, and firewalls and proxies may read ports or whole messages.</p></div>
 <div class="lead"><p>The OSI model is a filing system for networking jobs. A device belongs to the <strong>highest layer it actually inspects</strong>, even though it also uses the layers beneath. A repeater only regenerates a signal, so it lives at layer 1. A switch reads the destination MAC address in the Ethernet header, so it lives at layer 2. A router reads the destination IP address and decides which network is next, so it lives at layer 3. Firewalls, load balancers and proxies may look at ports, URLs or whole messages, which puts them at layers 4 to 7.</p>
 <p>One packet crossing a router shows the split clearly. The <strong>IP addresses stay the same</strong> from end to end (unless NAT rewrites them), the <strong>TTL drops by one</strong> at every router, and the <strong>MAC addresses change at every hop</strong> because each link has its own pair of interfaces.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Bits travel over the cable. | The switch reads the MAC address and forwards the frame. | The router reads the IP address and chooses the next network. -->
 <!-- ex: 0 -->
 <!-- q: Which header does a switch read to decide where to send a frame? | header = '___'
-print('A switch reads the', header, 'address') | MAC/mac | It is a layer 2 device. --></div>
+print('A switch reads the', header, 'address') | MAC/mac | It is a layer 2 device. -->
+
+<!-- simple: Sort devices by the deepest thing they open and read. A repeater only boosts a signal, so it works at the bottom. A switch reads the hardware address, a router reads the IP address, and firewalls and proxies may read ports or whole messages. -->
+<!-- deep: A device belongs to the highest layer it actually inspects. Repeater and hub: layer 1. Switch: layer 2 (destination MAC). Router: layer 3 (destination IP). Firewall, load balancer, proxy: layers 4 to 7. Across a router the IP addresses stay the same, the TTL drops by 1 and the MAC addresses change on every link. --></div>
 <p>The OSI model is a filing system for networking jobs. A device belongs to the <strong>highest layer it actually inspects</strong>, even though it also uses the layers beneath. A repeater only regenerates a signal, so it lives at layer 1. A switch reads the destination MAC address in the Ethernet header, so it lives at layer 2. A router reads the destination IP address and decides which network is next, so it lives at layer 3. Firewalls, load balancers and proxies may look at ports, URLs or whole messages, which puts them at layers 4 to 7.</p>
 <p>One packet crossing a router shows the split clearly. The <strong>IP addresses stay the same</strong> from end to end (unless NAT rewrites them), the <strong>TTL drops by one</strong> at every router, and the <strong>MAC addresses change at every hop</strong> because each link has its own pair of interfaces.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A device belongs to the highest layer it actually inspects. Repeater and hub: layer 1. Switch: layer 2 (destination MAC). Router: layer 3 (destination IP). Firewall, load balancer, proxy: layers 4 to 7. Across a router the IP addresses stay the same, the TTL drops by 1 and the MAC addresses change on every link.</p></div>
 <p class="flow"><b>The animation shows:</b> Cable → Switch → Router → Firewall. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Follow one packet across three devices</h3><p>A frame is rebuilt at every router hop. This program sends a packet through two routers and prints what stays the same (IP addresses) and what changes (MAC addresses, TTL).</p>
@@ -61,6 +66,19 @@ for i, (name, (src_mac, dst_mac)) in enumerate(hops):
 print(&quot;IP addresses never changed; MAC addresses changed on every link; TTL dropped by&quot;, 2)
 </code></pre>
 <p>Expected: three lines with different MAC pairs, the same IP pair, and TTL 64, 63, 62.</p>
+<p><strong>Predict first.</strong> After the packet crosses two routers, which values stay the same and which change? <details><summary>Check your prediction</summary>The IP addresses stay the same, the MAC addresses change on every link, and the TTL falls from 64 to 62. I ran this program and it printed exactly that, ending with 'TTL dropped by 2'.</details></p>
+<p><strong>Trace it.</strong>
+1. Host A sends to its router's MAC.
+2. Router R1 rewrites the MAC pair and lowers the TTL.
+3. Router R2 does the same.
+4. Host B receives the packet with the original IPs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">ttl = 64
+for hop in routers:
+    ttl -= ___
+    src_mac, dst_mac = new_macs(hop)
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which header does a switch read to decide where to send a frame?</p><pre tabindex="0"><code>header = &#x27;___&#x27;
 print(&#x27;A switch reads the&#x27;, header, &#x27;address&#x27;)</code></pre><p class="hint">Hint: It is a layer 2 device.</p>

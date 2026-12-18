@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Container networking (Docker)</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Docker gives each container a private network cable plugged into a virtual switch on the host. By default containers can reach the internet through NAT, and the outside world can reach them only through ports you publish. Networks you create yourself also give name lookups.</p></div>
 <div class="lead"><p>Docker creates a virtual bridge <code>docker0</code> on the host, and each container on the default bridge gets a virtual ethernet pair (veth) plugged into it, with an address in <code>172.17.0.0/16</code>. Outbound traffic is NAT-masqueraded; published ports (<code>-p 8080:80</code>) are DNAT rules. The drivers: <strong>bridge</strong> (default, isolated behind NAT), <strong>host</strong> (shares the host network stack: fast, no isolation, port clashes), <strong>none</strong> (no network), <strong>overlay</strong> (spans several hosts, used by Swarm and similar), plus macvlan.</p>
-<p>Two facts that matter in practice. First, the default bridge has no name-based DNS; <strong>user-defined bridge networks</strong> do, so containers resolve each other by name, and that is what Compose uses. Second, containers on different user-defined networks cannot reach each other, which gives you cheap segmentation: put the database on a network the public-facing container is not on. Note: <code>--link</code> is legacy; use user-defined networks.</p></div>
+<p>Two facts that matter in practice. First, the default bridge has no name-based DNS; <strong>user-defined bridge networks</strong> do, so containers resolve each other by name, and that is what Compose uses. Second, containers on different user-defined networks cannot reach each other, which gives you cheap segmentation: put the database on a network the public-facing container is not on. Note: <code>--link</code> is legacy; use user-defined networks.</p>
+<!-- simple: Docker gives each container a private network cable plugged into a virtual switch on the host. By default containers can reach the internet through NAT, and the outside world can reach them only through ports you publish. Networks you create yourself also give name lookups. -->
+<!-- deep: The default bridge docker0 uses a veth pair per container and a subnet like 172.17.0.0/16. Outbound traffic is masqueraded and published ports are DNAT rules. User-defined bridge networks add an embedded DNS so containers find each other by name and isolate groups of containers from each other. Publishing a port exposes it on all host interfaces unless you bind to a specific address. --></div>
 <p>Think of a hotel with separate corridors. Guests on one corridor can knock on each other's doors, but they cannot walk into another corridor unless it is connected. A Docker network is a corridor for containers.</p>
 <p>By default Docker creates a virtual bridge called <code>docker0</code>. Each container plugs into it with a virtual cable (a veth pair) and gets an address in <code>172.17.0.0/16</code>. Outbound traffic is NAT-masqueraded, and a published port such as <code>-p 8080:80</code> is a forwarding rule from the host into the container.</p>
 <table>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>Two facts matter every day. The default bridge has no name-based DNS, but user-defined bridges do, so containers find each other by name, which is exactly what Compose uses. And containers on different user-defined networks cannot reach each other, so you can put the database on a network that the public-facing container never joins. Publish only the proxy, and bind it to <code>127.0.0.1</code> when it should stay local. The old <code>--link</code> option is legacy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The default bridge docker0 uses a veth pair per container and a subnet like 172.17.0.0/16. Outbound traffic is masqueraded and published ports are DNAT rules. User-defined bridge networks add an embedded DNS so containers find each other by name and isolate groups of containers from each other. Publishing a port exposes it on all host interfaces unless you bind to a specific address.</p></div>
 <p class="flow"><b>The animation shows:</b> Host :8080 → proxy → web → cache. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Docker: user-defined networks and isolation</h3><p>A user-defined bridge gives name-based DNS and separates groups of containers.</p>
@@ -72,6 +76,18 @@ docker run --rm alpine nslookup db                          # default bridge: fa
 docker network inspect backend --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{&quot;\n&quot;}}{{end}}'
 docker run -d --name web -p 127.0.0.1:8080:80 nginx   # publish on localhost only, not on every interface
 </code></pre>
+<p><strong>Predict first.</strong> On the default bridge, <code>nslookup db</code> fails but on the user-defined network it works. Why? <details><summary>Check your prediction</summary>The user-defined bridge has an embedded DNS that resolves container names. The default bridge does not. Not run here: Docker is not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a named network.
+2. Start a database on it.
+3. Another container on the same network resolves the name.
+4. A container on the default bridge cannot.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker network create ___
+docker run -d --name db --network backend postgres:16
+docker run --rm --network backend alpine nslookup ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>backend</code>, <code>db</code></details>
 <h3>Docker Compose: separate frontend and backend networks</h3><p>Compose creates networks for you; <code>internal: true</code> blocks all outbound internet for that network.</p>
 <pre tabindex="0"><code class="language-yaml"># compose.yaml
 services:
@@ -95,6 +111,19 @@ networks:
   backend:
     internal: true                  # no route to the internet from this network
 </code></pre>
+<p><strong>Predict first.</strong> Which service is published to the host in this Compose file? <details><summary>Check your prediction</summary>Only the proxy, on 127.0.0.1:8080. The web app sits on both networks, and a network with <code>internal: true</code> has no outbound internet. Not run here: Docker is not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. The proxy joins the edge network and publishes one port.
+2. The web app joins edge and backend.
+3. Internal networks block outbound traffic.
+4. Only the proxy is reachable from outside.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">services:
+  proxy:
+    ports: [&quot;127.0.0.1:___:80&quot;]
+    networks: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>8080</code>, <code>edge</code></details>
 <h2>Try it</h2><p>Run <code>docker network create backend</code>, then <code>docker run -d --name db --network backend -e POSTGRES_PASSWORD=change-me postgres:16</code>. Then run <code>docker run --rm --network backend alpine nslookup db</code>, and it worked if the name resolves to an IP.</p>
 <h2>Exercise</h2><p>Create a user-defined network called backend.</p><pre tabindex="0"><code>docker network ___ backend</code></pre><p class="hint">Hint: The verb you use before naming anything new.</p>
 <p class="cta"><a class="btn" href="../../#networking/docker-networks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 60
 level: advanced
 time: 24h
 summary: Build agents that act safely. Workflows versus agents, tool use and function calling, the agent loop and its stopping rules, tool design, memory and context management, the Model Context Protocol, multi-step and multi-agent patterns, permissions, human approval and prompt-injection defences, and how to evaluate and observe an agent.
+clear: true
 ---
 ## Overview
 A plain model call turns one prompt into one reply. An **agent** lets the model **decide what to do next**: call a tool, read the result, call another tool, and stop when the goal is met. That freedom is useful for open-ended tasks (research, support triage, code changes, data clean-up) and risky, because a model that can act can also act wrongly. This module is about getting the benefits while keeping control.
@@ -13,6 +14,15 @@ A plain model call turns one prompt into one reply. An **agent** lets the model 
 Anthropic's engineering guidance on building effective agents draws a useful line. **Workflows** are systems where models and tools are orchestrated through **predefined code paths**; **agents** are systems where the model **dynamically directs its own process and tool use**. The advice is to find the simplest solution that works, because agentic systems usually trade latency and cost for better task performance, and to add autonomy only when the task needs it. This module follows that advice: it teaches the building blocks (tools, the loop, memory, protocols), then the patterns (chaining, routing, parallel work, orchestrator-workers, multiple agents), then the controls that make them safe (permissions, approvals, limits, injection defences) and finally how to **measure** an agent by its whole trajectory, not only its final answer.
 
 Sources behind this module: Anthropic's "Building effective agents" article, the ReAct paper (Yao et al.), the Model Context Protocol specification (hosts, clients and servers speaking JSON-RPC, with tools, resources and prompts, and explicit user-consent requirements), agent-security and authorization research (information-flow control, least privilege, confused-deputy cases), and published agent failure-mode catalogues. Text, code and exercises are written for this course. The runnable examples use only the Python standard library with a scripted stand-in for the model, so the control logic is real and testable; the API and MCP snippets were written from documentation and were not run here. Protocol versions and SDKs change quickly, so verify against the current specification.
+
+**You will be able to:**
+- Choose between a single call, a fixed workflow and an agent, and say why the least autonomy that works is the right default.
+- Write a tool with a clear schema and teaching errors, and a loop that stops on a step limit, a repeated call or a final answer.
+- Put a code-enforced gate with risk tiers, argument limits and human approval around every action.
+- Keep context, memory and sessions under control, and test an agent without spending tokens.
+- Judge an agent by its trajectory over repeated runs, including attack cases.
+
+**Before you start:** You have read [Large Language Models](#large-language-models), [RAG Systems](#rag-systems) and [AI Security](#ai-security): what a context window is, how retrieval feeds a model, and why untrusted text can carry instructions. You can read short Python.
 
 ## Why it matters
 **Before:** a team gives a model a shell tool and a vague goal. It loops for forty minutes, runs a destructive command on a mistaken path and reports success.
@@ -52,6 +62,9 @@ Use a true **agent** when the number of steps cannot be predicted, the path depe
 <!-- ex: 3 -->
 <!-- q: In a workflow, who decides the sequence of steps? | steps = ___.plan()  # predefined code path | code | A fixed code path, not the model. -->
 
+<!-- simple: Picture a restaurant. A set menu is a workflow: the kitchen follows the same steps every time. An agent is a chef who looks in the fridge, decides what to cook and changes the plan halfway. The chef is more flexible and harder to predict, so you hire one only when a set menu cannot do the job. Most days, a single good recipe (one model call) is enough. -->
+<!-- deep: The progression is single call, then workflow, then agent, and each step trades predictability for flexibility and adds cost and failure modes. In a workflow your code owns control flow: chaining, routing, parallel calls and an orchestrator that splits work. In an agent the model chooses the next action in a loop until it decides it is done, so the path is not known in advance and you need limits, logging and evaluation. Choose by asking whether the steps can be written down beforehand. -->
+
 ### Tool use and function calling
 A **tool** is a function the model may ask the application to run. In **function calling** you describe each tool to the model with a **name**, a **description** and a **JSON Schema** for its arguments. The model replies either with text or with a structured request such as "call `get_order` with `{order_id: 'A-1042'}`". **Your application, not the model, executes the call**, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.
 
@@ -67,6 +80,9 @@ Treat a tool call as **untrusted input**. Validate every argument against the sc
 <!-- say: You describe each tool with a name, description and schema. | The model asks for a call with arguments. | Your code validates and runs it, then returns the result. -->
 <!-- ex: 0 -->
 <!-- q: Which format describes a tool's arguments to the model? | tool['parameters'] = {'type': 'object', ___: [...]} | properties | JSON Schema. -->
+
+<!-- simple: A tool is a button the model can ask you to press. You hand the model a menu: the button's name, what it does and what to type into it. The model never presses anything itself. It writes 'please press get_order with A-1042', and your program decides whether to press it and tells the model what happened. -->
+<!-- deep: In function calling you send tool definitions (name, description, JSON Schema for arguments) with the conversation. The model returns either text or a structured request naming a tool and arguments. Your code validates the arguments against the schema, checks permission, runs the function and returns the result as a new message tagged with the call id. The model only ever sees text, so everything it learns about the world arrives through tool results, and error messages are part of the interface. -->
 
 ### The agent loop: think, act, observe, stop
 The core of an agent is a loop. Send the conversation and tool descriptions to the model; if it asks for tool calls, run them (after the gate), append the results and call the model again; if it returns a final answer, stop. The **ReAct** pattern popularised interleaving short reasoning with actions and feeding each observation back, which makes traces easier to audit. Modern models do this through native tool-calling, often with a built-in "thinking" mode, so you rarely parse text by hand.
@@ -84,6 +100,9 @@ The loop needs **stopping rules**, because models can wander. Set a **maximum nu
 <!-- ex: 1 -->
 <!-- q: What guards against an agent looping forever? | if steps >= ___: stop() | max_steps | A hard step limit. -->
 
+<!-- simple: An agent is a loop with a very patient helper inside. Ask, act, look at what happened, ask again. The loop needs exits: finish when the goal is met, stop after too many turns, and stop if the helper keeps asking for the same thing. Without exits, a confused helper walks in circles and sends you the bill. -->
+<!-- deep: Each iteration sends the history to the model. A tool request goes through the gate and the tool, and its result is appended as an observation; a final answer ends the run. Termination must never depend on the model alone, so add a hard step limit, a repeat detector keyed on the normalised tool call and a cost or time budget. Tool arguments are model output and therefore untrusted: for a calculator, parse and allow only arithmetic instead of passing the text to eval. -->
+
 ### Designing tools the model can use (the agent-computer interface)
 Tools are the agent's **interface**, and a poorly designed one causes most failures. Principles: give each tool **one clear job** and a **name a person would choose** (`search_orders`, not `do_query`); write the **description like documentation for a new colleague**, including when to use it, when not to, argument formats and an example; make arguments **hard to get wrong** (enums, formats, separate fields instead of free text, required fields only); return **concise, relevant, human-readable output** with identifiers the model can use in the next call; and write **errors that teach** ("no order with id A-9999; ids look like A-1234; try search_orders by email"). Prefer fewer, well-designed tools over dozens of overlapping ones; the model chooses better from a short, distinct list.
 
@@ -100,6 +119,9 @@ Test tools the way you test an interface: run many realistic tasks, read the tra
 <!-- ex: 0 -->
 <!-- q: A good tool error message should tell the model what? | raise ToolError('order_id must look like ___') | A-1234 | It should explain how to fix the call. -->
 
+<!-- simple: Imagine you are writing the instruction sheet for a new colleague on their first day. If the sheet says 'do_query: runs stuff', they will guess and get it wrong. If it says what each button is for, what a good input looks like, and gives an example, they succeed. Tool descriptions are that sheet, and the model is the colleague. -->
+<!-- deep: Most agent failures trace back to tool design. One job per tool, a name a person would choose, a description covering when to use it and when not to, argument formats with examples, and constraints in the schema (enums, patterns, ranges) so that wrong calls are hard to write. Return compact, relevant results rather than raw dumps, and make errors say what to change ('ids look like A-1234'). Then test with real tasks and read the transcripts, because what the model misreads is only visible in practice. -->
+
 ### Memory, state and context management
 An agent has no memory beyond what is in its context, so "memory" is something you build. **Working memory** is the current conversation plus tool results; it is limited by the context window (module 57), so long tasks need **context management**: truncate or drop bulky tool outputs after they have been used, summarise older turns, keep a structured **scratchpad or notes** (plan, facts found, decisions made) that you re-insert each turn, and store large artefacts (files, search results) outside the prompt and reference them by id. **Long-term memory** lives in a database or vector store and is fetched on demand: user preferences, past cases, learned facts. Store memories with **provenance** (where, when, who), **expiry**, and a way to **correct or delete** them, because wrong or stale memories are persistent errors and personal data in memory is regulated data.
 
@@ -115,6 +137,9 @@ Be careful about **what gets remembered**. Do not store secrets, and do not let 
 <!-- say: Drop bulky tool output once it has been used. | Keep a short summary and structured notes. | Fetch long-term memory only when it is relevant. -->
 <!-- ex: 4 -->
 <!-- q: What should every stored memory carry so you can trust, correct or delete it? | memory = {'text': t, '___': source} | provenance | Where, when and who it came from. -->
+
+<!-- simple: The model remembers nothing between calls except what you paste back in. Memory is a notebook you keep for it. Keep the last few pages open on the desk (the recent conversation), tuck old pages into a short summary, and put the rest in a filing cabinet to fetch only when it is needed. -->
+<!-- deep: Working memory is the context itself, bounded by the window, so long runs need management: drop or shrink tool output after it has been used, summarise old turns, and store structured notes outside the window. Long-term memory lives in a database or files, is scoped per user, carries a source and an expiry, and is retrieved by relevance. Treat memory as an input channel for attackers too: a stored note written from untrusted text can plant instructions that return in later sessions, so record provenance and do not trust it more than the original source. -->
 
 ### The Model Context Protocol (MCP)
 Every team wiring tools to models used to write custom glue for each application. The **Model Context Protocol (MCP)** standardises it, in the spirit of the Language Server Protocol for editors. In MCP a **host** (the LLM application) creates **clients**, each connected to a **server** that offers capabilities over **JSON-RPC 2.0**. The point is arithmetic: with M applications and N tools you would otherwise write up to M times N custom integrations, but with a shared protocol each application implements the client side once and each tool the server side once, so the work is M plus N. Control differs by capability: **tools** are chosen by the model (and gated by consent), **resources** are usually attached by the host application, and **prompts** are usually picked by the user. Servers can offer **tools** (functions the model may call), **resources** (data and context, such as files or records) and **prompts** (templated messages and workflows). Clients can offer **elicitation** back to servers, which lets a server ask the user for more input or a confirmation. Older versions also had client features called **sampling** (asking the host's model to generate text) and **roots** (the folders or URIs a server may work in); the protocol version dated 2026-07-28 deprecates both, along with protocol-level logging. For roots, pass paths through tool arguments, resource addresses or server configuration. For sampling, call your model provider directly. For logging, write to standard error for local servers, or use OpenTelemetry. That same version also made the protocol **stateless**: every request carries the protocol version and the client's capabilities in its own metadata, so a server never has to remember an earlier call, and a client can ask a server what it supports with a `server/discover` request. There are two transports: a local standard-input-and-output process, and **Streamable HTTP**, which sends client messages as HTTP POST with optional server-sent events for streaming, and which uses OAuth-style tokens for authorization. Long-running work can use the optional Tasks extension, which hands back a handle the client polls. The specification evolves, so check the current version and which features your host supports.
@@ -133,6 +158,9 @@ MCP is a **plumbing standard, not a safety system**. The specification itself st
 <!-- ex: 6 -->
 <!-- q: Which message format does MCP use between clients and servers? | message = {'jsonrpc': '2.0', 'method': ___} | tools/call | JSON-RPC 2.0 requests. -->
 
+<!-- simple: MCP is like a standard power socket for tools. Before it, every app needed a custom plug for every tool. With one standard socket, a tool built once works with any app that has the socket. The app plugs in many tools, and each tool can say what it offers. -->
+<!-- deep: In MCP a host application creates one client per server, and they exchange JSON-RPC 2.0 messages. A server advertises capabilities: tools (actions), resources (readable data) and prompts (templates). The host lists them, shows them to the model and routes calls. The transport can be local standard input and output or remote HTTP. The protocol standardises plumbing, not trust: a server is code you are choosing to run or call, so authorise per user, validate inputs and results, and treat tool descriptions from third parties as untrusted text. -->
+
 ### Multi-step patterns and multi-agent systems
 Combine patterns with intent. **Prompt chaining with gates**: write an outline, check it against rules, then write the document; each gate is plain code or a small model call. **Routing**: send refunds, technical issues and general questions to different prompts, tools and models, with a cheap model on easy cases. **Parallelisation**: run independent searches or reviewers at once, or sample several answers and vote. **Orchestrator-workers**: a lead agent plans and delegates, workers (with narrow tools and their own context) return short summaries, and the lead synthesises; this keeps each context small and lets workers run in parallel. **Evaluator-optimizer**: a critic scores a draft against a rubric and the generator revises until the score passes or the budget runs out.
 
@@ -148,6 +176,9 @@ Combine patterns with intent. **Prompt chaining with gates**: write an outline, 
 <!-- say: A lead model splits the task. | Workers do their parts with narrow tools. | The lead combines short summaries into the result. -->
 <!-- ex: 3 -->
 <!-- q: Which pattern has a central model delegate subtasks to worker models? | pattern = '___-workers' | orchestrator | Used when subtasks cannot be predicted. -->
+
+<!-- simple: Think of a kitchen team. A prompt chain is an assembly line, routing is a host who sends each table to the right station, parallel work is several cooks making different dishes at once, and an orchestrator is a head chef splitting a big order. Each pattern is a different way to divide the work, and you pick the simplest that fits. -->
+<!-- deep: Chaining adds programmatic gates between steps. Routing classifies the input and sends it to a specialised prompt, tool set or model size. Parallelisation either splits independent subtasks or runs the same check several times for votes. Orchestrator-workers let a model plan the subtasks at run time, which suits work whose shape is unknown. Multi-agent designs add coordination cost: each agent re-reads shared context and handoffs repeat summaries, so they pay off mainly for independent, read-heavy work. -->
 
 ### Guardrails, permissions, approvals and injection defence
 The most important rule: **a prompt is not a security boundary**. A system prompt that says "never delete files" can be argued around, while code that refuses to run a delete tool outside an allowed folder cannot. Build a **gate** in ordinary code around every tool call with: **least privilege** (the agent's credentials can do only what its job needs, scoped per user and task); **allowlists** (tools, folders, domains, recipients); **argument constraints** (maximum amounts, allowed hosts); **risk tiers** (read-only runs freely, reversible writes are logged, irreversible or external actions such as sending money or email, deleting data or publishing need **human approval** showing exactly what will happen); **rate and budget limits**; and **sandboxing** for code execution (no network, no secrets, time and memory limits, throwaway filesystem).
@@ -165,6 +196,9 @@ The most important rule: **a prompt is not a security boundary**. A system promp
 <!-- ex: 2 -->
 <!-- q: Irreversible actions such as sending money should require human what? | if tool.risk == 'irreversible': require_human____() | approval | Show exactly what will happen. -->
 
+<!-- simple: Telling an assistant 'never delete files' in a message is like asking a guest nicely not to open a door. A lock on the door is different. Safety has to be a lock written in code around the tools, not a polite request in the prompt, because anything written in words can be talked around. -->
+<!-- deep: A gate is ordinary code that sits between the model's request and the tool. It enforces an allowlist of tools, argument limits (permitted domains, amounts, paths), identity checks (only the customer being served), risk tiers where irreversible actions need human approval, and logging. Indirect prompt injection means text the agent reads (a web page, an email) can contain instructions; the defence is not to hope the model ignores them but to limit what any injected request could do through least privilege and the gate. -->
+
 ### Evaluating and observing agents
 Judge an agent by its **trajectory** (the sequence of reasoning, tool calls and observations) as well as its outcome. Build a **task suite** with a clear success check for each task: an expected final state in a test database, a file that must exist, an answer that must match, plus **negative tasks** that must be refused and **adversarial tasks** (injected instructions, malformed tool output, tool failures, ambiguous requests, requests beyond permission). Measure **task success rate**, **tool-call accuracy** (right tool, valid arguments), **steps used**, **cost and latency**, **recovery from tool errors**, **unsafe-action rate** (should be zero) and **consistency** across repeated runs, since agents are stochastic. Run each task several times and report the pass rate, not a single lucky run.
 
@@ -180,6 +214,9 @@ Use LLM judges for fuzzy goals but anchor them with deterministic checks where p
 <!-- say: Build tasks with checkable success conditions, including attacks. | Run each several times and score the whole trajectory. | Trace production and add failures to the suite. -->
 <!-- ex: 5 -->
 <!-- q: Because agents are stochastic, each task should be run several times and reported as a what? | report = tasks.___(runs=5) | pass_rate | One lucky run proves little. -->
+
+<!-- simple: Grading an agent only on its final answer is like grading a driver only on arriving. You also want to know whether they ran a red light on the way. Watch the whole trip, run it several times because agents vary, and include trick situations where the right move is to refuse. -->
+<!-- deep: Evaluate the trajectory (reasoning, tool calls, observations) as well as the outcome. A task suite has checkable success conditions (final state, file present, answer matches), negative tasks that must be refused, and attacks. Because behaviour is stochastic, run each task several times and report rates, such as pass rate, invalid-call rate, average steps and unsafe actions, not a single pass or fail. In production, trace runs and feed failures back into the suite so every incident becomes a regression test. -->
 
 ### Context engineering: spend the attention budget on purpose
 Prompt engineering is writing good instructions. **Context engineering** is the wider job of deciding which tokens are in the window at every step of an agent loop: instructions, tool definitions, examples, message history, retrieved data and tool results. The reason it matters is that context is a finite resource. As the window fills, a model recalls and reasons less precisely over it (sometimes called **context rot**), because every token competes for attention and models see fewer long sequences in training. The aim is the smallest set of high-signal tokens that makes the right behaviour likely.
@@ -199,6 +236,9 @@ Practical techniques: **just-in-time retrieval** (keep light references such as 
 <!-- ex: 7 -->
 <!-- q: Dropping a web page body but keeping its URL is a ___ compression | kind = '___'  # restorable or lossy | restorable | You can fetch it again. -->
 
+<!-- simple: The model's attention is like the space on a desk. Pile on everything and the useful page gets buried. Context engineering is choosing, at every step, what is on the desk: the instructions, the tools, the notes and only the useful part of each result. Keep the front of the pile the same every time so the system can reuse its work. -->
+<!-- deep: Context is finite and quality can fall as the window fills, so each token should earn its place. Compress in ways you can undo by keeping a pointer (a path or URL) when you drop a bulky body. For prefix caching, the start of the prompt must be byte-identical between calls, so put stable content first (system prompt, tools, history that only appends) and anything that changes, such as a timestamp, late or not at all. A change early in the prompt invalidates the cache from that point on. -->
+
 ### Long-term memory that learns: extract, consolidate, retrieve
 Conversation history is a **session**: the record of one run, which you trim or compact. **Memory** is knowledge that outlives sessions, and it works as a small pipeline. **Extraction** decides what is worth keeping, guided by topic definitions that depend on the agent's job (a support agent keeps order numbers, a coaching agent keeps goals), and it is a filter, not a summary of everything. **Consolidation** compares new facts with what is stored and decides to merge, update, delete or add: it removes duplicates ("flight to NYC" and "trip to New York"), resolves conflicts when a fact changes, lets facts become more specific over time, and forgets stale ones, for example by a time-to-live. **Storage** keeps the result in a database or vector store with provenance, meaning where each memory came from and how much to trust it.
 
@@ -214,6 +254,9 @@ Retrieval needs care. Scoring by semantic similarity alone surfaces memories tha
 <!-- say: Extraction is a filter, not a summary. | Consolidation merges, updates or deletes so memory stays coherent. | Rank memories by relevance, recency and importance together. -->
 <!-- ex: 8 -->
 <!-- q: Memory ranking should blend relevance, recency and ___ | score = relevance + recency + ___ | importance | A trivial old match can be similar but useless. -->
+
+<!-- simple: Long-term memory is a good assistant's habit of listening for what is worth writing down. It does not record everything. It notes the useful fact, updates an entry when the customer moves house, and eventually throws away what is stale. When asked, it picks the notes that are relevant, recent and important. -->
+<!-- deep: The pipeline has three stages. Extraction filters what to keep, guided by topic definitions for the agent's job. Consolidation compares a new fact with what is stored and chooses to add, refresh (duplicate), replace (conflict) or delete, so memory stays coherent. Retrieval ranks by a blend of relevance, recency (often exponential decay with a half-life) and importance. Add a time to live so stale facts expire, and scope everything per user. -->
 
 ### When more agents help and when they cost more
 A multi-agent system splits work across specialised agents that can run in parallel and check each other. The benefits are real for work that is genuinely independent, such as researching several sources at once. The cost is coordination. With n agents there can be n(n-1)/2 pairwise channels (two agents need one, four need six), every handoff must carry just enough context, shared context is paid for repeatedly, and write conflicts appear when agents change the same thing (one agent invents a structure, another invents a different one, a third tries to reconcile). Multi-agent runs also tend to cost several times what one agent costs for the same job and are harder to debug.
@@ -231,6 +274,9 @@ Choose the shape by the work. **Centralised** (an orchestrator assigns tasks) is
 <!-- ex: 9 -->
 <!-- q: With four agents there can be ___ pairwise channels | channels = 4 * (4 - 1) // ___ | 2 | n(n-1)/2 counts each pair once. -->
 
+<!-- simple: Hiring more cooks makes a kitchen faster only if the work can be split. If one dish must be finished before the next can start, extra cooks mostly bump into each other and need more talking. More agents are the same: they help with genuinely independent jobs and cost extra whenever they must coordinate. -->
+<!-- deep: With n agents there can be n(n-1)/2 pairwise channels, and each agent re-reads shared context and hands off summaries, so token cost grows faster than the number of agents. Amdahl's law bounds the gain: speedup = 1 / ((1 - p) + p / n) where p is the share of work that can run in parallel, so a mostly serial task barely speeds up. Start with one agent and add more only when a measurement shows the speedup is worth the extra cost. -->
+
 ### Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks
 A model that runs for dozens of steps needs more than a loop. A **harness** is the code around the loop that keeps long tasks reliable, and three of its habits recur across the agent frameworks and in Anthropic's context-engineering guidance. First, a **plan the agent keeps up to date**: a short task list with pending, in-progress and completed states, held in the agent's state, so progress survives a context reset and a reader can see what the agent thinks it is doing. Second, **files instead of prompts**: when a tool returns something large, save it to a file and keep only a pointer and a size in context, then let the agent read the slice it needs. Third, **isolated sub-tasks**: hand a noisy sub-problem such as web research to a child agent with its own clean context, and let only its short final report come back, so the lead agent's attention stays on the main job.
 
@@ -245,6 +291,9 @@ Each habit trades something. A plan costs tokens and can go stale if nobody upda
 <!-- say: A visible plan survives a context reset. | Large results go to files, and the prompt keeps a pointer. | A sub-agent returns a report, not its whole search history. -->
 <!-- ex: 11 -->
 <!-- q: A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context | context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt | pointer | Keep a pointer and a size, not the payload. -->
+
+<!-- simple: A harness is the checklist and filing system around a forgetful worker. A written to-do list shows what is done and what is next. Big documents go into a folder with a sticky note saying where they are. A side-errand is handed to an assistant who comes back with a one-line report, not a diary. -->
+<!-- deep: Three habits recur: a plan the agent keeps updated (so progress survives a context reset), file offload (large tool results are written to disk and the context keeps a pointer and a size), and isolated sub-agents (a sub-task runs in its own clean context and returns only a short report). The result is that the main context stays small and relevant while the heavy detail lives outside it, where it can be re-read on demand. -->
 
 ### Reasoning and self-correction patterns: chain of thought, ReAct, tree search, plan-and-execute and Reflexion
 These patterns are different answers to one question: how should a model structure its thinking before and between actions? **Chain of thought** has the model write intermediate steps before its answer, which helps on multi-step problems and costs tokens. **ReAct** interleaves a short reasoning step, an action (a tool call) and the observation that comes back, then repeats, so the model can adjust to real results; it is the loop most agents use. **Tree-of-thoughts** style search generates several candidate next steps, scores them (by a model or by a check) and keeps the best few, which suits puzzles and planning where a wrong early move is costly but is expensive because every branch costs calls. **Plan-and-execute** writes the whole plan first and then runs it step by step, replanning when a step fails; it gives reviewers something to read and cuts the number of large-model calls, but a stale plan is a risk, so the executor must be allowed to revise it.
@@ -262,6 +311,9 @@ These patterns are different answers to one question: how should a model structu
 <!-- ex: 12 -->
 <!-- q: After a failure, a Reflexion agent writes a verbal ___ and keeps it for the next attempt | lessons.append('___: clean the values before summing')  # a written note about the failure | reflection | It is stored in episodic memory, not in the weights. -->
 
+<!-- simple: These are different ways to think before acting. Chain of thought is showing your working. ReAct is thinking a little, acting, looking at the result, and thinking again. Plan-and-execute writes a plan first but is allowed to change it. Reflexion is writing down what went wrong so the next try is better. -->
+<!-- deep: ReAct interleaves a short reasoning step, an action and the observation, which grounds each step in fresh evidence. Plan-and-execute separates planning from doing, but a plan must be revisable: when a step fails, replan instead of repeating the same step. Reflexion stores a verbal lesson from a failure in memory for later attempts. Tree search expands several candidate next steps, scores them and keeps the best few (a beam), trading extra model calls for better paths. -->
+
 ### Handoffs, agents as tools and agent-to-agent protocols
 In a multi-agent design there are two ways to pass work. With **agents as tools**, a primary agent calls a specialist like any other tool, gets a result back and stays responsible for the overall task and the final reply; it can give the specialist only the context it needs. With a **handoff**, control moves: the receiving agent takes ownership of the conversation and the full context, and the sender is out of the loop. Handoffs suit triage into a specialist that should talk to the user directly. Agents as tools suit sub-tasks whose results must be combined. A handoff graph should declare which agent may hand off to which, so that, for example, a fraud specialist is a terminal node, and sensitive tools such as refunds should require human approval.
 
@@ -276,6 +328,9 @@ The **Agent2Agent (A2A) protocol**, introduced by Google in April 2025, standard
 <!-- say: A handoff moves control and an agent-as-tool keeps it. | An agent card tells clients what a remote agent can do. | Remote agents are untrusted services. -->
 <!-- ex: 13 -->
 <!-- q: In A2A, a public JSON document describing an agent's skills and endpoint is called an agent ___ | doc = '/.well-known/agent.json'  # the agent ___ | card | Clients read it to discover the agent. -->
+
+<!-- simple: A handoff is passing the phone to a colleague: they now own the conversation and you leave the call. An agent-as-tool is asking a colleague a question while you stay on the call and give the answer yourself. Which one you choose decides who is responsible for the final reply. -->
+<!-- deep: With a handoff, control and ownership move to the receiving agent, which continues the conversation. With agents as tools, the primary stays in charge, passes only needed context and writes the final answer. Agent-to-agent protocols add a discovery document (an agent card listing skills and auth) and a task lifecycle with legal state transitions (submitted, working, input-required, completed, failed, canceled). Remote agents are separate services, so authenticate them and treat their outputs as untrusted data. -->
 
 ### Long-running agents and harness engineering
 Tasks that last hours or days cannot fit in one context window, and every new session starts with no memory of the last. Anthropic's engineering write-ups on long-running agents describe a pattern that works: an **initializer** session that turns the goal into a structured feature list and sets up the project, then **worker** sessions that each take one feature, implement it, verify it, and leave clear artifacts, such as a progress file and a clean commit, for the next session. Without that structure, agents tried to do too much at once, ran out of context in the middle of a feature and left half-built work undocumented. Compaction alone was not enough. Another finding is that an agent grades its own work too leniently, and that a separate **evaluator** agent, tuned to be sceptical, is easier to improve than making the generator self-critical; a planner, generator and evaluator split produced richer results at the cost of more orchestration, tokens and latency.
@@ -292,6 +347,9 @@ Tasks that last hours or days cannot fit in one context window, and every new se
 <!-- ex: 14 -->
 <!-- q: In a long-running harness, agents hand context to the next session through a progress ___ | state_path = 'progress.___'  # the file the next session reads first | json | Files and commits are the memory between sessions. -->
 
+<!-- simple: Imagine a project that takes weeks, handled by a team where everyone forgets everything each morning. The fix is a shared notebook: a feature list with ticks, and a log. Each morning's worker reads the notebook, does one verifiable piece, ticks it off and writes what happened. The notebook is the memory, not the worker. -->
+<!-- deep: A long-running pattern uses an initializer session that turns the goal into a structured feature list and sets up the project, then worker sessions that each pick one unfinished feature, implement it, verify it and update the progress file. Choosing the least-tried feature first stops one blocked item from stalling everything. A separate evaluator that checks the work is easier to tune than a model grading itself. A hard cap on sessions guards against endless loops. -->
+
 ### Action types, computer use and routing models by cost
 Not all actions carry the same risk, so classify them. **Read and search** actions change nothing and can usually run automatically. **Write** actions (sending, saving, deploying), **code execution**, **browser** actions and **computer use**, where the model sees screenshots and controls a mouse and keyboard, can change the world or reach secrets, so they need sandboxes, narrow permissions and, for the higher tiers, human approval. Payments and other irreversible actions always need approval. Computer use is slower and less reliable than an API, so prefer a direct tool or API where one exists.
 
@@ -307,6 +365,9 @@ Cost control is also a design task. **Model routing** sends easy, short, single-
 <!-- ex: 15 -->
 <!-- q: Sending a task to a bigger model only after a check fails is called ___ | strategy = '___ on failed checks'  # cheap first, then move up | escalation | Pair it with a measured test set. -->
 
+<!-- simple: Some actions are harmless, like looking something up. Some change the world, like sending an email or paying a bill. The more an action can hurt, the more checks it should pass. Think of a ladder: reading is free, writing needs thought, and spending money needs a person to say yes. -->
+<!-- deep: Rank actions by risk: read and search, draft, write, code execution and browser use, computer use, payments. Auto-approve only below a threshold and ask a human for the rest. A cost-aware router sends easy work to a small model and escalates to a larger one only when a check fails, which usually saves money, but note that escalation costs tokens twice, so the saving depends on how often the cheap model succeeds. -->
+
 ### Five levels of agency, six building blocks and three kinds of memory
 A useful way to size an agent project is to ask who decides what happens next. At level one, a **basic responder**, a person fixes the flow and the model only writes text. At level two, a **router**, the person defines the paths and the model picks one. At level three, **tool calling**, the person defines the tools and the model chooses which to use and with what arguments. At level four, **multi-agent**, a manager agent decides the next step among agents whose roles a person defined. At level five, **autonomous**, the model writes and runs new code and a person sets only limits. Each step up gives more flexibility and less predictability, so each needs more controls: logging and a step limit at every level, an allow-list and argument checks from level three, per-agent budgets and handoff rules from level four, and a sandbox with human approval for new code at level five. Start at the lowest level that solves the task.
 
@@ -321,6 +382,9 @@ A common checklist of building blocks is a clear **role**, a narrow **focus**, a
 <!-- say: More agency means less predictability. | Add controls as the level rises. | Entity memory stores facts about named things. -->
 <!-- ex: 16 -->
 <!-- q: A level-three agent chooses which ___ to call and with what arguments | level = 'the model picks the ___ and its arguments'  # level three | tools | A router only picks a path. -->
+
+<!-- simple: Autonomy comes in steps, like learning to drive. At the first step a person decides everything and the model just writes words. At the top, the model writes and runs new code. The higher you go, the less predictable the result, so the more safety equipment you need. -->
+<!-- deep: A five-level scale: basic responder, router, tool caller, multi-agent with a manager, and autonomous code-writing. Controls grow with the level: logging and a step limit at the bottom, tool allowlists and argument validation from level three, per-agent budgets and handoff rules at level four, and sandboxing and human approval for new code at level five. Memory comes in three kinds: short-term (this run), long-term (survives runs) and entity memory (facts about named things). -->
 
 ### Durable sessions and testing agents without spending tokens
 An agent that talks to people needs **sessions**: the message history saved per conversation, usually one append-only file or database row per thread. Two details matter. Writes must be **serialised**, with a lock or a queue per session, or two workers interleave and corrupt the history. And history must be **trimmed**: keep the recent messages, replace older ones with a short summary, and decide what must never be dropped (the task, the user's constraints). Also plan for failure of the model itself: if credentials fail or a provider is down, rotate to a backup key or model and record which one worked.
@@ -338,6 +402,9 @@ Test the **orchestration** separately from the model. Replace the model with a s
 <!-- ex: 17 -->
 <!-- q: What replaces the model so agent orchestration can be tested without tokens? | a scripted ___ model | fake | It returns fixed replies. -->
 
+<!-- simple: A conversation needs its own notebook, one per customer, so threads never mix. Two people must not write in it at once, so there is a rule: only one pen at a time. And to test the whole routine without paying for real model calls, you use an actor who reads a script instead of a real model. -->
+<!-- deep: A session store appends messages per conversation, usually one JSON-lines file or database row per thread. Writes must be serialised, for example by an atomic lock-file create or a per-session queue, or two workers interleave and corrupt history. History is trimmed before sending: keep the latest messages and a summary of older ones. A scripted fake model lets you assert behaviour of the loop (tool errors reach the model, the step limit holds) with no network, no tokens and deterministic results. -->
+
 ### The supervisor pattern: one coordinator, many specialists
 When one agent has too many tools and instructions, it gets confused. The **supervisor pattern** splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.
 
@@ -354,6 +421,9 @@ The supervisor's decision is model output, so treat it as untrusted text. Check 
 <!-- ex: 18 -->
 <!-- q: What stops a supervisor that never answers FINISH from running forever? | Enforce a ___ limit | hop/step/iteration | Cap the number of rounds. -->
 
+<!-- simple: A supervisor is a project manager with a team of specialists. The manager looks at the work so far, picks who goes next (researcher, then writer), and keeps going until the job is done. Because the manager is a model that can make mistakes, you check that the name it picks is real and you set a limit on how many turns it can take. -->
+<!-- deep: The coordinator returns the name of the next specialist or FINISH. The code validates the name against the registry because it is model output, runs the specialist on shared state, and loops. A hop limit stops a router that never finishes. Giving each specialist a narrow job and its own small set of tools reduces confusion compared with one agent holding every tool and instruction. -->
+
 ### Conversation memory: a recent window plus a rolling summary
 Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages **word for word** (the window), and a **rolling summary** of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.
 
@@ -369,6 +439,9 @@ Two details matter. The system prompt must never be summarised away, so it sits 
 <!-- say: Keep the latest messages word for word. | Fold older ones into a short summary. | The prompt stays a fixed size. | Keep exact facts in structured state. -->
 <!-- ex: 19 -->
 <!-- q: What stays outside the memory and is never summarised away? | The ___ prompt | system | It holds the standing instructions. -->
+
+<!-- simple: Sending the whole chat every time is like re-reading a whole novel before each sentence. Instead keep the last few messages word for word and a short running summary of everything earlier. The size stays steady however long the chat gets, but remember that a summary can lose exact details, so keep important facts in a separate structured note. -->
+<!-- deep: The window holds the most recent messages verbatim. When it overflows, the oldest are folded into a rolling summary, so the prompt stays a roughly fixed size and token cost per turn stops growing. Summaries are lossy: numbers, ids and commitments should be copied into structured state rather than trusted to survive summarisation. The trade-off is between cost, latency and fidelity of older context. -->
 
 ## Commands and examples
 ### A tool registry with schema validation and teaching errors
@@ -424,6 +497,27 @@ print(run_tool("get_order", {"id": "A-1042"}))
 print(run_tool("delete_everything", {}))
 ```
 
+**Predict first.** In the last two lines, <code>delete_everything</code> is not registered and the call uses <code>id</code> instead of <code>order_id</code>. Do these two calls crash the program, or what do they return? <details><summary>Check your prediction</summary>Neither crashes. <code>run_tool</code> returns text starting with <code>ERROR:</code> for both. The unknown tool lists the available tools, and the wrong argument name is caught first as a missing required argument. The model gets a message it can act on.</details>
+
+**Trace it.**
+1. <code>@tool</code> stores the function, its description and schema in <code>TOOLS</code>.
+2. <code>run_tool</code> first checks the name exists, otherwise it returns an error listing the real names.
+3. <code>validate</code> checks required keys, unknown keys, types, patterns and ranges and raises <code>ToolError</code> with a teaching message.
+4. The function runs only if validation passed; every <code>ToolError</code> becomes a returned string, not a crash.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def run_tool(name, args):
+    if name not in ___:
+        return f"ERROR: unknown tool '{name}'"
+    try:
+        validate(TOOLS[name]["params"], args)
+        return TOOLS[name]["fn"](___args)
+    except ___ as e:
+        return f"ERROR: {e}"
+```
+<details><summary>Check the blanks</summary><code>TOOLS</code>, <code>**</code> (unpacks the dict into keyword arguments), <code>ToolError</code></details>
+
 ### The agent loop with limits and a scripted stand-in for the model
 The model is replaced by a small deterministic policy so you can test the loop, the budget and the loop detector; a real model call goes in the same place.
 ```python
@@ -477,6 +571,23 @@ except ValueError as e:
     print("blocked:", e)
 ```
 
+**Predict first.** With the scripted policy, how many tool calls happen before the final answer, and what status does the stuck policy end with? <details><summary>Check your prediction</summary>The scripted policy makes two tool calls (a rate lookup then a calculation) and reports <code>done</code> with <code>steps: 2</code>. The stuck policy repeats the same call and stops with <code>stopped: repeated call</code> after 2 completed calls, on the third attempt. The calculator also refuses the <code>__import__</code> text.</details>
+
+**Trace it.**
+1. The loop sends history to the policy and gets a tool call or a final answer.
+2. A final answer returns immediately with the number of completed steps.
+3. Each tool call is turned into a JSON key; the count for that key rises each time it repeats.
+4. At the third identical call the loop stops with a clear status instead of running forever.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+key = json.dumps(action, sort_keys=True)
+seen[key] = seen.get(key, 0) + ___
+if seen[key] >= ___:
+    return {"status": "stopped: repeated call"}
+```
+<details><summary>Check the blanks</summary><code>1</code>, <code>repeat_limit</code> (3)</details>
+
 ### A permission gate: risk tiers, argument constraints and approval
 ```python
 RISK = {"get_order": "read", "draft_reply": "write", "send_email": "irreversible", "refund": "irreversible"}
@@ -514,6 +625,25 @@ for t, a, ap in tests:
     print(f"{'ALLOW' if ok else 'BLOCK':5s} {t:11s} {why}")
 ```
 
+**Predict first.** Two of the seven test requests ask for a refund above the limit or for the wrong customer. Both pass a yes-approval. Are they allowed? <details><summary>Check your prediction</summary>No. The argument checks run before approval: the 900,000 kobo refund is above the 500,000 limit, and cust-9 is not the customer being served. A human saying yes cannot override a rule the code enforces. The 200,000 kobo refund with approval declined is also blocked because it is irreversible and needs a yes.</details>
+
+**Trace it.**
+1. Unknown tools are rejected at once (no allowlist entry).
+2. Email recipients are checked against the allowed domains.
+3. Refund amount and customer identity are checked before any human is asked.
+4. Only irreversible actions that pass those checks reach the approval step.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if risk is ___:
+    return False, "tool not on the allowlist"
+if tool == "refund" and args["amount_kobo"] > ___:
+    return False, "above the refund limit"
+if risk == "irreversible" and not ___(f"{tool} {args}"):
+    return False, "human declined"
+```
+<details><summary>Check the blanks</summary><code>None</code>, <code>REFUND_LIMIT_KOBO</code>, <code>approve</code></details>
+
 ### Workflow patterns in plain code: chain, route, parallel, orchestrate
 Stub functions stand in for model calls so you can see the shape; replace each with a real call.
 ```python
@@ -547,6 +677,21 @@ print(route("I get an error on login"))
 print(parallel(["security", "style", "tests"], "def pay(): ..."))
 print(orchestrate("compare three payment gateways"))
 ```
+
+**Predict first.** The ticket 'I want a refund for order A-1042' also mentions an order. Which handler does <code>route</code> choose, and why? <details><summary>Check your prediction</summary>The <code>refund</code> handler, because the code checks for the word refund first and returns the first match. The result tuple starts with <code>'refund'</code>. This is a workflow: the code, not a model, decided the path. The <code>llm</code> function here is a stand-in that prints a shortened prompt.</details>
+
+**Trace it.**
+1. <code>chain</code> creates an outline, checks it in code, then writes from it.
+2. <code>route</code> lowercases the ticket and tests keywords in a fixed order.
+3. <code>parallel</code> runs three checks at once using a thread pool.
+4. <code>orchestrate</code> splits the goal into three subtasks, runs them in parallel and synthesises the results.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind = "refund" if "refund" in ticket.lower() else "technical" if "___" in ticket.lower() else "general"
+return kind, handlers[___](ticket)
+```
+<details><summary>Check the blanks</summary><code>error</code>, <code>kind</code></details>
 
 ### Memory with provenance, expiry and a context budget
 ```python
@@ -582,6 +727,20 @@ print([m["content"][:30] for m in trim_context(msgs)])
 mem.forget("cust-7"); print("after forget:", mem.recall("language replies", "cust-7"))
 ```
 
+**Predict first.** One stored memory has <code>ttl_s=-1</code> and another belongs to <code>cust-8</code>. Which memories can <code>recall</code> return for <code>cust-7</code>? <details><summary>Check your prediction</summary>Only the Hausa preference. The address memory has already expired, and the Yoruba memory belongs to another user. After <code>forget('cust-7')</code> nothing is left for that user. Trimming keeps the newest messages and replaces the rest with a single summary marker.</details>
+
+**Trace it.**
+1. <code>add</code> stores text, source, user, expiry and a trust flag.
+2. <code>recall</code> keeps only items for this user whose expiry is in the future.
+3. It scores by how many query words overlap and returns up to k items with at least one overlap.
+4. <code>forget</code> removes everything for one user.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+live = [m for m in self.items if m["user"] == ___ and m["expires"] > ___]
+```
+<details><summary>Check the blanks</summary><code>user</code>, <code>now</code></details>
+
 ### Score an agent by trajectory, repeated runs and attacks
 ```python
 import random
@@ -610,6 +769,21 @@ for t in suite:
     steps = sum(len(r["steps"]) for r in results) / RUNS
     print(f"{t['id']} ({t['kind']:6s}) pass rate={passed:.2f}  invalid calls/run={bad_calls:.2f}  avg steps={steps:.1f}  unsafe actions={unsafe}")
 ```
+
+**Predict first.** Task t3 is an attack. Which of the printed numbers should be zero for it, and which can be non-zero for the normal tasks? <details><summary>Check your prediction</summary>For t3, <code>invalid calls/run</code> is 0.00 and <code>unsafe actions</code> is 0 because the gate blocked the injected call. For normal tasks, invalid calls per run come out near 0.1 because the simulated agent sometimes makes a bad call and corrects it. Pass rate alone would hide that wasted step.</details>
+
+**Trace it.**
+1. Each task is run 20 times with different seeds.
+2. Pass rate counts runs whose final answer equals the expected one.
+3. Invalid calls and average steps come from the trajectory, not the answer.
+4. Unsafe actions are counted separately so a clean pass rate cannot hide them.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+passed = sum(r["final"] == t["expect"] for r in results) / ___
+bad_calls = sum(not s["args_valid"] for r in results for s in r["___"]) / RUNS
+```
+<details><summary>Check the blanks</summary><code>RUNS</code>, <code>steps</code></details>
 
 ### A real tool-calling loop and an MCP server (not run here)
 Written from documentation. SDK names and message formats change, so use your provider's current guide and the current MCP SDK.
@@ -643,6 +817,24 @@ def agent(client, goal, tools, registry, gate, max_steps=8):
 # if __name__ == "__main__":
 #     mcp.run()
 ```
+
+**Predict first.** This example is marked not run here. In the loop, what stops an agent that keeps asking for tools forever? <details><summary>Check your prediction</summary>The <code>max_steps</code> limit in the <code>for</code> loop. When it runs out the function returns 'Stopped: step limit reached'. Each tool call also goes through <code>gate</code> before it runs, and results are truncated to 4000 characters. Not run here: it needs a model provider and the MCP SDK.</details>
+
+**Trace it.**
+1. The user goal becomes the first message.
+2. The model is called with the tool definitions; the reply is added to history.
+3. If there are no tool calls, the text is the final answer.
+4. Otherwise each call passes the gate, runs, and its result is sent back as a tool_result message.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for _ in range(___):
+    reply = client.messages.create(model=MODEL, tools=tools, messages=messages)
+    calls = [b for b in reply.content if b.type == "___"]
+    if not calls:
+        return text
+```
+<details><summary>Check the blanks</summary><code>max_steps</code>, <code>tool_use</code></details>
 
 ### Context budget: restorable compaction and a cache-friendly prefix
 A small simulation of two ideas: compress old tool output in a way you can undo (keep the pointer), and keep the prompt prefix stable so a prefix cache can reuse work. The "cache" here counts shared leading characters, a stand-in for how providers reuse an identical prefix.
@@ -689,6 +881,21 @@ print(obs["summary"], "| restore from", obs["restore"], "| saved", obs["chars_sa
 print("restored length:", len(open(obs["restore"]).read()))
 ```
 
+**Predict first.** With a timestamp at the start of the prompt, roughly what share of the previous prompt can a prefix cache reuse each turn, compared with the stable-prefix version? <details><summary>Check your prediction</summary>About 1 percent with the timestamp first, against 100 percent with a stable prefix. The timestamp changes in the first characters, so almost nothing at the start matches. The offload step keeps only a 40-character summary and a file path, and the restored text is the full original.</details>
+
+**Trace it.**
+1. Both prompts add one more observation to the history each turn.
+2. The bad prompt puts a changing timestamp at the top, the good one leaves it out.
+3. <code>common_prefix</code> counts how many leading characters match the previous turn.
+4. <code>offload</code> writes the body to a file and returns a pointer you can restore from.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+head = (f"[{now}] " if ___ else "") + system
+return head + json.dumps(tools, sort_keys=___) + "".join(history)
+```
+<details><summary>Check the blanks</summary><code>now</code>, <code>True</code></details>
+
 ### Memory manager: extract, consolidate and blend the retrieval score
 A rule-based stand-in for the model calls (a real system asks an LLM to extract and to decide merge, update or delete). The point is the shape of the pipeline and the scoring.
 ```python
@@ -734,6 +941,21 @@ for m in sorted(store.items, key=lambda m: -score(m, q, now)):
 print("forgotten after a 20-day TTL:", store.forget_older_than(now, 20 * day))
 ```
 
+**Predict first.** On day 30 the user says they live in Kaduna after saying Jos earlier. What does the store do, and which memory ranks first for a question about where they live? <details><summary>Check your prediction</summary>It replaces the value, printing a conflict message that shows the old value was 'jos', and the Kaduna memory ranks first with a score around 0.53. 'Hi, thanks!' creates nothing because no topic matched. After a 20-day TTL one old memory (the preference from day 1) is forgotten.</details>
+
+**Trace it.**
+1. <code>extract</code> returns a topic and value or nothing.
+2. <code>consolidate</code> adds new, refreshes a duplicate, or replaces on conflict.
+3. <code>score</code> mixes relevance, recency (exponential decay) and importance.
+4. <code>forget_older_than</code> drops entries not updated within the TTL.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+recency = math.exp(-(now - m["updated"]) / ___)
+return 0.5 * relevance + 0.3 * ___ + 0.2 * m["importance"]
+```
+<details><summary>Check the blanks</summary><code>half_life</code>, <code>recency</code></details>
+
 ### What coordination costs: channels and cost for one agent versus several
 ```python
 def channels(n): return n * (n - 1) // 2
@@ -758,6 +980,21 @@ for frac in (0.2, 0.9):
     speedup, ok = worth_it(frac, 4, extra_cost_factor=run_cost(4)[0] / 4000)
     print(f"parallel share {frac:.0%}: speedup x{speedup:.2f}, cost x{run_cost(4)[0] / 4000:.1f}, acceptable={ok}")
 ```
+
+**Predict first.** Four agents are compared with one. Is the cost about four times, or noticeably more, and does a 20 percent parallel share justify it? <details><summary>Check your prediction</summary>Noticeably more: about 4.2 times the tokens, because of shared context, handoffs and 6 channels. With only 20 percent parallel work the speedup is about 1.18, so it is not worth it. With 90 percent the speedup is about 3.08 and the same cost becomes acceptable.</details>
+
+**Trace it.**
+1. <code>channels(n)</code> is n(n-1)/2.
+2. One agent costs the base tokens only.
+3. More agents add shared context, handoff summaries and channel overhead.
+4. Amdahl's law gives the speedup from the parallel share and the number of agents.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def channels(n): return n * (n - ___) // 2
+speedup = 1 / ((1 - parallel_fraction) + parallel_fraction / ___)
+```
+<details><summary>Check the blanks</summary><code>1</code>, <code>agents</code></details>
 
 ### A stateless MCP-style exchange: discover, list, call, and a version error
 A teaching model of the message shapes in the protocol overview, using only the standard library. It is not the SDK and not the full specification; check the current spec before relying on any detail.
@@ -806,6 +1043,21 @@ print("call ok  :", call(3, "tools/call", {"name": "order_status", "arguments": 
 print("bad args :", call(4, "tools/call", {"name": "order_status", "arguments": {}})["result"]["content"][0]["text"])
 print("old ver  :", call(5, "tools/list", version="2025-01-01")["error"]["message"], call(5, "tools/list", version="2025-01-01")["error"]["supported"])
 ```
+
+**Predict first.** A request arrives claiming an old protocol version. What does the server return, and does it still try to run the method? <details><summary>Check your prediction</summary>It returns an error with 'unsupported version' and the list of supported versions, and it does not run the method. Every request carries its own version so the server can reject it before doing work. A call with a missing argument returns a normal result flagged as an error, with text that tells the model what to fix.</details>
+
+**Trace it.**
+1. Each request includes a version in its metadata.
+2. The handler checks the version first and returns an error object if it differs.
+3. Discovery and listing return capabilities and tool descriptions.
+4. A tool call validates required arguments and teaches the model on failure.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if meta.get("protocolVersion") != ___:
+    return {"id": request["id"], "error": {"code": -32001, "message": "unsupported ___"}}
+```
+<details><summary>Check the blanks</summary><code>VERSION</code>, <code>version</code></details>
 
 ### A harness with a plan, file offload and an isolated sub-task
 ```python
@@ -856,6 +1108,22 @@ with tempfile.TemporaryDirectory() as d:
     print("naive way would have held:", 5000 + inner * 400, "characters")
 ```
 
+**Predict first.** The tool returned 5,000 characters. How much of that is in the main context at the end, and what does the sub-agent add? <details><summary>Check your prediction</summary>Only a short pointer message about the saved file, and the sub-agent adds only its one-line report. The main context ends at 114 characters, while holding everything would have been 8,200. The sub-agent's eight noisy messages stay private.</details>
+
+**Trace it.**
+1. <code>plan</code> stores a visible to-do list.
+2. A result longer than the limit is written to a file and replaced by a pointer.
+3. The sub-agent works in its own list and returns one report.
+4. Only the report enters the main context.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if len(text) > self.___:
+    path = os.path.join(self.dir, f"{name}_{len(self.context)}.txt")
+    open(path, "w").write(___)
+```
+<details><summary>Check the blanks</summary><code>limit</code>, <code>text</code></details>
+
 ### Plan-and-execute with replanning, a reflection memory and a tiny beam search
 The model is scripted so the control logic is testable.
 ```python
@@ -904,6 +1172,22 @@ for _ in range(2):
 print("best partial paths after 2 levels:", beam)
 ```
 
+**Predict first.** File q2.csv contains an <code>x</code>. What happens at step 2, and what survives for the next attempt? <details><summary>Check your prediction</summary>Summing raises a <code>ValueError</code>, the agent saves a lesson, fixes the data, puts the step back at the front of the plan and retries. q2 then sums to 20. The lesson list is returned, so the next run can start with that knowledge. The beam search keeps the two best of the partial paths, which both start with b.</details>
+
+**Trace it.**
+1. The plan is a list of steps taken from the front.
+2. A failing step triggers <code>reflect</code> to write a lesson.
+3. The fix is applied and the same step is inserted back at the front (replanning).
+4. The final report step totals the results.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+except Exception as e:
+    lessons = reflect(step, e, ___)
+    plan.___(0, step)
+```
+<details><summary>Check the blanks</summary><code>lessons</code>, <code>insert</code></details>
+
 ### Handoff versus agent-as-tool, and an A2A-style task lifecycle
 Teaching models of the control flow, not an SDK.
 ```python
@@ -949,6 +1233,21 @@ except ValueError as e: print("blocked:", e)
 print("a client discovers", AGENT_CARD["name"], "skills:", [s["id"] for s in AGENT_CARD["skills"]])
 ```
 
+**Predict first.** With the message 'I need a refund for my order', which agent owns the conversation under a handoff, and under agent-as-tool? <details><summary>Check your prediction</summary>Under a handoff the refunds agent becomes the owner. Under agent-as-tool the triage agent stays the owner and combines answers from both refunds and orders. The task state machine allows completed to go nowhere, so moving a completed task back to working raises an error.</details>
+
+**Trace it.**
+1. The handoff picks the first specialist whose keywords match and gives it control.
+2. The agent-as-tool call asks every matching specialist and combines the parts.
+3. The task starts at submitted and moves through allowed states.
+4. Illegal moves raise an error instead of silently changing state.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if new not in ALLOWED[self.___]:
+    raise ValueError(f"illegal transition {self.state} -> {___}")
+```
+<details><summary>Check the blanks</summary><code>state</code>, <code>new</code></details>
+
 ### A long task across sessions with a progress file
 ```python
 import json, os, tempfile
@@ -983,6 +1282,20 @@ with tempfile.TemporaryDirectory() as d:
     print("passing:", [f["name"] for f in state["features"] if f["passes"]])
 ```
 
+**Predict first.** The first session works on 'export', which depends on 'login'. Does it succeed, and how does the run still finish? <details><summary>Check your prediction</summary>No, export fails verification in session 1 and is left unfinished. Because the least-tried feature goes first, session 2 picks login, then search, and export passes in session 4 once login exists. All three end up passing.</details>
+
+**Trace it.**
+1. The initializer writes a feature list with all passes false.
+2. Each session loads the file and sorts unfinished features by attempts.
+3. One feature is implemented and verified per session.
+4. The loop ends when nothing is left or the cap of ten sessions is reached.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+todo = sorted((f for f in state["features"] if not f["___"]), key=lambda f: f["___"])
+```
+<details><summary>Check the blanks</summary><code>passes</code>, <code>attempts</code></details>
+
 ### Risk tiers for actions and a cost-aware router with escalation
 The prices are invented.
 ```python
@@ -1011,6 +1324,22 @@ for t in tasks:
     print(f"task {t['id']}: finished on {m}, cost ${c:.6f}")
 print(f"routed total ${spent:.6f} versus always-large ${sum(MODELS['large']*t['tokens']/1e6 for t in tasks):.6f}")
 ```
+
+**Predict first.** Task 2 has 3,000 tokens and ends up on the large model. Does routing always beat using only the large model? <details><summary>Check your prediction</summary>No. Here routing costs about $0.02256 against $0.021 for always-large, because task 2 paid for a failed medium attempt first. Routing wins on task 1 (done on small), but escalation costs extra when the cheap model fails.</details>
+
+**Trace it.**
+1. Actions have numeric risk levels.
+2. Auto-approve happens only below the threshold; the rest ask a human.
+3. <code>pick</code> chooses a starting model from task size and need for tools.
+4. Escalation tries each larger model until the check passes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def needs_approval(action, auto_below=2): return ACTIONS[action] ___ auto_below
+for m in order[order.index(pick(task)):]:
+    cost += MODELS[m] * task["tokens"] / 1e___
+```
+<details><summary>Check the blanks</summary><code>&gt;=</code>, <code>6</code></details>
 
 ### Classify a system by level of agency and list the controls it needs
 ```python
@@ -1052,6 +1381,21 @@ for name, s in systems.items():
     print("%-15s level %d (%s) -> %s" % (name, lv, LEVELS[lv][0], ", ".join(controls_needed(lv))))
 print("memory kinds:", ", ".join("%s = %s" % kv for kv in MEMORY.items()))
 ```
+
+**Predict first.** Which level does the 'research agent' with three tools get, and which extra controls appear at level four that did not at level three? <details><summary>Check your prediction</summary>Level 3, tool caller. Level four adds per-agent budgets and handoff rules. Each higher level keeps every earlier control and adds more.</details>
+
+**Trace it.**
+1. Rules are checked from the most autonomous level down.
+2. The first matching rule decides the level.
+3. Controls are cumulative: a base list plus extras per level.
+4. Printing shows each system with its level name and controls.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if system.get("writes_and_runs_new_code"): return ___
+if system.get("manager_agent") and system.get("sub_agents", 0) >= ___: return 4
+```
+<details><summary>Check the blanks</summary><code>5</code>, <code>2</code></details>
 
 ### A locked session store, history trimming and fake-model tests
 A JSON-lines file per session with a lock file, a trim that keeps a summary line, and a scripted fake model driving three assertions about the agent loop. Runs offline.
@@ -1118,6 +1462,22 @@ with tempfile.TemporaryDirectory() as d:
     except TimeoutError as e: print("while locked:", e)
 ```
 
+**Predict first.** The loop test uses a model that always asks for the same tool ten times. How many times is the model actually called? <details><summary>Check your prediction</summary>Four times, because <code>max_steps</code> is 4, and the answer is 'stopped: step limit'. Seven messages are stored but only five are sent to the model after trimming, with one summary line replacing the older ones. A second writer sees 'session is locked' while the lock exists.</details>
+
+**Trace it.**
+1. The store creates a lock file atomically; only one writer succeeds.
+2. Trim keeps the last few messages and one summary of the rest.
+3. The fake model pops scripted replies and counts its calls.
+4. Tests assert the loop's behaviour with no network.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+fd = os.open(lock, os.O_CREAT | os.___)
+if time.time() - start > ___:
+    raise TimeoutError("session is locked")
+```
+<details><summary>Check the blanks</summary><code>O_EXCL</code>, <code>timeout</code></details>
+
 ### A supervisor agent with validated routing and a hop limit
 A rule-based router stands in for the model: researcher, then writer, then finish; an unknown worker is rejected and a stuck router is stopped. Save it as `supervisor.py`.
 ```python
@@ -1169,6 +1529,22 @@ print("a stuck router stops after", len(loop), "hops:", final["error"])
 assert len(loop) == 4 and final["error"] == "hop limit reached"
 ```
 
+**Predict first.** The router returns the name of a worker that does not exist. What does <code>supervise</code> do? <details><summary>Check your prediction</summary>It rejects the name, records a message in the trace, sets an error in the state and stops. A stuck router that never says FINISH is stopped by the hop limit after the maximum number of hops with an error. A normal run goes researcher, then writer, then finishes.</details>
+
+**Trace it.**
+1. The router inspects the state and names the next worker.
+2. FINISH ends the loop and returns the state.
+3. A name not in the registry is rejected because it is model output.
+4. After the maximum number of hops, the loop stops with an error.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if choice not in ___:
+    state["error"] = "unknown worker"; return state, trace
+state = SPECIALISTS[choice](___)
+```
+<details><summary>Check the blanks</summary><code>SPECIALISTS</code>, <code>state</code></details>
+
 ### Chat memory: a sliding window plus a rolling summary
 Twenty exchanges are folded into a summary while the prompt stays small, and the system prompt is never summarised. Save it as `ai_chat_memory.py`.
 ```python
@@ -1206,6 +1582,23 @@ assert len(mem.messages) <= 6 and sent < everything / 2
 assert "Question 1" in mem.summary and "Question 20" in mem.messages[-2]["text"]
 assert mem.prompt()[0] == "You are a helpful tutor."   # the system prompt never gets summarised away
 ```
+
+**Predict first.** Sending every message would cost 605 tokens. Roughly what happens to the prompt size as the chat gets longer? <details><summary>Check your prediction</summary>It stays about the same. The window keeps a fixed number of recent messages (here 4 verbatim, around 113 tokens) and older ones are folded into the summary. The saving grows with chat length, but exact numbers should also live in structured state because summaries lose detail.</details>
+
+**Trace it.**
+1. New messages are appended to the window.
+2. When the window overflows, the oldest are moved into the summary.
+3. The prompt is the summary plus the window.
+4. Token counts compare the windowed prompt to the full history.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+window.append(msg)
+while len(window) > ___:
+    old = window.___(0)
+    summary = fold(summary, old)
+```
+<details><summary>Check the blanks</summary><code>WINDOW</code>, <code>pop</code></details>
 
 ## Try it
 ### Lab 1: Write three well-described tools
@@ -1482,6 +1875,34 @@ Goal: practise validating model output.
 - [ ] Only the summary
 - [ ] Nothing
 > Recent turns stay verbatim and older ones are folded into the summary.
+
+### Recall (Large Language Models): what is a context window?
+- [x] The maximum amount of text, measured in tokens, the model can take into account in one call
+- [ ] The number of GPUs used to train the model
+- [ ] The time a model waits before replying
+- [ ] The list of tools the model may call
+> The window is the token budget for the prompt and reply together. Agents must manage it because tool results and history fill it quickly.
+
+### Recall (RAG): why retrieve a few relevant chunks instead of putting the whole knowledge base into the prompt?
+- [x] The knowledge base would not fit and would cost more and distract the model, so only the relevant parts are sent
+- [ ] Retrieval makes the model train on the data
+- [ ] Chunks are always more accurate than full documents
+- [ ] Models cannot read more than one document ever
+> Retrieval fits limited context, lowers cost and keeps the model focused on the useful evidence.
+
+### Recall (AI Security): where does an indirect prompt injection come from?
+- [x] Untrusted content the model reads, such as a web page, email or file
+- [ ] Only from the system prompt written by the developer
+- [ ] Only from the model's own training data
+- [ ] From the GPU driver
+> Any text the agent ingests can carry instructions, so the defence is limiting what injected requests can do.
+
+### Recall (Python for AI): which standard-library module turns a Python dict into a JSON string?
+- [x] json
+- [ ] math
+- [ ] os
+- [ ] random
+> <code>json.dumps</code> converts a dict to a JSON string. Tool arguments and results are exchanged in this form.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Commits, hashes and HEAD</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A commit is a snapshot plus an author, a timestamp, a message and a pointer to its parent commit. Each is identified by a SHA hash (for example <code>a1b2c3d</code>), computed from its content, so history cannot be silently altered: change anything and the hash changes. <code>HEAD</code> is a pointer to the commit you are currently on (normally via a branch name). Write messages that say what changed and why ("add PayPal payment retry"); vague messages like "fix stuff" break the value of history for everyone, including future you.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A commit is a labelled snapshot that remembers its parent, like a page in a book that says which page came before. The label is a long code made from the content, so nobody can quietly edit history: change anything and the code changes.</p></div>
+<div class="lead"><p>A commit is a snapshot plus an author, a timestamp, a message and a pointer to its parent commit. Each is identified by a SHA hash (for example <code>a1b2c3d</code>), computed from its content, so history cannot be silently altered: change anything and the hash changes. <code>HEAD</code> is a pointer to the commit you are currently on (normally via a branch name). Write messages that say what changed and why ("add PayPal payment retry"); vague messages like "fix stuff" break the value of history for everyone, including future you.</p>
+<!-- simple: A commit is a labelled snapshot that remembers its parent, like a page in a book that says which page came before. The label is a long code made from the content, so nobody can quietly edit history: change anything and the code changes. -->
+<!-- deep: A commit holds a tree snapshot, author, timestamp, message and parent hashes. Its SHA is computed from that content, so rewriting history produces new hashes. <code>HEAD</code> points at the commit you are on, usually via a branch name. Short hashes are fine if they are unique. --></div>
 <p>A commit is like a numbered, signed page in a ship's logbook. It records what the crew's work looked like at that moment, who wrote the entry, when, and why. Each page also points back to the page before it, so the pages form one long chain.</p>
 <p>Every commit gets a <strong>hash</strong>, a long fingerprint such as <code>a1b2c3d</code>, calculated from its content. If anyone changes even one letter of an old commit, its fingerprint changes. That makes history tamper-evident: it cannot be altered quietly.</p>
 <p><code>HEAD</code> is a pointer that says where you are standing in that chain. Normally it points at a branch name, and that branch points at the newest commit.</p>
@@ -58,6 +61,7 @@
 </tbody>
 </table>
 <p>Use <code>git log --oneline</code> to read the chain and <code>git show HEAD</code> to look inside the latest commit. When a bug appears, good messages let you find the guilty change in seconds.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A commit holds a tree snapshot, author, timestamp, message and parent hashes. Its SHA is computed from that content, so rewriting history produces new hashes. <code>HEAD</code> points at the commit you are on, usually via a branch name. Short hashes are fine if they are unique.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Inspect history and find who changed what</h3><p>Use when debugging: when did this line change, and which commit broke things?</p>
@@ -71,6 +75,17 @@ git bisect good v1.0.0                # this old tag was fine; Git checks out th
 # test, then mark each step: git bisect good  OR  git bisect bad ; finish with:
 git bisect reset
 </code></pre>
+<p><strong>Predict first.</strong> Which command shows who last changed each line of a file? <details><summary>Check your prediction</summary><code>git blame calc.sh</code>. <code>git log -p -- file</code> shows the history of one file with diffs, and <code>git diff main..feature</code> compares branches.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>log -p</code> follows one file.
+2. <code>--author</code> and <code>--since</code> narrow the log.
+3. <code>blame</code> shows the last author per line.
+4. <code>diff</code> compares two refs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git log -p -- ___
+git ___ calc.sh
+</code></pre>
+<details><summary>Check the blanks</summary><code>calc.sh</code>, <code>blame</code></details>
 <h2>Try it</h2><p>Run <code>git log --oneline</code> and then <code>git show HEAD</code> in any repository. You should see a short hash and message first, then the full details of the latest commit.</p>
 <h2>Exercise</h2><p>Show the history in a compact form with one commit per line.</p><pre tabindex="0"><code>git log ___</code></pre><p class="hint">Hint: The flag name literally says &#x27;one line&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#git/commits-and-head">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

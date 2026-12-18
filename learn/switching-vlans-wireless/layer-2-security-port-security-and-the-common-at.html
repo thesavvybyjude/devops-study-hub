@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Layer 2 security: port security and the common attacks</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The wall socket is where a stranger meets your network, so the switch should limit who can plug in, ignore fake servers and refuse fake announcements.</p></div>
 <div class="lead"><p>The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. <strong>Port security</strong> limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. <strong>DHCP snooping</strong> marks which ports may host DHCP servers, which blocks <strong>rogue DHCP</strong> servers that hand out a malicious gateway. <strong>Dynamic ARP Inspection (DAI)</strong> checks ARP messages against the snooping table to stop <strong>ARP spoofing</strong>, where an attacker poisons caches to sit in the middle. <strong>802.1X</strong> makes a device authenticate before the port opens.</p>
 <p>Other classic attacks: <strong>MAC flooding</strong> overflows the MAC table so the switch behaves like a hub; <strong>VLAN hopping</strong> abuses automatic trunk negotiation or the native VLAN to reach another VLAN; <strong>STP manipulation</strong> claims root with a crafted BPDU. The defences are boring and effective: turn off negotiation (set ports to access or trunk explicitly), disable unused ports, keep the native VLAN unused, and enable BPDU guard and root guard.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A device is plugged into an edge port. | Port security counts the learned MACs. | A second unexpected MAC triggers a violation. | The port goes into an error-disabled state. -->
 <!-- ex: 4 -->
 <!-- q: Which feature stops a rogue DHCP server on an edge port? | feature = 'DHCP ___'
-print(feature) | snooping | It trusts only the uplink port. --></div>
+print(feature) | snooping | It trusts only the uplink port. -->
+
+<!-- simple: The wall socket is where a stranger meets your network, so the switch should limit who can plug in, ignore fake servers and refuse fake announcements. -->
+<!-- deep: Port security limits learned MACs and reacts with restrict or shutdown. Attacks to know: MAC flooding, DHCP spoofing, ARP spoofing and VLAN hopping. Defences: DHCP snooping, dynamic ARP inspection, disabling unused ports and not using VLAN 1 for user traffic. --></div>
 <p>The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. <strong>Port security</strong> limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. <strong>DHCP snooping</strong> marks which ports may host DHCP servers, which blocks <strong>rogue DHCP</strong> servers that hand out a malicious gateway. <strong>Dynamic ARP Inspection (DAI)</strong> checks ARP messages against the snooping table to stop <strong>ARP spoofing</strong>, where an attacker poisons caches to sit in the middle. <strong>802.1X</strong> makes a device authenticate before the port opens.</p>
 <p>Other classic attacks: <strong>MAC flooding</strong> overflows the MAC table so the switch behaves like a hub; <strong>VLAN hopping</strong> abuses automatic trunk negotiation or the native VLAN to reach another VLAN; <strong>STP manipulation</strong> claims root with a crafted BPDU. The defences are boring and effective: turn off negotiation (set ports to access or trunk explicitly), disable unused ports, keep the native VLAN unused, and enable BPDU guard and root guard.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Port security limits learned MACs and reacts with restrict or shutdown. Attacks to know: MAC flooding, DHCP spoofing, ARP spoofing and VLAN hopping. Defences: DHCP snooping, dynamic ARP inspection, disabling unused ports and not using VLAN 1 for user traffic.</p></div>
 <p class="flow"><b>The animation shows:</b> Plug in → Port security → Violation → Port shut. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A port-security guard</h3><p>Limit a port to two MAC addresses and react to a third. The same logic runs on real switches; here you can watch the states change.</p>
@@ -65,6 +70,17 @@ for mac in [&quot;aa:01&quot;, &quot;aa:02&quot;, &quot;aa:01&quot;, &quot;aa:99
     print(p.frame(mac))
 </code></pre>
 <p>Expected: two MACs learned, the repeat allowed, aa:99 shuts the port, and the last frame is dropped because the port is err-disabled.</p>
+<p><strong>Predict first.</strong> What does the third new MAC address trigger? <details><summary>Check your prediction</summary>A violation: the port is shut down (err-disabled) and later frames, even from a known MAC, are dropped. I ran it: aa:99 printed 'VIOLATION, port shut down'.</details></p>
+<p><strong>Trace it.</strong>
+1. Learn MACs up to the limit.
+2. Allow known MACs.
+3. Treat a new one over the limit as a violation.
+4. Disable the port.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if mac not in self.macs and len(self.macs) &gt;= self.___:
+    self.state = 'err-disabled'
+</code></pre>
+<details><summary>Check the blanks</summary><code>limit</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which feature stops a rogue DHCP server on an edge port?</p><pre tabindex="0"><code>feature = &#x27;DHCP ___&#x27;
 print(feature)</code></pre><p class="hint">Hint: It trusts only the uplink port.</p>

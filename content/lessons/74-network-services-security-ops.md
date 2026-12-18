@@ -6,6 +6,7 @@ order: 74
 level: intermediate
 time: 16h
 summary: Running a network day to day: application protocols and ports, DNS records and email authentication, SNMP, syslog and NetFlow monitoring with baselines, virtualisation, overlays and SDN, storage and cloud connectivity, firewalls and ACLs, VPNs, VoIP quality, documentation and a structured troubleshooting method
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ You will build a DNS resolver with a cache, check an SPF record, parse syslog, t
 It rounds out the Network Engineer path and covers the remaining CompTIA Network+ areas: network services, operations, security, and the troubleshooting method. The command examples use standard Linux tools, and the programs run on any computer.
 
 After this lesson you will be able to: match common protocols to their ports and secure alternatives; explain DNS records and an email authentication setup; read SNMP, syslog and flow data and set alerts from a baseline; describe hypervisors, overlays and SDN; compare SAN and NAS and the main cloud connectivity options; write and reason about firewall rules and VPN choices; and follow a structured troubleshooting and documentation routine.
+
+**You will be able to:**
+- Match common services to ports and replace clear-text protocols with secure ones.
+- Explain DNS records and caching, and SPF, DKIM and DMARC at a basic level.
+- Turn SNMP counters, syslog and baselines into utilisation figures and alerts.
+- Read a firewall rule list with implicit deny and state, and plan basic segmentation.
+
+**Before you start:** You know ports, TCP and DNS basics ([Network Troubleshooting](#network-troubleshooting) and [Reliable Delivery and TCP](#reliable-delivery-tcp)).
 
 ## Why it matters
 **Before:** a manager calls: 'email is broken and the VPN is slow'. There is no diagram, no baseline, no log retention and the firewall rules are 600 lines nobody understands. Everyone starts changing things at once, and a second outage appears while the first is still open.
@@ -53,6 +62,9 @@ The security habit: for each clear-text protocol, know the encrypted replacement
 <!-- q: Which port is HTTPS? | port = ___
 print(port) | 443 | HTTP is 80. -->
 
+<!-- simple: A service is a program waiting at a numbered door (a port). Knowing the usual door numbers tells you what is running, and which ones talk in plain text that anyone on the path can read. -->
+<!-- deep: A port plus a transport names a service: HTTP 80, HTTPS 443, SSH 22, DNS 53, SMTP 25, IMAP 143, SNMP 161. Telnet (23), FTP (21) and plain HTTP send credentials and data in clear text, so replace them with SSH, SFTP and HTTPS. -->
+
 ### DNS records and resolution
 **DNS** translates names to addresses through a hierarchy. A client asks a **recursive resolver** (your ISP, company or a public service), which asks a **root server**, then the **TLD server** (.ng, .com), then the domain's **authoritative server**, and caches each answer for its **TTL**. A hosts file or local cache is checked first. Record types: **A** (name to IPv4), **AAAA** (name to IPv6), **CNAME** (alias to another name; cannot sit at the zone apex), **MX** (mail servers with priority, lower number first), **NS** (the zone's name servers), **PTR** (address back to name, for reverse lookups), **TXT** (free text: SPF, DKIM, verification) and **SOA** (zone details and timers).
 
@@ -68,6 +80,9 @@ DNS is the cause of many outages that look like network faults: a TTL set too hi
 <!-- ex: 1,2 -->
 <!-- q: Which DNS record type maps a name to an IPv6 address? | record = '___'
 print(record) | AAAA | Four As. -->
+
+<!-- simple: DNS is a chain of phone books. Your resolver asks the root, then the top-level domain, then the owner's server, and remembers each answer for a set time so it need not ask again. -->
+<!-- deep: A recursive resolver walks root, TLD, then the authoritative server. Record types: A and AAAA (addresses), CNAME (alias), MX (mail, with priority), TXT (text, used by SPF), NS and PTR. The TTL sets how long an answer is cached; an NXDOMAIN means the name does not exist. -->
 
 ### Email and its authentication
 Email uses **SMTP** to move messages between servers and from clients, and **IMAP** (messages stay on the server, synchronised across devices) or **POP3** (download and usually delete) so users can read them. A sending server finds the recipient's server through the domain's **MX** records. Plain SMTP lets anyone claim any sender, so three DNS records prove a message is real. **SPF** lists the servers allowed to send for the domain. **DKIM** signs messages with a private key and publishes the public key in DNS. **DMARC** tells receivers what to do when SPF or DKIM fail to align with the visible From address (none, quarantine or reject) and where to send reports.
@@ -85,6 +100,9 @@ Setting these up correctly is one of the most useful skills for a small-business
 <!-- q: Which record tells receivers what to do when SPF and DKIM fail? | record = '___'
 print(record) | DMARC | It sets the policy. -->
 
+<!-- simple: Email servers pass messages by SMTP and you read them by IMAP or POP3. Because anyone can claim to be anyone, domains publish records saying which servers may send for them and sign messages. -->
+<!-- deep: SPF lists allowed sending IPs in a TXT record, DKIM signs messages with a key published in DNS, and DMARC tells receivers what to do when SPF or DKIM alignment fails. Use TLS between servers and clients. -->
+
 ### Monitoring: SNMP, syslog, flow data and packet capture
 Monitoring gives you four complementary views. **SNMP** (Simple Network Management Protocol) lets a manager **poll** devices for counters (interface bytes, errors, CPU, temperature) identified by **OIDs**, and lets devices send **traps** when something happens. Use **SNMPv3** with authentication and encryption; v1 and v2c send a community string in clear text. **Syslog** collects log messages with a **facility** and a **severity** from 0 (emergency) to 7 (debug); ship logs to a central server so they survive a failed device and can be correlated. **Flow data** (NetFlow, sFlow, IPFIX) summarises conversations (who talked to whom, on which ports, how many bytes), which answers 'what is using the bandwidth' without storing every packet. **Packet capture** (tcpdump, Wireshark) is the microscope for the final detail.
 
@@ -100,6 +118,9 @@ What to watch: **availability** (is it up), **utilisation** (percent of capacity
 <!-- ex: 3,4 -->
 <!-- q: What is the most severe syslog level number? | most_severe = ___
 print(most_severe) | 0 | Emergency. -->
+
+<!-- simple: Four ways to watch a network: ask devices for counters (SNMP), read their diary (syslog), count conversations (flow data) and, as a last resort, listen to everything (packet capture). -->
+<!-- deep: SNMP polls counters such as interface octets, and SNMPv3 adds authentication and encryption. Syslog collects event messages by severity. NetFlow or IPFIX summarise who talked to whom. Packet capture is the most detail and the most data, so use it for short, targeted looks. -->
 
 ### Baselines, thresholds and reading reports
 A number alone means little: is 70 percent link utilisation normal? A **baseline** records what 'normal' looks like for each metric across hours, days and weeks, so you can spot what is different. Take it when the network is healthy and refresh it after major changes. Good practice is to track **averages, peaks and the 95th percentile** (the value below which 95 percent of samples fall), because averages hide spikes and maximums exaggerate one-off events. Many carriers bill on the 95th percentile.
@@ -117,6 +138,9 @@ Alerts should come from the baseline. A fixed threshold (alert above 80 percent 
 <!-- q: How many minutes of downtime per 30-day month does 99.9 percent availability allow (to the nearest minute)? | minutes = 30 * 24 * 60 * (1 - 0.999)
 print(round(minutes, ___)) | 0 | About 43 minutes. -->
 
+<!-- simple: Normal differs for every network, so measure it. A baseline says what a quiet Tuesday looks like, so an alert fires when something is truly unusual rather than merely busy. -->
+<!-- deep: A baseline stores mean, spread and percentiles over time. The 95th percentile is common for capacity planning. A z-score above 3 flags an outlier. Trends predict when a link will reach a threshold, for example 80 percent utilisation. -->
+
 ### Virtual networks, overlays and SDN
 Virtualisation puts many virtual machines on one physical server. A **Type 1 hypervisor** runs directly on hardware (ESXi, KVM, Hyper-V) and is the data-centre standard; a **Type 2 hypervisor** runs on top of a normal operating system (VirtualBox, VMware Workstation) and suits laptops. Inside the host, a **virtual switch** connects VM network cards to each other and to physical NICs, and supports VLANs. Containers reach the network through bridges, namespaces and overlays (module 08).
 
@@ -132,6 +156,9 @@ Traditional VLANs are limited to 4094 segments and to one layer 2 domain. **Over
 <!-- ex: 8 -->
 <!-- q: How many bits is the VXLAN network identifier? | bits = ___
 print(bits, 'bits ->', 2 ** bits, 'segments') | 24 | About 16 million. -->
+
+<!-- simple: Virtual machines share one physical server, and virtual networks stretch layer 2 over layer 3 with overlays. Software-defined networking separates the brain that decides from the boxes that forward. -->
+<!-- deep: A Type 1 hypervisor runs on hardware, and a virtual switch connects VMs. VXLAN wraps Ethernet frames in UDP with 50 bytes of overhead, so the underlay MTU must be larger. SDN splits the control plane from the data plane. -->
 
 ### Storage networking, cloud connectivity and VPNs
 **NAS** (network attached storage) shares files over the network with **NFS** or **SMB**; clients see a shared folder. A **SAN** (storage area network) presents raw block storage that servers treat like a local disk, over **Fibre Channel** or **iSCSI** (SCSI over IP, often on a dedicated VLAN with jumbo frames). Use NAS for shared files and SAN for databases and virtual machine disks.
@@ -151,6 +178,9 @@ A **VPN** extends a private network across an untrusted one. **Site-to-site** VP
 <!-- q: Which storage type presents raw blocks to a server? | type = '___'   # SAN or NAS
 print(type) | SAN | NAS shares files. -->
 
+<!-- simple: Network storage shares files over the network (NAS) or presents raw disk blocks (SAN). Cloud connects through VPNs or private links, with the same ideas of segmentation and least access. -->
+<!-- deep: NAS uses NFS or SMB for files, SAN presents block devices over Fibre Channel or iSCSI. Site-to-site VPNs (IPsec) and remote-access VPNs protect traffic over the internet, and private cloud links give more predictable performance. -->
+
 ### Network security controls, firewalls and troubleshooting method
 **Defence in depth** means several layers so that no single failure is fatal: a perimeter firewall, **segmentation** into zones (**DMZ** for public servers, internal, management), host firewalls, authentication on every port (**802.1X**), encryption, logging, and patching. **Firewalls** come in types: **packet filters** (stateless, match each packet on address and port), **stateful** firewalls (track connections, so replies are allowed automatically), **next-generation** firewalls (also identify applications and users and inspect content) and **web application firewalls** (protect HTTP services). Rules in an **ACL** are checked **top to bottom, the first match wins**, and everything not allowed is denied by the **implicit deny** at the end; put specific rules first, keep the list short and comment why each rule exists. **IDS** detects, **IPS** blocks. **Zero trust** removes the idea of a trusted inside: every request is authenticated and authorised, whatever network it comes from.
 
@@ -166,6 +196,9 @@ When something breaks, follow a **method**: (1) identify the problem and gather 
 <!-- ex: 6,7 -->
 <!-- q: In a rule list, which matching rule is applied? | applied = 'the ___ match'
 print(applied) | first | Rules are read from the top. -->
+
+<!-- simple: Defence in depth means several locks, not one. Firewalls check rules top to bottom, deny anything not allowed, and remember connections so replies can come back in. -->
+<!-- deep: Layers: perimeter firewall, segmentation into zones, host controls, monitoring and least privilege. Rules are matched first-to-last with an implicit deny at the end. A stateful firewall records connections so replies are allowed without a separate rule. Troubleshoot methodically: define the problem, test layer by layer, change one thing at a time, document. -->
 
 ## Commands and examples
 ### Ports and their secure replacements
@@ -184,6 +217,20 @@ for p in listening:
     print(f"{p:5d} {svc:12s} {flag}")
 ```
 Expected: Telnet, FTP, HTTP and SNMP are flagged with replacements, RDP is flagged for exposure review, and SSH and HTTPS are fine; 8080 is reported as unknown because it is not in the table.
+
+**Predict first.** Which ports does the audit mark as clear text? <details><summary>Check your prediction</summary>80, 23, 161 and 21 (HTTP, Telnet, SNMP, FTP), each with its secure replacement; 3389 (RDP) is marked for exposure review. I ran it and it printed that list.</details>
+
+**Trace it.**
+1. Look up each port.
+2. If it is a clear-text service, suggest the replacement.
+3. Flag remote desktop for review.
+4. Mark unknown ports ok.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+PORTS = {23: ('Telnet', 'use SSH (___)')}
+```
+<details><summary>Check the blanks</summary><code>22</code></details>
 
 ### A DNS resolver with a cache
 A tiny zone, a recursive lookup that follows CNAMEs, MX records sorted by priority, and a TTL cache driven by a fake clock.
@@ -220,6 +267,20 @@ print("missing name ->", r.lookup("nope.example.ng", "A"))
 ```
 Expected: the CNAME is followed to the A record, the second lookup is cached, the 60 second record is fetched again after 61 seconds, MX records are listed lowest priority number first, and an unknown name returns NXDOMAIN.
 
+**Predict first.** Why does the third lookup make a new authoritative query? <details><summary>Check your prediction</summary>Because 61 seconds passed and the cached answer's TTL was 60 seconds, so it expired. The second lookup came from the cache and the count stayed at 2. I ran it and it printed that, plus NXDOMAIN for a missing name.</details>
+
+**Trace it.**
+1. Look in the cache first.
+2. If missing or expired, ask the zone.
+3. Follow CNAMEs.
+4. Store with an expiry time.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if entry and now < entry.___: return entry.value
+```
+<details><summary>Check the blanks</summary><code>expires</code></details>
+
 ### Check a sender against an SPF record
 Parse an SPF TXT record and decide whether a sending IP is allowed. (Includes and redirects are skipped in this simplified version.)
 ```python
@@ -242,6 +303,20 @@ for ip in ("203.0.113.55", "198.51.100.7", "192.0.2.1"):
     print(ip, "->", check_spf(SPF, ip))
 ```
 Expected: the first two addresses pass, and an unlisted address fails because the record ends in -all (a hard fail).
+
+**Predict first.** Why does 192.0.2.1 fail? <details><summary>Check your prediction</summary>It matches no ip4 mechanism, so the record's final rule for everyone else applies, and it printed fail. The first two IPs matched an ip4 network and an ip4 address. Includes and redirects are skipped in this simplified version.</details>
+
+**Trace it.**
+1. Split the record into terms.
+2. Check each ip4 against the sender.
+3. First match decides.
+4. Otherwise apply the default.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if ip in ipaddress.ip_network(value, strict=___): return 'pass'
+```
+<details><summary>Check the blanks</summary><code>False</code></details>
 
 ### Parse syslog and summarise by severity
 Turn raw log lines into counts by host and severity and find repeated authentication failures.
@@ -272,6 +347,20 @@ for ip, n in fails.items():
 ```
 Expected: three failed SSH logins from 203.0.113.99 produce an alert, and severity counts show one critical, one warning and five info entries (PRI mod 8 gives the severity).
 
+**Predict first.** What triggers the failed-login alert? <details><summary>Check your prediction</summary>Three failed logins from 203.0.113.99 within a minute. The summary counted 1 critical, 1 warning and 5 info messages. I ran it and it printed that.</details>
+
+**Trace it.**
+1. Parse each line with a regex.
+2. Count by severity and host.
+3. Group failures by source IP.
+4. Alert when the count in a minute reaches three.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if len(recent[ip]) >= ___: alert
+```
+<details><summary>Check the blanks</summary><code>3</code></details>
+
 ### SNMP counters to utilisation
 Interface counters only go up, and 32-bit counters wrap around. Turn two samples into a utilisation percentage, handling the wrap.
 ```python
@@ -289,6 +378,21 @@ for (t0, c0), (t1, c1) in zip(samples, samples[1:]):
     print(f"{t0:3d}s to {t1:3d}s: {u:5.1f}% utilised (naive subtraction says {naive:7.1f}%)" + ("   <-- over 80%, alert" if u > 80 else ""))
 ```
 Expected: 60.0, 93.3 and 40.0 percent. The middle interval spans the counter wrap, so naive subtraction shows a large negative number while the modulo gives the right answer, and only the 93.3 percent interval raises the alert.
+
+**Predict first.** Why does naive subtraction give -479 percent in the second interval? <details><summary>Check your prediction</summary>The 32-bit counter wrapped around, so the second sample is smaller than the first. Adding the counter's range back gives the true 93.3 percent. I ran it and it printed both numbers.</details>
+
+**Trace it.**
+1. Read two counter samples.
+2. Subtract.
+3. If negative, add the wrap value.
+4. Convert to a percentage of link capacity.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+delta = b - a
+if delta < 0: delta += ___
+```
+<details><summary>Check the blanks</summary><code>WRAP</code></details>
 
 ### Baselines, percentiles and anomalies
 Compute a baseline for a metric, the 95th percentile, and flag a value that is far outside normal.
@@ -310,6 +414,20 @@ def forecast_weeks(current, growth_per_week, capacity, limit=0.8):
 print("link at 600 of 1000 Mbps growing 15 Mbps/week reaches 80% in", round(forecast_weeks(600, 15, 1000)), "weeks")
 ```
 Expected: a baseline around 300 Mbps with a standard deviation near 40, ordinary values judged normal, 450 flagged as anomalous and 900 flagged strongly, and a capacity forecast of 13 weeks.
+
+**Predict first.** What counts as an anomaly in this baseline, and why is 380 Mbps normal? <details><summary>Check your prediction</summary>More than 3 standard deviations from the mean. 380 has z of 2.0 so it is normal, while 450 (z 3.7) and 900 (z 14.7) are anomalies. At 15 Mbps per week growth, 600 of 1000 Mbps reaches 80 percent in about 13 weeks. I ran it.</details>
+
+**Trace it.**
+1. Compute mean and stdev.
+2. Compute the 95th percentile.
+3. Compute z for each new value.
+4. Project growth to a threshold.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+z = (value - mean) / ___
+```
+<details><summary>Check the blanks</summary><code>stdev</code></details>
 
 ### A firewall rule list and a stateful table
 First match wins, implicit deny at the end, and a state table that lets replies back in without a separate rule.
@@ -337,6 +455,22 @@ print("unsolicited:", inbound("198.51.100.7", 443, "10.0.0.5", 52000))
 ```
 Expected: 10.0.0.66 is denied by its specific rule even though a later rule would allow it (move that deny below the allow and watch the result change), anything unmatched hits the implicit deny, and only the reply to an outbound connection is let back in.
 
+**Predict first.** Why is 10.0.0.66 denied while 10.0.0.5 is allowed on port 443? <details><summary>Check your prediction</summary>The rules are checked top to bottom and the first match wins; the deny for 10.0.0.66 sits above the broader allow. A packet matching nothing hits the implicit deny. The reply was allowed because the state table had the connection. I ran it.</details>
+
+**Trace it.**
+1. Check rules in order.
+2. First match decides.
+3. No match means implicit deny.
+4. Replies match the state table.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for rule in RULES:
+    if matches(rule, pkt): return rule
+return 'implicit ___'
+```
+<details><summary>Check the blanks</summary><code>deny</code></details>
+
 ### VoIP bandwidth, jitter and an overlay's overhead
 Compute the real bandwidth of a G.711 call, the RFC 3550 jitter estimate from packet arrival times, and the size of a VXLAN packet.
 ```python
@@ -362,6 +496,20 @@ print(f"VXLAN: inner frame {inner} bytes -> outer packet {vxlan} bytes, overhead
 ```
 Expected: about 80 kbps per call at the IP layer and 87 kbps with Ethernet framing, near-zero jitter for steady arrivals and a larger value for bumpy ones, and 50 bytes of VXLAN overhead.
 
+**Predict first.** How much bandwidth does one G.711 call use, and what does VXLAN add? <details><summary>Check your prediction</summary>About 80 kbps per direction at the IP level and 87.2 kbps on Ethernet (50 packets a second). VXLAN adds 50 bytes, so the underlay MTU should be at least 1550. I ran it and printed those.</details>
+
+**Trace it.**
+1. Packet size times packets per second.
+2. Add Ethernet overhead.
+3. Estimate jitter from arrival times.
+4. Add VXLAN outer headers.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kbps = size_bytes * ___ * 8 / 1000
+```
+<details><summary>Check the blanks</summary><code>pps</code></details>
+
 ### Everyday service and monitoring commands on Ubuntu
 A quick service check, DNS investigation, certificate check and a look at logs, for your own machines.
 ```bash
@@ -375,6 +523,21 @@ chronyc tracking                                       # is the clock synchronis
 journalctl -p warning --since "1 hour ago" | tail -20  # recent warnings and worse
 ```
 Not run here: it needs internet access and your own system's services. Read each result and say which layer of the stack it tells you about.
+
+**Predict first.** Which command lists the listening services and the programs behind them? <details><summary>Check your prediction</summary><code>sudo ss -tulpn</code>. Not run here: it needs a real machine with services running.</details>
+
+**Trace it.**
+1. List listeners.
+2. Query DNS.
+3. Check a certificate.
+4. Read logs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ss -___
+dig example.com MX +short
+```
+<details><summary>Check the blanks</summary><code>tulpn</code></details>
 
 ## Try it
 ### Lab 1: Map and document a small network
@@ -523,6 +686,27 @@ Goal: practise the seven steps on a staged fault.
 - [ ] Reboot everything
 - [ ] Write the report
 > Start by understanding the problem and gathering facts.
+
+### Recall (Reliable Delivery and TCP): which protocol would DNS normally use for a short query?
+- [x] UDP
+- [ ] TCP
+- [ ] ICMP
+- [ ] ARP
+> DNS queries are small and usually use UDP port 53, with TCP as a fallback.
+
+### Recall (Routing and WAN): which part of the VXLAN problem relates to MTU?
+- [x] The 50-byte overlay overhead
+- [ ] The TTL
+- [ ] The DHCP lease
+- [ ] The ARP cache
+> Extra headers make the outer packet bigger, so the underlay MTU must grow.
+
+### Recall (IP Addressing, DHCP and NAT): what does a NAT table do for replies?
+- [x] Maps the translated port back to the private host
+- [ ] Encrypts them
+- [ ] Drops them
+- [ ] Changes the MAC
+> PAT matches replies by the translated port.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>Switching techniques, MPLS, delay and MTU</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Delay has four parts: time to put bits on the wire, time to travel, time waiting in queues and time to process. Distance sets a hard floor, which is why a satellite call lags.</p></div>
 <div class="lead"><p>Networks move data in three styles. <strong>Circuit switching</strong> reserves a dedicated path for the whole call (the old telephone network), with guaranteed capacity but wasted idle time. <strong>Packet switching</strong> splits data into packets that share links. In the <strong>datagram</strong> style each packet carries the full destination address and is routed independently (IP). In the <strong>virtual circuit</strong> style a path is set up first and packets carry a short circuit ID (Frame Relay, ATM). <strong>MPLS</strong> combines both ideas: the ingress router attaches a short <strong>label</strong> based on the destination class, core routers forward by swapping labels using a small table without examining the IP header, and the egress router removes the label. Providers use it for fast forwarding, traffic engineering and VPNs.</p>
 <p>Packet delay has four parts: <strong>processing</strong> (header check), <strong>queuing</strong> (waiting for the link), <strong>transmission</strong> (packet size divided by link rate) and <strong>propagation</strong> (distance divided by signal speed, about 200,000 km per second in fibre). Long fat paths need large windows: the <strong>bandwidth-delay product</strong> is rate times round-trip time. Each link has an <strong>MTU</strong>; if a packet is larger, IPv4 routers may <strong>fragment</strong> it (offsets are counted in 8-byte units) unless the <strong>DF</strong> bit is set, in which case they drop it and return an ICMP message. Path MTU discovery uses that message to find the largest size that fits.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The ingress router attaches an MPLS label. | A core router swaps the label. | The next core router swaps it again. | The egress router removes the label and forwards the IP packet. -->
 <!-- ex: 5,6,7 -->
 <!-- q: What is propagation delay a function of? | formula = 'distance / ___'
-print(formula) | speed | The signal speed in the medium. --></div>
+print(formula) | speed | The signal speed in the medium. -->
+
+<!-- simple: Delay has four parts: time to put bits on the wire, time to travel, time waiting in queues and time to process. Distance sets a hard floor, which is why a satellite call lags. -->
+<!-- deep: Transmission delay = size / bandwidth. Propagation = distance / signal speed (about 2e8 m/s in fibre). The bandwidth-delay product, bandwidth times RTT, is how much data must be in flight to fill a link, and it sets the useful TCP window. MPLS forwards by labels instead of IP lookups. MTU limits packet size and larger packets are fragmented or dropped when DF is set. --></div>
 <p>Networks move data in three styles. <strong>Circuit switching</strong> reserves a dedicated path for the whole call (the old telephone network), with guaranteed capacity but wasted idle time. <strong>Packet switching</strong> splits data into packets that share links. In the <strong>datagram</strong> style each packet carries the full destination address and is routed independently (IP). In the <strong>virtual circuit</strong> style a path is set up first and packets carry a short circuit ID (Frame Relay, ATM). <strong>MPLS</strong> combines both ideas: the ingress router attaches a short <strong>label</strong> based on the destination class, core routers forward by swapping labels using a small table without examining the IP header, and the egress router removes the label. Providers use it for fast forwarding, traffic engineering and VPNs.</p>
 <p>Packet delay has four parts: <strong>processing</strong> (header check), <strong>queuing</strong> (waiting for the link), <strong>transmission</strong> (packet size divided by link rate) and <strong>propagation</strong> (distance divided by signal speed, about 200,000 km per second in fibre). Long fat paths need large windows: the <strong>bandwidth-delay product</strong> is rate times round-trip time. Each link has an <strong>MTU</strong>; if a packet is larger, IPv4 routers may <strong>fragment</strong> it (offsets are counted in 8-byte units) unless the <strong>DF</strong> bit is set, in which case they drop it and return an ICMP message. Path MTU discovery uses that message to find the largest size that fits.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Transmission delay = size / bandwidth. Propagation = distance / signal speed (about 2e8 m/s in fibre). The bandwidth-delay product, bandwidth times RTT, is how much data must be in flight to fill a link, and it sets the useful TCP window. MPLS forwards by labels instead of IP lookups. MTU limits packet size and larger packets are fragmented or dropped when DF is set.</p></div>
 <p class="flow"><b>The animation shows:</b> Ingress adds label → Core swaps label → Core swaps label → Egress removes label. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Delay, bandwidth-delay product and satellite</h3><p>Calculate each delay part for fibre and satellite links, and the bandwidth-delay product that sets a TCP window.</p>
@@ -68,6 +73,17 @@ for name, (size, rate, dist, speed) in links.items():
     print(f&quot;{name:55s} trans {t*1000:7.3f} ms  prop {p*1000:8.3f} ms  RTT &gt;= {rtt_ms:7.1f} ms  BDP {bdp/1000:9.1f} kB&quot;)
 </code></pre>
 <p>Expected: the geostationary hop has a minimum round trip near 477 ms, which no extra bandwidth can fix, and its bandwidth-delay product is large, so TCP needs a big window to fill the link.</p>
+<p><strong>Predict first.</strong> Which link has the largest round-trip time and why? <details><summary>Check your prediction</summary>The geostationary satellite at about 477 ms, because the signal travels 71,572 km up and down. Fibre from Lagos to Abuja is about 7.5 ms. I ran the calculation and these were its figures.</details></p>
+<p><strong>Trace it.</strong>
+1. Transmission delay is size over bandwidth.
+2. Propagation delay is distance over speed.
+3. RTT is at least twice propagation.
+4. BDP is bandwidth times RTT.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">prop = distance_m / ___
+rtt = 2 * prop
+</code></pre>
+<details><summary>Check the blanks</summary><code>speed</code></details>
 <h3>MPLS label switching simulated</h3><p>An ingress router pushes a label, two core routers swap labels from their tables without reading the IP header, and the egress pops it.</p>
 <pre tabindex="0"><code class="language-python">LFIB = {   # per router: incoming label -&gt; (outgoing label or None to pop, next router)
     &quot;LSR1&quot;: {17: (22, &quot;LSR2&quot;)},
@@ -89,6 +105,16 @@ def send(dst_prefix, payload):
 send(&quot;10.5.0.0/16&quot;, &quot;hello&quot;)
 </code></pre>
 <p>Expected: one IP lookup at the ingress, label swaps 17 to 22 to 31 in the core, then a pop at the egress.</p>
+<p><strong>Predict first.</strong> Which routers do an IP lookup in the MPLS example? <details><summary>Check your prediction</summary>Only the ingress router. The core routers swap labels 17 to 22 to 31 without reading the IP header, and the egress pops the label. I ran it and it printed that.</details></p>
+<p><strong>Trace it.</strong>
+1. Ingress looks up the IP and pushes a label.
+2. Each core router swaps by table.
+3. The last router pops the label.
+4. The customer receives the packet.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">label, next_hop = table[label]  # ___, not an IP lookup
+</code></pre>
+<details><summary>Check the blanks</summary><code>swap</code></details>
 <h3>Fragment an IPv4 packet and reassemble it</h3><p>Split 4000 bytes of data across a link with MTU 1500 using the 8-byte offset rule, then reassemble.</p>
 <pre tabindex="0"><code class="language-python">def fragment(payload, mtu, header=20):
     per = (mtu - header) // 8 * 8                      # data per fragment must be a multiple of 8
@@ -107,6 +133,16 @@ rebuilt = b&quot;&quot;.join(f[&quot;data&quot;] for f in sorted(frags, key=lamb
 print(&quot;reassembled correctly:&quot;, rebuilt == data, &quot;| fragments:&quot;, len(frags))
 </code></pre>
 <p>Expected: offsets 0, 185 and 370 with lengths 1480, 1480 and 1040, MF set on all but the last, and a correct reassembly.</p>
+<p><strong>Predict first.</strong> How many fragments does 4000 bytes of data need at MTU 1500, and what do the offsets mean? <details><summary>Check your prediction</summary>Three fragments of 1480, 1480 and 1040 bytes, with offsets 0, 185 and 370 in 8-byte units; the last has MF 0. I ran it and reassembly matched the original.</details></p>
+<p><strong>Trace it.</strong>
+1. Subtract the 20-byte header from the MTU.
+2. Round the data per fragment down to a multiple of 8.
+3. Set MF on all but the last.
+4. Reassemble by offset.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">chunk = (mtu - header) // 8 * ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>8</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is propagation delay a function of?</p><pre tabindex="0"><code>formula = &#x27;distance / ___&#x27;
 print(formula)</code></pre><p class="hint">Hint: The signal speed in the medium.</p>

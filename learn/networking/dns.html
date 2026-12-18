@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>DNS</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>DNS is the phone book of the internet. You ask for a name and get an address. Your resolver remembers answers for a set time (the TTL) so it does not ask again every time. When a site 'does not load' but the address works, suspect the phone book.</p></div>
 <div class="lead"><p>DNS turns names into IPs. A client asks its <strong>recursive resolver</strong>, which (if not cached) walks root servers, then the TLD servers (<code>.com</code>), then the domain's authoritative servers, and caches the answer for the record's <strong>TTL</strong> (seconds). Home routers and ISPs only cache; records are not stored on "every router".</p>
-<p>Record types you need: <strong>A</strong> (name to IPv4), <strong>AAAA</strong> (IPv6), <strong>CNAME</strong> (alias to another name; not allowed at the zone apex), <strong>MX</strong> (mail), <strong>TXT</strong> (verification, SPF, ACME challenges), <strong>NS</strong> (who is authoritative). Typical web setup: an A record for <code>example.com</code> to the load balancer IP and a CNAME for <code>www</code> to the apex or to a provider hostname. Before a planned change, lower the TTL a day or two earlier, then raise it again. On Ubuntu the local resolver is <code>systemd-resolved</code> (stub at <code>127.0.0.53</code>); inspect it with <code>resolvectl status</code>.</p></div>
+<p>Record types you need: <strong>A</strong> (name to IPv4), <strong>AAAA</strong> (IPv6), <strong>CNAME</strong> (alias to another name; not allowed at the zone apex), <strong>MX</strong> (mail), <strong>TXT</strong> (verification, SPF, ACME challenges), <strong>NS</strong> (who is authoritative). Typical web setup: an A record for <code>example.com</code> to the load balancer IP and a CNAME for <code>www</code> to the apex or to a provider hostname. Before a planned change, lower the TTL a day or two earlier, then raise it again. On Ubuntu the local resolver is <code>systemd-resolved</code> (stub at <code>127.0.0.53</code>); inspect it with <code>resolvectl status</code>.</p>
+<!-- simple: DNS is the phone book of the internet. You ask for a name and get an address. Your resolver remembers answers for a set time (the TTL) so it does not ask again every time. When a site 'does not load' but the address works, suspect the phone book. -->
+<!-- deep: A recursive resolver walks root, TLD and authoritative servers, caching each answer for its TTL. Record types include A, AAAA, CNAME, MX, TXT and PTR. Low TTLs allow fast changes but cause more queries, and high TTLs delay migrations. Compare the answer from your resolver with one from the authoritative server to tell stale caches from wrong records. --></div>
 <p>DNS is the internet's phone book: you know the name, and it finds the number. Your browser does not search by itself. It asks a recursive resolver, usually run by your ISP or a public service. If the resolver has no cached answer, it asks the root servers who handles <code>.com</code>, asks the <code>.com</code> servers who handles <code>example.com</code>, and finally asks that domain's authoritative servers for the real answer. It then caches the result for the record's TTL, counted in seconds.</p>
 <p>Record types you will meet:</p>
 <table>
@@ -66,6 +69,7 @@
 </table>
 <p>A typical site has an A record for <code>example.com</code> pointing at the load balancer and a CNAME for <code>www</code>. Before a planned change, lower the TTL a day or two ahead so old answers expire quickly, then raise it again afterwards.</p>
 <p>On Ubuntu the local resolver is <code>systemd-resolved</code>, listening on <code>127.0.0.53</code>. The <code>dig</code> tool shows exactly what any resolver returns, which is how you separate a DNS problem from everything else.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A recursive resolver walks root, TLD and authoritative servers, caching each answer for its TTL. Record types include A, AAAA, CNAME, MX, TXT and PTR. Low TTLs allow fast changes but cause more queries, and high TTLs delay migrations. Compare the answer from your resolver with one from the authoritative server to tell stale caches from wrong records.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → Resolver → Root servers → .com servers → Authoritative. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Look up DNS records</h3><p><code>dig</code> shows what a resolver returns, including the TTL, and lets you query a specific server to compare answers.</p>
@@ -77,6 +81,18 @@ dig +trace example.com              # walk root -&gt; TLD -&gt; authoritative, s
 dig -x 8.8.8.8 +short               # reverse lookup (IP to name)
 resolvectl flush-caches             # clear the local cache after changing a record
 </code></pre>
+<p><strong>Predict first.</strong> What is the difference between <code>dig example.com</code> and <code>dig @1.1.1.1 example.com</code>? <details><summary>Check your prediction</summary>The second asks that specific resolver instead of the one configured on your machine, so you can compare answers and spot stale caches. <code>+trace</code> shows the walk from the root.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>+short</code> prints only the answer.
+2. Record type after the name chooses A, MX or TXT.
+3. <code>@server</code> picks the resolver.
+4. <code>+trace</code> follows root, TLD and authoritative.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">dig +short example.com ___
+dig example.com ___ +short
+dig ___1.1.1.1 example.com
+</code></pre>
+<details><summary>Check the blanks</summary><code>A</code>, <code>MX</code>, <code>@</code></details>
 <h2>Try it</h2><p>Run <code>dig example.com</code> and read the number in the ANSWER section, then <code>dig @1.1.1.1 example.com</code>. It worked if both return an IP address and you can spot the TTL.</p>
 <h2>Exercise</h2><p>Ask for only the IPv4 address record of example.com.</p><pre tabindex="0"><code>dig +short example.com ___</code></pre><p class="hint">Hint: It is the one-letter record type that maps a name to IPv4.</p>
 <p class="cta"><a class="btn" href="../../#networking/dns">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

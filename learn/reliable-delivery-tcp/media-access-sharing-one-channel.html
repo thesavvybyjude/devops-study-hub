@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>Media access: sharing one channel</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>When many stations share one channel, rules decide who may talk. ALOHA lets anyone try and accept collisions, and slotted ALOHA makes everyone start at tick marks to halve the collisions.</p></div>
 <div class="lead"><p>When many stations share one channel, the <strong>MAC protocol</strong> decides who may transmit. <strong>Random access</strong> protocols let stations try and recover from collisions. <strong>Pure ALOHA</strong> transmits whenever a station has data; a frame survives only if nobody else sends in the two frame-times around it, giving a best throughput of <strong>18.4 %</strong> (S = G·e^(−2G)). <strong>Slotted ALOHA</strong> forces starts at slot boundaries, halving the vulnerable window to 36.8 % (S = G·e^(−G)). <strong>CSMA</strong> (carrier sense) listens before sending. <strong>CSMA/CD</strong> (collision detection) also listens while sending, aborts on a collision, and backs off for a random time that doubles after each collision; it was the rule of shared-cable Ethernet, and full-duplex switched links no longer need it. <strong>CSMA/CA</strong> (collision avoidance) is used by Wi-Fi: because a wireless station cannot hear a collision while sending, it waits a random backoff before each frame, and the receiver acknowledges every frame (optionally with RTS/CTS to handle hidden stations).</p>
 <p><strong>Controlled access</strong> removes collisions by organising turns: <strong>polling</strong> (a master asks each station), <strong>reservation</strong> and <strong>token passing</strong> (the station holding the token may send). <strong>Channelisation</strong> divides the medium: <strong>FDMA</strong> by frequency, <strong>TDMA</strong> by time slot and <strong>CDMA</strong> by unique code, as used in cellular networks.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The station listens for a quiet channel. | It starts transmitting. | A collision may corrupt the frame. | The station waits a random time and retries. -->
 <!-- ex: 6 -->
 <!-- q: What is the maximum throughput of slotted ALOHA (as a percent)? | max_percent = 36.___
-print(max_percent) | 8 | 1 / e is about 0.368. --></div>
+print(max_percent) | 8 | 1 / e is about 0.368. -->
+
+<!-- simple: When many stations share one channel, rules decide who may talk. ALOHA lets anyone try and accept collisions, and slotted ALOHA makes everyone start at tick marks to halve the collisions. -->
+<!-- deep: Pure ALOHA peaks at about 18.4 percent throughput and slotted ALOHA at 36.8 percent. CSMA listens before talking, CSMA/CD detects collisions on classic Ethernet and CSMA/CA avoids them on Wi-Fi. --></div>
 <p>When many stations share one channel, the <strong>MAC protocol</strong> decides who may transmit. <strong>Random access</strong> protocols let stations try and recover from collisions. <strong>Pure ALOHA</strong> transmits whenever a station has data; a frame survives only if nobody else sends in the two frame-times around it, giving a best throughput of <strong>18.4 %</strong> (S = G·e^(−2G)). <strong>Slotted ALOHA</strong> forces starts at slot boundaries, halving the vulnerable window to 36.8 % (S = G·e^(−G)). <strong>CSMA</strong> (carrier sense) listens before sending. <strong>CSMA/CD</strong> (collision detection) also listens while sending, aborts on a collision, and backs off for a random time that doubles after each collision; it was the rule of shared-cable Ethernet, and full-duplex switched links no longer need it. <strong>CSMA/CA</strong> (collision avoidance) is used by Wi-Fi: because a wireless station cannot hear a collision while sending, it waits a random backoff before each frame, and the receiver acknowledges every frame (optionally with RTS/CTS to handle hidden stations).</p>
 <p><strong>Controlled access</strong> removes collisions by organising turns: <strong>polling</strong> (a master asks each station), <strong>reservation</strong> and <strong>token passing</strong> (the station holding the token may send). <strong>Channelisation</strong> divides the medium: <strong>FDMA</strong> by frequency, <strong>TDMA</strong> by time slot and <strong>CDMA</strong> by unique code, as used in cellular networks.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pure ALOHA peaks at about 18.4 percent throughput and slotted ALOHA at 36.8 percent. CSMA listens before talking, CSMA/CD detects collisions on classic Ethernet and CSMA/CA avoids them on Wi-Fi.</p></div>
 <p class="flow"><b>The animation shows:</b> Listen → Send → Collision? → Back off and retry. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>ALOHA throughput, formula and simulation</h3><p>Compare pure and slotted ALOHA, and simulate slotted ALOHA to see the 36.8 percent peak appear.</p>
@@ -68,6 +73,16 @@ for p in (0.05, 0.1, 0.2):
     print(f&quot;20 stations, each sends with p={p}: G={20*p:.1f}, simulated success rate {simulate_slotted(20, p):.3f}&quot;)
 </code></pre>
 <p>Expected: the formulas peak at 0.184 and 0.368, and the simulation tracks the slotted formula (best near an offered load of 1).</p>
+<p><strong>Predict first.</strong> At what offered load does slotted ALOHA peak, and how high is it? <details><summary>Check your prediction</summary>At G=1, about 36.8 percent. Pure ALOHA peaks lower at G=0.5 with 18.4 percent. At G=4 the simulated success rate collapses to about 0.06 because collisions dominate.</details></p>
+<p><strong>Trace it.</strong>
+1. Compute pure: G times e^(-2G).
+2. Compute slotted: G times e^(-G).
+3. Compare across loads.
+4. Simulate with stations sending at random.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">slotted = G * math.exp(-___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>G</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the maximum throughput of slotted ALOHA (as a percent)?</p><pre tabindex="0"><code>max_percent = 36.___
 print(max_percent)</code></pre><p class="hint">Hint: 1 / e is about 0.368.</p>

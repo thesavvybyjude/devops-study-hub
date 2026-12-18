@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Scheduling: cron and systemd timers</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Cron runs commands at set times. A crontab line has five time fields then the command: <code>minute hour day-of-month month day-of-week command</code>. <code>0 18 * * *</code> is every day at 18:00; <code>*/5 * * * *</code> is every five minutes. Cron uses a minimal environment and a short <code>PATH</code>, so use absolute paths and redirect output to a log. Edit your table with <code>crontab -e</code>, list with <code>crontab -l</code>. On modern Ubuntu, a <strong>systemd timer</strong> gives you logs in <code>journalctl</code> and catch-up after downtime; cron remains the simplest option.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Cron is an alarm clock for commands. Five fields say when and the rest says what. It runs with almost nothing set up, so use full paths and send output to a log file or you will not know why it failed.</p></div>
+<div class="lead"><p>Cron runs commands at set times. A crontab line has five time fields then the command: <code>minute hour day-of-month month day-of-week command</code>. <code>0 18 * * *</code> is every day at 18:00; <code>*/5 * * * *</code> is every five minutes. Cron uses a minimal environment and a short <code>PATH</code>, so use absolute paths and redirect output to a log. Edit your table with <code>crontab -e</code>, list with <code>crontab -l</code>. On modern Ubuntu, a <strong>systemd timer</strong> gives you logs in <code>journalctl</code> and catch-up after downtime; cron remains the simplest option.</p>
+<!-- simple: Cron is an alarm clock for commands. Five fields say when and the rest says what. It runs with almost nothing set up, so use full paths and send output to a log file or you will not know why it failed. -->
+<!-- deep: A crontab line is <code>minute hour day-of-month month day-of-week command</code>. Cron has a minimal environment and a short PATH, no terminal, and mails output if configured. systemd timers add logging through the journal and catch-up after downtime. Always redirect output and use absolute paths. --></div>
 <p>Cron is an alarm clock that starts programs. You tell it when, and it wakes up on time even while you sleep. A crontab line has five time fields, then the command: minute, hour, day of month, month, day of week.</p>
 <p><code>0 18 * * *</code> means minute 0 of hour 18 every day, so 18:00 daily. <code>*/5 * * * *</code> means every five minutes. Edit your table with <code>crontab -e</code> and list it with <code>crontab -l</code>.</p>
 <p>The common trap is that cron starts jobs with a minimal environment and a short PATH, and it does not read your profile. So write absolute paths for the script and every tool, and send output to a log with <code>&gt;&gt; /home/jude/health.log 2&gt;&amp;1</code>. A percent sign in a crontab line means newline, so escape it as <code>\%</code>. Check that jobs ran with <code>grep CRON /var/log/syslog</code>.</p>
 <p>Two companions belong here. A backup script that stamps its archive with the date and deletes old ones with <code>find -mtime +14 -delete</code> keeps the disk from filling. And <code>logrotate</code> rotates, compresses and expires logs; test its config with <code>logrotate -d</code>.</p>
 <p>On modern Ubuntu, a systemd timer adds journalctl logs and catch-up after downtime; cron stays the simplest choice.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A crontab line is <code>minute hour day-of-month month day-of-week command</code>. Cron has a minimal environment and a short PATH, no terminal, and mails output if configured. systemd timers add logging through the journal and catch-up after downtime. Always redirect output and use absolute paths.</p></div>
 <p class="flow"><b>The animation shows:</b> Clock 18:00 → cron → node-health.sh → health.log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Schedule with cron</h3><p>Edit your crontab and always use absolute paths and a log file.</p>
@@ -47,6 +51,17 @@
 crontab -l                                   # list the installed entries
 grep CRON /var/log/syslog | tail -5          # see cron run jobs on Ubuntu
 </code></pre>
+<p><strong>Predict first.</strong> When does the line <code>0 18 * * *</code> run, and why redirect with <code>&gt;&gt; log 2&gt;&amp;1</code>? <details><summary>Check your prediction</summary>Every day at 18:00. The redirect appends both normal output and errors to a log file, which is the only way to see why a cron job failed. Not run here: it edits a real crontab.</details></p>
+<p><strong>Trace it.</strong>
+1. Open the crontab editor.
+2. Add a line with five time fields.
+3. Use absolute paths.
+4. List the crontab to check.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash"># m h dom mon dow command
+___ 18 * * * /home/jude/bin/node-health.sh &gt;&gt; /home/jude/health.log 2&gt;&amp;___
+</code></pre>
+<details><summary>Check the blanks</summary><code>0</code>, <code>1</code></details>
 <h3>Backup with timestamp and retention</h3><p>Make a dated archive and delete archives older than 14 days.</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 set -euo pipefail
@@ -62,6 +77,17 @@ echo &quot;created $dest/backup_${stamp}.tar.gz&quot;
 # -mtime +14 means modified more than 14 days ago; -delete removes them
 find &quot;$dest&quot; -name 'backup_*.tar.gz' -mtime +14 -delete
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>${1:?usage...}</code> do when no argument is given? <details><summary>Check your prediction</summary>It stops the script with the message after the question mark. <code>mkdir -p</code> makes the folder creation safe to repeat. A later <code>find ... -mtime +14 -delete</code> style step removes archives older than 14 days.</details></p>
+<p><strong>Trace it.</strong>
+1. The source folder is required.
+2. The destination is created if missing.
+3. The archive name includes the date and time.
+4. Old archives are removed by age.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">stamp=$(date +___)
+tar -czf &quot;$dest/backup_${stamp}.tar.gz&quot; -C &quot;$(dirname &quot;$src&quot;)&quot; &quot;$(basename &quot;$src&quot;)&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>%F_%H%M</code></details>
 <h3>Rotate logs with logrotate</h3><p>Stops logs filling the disk. Test with <code>-d</code> (dry run) before trusting it.</p>
 <pre tabindex="0"><code class="language-ini"># /etc/logrotate.d/myapp
 /home/jude/health.log {
@@ -74,6 +100,20 @@ find &quot;$dest&quot; -name 'backup_*.tar.gz' -mtime +14 -delete
 </code></pre>
 <pre tabindex="0"><code class="language-bash">sudo logrotate -d /etc/logrotate.d/myapp     # -d is a dry run: prints what would happen
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>rotate 30</code> mean, and why run <code>logrotate -d</code> first? <details><summary>Check your prediction</summary>Keep 30 old log files and delete older ones. <code>-d</code> is a dry run that shows what would happen without changing anything. Not run here: it needs root and a real log.</details></p>
+<p><strong>Trace it.</strong>
+1. Rotate daily.
+2. Keep thirty copies.
+3. Compress them.
+4. Dry-run before trusting.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">/home/jude/health.log {
+    ___
+    rotate ___
+    compress
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>daily</code>, <code>30</code></details>
 <h2>Try it</h2><p>Run <code>crontab -e</code>, add <code>*/2 * * * * date &gt;&gt; /tmp/cron-test.txt</code>, save, and wait five minutes. Then <code>cat /tmp/cron-test.txt</code> shows two or three timestamps; remove the line afterwards.</p>
 <h2>Exercise</h2><p>Write the five time fields that run a job every day at 18:00.</p><pre tabindex="0"><code>___ /home/jude/bin/node-health.sh</code></pre><p class="hint">Hint: Minute first, then hour, then three stars.</p>
 <p class="cta"><a class="btn" href="../../#scripting/cron-scheduling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

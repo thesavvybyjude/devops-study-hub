@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Agent harness habits: a visible plan, files instead of prompts, and isolated sub-tasks</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A harness is the checklist and filing system around a forgetful worker. A written to-do list shows what is done and what is next. Big documents go into a folder with a sticky note saying where they are. A side-errand is handed to an assistant who comes back with a one-line report, not a diary.</p></div>
 <div class="lead"><p>A model that runs for dozens of steps needs more than a loop. A <strong>harness</strong> is the code around the loop that keeps long tasks reliable, and three of its habits recur across the agent frameworks and in Anthropic's context-engineering guidance. First, a <strong>plan the agent keeps up to date</strong>: a short task list with pending, in-progress and completed states, held in the agent's state, so progress survives a context reset and a reader can see what the agent thinks it is doing. Second, <strong>files instead of prompts</strong>: when a tool returns something large, save it to a file and keep only a pointer and a size in context, then let the agent read the slice it needs. Third, <strong>isolated sub-tasks</strong>: hand a noisy sub-problem such as web research to a child agent with its own clean context, and let only its short final report come back, so the lead agent's attention stays on the main job.</p>
 <p>Each habit trades something. A plan costs tokens and can go stale if nobody updates it. Files add a read step and need permission rules, such as which paths the agent may write. Sub-agents cost extra calls and can lose detail in the summary, so they pay off for work that is wide and parallel, not for a task that needs the whole picture at once. Keep optional parts opt-in, put a human approval at the risky points, and measure the effect on a test set before you keep a habit.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Write the plan:doc|Run steps and offload big results:db|Delegate noisy work:server|Keep only short reports:check -->
 <!-- say: A visible plan survives a context reset. | Large results go to files, and the prompt keeps a pointer. | A sub-agent returns a report, not its whole search history. -->
 <!-- ex: 11 -->
-<!-- q: A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context | context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt | pointer | Keep a pointer and a size, not the payload. --></div>
+<!-- q: A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context | context.append('[saved to page.txt: 5000 characters]')  # the ___ stays in the prompt | pointer | Keep a pointer and a size, not the payload. -->
+
+<!-- simple: A harness is the checklist and filing system around a forgetful worker. A written to-do list shows what is done and what is next. Big documents go into a folder with a sticky note saying where they are. A side-errand is handed to an assistant who comes back with a one-line report, not a diary. -->
+<!-- deep: Three habits recur: a plan the agent keeps updated (so progress survives a context reset), file offload (large tool results are written to disk and the context keeps a pointer and a size), and isolated sub-agents (a sub-task runs in its own clean context and returns only a short report). The result is that the main context stays small and relevant while the heavy detail lives outside it, where it can be re-read on demand. --></div>
 <p>A model that runs for dozens of steps needs more than a loop. A <strong>harness</strong> is the code around the loop that keeps long tasks reliable, and three of its habits recur across the agent frameworks and in Anthropic's context-engineering guidance. First, a <strong>plan the agent keeps up to date</strong>: a short task list with pending, in-progress and completed states, held in the agent's state, so progress survives a context reset and a reader can see what the agent thinks it is doing. Second, <strong>files instead of prompts</strong>: when a tool returns something large, save it to a file and keep only a pointer and a size in context, then let the agent read the slice it needs. Third, <strong>isolated sub-tasks</strong>: hand a noisy sub-problem such as web research to a child agent with its own clean context, and let only its short final report come back, so the lead agent's attention stays on the main job.</p>
 <p>Each habit trades something. A plan costs tokens and can go stale if nobody updates it. Files add a read step and need permission rules, such as which paths the agent may write. Sub-agents cost extra calls and can lose detail in the summary, so they pay off for work that is wide and parallel, not for a task that needs the whole picture at once. Keep optional parts opt-in, put a human approval at the risky points, and measure the effect on a test set before you keep a habit.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Three habits recur: a plan the agent keeps updated (so progress survives a context reset), file offload (large tool results are written to disk and the context keeps a pointer and a size), and isolated sub-agents (a sub-task runs in its own clean context and returns only a short report). The result is that the main context stays small and relevant while the heavy detail lives outside it, where it can be re-read on demand.</p></div>
 <p class="flow"><b>The animation shows:</b> Write the plan → Run steps and offload big results → Delegate noisy work → Keep only short reports. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A harness with a plan, file offload and an isolated sub-task</h3><pre tabindex="0"><code class="language-python">import json, tempfile, os
@@ -92,6 +97,18 @@ with tempfile.TemporaryDirectory() as d:
     print(&quot;sub-agent :&quot;, inner, &quot;private messages, 1 report returned&quot;)
     print(&quot;naive way would have held:&quot;, 5000 + inner * 400, &quot;characters&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> The tool returned 5,000 characters. How much of that is in the main context at the end, and what does the sub-agent add? <details><summary>Check your prediction</summary>Only a short pointer message about the saved file, and the sub-agent adds only its one-line report. The main context ends at 114 characters, while holding everything would have been 8,200. The sub-agent's eight noisy messages stay private.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>plan</code> stores a visible to-do list.
+2. A result longer than the limit is written to a file and replaced by a pointer.
+3. The sub-agent works in its own list and returns one report.
+4. Only the report enters the main context.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if len(text) &gt; self.___:
+    path = os.path.join(self.dir, f&quot;{name}_{len(self.context)}.txt&quot;)
+    open(path, &quot;w&quot;).write(___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>limit</code>, <code>text</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A tool returns a huge page, so the harness saves it to a file and keeps only a ___ in context</p><pre tabindex="0"><code>context.append(&#x27;[saved to page.txt: 5000 characters]&#x27;)  # the ___ stays in the prompt</code></pre><p class="hint">Hint: Keep a pointer and a size, not the payload.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/agent-harness-habits-a-visible-plan-files-instea">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

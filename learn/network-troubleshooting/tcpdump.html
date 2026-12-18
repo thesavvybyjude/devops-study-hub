@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>Capturing packets with tcpdump</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>When commands disagree with your theory, look at the wire. <code>tcpdump -ni eth0 host 10.0.0.5 and port 443</code> prints packets, and <code>-w file.pcap</code> saves them to open in Wireshark. Read the pattern: a SYN with no SYN-ACK means the packet is lost or dropped, a SYN-ACK that never gets an ACK points to asymmetric routing, and a RST is an active refusal. Capture the smallest filter you can, for the shortest time, on a system you are allowed to inspect, and remember that captures can contain private data.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>When commands and your theory disagree, listen at the wire. tcpdump is a stethoscope for packets: you see who spoke, who answered and who stayed silent.</p></div>
+<div class="lead"><p>When commands disagree with your theory, look at the wire. <code>tcpdump -ni eth0 host 10.0.0.5 and port 443</code> prints packets, and <code>-w file.pcap</code> saves them to open in Wireshark. Read the pattern: a SYN with no SYN-ACK means the packet is lost or dropped, a SYN-ACK that never gets an ACK points to asymmetric routing, and a RST is an active refusal. Capture the smallest filter you can, for the shortest time, on a system you are allowed to inspect, and remember that captures can contain private data.</p>
+<!-- simple: When commands and your theory disagree, listen at the wire. tcpdump is a stethoscope for packets: you see who spoke, who answered and who stayed silent. -->
+<!-- deep: <code>tcpdump -ni eth0 host X and port 443</code> filters traffic, <code>-w file.pcap</code> saves it for Wireshark. A SYN with no SYN-ACK means loss or a drop, a SYN followed by RST means refusal, and retransmissions point to loss. It needs root, so capture only what you are allowed to. --></div>
 <p>When commands disagree with your theory, look at the wire. <code>tcpdump -ni eth0 host 10.0.0.5 and port 443</code> prints packets, and <code>-w file.pcap</code> saves them to open in Wireshark. Read the pattern: a SYN with no SYN-ACK means the packet is lost or dropped, a SYN-ACK that never gets an ACK points to asymmetric routing, and a RST is an active refusal. Capture the smallest filter you can, for the shortest time, on a system you are allowed to inspect, and remember that captures can contain private data.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>tcpdump -ni eth0 host X and port 443</code> filters traffic, <code>-w file.pcap</code> saves it for Wireshark. A SYN with no SYN-ACK means loss or a drop, a SYN followed by RST means refusal, and retransmissions point to loss. It needs root, so capture only what you are allowed to.</p></div>
 <p class="flow"><b>The animation shows:</b> Filter → tcpdump → Flags. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Capture and read a handshake</h3><p>Capture a short HTTPS connection and read the flags: <code>S</code> is SYN, <code>S.</code> is SYN-ACK, <code>.</code> is ACK, <code>R</code> is reset.</p>
@@ -41,6 +45,16 @@ sudo tcpdump -ni any -w capture.pcap -c 50 'port 53' &amp;
 sleep 1; dig example.com &gt; /dev/null; wait
 tcpdump -nr capture.pcap | head
 </code></pre>
+<p><strong>Predict first.</strong> A SYN with no SYN-ACK: what does that mean? <details><summary>Check your prediction</summary>The packet was lost or dropped before the server answered, typically a firewall drop or a routing problem. A SYN followed by RST means refusal. Not run here: it needs root and a network.</details></p>
+<p><strong>Trace it.</strong>
+1. Start the capture.
+2. Make a short HTTPS request.
+3. Read the flags.
+4. Match them to the three-way handshake.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo tcpdump -ni any -c 12 'host example.com and tcp port ___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>443</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which flag writes packets to a file?</p><pre tabindex="0"><code>tcpdump -i any -___ out.pcap</code></pre><p class="hint">Hint: w for write.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/tcpdump">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 02
 level: beginner
 time: 4h
 summary: A map of the whole DevOps Hub in the order to study it, with a 6-month minimum path, certification advice, project and portfolio steps, and how to turn the skills into a DevOps, SRE, platform or DevSecOps job.
+clear: true
 ---
 ## Overview
 This lesson is the map for the whole hub. Every other lesson teaches one tool or idea. This one tells you what to study first, what can wait, how long each stage really takes, which projects to build along the way, and how to turn the result into a job or a client. You will not type many commands here. You will build a plan and a project skeleton that every later lesson plugs into.
@@ -15,6 +16,14 @@ DevOps is not one skill. It is a stack: Linux and networking at the bottom, then
 The same roadmap appears in many forms online (the "DevOps roadmap 2027" posts, 6-month plans, AI-infused DevOps plans). They all agree on three things: learn fundamentals before tools, automate everything you can, and let a working GitHub project prove each skill. Collecting certificates and tool names does not.
 
 After this lesson you will be able to: place each of the 25 modules in a phase and say why it comes there; choose between the 6-month minimum path and the full path; set up a skills tracker, a project board and a weekly study rhythm; start the one running project (a small status-board app) that you will take through every phase; decide which certificates are worth doing and when; and describe your skills in a CV bullet and a two-minute interview introduction without exaggerating.
+
+**You will be able to:**
+- Use the phase map to choose a starting point and an order of study, and say why the order is a dependency order.
+- Set up a study workspace, a skills tracker with evidence and a running project repository.
+- Pick the roles, certifications and portfolio pieces that match the skills you have actually built.
+- Measure your own delivery with the four metrics and review with spaced practice.
+
+**Before you start:** You have read [DevOps Introduction](#intro): the lifecycle loop, CI and the four delivery metrics. You can use a terminal.
 
 ## Why it matters
 **Before a roadmap:** you watch a tutorial on Docker, then one on Terraform, then one on Kubernetes, then a "top 50 tools" video. You finish courses and still cannot build anything alone. You collect four certificates and half a dozen tool logos, but your GitHub is empty, you cannot explain how a code change reaches production, and in an interview you freeze at "walk me through your pipeline". Every new tool feels like starting from zero because nothing connects.
@@ -59,27 +68,45 @@ Think of the hub as a ladder of eight phases. Each module number below is the le
 
 The hours are the study estimates written in each lesson. Add roughly 50 percent for labs that go wrong, because they will. The total is close to 250 hours, which is about 25 weeks at 10 hours a week.
 
+<!-- simple: Picture the hub as a ladder with eight rungs. Each rung is a phase and each phase is a few modules. The table is a map: it tells you which lesson number to open and what you will be able to do when you climb past it. -->
+<!-- deep: The map groups the modules into phases with approximate hours and an outcome statement per phase, so a learner can plan a calendar and check progress against concrete abilities. Hours are estimates for a focused learner, not promises. -->
+
 ### Why this order: each layer is the debugging tool for the next
 A good roadmap order is a dependency order. Linux (03) is the platform containers and Kubernetes run on. Networking (04) explains every "connection refused" in Docker, Kubernetes and cloud VPCs. Shell scripting (05) is how you glue steps together before you have a pipeline. Git (06) holds everything else, including infrastructure code. Docker (07) becomes the unit that pipelines build (09) and Kubernetes runs (17). Terraform (15) needs cloud basics (13). Observability (19) needs something running to watch. Skipping a layer does not save time, it moves the confusion to a later and more expensive place.
 
 Analogy: building a house. Nobody installs the roof truss before the foundation, however much the roof video on YouTube looks like fun.
+
+<!-- simple: You learn to walk before you run. Linux comes first because everything else runs on it. Networking explains the errors you will see later. Scripting glues steps together. Each earlier layer is the tool you use to debug the next one. -->
+<!-- deep: The order is a dependency order. Containers use Linux namespaces and cgroups, so a weak Linux base makes Docker confusing. Kubernetes and cloud networks are networking at larger scale. If you skip a layer you can still follow the steps, but you cannot diagnose failures, which is the real skill. -->
 
 ### Two paths: the 6-month minimum and the full path
 The 6-month plan that most roadmaps agree on is: Linux, networking, Git, Docker, CI/CD, one cloud done properly (compute, storage, identity, network), Terraform and Ansible, Kubernetes with Helm, monitoring, then one full app shipped by a pipeline onto Kubernetes. In this hub that is modules 01, 03 to 06, 08, 11, 15, 17, 18, 20 and 23, plus the secure-by-default parts of 08 and 21 as you go. That is about 140 hours.
 
 The full path adds the other pipeline tools (10, 11), release strategies and GitOps (12), the second and third clouds (14), Kubernetes hardening (18), SRE practice (20), the Security+ foundations (22), enterprise process (23), architecture (24) and AI (25). Take the minimum path first, get a first role or paid project, then fill the rest. Do not wait to finish everything before you apply. Many people are hired after the minimum path plus one strong project.
 
+<!-- simple: There are two journeys. The six-month minimum gets you job-ready for a common DevOps role. The full path goes deeper into security, design and AI. Pick the short one first and come back for the rest. -->
+<!-- deep: The six-month plan covers Linux, networking, Git, Docker, CI/CD, one cloud done properly, Terraform and Ansible, Kubernetes with Helm, monitoring, then one app shipped through a pipeline. The full path adds DevSecOps, system design and the AI modules. Depth in a few tools beats a thin tour of many. -->
+
 ### Project-based learning: one app, every phase
 Every lesson in this hub ends with a lab that takes one app through that lesson's part of the pipeline. Use the same app all the way. Start small: a status board API that shows whether a few services are up. By the end it will be: version-controlled (06), containerised (07), scanned and signed (08), built and tested by a pipeline (09), released safely (12), deployed to cloud infrastructure created by Terraform (13, 15), running on Kubernetes (17), hardened (18), monitored (19) with SLOs (20), security-gated (21) and optionally given an AI runbook helper (25). Nothing is more convincing in an interview than "here is the repository, here is the pipeline run, here is the dashboard."
 
+<!-- simple: Use one app all the way through, like building one house room by room instead of starting ten houses. Each lesson adds a new part: version control, a container, a pipeline, cloud, monitoring. At the end you have a finished thing that you can show. -->
+<!-- deep: A single running project makes every lab cumulative. A small status-board API is enough, because the interesting work is the delivery around it. The project becomes the portfolio evidence and the test bed for every later tool. -->
+
 ### The skills tracker: study the gaps, not the whole list
 A skills tracker is a plain file listing each module with a status (not started, learning, built, can teach) and the evidence (a repo link or a lab result). It stops two problems: forgetting what you already know and mistaking watching for knowing. The rule is that a topic only moves to "built" when evidence exists. A repeated review (one hour weekly) is more effective than long weekend binges.
+
+<!-- simple: A skills tracker is a scoreboard you keep honest. For each module you write 'not started', 'learning', 'built' or 'can teach', and you attach proof. Studying only what is red on the board saves you from re-reading what you already know. -->
+<!-- deep: The tracker is a plain file with a status and an evidence link per module and a review date. It prevents two mistakes: forgetting what you know, and confusing watching with knowing. Rule of thumb: a skill is 'built' only when you have an artifact someone else could run. -->
 
 ### Status of the popular 2027 roadmap items in this hub
 The merged DevOps roadmap lists sixteen areas. This hub covers most of them, and it is honest about the rest.
 - Covered by lessons: Linux (03), networking (04), Git (06), CI/CD with Jenkins, GitHub Actions and GitLab (09, 10, 11), Docker (07, 08), Kubernetes including Helm, Kustomize, Gateway API and autoscaling (17, 18), Terraform with remote state (15), Ansible (16), GitOps with Argo CD or Flux (12), Prometheus, Loki and OpenTelemetry (19), SLOs and incident response (20), DevSecOps (21), service mesh and API gateways (24), FinOps and chaos engineering (basics in 13, 20, 23, 25), and AI agents with MCP and RAG (25).
 - Partial: Python for DevOps (you will use Python in many labs, but there is no dedicated lesson, so learn it from a free course alongside module 05), GCP (14 gives the map, not a deep dive), subnetting (04 covers it, practise more with a calculator), DHCP (only a mention in 04).
 - Gaps with no lesson yet: platform engineering with Backstage and internal developer platforms, GPU infrastructure and large-model serving, and deep multi-cluster operations. Treat these as "after the job starts" topics.
+
+<!-- simple: The famous roadmaps list many topics. This hub tells you plainly which ones have lessons and which do not yet, so you do not waste time looking for something that is not here. -->
+<!-- deep: The status list separates areas covered by lessons from areas covered only by pointers. Being explicit about gaps lets a learner supplement from official documentation. Tool lists change quickly, so check current versions before relying on a name. -->
 
 ### Careers: the roles behind the word DevOps
 The same skills lead to several different jobs. Titles vary by company, so read the job description, not the title.
@@ -91,8 +118,14 @@ The same skills lead to several different jobs. Titles vary by company, so read 
 - **AI infrastructure or MLOps engineer:** runs model serving and AI-assisted operations (25) on top of the same base.
 A realistic first job for a recent graduate is usually junior DevOps, cloud support, build and release, or an internship or contract. A role that shows you the whole lifecycle is worth more than a famous employer that gives you a single ticket queue.
 
+<!-- simple: The word DevOps covers several jobs. A cloud engineer builds the cloud setup. An SRE keeps services reliable. A platform engineer builds tools for other developers. The same skills lead to all of them, so read the job description, not the title. -->
+<!-- deep: Titles vary between companies. Common roles are DevOps engineer (pipelines and automation), cloud engineer, SRE (reliability, SLOs, incident response), platform engineer (internal developer platform) and DevSecOps engineer (security in the pipeline). Choose by the work you enjoy: building, operating or securing. -->
+
 ### What a DevOps engineer does day to day
 Requirements reach you through a chain: customer, business analyst, product manager, product owner, architect, then the developers, who decide what infrastructure they need. That arrives as tickets (for example "create a database", "give the team a Kubernetes namespace"). Beyond tickets, the best engineers look for delay in the delivery path (a manual test, a slow build, a missing scan) and remove it. Learn the vocabulary teams use: epic, story, backlog, sprint, retrospective, definition of done. Teams commonly run sprints of two to three weeks and track work in a tool such as Jira, GitHub Projects or GitLab boards. Keep ticket status and blockers up to date, because a silently blocked cluster blocks the whole chain of work behind it.
+
+<!-- simple: A DevOps engineer sits in the middle of a conversation. Requests arrive as tickets: make a database, give the team a cluster. The work is to turn each request into automation that anyone can reuse, then watch it run. -->
+<!-- deep: Requirements travel through business, product and architecture before they reach you as tickets. Day to day you automate infrastructure, maintain pipelines, watch monitoring, respond to incidents and write documentation. The skill that separates senior from junior is turning repeated tickets into self-service. -->
 
 ### Certifications: useful, but after the skill
 A certificate is a receipt, not a skill. Use it to get past a filter, to give your study a deadline, or because an employer asks for it. Order them by the skills you have just built.
@@ -104,20 +137,38 @@ A certificate is a receipt, not a skill. Use it to get past a filter, to give yo
 - **AWS Solutions Architect Associate, Azure AZ-204 or other associate exams:** pick the one your target employers use.
 Prices, versions and exam codes change. Always confirm on the official exam page. Never use "exam dumps"; they invalidate the credential and teach nothing.
 
+<!-- simple: A certificate is a receipt that says you studied. It can get your CV past a filter and give your study a deadline. It is not a replacement for building something. Take a certificate after the skill, not before. -->
+<!-- deep: Order certificates by skills you have just built: a foundational cloud certificate for vocabulary, an associate-level one for hands-on breadth, then Kubernetes and Terraform. Hiring managers value evidence of practice more. Hub certificates are self-assessed completion records and are not accredited. -->
+
 ### Portfolio and evidence: how to prove skills
 Hiring managers read your repositories before they read your CV. A strong portfolio has one or two projects, each with: a README that opens with a diagram and what problem it solves; a one-command way to run it (a Makefile or script); a pipeline with visible green runs; infrastructure as code; a short ADR (architecture decision record) explaining a trade-off; and a "what I would do next" section. Quality beats quantity: one end-to-end project is worth more than ten copied tutorials. Keep the repository history honest. Never put secrets, account numbers or real customer data in a public repository.
+
+<!-- simple: A hiring manager reads your repositories before your CV. Make each repository easy to understand in ten seconds: a diagram, what problem it solves, one command to run it and a pipeline that shows green checks. -->
+<!-- deep: A good portfolio has one or two finished projects with a README that opens with a diagram, a one-command run (Makefile or script), a pipeline, tests, and notes on trade-offs. Include what went wrong and what you would change, because honest reflection signals real experience. -->
 
 ### Turning learning into work: CVs, introductions and outreach
 Write CV bullets in the shape action, tool, result, number: "Cut build time from 9 to 4 minutes by caching dependencies in GitHub Actions". Numbers can come from your own project, as long as you say it is a personal project. In interviews, a short introduction has four parts: your background, the skills you have built, one project you are proud of, and what you want next. Be honest about experience. Claiming years you do not have is quickly exposed by follow-up questions, while "I am a graduate who has built X end to end" is credible. Beyond job boards, contribute small fixes to open source, write short build notes (what broke and how you fixed it), and look for real small clients, such as a church, a community hub or a local shop that needs a deployed site or backup automation. Real users teach what labs cannot.
 
+<!-- simple: A CV bullet tells a tiny story: what you did, with which tool, and what changed, with a number. 'Cut build time from 9 to 4 minutes by caching dependencies' beats 'worked on CI'. Numbers from your own project are fine if you say it is a personal project. -->
+<!-- deep: Use the shape action, tool, result, number. In interviews, a short introduction covers who you are, one project and what you want next. Outreach works best when it is specific and short, and references something real about the team. -->
+
 ### Measure yourself with the delivery metrics
 The four delivery metrics from module 01 apply to your own project too: deployment frequency, lead time for changes, change failure rate and time to restore service. Track them from the first pipeline. They give you honest, countable evidence of improvement (for example "lead time fell from 40 to 8 minutes"), and they teach you what managers and the DORA research care about. They are the same numbers module 27 uses for whole organisations.
+
+<!-- simple: You can measure yourself the way teams do. How often do you ship your own project? How long from commit to live? How often does a release break? How fast do you fix it? Seeing the numbers improve is real evidence. -->
+<!-- deep: Track deployment frequency, lead time, change failure rate and time to restore from your first pipeline. Git tags and workflow runs are enough to get rough values. They are proxies, not official figures, and are useful because they are countable and honest. -->
 
 ### AI in the roadmap: where it helps and where it does not
 Most newer roadmaps add an AI track: coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis, and LLMOps. Use AI where reasoning adds value, such as summarising logs or drafting a runbook, and keep deterministic automation for things that must be exact, such as deployments and permissions. Do not let AI skip your fundamentals: if you cannot read the Terraform plan or the YAML the assistant wrote, you cannot judge it. Any agent that can change systems needs least privilege, an audit trail and a human approving each fix. Module 40 covers this in depth.
 
+<!-- simple: AI is a helpful assistant for summarising logs or drafting a runbook, but it should not be what decides whether production is safe. Use AI where reasoning adds value and use plain code where you need the same answer every time. -->
+<!-- deep: AI tracks include coding assistants, retrieval over runbooks (RAG), agents with tool calling (MCP), AIOps for incident analysis and LLMOps. Keep deterministic checks (tests, policy, gates) in code, and review AI output as you would a junior colleague's work. -->
+
 ### Spaced practice: how to make it stick
 Short, regular practice beats marathons. Use a weekly rhythm: three focused study blocks, one build block, one review block. Close each study block by rebuilding the lab without notes. Explain what you built out loud, as if teaching a friend. If you cannot explain a step, you have found the gap. Revisit older modules with a flashcard or a re-run of the lab every two to three weeks, so Linux and Git do not fade while you learn Kubernetes.
+
+<!-- simple: Learning sticks when you practise little and often, and when you test yourself. Do short focused sessions, build something, and close each session by rebuilding the lab without notes. If you cannot explain it out loud, you have not got it yet. -->
+<!-- deep: A weekly rhythm of three study blocks, one build block and one review block uses spaced repetition and retrieval practice, both well supported by research. Rebuilding without notes and teaching aloud expose the gaps that re-reading hides. -->
 
 ## Commands and examples
 ### Check the toolchain on your Ubuntu laptop
@@ -146,6 +197,26 @@ free -h | head -2       # check RAM: 16 GB is enough for kind plus a few contain
 df -h / | tail -1       # check free disk: images and clusters need 30 GB or more
 ```
 
+**Predict first.** If <code>kind</code> is not installed, does the loop stop? <details><summary>Check your prediction</summary>No. A missing tool prints MISSING for that tool and the loop continues, because the check only reads. It never installs anything.</details>
+
+**Trace it.**
+1. The loop visits each tool name.
+2. <code>command -v</code> checks whether it is on PATH.
+3. A found tool prints its version in the right format for that tool.
+4. A missing one prints MISSING and the loop moves on.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+for t in git curl docker; do
+  if command -v "$___" >/dev/null 2>&1; then
+    echo "OK $t"
+  else
+    echo "___ $t"
+  fi
+done
+```
+<details><summary>Check the blanks</summary><code>t</code>, <code>MISSING</code></details>
+
 ### Create the study workspace and a weekly log
 One folder and one log file keep the plan in one place. Everything stays under Git (module 06).
 ```bash
@@ -162,6 +233,22 @@ EOF
 chmod +x log.sh                                 # make it runnable
 ./log.sh "module 02 - roadmap read, workspace created"
 ```
+
+**Predict first.** What do the braces in <code>mkdir -p ~/devops-hub/{notes,labs,projects}</code> do? <details><summary>Check your prediction</summary>The shell expands them into three paths, so one command creates all three folders. <code>-p</code> also creates parents and does not complain if they exist.</details>
+
+**Trace it.**
+1. Brace expansion makes three directories.
+2. <code>git init -b main</code> makes a repository with main as the first branch.
+3. A small script appends a dated line to the log.
+4. Git tracks the notes and the log.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p ~/devops-hub/{___,labs,projects}
+cd ~/devops-hub
+git init -b ___
+```
+<details><summary>Check the blanks</summary><code>notes</code>, <code>main</code></details>
 
 ### Track skills in a simple YAML file
 A skills tracker with evidence. Edit the status as you progress: todo, learning, built, can-teach.
@@ -184,6 +271,23 @@ A skills tracker with evidence. Edit the status as you progress: todo, learning,
   review_on: ""
 ```
 
+**Predict first.** What do the four statuses tell you, and when should <code>evidence</code> stop being empty? <details><summary>Check your prediction</summary>They are todo, learning, built and can-teach. Evidence stays empty until you have something to link, such as a repository or lab output. Without evidence a module is not 'built'.</details>
+
+**Trace it.**
+1. Each module is a list entry with a name and a status.
+2. <code>evidence</code> holds a link to proof.
+3. <code>review_on</code> schedules a rebuild without notes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- module: "03"
+  name: Linux for DevOps
+  status: ___
+  evidence: ""
+  review_on: ___
+```
+<details><summary>Check the blanks</summary><code>learning</code>, a date such as <code>2027-01-15</code></details>
+
 ### Lay out the running project repository
 This layout grows as you go through the modules. Create the folders now, fill them later.
 ```bash
@@ -194,6 +298,20 @@ printf '.env\n*.tfstate\n*.tfstate.*\n.terraform/\n__pycache__/\n' > .gitignore 
 find . -maxdepth 2 -type d | sort            # preview the tree
 ```
 Which folder is for which module: `app` (06), `docker` (07, 08), `.github/workflows` (09), `infra/terraform` (13, 15), `k8s` (17, 18), `monitoring` (19, 20), `docs/adr` (23).
+
+**Predict first.** Which patterns in <code>.gitignore</code> protect secrets and state? <details><summary>Check your prediction</summary><code>.env</code> keeps local secrets out of Git, and <code>*.tfstate</code> plus <code>.terraform/</code> keep Terraform state and plugins out, because state can contain secret values.</details>
+
+**Trace it.**
+1. The first <code>mkdir -p</code> creates the project folder and enters it.
+2. The second creates the sub-folders for app, docker, infra, k8s, monitoring, docs and scripts.
+3. <code>touch</code> creates empty README, Makefile and .gitignore.
+4. <code>printf</code> writes the ignore patterns.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+printf '.___\n*.tfstate\n.terraform/\n' > .gitignore
+```
+<details><summary>Check the blanks</summary><code>env</code></details>
 
 ### One-command workflow with a Makefile
 A Makefile is a tiny, honest interface to the project. Later labs add `scan`, `deploy` and others.
@@ -211,6 +329,26 @@ lint:                        # basic syntax check of every Python file
 	python3 -m compileall -q app
 ```
 
+**Predict first.** Why does a Makefile need a literal tab before each recipe line? <details><summary>Check your prediction</summary>Because <code>make</code> treats a line that starts with a tab as part of a recipe. Spaces break it. The targets <code>run</code>, <code>test</code> and <code>lint</code> then give one short command each.</details>
+
+**Trace it.**
+1. <code>.PHONY</code> says the targets are not files.
+2. <code>make run</code> starts the app.
+3. <code>make test</code> runs the standard-library tests.
+4. <code>make lint</code> runs basic checks.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+.___: run test lint
+
+run:
+	python3 app/main.py
+
+test:
+	python3 -m ___ discover -s app -v
+```
+<details><summary>Check the blanks</summary><code>PHONY</code>, <code>unittest</code></details>
+
 ### Create the GitHub repo and one issue per phase
 The GitHub CLI turns the roadmap into trackable issues. Authenticate first with `gh auth login`.
 ```bash
@@ -227,6 +365,21 @@ done
 gh issue list --label roadmap       # confirm the eight issues exist
 ```
 
+**Predict first.** What does <code>gh repo create ... --push</code> add to what <code>git commit</code> already did? <details><summary>Check your prediction</summary>It creates the repository on GitHub, sets the remote and pushes your existing commit in one go. The commit itself was only local. Not run here: it needs a GitHub login.</details>
+
+**Trace it.**
+1. Commit the skeleton locally.
+2. Create the GitHub repository from the current folder.
+3. Create a label and one issue per phase.
+4. The board now shows the whole path.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git add -A && git commit -m "chore: project skeleton"
+gh repo ___ statusboard --public --source=. --remote=origin --___
+```
+<details><summary>Check the blanks</summary><code>create</code>, <code>push</code></details>
+
 ### Add a project board and put issues on it
 GitHub Projects gives you a free Kanban board. You need the `project` scope once.
 ```bash
@@ -238,6 +391,22 @@ gh issue list --label roadmap --json url --jq '.[].url' | while read -r u; do
   gh project item-add 1 --owner "@me" --url "$u"
 done
 ```
+
+**Predict first.** Why run <code>gh auth refresh -s project</code> before creating a project board? <details><summary>Check your prediction</summary>The CLI token needs the project scope to manage GitHub Projects, and the scope is granted once. Not run here: it needs a GitHub login.</details>
+
+**Trace it.**
+1. Refresh the login with the extra scope.
+2. Create the project and note its number.
+3. List projects to find the number.
+4. Add each issue URL to the board.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh auth ___ -s project
+gh project create --owner "@me" --title "DevOps Hub roadmap"
+gh project ___ --owner "@me"
+```
+<details><summary>Check the blanks</summary><code>refresh</code>, <code>list</code></details>
 
 ### Put a cost guard on your cloud account
 Do this before any cloud lab (module 15). It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.
@@ -257,6 +426,23 @@ aws budgets create-budget --account-id "$ACCOUNT" \
 ```
 Budgets alert you, they do not stop spending. Delete lab resources the same day (`terraform destroy`, terminate instances, delete clusters).
 
+**Predict first.** Why use a normal user instead of the root user for this guard, and what does a budget alert do? <details><summary>Check your prediction</summary>A limited user can do less harm if its keys leak. A budget alert emails you when actual spend passes a threshold, but it does not stop spending by itself. Not run here: it needs an AWS account.</details>
+
+**Trace it.**
+1. The first JSON file defines a monthly 5 USD budget.
+2. The second defines when to notify.
+3. The CLI call attaches both to the account.
+4. You get an email when the limit is passed.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cat > budget.json <<'EOF'
+{"BudgetName":"lab-5usd","BudgetLimit":{"Amount":"___","Unit":"USD"},
+ "TimeUnit":"___","BudgetType":"COST"}
+EOF
+```
+<details><summary>Check the blanks</summary><code>5</code>, <code>MONTHLY</code></details>
+
 ### Practise cheaply and offline with kind
 Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from module 20 onward.
 ```bash
@@ -267,6 +453,22 @@ docker pull nginx:1.27 && kind load docker-image nginx:1.27 --name roadmap-lab  
 kind delete cluster --name roadmap-lab          # free the RAM when finished
 ```
 If data is expensive or the power is unreliable, pull images and download docs while on a good connection, then work offline from the local cache.
+
+**Predict first.** What do <code>kind create cluster</code> and <code>kubectl get nodes</code> show on success? <details><summary>Check your prediction</summary>The cluster is created as a container and the node list shows STATUS Ready. Not run here: Docker and kind are not available in this workspace.</details>
+
+**Trace it.**
+1. kind runs a control-plane node as a Docker container.
+2. <code>cluster-info</code> checks that the API server answers.
+3. <code>get nodes</code> expects Ready.
+4. Images are loaded into the cluster with <code>kind load</code>.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind create cluster --name ___
+kubectl cluster-info --context kind-roadmap-lab
+kubectl get ___
+```
+<details><summary>Check the blanks</summary><code>roadmap-lab</code>, <code>nodes</code></details>
 
 ### Measure delivery metrics from your own repo
 Rough numbers from Git tags and GitHub Actions runs. Tag every release with `git tag v0.1.0`.
@@ -281,6 +483,21 @@ jq '[.[] | ((.updatedAt|fromdate) - (.createdAt|fromdate))] | add/length' runs.j
 # change failure proxy: percent of runs that did not succeed
 jq '[.[] | select(.conclusion != "success")] | length * 100 / length' runs.json
 ```
+
+**Predict first.** Which of the four metrics can you read straight from release tags? <details><summary>Check your prediction</summary>Deployment frequency, from how many tags exist and how far apart their dates are. Lead time and failure rate need run or incident data too, so they are proxies from workflow runs.</details>
+
+**Trace it.**
+1. List tags sorted by date for frequency.
+2. Export recent workflow runs as JSON.
+3. Compare run times and conclusions.
+4. Read the numbers as rough, honest proxies.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git tag --sort=creatordate --format='%(creatordate:short) %(refname:short)'
+gh run list --workflow ci.yml --limit ___ --json createdAt,updatedAt,___
+```
+<details><summary>Check the blanks</summary><code>20</code>, <code>conclusion</code></details>
 
 ### README template that gets read
 A hiring manager skims for ten seconds. Put the answer at the top.
@@ -306,6 +523,24 @@ See docs/adr/ for why I chose X over Y.
 ## What I would do next
 Blue-green releases, Argo CD, and an AI runbook helper.
 ```
+
+**Predict first.** What goes at the very top of the README and why? <details><summary>Check your prediction</summary>The answer: what the project is and does. A reader skims for ten seconds, so the headline and a picture of the architecture come before details.</details>
+
+**Trace it.**
+1. Title and one-line purpose first.
+2. A diagram next.
+3. How to run it in one command.
+4. Details and trade-offs last.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+# statusboard
+
+A tiny API that reports whether services are ___.
+
+![architecture](docs/___.png)
+```
+<details><summary>Check the blanks</summary><code>up</code>, <code>architecture</code></details>
 
 ### Record a decision with an ADR
 An architecture decision record is a half-page note that shows you can weigh trade-offs.
@@ -602,6 +837,27 @@ Goal: create the tiny status-board app with a test, a Makefile, a README and an 
 - [ ] Different projects cannot use Docker
 
 > A connected project proves the whole path from commit to monitored production.
+
+### Recall (DevOps Introduction): which pair of metrics describes how fast you deliver and how often you break things?
+- [x] Deployment frequency and change failure rate
+- [ ] CPU and memory
+- [ ] Lines of code and number of tickets
+- [ ] Uptime and number of servers
+> Frequency and lead time describe speed, and change failure rate and time to restore describe stability. Together they are the four DORA metrics.
+
+### Recall (DevOps Introduction): what is infrastructure as code?
+- [x] Describing infrastructure in versioned text files applied by a tool
+- [ ] Writing a script that only runs once
+- [ ] Buying servers with a credit card
+- [ ] Putting passwords in a repository
+> IaC makes infrastructure reviewable and repeatable like application code.
+
+### Recall (DevOps Introduction): why use a feature branch instead of pushing to main?
+- [x] Changes can be reviewed and tested before they reach the shared mainline
+- [ ] Branches make commits faster
+- [ ] Main cannot store files
+- [ ] It removes the need for tests
+> A branch isolates work until review and CI have checked it.
 
 ## Cheat sheet
 | Command / term | What it does |

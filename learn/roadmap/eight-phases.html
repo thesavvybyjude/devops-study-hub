@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">2. Roadmap &amp; Career Path</a></nav>
 <article><h1>The big picture: eight phases and the module map</h1>
 <p class="meta">Module 2 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Picture the hub as a ladder with eight rungs. Each rung is a phase and each phase is a few modules. The table is a map: it tells you which lesson number to open and what you will be able to do when you climb past it.</p></div>
 <div class="lead"><p>Think of the hub as a ladder of eight phases. Each module number below is the lesson number on this site, so you can jump straight to it.</p>
 <table>
 <thead>
@@ -97,7 +98,9 @@
 </tr>
 </tbody>
 </table>
-<p>The hours are the study estimates written in each lesson. Add roughly 50 percent for labs that go wrong, because they will. The total is close to 250 hours, which is about 25 weeks at 10 hours a week.</p></div>
+<p>The hours are the study estimates written in each lesson. Add roughly 50 percent for labs that go wrong, because they will. The total is close to 250 hours, which is about 25 weeks at 10 hours a week.</p>
+<!-- simple: Picture the hub as a ladder with eight rungs. Each rung is a phase and each phase is a few modules. The table is a map: it tells you which lesson number to open and what you will be able to do when you climb past it. -->
+<!-- deep: The map groups the modules into phases with approximate hours and an outcome statement per phase, so a learner can plan a calendar and check progress against concrete abilities. Hours are estimates for a focused learner, not promises. --></div>
 <p>Think of a tall bookshelf with eight shelves. You fill the bottom shelf first because every shelf above it rests on the one below. The DevOps Hub works the same way: its 25 lessons sit on eight shelves called phases, and each lesson number is the module number on this site.</p>
 <p>Phase 0 orients you (modules 01 and 02). Phase 1 gives you the foundations: Linux, networking, shell scripting and Git. Phase 2 packs software into containers. Phase 3 builds pipelines that test and ship it. Phase 4 puts it on the cloud and describes it as code. Phase 5 runs it on Kubernetes. Phase 6 teaches you to watch it and fix it. Phase 7 adds security checks everywhere. Phase 8 covers big organisations, microservices and AI.</p>
 <p>Use the map in two ways. When you feel lost, find your shelf and ask whether the shelf below it is solid. When you plan your week, pick the next module on your shelf instead of jumping to whatever looks exciting.</p>
@@ -128,6 +131,7 @@
 </tbody>
 </table>
 <p>Add about half again for labs that go wrong. The whole map is close to 250 hours.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The map groups the modules into phases with approximate hours and an outcome statement per phase, so a learner can plan a calendar and check progress against concrete abilities. Hours are estimates for a focused learner, not promises.</p></div>
 <p class="flow"><b>The animation shows:</b> 1 Foundations → 2 Containers → 3 Pipelines → 4 Cloud + IaC → 5 Kubernetes → 6 Operate → 7 Security → 8 Scale + AI. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check the toolchain on your Ubuntu laptop</h3><p>Run this once before Phase 2 to see what is installed. It only reads versions.</p>
@@ -153,6 +157,22 @@ done
 free -h | head -2       # check RAM: 16 GB is enough for kind plus a few containers
 df -h / | tail -1       # check free disk: images and clusters need 30 GB or more
 </code></pre>
+<p><strong>Predict first.</strong> If <code>kind</code> is not installed, does the loop stop? <details><summary>Check your prediction</summary>No. A missing tool prints MISSING for that tool and the loop continues, because the check only reads. It never installs anything.</details></p>
+<p><strong>Trace it.</strong>
+1. The loop visits each tool name.
+2. <code>command -v</code> checks whether it is on PATH.
+3. A found tool prints its version in the right format for that tool.
+4. A missing one prints MISSING and the loop moves on.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">for t in git curl docker; do
+  if command -v &quot;$___&quot; &gt;/dev/null 2&gt;&amp;1; then
+    echo &quot;OK $t&quot;
+  else
+    echo &quot;___ $t&quot;
+  fi
+done
+</code></pre>
+<details><summary>Check the blanks</summary><code>t</code>, <code>MISSING</code></details>
 <h3>Put a cost guard on your cloud account</h3><p>Do this before any cloud lab (module 15). It emails you when spending passes a small limit. Use a normal user with limited rights, never the root user.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt; budget.json &lt;&lt;'EOF'
 {&quot;BudgetName&quot;:&quot;lab-5usd&quot;,&quot;BudgetLimit&quot;:{&quot;Amount&quot;:&quot;5&quot;,&quot;Unit&quot;:&quot;USD&quot;},
@@ -168,6 +188,19 @@ aws budgets create-budget --account-id &quot;$ACCOUNT&quot; \
   --budget file://budget.json --notifications-with-subscribers file://notify.json
 </code></pre>
 <p>Budgets alert you, they do not stop spending. Delete lab resources the same day (<code>terraform destroy</code>, terminate instances, delete clusters).</p>
+<p><strong>Predict first.</strong> Why use a normal user instead of the root user for this guard, and what does a budget alert do? <details><summary>Check your prediction</summary>A limited user can do less harm if its keys leak. A budget alert emails you when actual spend passes a threshold, but it does not stop spending by itself. Not run here: it needs an AWS account.</details></p>
+<p><strong>Trace it.</strong>
+1. The first JSON file defines a monthly 5 USD budget.
+2. The second defines when to notify.
+3. The CLI call attaches both to the account.
+4. You get an email when the limit is passed.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt; budget.json &lt;&lt;'EOF'
+{&quot;BudgetName&quot;:&quot;lab-5usd&quot;,&quot;BudgetLimit&quot;:{&quot;Amount&quot;:&quot;___&quot;,&quot;Unit&quot;:&quot;USD&quot;},
+ &quot;TimeUnit&quot;:&quot;___&quot;,&quot;BudgetType&quot;:&quot;COST&quot;}
+EOF
+</code></pre>
+<details><summary>Check the blanks</summary><code>5</code>, <code>MONTHLY</code></details>
 <h3>Practise cheaply and offline with kind</h3><p>Run a real Kubernetes cluster inside Docker, free and local. It is the default lab target from module 20 onward.</p>
 <pre tabindex="0"><code class="language-bash">kind create cluster --name roadmap-lab          # one control-plane node in a Docker container
 kubectl cluster-info --context kind-roadmap-lab # confirm the API server answers
@@ -176,6 +209,18 @@ docker pull nginx:1.27 &amp;&amp; kind load docker-image nginx:1.27 --name roadm
 kind delete cluster --name roadmap-lab          # free the RAM when finished
 </code></pre>
 <p>If data is expensive or the power is unreliable, pull images and download docs while on a good connection, then work offline from the local cache.</p>
+<p><strong>Predict first.</strong> What do <code>kind create cluster</code> and <code>kubectl get nodes</code> show on success? <details><summary>Check your prediction</summary>The cluster is created as a container and the node list shows STATUS Ready. Not run here: Docker and kind are not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. kind runs a control-plane node as a Docker container.
+2. <code>cluster-info</code> checks that the API server answers.
+3. <code>get nodes</code> expects Ready.
+4. Images are loaded into the cluster with <code>kind load</code>.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kind create cluster --name ___
+kubectl cluster-info --context kind-roadmap-lab
+kubectl get ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>roadmap-lab</code>, <code>nodes</code></details>
 <h2>Try it</h2><p>Run the toolchain check loop from the examples and write down which tools say MISSING. It worked if every tool prints either a version number or MISSING, followed by your RAM and disk lines.</p>
 <h2>Exercise</h2><p>Check whether docker is installed by asking the shell to look it up on your PATH.</p><pre tabindex="0"><code>___ -v docker</code></pre><p class="hint">Hint: It is a shell built-in whose name means exactly what you are doing.</p>
 <p class="cta"><a class="btn" href="../../#roadmap/eight-phases">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

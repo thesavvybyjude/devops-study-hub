@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>BGP and the internet</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The internet is thousands of independent networks, each with a number. BGP is how they announce which addresses they can reach and agree on paths, using policy as much as speed.</p></div>
 <div class="lead"><p>The internet is thousands of independently run networks called <strong>autonomous systems (AS)</strong>, each with an <strong>AS number</strong>. Inside an AS the operator uses an <strong>interior gateway protocol</strong> (IGP: OSPF, IS-IS, RIP). Between ASes they use an <strong>exterior gateway protocol</strong>, and the one that matters is <strong>BGP</strong> (Border Gateway Protocol, version 4). BGP is a <strong>path-vector</strong> protocol: each advertisement carries the list of ASes it passed through (the <strong>AS path</strong>). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as <strong>local preference</strong>.</p>
 <p>BGP is about <strong>policy</strong> more than speed: who you buy transit from, who you peer with for free, and what you choose to announce. Because it is built on trust, mistakes and attacks happen: a <strong>route leak</strong> or a <strong>hijack</strong> (announcing prefixes you do not own, often a more-specific one that wins the longest-prefix match) can pull traffic through the wrong place. <strong>RPKI</strong> lets prefix owners sign which AS may originate their routes, and networks filter accordingly. Most organisations only need BGP when they have their own ASN and connect to more than one provider.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Your AS announces its prefixes. | Provider A passes them on, adding its AS number. | Provider B does the same. | The internet learns more than one path to you. -->
 <!-- ex: 4 -->
 <!-- q: What does the BGP AS path prevent? | prevents = 'routing ___'
-print(prevents) | loops | A router rejects a path with its own AS in it. --></div>
+print(prevents) | loops | A router rejects a path with its own AS in it. -->
+
+<!-- simple: The internet is thousands of independent networks, each with a number. BGP is how they announce which addresses they can reach and agree on paths, using policy as much as speed. -->
+<!-- deep: BGP is a path-vector protocol between autonomous systems. Routes carry an AS path, used for loop prevention and as a tie-breaker, and policies such as local preference come first. Because BGP trusts announcements, a more-specific false announcement can hijack traffic, which RPKI and filtering help prevent. --></div>
 <p>The internet is thousands of independently run networks called <strong>autonomous systems (AS)</strong>, each with an <strong>AS number</strong>. Inside an AS the operator uses an <strong>interior gateway protocol</strong> (IGP: OSPF, IS-IS, RIP). Between ASes they use an <strong>exterior gateway protocol</strong>, and the one that matters is <strong>BGP</strong> (Border Gateway Protocol, version 4). BGP is a <strong>path-vector</strong> protocol: each advertisement carries the list of ASes it passed through (the <strong>AS path</strong>). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as <strong>local preference</strong>.</p>
 <p>BGP is about <strong>policy</strong> more than speed: who you buy transit from, who you peer with for free, and what you choose to announce. Because it is built on trust, mistakes and attacks happen: a <strong>route leak</strong> or a <strong>hijack</strong> (announcing prefixes you do not own, often a more-specific one that wins the longest-prefix match) can pull traffic through the wrong place. <strong>RPKI</strong> lets prefix owners sign which AS may originate their routes, and networks filter accordingly. Most organisations only need BGP when they have their own ASN and connect to more than one provider.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>BGP is a path-vector protocol between autonomous systems. Routes carry an AS path, used for loop prevention and as a tie-breaker, and policies such as local preference come first. Because BGP trusts announcements, a more-specific false announcement can hijack traffic, which RPKI and filtering help prevent.</p></div>
 <p class="flow"><b>The animation shows:</b> Your AS → Provider A → Provider B → Internet. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>BGP-style best path and a prefix hijack</h3><p>Choose among several routes by local preference then AS-path length, reject loops, and see how a more-specific hijack wins on longest prefix.</p>
@@ -71,6 +76,16 @@ table.append((&quot;203.0.113.0/25&quot;, &quot;attacker AS announces a more-spe
 print(&quot;after the hijack: &quot;, forward(&quot;203.0.113.10&quot;))
 </code></pre>
 <p>Expected: the looping route is rejected, the peer with local_pref 150 wins even though its path is longer, and the attacker's /25 captures traffic for the legitimate /24 because the longest prefix wins.</p>
+<p><strong>Predict first.</strong> How can a /24 announcement beat a /16 even when the /16 is the legitimate route? <details><summary>Check your prediction</summary>Routers pick the longest prefix first, so the more-specific hijack wins before AS-path or local preference matter. I ran it and it printed the best route by local preference 150 and showed the hijack announcing a more-specific route.</details></p>
+<p><strong>Trace it.</strong>
+1. Reject routes with your own AS in the path.
+2. Prefer higher local preference.
+3. Then prefer the shorter AS path.
+4. A more-specific prefix overrides all of it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">best = max(routes, key=lambda r: (r.local_pref, -len(r.___)))
+</code></pre>
+<details><summary>Check the blanks</summary><code>as_path</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the BGP AS path prevent?</p><pre tabindex="0"><code>prevents = &#x27;routing ___&#x27;
 print(prevents)</code></pre><p class="hint">Hint: A router rejects a path with its own AS in it.</p>

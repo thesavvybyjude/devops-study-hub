@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>Address design and troubleshooting</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A good address plan is boring: one block per site or VLAN, spare room to grow, and fixed spots for gateways and servers. When something breaks, check address, mask, gateway and DNS in that order.</p></div>
 <div class="lead"><p>A good plan is boring. Give each VLAN or site its own block, leave room to grow (aim for about half empty at the start), reserve the first or last addresses for gateways and infrastructure, and <strong>document everything</strong> in a spreadsheet or an IPAM tool so overlaps are found before they hurt. Keep the scheme consistent: for example the third octet matches the VLAN ID.</p>
 <p>For faults, work from the host outward. <strong>169.254.x.x</strong> means DHCP failed. <strong>Can reach local hosts but not other networks</strong> points to a wrong or missing default gateway. <strong>Can reach some local hosts but not others</strong> points to a wrong mask. <strong>Intermittent loss</strong> with two machines can mean a <strong>duplicate IP</strong>. <strong>Can reach IP addresses but not names</strong> is DNS. The tools: <code>ip addr</code>, <code>ip route</code>, <code>ping</code> the gateway then a public IP then a name, <code>arping -D</code> to detect duplicates, and <code>ip neigh</code> to check ARP. Change one thing at a time and write down what you saw.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Confirm the host has the right address and mask. | Ping the default gateway. | Ping a public IP. | Test a name to prove DNS. -->
 <!-- ex: 9,8 -->
 <!-- q: Which address range appears when DHCP fails on a Windows or Linux client? | range = '169.254.0.0/___'
-print(range) | 16 | The link-local block. --></div>
+print(range) | 16 | The link-local block. -->
+
+<!-- simple: A good address plan is boring: one block per site or VLAN, spare room to grow, and fixed spots for gateways and servers. When something breaks, check address, mask, gateway and DNS in that order. -->
+<!-- deep: Give each VLAN or site its own block, aim to start about half empty, reserve the first address for the gateway and document everything. Troubleshoot: <code>ip -br addr</code>, then route and gateway reachability, then DNS. A wrong mask is a classic cause of one-way or partial connectivity. --></div>
 <p>A good plan is boring. Give each VLAN or site its own block, leave room to grow (aim for about half empty at the start), reserve the first or last addresses for gateways and infrastructure, and <strong>document everything</strong> in a spreadsheet or an IPAM tool so overlaps are found before they hurt. Keep the scheme consistent: for example the third octet matches the VLAN ID.</p>
 <p>For faults, work from the host outward. <strong>169.254.x.x</strong> means DHCP failed. <strong>Can reach local hosts but not other networks</strong> points to a wrong or missing default gateway. <strong>Can reach some local hosts but not others</strong> points to a wrong mask. <strong>Intermittent loss</strong> with two machines can mean a <strong>duplicate IP</strong>. <strong>Can reach IP addresses but not names</strong> is DNS. The tools: <code>ip addr</code>, <code>ip route</code>, <code>ping</code> the gateway then a public IP then a name, <code>arping -D</code> to detect duplicates, and <code>ip neigh</code> to check ARP. Change one thing at a time and write down what you saw.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Give each VLAN or site its own block, aim to start about half empty, reserve the first address for the gateway and document everything. Troubleshoot: <code>ip -br addr</code>, then route and gateway reachability, then DNS. A wrong mask is a classic cause of one-way or partial connectivity.</p></div>
 <p class="flow"><b>The animation shows:</b> Check IP → Check gateway → Check by IP → Check DNS. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check and debug addressing on Ubuntu</h3><p>The routine from the troubleshooting concept, as commands.</p>
@@ -57,6 +62,18 @@ sudo arping -D -c 2 -I eth0 192.168.1.50   # duplicate address detection (replac
 resolvectl status | head -20        # which DNS servers are in use
 </code></pre>
 <p>Not run here: the output depends on your own network. Run the commands in order and stop at the first one that fails; that is where the fault is.</p>
+<p><strong>Predict first.</strong> Which command shows whether the interface has the right address and mask? <details><summary>Check your prediction</summary><code>ip -br addr</code>. Then <code>ip route</code> shows the gateway and a ping tests it. Not run here: the workspace has no real network.</details></p>
+<p><strong>Trace it.</strong>
+1. Check the address.
+2. Check the default route.
+3. Ping the gateway.
+4. Test DNS.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip -br ___
+ip ___
+ping -c 2 &quot;$GW&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>addr</code>, <code>route</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which address range appears when DHCP fails on a Windows or Linux client?</p><pre tabindex="0"><code>range = &#x27;169.254.0.0/___&#x27;
 print(range)</code></pre><p class="hint">Hint: The link-local block.</p>

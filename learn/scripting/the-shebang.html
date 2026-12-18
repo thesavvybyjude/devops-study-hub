@@ -30,15 +30,19 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>The shell, the script and the shebang</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A script is a to-do list saved in a file for the shell to follow. The first line, the shebang, tells the system which program should read the list. Without it, whatever shell you happen to be in guesses, and that can behave differently.</p></div>
 <div class="lead"><p>The shell reads commands and runs programs. A script is those commands saved in a file. The first line, the <strong>shebang</strong> (<code>#!/bin/bash</code>), tells the kernel which interpreter must run the file. Without it, your current shell guesses.</p>
 <p>Be explicit about bash. On Ubuntu and Debian, <code>/bin/sh</code> is a link to <strong>dash</strong>, a smaller shell that lacks bash features such as <code>[[ ]]</code>, arrays and <code>{1..10}</code>. A script that works on your laptop under bash can break under <code>sh</code>. Use <code>#!/bin/bash</code>, or <code>#!/usr/bin/env bash</code> if bash may live elsewhere (macOS, NixOS).</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 echo &quot;Hello from $(hostname)&quot;
-</code></pre></div>
+</code></pre>
+<!-- simple: A script is a to-do list saved in a file for the shell to follow. The first line, the shebang, tells the system which program should read the list. Without it, whatever shell you happen to be in guesses, and that can behave differently. -->
+<!-- deep: The kernel reads the first line when you execute a file. <code>#!/bin/bash</code> names the interpreter and the file path is passed as an argument. <code>#!/usr/bin/env bash</code> finds bash on the PATH, which is more portable. Bash features such as <code>[[ ]]</code> and arrays do not exist in plain sh, so name bash when you use them. --></div>
 <p>Think of a letter with a note at the top that says: please read this aloud in French. Whoever picks it up knows which language to use before reading a single word. A shebang is that note. It is the first line of a script, it starts with the two characters <code>#!</code>, and it names the program that must run the file, for example <code>#!/bin/bash</code>.</p>
 <p>Here is how it works. The shell is the program that reads what you type and starts other programs. A script is just those commands saved in a text file. When you run <code>./hello.sh</code>, the kernel opens the file, reads the first line and starts the interpreter named there, handing it the file. Without a shebang your current shell guesses, and the guess can be wrong.</p>
 <p>Be explicit about bash. On Ubuntu and Debian, <code>/bin/sh</code> is a link to dash, a smaller shell with no <code>[[ ]]</code>, no arrays and no <code>{1..10}</code>. A script that works under bash on your laptop can fail when something runs it with <code>sh</code>. Use <code>#!/bin/bash</code>, or <code>#!/usr/bin/env bash</code> when bash may live elsewhere, such as on macOS or NixOS.</p>
 <p>Put a shebang in every script you write. It costs one line and removes a whole family of works-on-my-machine surprises.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The kernel reads the first line when you execute a file. <code>#!/bin/bash</code> names the interpreter and the file path is passed as an argument. <code>#!/usr/bin/env bash</code> finds bash on the PATH, which is more portable. Bash features such as <code>[[ ]]</code> and arrays do not exist in plain sh, so name bash when you use them.</p></div>
 <p class="flow"><b>The animation shows:</b> hello.sh → Kernel → /bin/bash → Output. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Your first script, step by step</h3><p>Create, make executable, run. Use <code>touch</code> or an editor; <code>touch</code> is the form safe inside automation because it never opens an editor.</p>
@@ -48,6 +52,18 @@ chmod u+x hello.sh            # give the owner permission to execute
 ./hello.sh                    # run with explicit path (current dir is not in PATH)
 bash -x hello.sh              # run once in trace mode to debug without editing the file
 </code></pre>
+<p><strong>Predict first.</strong> Why does the example run <code>./hello.sh</code> and not just <code>hello.sh</code>? <details><summary>Check your prediction</summary>The current directory is not on PATH, so the shell would not find it. The <code>./</code> gives an explicit path. Before that, <code>chmod u+x</code> adds execute permission.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the script in an editor.
+2. <code>chmod u+x</code> makes it executable.
+3. <code>./hello.sh</code> runs it by path.
+4. <code>bash hello.sh</code> also runs it and ignores the permission.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">chmod ___ hello.sh
+___/hello.sh
+bash hello.sh
+</code></pre>
+<details><summary>Check the blanks</summary><code>u+x</code>, <code>.</code></details>
 <h3>Script template with safe defaults</h3><p>Copy this as the start of every script. The header records purpose and owner so the file explains itself.</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 #######################################
@@ -71,6 +87,18 @@ main() {
 }
 main &quot;$@&quot;                    # run main, passing all arguments through
 </code></pre>
+<p><strong>Predict first.</strong> Which three safety switches does <code>set -euo pipefail</code> turn on? <details><summary>Check your prediction</summary>Exit on a failing command (<code>-e</code>), error on unset variables (<code>-u</code>) and fail a pipeline if any stage fails (<code>pipefail</code>).</details></p>
+<p><strong>Trace it.</strong>
+1. The shebang names bash.
+2. The header documents the script.
+3. <code>set -euo pipefail</code> switches on the guard rails.
+4. <code>IFS</code> narrows word splitting to newlines and tabs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">#!/bin/___
+set -___ pipefail
+IFS=$'\n\t'
+</code></pre>
+<details><summary>Check the blanks</summary><code>bash</code>, <code>euo</code></details>
 <h2>Try it</h2><p>Create hello.sh containing a shebang line and <code>echo "Hello from $(hostname)"</code>, then run it with <code>bash hello.sh</code>. You should see your computer's name in the greeting.</p>
 <h2>Exercise</h2><p>Complete the first line so the kernel runs the file with bash.</p><pre tabindex="0"><code>#!___</code></pre><p class="hint">Hint: It is the full path to the bash program.</p>
 <p class="cta"><a class="btn" href="../../#scripting/the-shebang">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

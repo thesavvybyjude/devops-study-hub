@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Spanning Tree: loops, the root bridge and RSTP</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Spare cables are good, but loops make frames circle forever. Spanning tree picks a boss switch (the root) and then shuts exactly enough ends of links to leave a tree with no loops, keeping the spare ready.</p></div>
 <div class="lead"><p>Redundant links protect against a failed cable, but at layer 2 they create <strong>loops</strong>. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a <strong>broadcast storm</strong>, and MAC tables flap as the same address appears on different ports. <strong>Spanning Tree Protocol (STP, 802.1D)</strong> fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.</p>
 <p>Switches exchange <strong>BPDUs</strong> and <strong>elect a root bridge</strong>: the lowest <strong>bridge ID</strong> (priority, then MAC address) wins. Every other switch picks its <strong>root port</strong> (lowest total path cost to the root, where faster links cost less), each segment gets one <strong>designated port</strong>, and the rest are <strong>blocked</strong>. Classic STP takes up to 50 seconds to converge; <strong>RSTP (802.1w)</strong> does it in a second or two and is the default today. Set the priority yourself so the root is a core switch, use <strong>PortFast</strong> on edge ports for instant start, and <strong>BPDU guard</strong> so a stray switch on an edge port is shut down.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Switches exchange BPDUs and elect a root. | Each switch finds its best path to the root. | Redundant ports are blocked. | The topology is a loop-free tree. -->
 <!-- ex: 2 -->
 <!-- q: Which switch becomes the root bridge? | rule = 'lowest bridge ___'
-print(rule) | ID/id | Priority first, then MAC. --></div>
+print(rule) | ID/id | Priority first, then MAC. -->
+
+<!-- simple: Spare cables are good, but loops make frames circle forever. Spanning tree picks a boss switch (the root) and then shuts exactly enough ends of links to leave a tree with no loops, keeping the spare ready. -->
+<!-- deep: Ethernet frames have no TTL, so broadcasts in a loop multiply. STP elects the lowest bridge ID as root, each other switch picks its lowest-cost root port, and one end of each remaining loop link becomes blocked. RSTP converges in seconds rather than tens of seconds. --></div>
 <p>Redundant links protect against a failed cable, but at layer 2 they create <strong>loops</strong>. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a <strong>broadcast storm</strong>, and MAC tables flap as the same address appears on different ports. <strong>Spanning Tree Protocol (STP, 802.1D)</strong> fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.</p>
 <p>Switches exchange <strong>BPDUs</strong> and <strong>elect a root bridge</strong>: the lowest <strong>bridge ID</strong> (priority, then MAC address) wins. Every other switch picks its <strong>root port</strong> (lowest total path cost to the root, where faster links cost less), each segment gets one <strong>designated port</strong>, and the rest are <strong>blocked</strong>. Classic STP takes up to 50 seconds to converge; <strong>RSTP (802.1w)</strong> does it in a second or two and is the default today. Set the priority yourself so the root is a core switch, use <strong>PortFast</strong> on edge ports for instant start, and <strong>BPDU guard</strong> so a stray switch on an edge port is shut down.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ethernet frames have no TTL, so broadcasts in a loop multiply. STP elects the lowest bridge ID as root, each other switch picks its lowest-cost root port, and one end of each remaining loop link becomes blocked. RSTP converges in seconds rather than tens of seconds.</p></div>
 <p class="flow"><b>The animation shows:</b> Elect root → Pick root ports → Block extra link → Loop-free tree. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Elect a spanning-tree root and block the loop</h3><p>Three switches joined in a triangle. The program elects the root, picks root ports and designated ports, and reports which end of which link is blocked.</p>
@@ -82,6 +87,16 @@ for a, b, c, st in report:
     print(f&quot;{a}-{b} cost {c}: {st[0]}, {st[1]}&quot;)
 </code></pre>
 <p>Expected: S1 is root because of its lower priority. Both S2 and S3 use their direct link to S1 as root port, and S3's end of the S2-S3 link is blocked, which breaks the loop.</p>
+<p><strong>Predict first.</strong> Which end of which link is blocked in the triangle, and why that one? <details><summary>Check your prediction</summary>The S3 end of the S2-S3 link. S1 is root because it has the lowest bridge ID, S2 and S3 each reach it at cost 4, and on the S2-S3 link the tie is broken in favour of S2, so S3 blocks. I ran it and it printed S3:BLOCKED.</details></p>
+<p><strong>Trace it.</strong>
+1. Elect the lowest bridge ID as root.
+2. Each switch picks its cheapest path to root.
+3. Each link picks a designated port.
+4. The other end blocks.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">root = min(bridges, key=lambda b: b.___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>bridge_id</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which switch becomes the root bridge?</p><pre tabindex="0"><code>rule = &#x27;lowest bridge ___&#x27;
 print(rule)</code></pre><p class="hint">Hint: Priority first, then MAC.</p>

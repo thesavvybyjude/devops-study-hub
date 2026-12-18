@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>Error correction: Hamming codes and ARQ versus FEC</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Correction means adding extra bits so the receiver can fix a small error without asking again. ARQ instead detects and asks for a resend.</p></div>
 <div class="lead"><p>Detection alone forces a retransmission. <strong>Forward error correction (FEC)</strong> adds enough redundancy that the receiver can fix some errors itself. The classic example is the <strong>Hamming code</strong>. In Hamming(7,4), 4 data bits are protected by 3 parity bits placed at positions 1, 2 and 4 of a 7-bit word. Each parity bit checks the positions whose binary numbers contain its own bit. After a bit flips, the three parity checks form a binary number called the <strong>syndrome</strong> that <strong>names the position of the bad bit</strong>, so the receiver flips it back. In general you need r parity bits with 2^r ≥ m + r + 1 for m data bits.</p>
 <p>The design choice is <strong>ARQ (automatic repeat request)</strong> versus FEC. ARQ resends data on error: efficient when errors are rare and the delay of a resend is acceptable (TCP, Ethernet-based links). FEC spends bandwidth on every packet but avoids waiting: valuable on long-delay or one-way links (satellite, deep space, video broadcast, mobile radio, storage media). Modern systems often combine them, using stronger codes such as Reed-Solomon and LDPC.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Four data bits become a seven-bit word. | Noise flips one bit. | The syndrome points to its position. | The receiver flips it back. -->
 <!-- ex: 3 -->
 <!-- q: Which positions hold parity bits in Hamming(7,4)? | positions = [1, ___, 4]
-print(positions) | 2 | Powers of two. --></div>
+print(positions) | 2 | Powers of two. -->
+
+<!-- simple: Correction means adding extra bits so the receiver can fix a small error without asking again. ARQ instead detects and asks for a resend. -->
+<!-- deep: Hamming(7,4) adds 3 parity bits to 4 data bits, and the syndrome of the failing checks gives the position of a single flipped bit. FEC suits links where retransmission is costly, like satellites. ARQ suits most wired links where errors are rare. --></div>
 <p>Detection alone forces a retransmission. <strong>Forward error correction (FEC)</strong> adds enough redundancy that the receiver can fix some errors itself. The classic example is the <strong>Hamming code</strong>. In Hamming(7,4), 4 data bits are protected by 3 parity bits placed at positions 1, 2 and 4 of a 7-bit word. Each parity bit checks the positions whose binary numbers contain its own bit. After a bit flips, the three parity checks form a binary number called the <strong>syndrome</strong> that <strong>names the position of the bad bit</strong>, so the receiver flips it back. In general you need r parity bits with 2^r ≥ m + r + 1 for m data bits.</p>
 <p>The design choice is <strong>ARQ (automatic repeat request)</strong> versus FEC. ARQ resends data on error: efficient when errors are rare and the delay of a resend is acceptable (TCP, Ethernet-based links). FEC spends bandwidth on every packet but avoids waiting: valuable on long-delay or one-way links (satellite, deep space, video broadcast, mobile radio, storage media). Modern systems often combine them, using stronger codes such as Reed-Solomon and LDPC.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Hamming(7,4) adds 3 parity bits to 4 data bits, and the syndrome of the failing checks gives the position of a single flipped bit. FEC suits links where retransmission is costly, like satellites. ARQ suits most wired links where errors are rare.</p></div>
 <p class="flow"><b>The animation shows:</b> Encode 4 bits → Flip one bit → Compute syndrome → Correct it. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Hamming(7,4): correct a flipped bit</h3><p>Encode four bits, flip any one of the seven, and let the syndrome find and repair it.</p>
@@ -73,6 +78,16 @@ for pos in range(7):
 print(&quot;all 7 single-bit errors located and corrected:&quot;, ok)
 </code></pre>
 <p>Expected: for every possible single-bit error the syndrome equals the 1-based position of the flipped bit and the data is restored.</p>
+<p><strong>Predict first.</strong> What does the syndrome tell you? <details><summary>Check your prediction</summary>The position of the single flipped bit, or zero if all checks pass. I ran it: data 1011 became codeword 0110011 and all 7 single-bit errors were corrected.</details></p>
+<p><strong>Trace it.</strong>
+1. Place data and parity bits.
+2. Flip one of the seven.
+3. Recompute the three checks.
+4. Read the syndrome as a position.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">pos = s1 * 1 + s2 * 2 + s3 * ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>4</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which positions hold parity bits in Hamming(7,4)?</p><pre tabindex="0"><code>positions = [1, ___, 4]
 print(positions)</code></pre><p class="hint">Hint: Powers of two.</p>

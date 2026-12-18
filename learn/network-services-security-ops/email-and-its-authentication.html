@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Email and its authentication</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Email servers pass messages by SMTP and you read them by IMAP or POP3. Because anyone can claim to be anyone, domains publish records saying which servers may send for them and sign messages.</p></div>
 <div class="lead"><p>Email uses <strong>SMTP</strong> to move messages between servers and from clients, and <strong>IMAP</strong> (messages stay on the server, synchronised across devices) or <strong>POP3</strong> (download and usually delete) so users can read them. A sending server finds the recipient's server through the domain's <strong>MX</strong> records. Plain SMTP lets anyone claim any sender, so three DNS records prove a message is real. <strong>SPF</strong> lists the servers allowed to send for the domain. <strong>DKIM</strong> signs messages with a private key and publishes the public key in DNS. <strong>DMARC</strong> tells receivers what to do when SPF or DKIM fail to align with the visible From address (none, quarantine or reject) and where to send reports.</p>
 <p>Setting these up correctly is one of the most useful skills for a small-business network admin: it keeps your mail out of spam folders and stops others forging your domain. Add TLS for transport, authenticated submission on port 587, rate limits to contain compromised accounts, and keep a PTR record that matches the sending IP.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A user sends a message. | The server delivers it by SMTP. | The receiver checks SPF, DKIM and DMARC in DNS. | It is accepted or rejected. -->
 <!-- ex: 2 -->
 <!-- q: Which record tells receivers what to do when SPF and DKIM fail? | record = '___'
-print(record) | DMARC | It sets the policy. --></div>
+print(record) | DMARC | It sets the policy. -->
+
+<!-- simple: Email servers pass messages by SMTP and you read them by IMAP or POP3. Because anyone can claim to be anyone, domains publish records saying which servers may send for them and sign messages. -->
+<!-- deep: SPF lists allowed sending IPs in a TXT record, DKIM signs messages with a key published in DNS, and DMARC tells receivers what to do when SPF or DKIM alignment fails. Use TLS between servers and clients. --></div>
 <p>Email uses <strong>SMTP</strong> to move messages between servers and from clients, and <strong>IMAP</strong> (messages stay on the server, synchronised across devices) or <strong>POP3</strong> (download and usually delete) so users can read them. A sending server finds the recipient's server through the domain's <strong>MX</strong> records. Plain SMTP lets anyone claim any sender, so three DNS records prove a message is real. <strong>SPF</strong> lists the servers allowed to send for the domain. <strong>DKIM</strong> signs messages with a private key and publishes the public key in DNS. <strong>DMARC</strong> tells receivers what to do when SPF or DKIM fail to align with the visible From address (none, quarantine or reject) and where to send reports.</p>
 <p>Setting these up correctly is one of the most useful skills for a small-business network admin: it keeps your mail out of spam folders and stops others forging your domain. Add TLS for transport, authenticated submission on port 587, rate limits to contain compromised accounts, and keep a PTR record that matches the sending IP.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SPF lists allowed sending IPs in a TXT record, DKIM signs messages with a key published in DNS, and DMARC tells receivers what to do when SPF or DKIM alignment fails. Use TLS between servers and clients.</p></div>
 <p class="flow"><b>The animation shows:</b> Sender → SMTP server → DNS checks SPF DKIM → Inbox. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which record tells receivers what to do when SPF and DKIM fail?</p><pre tabindex="0"><code>record = &#x27;___&#x27;

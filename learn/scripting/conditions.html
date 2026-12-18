@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Conditions: test, [ ] and [[ ]]</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An if statement asks a yes-or-no question and does one thing or another. The square brackets are actually a command, so the spaces inside matter. The double-bracket version is safer for beginners because it copes with empty values.</p></div>
 <div class="lead"><p><code>if</code> runs a command and checks its exit code. <code>[ ... ]</code> is the old <code>test</code> command, so the spaces inside the brackets are mandatory (<code>[ $n -gt 5 ]</code>, not <code>[$n -gt 5]</code>). <code>[[ ... ]]</code> is the bash version: safer with empty values, supports <code>&amp;&amp;</code>, <code>||</code>, patterns and regex.</p>
 <p>Numbers use <code>-eq -ne -gt -lt -ge -le</code>. Strings use <code>= != -z</code> (empty) <code>-n</code> (not empty). Files use <code>-f</code> (file exists), <code>-d</code> (directory), <code>-r</code>, <code>-x</code>.</p>
 <pre tabindex="0"><code class="language-bash">if [[ -f /etc/os-release &amp;&amp; &quot;$USER&quot; != &quot;root&quot; ]]; then echo &quot;normal user on linux&quot;; fi
-</code></pre></div>
+</code></pre>
+<!-- simple: An if statement asks a yes-or-no question and does one thing or another. The square brackets are actually a command, so the spaces inside matter. The double-bracket version is safer for beginners because it copes with empty values. -->
+<!-- deep: <code>if</code> runs a command and tests its exit status. <code>[ ]</code> is the <code>test</code> command, so every token needs spaces. <code>[[ ]]</code> is a bash keyword with no word splitting inside, plus pattern matching and <code>&amp;&amp;</code>. Use <code>-eq</code> for numbers and <code>=</code> for strings. --></div>
 <p>Think of a door guard who asks a question and lets you in only if the answer is yes. An <code>if</code> in Bash does the same: it runs a command and looks at its exit code. Zero means yes, anything else means no.</p>
 <p>The usual command is a test. <code>[ ... ]</code> is the old <code>test</code> program, so it needs a space after <code>[</code> and before <code>]</code>; writing <code>[$n -gt 5]</code> fails with command not found. <code>[[ ... ]]</code> is the Bash upgrade: it copes with empty values, allows <code>&amp;&amp;</code> and <code>||</code> inside, and understands patterns and regex. In Bash scripts, prefer <code>[[ ]]</code>.</p>
 <p>Pick the operator by what you compare:</p>
@@ -65,6 +68,7 @@
 </table>
 <p>Here <code>-z</code> is true for an empty string, <code>-n</code> for a non-empty one, <code>-f</code> for a regular file and <code>-d</code> for a directory.</p>
 <p>When there are many branches, such as dev, stage and prod, a <code>case</code> block reads better than a long chain of <code>elif</code>. Always quote variables inside single brackets, because an empty value can otherwise break the test.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>if</code> runs a command and tests its exit status. <code>[ ]</code> is the <code>test</code> command, so every token needs spaces. <code>[[ ]]</code> is a bash keyword with no word splitting inside, plus pattern matching and <code>&amp;&amp;</code>. Use <code>-eq</code> for numbers and <code>=</code> for strings.</p></div>
 
 <h2>Try it</h2><p>Type <code>if [[ -d /etc ]]; then echo found; fi</code> and then the same with <code>/nope</code>. The first prints found, the second prints nothing.</p>
 <h2>Exercise</h2><p>Test that notes.txt exists as a regular file.</p><pre tabindex="0"><code>if [[ ___ notes.txt ]]; then echo yes; fi</code></pre><p class="hint">Hint: Think f for file.</p>

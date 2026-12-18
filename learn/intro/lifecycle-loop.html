@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>The lifecycle loop</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The seven or eight stages: Plan (requirements, backlog), Code (write, review, commit to Git), Build (compile or package into an artifact, usually in CI), Test (unit, integration, security, performance), Release (a versioned artifact approved for use), Deploy (put it on an environment), Operate (run it, scale it, patch it), Monitor (metrics, logs, alerts, user feedback that feed the next Plan). It is a loop, not a line: what you learn in production changes what you plan next. Example: an alert about slow checkouts becomes a ticket in the next sprint.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The lifecycle is a loop, like a wheel that keeps turning: plan the work, write it, build it, test it, release it, deploy it, run it and watch it. What you learn from watching feeds the next plan. The goal is a wheel that turns quickly and safely.</p></div>
+<div class="lead"><p>The seven or eight stages: Plan (requirements, backlog), Code (write, review, commit to Git), Build (compile or package into an artifact, usually in CI), Test (unit, integration, security, performance), Release (a versioned artifact approved for use), Deploy (put it on an environment), Operate (run it, scale it, patch it), Monitor (metrics, logs, alerts, user feedback that feed the next Plan). It is a loop, not a line: what you learn in production changes what you plan next. Example: an alert about slow checkouts becomes a ticket in the next sprint.</p>
+<!-- simple: The lifecycle is a loop, like a wheel that keeps turning: plan the work, write it, build it, test it, release it, deploy it, run it and watch it. What you learn from watching feeds the next plan. The goal is a wheel that turns quickly and safely. -->
+<!-- deep: Each stage produces something the next consumes: a backlog item, a commit, an artifact, test results, a versioned release, a running deployment, and metrics and logs. Automation links the stages so that the loop time shrinks. Monitoring is part of the loop, not the end of it, because production data decides what to plan next. --></div>
 <p>Think of a bakery. The baker plans a new loaf, bakes it, sells it, then listens to what customers say about it. Tomorrow's recipe changes because of that feedback. DevOps works the same way, and the shape is a loop, not a straight line.</p>
 <p>The stages are:</p>
 <ol>
@@ -45,6 +48,7 @@
 </ol>
 <p>The last stage feeds the first. If an alert says checkout is slow, that alert becomes a ticket in the next sprint. That is why people say production teaches you what to plan next.</p>
 <p>The Code stage is where you will spend your first hours. Git records each change, and a <strong>branch</strong> lets you work on a feature without touching the main line. The three examples on this page set your Git identity, run the commit loop and create a feature branch.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each stage produces something the next consumes: a backlog item, a commit, an artifact, test results, a versioned release, a running deployment, and metrics and logs. Automation links the stages so that the loop time shrinks. Monitoring is part of the loop, not the end of it, because production data decides what to plan next.</p></div>
 <p class="flow"><b>The animation shows:</b> Plan → Code → Build → Test → Deploy → Monitor. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Configure Git identity</h3><p>Do this once, because every commit records who made it.</p>
@@ -53,6 +57,17 @@ git config --global user.email &quot;you@example.com&quot;    # use your GitHub 
 git config --global init.defaultBranch main         # new repos start on main
 git config --global --list                          # confirm
 </code></pre>
+<p><strong>Predict first.</strong> You run the four config commands in a fresh account. Which command shows you what was saved? <details><summary>Check your prediction</summary><code>git config --global --list</code> prints the saved name, email and default branch. The other three write values to <code>~/.gitconfig</code>.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>user.name</code> and <code>user.email</code> are written to the global config.
+2. <code>init.defaultBranch</code> sets the name of the first branch.
+3. <code>--list</code> prints everything in that file.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git config --global user.___ &quot;Your Name&quot;
+git config --global init.defaultBranch ___
+git config --global --___
+</code></pre>
+<details><summary>Check the blanks</summary><code>name</code>, <code>main</code>, <code>list</code></details>
 <h3>The commit loop</h3><p>The daily rhythm of version control: change, stage, commit, push.</p>
 <pre tabindex="0"><code class="language-bash">git init demo &amp;&amp; cd demo               # new repository
 echo &quot;# demo&quot; &gt; README.md
@@ -61,6 +76,19 @@ git add README.md                      # stage: snapshot ready
 git commit -m &quot;docs: add README&quot;       # store the snapshot with a message saying what changed
 git log --oneline                      # history, one line per commit
 </code></pre>
+<p><strong>Predict first.</strong> After <code>echo "# demo" &gt; README.md</code> and <code>git status</code>, is README.md tracked yet? <details><summary>Check your prediction</summary>No. It is listed as untracked. <code>git add</code> stages it, and <code>git commit</code> stores the snapshot. Only then does <code>git log --oneline</code> show a commit.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>git init</code> creates the repository.
+2. A new file is untracked until you add it.
+3. <code>git add</code> puts it in the staging area.
+4. <code>git commit -m</code> records the snapshot with a message.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git ___ demo
+git add README.md
+git ___ -m &quot;docs: add README&quot;
+git log --___
+</code></pre>
+<details><summary>Check the blanks</summary><code>init</code>, <code>commit</code>, <code>oneline</code></details>
 <h3>Work on a feature branch</h3><p>Never push features straight to main. Branch, commit, then merge through a pull request.</p>
 <pre tabindex="0"><code class="language-bash">git switch -c feature/greeting         # create and move to a new branch
 echo &quot;hello&quot; &gt; greeting.txt
@@ -69,6 +97,19 @@ git switch main
 git merge --no-ff feature/greeting     # local merge; on GitHub a PR is the better practice
 git branch -d feature/greeting         # delete the merged branch
 </code></pre>
+<p><strong>Predict first.</strong> Which flag on <code>git merge</code> keeps a merge commit even when a fast-forward is possible, and why does the branch delete use <code>-d</code>? <details><summary>Check your prediction</summary><code>--no-ff</code> forces a merge commit so the branch history is visible. <code>-d</code> deletes a branch only if it has been merged, so unmerged work is protected.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>switch -c</code> creates and enters the branch.
+2. The commit lands only on the feature branch.
+3. <code>switch main</code> returns to main.
+4. The merge brings the commit in; the branch can then be deleted.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git switch -c ___
+git switch main
+git merge --___ feature/greeting
+git branch -d feature/greeting
+</code></pre>
+<details><summary>Check the blanks</summary><code>feature/greeting</code>, <code>no-ff</code></details>
 <h2>Try it</h2><p>Run the commit loop example in a new folder. When <code>git log --oneline</code> shows your commit message on one line, the Code stage worked.</p>
 <h2>Exercise</h2><p>Create a new branch called feature/greeting and move onto it.</p><pre tabindex="0"><code>git ___ -c feature/greeting</code></pre><p class="hint">Hint: The newer Git command for moving between branches; the -c means create.</p>
 <p class="cta"><a class="btn" href="../../#intro/lifecycle-loop">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

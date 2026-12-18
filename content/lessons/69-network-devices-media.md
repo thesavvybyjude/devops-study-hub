@@ -6,6 +6,7 @@ order: 69
 level: beginner
 time: 12h
 summary: The physical and link layers in practice: which device works at which layer, hubs, switches and routers, collision and broadcast domains, twisted pair, coax and fibre, topologies and network types, MAC addresses, ARP and the Ethernet frame, with runnable simulators
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ You will learn to place any device on the layer map (a hub only repeats bits, a 
 Everything here is vendor neutral and matches the physical and data-link parts of the CompTIA Network+ objectives. The later modules in the Network Engineer path (switching and VLANs, addressing, routing, reliable delivery, operations) all assume this vocabulary.
 
 After this lesson you will be able to: place any device on the OSI layer map and say what it inspects; count collision and broadcast domains in a diagram; choose twisted pair, coax or fibre for a speed and distance; draw and compare the common topologies; read a MAC address and an Ethernet frame; and explain how ARP joins IP addresses to MAC addresses.
+
+**You will be able to:**
+- Place a device at its OSI layer by the highest layer it inspects.
+- Count collision and broadcast domains for a given set of devices.
+- Choose a cable type for a speed and distance, and read a T568B wire map.
+- Read a MAC address and an Ethernet header, and say how ARP links IP to MAC.
+
+**Before you start:** You know what an IP address and a MAC address are at a basic level ([Networking Essentials](#networking)) and can read short Python programs.
 
 ## Why it matters
 **Before:** a new engineer is told 'the network is slow' and has no map. They cannot say whether a hub is sharing one collision domain, whether a cable is longer than 100 metres, or why a broadcast storm reaches every desk. Every symptom looks the same.
@@ -50,6 +59,9 @@ One packet crossing a router shows the split clearly. The **IP addresses stay th
 <!-- q: Which header does a switch read to decide where to send a frame? | header = '___'
 print('A switch reads the', header, 'address') | MAC/mac | It is a layer 2 device. -->
 
+<!-- simple: Sort devices by the deepest thing they open and read. A repeater only boosts a signal, so it works at the bottom. A switch reads the hardware address, a router reads the IP address, and firewalls and proxies may read ports or whole messages. -->
+<!-- deep: A device belongs to the highest layer it actually inspects. Repeater and hub: layer 1. Switch: layer 2 (destination MAC). Router: layer 3 (destination IP). Firewall, load balancer, proxy: layers 4 to 7. Across a router the IP addresses stay the same, the TTL drops by 1 and the MAC addresses change on every link. -->
+
 ### Layer 1 devices: hubs, repeaters, modems and media converters
 A **repeater** cleans up and re-sends a weakening signal so a cable run can be longer. A **hub** is a multi-port repeater: whatever arrives on one port is copied to every other port, so every device on a hub hears every transmission and must take turns. Hubs are obsolete, but they teach the key idea: all the ports share **one collision domain**, so two senders at the same time ruin each other's frames.
 
@@ -65,6 +77,9 @@ A **modem** converts between digital data and the signal a line can carry, such 
 <!-- ex: 1 -->
 <!-- q: How many collision domains does a 4-port hub create? | domains = ___
 print(domains) | 1 | All hub ports share one. -->
+
+<!-- simple: A hub is a loudspeaker: whatever one person says, everybody hears, so only one can talk at a time. That shared space is a collision domain. Hubs and repeaters just copy bits. -->
+<!-- deep: Repeaters regenerate signals and hubs are multi-port repeaters that copy every bit to every other port, so all ports share one collision domain. Modems and media converters also work at layer 1, converting between signal types. -->
 
 ### Layer 2: switches, MAC learning and domains
 A **switch** reads the source MAC address of every frame and records which port it arrived on in its **MAC address table** (also called the CAM table). To forward a frame it looks up the destination MAC. If the address is in the table, the frame goes out of that one port only (**forwarding**). If it is unknown, or the frame is a broadcast, the switch sends it out of every port except the one it came from (**flooding**). Entries expire after a few minutes if the device stays silent.
@@ -82,6 +97,9 @@ This changes the domains. **Every switch port is its own collision domain**, so 
 <!-- q: What does a switch do with a frame whose destination MAC is not in its table? | action = '___'   # forward or flood
 print(action) | flood | It cannot know the right port yet. -->
 
+<!-- simple: A switch is a post office clerk who learns which door each person lives behind by watching the return addresses. For an unknown address, the clerk asks everyone (flooding) until someone replies. -->
+<!-- deep: A switch records each frame's source MAC against the arrival port in its MAC (CAM) table. It forwards known destinations to one port, floods unknown or broadcast destinations to all other ports, and never sends a frame back out its arrival port. Each switch port is its own collision domain, but all ports share one broadcast domain unless VLANs split it. -->
+
 ### Layer 3 and above: routers, firewalls, load balancers and proxies
 A **router** connects different networks. It reads the destination IP address, looks it up in its routing table (module 72) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own **broadcast domain** as well as its own collision domain. A **layer 3 switch** combines fast switching with routing between VLANs.
 
@@ -97,6 +115,9 @@ Above the router sit devices that read more of the message. A **firewall** allow
 <!-- ex: 3 -->
 <!-- q: Which device type splits broadcast domains? | device = '___'
 print(device) | router | Switches pass broadcasts. -->
+
+<!-- simple: A router is the gateway between streets, deciding the next hop by the destination address. Firewalls, load balancers and proxies sit higher and make decisions on ports and content too. -->
+<!-- deep: Routers join networks and each router interface is its own broadcast domain, so routers stop broadcasts. Stateful firewalls track connections at layer 4. Load balancers spread requests over servers, and proxies make requests on a client's behalf, both often at layer 7. -->
 
 ### Twisted pair, connectors and Ethernet categories
 **Twisted pair** is the cable you see in offices: four pairs of copper wires, each pair twisted so that outside interference (**EMI**) and leakage between pairs (**crosstalk**) mostly cancel. **UTP** is unshielded; **STP** (shielded) adds foil or braid for noisy places at the cost of price and flexibility. The plug is an **RJ45** (8P8C) connector. The pin order follows **T568A** or **T568B**; the important rule is to use the same standard at both ends for a **straight-through** cable. Today's interfaces detect the pairing automatically (**auto-MDI/MDI-X**), so the old crossover cable is rarely needed.
@@ -114,6 +135,9 @@ Categories describe quality. **Cat5e** supports gigabit Ethernet, **Cat6** suppo
 <!-- q: What is the maximum length of a copper Ethernet channel in metres? | limit_m = ___
 print(limit_m) | 100 | A number you will see on every exam. -->
 
+<!-- simple: Twisted pair cable twists each pair of wires so outside noise cancels itself out. Higher categories twist tighter and shield more, so they carry faster signals over the same 100 metres. -->
+<!-- deep: Four twisted pairs reduce EMI and crosstalk. UTP is unshielded, STP or FTP adds shielding. Cat5e supports 1 Gbps to 100 m, Cat6 handles 10 Gbps over shorter runs and Cat6a keeps 10 Gbps to 100 m. The T568B pin order is white-orange, orange, white-green, blue, white-blue, green, white-brown, brown. -->
+
 ### Coaxial, fibre and transceivers
 **Coaxial cable** has a centre conductor, insulation, a braided shield and an outer jacket. It is still used for cable-TV broadband and some video links, with F-type or BNC connectors. **Fibre optic** cable carries light instead of electricity, so it ignores EMI, can run much further and does not leak signals easily. **Multimode fibre (MMF)** has a wide core, uses cheap light sources and suits buildings and campuses, up to a few hundred metres at high speeds. **Single-mode fibre (SMF)** has a very thin core, uses lasers, and spans kilometres.
 
@@ -129,6 +153,9 @@ Fibre connectors include **LC** (small, the common one on switches), **SC** (squ
 <!-- ex: 5 -->
 <!-- q: Which fibre type suits a 10 km link? | fibre = '___'   # single-mode or multimode
 print(fibre) | single-mode | Thin core, laser source. -->
+
+<!-- simple: Coax is a wire inside a shielded tube, now mostly cable TV. Fibre sends light through glass, so it goes much farther and faster and ignores electrical noise. Transceivers are the plug-in adapters that connect a switch port to the cable type. -->
+<!-- deep: Coax has a centre conductor and braided shield. Multimode fibre has a wide core for short runs, single-mode has a narrow core for long distance. Transceivers (SFP and SFP+) match the port to the medium and wavelength, and both ends must match. -->
 
 ### Topologies and network types
 A **topology** is a map of how a network is laid out. The **physical topology** is where cables and devices really are; the **logical topology** is how signals flow. They need not match: a wired star can behave logically like a bus. In a **bus** all devices share one cable (cheap, one break stops everyone). A **star** joins every device to a central switch (easy to manage and the standard for LANs, with the switch as a single point of failure). A **ring** passes traffic around a loop. A **full mesh** links every device to every other (very resilient, links grow as n(n-1)/2), while a **partial mesh** adds only the important extra links. **Hybrid** designs mix these.
@@ -147,6 +174,9 @@ Networks are also named by **reach**: **PAN** (personal, Bluetooth), **LAN** (a 
 links = n * (n - 1) // ___
 print(links) | 2 | Each link was counted twice. -->
 
+<!-- simple: A topology is the shape of the network. A star hangs every device off one centre, which is cheap but the centre is a single point of failure. A full mesh joins every pair, which is tough but the link count explodes. -->
+<!-- deep: Full mesh needs n(n-1)/2 links, so 8 devices need 28 and 32 need 496, while a star needs n. Physical topology is cabling, logical topology is how signals flow. LAN, WAN, MAN and PAN describe size, not shape. -->
+
 ### MAC addresses, ARP and the Ethernet frame
 Every network interface has a **MAC address**: 48 bits written as six hex pairs such as `3c:22:fb:12:ab:cd`. The first three bytes are the **OUI**, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means **multicast** (the all-ones address `ff:ff:ff:ff:ff:ff` is **broadcast**), and the next bit set means the address is **locally administered**, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.
 
@@ -162,6 +192,9 @@ IP needs to find the MAC of the next hop. **ARP** does this: the sender broadcas
 <!-- ex: 7,8 -->
 <!-- q: What destination MAC means broadcast? | broadcast = '___:ff:ff:ff:ff:ff'
 print(broadcast) | ff | All 48 bits are 1. -->
+
+<!-- simple: A MAC address is a name stamped on the network card. The Ethernet frame is the envelope with that name on it, and ARP is the question 'who has this IP address?' that discovers the name. -->
+<!-- deep: A MAC is 48 bits. The first three bytes are the OUI (manufacturer). The least significant bit of the first byte marks multicast and the next bit marks locally administered. An Ethernet header holds destination MAC, source MAC and a 2-byte EtherType (0x0800 for IPv4). ARP broadcasts a request and receives a unicast reply. -->
 
 ## Commands and examples
 ### Follow one packet across three devices
@@ -180,6 +213,23 @@ for i, (name, (src_mac, dst_mac)) in enumerate(hops):
 print("IP addresses never changed; MAC addresses changed on every link; TTL dropped by", 2)
 ```
 Expected: three lines with different MAC pairs, the same IP pair, and TTL 64, 63, 62.
+
+**Predict first.** After the packet crosses two routers, which values stay the same and which change? <details><summary>Check your prediction</summary>The IP addresses stay the same, the MAC addresses change on every link, and the TTL falls from 64 to 62. I ran this program and it printed exactly that, ending with 'TTL dropped by 2'.</details>
+
+**Trace it.**
+1. Host A sends to its router's MAC.
+2. Router R1 rewrites the MAC pair and lowers the TTL.
+3. Router R2 does the same.
+4. Host B receives the packet with the original IPs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ttl = 64
+for hop in routers:
+    ttl -= ___
+    src_mac, dst_mac = new_macs(hop)
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
 
 ### Count collision and broadcast domains
 Give the program a list of devices and links. It applies the layer rules from this module: a hub merges its links into one collision domain, a switch splits collision domains per port, and only a router splits broadcast domains.
@@ -218,6 +268,21 @@ print("collision domains:", c, "| broadcast domains:", b)
 ```
 Expected: 5 collision domains (four switch-side links plus the single shared hub segment of three links) and 2 broadcast domains (the switch side and the hub side of the router). Check it by hand against the layer rules.
 
+**Predict first.** How many collision and broadcast domains does the sample network have? <details><summary>Check your prediction</summary>5 collision domains and 2 broadcast domains, as printed when I ran it. The switch splits collision domains per port and only the router splits broadcast domains.</details>
+
+**Trace it.**
+1. A hub merges its links into one collision domain.
+2. A switch gives each port its own.
+3. A router separates broadcast domains.
+4. Count each kind.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+collision = hubs_as_one + ___ * switch_ports
+broadcast = 1 + number_of_ ___
+```
+<details><summary>Check the blanks</summary><code>1</code>, <code>routers</code></details>
+
 ### A learning switch in 40 lines
 A small switch that learns source addresses, forwards known destinations and floods unknown ones.
 ```python
@@ -241,6 +306,21 @@ print("table:", {k[-2:]: v for k, v in sw.table.items()})
 ```
 Expected: the first A to B frame floods, the reply B to A is forwarded to port 0 (A was learned), the second A to B is forwarded to port 1, the broadcast from C floods, and the last frame, B to C, is forwarded to port 2 because C was learned from that broadcast.
 
+**Predict first.** What does the switch do with the very first frame, and why? <details><summary>Check your prediction</summary>It floods it out of ports 1, 2 and 3, because it has not learned where host 02 is. Once 02 replies, the switch learns it and later frames are forwarded to one port. I ran it: the final table was 01 on port 0, 02 on port 1 and 03 on port 2.</details>
+
+**Trace it.**
+1. Learn the source MAC and port.
+2. Look up the destination.
+3. Forward if known.
+4. Flood if unknown or broadcast.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+self.table[src] = in_port
+out = [self.table[dst]] if dst in self.table else [p for p in self.ports if p != ___]
+```
+<details><summary>Check the blanks</summary><code>in_port</code></details>
+
 ### Read your own layer 1 to 3 facts on Ubuntu
 Link state and speed, MAC addresses, the ARP cache and the routing table, each one layer up.
 ```bash
@@ -251,6 +331,22 @@ ip -br addr                      # layer 3: the IP addresses
 ip route                         # layer 3: where packets go next
 ```
 Not run here: interface names and output differ on every machine. Run it on your own Ubuntu laptop and label each output with its layer.
+
+**Predict first.** Which of these commands shows layer 2 and which shows layer 3 information? <details><summary>Check your prediction</summary><code>ip -br link</code> shows interface state and MAC addresses (layers 1 and 2), the ARP cache shows IP-to-MAC mappings, and the routing table is layer 3. Not run here: this workspace has no real interfaces.</details>
+
+**Trace it.**
+1. Read link state and MACs.
+2. Read the link speed.
+3. Read the ARP cache.
+4. Read the routing table.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ip -br ___
+ip ___
+ip route
+```
+<details><summary>Check the blanks</summary><code>link</code>, <code>neigh</code></details>
 
 ### Wire map checker for T568B
 A cable tester shows which pin connects to which. This program checks a measured wire map against a straight-through T568B cable and finds swapped pairs.
@@ -273,6 +369,21 @@ print(check([1, 2, 3, 4, 5, 6, 8, 7]))
 ```
 Expected: straight-through OK, then crossover, then a fault listing pins 7 and 8 swapped.
 
+**Predict first.** Which result do you expect when pairs 1-2 and 3-6 are swapped? <details><summary>Check your prediction</summary>It reports a crossover cable. The straight-through cable passes OK and a swapped pin 7 and 8 is reported as a fault. I ran all three cases and these were the printed results.</details>
+
+**Trace it.**
+1. Compare each pin to the T568B list.
+2. If all match, straight-through.
+3. If pairs 1-2 and 3-6 swap, crossover.
+4. Otherwise report the first fault.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if measured == T568B:
+    return "straight-through OK"
+```
+<details><summary>Check the blanks</summary>(just the equality test)</details>
+
 ### Pick a medium for a distance and a speed
 A simple chooser built from the usual limits (typical figures; real products vary, so always check the datasheet).
 ```python
@@ -288,6 +399,20 @@ for need in [(1, 80), (10, 80), (10, 250), (10, 5000)]:
     print(f"{need[0]} Gbps over {need[1]} m ->", choose(*need) or "no listed medium")
 ```
 Expected: copper works up to 100 m, multimode takes over to a few hundred metres, and anything past that needs single-mode fibre.
+
+**Predict first.** Which options remain for 10 Gbps over 250 m, and why not copper? <details><summary>Check your prediction</summary>Only multimode 10GBASE-SR (OM3) and single-mode 10GBASE-LR, because Cat6a copper stops at 100 m. I ran it and it printed those two.</details>
+
+**Trace it.**
+1. List each medium with speed and range.
+2. Keep those with enough speed.
+3. Keep those with enough range.
+4. Print the survivors.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ok = [n for n, s, m in MEDIA if s >= speed and m >= ___]
+```
+<details><summary>Check the blanks</summary><code>metres</code></details>
 
 ### Full mesh versus star: counting links
 How the cost of a topology grows with the number of devices, and what happens when the centre of a star fails.
@@ -306,6 +431,20 @@ print("star of 8: pairs that can still talk after the switch fails:", reachable_
 print("full mesh of 8 after one cable fails: nearly all", reachable_pairs_after_centre_fails("full mesh", 8), "pairs still have a path")
 ```
 Expected: the mesh row at 32 devices shows 496 links against 32 for a star, which is why only partial meshes are built in practice.
+
+**Predict first.** How many links does a full mesh of 16 devices need, and what happens to an 8-device star when the switch fails? <details><summary>Check your prediction</summary>120 links for 16 devices (16 times 15 divided by 2). When the central switch fails in a star of 8, no pair can talk (0 pairs). I ran it and it printed the table.</details>
+
+**Trace it.**
+1. Star and ring need n links.
+2. Full mesh needs n(n-1)/2.
+3. Compare for 4, 8, 16, 32.
+4. Think about the single point of failure.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+mesh = n * (n - ___) // 2
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
 
 ### Parse a MAC address and build an Ethernet frame
 Read the flag bits of a MAC address, then pack and unpack a real Ethernet header with the struct module.
@@ -329,6 +468,21 @@ print("frame length without FCS:", len(frame), "| type:", hex(etype), "| dst:", 
 ```
 Expected: the first MAC is a normal manufacturer address, the second is multicast, the third (a Docker-style address) is locally administered, the fourth is broadcast, and the frame is 14 + 46 = 60 bytes.
 
+**Predict first.** Which MAC address is the broadcast address, and what do its flags show? <details><summary>Check your prediction</summary><code>ff:ff:ff:ff:ff:ff</code>, where multicast, locally administered and broadcast are all true. The Docker-style <code>02:42:...</code> address is locally administered. The built frame is 60 bytes without the FCS with type 0x800.</details>
+
+**Trace it.**
+1. Convert the text to bytes.
+2. Read the first byte's two low bits.
+3. Pack destination, source and EtherType.
+4. Pad to the minimum size.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+multicast = bool(b[0] & 0x___)
+local = bool(b[0] & 0x___)
+```
+<details><summary>Check the blanks</summary><code>01</code>, <code>02</code></details>
+
 ### Watch ARP on your machine
 Make your computer ask for a neighbour's MAC address and read the request and reply as they cross the wire.
 ```bash
@@ -340,6 +494,21 @@ sleep 1; sudo pkill tcpdump            # stop the capture
 ip neigh show                          # the gateway is back with its MAC
 ```
 Not run here: it needs a real LAN and root. Expect one 'who-has' broadcast and one 'is-at' reply in the capture.
+
+**Predict first.** What do you expect after flushing the ARP cache and pinging a neighbour? <details><summary>Check your prediction</summary>A new ARP request (who has IP) as a broadcast followed by a unicast reply, and a new cache entry. Not run here: it needs a real network and root.</details>
+
+**Trace it.**
+1. Show the current cache.
+2. Flush it.
+3. Start a capture for ARP.
+4. Ping a neighbour and read request and reply.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ip neigh ___
+sudo tcpdump -ni any ___
+```
+<details><summary>Check the blanks</summary><code>flush</code>, <code>arp</code></details>
 
 ## Try it
 ### Lab 1: Draw and label your own network
@@ -478,6 +647,27 @@ Goal: see MACs change at the gateway.
 - [ ] Transceiver
 - [ ] Terabit
 > 1000 Mbps, baseband signalling, twisted pair.
+
+### Recall (Networking Essentials): what does a MAC address identify?
+- [x] A network interface
+- [ ] A website
+- [ ] A user
+- [ ] A router's routing table
+> A MAC address names a network interface on the local link.
+
+### Recall (Network Troubleshooting): which command shows neighbours learned by ARP?
+- [x] ip neigh
+- [ ] ip route
+- [ ] ss -tlnp
+- [ ] dig
+> <code>ip neigh</code> shows the ARP cache.
+
+### Recall (earlier in this module): which devices stop broadcasts?
+- [x] Routers
+- [ ] Hubs
+- [ ] Repeaters
+- [ ] Switches without VLANs
+> Each router interface is its own broadcast domain.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

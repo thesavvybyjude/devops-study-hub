@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Hooks and Git hygiene automation</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Hooks are scripts in <code>.git/hooks</code> that Git runs at certain moments, such as <code>pre-commit</code> before a commit is created. A non-zero exit blocks the action. Hooks are not copied when someone clones, so each developer has to install them. The <code>pre-commit</code> framework solves this by describing hooks in a committed <code>.pre-commit-config.yaml</code> that everyone installs with one command. Because local hooks can be skipped (<code>--no-verify</code>), they are a convenience layer; the real enforcement is CI plus branch protection, which no developer can bypass.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A hook is a tiny script that Git runs at a chosen moment, such as before each commit. If the script fails, the commit is blocked. Hooks are not copied when someone clones, so the team shares them through a tool and a committed config.</p></div>
+<div class="lead"><p>Hooks are scripts in <code>.git/hooks</code> that Git runs at certain moments, such as <code>pre-commit</code> before a commit is created. A non-zero exit blocks the action. Hooks are not copied when someone clones, so each developer has to install them. The <code>pre-commit</code> framework solves this by describing hooks in a committed <code>.pre-commit-config.yaml</code> that everyone installs with one command. Because local hooks can be skipped (<code>--no-verify</code>), they are a convenience layer; the real enforcement is CI plus branch protection, which no developer can bypass.</p>
+<!-- simple: A hook is a tiny script that Git runs at a chosen moment, such as before each commit. If the script fails, the commit is blocked. Hooks are not copied when someone clones, so the team shares them through a tool and a committed config. -->
+<!-- deep: Hooks live in <code>.git/hooks</code> and are local, so they cannot be enforced centrally. The pre-commit framework reads a committed config and installs the hooks for each developer. Because hooks can be bypassed, CI must repeat the important checks. --></div>
 <p>A hook is like a security guard at the door of a building. Before anyone enters, the guard runs a quick check, and a failed check means the door stays closed. In Git, a hook is a script inside <code>.git/hooks</code> that runs at a chosen moment. The <code>pre-commit</code> hook runs just before a commit is created, and if the script exits with a non-zero code, the commit is blocked.</p>
 <p>There is one catch. Hooks live inside <code>.git</code>, and <code>.git</code> is not copied when someone clones. Each developer would have to install them by hand.</p>
 <p>The <strong>pre-commit framework</strong> solves this. You describe your hooks in a file named <code>.pre-commit-config.yaml</code>, which you commit like any other file. Then every teammate runs one command, <code>pre-commit install</code>, to activate them. You can add a Gitleaks hook that scans staged changes for keys and tokens.</p>
 <p>Remember that a developer can skip hooks with <code>git commit --no-verify</code>. So treat hooks as a helpful early warning, a convenience layer. The real enforcement lives in CI and branch protection, which nobody can bypass from their own laptop.</p>
 <p>After every fresh clone, run <code>pre-commit install</code> again, or your hook will silently never fire.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Hooks live in <code>.git/hooks</code> and are local, so they cannot be enforced centrally. The pre-commit framework reads a committed config and installs the hooks for each developer. Because hooks can be bypassed, CI must repeat the important checks.</p></div>
 <p class="flow"><b>The animation shows:</b> git commit → pre-commit hook → Gitleaks → Local repo → Commit blocked. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Block secrets locally with pre-commit and Gitleaks</h3><p>Automatic secret scanning before every commit, shared with the team through a committed config.</p>
@@ -52,6 +56,17 @@ echo 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' &gt; secre
 git add secrets.env &amp;&amp; git commit -m &quot;test&quot;   # expect: gitleaks reports a leak and the commit is blocked
 rm secrets.env                     # remove the test file
 </code></pre>
+<p><strong>Predict first.</strong> What stops a commit that contains a secret, and can a developer skip it? <details><summary>Check your prediction</summary>The pre-commit hook running Gitleaks blocks it locally. A developer can skip it with <code>--no-verify</code>, which is why CI repeats the scan. Not run here: it needs pipx and network access.</details></p>
+<p><strong>Trace it.</strong>
+1. Install pre-commit.
+2. Commit a config naming Gitleaks.
+3. Install the hook for each clone.
+4. Commits are scanned automatically.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pipx install ___
+pre-commit ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pre-commit</code>, <code>install</code></details>
 <h2>Try it</h2><p>Install the framework with <code>pipx install pre-commit</code>, add the Gitleaks config and run <code>pre-commit install</code>. Then run <code>ls .git/hooks/pre-commit</code>; if the file exists, the hook is active.</p>
 <h2>Exercise</h2><p>Activate the hooks described in .pre-commit-config.yaml for this clone.</p><pre tabindex="0"><code>pre-commit ___</code></pre><p class="hint">Hint: It writes the hook into .git/hooks for you.</p>
 <p class="cta"><a class="btn" href="../../#git/hooks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

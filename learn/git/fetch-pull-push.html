@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>fetch, pull and push</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>git fetch</code> downloads new commits from the remote but does not touch your files. <code>git pull</code> is fetch followed by a merge (or a rebase with <code>--rebase</code>). <code>git push</code> uploads your commits. The first push of a new branch uses <code>-u</code> (<code>--set-upstream</code>) so later you can just type <code>git push</code> and <code>git pull</code>. A good habit is <code>git pull --rebase</code> before starting work or before pushing, so your branch sits on top of the latest <code>main</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Fetch is looking at the mail without opening it: new commits are downloaded but your files stay as they are. Pull is fetch plus merging it into your work. Push is sending your commits to the remote.</p></div>
+<div class="lead"><p><code>git fetch</code> downloads new commits from the remote but does not touch your files. <code>git pull</code> is fetch followed by a merge (or a rebase with <code>--rebase</code>). <code>git push</code> uploads your commits. The first push of a new branch uses <code>-u</code> (<code>--set-upstream</code>) so later you can just type <code>git push</code> and <code>git pull</code>. A good habit is <code>git pull --rebase</code> before starting work or before pushing, so your branch sits on top of the latest <code>main</code>.</p>
+<!-- simple: Fetch is looking at the mail without opening it: new commits are downloaded but your files stay as they are. Pull is fetch plus merging it into your work. Push is sending your commits to the remote. -->
+<!-- deep: <code>git fetch</code> updates remote-tracking branches only. <code>git pull</code> is fetch followed by merge (or rebase with <code>--rebase</code>). <code>git push -u origin branch</code> uploads and records the upstream so later pushes need no arguments. A push is rejected if the remote has commits you have not integrated. --></div>
 <p>Think of a mailbox at the end of your street. Checking the mailbox to see what arrived is <code>git fetch</code>. Taking the letters inside and filing them in your drawer is <code>git pull</code>. Posting your own letters is <code>git push</code>.</p>
 <p><code>git fetch</code> downloads new commits from the remote, but it does not touch your files. It only updates your view of the remote, such as <code>origin/main</code>. That makes it safe to run any time.</p>
 <p><code>git pull</code> is fetch followed by a merge, or by a rebase if you use <code>git pull --rebase</code>. It changes your current branch. A good habit is to pull with rebase before you start work and before you push, so your branch sits on top of the newest <code>main</code>.</p>
 <p><code>git push</code> uploads your commits. The first time you push a new branch, add <code>-u</code>, short for <code>--set-upstream</code>. After that, plain <code>git push</code> and <code>git pull</code> know where to go.</p>
 <p>If <code>git push</code> complains that there is no destination, the repository has no remote yet. Add one with <code>git remote add origin &lt;url&gt;</code>, then run <code>git push -u origin main</code>.</p>
 <p>Use fetch when you only want to look, and pull when you want to update.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>git fetch</code> updates remote-tracking branches only. <code>git pull</code> is fetch followed by merge (or rebase with <code>--rebase</code>). <code>git push -u origin branch</code> uploads and records the upstream so later pushes need no arguments. A push is rejected if the remote has commits you have not integrated.</p></div>
 <p class="flow"><b>The animation shows:</b> Your files → Local main → origin/main → GitHub origin. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Push a local project to a new GitHub repo</h3><p>Create an empty repository on GitHub (or with the <code>gh</code> CLI), then connect and push.</p>
@@ -47,6 +51,18 @@ git push -u origin main                              # -u remembers the upstream
 # Same thing with the free GitHub CLI (gh auth login first):
 gh repo create calculator --private --source=. --remote=origin --push
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>git push -u</code> remember, and why is <code>git remote -v</code> useful? <details><summary>Check your prediction</summary><code>-u</code> remembers the upstream so later <code>git push</code> and <code>git pull</code> need no arguments. <code>git remote -v</code> lists the fetch and push URLs. Not run here: it needs a GitHub repository.</details></p>
+<p><strong>Trace it.</strong>
+1. Name the branch main.
+2. Add the remote called origin.
+3. Confirm the URL.
+4. Push and set the upstream.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git branch -M ___
+git remote add ___ git@github.com:YOU/calculator.git
+git push -u origin main
+</code></pre>
+<details><summary>Check the blanks</summary><code>main</code>, <code>origin</code></details>
 <h2>Try it</h2><p>Run <code>git fetch</code> and then <code>git status</code> in a cloned repo. Git tells you whether you are behind, ahead or up to date, and your files have not changed.</p>
 <h2>Exercise</h2><p>Publish the new branch and remember the upstream so later you can just type git push.</p><pre tabindex="0"><code>git push ___ origin feature/percentage</code></pre><p class="hint">Hint: It is short for &#x27;set upstream&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#git/fetch-pull-push">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

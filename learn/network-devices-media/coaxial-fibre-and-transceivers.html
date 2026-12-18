@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Coaxial, fibre and transceivers</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Coax is a wire inside a shielded tube, now mostly cable TV. Fibre sends light through glass, so it goes much farther and faster and ignores electrical noise. Transceivers are the plug-in adapters that connect a switch port to the cable type.</p></div>
 <div class="lead"><p><strong>Coaxial cable</strong> has a centre conductor, insulation, a braided shield and an outer jacket. It is still used for cable-TV broadband and some video links, with F-type or BNC connectors. <strong>Fibre optic</strong> cable carries light instead of electricity, so it ignores EMI, can run much further and does not leak signals easily. <strong>Multimode fibre (MMF)</strong> has a wide core, uses cheap light sources and suits buildings and campuses, up to a few hundred metres at high speeds. <strong>Single-mode fibre (SMF)</strong> has a very thin core, uses lasers, and spans kilometres.</p>
 <p>Fibre connectors include <strong>LC</strong> (small, the common one on switches), <strong>SC</strong> (square push-pull) and <strong>ST</strong> (round bayonet). Switches take hot-swappable <strong>transceiver modules</strong> (SFP, SFP+, QSFP) so one chassis can use copper or any fibre type per port. Ethernet standard names encode the answer: in <strong>1000BASE-T</strong>, 1000 is the speed in Mbps, BASE means baseband signalling and T means twisted pair; SX and SR mean short-range multimode, LX and LR mean long-range single-mode.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A transceiver turns electrical signals into light. | Light travels down the fibre, far past 100 metres. -->
 <!-- ex: 5 -->
 <!-- q: Which fibre type suits a 10 km link? | fibre = '___'   # single-mode or multimode
-print(fibre) | single-mode | Thin core, laser source. --></div>
+print(fibre) | single-mode | Thin core, laser source. -->
+
+<!-- simple: Coax is a wire inside a shielded tube, now mostly cable TV. Fibre sends light through glass, so it goes much farther and faster and ignores electrical noise. Transceivers are the plug-in adapters that connect a switch port to the cable type. -->
+<!-- deep: Coax has a centre conductor and braided shield. Multimode fibre has a wide core for short runs, single-mode has a narrow core for long distance. Transceivers (SFP and SFP+) match the port to the medium and wavelength, and both ends must match. --></div>
 <p><strong>Coaxial cable</strong> has a centre conductor, insulation, a braided shield and an outer jacket. It is still used for cable-TV broadband and some video links, with F-type or BNC connectors. <strong>Fibre optic</strong> cable carries light instead of electricity, so it ignores EMI, can run much further and does not leak signals easily. <strong>Multimode fibre (MMF)</strong> has a wide core, uses cheap light sources and suits buildings and campuses, up to a few hundred metres at high speeds. <strong>Single-mode fibre (SMF)</strong> has a very thin core, uses lasers, and spans kilometres.</p>
 <p>Fibre connectors include <strong>LC</strong> (small, the common one on switches), <strong>SC</strong> (square push-pull) and <strong>ST</strong> (round bayonet). Switches take hot-swappable <strong>transceiver modules</strong> (SFP, SFP+, QSFP) so one chassis can use copper or any fibre type per port. Ethernet standard names encode the answer: in <strong>1000BASE-T</strong>, 1000 is the speed in Mbps, BASE means baseband signalling and T means twisted pair; SX and SR mean short-range multimode, LX and LR mean long-range single-mode.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Coax has a centre conductor and braided shield. Multimode fibre has a wide core for short runs, single-mode has a narrow core for long distance. Transceivers (SFP and SFP+) match the port to the medium and wavelength, and both ends must match.</p></div>
 <p class="flow"><b>The animation shows:</b> Switch SFP → Fibre → Switch SFP. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pick a medium for a distance and a speed</h3><p>A simple chooser built from the usual limits (typical figures; real products vary, so always check the datasheet).</p>
@@ -60,6 +65,16 @@ for need in [(1, 80), (10, 80), (10, 250), (10, 5000)]:
     print(f&quot;{need[0]} Gbps over {need[1]} m -&gt;&quot;, choose(*need) or &quot;no listed medium&quot;)
 </code></pre>
 <p>Expected: copper works up to 100 m, multimode takes over to a few hundred metres, and anything past that needs single-mode fibre.</p>
+<p><strong>Predict first.</strong> Which options remain for 10 Gbps over 250 m, and why not copper? <details><summary>Check your prediction</summary>Only multimode 10GBASE-SR (OM3) and single-mode 10GBASE-LR, because Cat6a copper stops at 100 m. I ran it and it printed those two.</details></p>
+<p><strong>Trace it.</strong>
+1. List each medium with speed and range.
+2. Keep those with enough speed.
+3. Keep those with enough range.
+4. Print the survivors.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">ok = [n for n, s, m in MEDIA if s &gt;= speed and m &gt;= ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>metres</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which fibre type suits a 10 km link?</p><pre tabindex="0"><code>fibre = &#x27;___&#x27;   # single-mode or multimode
 print(fibre)</code></pre><p class="hint">Hint: Thin core, laser source.</p>

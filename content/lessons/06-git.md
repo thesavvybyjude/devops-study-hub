@@ -6,6 +6,7 @@ order: 06
 level: beginner → intermediate
 time: 9h
 summary: Track every change to your code with Git, collaborate through GitHub pull requests, and lock the repository down so secrets and bad merges never reach production.
+clear: true
 ---
 ## Overview
 Git is a distributed version control system. It stores the full history of a project as a chain of snapshots called commits, and every developer holds a complete copy of that history on their own machine. GitHub is a website that hosts Git repositories and adds the team features around them: pull requests, code review, issues, access control, security scanning and automation (GitHub Actions). Git is the tool, GitHub is one hosting service built on top of it. GitLab, Bitbucket, Gitea and Forgejo are alternatives, and the Git commands are identical on all of them.
@@ -15,6 +16,14 @@ In the DevOps pipeline, Git is the very first stage and the single source of tru
 After this lesson you will be able to: create and clone repositories; stage, commit, branch, merge and rebase confidently; recover from most mistakes using `reflog`, `restore` and `revert`; work through a feature-branch and pull-request flow; set up SSH authentication; choose a branching strategy and explain it in an interview; and harden a repository with `.gitignore`, pre-commit secret scanning, Gitleaks in CI, branch protection, CODEOWNERS and Dependabot.
 
 Notes in this lesson use `main` as the default branch name and `git switch` / `git restore` (available since Git 2.23) instead of the older overloaded `git checkout`. Some older course videos use `master` and `checkout`; both still work, the new commands are simply clearer.
+
+**You will be able to:**
+- Explain the three areas and the commit graph, and use add, commit, branch, merge and rebase correctly.
+- Work with remotes: clone, fork, fetch, pull and push, including a pull request flow.
+- Undo changes at the right level and resolve a merge conflict step by step.
+- Keep secrets out of a repository with ignore files, hooks, CI scans and branch protection.
+
+**Before you start:** You are comfortable at a Linux shell: [Linux for DevOps](#linux) and [Shell Scripting](#scripting). You have a GitHub account or can make one.
 
 ## Why it matters
 **Before Git:** code is shared by zip files and shared folders. Two people edit the same file and one overwrites the other. Nobody knows who changed a line or why. A bad release cannot be rolled back because the "last good version" is a folder called `final_v3_REAL`. Older centralised systems (SVN, CVS) fixed some of this but had one server: if it was down, nobody could commit or share code.
@@ -47,44 +56,86 @@ A repository is a project folder plus a hidden `.git` directory. `git init` crea
 git init demo && cd demo && ls -a   # shows .git
 ```
 
+<!-- simple: A Git repository is your project folder plus a hidden notebook called .git. The notebook holds every version of every file ever saved, plus labels such as branch names. Delete the notebook and the folder is just files again. -->
+<!-- deep: <code>git init</code> creates <code>.git</code> with <code>objects</code> (compressed file versions addressed by hash), <code>refs</code> (branch and tag pointers), <code>HEAD</code> (the current branch) and config. Git is a content-addressed store with a history layer on top. The remote copy is another full repository, not just a backup. -->
+
 ### The three areas: working directory, staging, repository
 A file moves through three places. The working directory holds your edits. The staging area (index) holds exactly what will go into the next commit. The repository holds committed snapshots. `git add` copies changes into staging, `git commit` stores the staged snapshot. Staging lets you build a clean, focused commit from a messy day of work: add only the related files or even only some hunks (`git add -p`). A file Git has never been told about is "untracked"; `git status` always names the state of each file and suggests the next command.
+
+<!-- simple: Your files pass through three rooms. Edits happen in the workshop (working directory). You pick what goes in the next photo and put it on the table (staging). The commit takes the photo and files it away. add moves things onto the table, commit takes the photo. -->
+<!-- deep: The working directory holds your edits, the index (staging area) holds what the next commit will contain, and the repository holds committed snapshots. <code>git add</code> copies changes into the index, <code>git commit</code> stores the index as a snapshot. Staging lets you split unrelated changes into separate, tidy commits. -->
 
 ### Commits, hashes and HEAD
 A commit is a snapshot plus an author, a timestamp, a message and a pointer to its parent commit. Each is identified by a SHA hash (for example `a1b2c3d`), computed from its content, so history cannot be silently altered: change anything and the hash changes. `HEAD` is a pointer to the commit you are currently on (normally via a branch name). Write messages that say what changed and why ("add PayPal payment retry"); vague messages like "fix stuff" break the value of history for everyone, including future you.
 
+<!-- simple: A commit is a labelled snapshot that remembers its parent, like a page in a book that says which page came before. The label is a long code made from the content, so nobody can quietly edit history: change anything and the code changes. -->
+<!-- deep: A commit holds a tree snapshot, author, timestamp, message and parent hashes. Its SHA is computed from that content, so rewriting history produces new hashes. <code>HEAD</code> points at the commit you are on, usually via a branch name. Short hashes are fine if they are unique. -->
+
 ### Branches
 A branch is just a movable label pointing at a commit, which is why creating one is instant and free. Use branches to isolate risky or long-running work from the stable line. `git switch -c feature/login` creates and switches. Short-lived branches (hours to a few days) are healthy; long-lived ones drift away from `main` and produce painful merges, so sync them often.
+
+<!-- simple: A branch is just a sticky note on a commit, saying 'I am here'. Making a branch is instant because it only adds a note. Use branches to try things without disturbing the stable line. -->
+<!-- deep: A branch is a movable pointer in <code>refs/heads</code> to a commit. Committing moves the current branch pointer forward. <code>git switch -c name</code> creates and switches. Short-lived branches (hours to a few days) merge more easily than long ones, which drift away from main. -->
 
 ### Remotes: origin, clone, fork, upstream
 A remote is another copy of the repository, usually on GitHub. `origin` is the conventional name for the one you cloned from. A repository made with `git init` has no remote, so `git push` fails until you run `git remote add origin <url>`. Clone downloads a repository to your machine and sets up `origin`. A fork is a server-side copy under your own GitHub account; it is how you contribute to repositories you cannot write to, and it does not update itself, so you add the original as a second remote called `upstream` and pull from it.
 
+<!-- simple: A remote is another copy of the repository somewhere else, usually GitHub. 'origin' is the nickname of the copy you cloned from. A repository you started yourself has no remote until you add one, so a push fails until then. -->
+<!-- deep: <code>git remote add origin &lt;url&gt;</code> records a name and a URL. Clone copies the history and sets origin. A fork is a server-side copy under your account; add the original as <code>upstream</code> to follow it. Remotes are named bookmarks to URLs, nothing more. -->
+
 ### fetch, pull and push
 `git fetch` downloads new commits from the remote but does not touch your files. `git pull` is fetch followed by a merge (or a rebase with `--rebase`). `git push` uploads your commits. The first push of a new branch uses `-u` (`--set-upstream`) so later you can just type `git push` and `git pull`. A good habit is `git pull --rebase` before starting work or before pushing, so your branch sits on top of the latest `main`.
+
+<!-- simple: Fetch is looking at the mail without opening it: new commits are downloaded but your files stay as they are. Pull is fetch plus merging it into your work. Push is sending your commits to the remote. -->
+<!-- deep: <code>git fetch</code> updates remote-tracking branches only. <code>git pull</code> is fetch followed by merge (or rebase with <code>--rebase</code>). <code>git push -u origin branch</code> uploads and records the upstream so later pushes need no arguments. A push is rejected if the remote has commits you have not integrated. -->
 
 ### Merge, fast-forward and merge conflicts
 `git merge feature` brings another branch into the current one. If `main` has not moved, Git simply slides the pointer forward (a fast-forward). If both lines moved, Git creates a merge commit with two parents and keeps true history. A conflict happens when both sides changed the same lines; Git cannot choose, so it stops and writes markers (`<<<<<<<`, `=======`, `>>>>>>>`) into the file. You edit the file to the correct final content, remove the markers, `git add` it and finish with `git commit`. Resolve conflicts with the people who wrote the code when the intent is unclear.
 
+<!-- simple: Merging joins two lines of work. If only one line moved, Git just slides the label forward. If both moved, Git makes a merge commit that joins them. A conflict happens when both lines changed the same spot and Git cannot choose, so a person decides. -->
+<!-- deep: A fast-forward moves the pointer when the target is an ancestor. Otherwise Git creates a merge commit with two parents. A conflict is reported when both sides changed the same lines; Git writes <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> markers. Resolve by editing the file, staging it and committing (or continuing the rebase). -->
+
 ### Rebase, squash and cherry-pick
 Rebase replays your branch's commits on top of another branch, producing a straight line of history with new hashes. Merge preserves what happened; rebase rewrites it to look tidy. Golden rule: never rebase commits that others have already pulled (shared branches such as `main`). Cherry-pick copies a single commit onto the current branch, typical for backporting a hotfix to a release branch; for many commits use merge or rebase. Interactive rebase (`git rebase -i`) lets you squash, reorder and reword your own local commits before review. Note: interactive flags need a terminal editor; they are fine on your Ubuntu machine.
+
+<!-- simple: Rebase picks up your commits and puts them down again on top of the latest main, giving a straight line. Merge keeps the real history with its branches. Never rebase commits other people already have, because it rewrites them. Cherry-pick copies one commit to another branch. -->
+<!-- deep: Rebase replays commits onto a new base, creating new hashes. It gives linear history, but rewriting shared commits forces collaborators to reconcile. Squash combines several commits into one. Cherry-pick applies the change of a single commit elsewhere, handy for hotfix backports. -->
 
 ### Undoing things safely
 Pick the tool by how far the change has travelled. Uncommitted edit: `git restore file`. Staged by mistake: `git restore --staged file`. Last commit message wrong and not yet pushed: `git commit --amend`. Bad commit already shared: `git revert <hash>`, which adds a new commit that cancels it and is safe for shared branches. `git reset --hard <hash>` moves your branch back and discards work; it is destructive, so avoid it on shared branches. If you do lose commits, `git reflog` lists every place HEAD has been, and you can reset or cherry-pick back to one. Correction to some older videos that present `reset --hard` as the normal way to go back: prefer `revert` when others may have the commits.
 
+<!-- simple: Undoing depends on how far the mistake has travelled. If it is only in your files, restore them. If you staged it, unstage it. If you committed but have not pushed, amend. If it is already shared, add a new commit that reverses it. -->
+<!-- deep: <code>git restore file</code> discards unstaged edits, <code>git restore --staged file</code> unstages, <code>git commit --amend</code> rewrites the last unpushed commit, <code>git revert &lt;hash&gt;</code> adds a new commit that undoes an earlier one and is safe for shared history. <code>git reset --hard</code> destroys uncommitted work and needs care. The reflog can often recover lost commits. -->
+
 ### Tags and releases
 A tag is a permanent label on a commit, used for versions (`v1.0.0`). Annotated tags (`git tag -a`) carry a message and author and are the right choice for releases. Tags do not move, so a build "from v1.0.0" is reproducible. Pipelines often trigger on tag pushes, and a hotfix is branched from the production tag. On GitHub, a Release is a tag plus notes and downloadable files.
+
+<!-- simple: A tag is a permanent label on one commit, like a bookmark that never moves. Releases use tags such as v1.0.0, so 'the version from v1.0.0' always means the same code. -->
+<!-- deep: Annotated tags (<code>git tag -a</code>) store a message, author and date and suit releases. Tags are not pushed by default; use <code>git push origin tag</code>. Pipelines often trigger a release on a tag push, which makes builds reproducible. -->
 
 ### Branching strategies
 A strategy is the team's written agreement on which branches exist and how work moves between them. Common models: trunk-based (very short branches merged to `main` many times a day, protected by CI and feature flags); GitHub flow (one `main`, short feature branches, pull request, merge, deploy); Gitflow (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`). The classic interview answer has four branch types: main (always the latest integration line), feature (new or breaking work), release (cut when a version's features are done; only testing and fixes, builds shipped from here), and hotfix (very short urgent production fix). The rule that ties it together: every change, wherever it was made, must flow back to `main`, so a hotfix is merged into the release branch and `main`. Textbook flows with one branch per environment (dev, qa, ppd, main) exist, but cost many clusters; budget-conscious teams use `dev` plus `main` with release candidates (RC1, RC2...). Real companies differ, so learn the one your team uses.
 
+<!-- simple: A branching strategy is the team's agreement about which branches exist and how work travels. Trunk-based means everyone merges to main many times a day. GitHub flow means short feature branches and pull requests. Gitflow keeps long-lived release branches for slow-release products. -->
+<!-- deep: Trunk-based development relies on small changes, CI and feature flags. GitHub flow uses one main with short branches reviewed by pull request. Gitflow adds develop and release branches, which suits scheduled releases but adds merge overhead. Choose the lightest model that matches your release cadence. -->
+
 ### Pull requests, code review and branch protection
 A pull request (PR) is a request to merge one branch into another, with a discussion and a review. It is where tests run, reviewers comment and approvals are recorded. Branch protection (GitHub "rulesets" or classic branch protection rules) enforces the process: no direct pushes to `main`, a PR with a minimum number of approvals, required status checks, resolved conversations, no force pushes or deletions. CODEOWNERS names who must review which paths. Together these make `main` always deployable and give you an audit trail.
+
+<!-- simple: A pull request is a polite request: please merge my branch. It is where tests run, people comment and approvals are recorded. Branch protection turns the polite habits into rules the system enforces. -->
+<!-- deep: A PR hosts the discussion, status checks and review approvals. Branch protection or rulesets can require passing checks, approving reviews, up-to-date branches and block force pushes. Rules in code are stronger than team promises, and admins can be included in them. -->
 
 ### Hooks and Git hygiene automation
 Hooks are scripts in `.git/hooks` that Git runs at certain moments, such as `pre-commit` before a commit is created. A non-zero exit blocks the action. Hooks are not copied when someone clones, so each developer has to install them. The `pre-commit` framework solves this by describing hooks in a committed `.pre-commit-config.yaml` that everyone installs with one command. Because local hooks can be skipped (`--no-verify`), they are a convenience layer; the real enforcement is CI plus branch protection, which no developer can bypass.
 
+<!-- simple: A hook is a tiny script that Git runs at a chosen moment, such as before each commit. If the script fails, the commit is blocked. Hooks are not copied when someone clones, so the team shares them through a tool and a committed config. -->
+<!-- deep: Hooks live in <code>.git/hooks</code> and are local, so they cannot be enforced centrally. The pre-commit framework reads a committed config and installs the hooks for each developer. Because hooks can be bypassed, CI must repeat the important checks. -->
+
 ### Repository security layers
 Defence in depth for secrets, weakest to strongest: `.gitignore` (known filenames like `.env`), pre-commit hooks (patterns inside any file, local), history scans (periodic, covers old commits), and CI scanning on every pull request (cannot be skipped). On top of that sit access control (least privilege roles), branch protection, CODEOWNERS and automated dependency updates (Dependabot). No single layer is enough; the combination is.
+
+<!-- simple: Protecting secrets works in layers, from weakest to strongest: ignore files, local hooks, history scans and CI scans. If a secret is ever committed, treat it as leaked: rotate it first, clean history second. -->
+<!-- deep: <code>.gitignore</code> only protects known file names. A pre-commit hook scans content locally but can be skipped. A history scan finds old leaks. CI scanning on every pull request cannot be bypassed by a developer. Add branch protection and least-privilege access for the rest, and remember clones and forks may already hold a leaked value. -->
 
 ## Commands and examples
 ### First-time setup
@@ -98,6 +149,21 @@ git config --global pull.rebase true            # make git pull rebase instead o
 git config --global core.editor nano            # editor used for commit messages
 git config --list --show-origin                 # see every setting and the file it came from
 ```
+
+**Predict first.** Which two commands record who you are, and what happens if you skip them? <details><summary>Check your prediction</summary><code>git config --global user.name</code> and <code>user.email</code>. Without them Git guesses or refuses to commit with a warning, and commits would carry a wrong identity.</details>
+
+**Trace it.**
+1. Install Git with apt.
+2. Set the name.
+3. Set the email.
+4. Check the saved values.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git config --global user.___ "Your Name"
+git config --global user.___ "you@example.com"
+```
+<details><summary>Check the blanks</summary><code>name</code>, <code>email</code></details>
 
 ### Create a repository and make commits
 The local lifecycle: edit, stage, commit.
@@ -116,6 +182,22 @@ git log --oneline --graph --decorate --all  # compact history with branch labels
 git show HEAD                             # details of the latest commit
 ```
 
+**Predict first.** After <code>git status</code> shows calc.sh as untracked, which command makes Git start tracking it? <details><summary>Check your prediction</summary><code>git add calc.sh</code> stages it, and then <code>git commit</code> records it. Until the commit, history does not contain the file.</details>
+
+**Trace it.**
+1. Create the folder and repository.
+2. Make a file; status shows it untracked.
+3. Stage it.
+4. Commit it with a message.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git ___
+git add calc.sh
+git ___ -m "feat: add calc"
+```
+<details><summary>Check the blanks</summary><code>init</code>, <code>commit</code></details>
+
 ### Inspect history and find who changed what
 Use when debugging: when did this line change, and which commit broke things?
 ```bash
@@ -129,6 +211,21 @@ git bisect good v1.0.0                # this old tag was fine; Git checks out th
 # test, then mark each step: git bisect good  OR  git bisect bad ; finish with:
 git bisect reset
 ```
+
+**Predict first.** Which command shows who last changed each line of a file? <details><summary>Check your prediction</summary><code>git blame calc.sh</code>. <code>git log -p -- file</code> shows the history of one file with diffs, and <code>git diff main..feature</code> compares branches.</details>
+
+**Trace it.**
+1. <code>log -p</code> follows one file.
+2. <code>--author</code> and <code>--since</code> narrow the log.
+3. <code>blame</code> shows the last author per line.
+4. <code>diff</code> compares two refs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git log -p -- ___
+git ___ calc.sh
+```
+<details><summary>Check the blanks</summary><code>calc.sh</code>, <code>blame</code></details>
 
 ### Ignore files with .gitignore
 Keep secrets, dependencies and build output out of the repository. The file must be named exactly `.gitignore`, sit at the repo root and be committed.
@@ -155,6 +252,23 @@ git check-ignore -v .env   # shows which rule matched
 git rm --cached .env && git commit -m "chore: stop tracking .env"
 ```
 
+**Predict first.** What does the line <code>!.env.example</code> do? <details><summary>Check your prediction</summary>It re-includes the template: <code>.env.*</code> would ignore it, and the leading <code>!</code> negates that rule so the template can be committed with empty values.</details>
+
+**Trace it.**
+1. Ignore real secrets and keys.
+2. Ignore state files.
+3. Keep the example file with a negation.
+4. Commit the ignore file itself.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+.env
+.env.*
+___.env.example
+*.pem
+```
+<details><summary>Check the blanks</summary><code>!</code></details>
+
 ### Connect to GitHub with SSH
 SSH keys avoid passwords entirely. GitHub no longer accepts account passwords over HTTPS, so choose SSH or a token.
 ```bash
@@ -164,6 +278,21 @@ cat ~/.ssh/id_ed25519.pub                    # copy this PUBLIC key into GitHub 
 ssh -T git@github.com                        # expect: "Hi <user>! You've successfully authenticated"
 # Never share or paste the file without .pub; that is your private key.
 ```
+
+**Predict first.** Which file do you copy to GitHub, the private key or the one ending in <code>.pub</code>? <details><summary>Check your prediction</summary>The <code>.pub</code> public key. The private key never leaves your machine. Not run here: it needs a GitHub account.</details>
+
+**Trace it.**
+1. Create an ed25519 key and set a passphrase.
+2. Load it into the agent.
+3. Copy the public key.
+4. Add it in GitHub settings and test with ssh -T.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ssh-keygen -t ___ -C "you@example.com"
+cat ~/.ssh/id_ed25519.___
+```
+<details><summary>Check the blanks</summary><code>ed25519</code>, <code>pub</code></details>
 
 ### Push a local project to a new GitHub repo
 Create an empty repository on GitHub (or with the `gh` CLI), then connect and push.
@@ -175,6 +304,22 @@ git push -u origin main                              # -u remembers the upstream
 # Same thing with the free GitHub CLI (gh auth login first):
 gh repo create calculator --private --source=. --remote=origin --push
 ```
+
+**Predict first.** What does <code>git push -u</code> remember, and why is <code>git remote -v</code> useful? <details><summary>Check your prediction</summary><code>-u</code> remembers the upstream so later <code>git push</code> and <code>git pull</code> need no arguments. <code>git remote -v</code> lists the fetch and push URLs. Not run here: it needs a GitHub repository.</details>
+
+**Trace it.**
+1. Name the branch main.
+2. Add the remote called origin.
+3. Confirm the URL.
+4. Push and set the upstream.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git branch -M ___
+git remote add ___ git@github.com:YOU/calculator.git
+git push -u origin main
+```
+<details><summary>Check the blanks</summary><code>main</code>, <code>origin</code></details>
 
 ### Clone, fork and keep a fork in sync
 Contribute to a project you do not own.
@@ -188,6 +333,22 @@ git merge upstream/main                              # or: git rebase upstream/m
 git push origin main                                 # update your fork on GitHub
 # Or fork and clone in one step with: gh repo fork ORIGINAL/some-project --clone
 ```
+
+**Predict first.** Why is the original project added as <code>upstream</code> rather than <code>origin</code>? <details><summary>Check your prediction</summary><code>origin</code> is your fork, which you can push to. <code>upstream</code> is the original, which you only fetch from, then merge into your main. Not run here: it needs real remotes.</details>
+
+**Trace it.**
+1. Clone your fork.
+2. Add the original as upstream.
+3. Fetch its new commits.
+4. Merge upstream/main into your main.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git remote add ___ https://github.com/ORIGINAL/some-project.git
+git fetch upstream
+git merge ___/main
+```
+<details><summary>Check the blanks</summary><code>upstream</code>, <code>upstream</code></details>
 
 ### Feature-branch and pull-request flow
 The daily loop on most teams.
@@ -204,6 +365,22 @@ git switch main && git pull --rebase                 # sync your local main
 git branch -d feature/percentage                     # delete the local branch
 ```
 
+**Predict first.** Why start with <code>git pull --rebase</code> on main before making a feature branch? <details><summary>Check your prediction</summary>So the branch starts from the latest main and avoids needless merge commits. The branch is then pushed with <code>-u</code> and a pull request opened. Not run here: it needs a remote.</details>
+
+**Trace it.**
+1. Update main.
+2. Create a branch for one task.
+3. Commit and push the branch.
+4. Open a pull request.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git switch main && git pull ___
+git switch -c feature/percentage
+git push -___ origin feature/percentage
+```
+<details><summary>Check the blanks</summary><code>--rebase</code>, <code>u</code></details>
+
 ### Merge versus rebase side by side
 See the difference in history shape yourself.
 ```bash
@@ -219,6 +396,21 @@ git add calc.sh && git rebase --continue # after resolving a conflict
 git log --oneline --graph --all          # one line is linear, the other has a merge bubble
 ```
 
+**Predict first.** After both branches change <code>calc.sh</code> and main moves, which approach keeps a straight history, merge or rebase? <details><summary>Check your prediction</summary>Rebase, because it replays the branch commits on top of main. Merge keeps the branching shape and adds a merge commit.</details>
+
+**Trace it.**
+1. Two branches each add a line.
+2. Main also moves.
+3. Merging joins them with a merge commit.
+4. Rebasing replays them on top of main.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git switch merge-example && git ___ main
+git switch rebase-example && git ___ main
+```
+<details><summary>Check the blanks</summary><code>merge</code>, <code>rebase</code></details>
+
 ### Resolve a merge conflict
 When Git stops with "CONFLICT", fix it step by step.
 ```bash
@@ -230,6 +422,23 @@ git commit                       # completes the merge (use git rebase --continu
 git merge --abort                # or: give up and return to the state before the merge
 ```
 
+**Predict first.** Which lines must you delete from the conflicted file before staging it? <details><summary>Check your prediction</summary>The marker lines made of seven angle brackets and equals signs. Keep the correct code, then <code>git add</code> the file and commit to finish the merge.</details>
+
+**Trace it.**
+1. Git stops and reports CONFLICT.
+2. <code>git status</code> lists both-modified files.
+3. Edit the file and remove markers.
+4. Stage and commit.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git merge feature/login
+git ___
+git add app.js
+git ___
+```
+<details><summary>Check the blanks</summary><code>status</code>, <code>commit</code></details>
+
 ### Stash work in progress
 Switch tasks without committing half-finished work.
 ```bash
@@ -239,6 +448,21 @@ git switch feature/login
 git stash list                       # see saved stashes
 git stash pop                        # re-apply the newest stash and drop it
 ```
+
+**Predict first.** Does <code>git stash push</code> save untracked files by default? <details><summary>Check your prediction</summary>No, only tracked changes. Use <code>-u</code> to include untracked files. <code>stash pop</code> reapplies the saved work and removes the stash.</details>
+
+**Trace it.**
+1. Save the work with a message.
+2. Do something else.
+3. List the stashes.
+4. Pop the stash to restore.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git stash ___ -m "wip login form"
+git stash ___
+```
+<details><summary>Check the blanks</summary><code>push</code>, <code>pop</code></details>
 
 ### Undo mistakes safely
 Pick the least destructive command that fits.
@@ -251,6 +475,21 @@ git reflog                           # every position HEAD has held, even "lost"
 git reset --hard HEAD@{2}            # jump back to a reflog entry (destructive to uncommitted work)
 git push --force-with-lease          # only if you must rewrite YOUR OWN pushed branch; never on main
 ```
+
+**Predict first.** Which undo command is safe for a commit that is already on GitHub? <details><summary>Check your prediction</summary><code>git revert &lt;hash&gt;</code>, which adds a new commit reversing the old one without rewriting shared history. <code>--amend</code> and <code>reset</code> rewrite history.</details>
+
+**Trace it.**
+1. <code>restore</code> discards unstaged edits.
+2. <code>restore --staged</code> unstages.
+3. <code>--amend</code> rewrites the last unpushed commit.
+4. <code>revert</code> adds an undo commit.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git restore ___ calc.sh
+git ___ 3f2a1bc
+```
+<details><summary>Check the blanks</summary><code>--staged</code>, <code>revert</code></details>
 
 ### Cherry-pick a hotfix and tag a release
 Backport one fix to a release branch and mark a version.
@@ -265,6 +504,21 @@ git switch main && git cherry-pick $(git rev-parse hotfix/fix-login)   # the fix
 git tag -a v1.0.1 -m "hotfix 1.0.1" release/v1 && git push origin v1.0.1
 git log --graph --oneline --all                   # confirm the fix is on both lines
 ```
+
+**Predict first.** Why create an annotated tag and push it explicitly? <details><summary>Check your prediction</summary>An annotated tag carries a message and author, and tags are not pushed by default. <code>git push origin release/v1 v1.0.0</code> publishes both the branch and the tag. A hotfix then branches from the release and its commit can be cherry-picked back.</details>
+
+**Trace it.**
+1. Branch for the release.
+2. Tag the release.
+3. Push branch and tag.
+4. Fix on a hotfix branch and cherry-pick.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git tag -___ v1.0.0 -m "release 1.0.0"
+git push origin release/v1 ___
+```
+<details><summary>Check the blanks</summary><code>a</code>, <code>v1.0.0</code></details>
 
 ### Block secrets locally with pre-commit and Gitleaks
 Automatic secret scanning before every commit, shared with the team through a committed config.
@@ -282,6 +536,21 @@ echo 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' > secrets.
 git add secrets.env && git commit -m "test"   # expect: gitleaks reports a leak and the commit is blocked
 rm secrets.env                     # remove the test file
 ```
+
+**Predict first.** What stops a commit that contains a secret, and can a developer skip it? <details><summary>Check your prediction</summary>The pre-commit hook running Gitleaks blocks it locally. A developer can skip it with <code>--no-verify</code>, which is why CI repeats the scan. Not run here: it needs pipx and network access.</details>
+
+**Trace it.**
+1. Install pre-commit.
+2. Commit a config naming Gitleaks.
+3. Install the hook for each clone.
+4. Commits are scanned automatically.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pipx install ___
+pre-commit ___
+```
+<details><summary>Check the blanks</summary><code>pre-commit</code>, <code>install</code></details>
 
 ### Scan the whole history and wire Gitleaks into CI
 History scans catch old leaks; the CI job is the last line of defence because developers cannot skip it.
@@ -312,6 +581,21 @@ jobs:
           # GitHub organisations may also need a GITLEAKS_LICENSE secret; personal repos do not
 ```
 
+**Predict first.** Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks detect --source . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details>
+
+**Trace it.**
+1. Scan every commit.
+2. Fail the job on a finding.
+3. Run it on each pull request.
+4. Block merging when it fails.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gitleaks ___ -v
+gitleaks detect --source . --exit-code ___
+```
+<details><summary>Check the blanks</summary><code>detect</code>, <code>1</code></details>
+
 ### CODEOWNERS and Dependabot
 Require the right reviewers and get automatic pull requests for vulnerable dependencies.
 ```bash
@@ -338,6 +622,23 @@ updates:
       interval: "weekly"
 ```
 
+**Predict first.** In CODEOWNERS, which rule wins when two patterns match? <details><summary>Check your prediction</summary>The last matching rule. Dependabot opens pull requests for vulnerable dependencies. Not run here: both need GitHub.</details>
+
+**Trace it.**
+1. Create the folder.
+2. List patterns and owners.
+3. The last match wins.
+4. The owner is requested for review.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p ___
+cat > .github/CODEOWNERS <<'EOT'
+/infra/ @your-username @devops-team
+EOT
+```
+<details><summary>Check the blanks</summary><code>.github</code></details>
+
 ### Protect main from the command line
 Branch protection can also be scripted with the GitHub CLI and API (you need admin rights on the repo; on private repos the Free plan may not enforce rules, public repos always can).
 ```bash
@@ -356,6 +657,24 @@ EOT
 git push origin main   # direct push should now be rejected (if you are not bypassing as admin)
 ```
 
+**Predict first.** What do you need before this command can succeed? <details><summary>Check your prediction</summary>Admin rights on the repository (and a plan that enforces rules on private repos). Not run here: it needs a GitHub token and a real repository.</details>
+
+**Trace it.**
+1. Call the branch protection API.
+2. Send a JSON body of rules.
+3. Require reviews and checks.
+4. Block force pushes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh api -X ___ repos/YOU/calculator/branches/main/protection \
+  -H "Accept: application/vnd.github+json" \
+  --input - <<'EOT'
+{}
+EOT
+```
+<details><summary>Check the blanks</summary><code>PUT</code></details>
+
 ### Audit repository access with the GitHub API
 A small script for access reviews and offboarding: list who has read access. Keep the token in an environment variable, never in the script.
 ```bash
@@ -369,6 +688,21 @@ curl -s -H "Authorization: Bearer ${GITHUB_TOKEN}" \
   jq -r '.[] | select(.permissions.pull == true) | .login'    # keep only users with read access
 ```
 
+**Predict first.** Where does the token come from and why is it never written in the script? <details><summary>Check your prediction</summary>From an environment variable. A token in a script ends up in version control and history. The script lists who has access for access reviews and offboarding. Not run here: it needs a token.</details>
+
+**Trace it.**
+1. Check two arguments.
+2. Read the token from the environment.
+3. Call the API for collaborators.
+4. Print one line per user.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+[ "$#" -ne ___ ] && { echo "usage: $0 owner repo"; exit 1; }
+: "${GITHUB_TOKEN:?export GITHUB_TOKEN first}"
+```
+<details><summary>Check the blanks</summary><code>2</code></details>
+
 ### Remove a leaked secret (after rotating it)
 Step zero is always rotate the credential at the provider. Cleaning history is secondary because clones and forks may already exist.
 ```bash
@@ -378,6 +712,21 @@ git filter-repo --path secrets.env --invert-paths # rewrite history without that
 git remote add origin git@github.com:YOU/calculator.git   # filter-repo removes the remote on purpose
 git push --force-with-lease --all                 # then ask collaborators to re-clone
 ```
+
+**Predict first.** What is step zero when a secret is leaked, and why? <details><summary>Check your prediction</summary>Rotate the credential at its provider, because clones and forks may already have the old value. Cleaning history is secondary. Not run here: it rewrites history of a real repository.</details>
+
+**Trace it.**
+1. Rotate the credential first.
+2. Use git-filter-repo to remove the file from history.
+3. Force-push and tell collaborators to re-clone.
+4. Add scanning so it cannot happen again.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+# 1. ___ the leaked key at its provider first
+pipx install git-filter-repo
+```
+<details><summary>Check the blanks</summary><code>ROTATE</code></details>
 
 ## Try it
 ### Lab 1: Local history and time travel
@@ -601,6 +950,27 @@ Goal: build the Git foundation that every later lesson (CI, Docker, Kubernetes, 
 - [ ] `git fetch --all`
 - [ ] Nothing can recover committed work
 > The reflog records previous positions of HEAD, so committed work remains reachable for a while.
+
+### Recall (Shell Scripting): what does the exit code 0 mean?
+- [x] Success
+- [ ] Failure
+- [ ] A syntax error
+- [ ] A signal
+> Zero means success and every other value signals failure. Git hooks use this to allow or block an action.
+
+### Recall (Shell Scripting): why should you quote a shell variable such as "$file"?
+- [x] A value with spaces would otherwise split into several words
+- [ ] Quotes make commands faster
+- [ ] It encrypts the value
+- [ ] It is required for comments
+> Unquoted expansions are split on whitespace and may be glob-expanded, which breaks file names with spaces.
+
+### Recall (Networking Essentials): which port does SSH use by default?
+- [x] 22
+- [ ] 80
+- [ ] 443
+- [ ] 3306
+> SSH listens on TCP 22. Git over SSH uses the same port to GitHub.
 
 ## Cheat sheet
 | Command / term | What it does |

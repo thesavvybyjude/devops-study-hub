@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Trunks, 802.1Q tags and inter-VLAN routing</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A trunk is one cable carrying several colours at once, so each frame gets a small coloured sticker (the tag) saying which VLAN it belongs to. Moving between colours needs a router.</p></div>
 <div class="lead"><p>A <strong>trunk</strong> link carries several VLANs between switches (or to a router or AP) over one cable by inserting a 4-byte <strong>802.1Q tag</strong> into the Ethernet frame. The tag holds a TPID (0x8100), a 3-bit priority (PCP), a drop-eligible bit and a 12-bit <strong>VLAN ID</strong>. One VLAN, the <strong>native VLAN</strong>, can be sent untagged; both ends must agree on it, and a mismatch leaks traffic between VLANs, so set it to an unused VLAN and limit the trunk's <strong>allowed VLAN list</strong>.</p>
 <p>VLANs cannot talk to each other at layer 2. Traffic between them must be <strong>routed</strong>: by a router with a sub-interface per VLAN (<strong>router on a stick</strong>), or by a <strong>layer 3 switch</strong> with a virtual interface per VLAN (<strong>SVI</strong>), each acting as that VLAN's default gateway. Routing is also the place to apply firewall rules between networks.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A frame enters on an access port. | The trunk adds a VLAN tag. | The router or SVI routes between VLANs. | The frame leaves into the other VLAN. -->
 <!-- ex: 1,0 -->
 <!-- q: How many bits long is the VLAN ID field in an 802.1Q tag? | bits = ___
-print(bits, 'bits ->', 2 ** bits, 'values') | 12 | 2^12 = 4096. --></div>
+print(bits, 'bits ->', 2 ** bits, 'values') | 12 | 2^12 = 4096. -->
+
+<!-- simple: A trunk is one cable carrying several colours at once, so each frame gets a small coloured sticker (the tag) saying which VLAN it belongs to. Moving between colours needs a router. -->
+<!-- deep: An 802.1Q tag adds 4 bytes after the source MAC: TPID 0x8100, a priority field, a drop-eligible bit and a 12-bit VLAN ID. Access ports send untagged frames in one VLAN. Trunks carry tagged frames. Traffic between VLANs must be routed, by a router on a stick or a layer 3 switch with SVIs. --></div>
 <p>A <strong>trunk</strong> link carries several VLANs between switches (or to a router or AP) over one cable by inserting a 4-byte <strong>802.1Q tag</strong> into the Ethernet frame. The tag holds a TPID (0x8100), a 3-bit priority (PCP), a drop-eligible bit and a 12-bit <strong>VLAN ID</strong>. One VLAN, the <strong>native VLAN</strong>, can be sent untagged; both ends must agree on it, and a mismatch leaks traffic between VLANs, so set it to an unused VLAN and limit the trunk's <strong>allowed VLAN list</strong>.</p>
 <p>VLANs cannot talk to each other at layer 2. Traffic between them must be <strong>routed</strong>: by a router with a sub-interface per VLAN (<strong>router on a stick</strong>), or by a <strong>layer 3 switch</strong> with a virtual interface per VLAN (<strong>SVI</strong>), each acting as that VLAN's default gateway. Routing is also the place to apply firewall rules between networks.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An 802.1Q tag adds 4 bytes after the source MAC: TPID 0x8100, a priority field, a drop-eligible bit and a 12-bit VLAN ID. Access ports send untagged frames in one VLAN. Trunks carry tagged frames. Traffic between VLANs must be routed, by a router on a stick or a layer 3 switch with SVIs.</p></div>
 <p class="flow"><b>The animation shows:</b> Access port → Trunk with tags → Router or SVI → Other VLAN. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build and read an 802.1Q tag</h3><p>The tag is four bytes inserted after the source MAC. Pack one with struct and take it apart again.</p>
@@ -68,6 +73,17 @@ tagged = dst + src + tag + struct.pack(&quot;!H&quot;, 0x0800) + b&quot;payload&
 print(&quot;untagged&quot;, len(untagged), &quot;bytes; tagged&quot;, len(tagged), &quot;bytes; difference&quot;, len(tagged) - len(untagged))
 </code></pre>
 <p>Expected: tag 8100a014, VLAN 20 with priority 5, and a tagged frame four bytes longer. That is why trunks need MTU room for 1522-byte frames.</p>
+<p><strong>Predict first.</strong> How many bytes does an 802.1Q tag add? <details><summary>Check your prediction</summary>Four. I ran it: an untagged 21-byte example became 25 bytes tagged, a difference of 4, and the tag for VLAN 20 priority 5 was <code>8100a014</code>.</details></p>
+<p><strong>Trace it.</strong>
+1. Pack TPID 0x8100.
+2. Pack priority, DEI and VLAN ID into 16 bits.
+3. Insert after the source MAC.
+4. Unpack and read the fields back.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">tci = (pcp &lt;&lt; 13) | (dei &lt;&lt; 12) | ___
+struct.pack('!HH', 0x8100, tci)
+</code></pre>
+<details><summary>Check the blanks</summary><code>vlan_id</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many bits long is the VLAN ID field in an 802.1Q tag?</p><pre tabindex="0"><code>bits = ___
 print(bits, &#x27;bits -&gt;&#x27;, 2 ** bits, &#x27;values&#x27;)</code></pre><p class="hint">Hint: 2^12 = 4096.</p>

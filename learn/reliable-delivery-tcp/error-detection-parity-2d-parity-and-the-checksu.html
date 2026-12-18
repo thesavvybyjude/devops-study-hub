@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>Error detection: parity, 2D parity and the checksum</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Parity is a one-bit tripwire: add a bit so the count of ones is even, and any single flip trips it. A grid of parity bits (rows and columns) can even pinpoint the flipped bit. The checksum adds the data in chunks, but it has blind spots.</p></div>
 <div class="lead"><p>Errors happen when noise flips bits in transit. The cheapest detection is a <strong>parity bit</strong>: add one bit so the number of 1s is even (even parity) or odd. It catches any <strong>single-bit</strong> error but misses any error that flips two bits. <strong>Two-dimensional parity</strong> arranges data in rows and columns and adds a parity bit for each row and each column. A single-bit error makes exactly one row and one column fail, so the bit can be <strong>located and corrected</strong>; two-bit errors are still detected in most patterns.</p>
 <p>The <strong>Internet checksum</strong> (used in IP, UDP and TCP headers) adds the data as 16-bit words using one's-complement arithmetic and stores the complement of the sum. The receiver adds everything including the checksum and expects all ones. It is cheap to compute in software but weak: it misses errors that cancel out, such as swapped words. That is why the link layer uses a stronger CRC underneath.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The sender adds check information. | The data and check bits travel together. | The receiver recomputes the check. | A mismatch means an error. -->
 <!-- ex: 0,1 -->
 <!-- q: How many bit errors can single parity always detect? | detects = ___   # an odd number of flipped bits is caught; how many guaranteed?
-print(detects) | 1 | A second flip restores the parity. --></div>
+print(detects) | 1 | A second flip restores the parity. -->
+
+<!-- simple: Parity is a one-bit tripwire: add a bit so the count of ones is even, and any single flip trips it. A grid of parity bits (rows and columns) can even pinpoint the flipped bit. The checksum adds the data in chunks, but it has blind spots. -->
+<!-- deep: Even parity detects any odd number of flips. 2D parity locates one flipped bit at the intersection of the failing row and column, so it can correct it. The Internet checksum (RFC 1071) is a ones' complement sum of 16-bit words, cheap but blind to reordered words. --></div>
 <p>Errors happen when noise flips bits in transit. The cheapest detection is a <strong>parity bit</strong>: add one bit so the number of 1s is even (even parity) or odd. It catches any <strong>single-bit</strong> error but misses any error that flips two bits. <strong>Two-dimensional parity</strong> arranges data in rows and columns and adds a parity bit for each row and each column. A single-bit error makes exactly one row and one column fail, so the bit can be <strong>located and corrected</strong>; two-bit errors are still detected in most patterns.</p>
 <p>The <strong>Internet checksum</strong> (used in IP, UDP and TCP headers) adds the data as 16-bit words using one's-complement arithmetic and stores the complement of the sum. The receiver adds everything including the checksum and expects all ones. It is cheap to compute in software but weak: it misses errors that cancel out, such as swapped words. That is why the link layer uses a stronger CRC underneath.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Even parity detects any odd number of flips. 2D parity locates one flipped bit at the intersection of the failing row and column, so it can correct it. The Internet checksum (RFC 1071) is a ones' complement sum of 16-bit words, cheap but blind to reordered words.</p></div>
 <p class="flow"><b>The animation shows:</b> Data → Add check bits → Send → Receiver checks. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Parity and 2D parity: detect, locate and correct</h3><p>Add parity to a block of bits, flip one bit in transit, and use the failing row and column to find and fix it.</p>
@@ -70,6 +75,16 @@ block[0][0] ^= 1; block[0][1] ^= 1                                 # two flips i
 print(&quot;two flips in a row are still noticed:&quot;, check(block))
 </code></pre>
 <p>Expected: one failing row and one failing column pinpoint the flipped bit and it is corrected; two flips in one row show failures in two columns, so the error is detected.</p>
+<p><strong>Predict first.</strong> When the bad bit is at row 1 and column 2, which parity checks fail? <details><summary>Check your prediction</summary>Row 1 and column 2, and their intersection locates the bad bit so it can be flipped back. I ran it: the block was restored, and two flips in one row were still noticed.</details></p>
+<p><strong>Trace it.</strong>
+1. Add a parity bit per row and column.
+2. Flip one bit.
+3. Find the failing row and column.
+4. Flip the bit at the intersection.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">bit_to_fix = (bad_rows[0], ___[0])
+</code></pre>
+<details><summary>Check the blanks</summary><code>bad_cols</code></details>
 <h3>The Internet checksum, and its blind spot</h3><p>Compute the RFC 1071 checksum, verify it, and show that swapping two 16-bit words slips past it.</p>
 <pre tabindex="0"><code class="language-python">def checksum(data):
     if len(data) % 2: data += b&quot;\x00&quot;
@@ -89,6 +104,16 @@ swapped = msg[2:4] + msg[0:2] + msg[4:]
 print(&quot;swapping two 16-bit words goes unnoticed:&quot;, checksum(swapped) == c)
 </code></pre>
 <p>Expected: the flipped bit is detected, but the swapped words give the same checksum, which is the weakness that makes a CRC at the link layer worthwhile.</p>
+<p><strong>Predict first.</strong> Why does swapping two 16-bit words slip past the checksum? <details><summary>Check your prediction</summary>Addition is commutative, so the sum is the same in either order. I ran it: one flipped bit changed the checksum, but the swap printed True for 'goes unnoticed'.</details></p>
+<p><strong>Trace it.</strong>
+1. Add the 16-bit words.
+2. Fold the carry back in.
+3. Invert the result.
+4. Verify by summing to zero.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">total = (total &amp; 0xFFFF) + (total &gt;&gt; ___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>16</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many bit errors can single parity always detect?</p><pre tabindex="0"><code>detects = ___   # an odd number of flipped bits is caught; how many guaranteed?
 print(detects)</code></pre><p class="hint">Hint: A second flip restores the parity.</p>

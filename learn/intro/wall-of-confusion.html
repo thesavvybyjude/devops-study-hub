@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>The wall of confusion</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Dev is rewarded for change (new features). Ops is rewarded for stability (no outages). Since every change risks stability, the two sides naturally fight. The gap between them is called the wall of confusion. Typical symptoms: "it works on my laptop", missing config files, firewall ports nobody mentioned, tickets that sit for days. DevOps removes the wall by giving both sides one shared goal and shared tools. Analogy: two drivers in a convoy who agree up front on the destination, the speed and what to do if they get separated.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Developers are paid to change things and operators are paid to keep things steady. Every change risks a breakage, so the two sides pull in opposite directions, with a wall between them. Code is thrown over the wall and problems are thrown back. DevOps is the plan to take the wall down.</p></div>
+<div class="lead"><p>Dev is rewarded for change (new features). Ops is rewarded for stability (no outages). Since every change risks stability, the two sides naturally fight. The gap between them is called the wall of confusion. Typical symptoms: "it works on my laptop", missing config files, firewall ports nobody mentioned, tickets that sit for days. DevOps removes the wall by giving both sides one shared goal and shared tools. Analogy: two drivers in a convoy who agree up front on the destination, the speed and what to do if they get separated.</p>
+<!-- simple: Developers are paid to change things and operators are paid to keep things steady. Every change risks a breakage, so the two sides pull in opposite directions, with a wall between them. Code is thrown over the wall and problems are thrown back. DevOps is the plan to take the wall down. -->
+<!-- deep: The wall is a mismatch of incentives (change versus stability) plus a mismatch of environments and information. Symptoms include 'works on my laptop', late-night deployments, and blame after outages. Because the cause is structural, fixing it needs shared ownership, shared tooling and fast feedback, not only a new tool. --></div>
 <p>Picture two drivers in a convoy who never agreed on the destination. One wants to go fast, the other wants to arrive without a scratch. Every time the front car speeds up, the back car worries. That is the wall of confusion.</p>
 <p>It appears because the two teams are rewarded for opposite things. Developers are judged on <strong>change</strong>: new features, shipped quickly. Operations is judged on <strong>stability</strong>: no outages, no 3 a.m. phone calls. Every change is a risk to stability, so the teams push against each other without meaning to.</p>
 <p>You can spot the wall by its symptoms:</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>DevOps removes the wall by giving both sides one shared goal and the same tools. Developers and operators look at the same pipeline, the same dashboards and the same incidents.</p>
 <p>One of the cheapest fixes is a container. When the app and its libraries travel together in one image, the laptop and the server stop disagreeing. You will use that idea again and again in this course, so the two examples on this page show a tiny Dockerfile and how to run it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The wall is a mismatch of incentives (change versus stability) plus a mismatch of environments and information. Symptoms include 'works on my laptop', late-night deployments, and blame after outages. Because the cause is structural, fixing it needs shared ownership, shared tooling and fast feedback, not only a new tool.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → The wall → Operations → Prod breaks → Shared goal. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A minimal Dockerfile</h3><p>Containers make the artifact identical on every machine, which removes "works on my machine".</p>
@@ -59,6 +63,20 @@ EXPOSE 8080
 # Default command
 CMD [&quot;python&quot;, &quot;app.py&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> Why does the Dockerfile set <code>USER 10001</code>, and does <code>EXPOSE</code> publish the port? <details><summary>Check your prediction</summary>Running as a non-root user limits the damage if the app is compromised. <code>EXPOSE</code> only documents the port. Publishing happens with <code>-p</code> at run time.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>FROM</code> picks a small base image.
+2. <code>WORKDIR</code> and <code>COPY</code> put the app in the image.
+3. <code>USER</code> drops root.
+4. <code>CMD</code> is the default process.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">___ python:3.12-slim
+WORKDIR /app
+COPY app.py .
+___ 10001
+CMD [&quot;python&quot;, &quot;app.py&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>FROM</code>, <code>USER</code></details>
 <h3>Build and run a container locally</h3><p>Build once, run anywhere. Port mapping makes the container reachable from the host.</p>
 <pre tabindex="0"><code class="language-bash">docker build -t hello-api:0.1 .                    # build an image and tag it
 docker run -d --name hello -p 8080:8080 hello-api:0.1   # run in background, map port
@@ -66,6 +84,19 @@ curl -s localhost:8080/health                      # call the app
 docker logs hello                                  # app output (write logs to stdout)
 docker rm -f hello                                 # stop and delete the container
 </code></pre>
+<p><strong>Predict first.</strong> Which command stops and deletes the container in one step, and where should the app write its logs so <code>docker logs</code> shows them? <details><summary>Check your prediction</summary><code>docker rm -f hello</code>. The app should write to standard output so Docker captures it. Not run here: Docker is not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>docker build -t</code> builds and tags the image.
+2. <code>docker run -d -p</code> starts it in the background and maps the port.
+3. <code>curl</code> calls the health endpoint.
+4. <code>docker logs</code> reads stdout, then <code>rm -f</code> removes the container.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker build -t hello-api:0.1 .
+docker run -d --name hello -p ___:8080 hello-api:0.1
+docker ___ hello
+docker rm -f hello
+</code></pre>
+<details><summary>Check the blanks</summary><code>8080</code>, <code>logs</code></details>
 <h2>Try it</h2><p>Say the wall of confusion out loud to a friend in two sentences, using the words change and stability. If they can repeat why the two teams fight, you explained it well.</p>
 <h2>Exercise</h2><p>Copy only the app file into the image&#x27;s working directory.</p><pre tabindex="0"><code>___ app.py .</code></pre><p class="hint">Hint: It is the Dockerfile instruction that copies files in.</p>
 <p class="cta"><a class="btn" href="../../#intro/wall-of-confusion">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

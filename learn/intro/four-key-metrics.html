@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>Measuring DevOps: the four key metrics</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Four numbers tell you how a team delivers. How often do you ship? How long from finished code to live? How often does a release break something? How fast do you recover? Fast and stable go together in the best teams.</p></div>
 <div class="lead"><p>The DORA research program popularised four delivery metrics: deployment frequency (how often you ship), lead time for changes (commit to running in production), change failure rate (share of deployments that cause a problem), and time to restore service (how fast you recover; newer DORA reports call this failed deployment recovery time). The first two measure speed, the last two measure stability. The research finding that matters: elite teams are both faster and more stable, so speed and safety are not a trade-off. Also track MTTD (mean time to detect). Beware of turning metrics into targets: when a metric becomes a goal, people game it.</p>
-<p>Before automating, find where the waste is. A value stream map lists each step of your delivery process, the working time inside it and the waiting time between steps. Efficiency equals value-adding time divided by total lead time, and in many organisations it is shockingly low (a few percent), because most of the time is waiting for approvals, environments and handoffs. Run the mapping workshop without blame: no naming and shaming, facts over opinions. Then fix the biggest wait first. This stops you from automating a step that was never the bottleneck.</p></div>
+<p>Before automating, find where the waste is. A value stream map lists each step of your delivery process, the working time inside it and the waiting time between steps. Efficiency equals value-adding time divided by total lead time, and in many organisations it is shockingly low (a few percent), because most of the time is waiting for approvals, environments and handoffs. Run the mapping workshop without blame: no naming and shaming, facts over opinions. Then fix the biggest wait first. This stops you from automating a step that was never the bottleneck.</p>
+<!-- simple: Four numbers tell you how a team delivers. How often do you ship? How long from finished code to live? How often does a release break something? How fast do you recover? Fast and stable go together in the best teams. -->
+<!-- deep: The DORA metrics are deployment frequency, lead time for changes, change failure rate and time to restore service. Speed and stability are not a trade-off for high performers: the same practices improve both. Use the numbers to find constraints, not to rank people, because a measure used as a target gets gamed. --></div>
 <p>A car dashboard shows speed and also fuel, temperature and warning lights. You would not drive by looking at speed alone. The DORA research programme gives delivery teams four dials, and they are balanced on purpose.</p>
 <table>
 <thead>
@@ -69,6 +72,7 @@
 <p>Beware of turning metrics into targets. When a metric becomes a goal, people game it.</p>
 <p>Before you automate anything, draw a <strong>value stream map</strong>. List each step of delivery with the working time inside it and the waiting time between steps. Efficiency is value-adding time divided by total lead time, and it is often only a few percent. Fix the biggest wait first.</p>
 <p>The two examples on this page measure your own delivery from Git, and write a smoke test that decides whether to roll back.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The DORA metrics are deployment frequency, lead time for changes, change failure rate and time to restore service. Speed and stability are not a trade-off for high performers: the same practices improve both. Use the numbers to find constraints, not to rank people, because a measure used as a target gets gamed.</p></div>
 <p class="flow"><b>The animation shows:</b> Commit → Pipeline → In production → Failure → Restored. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Measure your own delivery speed</h3><p>A free way to start tracking lead time and deployment frequency from Git tags.</p>
@@ -79,6 +83,17 @@ git tag --sort=creatordate --format='%(creatordate:short) %(refname:short)'   # 
 git log -1 --format=%cI &lt;commit-sha&gt;               # commit time in ISO format
 git for-each-ref --format='%(creatordate:iso8601) %(refname:short)' refs/tags/v0.1.0
 </code></pre>
+<p><strong>Predict first.</strong> Which command gives you the number of commits in the last 30 days, and what does lead time need besides that? <details><summary>Check your prediction</summary><code>git log --since="30 days ago" --oneline | wc -l</code>. Lead time needs both a commit time and the time the change reached production, such as a release tag date.</details></p>
+<p><strong>Trace it.</strong>
+1. Tags mark releases.
+2. <code>git log --since</code> lists recent commits and <code>wc -l</code> counts them.
+3. Tag dates give release times.
+4. Subtracting commit time from release time gives lead time.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git tag -a v0.1.0 -m &quot;first release&quot;
+git log --since=&quot;___ days ago&quot; --oneline | wc -___
+</code></pre>
+<details><summary>Check the blanks</summary><code>30</code>, <code>l</code></details>
 <h3>Simple health check for a rollback decision</h3><p>A script a pipeline can call after deploying. A non-zero exit means "roll back".</p>
 <pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
 # smoke.sh URL : fail if the service is not healthy within about 30 seconds
@@ -91,6 +106,17 @@ done
 echo &quot;unhealthy, roll back&quot; &gt;&amp;2
 exit 1
 </code></pre>
+<p><strong>Predict first.</strong> The service answers 500 for all ten attempts. What does the script do? <details><summary>Check your prediction</summary>It tries ten times with a 3-second pause, then prints 'unhealthy, roll back' to stderr and exits 1. A pipeline can read that non-zero exit as a failure and roll back.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>${1:?}</code> requires the URL argument.
+2. <code>curl -w '%{http_code}'</code> prints only the status.
+3. A 200 prints healthy and exits 0.
+4. After the loop the script exits 1.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">code=$(curl -s -o /dev/null -w '%{http_code}' &quot;$url&quot; || ___)
+[ &quot;$code&quot; = &quot;___&quot; ] &amp;&amp; { echo healthy; exit 0; }
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code>, <code>200</code></details>
 <h2>Try it</h2><p>Tag a release with <code>git tag -a v0.1.0 -m "first release"</code> and run the release dates command. If a date and v0.1.0 are printed, you have your first data point.</p>
 <h2>Exercise</h2><p>Count commits from the last 30 days, one per line.</p><pre tabindex="0"><code>git log --since=&quot;30 days ago&quot; ___ | wc -l</code></pre><p class="hint">Hint: It is the flag that shortens each commit to a single line.</p>
 <p class="cta"><a class="btn" href="../../#intro/four-key-metrics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

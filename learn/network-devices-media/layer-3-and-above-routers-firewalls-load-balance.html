@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Layer 3 and above: routers, firewalls, load balancers and proxies</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A router is the gateway between streets, deciding the next hop by the destination address. Firewalls, load balancers and proxies sit higher and make decisions on ports and content too.</p></div>
 <div class="lead"><p>A <strong>router</strong> connects different networks. It reads the destination IP address, looks it up in its routing table (module 72) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own <strong>broadcast domain</strong> as well as its own collision domain. A <strong>layer 3 switch</strong> combines fast switching with routing between VLANs.</p>
 <p>Above the router sit devices that read more of the message. A <strong>firewall</strong> allows or blocks traffic by address, port, connection state or application. A <strong>load balancer</strong> spreads requests across servers. A <strong>proxy</strong> makes requests on behalf of clients, and a <strong>reverse proxy</strong> does the same on behalf of servers. An <strong>IDS</strong> raises alerts about suspicious traffic and an <strong>IPS</strong> also blocks it. A <strong>VPN concentrator</strong> terminates encrypted tunnels. Placement matters: put a firewall at every trust boundary, and put an IDS where it can see the traffic it should judge.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Traffic starts at a client. | The firewall checks it against its rules. | The router chooses the next hop. | The server answers. -->
 <!-- ex: 3 -->
 <!-- q: Which device type splits broadcast domains? | device = '___'
-print(device) | router | Switches pass broadcasts. --></div>
+print(device) | router | Switches pass broadcasts. -->
+
+<!-- simple: A router is the gateway between streets, deciding the next hop by the destination address. Firewalls, load balancers and proxies sit higher and make decisions on ports and content too. -->
+<!-- deep: Routers join networks and each router interface is its own broadcast domain, so routers stop broadcasts. Stateful firewalls track connections at layer 4. Load balancers spread requests over servers, and proxies make requests on a client's behalf, both often at layer 7. --></div>
 <p>A <strong>router</strong> connects different networks. It reads the destination IP address, looks it up in its routing table (module 72) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own <strong>broadcast domain</strong> as well as its own collision domain. A <strong>layer 3 switch</strong> combines fast switching with routing between VLANs.</p>
 <p>Above the router sit devices that read more of the message. A <strong>firewall</strong> allows or blocks traffic by address, port, connection state or application. A <strong>load balancer</strong> spreads requests across servers. A <strong>proxy</strong> makes requests on behalf of clients, and a <strong>reverse proxy</strong> does the same on behalf of servers. An <strong>IDS</strong> raises alerts about suspicious traffic and an <strong>IPS</strong> also blocks it. A <strong>VPN concentrator</strong> terminates encrypted tunnels. Placement matters: put a firewall at every trust boundary, and put an IDS where it can see the traffic it should judge.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Routers join networks and each router interface is its own broadcast domain, so routers stop broadcasts. Stateful firewalls track connections at layer 4. Load balancers spread requests over servers, and proxies make requests on a client's behalf, both often at layer 7.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Firewall → Router → Server. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Read your own layer 1 to 3 facts on Ubuntu</h3><p>Link state and speed, MAC addresses, the ARP cache and the routing table, each one layer up.</p>
@@ -55,6 +60,18 @@ ip -br addr                      # layer 3: the IP addresses
 ip route                         # layer 3: where packets go next
 </code></pre>
 <p>Not run here: interface names and output differ on every machine. Run it on your own Ubuntu laptop and label each output with its layer.</p>
+<p><strong>Predict first.</strong> Which of these commands shows layer 2 and which shows layer 3 information? <details><summary>Check your prediction</summary><code>ip -br link</code> shows interface state and MAC addresses (layers 1 and 2), the ARP cache shows IP-to-MAC mappings, and the routing table is layer 3. Not run here: this workspace has no real interfaces.</details></p>
+<p><strong>Trace it.</strong>
+1. Read link state and MACs.
+2. Read the link speed.
+3. Read the ARP cache.
+4. Read the routing table.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip -br ___
+ip ___
+ip route
+</code></pre>
+<details><summary>Check the blanks</summary><code>link</code>, <code>neigh</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which device type splits broadcast domains?</p><pre tabindex="0"><code>device = &#x27;___&#x27;
 print(device)</code></pre><p class="hint">Hint: Switches pass broadcasts.</p>

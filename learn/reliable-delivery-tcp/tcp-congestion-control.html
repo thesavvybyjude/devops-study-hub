@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>TCP congestion control</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Flow control protects the receiver. Congestion control protects the road: start slowly, speed up fast, then creep up until packets are lost, then back off.</p></div>
 <div class="lead"><p>Flow control protects the receiver. <strong>Congestion control</strong> protects the network: if every sender transmits as fast as it can, queues overflow and everyone loses packets. TCP keeps a second window, the <strong>congestion window (cwnd)</strong>, and sends at most min(cwnd, rwnd). It infers congestion from loss and probes for capacity.</p>
 <p>The classic algorithm (Reno) has phases. <strong>Slow start</strong>: cwnd begins small (about 10 segments in modern stacks) and doubles every round-trip until it reaches the slow-start threshold <strong>ssthresh</strong>. <strong>Congestion avoidance</strong>: cwnd grows by about one segment per round trip (additive increase). On a <strong>triple duplicate ACK</strong> TCP halves cwnd (multiplicative decrease) and continues in <strong>fast recovery</strong>. On a <strong>timeout</strong>, a harsher signal, ssthresh is set to half of cwnd and cwnd restarts from one segment in slow start. This <strong>AIMD</strong> (additive increase, multiplicative decrease) pattern makes flows share a bottleneck fairly. Modern variants differ: <strong>CUBIC</strong> (the Linux default) grows along a cubic curve to use fast long paths better, and <strong>BBR</strong> estimates bandwidth and delay instead of reacting to loss. Oversized buffers cause <strong>bufferbloat</strong>: a queue fills, latency soars and loss signals arrive late.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: cwnd doubles each round trip. | After ssthresh it grows by one. | A loss signals congestion. | TCP backs off and probes again. -->
 <!-- ex: 9 -->
 <!-- q: What does AIMD stand for? | name = 'additive increase, ___ decrease'
-print(name) | multiplicative | Halving is multiplicative. --></div>
+print(name) | multiplicative | Halving is multiplicative. -->
+
+<!-- simple: Flow control protects the receiver. Congestion control protects the road: start slowly, speed up fast, then creep up until packets are lost, then back off. -->
+<!-- deep: Slow start doubles the congestion window each RTT until ssthresh. Congestion avoidance adds about one segment per RTT. On loss, the window is cut (halved on triple duplicate ACK, reset to 1 on timeout in Reno). This additive-increase multiplicative-decrease keeps flows fair. --></div>
 <p>Flow control protects the receiver. <strong>Congestion control</strong> protects the network: if every sender transmits as fast as it can, queues overflow and everyone loses packets. TCP keeps a second window, the <strong>congestion window (cwnd)</strong>, and sends at most min(cwnd, rwnd). It infers congestion from loss and probes for capacity.</p>
 <p>The classic algorithm (Reno) has phases. <strong>Slow start</strong>: cwnd begins small (about 10 segments in modern stacks) and doubles every round-trip until it reaches the slow-start threshold <strong>ssthresh</strong>. <strong>Congestion avoidance</strong>: cwnd grows by about one segment per round trip (additive increase). On a <strong>triple duplicate ACK</strong> TCP halves cwnd (multiplicative decrease) and continues in <strong>fast recovery</strong>. On a <strong>timeout</strong>, a harsher signal, ssthresh is set to half of cwnd and cwnd restarts from one segment in slow start. This <strong>AIMD</strong> (additive increase, multiplicative decrease) pattern makes flows share a bottleneck fairly. Modern variants differ: <strong>CUBIC</strong> (the Linux default) grows along a cubic curve to use fast long paths better, and <strong>BBR</strong> estimates bandwidth and delay instead of reacting to loss. Oversized buffers cause <strong>bufferbloat</strong>: a queue fills, latency soars and loss signals arrive late.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Slow start doubles the congestion window each RTT until ssthresh. Congestion avoidance adds about one segment per RTT. On loss, the window is cut (halved on triple duplicate ACK, reset to 1 on timeout in Reno). This additive-increase multiplicative-decrease keeps flows fair.</p></div>
 <p class="flow"><b>The animation shows:</b> Slow start → Congestion avoidance → Loss → Halve and continue. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Watch slow start and AIMD</h3><p>Simulate a Reno-style congestion window across 40 round trips with a triple-duplicate-ACK loss and a timeout.</p>
@@ -67,6 +72,16 @@ for rtt, cwnd, ss in reno():
     print(f&quot;RTT {rtt:2d}  cwnd {cwnd:3d}  ssthresh {ss:3d}  {'#' * cwnd} {note}&quot;)
 </code></pre>
 <p>Expected: doubling to 32, a +1 climb, halving after the dup-ACK loss, and a fall to 1 after the timeout followed by slow start to the new threshold.</p>
+<p><strong>Predict first.</strong> When does the window stop doubling? <details><summary>Check your prediction</summary>At ssthresh (32): it doubled 1, 2, 4, 8, 16, 32 and then grew by one per round trip. I ran it and the printout shows that, followed by the cut after a loss.</details></p>
+<p><strong>Trace it.</strong>
+1. Start at 1.
+2. Double each RTT while below ssthresh.
+3. Add one per RTT after that.
+4. Cut the window on loss.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">cwnd = cwnd * 2 if cwnd &lt; ssthresh else cwnd + ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does AIMD stand for?</p><pre tabindex="0"><code>name = &#x27;additive increase, ___ decrease&#x27;
 print(name)</code></pre><p class="hint">Hint: Halving is multiplicative.</p>

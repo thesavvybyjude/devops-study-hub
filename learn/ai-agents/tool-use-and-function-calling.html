@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Tool use and function calling</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A tool is a button the model can ask you to press. You hand the model a menu: the button's name, what it does and what to type into it. The model never presses anything itself. It writes 'please press get_order with A-1042', and your program decides whether to press it and tells the model what happened.</p></div>
 <div class="lead"><p>A <strong>tool</strong> is a function the model may ask the application to run. In <strong>function calling</strong> you describe each tool to the model with a <strong>name</strong>, a <strong>description</strong> and a <strong>JSON Schema</strong> for its arguments. The model replies either with text or with a structured request such as "call <code>get_order</code> with <code>{order_id: 'A-1042'}</code>". <strong>Your application, not the model, executes the call</strong>, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.</p>
 <p>Treat a tool call as <strong>untrusted input</strong>. Validate every argument against the schema (types, required fields, enums, ranges), apply business rules (the order must belong to this user), and return <strong>clear error messages</strong> the model can act on ("order_id must look like A-1234") rather than stack traces. Use <strong>idempotency keys</strong> for operations with side effects so a retry does not charge a card twice. Cap output size, because a tool that returns a megabyte of text wastes context and money. Keep a registry of tools with their risk level (read-only, write, irreversible) so the gate can decide what needs approval. Never run model output through <code>eval</code>, a shell or raw SQL without strong sandboxing; give the model narrow, parameterised tools instead (for example <code>get_order(order_id)</code> rather than "run any SQL").</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Describe tools:doc|Model requests a call:robot|App validates and runs:gear|Result returned:check -->
 <!-- say: You describe each tool with a name, description and schema. | The model asks for a call with arguments. | Your code validates and runs it, then returns the result. -->
 <!-- ex: 0 -->
-<!-- q: Which format describes a tool's arguments to the model? | tool['parameters'] = {'type': 'object', ___: [...]} | properties | JSON Schema. --></div>
+<!-- q: Which format describes a tool's arguments to the model? | tool['parameters'] = {'type': 'object', ___: [...]} | properties | JSON Schema. -->
+
+<!-- simple: A tool is a button the model can ask you to press. You hand the model a menu: the button's name, what it does and what to type into it. The model never presses anything itself. It writes 'please press get_order with A-1042', and your program decides whether to press it and tells the model what happened. -->
+<!-- deep: In function calling you send tool definitions (name, description, JSON Schema for arguments) with the conversation. The model returns either text or a structured request naming a tool and arguments. Your code validates the arguments against the schema, checks permission, runs the function and returns the result as a new message tagged with the call id. The model only ever sees text, so everything it learns about the world arrives through tool results, and error messages are part of the interface. --></div>
 <p>A <strong>tool</strong> is a function the model may ask the application to run. In <strong>function calling</strong> you describe each tool to the model with a <strong>name</strong>, a <strong>description</strong> and a <strong>JSON Schema</strong> for its arguments. The model replies either with text or with a structured request such as "call <code>get_order</code> with <code>{order_id: 'A-1042'}</code>". <strong>Your application, not the model, executes the call</strong>, checks it, and returns the result as a message; the model then continues. Providers differ in message formats, so use their current documentation, but the pattern is the same: describe, request, execute, return.</p>
 <p>Treat a tool call as <strong>untrusted input</strong>. Validate every argument against the schema (types, required fields, enums, ranges), apply business rules (the order must belong to this user), and return <strong>clear error messages</strong> the model can act on ("order_id must look like A-1234") rather than stack traces. Use <strong>idempotency keys</strong> for operations with side effects so a retry does not charge a card twice. Cap output size, because a tool that returns a megabyte of text wastes context and money. Keep a registry of tools with their risk level (read-only, write, irreversible) so the gate can decide what needs approval. Never run model output through <code>eval</code>, a shell or raw SQL without strong sandboxing; give the model narrow, parameterised tools instead (for example <code>get_order(order_id)</code> rather than "run any SQL").</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>In function calling you send tool definitions (name, description, JSON Schema for arguments) with the conversation. The model returns either text or a structured request naming a tool and arguments. Your code validates the arguments against the schema, checks permission, runs the function and returns the result as a new message tagged with the call id. The model only ever sees text, so everything it learns about the world arrives through tool results, and error messages are part of the interface.</p></div>
 <p class="flow"><b>The animation shows:</b> Describe tools → Model requests a call → App validates and runs → Result returned. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tool registry with schema validation and teaching errors</h3><pre tabindex="0"><code class="language-python">import re
@@ -97,6 +102,23 @@ print(run_tool(&quot;get_order&quot;, {&quot;order_id&quot;: &quot;A-9999&quot;}
 print(run_tool(&quot;get_order&quot;, {&quot;id&quot;: &quot;A-1042&quot;}))
 print(run_tool(&quot;delete_everything&quot;, {}))
 </code></pre>
+<p><strong>Predict first.</strong> In the last two lines, <code>delete_everything</code> is not registered and the call uses <code>id</code> instead of <code>order_id</code>. Do these two calls crash the program, or what do they return? <details><summary>Check your prediction</summary>Neither crashes. <code>run_tool</code> returns text starting with <code>ERROR:</code> for both. The unknown tool lists the available tools, and the wrong argument name is caught first as a missing required argument. The model gets a message it can act on.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>@tool</code> stores the function, its description and schema in <code>TOOLS</code>.
+2. <code>run_tool</code> first checks the name exists, otherwise it returns an error listing the real names.
+3. <code>validate</code> checks required keys, unknown keys, types, patterns and ranges and raises <code>ToolError</code> with a teaching message.
+4. The function runs only if validation passed; every <code>ToolError</code> becomes a returned string, not a crash.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def run_tool(name, args):
+    if name not in ___:
+        return f&quot;ERROR: unknown tool '{name}'&quot;
+    try:
+        validate(TOOLS[name][&quot;params&quot;], args)
+        return TOOLS[name][&quot;fn&quot;](___args)
+    except ___ as e:
+        return f&quot;ERROR: {e}&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>TOOLS</code>, <code>**</code> (unpacks the dict into keyword arguments), <code>ToolError</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which format describes a tool&#x27;s arguments to the model?</p><pre tabindex="0"><code>tool[&#x27;parameters&#x27;] = {&#x27;type&#x27;: &#x27;object&#x27;, ___: [...]}</code></pre><p class="hint">Hint: JSON Schema.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/tool-use-and-function-calling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

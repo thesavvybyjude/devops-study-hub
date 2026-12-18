@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Action types, computer use and routing models by cost</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Some actions are harmless, like looking something up. Some change the world, like sending an email or paying a bill. The more an action can hurt, the more checks it should pass. Think of a ladder: reading is free, writing needs thought, and spending money needs a person to say yes.</p></div>
 <div class="lead"><p>Not all actions carry the same risk, so classify them. <strong>Read and search</strong> actions change nothing and can usually run automatically. <strong>Write</strong> actions (sending, saving, deploying), <strong>code execution</strong>, <strong>browser</strong> actions and <strong>computer use</strong>, where the model sees screenshots and controls a mouse and keyboard, can change the world or reach secrets, so they need sandboxes, narrow permissions and, for the higher tiers, human approval. Payments and other irreversible actions always need approval. Computer use is slower and less reliable than an API, so prefer a direct tool or API where one exists.</p>
 <p>Cost control is also a design task. <strong>Model routing</strong> sends easy, short, single-step tasks to a small cheap model and hard, tool-heavy or ambiguous ones to a larger model, and <strong>escalates</strong> to a bigger model only when a check on the cheaper answer fails. Combine it with prompt caching for static prefixes, short tool outputs, step limits and per-run budgets. Measure the routed quality and cost against always using the large model on your own test set, because routers can send hard tasks to weak models.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Classify the action:eye|Require approval by tier:check|Route to a model:gear|Escalate on failed checks:chart -->
 <!-- say: Risk grows from reads to writes to computer use to payments. | Route easy tasks to small models. | Escalate only when a check fails. -->
 <!-- ex: 15 -->
-<!-- q: Sending a task to a bigger model only after a check fails is called ___ | strategy = '___ on failed checks'  # cheap first, then move up | escalation | Pair it with a measured test set. --></div>
+<!-- q: Sending a task to a bigger model only after a check fails is called ___ | strategy = '___ on failed checks'  # cheap first, then move up | escalation | Pair it with a measured test set. -->
+
+<!-- simple: Some actions are harmless, like looking something up. Some change the world, like sending an email or paying a bill. The more an action can hurt, the more checks it should pass. Think of a ladder: reading is free, writing needs thought, and spending money needs a person to say yes. -->
+<!-- deep: Rank actions by risk: read and search, draft, write, code execution and browser use, computer use, payments. Auto-approve only below a threshold and ask a human for the rest. A cost-aware router sends easy work to a small model and escalates to a larger one only when a check fails, which usually saves money, but note that escalation costs tokens twice, so the saving depends on how often the cheap model succeeds. --></div>
 <p>Not all actions carry the same risk, so classify them. <strong>Read and search</strong> actions change nothing and can usually run automatically. <strong>Write</strong> actions (sending, saving, deploying), <strong>code execution</strong>, <strong>browser</strong> actions and <strong>computer use</strong>, where the model sees screenshots and controls a mouse and keyboard, can change the world or reach secrets, so they need sandboxes, narrow permissions and, for the higher tiers, human approval. Payments and other irreversible actions always need approval. Computer use is slower and less reliable than an API, so prefer a direct tool or API where one exists.</p>
 <p>Cost control is also a design task. <strong>Model routing</strong> sends easy, short, single-step tasks to a small cheap model and hard, tool-heavy or ambiguous ones to a larger model, and <strong>escalates</strong> to a bigger model only when a check on the cheaper answer fails. Combine it with prompt caching for static prefixes, short tool outputs, step limits and per-run budgets. Measure the routed quality and cost against always using the large model on your own test set, because routers can send hard tasks to weak models.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Rank actions by risk: read and search, draft, write, code execution and browser use, computer use, payments. Auto-approve only below a threshold and ask a human for the rest. A cost-aware router sends easy work to a small model and escalates to a larger one only when a check fails, which usually saves money, but note that escalation costs tokens twice, so the saving depends on how often the cheap model succeeds.</p></div>
 <p class="flow"><b>The animation shows:</b> Classify the action → Require approval by tier → Route to a model → Escalate on failed checks. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Risk tiers for actions and a cost-aware router with escalation</h3><p>The prices are invented.</p>
@@ -72,6 +77,18 @@ for t in tasks:
     print(f&quot;task {t['id']}: finished on {m}, cost ${c:.6f}&quot;)
 print(f&quot;routed total ${spent:.6f} versus always-large ${sum(MODELS['large']*t['tokens']/1e6 for t in tasks):.6f}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> Task 2 has 3,000 tokens and ends up on the large model. Does routing always beat using only the large model? <details><summary>Check your prediction</summary>No. Here routing costs about $0.02256 against $0.021 for always-large, because task 2 paid for a failed medium attempt first. Routing wins on task 1 (done on small), but escalation costs extra when the cheap model fails.</details></p>
+<p><strong>Trace it.</strong>
+1. Actions have numeric risk levels.
+2. Auto-approve happens only below the threshold; the rest ask a human.
+3. <code>pick</code> chooses a starting model from task size and need for tools.
+4. Escalation tries each larger model until the check passes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def needs_approval(action, auto_below=2): return ACTIONS[action] ___ auto_below
+for m in order[order.index(pick(task)):]:
+    cost += MODELS[m] * task[&quot;tokens&quot;] / 1e___
+</code></pre>
+<details><summary>Check the blanks</summary><code>&gt;=</code>, <code>6</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Sending a task to a bigger model only after a check fails is called ___</p><pre tabindex="0"><code>strategy = &#x27;___ on failed checks&#x27;  # cheap first, then move up</code></pre><p class="hint">Hint: Pair it with a measured test set.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/action-types-computer-use-and-routing-models-by-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

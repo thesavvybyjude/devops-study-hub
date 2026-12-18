@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>CRC: the cyclic redundancy check</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A CRC treats the data as a huge number and divides it by an agreed pattern, keeping only the remainder. The receiver divides again: a zero remainder means the frame is probably intact.</p></div>
 <div class="lead"><p>A <strong>CRC</strong> treats the data as one long binary number, divides it by an agreed <strong>generator polynomial</strong> using modulo-2 arithmetic (subtraction is XOR, with no carries), and sends the <strong>remainder</strong> as the check value (the <strong>FCS</strong>, which Ethernet places at the end of every frame). The receiver divides the whole frame including the FCS; a remainder of zero means no detected error.</p>
 <p>A good generator catches <strong>all single-bit errors, all double-bit errors in typical frame lengths, any odd number of errors</strong> (when the generator includes the factor x+1) and <strong>every burst of errors no longer than the degree of the generator</strong>. CRC-32 (used by Ethernet, ZIP and PNG) detects bursts up to 32 bits and misses roughly one random corruption in 4 billion. It is fast in hardware, which is why every Ethernet frame carries one. A CRC is for accidental errors, not an attacker: anyone can compute a matching CRC for tampered data, so use a cryptographic hash or MAC (see the security modules) when you need security.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The data is read as a binary number. | It is divided by the generator polynomial. | The remainder is appended. | The receiver divides again and expects zero. -->
 <!-- ex: 2 -->
 <!-- q: What does the receiver expect as the remainder for an intact frame? | remainder = ___
-print(remainder) | 0 | Data plus FCS divides evenly. --></div>
+print(remainder) | 0 | Data plus FCS divides evenly. -->
+
+<!-- simple: A CRC treats the data as a huge number and divides it by an agreed pattern, keeping only the remainder. The receiver divides again: a zero remainder means the frame is probably intact. -->
+<!-- deep: Modulo-2 division uses XOR with no carries. The sender appends the remainder, so the whole frame divides evenly by the generator. CRC-32 is used by Ethernet. CRC catches burst errors well but is not secure against deliberate tampering. --></div>
 <p>A <strong>CRC</strong> treats the data as one long binary number, divides it by an agreed <strong>generator polynomial</strong> using modulo-2 arithmetic (subtraction is XOR, with no carries), and sends the <strong>remainder</strong> as the check value (the <strong>FCS</strong>, which Ethernet places at the end of every frame). The receiver divides the whole frame including the FCS; a remainder of zero means no detected error.</p>
 <p>A good generator catches <strong>all single-bit errors, all double-bit errors in typical frame lengths, any odd number of errors</strong> (when the generator includes the factor x+1) and <strong>every burst of errors no longer than the degree of the generator</strong>. CRC-32 (used by Ethernet, ZIP and PNG) detects bursts up to 32 bits and misses roughly one random corruption in 4 billion. It is fast in hardware, which is why every Ethernet frame carries one. A CRC is for accidental errors, not an attacker: anyone can compute a matching CRC for tampered data, so use a cryptographic hash or MAC (see the security modules) when you need security.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Modulo-2 division uses XOR with no carries. The sender appends the remainder, so the whole frame divides evenly by the generator. CRC-32 is used by Ethernet. CRC catches burst errors well but is not secure against deliberate tampering.</p></div>
 <p class="flow"><b>The animation shows:</b> Data bits → Divide by generator → Append remainder → Receiver gets zero. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>CRC by long division, and CRC-32 against zlib</h3><p>Do the textbook modulo-2 division, then implement the Ethernet CRC-32 bit by bit and compare it with Python's zlib.</p>
@@ -77,6 +82,16 @@ corrupt = bytes([frame[0] ^ 0x40]) + frame[1:]
 print(&quot;a one-bit corruption changes it:&quot;, crc32(corrupt) != crc32(frame))
 </code></pre>
 <p>Expected: remainder 001 for the classic example, a non-zero remainder after a flipped bit, and my CRC-32 equal to zlib's.</p>
+<p><strong>Predict first.</strong> What remainder does the receiver get for a correct frame? <details><summary>Check your prediction</summary>All zeros (000). With data 100100 and generator 1101 the remainder was 001, the frame was 100100001, and after flipping one bit the remainder was 100, which is not zero. My CRC-32 matched zlib.</details></p>
+<p><strong>Trace it.</strong>
+1. Append zeros equal to the generator degree.
+2. Divide using XOR.
+3. Append the remainder.
+4. Divide again at the receiver.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if bit: rem ^= ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>generator</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the receiver expect as the remainder for an intact frame?</p><pre tabindex="0"><code>remainder = ___
 print(remainder)</code></pre><p class="hint">Hint: Data plus FCS divides evenly.</p>

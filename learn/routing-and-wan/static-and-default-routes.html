@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>Static and default routes</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A static route is a hand-written direction. A default route is the 'everything else goes this way' sign. A floating static route is a backup sign that only counts if the main one disappears.</p></div>
 <div class="lead"><p>A <strong>static route</strong> is typed by hand: 'to reach 10.2.0.0/16, send to 192.168.1.2'. It uses almost no resources, is predictable and is easy to secure, so it suits small networks, stub sites with one exit, and single special cases. Its weakness is that it does not adapt: if the next hop dies the route stays in the table pointing at nothing (unless tracked), and every change needs an administrator.</p>
 <p>A <strong>default route</strong> (0.0.0.0/0 in IPv4, ::/0 in IPv6) says 'if you know nothing more specific, send it here', which is how nearly every host and edge router reaches the internet. A <strong>floating static route</strong> is a backup: it is configured with a higher administrative distance than the dynamic route, so it sits unused until the preferred route disappears. A <strong>summary</strong> static route covers a block of networks with one entry. On Linux, <code>ip route</code> shows and changes the table, and the machine becomes a router once IP forwarding is enabled.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: You name a destination prefix. | You choose the next hop for it. | The router forwards matching traffic there. | The remote network is reachable. -->
 <!-- ex: 1 -->
 <!-- q: What prefix is the IPv4 default route? | default = '0.0.0.0/___'
-print(default) | 0 | It matches every address. --></div>
+print(default) | 0 | It matches every address. -->
+
+<!-- simple: A static route is a hand-written direction. A default route is the 'everything else goes this way' sign. A floating static route is a backup sign that only counts if the main one disappears. -->
+<!-- deep: Static routes use no protocol traffic and are predictable. The default route 0.0.0.0/0 is the least specific match. A floating route has a higher distance or metric so it appears in the table only when the preferred route is gone. --></div>
 <p>A <strong>static route</strong> is typed by hand: 'to reach 10.2.0.0/16, send to 192.168.1.2'. It uses almost no resources, is predictable and is easy to secure, so it suits small networks, stub sites with one exit, and single special cases. Its weakness is that it does not adapt: if the next hop dies the route stays in the table pointing at nothing (unless tracked), and every change needs an administrator.</p>
 <p>A <strong>default route</strong> (0.0.0.0/0 in IPv4, ::/0 in IPv6) says 'if you know nothing more specific, send it here', which is how nearly every host and edge router reaches the internet. A <strong>floating static route</strong> is a backup: it is configured with a higher administrative distance than the dynamic route, so it sits unused until the preferred route disappears. A <strong>summary</strong> static route covers a block of networks with one entry. On Linux, <code>ip route</code> shows and changes the table, and the machine becomes a router once IP forwarding is enabled.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Static routes use no protocol traffic and are predictable. The default route 0.0.0.0/0 is the least specific match. A floating route has a higher distance or metric so it appears in the table only when the preferred route is gone.</p></div>
 <p class="flow"><b>The animation shows:</b> Destination → Static route → Next hop → Network reached. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Static, default and floating routes on Linux</h3><p>The commands behind the concepts. Use a virtual machine or a spare Linux box; the metric value plays the role of administrative distance for the floating route.</p>
@@ -57,6 +62,17 @@ sudo sysctl -w net.ipv4.ip_forward=1                  # turn the machine into a 
 sudo ip route del 10.2.0.0/16                         # clean up
 </code></pre>
 <p>Not run here: the changes need root and real interfaces. Try them in a virtual machine and watch ip route get change after you delete a route.</p>
+<p><strong>Predict first.</strong> Why does the backup route not show up in the table until the main link fails? <details><summary>Check your prediction</summary>A floating route has a higher metric, so the better route wins while it exists. Not run here: it needs root and a real interface.</details></p>
+<p><strong>Trace it.</strong>
+1. Add the main default route.
+2. Add a backup with a higher metric.
+3. The main one is used.
+4. On failure the backup takes over.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ip route add default via 10.0.0.1 metric ___
+sudo ip route add default via 10.0.1.1 metric 200
+</code></pre>
+<details><summary>Check the blanks</summary><code>100</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What prefix is the IPv4 default route?</p><pre tabindex="0"><code>default = &#x27;0.0.0.0/___&#x27;
 print(default)</code></pre><p class="hint">Hint: It matches every address.</p>

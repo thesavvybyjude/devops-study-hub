@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>When more agents help and when they cost more</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Hiring more cooks makes a kitchen faster only if the work can be split. If one dish must be finished before the next can start, extra cooks mostly bump into each other and need more talking. More agents are the same: they help with genuinely independent jobs and cost extra whenever they must coordinate.</p></div>
 <div class="lead"><p>A multi-agent system splits work across specialised agents that can run in parallel and check each other. The benefits are real for work that is genuinely independent, such as researching several sources at once. The cost is coordination. With n agents there can be n(n-1)/2 pairwise channels (two agents need one, four need six), every handoff must carry just enough context, shared context is paid for repeatedly, and write conflicts appear when agents change the same thing (one agent invents a structure, another invents a different one, a third tries to reconcile). Multi-agent runs also tend to cost several times what one agent costs for the same job and are harder to debug.</p>
 <p>Choose the shape by the work. <strong>Centralised</strong> (an orchestrator assigns tasks) is easy to reason about and debug but can bottleneck. <strong>Decentralised</strong> peers are resilient but harder to control. <strong>Hierarchical</strong> layers manage large workflows. <strong>Hybrid</strong> keeps a strategic centre with flexible edges. Before adding agents, ask: can a better prompt or tool design solve this? Are the subtasks truly independent and mostly read-only? Can you afford several times the cost and more latency? Do you have tracing to see each agent's decisions? If the answers are no, a single agent with good tools is usually the better design. Context is the main failure point here too, so give each agent only what it needs, return short summaries between agents, and measure the result.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Try one agent first:robot|Check independence:chart|Add agents with clear contracts:gear|Trace and measure:eye -->
 <!-- say: Coordination cost grows faster than the number of agents. | Parallel read-only work suits several agents. | Start with one agent and add more only when measured need appears. -->
 <!-- ex: 9 -->
-<!-- q: With four agents there can be ___ pairwise channels | channels = 4 * (4 - 1) // ___ | 2 | n(n-1)/2 counts each pair once. --></div>
+<!-- q: With four agents there can be ___ pairwise channels | channels = 4 * (4 - 1) // ___ | 2 | n(n-1)/2 counts each pair once. -->
+
+<!-- simple: Hiring more cooks makes a kitchen faster only if the work can be split. If one dish must be finished before the next can start, extra cooks mostly bump into each other and need more talking. More agents are the same: they help with genuinely independent jobs and cost extra whenever they must coordinate. -->
+<!-- deep: With n agents there can be n(n-1)/2 pairwise channels, and each agent re-reads shared context and hands off summaries, so token cost grows faster than the number of agents. Amdahl's law bounds the gain: speedup = 1 / ((1 - p) + p / n) where p is the share of work that can run in parallel, so a mostly serial task barely speeds up. Start with one agent and add more only when a measurement shows the speedup is worth the extra cost. --></div>
 <p>A multi-agent system splits work across specialised agents that can run in parallel and check each other. The benefits are real for work that is genuinely independent, such as researching several sources at once. The cost is coordination. With n agents there can be n(n-1)/2 pairwise channels (two agents need one, four need six), every handoff must carry just enough context, shared context is paid for repeatedly, and write conflicts appear when agents change the same thing (one agent invents a structure, another invents a different one, a third tries to reconcile). Multi-agent runs also tend to cost several times what one agent costs for the same job and are harder to debug.</p>
 <p>Choose the shape by the work. <strong>Centralised</strong> (an orchestrator assigns tasks) is easy to reason about and debug but can bottleneck. <strong>Decentralised</strong> peers are resilient but harder to control. <strong>Hierarchical</strong> layers manage large workflows. <strong>Hybrid</strong> keeps a strategic centre with flexible edges. Before adding agents, ask: can a better prompt or tool design solve this? Are the subtasks truly independent and mostly read-only? Can you afford several times the cost and more latency? Do you have tracing to see each agent's decisions? If the answers are no, a single agent with good tools is usually the better design. Context is the main failure point here too, so give each agent only what it needs, return short summaries between agents, and measure the result.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>With n agents there can be n(n-1)/2 pairwise channels, and each agent re-reads shared context and hands off summaries, so token cost grows faster than the number of agents. Amdahl's law bounds the gain: speedup = 1 / ((1 - p) + p / n) where p is the share of work that can run in parallel, so a mostly serial task barely speeds up. Start with one agent and add more only when a measurement shows the speedup is worth the extra cost.</p></div>
 <p class="flow"><b>The animation shows:</b> Try one agent first → Check independence → Add agents with clear contracts → Trace and measure. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>What coordination costs: channels and cost for one agent versus several</h3><pre tabindex="0"><code class="language-python">def channels(n): return n * (n - 1) // 2
@@ -69,6 +74,17 @@ for frac in (0.2, 0.9):
     speedup, ok = worth_it(frac, 4, extra_cost_factor=run_cost(4)[0] / 4000)
     print(f&quot;parallel share {frac:.0%}: speedup x{speedup:.2f}, cost x{run_cost(4)[0] / 4000:.1f}, acceptable={ok}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> Four agents are compared with one. Is the cost about four times, or noticeably more, and does a 20 percent parallel share justify it? <details><summary>Check your prediction</summary>Noticeably more: about 4.2 times the tokens, because of shared context, handoffs and 6 channels. With only 20 percent parallel work the speedup is about 1.18, so it is not worth it. With 90 percent the speedup is about 3.08 and the same cost becomes acceptable.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>channels(n)</code> is n(n-1)/2.
+2. One agent costs the base tokens only.
+3. More agents add shared context, handoff summaries and channel overhead.
+4. Amdahl's law gives the speedup from the parallel share and the number of agents.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def channels(n): return n * (n - ___) // 2
+speedup = 1 / ((1 - parallel_fraction) + parallel_fraction / ___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code>, <code>agents</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>With four agents there can be ___ pairwise channels</p><pre tabindex="0"><code>channels = 4 * (4 - 1) // ___</code></pre><p class="hint">Hint: n(n-1)/2 counts each pair once.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/when-more-agents-help-and-when-they-cost-more">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

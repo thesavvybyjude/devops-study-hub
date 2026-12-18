@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Workflows versus agents, and when to use which</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Picture a restaurant. A set menu is a workflow: the kitchen follows the same steps every time. An agent is a chef who looks in the fridge, decides what to cook and changes the plan halfway. The chef is more flexible and harder to predict, so you hire one only when a set menu cannot do the job. Most days, a single good recipe (one model call) is enough.</p></div>
 <div class="lead"><p>Start with the least autonomy that solves the problem. A <strong>single model call</strong> with good retrieval and examples (modules 57 and 59) handles most tasks. When one call is not enough, use a <strong>workflow</strong>, where your code decides the sequence: <strong>prompt chaining</strong> (split a task into steps with checks between them), <strong>routing</strong> (classify the input and send it to a specialised prompt or model), <strong>parallelisation</strong> (run independent subtasks at once, or run the same task several times and vote) and <strong>orchestrator-workers</strong> (a central model breaks a task into subtasks, delegates them and combines results, useful when you cannot predict the subtasks in advance). An <strong>evaluator-optimizer</strong> loop has one model produce output and another critique it until a threshold is met.</p>
 <p>Use a true <strong>agent</strong> when the number of steps cannot be predicted, the path depends on what the tools return and the cost of mistakes is manageable or controlled. Examples: coding tasks across a repository, research that follows leads, support cases that need several lookups. Avoid agents when a fixed pipeline works, when errors are expensive and irreversible, or when latency and cost are tight. Workflows are predictable and cheaper; agents are flexible and costlier. Many products are a workflow with one agentic step inside it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Single call:robot|Workflow in code:branch|Agent loop:gear|Add autonomy only if needed:check -->
 <!-- say: Try one good model call first. | Use a fixed workflow when the steps are known. | Use an agent only when the path cannot be predicted. -->
 <!-- ex: 3 -->
-<!-- q: In a workflow, who decides the sequence of steps? | steps = ___.plan()  # predefined code path | code | A fixed code path, not the model. --></div>
+<!-- q: In a workflow, who decides the sequence of steps? | steps = ___.plan()  # predefined code path | code | A fixed code path, not the model. -->
+
+<!-- simple: Picture a restaurant. A set menu is a workflow: the kitchen follows the same steps every time. An agent is a chef who looks in the fridge, decides what to cook and changes the plan halfway. The chef is more flexible and harder to predict, so you hire one only when a set menu cannot do the job. Most days, a single good recipe (one model call) is enough. -->
+<!-- deep: The progression is single call, then workflow, then agent, and each step trades predictability for flexibility and adds cost and failure modes. In a workflow your code owns control flow: chaining, routing, parallel calls and an orchestrator that splits work. In an agent the model chooses the next action in a loop until it decides it is done, so the path is not known in advance and you need limits, logging and evaluation. Choose by asking whether the steps can be written down beforehand. --></div>
 <p>Start with the least autonomy that solves the problem. A <strong>single model call</strong> with good retrieval and examples (modules 57 and 59) handles most tasks. When one call is not enough, use a <strong>workflow</strong>, where your code decides the sequence: <strong>prompt chaining</strong> (split a task into steps with checks between them), <strong>routing</strong> (classify the input and send it to a specialised prompt or model), <strong>parallelisation</strong> (run independent subtasks at once, or run the same task several times and vote) and <strong>orchestrator-workers</strong> (a central model breaks a task into subtasks, delegates them and combines results, useful when you cannot predict the subtasks in advance). An <strong>evaluator-optimizer</strong> loop has one model produce output and another critique it until a threshold is met.</p>
 <p>Use a true <strong>agent</strong> when the number of steps cannot be predicted, the path depends on what the tools return and the cost of mistakes is manageable or controlled. Examples: coding tasks across a repository, research that follows leads, support cases that need several lookups. Avoid agents when a fixed pipeline works, when errors are expensive and irreversible, or when latency and cost are tight. Workflows are predictable and cheaper; agents are flexible and costlier. Many products are a workflow with one agentic step inside it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The progression is single call, then workflow, then agent, and each step trades predictability for flexibility and adds cost and failure modes. In a workflow your code owns control flow: chaining, routing, parallel calls and an orchestrator that splits work. In an agent the model chooses the next action in a loop until it decides it is done, so the path is not known in advance and you need limits, logging and evaluation. Choose by asking whether the steps can be written down beforehand.</p></div>
 <p class="flow"><b>The animation shows:</b> Single call → Workflow in code → Agent loop → Add autonomy only if needed. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Workflow patterns in plain code: chain, route, parallel, orchestrate</h3><p>Stub functions stand in for model calls so you can see the shape; replace each with a real call.</p>
@@ -78,6 +83,17 @@ print(route(&quot;I get an error on login&quot;))
 print(parallel([&quot;security&quot;, &quot;style&quot;, &quot;tests&quot;], &quot;def pay(): ...&quot;))
 print(orchestrate(&quot;compare three payment gateways&quot;))
 </code></pre>
+<p><strong>Predict first.</strong> The ticket 'I want a refund for order A-1042' also mentions an order. Which handler does <code>route</code> choose, and why? <details><summary>Check your prediction</summary>The <code>refund</code> handler, because the code checks for the word refund first and returns the first match. The result tuple starts with <code>'refund'</code>. This is a workflow: the code, not a model, decided the path. The <code>llm</code> function here is a stand-in that prints a shortened prompt.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>chain</code> creates an outline, checks it in code, then writes from it.
+2. <code>route</code> lowercases the ticket and tests keywords in a fixed order.
+3. <code>parallel</code> runs three checks at once using a thread pool.
+4. <code>orchestrate</code> splits the goal into three subtasks, runs them in parallel and synthesises the results.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kind = &quot;refund&quot; if &quot;refund&quot; in ticket.lower() else &quot;technical&quot; if &quot;___&quot; in ticket.lower() else &quot;general&quot;
+return kind, handlers[___](ticket)
+</code></pre>
+<details><summary>Check the blanks</summary><code>error</code>, <code>kind</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In a workflow, who decides the sequence of steps?</p><pre tabindex="0"><code>steps = ___.plan()  # predefined code path</code></pre><p class="hint">Hint: A fixed code path, not the model.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/workflows-versus-agents-and-when-to-use-which">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Layer 1 devices: hubs, repeaters, modems and media converters</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A hub is a loudspeaker: whatever one person says, everybody hears, so only one can talk at a time. That shared space is a collision domain. Hubs and repeaters just copy bits.</p></div>
 <div class="lead"><p>A <strong>repeater</strong> cleans up and re-sends a weakening signal so a cable run can be longer. A <strong>hub</strong> is a multi-port repeater: whatever arrives on one port is copied to every other port, so every device on a hub hears every transmission and must take turns. Hubs are obsolete, but they teach the key idea: all the ports share <strong>one collision domain</strong>, so two senders at the same time ruin each other's frames.</p>
 <p>A <strong>modem</strong> converts between digital data and the signal a line can carry, such as telephone, cable TV or fibre light. A <strong>media converter</strong> joins two different media types, for example copper Ethernet to fibre. None of these devices reads an address, which is why they sit at layer 1 and why they cannot keep traffic away from machines that do not need it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A device sends a signal into the hub. | The hub copies it to every other port. | Every attached device hears it, so only one can talk at a time. -->
 <!-- ex: 1 -->
 <!-- q: How many collision domains does a 4-port hub create? | domains = ___
-print(domains) | 1 | All hub ports share one. --></div>
+print(domains) | 1 | All hub ports share one. -->
+
+<!-- simple: A hub is a loudspeaker: whatever one person says, everybody hears, so only one can talk at a time. That shared space is a collision domain. Hubs and repeaters just copy bits. -->
+<!-- deep: Repeaters regenerate signals and hubs are multi-port repeaters that copy every bit to every other port, so all ports share one collision domain. Modems and media converters also work at layer 1, converting between signal types. --></div>
 <p>A <strong>repeater</strong> cleans up and re-sends a weakening signal so a cable run can be longer. A <strong>hub</strong> is a multi-port repeater: whatever arrives on one port is copied to every other port, so every device on a hub hears every transmission and must take turns. Hubs are obsolete, but they teach the key idea: all the ports share <strong>one collision domain</strong>, so two senders at the same time ruin each other's frames.</p>
 <p>A <strong>modem</strong> converts between digital data and the signal a line can carry, such as telephone, cable TV or fibre light. A <strong>media converter</strong> joins two different media types, for example copper Ethernet to fibre. None of these devices reads an address, which is why they sit at layer 1 and why they cannot keep traffic away from machines that do not need it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Repeaters regenerate signals and hubs are multi-port repeaters that copy every bit to every other port, so all ports share one collision domain. Modems and media converters also work at layer 1, converting between signal types.</p></div>
 <p class="flow"><b>The animation shows:</b> Sender → Hub → All ports. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Count collision and broadcast domains</h3><p>Give the program a list of devices and links. It applies the layer rules from this module: a hub merges its links into one collision domain, a switch splits collision domains per port, and only a router splits broadcast domains.</p>
@@ -81,6 +86,17 @@ c, b = domains(devices, links)
 print(&quot;collision domains:&quot;, c, &quot;| broadcast domains:&quot;, b)
 </code></pre>
 <p>Expected: 5 collision domains (four switch-side links plus the single shared hub segment of three links) and 2 broadcast domains (the switch side and the hub side of the router). Check it by hand against the layer rules.</p>
+<p><strong>Predict first.</strong> How many collision and broadcast domains does the sample network have? <details><summary>Check your prediction</summary>5 collision domains and 2 broadcast domains, as printed when I ran it. The switch splits collision domains per port and only the router splits broadcast domains.</details></p>
+<p><strong>Trace it.</strong>
+1. A hub merges its links into one collision domain.
+2. A switch gives each port its own.
+3. A router separates broadcast domains.
+4. Count each kind.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">collision = hubs_as_one + ___ * switch_ports
+broadcast = 1 + number_of_ ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code>, <code>routers</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many collision domains does a 4-port hub create?</p><pre tabindex="0"><code>domains = ___
 print(domains)</code></pre><p class="hint">Hint: All hub ports share one.</p>

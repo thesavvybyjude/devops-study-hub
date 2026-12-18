@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>Shift left and DevSecOps</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Shifting left means moving quality and security tasks earlier in the lifecycle, where problems are cheaper to fix. Bug fixes cost far more in production than in requirements, although the famous "1x, 10x, 100x" numbers are illustrations, not measurements. DevSecOps is DevOps with security as a shared responsibility rather than a final gate. In practice: pre-commit hooks that block committed secrets, static analysis (SAST) on code, dependency and container scans after the build, dynamic testing (DAST) against a running test copy, and threat modelling at design time. A common misconception: DevSecOps is just adding two or three scanner stages. The real work is culture, early design decisions and fast, clear feedback to developers.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Shifting left means checking for problems at the start of the road instead of at the end. A typo caught while writing costs seconds; the same typo found by customers costs a lot more. Security works the same way: look early and keep looking.</p></div>
+<div class="lead"><p>Shifting left means moving quality and security tasks earlier in the lifecycle, where problems are cheaper to fix. Bug fixes cost far more in production than in requirements, although the famous "1x, 10x, 100x" numbers are illustrations, not measurements. DevSecOps is DevOps with security as a shared responsibility rather than a final gate. In practice: pre-commit hooks that block committed secrets, static analysis (SAST) on code, dependency and container scans after the build, dynamic testing (DAST) against a running test copy, and threat modelling at design time. A common misconception: DevSecOps is just adding two or three scanner stages. The real work is culture, early design decisions and fast, clear feedback to developers.</p>
+<!-- simple: Shifting left means checking for problems at the start of the road instead of at the end. A typo caught while writing costs seconds; the same typo found by customers costs a lot more. Security works the same way: look early and keep looking. -->
+<!-- deep: Moving checks (tests, scanning, threat modelling, review) earlier cuts the cost of fixing. DevSecOps puts security into the pipeline: secret scanning, dependency scanning, static analysis, image scanning and policy checks, with fast feedback to developers. The '1x, 10x, 100x' figures are an illustration, not a measurement. --></div>
 <p>Imagine proofreading a letter before you post it, not after it reaches the reader. Fixing a typo on your desk costs nothing. Fixing it after thousands of copies are printed costs a lot. <strong>Shifting left</strong> means moving quality and security work earlier in the lifecycle, towards the left side of the loop, where problems are cheap to fix.</p>
 <p>The well-known "1x, 10x, 100x" cost numbers are illustrations, not measurements, but the direction is right.</p>
 <p><strong>DevSecOps</strong> is DevOps where security is a shared responsibility and not a final gate run by another team. In practice it looks like this:</p>
@@ -43,6 +46,7 @@
 </ul>
 <p>A common misconception is that DevSecOps just means adding two or three scanner stages. The real work is culture, early design choices and fast, clear feedback to developers.</p>
 <p>The easiest place to start is secrets. Keep real values in a local <code>.env</code> file, commit only a template called <code>.env.example</code>, and tell Git to ignore the real one. The example on this page does exactly that and proves it with <code>git check-ignore</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Moving checks (tests, scanning, threat modelling, review) earlier cuts the cost of fixing. DevSecOps puts security into the pipeline: secret scanning, dependency scanning, static analysis, image scanning and policy checks, with fast feedback to developers. The '1x, 10x, 100x' figures are an illustration, not a measurement.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → .env secret → .gitignore → Public repo → Secret scan. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Keep secrets out of Git</h3><p>Use <code>.env</code> for local secrets, commit only a template, and ignore the real file.</p>
@@ -52,6 +56,18 @@ echo &quot;.env&quot; &gt;&gt; .gitignore                              # never t
 git add .gitignore .env.example &amp;&amp; git commit -m &quot;chore: env template&quot;
 git check-ignore -v .env                               # proves .env is ignored
 </code></pre>
+<p><strong>Predict first.</strong> After these commands, which file is committed: <code>.env</code> or <code>.env.example</code>? <details><summary>Check your prediction</summary><code>.env.example</code>, which has keys but no secret values. <code>.env</code> is listed in <code>.gitignore</code>, and <code>git check-ignore -v .env</code> shows the rule that ignores it.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>.env</code> holds the real values and stays local.
+2. <code>.env.example</code> holds only the keys.
+3. <code>.gitignore</code> tells Git to skip <code>.env</code>.
+4. <code>check-ignore -v</code> proves the rule works.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">echo &quot;.___&quot; &gt;&gt; .gitignore
+git add .gitignore .env.___
+git check-___ -v .env
+</code></pre>
+<details><summary>Check the blanks</summary><code>env</code>, <code>example</code>, <code>ignore</code></details>
 <h2>Try it</h2><p>Follow the example in a test repo, then run <code>git check-ignore -v .env</code>. If it prints the rule that matches .env, the secret is protected.</p>
 <h2>Exercise</h2><p>Tell Git to ignore the real .env file.</p><pre tabindex="0"><code>echo &quot;.env&quot; &gt;&gt; ___</code></pre><p class="hint">Hint: It is a hidden file in the repository root whose name literally says what it does.</p>
 <p class="cta"><a class="btn" href="../../#intro/shift-left">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

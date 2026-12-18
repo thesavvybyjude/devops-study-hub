@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Kubernetes networking: Pods, Services, Ingress</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>In Kubernetes every Pod has its own address, but Pods come and go, so you never rely on those addresses. A Service is a stable name and address in front of a changing set of Pods. An Ingress is the front door that sends web requests to the right Service by host and path.</p></div>
 <div class="lead"><p>Kubernetes' model: every Pod gets its own IP and can reach every other Pod without NAT, with a <strong>CNI plugin</strong> (Calico, Cilium, Flannel) doing the cross-node delivery. Pods are mortal and their IPs change, so you never use Pod IPs directly. A <strong>Service</strong> gives a stable virtual IP and DNS name (<code>&lt;service&gt;.&lt;namespace&gt;.svc</code>) over a label-selected set of Pods, and load-balances across them (kube-proxy programs iptables or IPVS rules on each node).</p>
 <p>Service types: <strong>ClusterIP</strong> (default, inside the cluster only), <strong>NodePort</strong> (opens a port from 30000 to 32767 on every node), <strong>LoadBalancer</strong> (asks the cloud for a public load balancer; stays <code>&lt;pending&gt;</code> on minikube or kind), <strong>ExternalName</strong> (a DNS alias), and headless (<code>clusterIP: None</code>, DNS returns Pod IPs, used by StatefulSets). In a Service, <code>port</code> is what clients call and <code>targetPort</code> is the container's port. A selector typo means no endpoints and failed connections.</p>
 <p>One LoadBalancer per app is expensive, so <strong>Ingress</strong> routes by host and path to many Services through one entry point. It needs an <strong>Ingress controller</strong> (nginx, Traefik, HAProxy and others); an Ingress resource without a controller does nothing. The newer <strong>Gateway API</strong> splits roles: <code>GatewayClass</code> (platform team picks the implementation), <code>Gateway</code> (listeners and ports), <code>HTTPRoute</code> (app teams define hosts, paths, weights and traffic splitting). It replaces the pile of controller-specific annotations with portable fields. Note: the community ingress-nginx project announced its retirement in 2026, so for new clusters check current status and prefer Gateway API or a maintained controller.</p>
-<p>By default every Pod can reach every other Pod. <strong>NetworkPolicy</strong> is the Pod-level firewall: once any policy selects a Pod, other ingress to it is denied, and policies are additive. It only works if your CNI enforces it (Calico, Cilium; the default minikube CNI may not).</p></div>
+<p>By default every Pod can reach every other Pod. <strong>NetworkPolicy</strong> is the Pod-level firewall: once any policy selects a Pod, other ingress to it is denied, and policies are additive. It only works if your CNI enforces it (Calico, Cilium; the default minikube CNI may not).</p>
+<!-- simple: In Kubernetes every Pod has its own address, but Pods come and go, so you never rely on those addresses. A Service is a stable name and address in front of a changing set of Pods. An Ingress is the front door that sends web requests to the right Service by host and path. -->
+<!-- deep: Each Pod gets an IP and the CNI plugin makes Pod-to-Pod traffic work across nodes without NAT. A Service selects Pods by labels and load-balances to them (ClusterIP, NodePort, LoadBalancer). An Ingress or Gateway API route sends external HTTP traffic by host and path to Services. NetworkPolicy, enforced by the CNI, limits which Pods can talk to which. --></div>
 <p>Pods in Kubernetes come and go, and every new Pod gets a new IP. Calling Pod IPs directly is like phoning a worker's personal mobile when they change shifts every hour. A Service is the company's front desk number: it never changes, and it connects you to whoever is on shift.</p>
 <p>A Service picks its Pods with a label selector, gives them one stable virtual IP and DNS name (such as <code>web.default.svc</code>), and spreads traffic across them. In its spec, <code>port</code> is what clients call and <code>targetPort</code> is the container's own port. If the selector has a typo, there are no endpoints and every connection fails.</p>
 <table>
@@ -59,6 +62,7 @@
 </tbody>
 </table>
 <p>Buying one load balancer per app is costly, so Ingress sends many hosts and paths through one entrance. It does nothing unless an Ingress controller is installed. The newer Gateway API splits the work between platform and app teams. By default every Pod can talk to every Pod, so add a default-deny NetworkPolicy, which only works if your CNI, such as Calico or Cilium, enforces it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each Pod gets an IP and the CNI plugin makes Pod-to-Pod traffic work across nodes without NAT. A Service selects Pods by labels and load-balances to them (ClusterIP, NodePort, LoadBalancer). An Ingress or Gateway API route sends external HTTP traffic by host and path to Services. NetworkPolicy, enforced by the CNI, limits which Pods can talk to which.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Ingress → Service web → Pod web-1 → Pod web-2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Kubernetes: Service and Ingress</h3><p>Run these on minikube or kind. A Service selects Pods by label; an Ingress routes by host and path.</p>
@@ -90,6 +94,21 @@ kubectl get svc,endpoints web               # endpoints empty = selector matches
 kubectl port-forward svc/web 8080:80        # reach a ClusterIP Service from your laptop
 kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http://web   # test cluster DNS
 </code></pre>
+<p><strong>Predict first.</strong> Which field of the Service must match the Pod labels, and what is the difference between <code>port</code> and <code>targetPort</code>? <details><summary>Check your prediction</summary>The <code>selector</code> must match the labels in the Pod template. <code>port</code> is what clients call on the Service and <code>targetPort</code> is the container's port. Not run here: it needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. The Service selects Pods by label.
+2. ClusterIP gives an internal address.
+3. An Ingress routes by host and path to the Service.
+4. Traffic reaches the container's port.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">spec:
+  type: ClusterIP
+  selector: { app: ___ }
+  ports:
+    - port: 80
+      targetPort: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>web</code>, <code>8080</code></details>
 <h3>Kubernetes: default-deny NetworkPolicy and Gateway API route</h3><p>Start with deny-all for a namespace, then allow only needed flows. Requires a CNI that enforces policy (Calico, Cilium).</p>
 <pre tabindex="0"><code class="language-yaml">apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -118,6 +137,18 @@ spec:
         - { name: web-v1, port: 80, weight: 8 }   # 80 percent
         - { name: web-v2, port: 80, weight: 2 }   # 20 percent canary
 </code></pre>
+<p><strong>Predict first.</strong> What does the empty <code>podSelector: {}</code> with <code>policyTypes: [Ingress]</code> do? <details><summary>Check your prediction</summary>It selects every Pod in the namespace and lists no ingress rules, so all ingress is denied. Later policies allow specific flows. It works only if the CNI enforces policy. Not run here: it needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Start with deny-all.
+2. Add a policy that allows only the needed flow.
+3. Selectors choose which Pods and from where.
+4. Check that the CNI enforces policy.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">spec:
+  podSelector: ___
+  policyTypes: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>{}</code>, <code>Ingress</code></details>
 <h2>Try it</h2><p>On minikube or kind, run <code>kubectl create deployment web --image=nginx</code> and <code>kubectl expose deployment web --port=80</code>. Then run <code>kubectl get svc,endpoints web</code>, and it worked if an endpoint IP is listed.</p>
 <h2>Exercise</h2><p>Show a Service together with the endpoints behind it.</p><pre tabindex="0"><code>kubectl get svc,___ web</code></pre><p class="hint">Hint: These are the Pod addresses the Service currently sends traffic to.</p>
 <p class="cta"><a class="btn" href="../../#networking/k8s-services">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

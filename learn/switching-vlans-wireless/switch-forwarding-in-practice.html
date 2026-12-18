@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Switch forwarding in practice</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A switch can pass a frame along after seeing only the address, or wait until it has the whole frame and checks it. Waiting is slightly slower but stops damaged frames spreading.</p></div>
 <div class="lead"><p>You met MAC learning in module 69. In practice three more ideas matter. First, <strong>forwarding mode</strong>: a <strong>store-and-forward</strong> switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A <strong>cut-through</strong> switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, <strong>duplex and speed</strong>: modern ports <strong>auto-negotiate</strong>, and a one-sided manual setting causes a <strong>duplex mismatch</strong>, seen as late collisions, errors and slow transfers. Third, <strong>table limits and ageing</strong>: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.</p>
 <p>A switch forwards three kinds of destination differently. <strong>Unicast</strong> goes to one port if known. <strong>Broadcast</strong> goes to every port in the VLAN. <strong>Multicast</strong> is flooded by default, unless the switch uses <strong>IGMP snooping</strong> to send it only to ports whose hosts joined the group.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A frame arrives at the switch. | The switch checks that it is intact. | It looks up the destination in the MAC table. | It sends the frame out of the right port or ports. -->
 <!-- ex: 0 -->
 <!-- q: What setting should both ends of a link normally use for speed and duplex? | setting = '___'
-print(setting) | auto | Mismatches cause late collisions. --></div>
+print(setting) | auto | Mismatches cause late collisions. -->
+
+<!-- simple: A switch can pass a frame along after seeing only the address, or wait until it has the whole frame and checks it. Waiting is slightly slower but stops damaged frames spreading. -->
+<!-- deep: Store-and-forward receives the whole frame and checks the FCS before forwarding, which is the normal mode. Cut-through starts forwarding after reading the destination MAC for lower latency, but it can pass on bad frames. MAC tables age out entries and have a size limit. --></div>
 <p>You met MAC learning in module 69. In practice three more ideas matter. First, <strong>forwarding mode</strong>: a <strong>store-and-forward</strong> switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A <strong>cut-through</strong> switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, <strong>duplex and speed</strong>: modern ports <strong>auto-negotiate</strong>, and a one-sided manual setting causes a <strong>duplex mismatch</strong>, seen as late collisions, errors and slow transfers. Third, <strong>table limits and ageing</strong>: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.</p>
 <p>A switch forwards three kinds of destination differently. <strong>Unicast</strong> goes to one port if known. <strong>Broadcast</strong> goes to every port in the VLAN. <strong>Multicast</strong> is flooded by default, unless the switch uses <strong>IGMP snooping</strong> to send it only to ports whose hosts joined the group.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Store-and-forward receives the whole frame and checks the FCS before forwarding, which is the normal mode. Cut-through starts forwarding after reading the destination MAC for lower latency, but it can pass on bad frames. MAC tables age out entries and have a size limit.</p></div>
 <p class="flow"><b>The animation shows:</b> Frame in → Check FCS → Table lookup → Send out. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A VLAN-aware switch with access and trunk ports</h3><p>Learn per VLAN, flood only within the VLAN, tag on trunks and strip tags on access ports. Frames between VLANs never appear on the other VLAN's ports.</p>
@@ -72,6 +77,17 @@ for in_port, tag, s, d in [(0, None, A, BCAST), (2, None, C, BCAST), (3, 10, B, 
     print(f&quot;in={in_port} tag={tag}&quot;, *sw.receive(in_port, tag, s, d))
 </code></pre>
 <p>Expected: a broadcast in VLAN 10 reaches port 1 untagged and the trunk tagged, the VLAN 20 broadcast reaches only its own trunk copy, a tagged frame for A is delivered to port 0 only, and VLAN 30 is dropped by the trunk.</p>
+<p><strong>Predict first.</strong> What happens to a frame that arrives on trunk port 3 tagged VLAN 30? <details><summary>Check your prediction</summary>It is dropped because VLAN 30 is not allowed on that trunk. I ran the program: tagged 10 goes out of access port 0 untagged, and the VLAN-30 frame printed 'drop (VLAN not allowed here)'.</details></p>
+<p><strong>Trace it.</strong>
+1. A frame arrives on an access port and gets that port's VLAN.
+2. The switch floods only within the VLAN.
+3. On trunks it adds a tag.
+4. On access ports it removes the tag.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">vlan = port_vlan[in_port] if tag is None else ___
+if vlan not in allowed[in_port]: drop
+</code></pre>
+<details><summary>Check the blanks</summary><code>tag</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What setting should both ends of a link normally use for speed and duplex?</p><pre tabindex="0"><code>setting = &#x27;___&#x27;
 print(setting)</code></pre><p class="hint">Hint: Mismatches cause late collisions.</p>

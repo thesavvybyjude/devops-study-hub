@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>DNS: names to addresses</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>DNS is the phone book: a name goes in, a number comes out. If the book gives the wrong number or no answer, nothing else works, even though the server is fine.</p></div>
 <div class="lead"><p>The resolver in your machine asks a configured DNS server, which may ask others, until it finds the record. <code>dig example.com</code> shows the answer, the server that gave it and the time taken. <code>dig +trace</code> shows the whole walk from the root servers. Common faults: the wrong resolver in <code>/etc/resolv.conf</code>, a record that was changed but is still cached (the <strong>TTL</strong> tells you how long), a missing record and a split-horizon setup where inside and outside answers differ.</p>
-<p>Always test with <code>dig @8.8.8.8 name</code> and <code>dig @your-resolver name</code> to tell whether the problem is the record or your resolver.</p></div>
+<p>Always test with <code>dig @8.8.8.8 name</code> and <code>dig @your-resolver name</code> to tell whether the problem is the record or your resolver.</p>
+<!-- simple: DNS is the phone book: a name goes in, a number comes out. If the book gives the wrong number or no answer, nothing else works, even though the server is fine. -->
+<!-- deep: The stub resolver asks a configured recursive server, which walks from the root through the TLD to the authoritative server. <code>dig</code> shows the answer, TTL and the server that replied, and <code>+trace</code> shows the whole walk. Common faults: wrong resolver, stale record cached by TTL, split-horizon differences, missing record. --></div>
 <p>The resolver in your machine asks a configured DNS server, which may ask others, until it finds the record. <code>dig example.com</code> shows the answer, the server that gave it and the time taken. <code>dig +trace</code> shows the whole walk from the root servers. Common faults: the wrong resolver in <code>/etc/resolv.conf</code>, a record that was changed but is still cached (the <strong>TTL</strong> tells you how long), a missing record and a split-horizon setup where inside and outside answers differ.</p>
 <p>Always test with <code>dig @8.8.8.8 name</code> and <code>dig @your-resolver name</code> to tell whether the problem is the record or your resolver.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The stub resolver asks a configured recursive server, which walks from the root through the TLD to the authoritative server. <code>dig</code> shows the answer, TTL and the server that replied, and <code>+trace</code> shows the whole walk. Common faults: wrong resolver, stale record cached by TTL, split-horizon differences, missing record.</p></div>
 <p class="flow"><b>The animation shows:</b> Resolver → Root and TLD → Answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check the DNS step</h3><p>Time the lookup, query a second resolver and trace the full path.</p>
@@ -44,6 +48,18 @@ dig +trace example.com | tail -15
 cat /etc/resolv.conf
 resolvectl status 2&gt;/dev/null | head -20
 </code></pre>
+<p><strong>Predict first.</strong> If <code>dig @8.8.8.8</code> and <code>dig @1.1.1.1</code> agree but your default resolver differs, where is the fault? <details><summary>Check your prediction</summary>In your configured resolver or its cache, since the public ones agree. <code>+trace</code> shows the full walk. Not run here: it needs internet access.</details></p>
+<p><strong>Trace it.</strong>
+1. Time the lookup with +stats.
+2. Ask a second resolver.
+3. Ask a third.
+4. Trace from the root.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">dig example.com +noall +answer +___
+dig @___ example.com +short
+dig +trace example.com | tail -15
+</code></pre>
+<details><summary>Check the blanks</summary><code>stats</code>, <code>8.8.8.8</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which tool traces DNS from the root?</p><pre tabindex="0"><code>dig +___ example.com</code></pre><p class="hint">Hint: It follows the chain.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/dns">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

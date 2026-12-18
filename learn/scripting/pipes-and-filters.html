@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Pipes, redirection and filters</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A pipe is a conveyor belt: the output of one tool becomes the input of the next. Small tools that each do one job can be chained to answer big questions. Redirection sends output to a file instead of the screen.</p></div>
 <div class="lead"><p><code>|</code> connects the standard output (stdout) of one command to the standard input (stdin) of the next. Only commands that read stdin work in a pipe: <code>grep</code>, <code>awk</code>, <code>sed</code>, <code>sort</code>, <code>wc</code>, <code>jq</code>, <code>cat</code>. <code>echo</code> ignores stdin, so <code>date | echo "now"</code> prints just "now".</p>
 <p>Redirection: <code>&gt;</code> overwrite, <code>&gt;&gt;</code> append, <code>2&gt;</code> stderr, <code>2&gt;&amp;1</code> stderr to the same place as stdout, <code>&lt; file</code> feed a file as input. Convention: errors and usage messages go to stderr (<code>&gt;&amp;2</code>) so that stdout stays clean for data.</p>
-<p>Filter toolkit: <code>grep</code> picks lines, <code>awk '{print $2}'</code> picks a column, <code>cut -d, -f1</code>, <code>sort | uniq -c</code>, <code>wc -l</code> counts lines, <code>tr</code> swaps characters, <code>sed 's/old/new/'</code> substitutes.</p></div>
+<p>Filter toolkit: <code>grep</code> picks lines, <code>awk '{print $2}'</code> picks a column, <code>cut -d, -f1</code>, <code>sort | uniq -c</code>, <code>wc -l</code> counts lines, <code>tr</code> swaps characters, <code>sed 's/old/new/'</code> substitutes.</p>
+<!-- simple: A pipe is a conveyor belt: the output of one tool becomes the input of the next. Small tools that each do one job can be chained to answer big questions. Redirection sends output to a file instead of the screen. -->
+<!-- deep: <code>|</code> connects stdout to stdin. <code>&gt;</code> overwrites, <code>&gt;&gt;</code> appends, and <code>2&gt;&amp;1</code> merges stderr into stdout. Only programs that read stdin work in a pipe: <code>echo</code> does not. Pipelines run in parallel, and the exit status is the last stage's unless <code>pipefail</code> is set. --></div>
 <p>A pipe is a conveyor belt in a factory. Each station does one small job and passes the result to the next. In the shell the stations are commands, and the belt is <code>|</code>, which sends the output (stdout) of one command into the input (stdin) of the next.</p>
 <p>Only commands that read stdin can take part: <code>grep</code>, <code>awk</code>, <code>sed</code>, <code>sort</code>, <code>wc</code>, <code>jq</code> and <code>cat</code>. <code>echo</code> ignores stdin, so <code>date | echo now</code> prints only <code>now</code>.</p>
 <p>Redirection sends data to or from files:</p>
@@ -68,6 +71,7 @@
 </table>
 <p>The filter toolkit is small. <code>grep</code> picks lines, <code>awk '{print $2}'</code> picks a column, <code>cut</code> splits on a character, <code>sort | uniq -c</code> counts repeats, <code>wc -l</code> counts lines, <code>tr</code> swaps characters and <code>sed 's/a/b/'</code> substitutes.</p>
 <p>Put errors and usage messages on stderr with <code>&gt;&amp;2</code>, so a pipe downstream receives only real data. Build pipelines one stage at a time and check the output after each addition.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>|</code> connects stdout to stdin. <code>&gt;</code> overwrites, <code>&gt;&gt;</code> appends, and <code>2&gt;&amp;1</code> merges stderr into stdout. Only programs that read stdin work in a pipe: <code>echo</code> does not. Pipelines run in parallel, and the exit status is the last stage's unless <code>pipefail</code> is set.</p></div>
 <p class="flow"><b>The animation shows:</b> access.log → awk $1 → sort → uniq -c → sort -rn | head. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Process and log filtering</h3><p>Pipes turn small tools into a log analyser.</p>
@@ -80,6 +84,16 @@ awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -1
 # fetch a remote log without saving it and keep only error lines
 curl -sSf https://example.com/app.log | grep -i 'ERROR'
 </code></pre>
+<p><strong>Predict first.</strong> Why write <code>grep '[n]ginx'</code> instead of <code>grep nginx</code> when looking for processes? <details><summary>Check your prediction</summary>Because the pattern <code>[n]ginx</code> does not match its own command line, so grep does not list itself. In the access-log line, <code>sort</code> comes before <code>uniq -c</code> because uniq counts only adjacent duplicates.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>awk '{print $2}'</code> picks column 2.
+2. The bracket trick hides grep itself.
+3. <code>sort | uniq -c | sort -rn</code> counts and ranks.
+4. <code>head -10</code> keeps the top ten.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">awk '{print $1}' access.log | ___ | uniq -c | sort -___ | head -10
+</code></pre>
+<details><summary>Check the blanks</summary><code>sort</code>, <code>rn</code></details>
 <h2>Try it</h2><p>Run <code>ps -ef | awk '{print $2}' | head -5</code>. You see the word PID and then four process numbers.</p>
 <h2>Exercise</h2><p>Print only the PID column (column 2) of ps -ef.</p><pre tabindex="0"><code>ps -ef | ___ &#x27;{print $2}&#x27;</code></pre><p class="hint">Hint: It is the column-picking tool named after three authors.</p>
 <p class="cta"><a class="btn" href="../../#scripting/pipes-and-filters">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

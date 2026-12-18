@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>What DevOps is, and is not</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>DevOps is a culture plus a set of practices plus automation. It is not a single tool, not a job title you can hire to "do DevOps for us", and not the same as having a Jenkins server. A separate "DevOps team" that sits between Dev and Ops is a common anti-pattern because it just adds a third silo. A healthier setup puts the skills inside each product team, with platform engineers building shared tooling those teams can self-serve. Another myth: DevOps means developers get root on production. It means shared responsibility with guardrails, not no rules.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>DevOps is a way of working, not a person or a product. You cannot buy it. Think of it as a team habit: build it, run it and fix it together, with machines doing the boring repeatable parts.</p></div>
+<div class="lead"><p>DevOps is a culture plus a set of practices plus automation. It is not a single tool, not a job title you can hire to "do DevOps for us", and not the same as having a Jenkins server. A separate "DevOps team" that sits between Dev and Ops is a common anti-pattern because it just adds a third silo. A healthier setup puts the skills inside each product team, with platform engineers building shared tooling those teams can self-serve. Another myth: DevOps means developers get root on production. It means shared responsibility with guardrails, not no rules.</p>
+<!-- simple: DevOps is a way of working, not a person or a product. You cannot buy it. Think of it as a team habit: build it, run it and fix it together, with machines doing the boring repeatable parts. -->
+<!-- deep: DevOps combines culture (shared responsibility), practices (small changes, reviews, frequent releases, monitoring) and automation (pipelines, infrastructure as code). Having Jenkins is not DevOps, and a separate team standing between Dev and Ops usually recreates the wall. Roles such as platform engineer exist to build paved roads for others, not to own everyone's deployments. --></div>
 <p>Think of DevOps like being healthy. You cannot buy health in one box. It is food, sleep, exercise and habits working together. DevOps is the same: a <strong>culture</strong> plus <strong>practices</strong> plus <strong>automation</strong>.</p>
 <p>Here is what it is not:</p>
 <table>
@@ -61,6 +64,7 @@
 </table>
 <p>A separate "DevOps team" that sits between Dev and Ops is a well-known anti-pattern, because it simply adds a third silo. A healthier setup puts the skills inside each product team. Platform engineers then build shared tooling that those teams can use on their own.</p>
 <p>Before you do anything else, check your own toolbox. On a fresh Ubuntu machine you want Git, Docker, Compose v2 and Python 3. The three examples on this page show how to check them, install what is missing and move around the Linux terminal, because almost every server and CI runner you meet will be Linux.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>DevOps combines culture (shared responsibility), practices (small changes, reviews, frequent releases, monitoring) and automation (pipelines, infrastructure as code). Having Jenkins is not DevOps, and a separate team standing between Dev and Ops usually recreates the wall. Roles such as platform engineer exist to build paved roads for others, not to own everyone's deployments.</p></div>
 <p class="flow"><b>The animation shows:</b> Culture → Practices → Automation → DevOps → DevOps team. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check your Ubuntu toolbox</h3><p>Run these first to see what is already installed. Each prints a version or an error.</p>
@@ -71,6 +75,17 @@ python3 --version             # used for the lab app
 lsb_release -ds               # your Ubuntu release
 free -h                       # RAM (16 GB is plenty for this site)
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>free -h</code>. Does it change anything on the machine? <details><summary>Check your prediction</summary>No. All six commands only read and print: versions, the Ubuntu release and memory. Missing tools print an error but nothing is installed or changed.</details></p>
+<p><strong>Trace it.</strong>
+1. Each command prints a version or a status.
+2. A missing tool gives 'command not found'.
+3. Nothing is modified.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git ___                # prints the Git version
+docker compose ___     # prints the Compose plugin version
+free ___               # human-readable memory
+</code></pre>
+<details><summary>Check the blanks</summary><code>--version</code>, <code>version</code>, <code>-h</code></details>
 <h3>Install the basics on Ubuntu</h3><p>Use when setting up a fresh machine. Docker's own repository is preferred for current versions, see https://docs.docker.com/engine/install/ubuntu/.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt update                                  # refresh package lists
 sudo apt install -y git curl make python3 python3-venv   # core tools
@@ -78,6 +93,18 @@ sudo apt install -y git curl make python3 python3-venv   # core tools
 sudo apt install -y docker.io docker-compose-v2  # engine + compose v2 plugin
 sudo usermod -aG docker &quot;$USER&quot;                  # run docker without sudo (log out and in after)
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>usermod -aG docker "$USER"</code> do, and does it take effect in the shell you are using? <details><summary>Check your prediction</summary>It adds your user to the docker group so you can run Docker without sudo. It does not apply to the current shell: you must log out and back in (or start a new login session).</details></p>
+<p><strong>Trace it.</strong>
+1. <code>apt update</code> refreshes the package lists.
+2. <code>apt install</code> installs the tools and the Docker packages.
+3. <code>usermod -aG</code> appends your user to a group.
+4. A new login makes the group membership active.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___
+sudo apt install -y git curl
+sudo usermod -___ docker &quot;$USER&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code>, <code>aG</code></details>
 <h3>Everyday Linux navigation for DevOps</h3><p>Cloud servers and CI runners are almost always Linux, so these are daily tools.</p>
 <pre tabindex="0"><code class="language-bash">pwd                                    # where am I
 ls -la                                 # list with hidden files and permissions
@@ -87,6 +114,19 @@ tail -f /var/log/syslog                # follow a log file live (Ctrl+C to stop)
 df -h                                  # disk usage
 ps aux | head                          # running processes
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>grep -rn "TODO" .</code> print for each match? <details><summary>Check your prediction</summary>The file name, the line number and the matching line, searching recursively under the current folder. The <code>-r</code> flag recurses and <code>-n</code> adds line numbers.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>pwd</code> prints where you are.
+2. <code>ls -la</code> lists everything with details.
+3. <code>find</code> searches by name; <code>grep</code> searches inside files.
+4. <code>tail -f</code> follows a growing log until you press Ctrl+C.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">pwd
+ls -___
+grep -___ &quot;TODO&quot; .
+tail -___ /var/log/syslog
+</code></pre>
+<details><summary>Check the blanks</summary><code>la</code>, <code>rn</code>, <code>f</code></details>
 <h2>Try it</h2><p>Run <code>git --version</code>, <code>docker --version</code> and <code>python3 --version</code> in a terminal. Each one should print a version number; any that print an error are what you still need to install.</p>
 <h2>Exercise</h2><p>Print the installed Git version.</p><pre tabindex="0"><code>git ___</code></pre><p class="hint">Hint: It is a long flag with two dashes, and it asks for a number, not help.</p>
 <p class="cta"><a class="btn" href="../../#intro/what-it-is">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

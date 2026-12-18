@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>Link-state routing: OSPF and Dijkstra</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>In link-state routing every router draws the whole map and works out the best path itself. Costs, usually based on bandwidth, decide the best path, not just the number of hops.</p></div>
 <div class="lead"><p>In <strong>link-state</strong> routing every router builds a complete map of the network. Each router floods small announcements (<strong>LSAs</strong>) describing its own links and their <strong>costs</strong> to every other router in its area. All routers then hold the same <strong>link-state database</strong> and each runs <strong>Dijkstra's shortest path first (SPF)</strong> algorithm to build its own tree and routing table. Because everyone works from the same map, link-state converges quickly and cannot count to infinity.</p>
 <p><strong>OSPF</strong> is the standard interior protocol. Its cost is based on bandwidth (reference bandwidth divided by link speed, so faster links cost less), and it has no hop limit. Routers find neighbours with <strong>hello</strong> packets, and on shared segments elect a <strong>designated router (DR)</strong> and backup to reduce chatter. Large networks are split into <strong>areas</strong>, with area 0 as the backbone, so a change in one area does not recalculate the whole network. The price is more memory and CPU, and a more careful design.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Routers find neighbours with hellos. | Each floods its link state. | All routers hold the same database. | Each runs SPF for its own routing table. -->
 <!-- ex: 3 -->
 <!-- q: Which algorithm do link-state routers run on their database? | algorithm = '___'   # a shortest-path algorithm named after a Dutch computer scientist
-print(algorithm) | Dijkstra | SPF is Dijkstra. --></div>
+print(algorithm) | Dijkstra | SPF is Dijkstra. -->
+
+<!-- simple: In link-state routing every router draws the whole map and works out the best path itself. Costs, usually based on bandwidth, decide the best path, not just the number of hops. -->
+<!-- deep: OSPF floods LSAs so each router holds the same link-state database, then runs Dijkstra's SPF. Cost is derived from bandwidth, so a longer path over fast links can beat a short path over a slow one. Areas limit flooding in big networks. --></div>
 <p>In <strong>link-state</strong> routing every router builds a complete map of the network. Each router floods small announcements (<strong>LSAs</strong>) describing its own links and their <strong>costs</strong> to every other router in its area. All routers then hold the same <strong>link-state database</strong> and each runs <strong>Dijkstra's shortest path first (SPF)</strong> algorithm to build its own tree and routing table. Because everyone works from the same map, link-state converges quickly and cannot count to infinity.</p>
 <p><strong>OSPF</strong> is the standard interior protocol. Its cost is based on bandwidth (reference bandwidth divided by link speed, so faster links cost less), and it has no hop limit. Routers find neighbours with <strong>hello</strong> packets, and on shared segments elect a <strong>designated router (DR)</strong> and backup to reduce chatter. Large networks are split into <strong>areas</strong>, with area 0 as the backbone, so a change in one area does not recalculate the whole network. The price is more memory and CPU, and a more careful design.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>OSPF floods LSAs so each router holds the same link-state database, then runs Dijkstra's SPF. Cost is derived from bandwidth, so a longer path over fast links can beat a short path over a slow one. Areas limit flooding in big networks.</p></div>
 <p class="flow"><b>The animation shows:</b> Hello → Flood LSAs → Build database → Run SPF. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Link-state SPF and why cost beats hop count</h3><p>Run Dijkstra on the same topology with hop count (RIP style) and with bandwidth-based cost (OSPF style) and compare the best path.</p>
@@ -71,6 +76,16 @@ print(&quot;hop count (RIP style):&quot;, spf(&quot;R1&quot;, &quot;R4&quot;, la
 print(&quot;bandwidth cost (OSPF style):&quot;, spf(&quot;R1&quot;, &quot;R4&quot;, lambda bw: max(1, REF // bw)))
 </code></pre>
 <p>Expected: hop count picks the direct R1 to R4 link (1 hop) while the bandwidth-based cost picks the longer path over the fast 1 Gbps links (R1, R2, R3, R4), because the direct link is only 10 Mbps.</p>
+<p><strong>Predict first.</strong> Why does the OSPF-style path take three hops when RIP takes one? <details><summary>Check your prediction</summary>The direct R1 to R4 link has a high cost (slow), so the three-hop path over fast links has lower total cost. I ran both: hop count chose R1 to R4, cost chose R1, R2, R3, R4.</details></p>
+<p><strong>Trace it.</strong>
+1. Build the graph with costs.
+2. Run Dijkstra with hop count as cost.
+3. Run it again with bandwidth cost.
+4. Compare the winners.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">cost = ___ / bandwidth
+</code></pre>
+<details><summary>Check the blanks</summary><code>reference_bw</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which algorithm do link-state routers run on their database?</p><pre tabindex="0"><code>algorithm = &#x27;___&#x27;   # a shortest-path algorithm named after a Dutch computer scientist
 print(algorithm)</code></pre><p class="hint">Hint: SPF is Dijkstra.</p>

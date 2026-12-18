@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>Masks, prefixes and the network/host split</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The mask is a stencil: ones mark the network part and zeros mark the host part. Laying it over the address with AND reveals the network.</p></div>
 <div class="lead"><p>A <strong>subnet mask</strong> says which bits of the address are the network and which are the host. A 1 in the mask means network, a 0 means host. <strong>255.255.255.0</strong> is the same as <strong>/24</strong> (24 ones). The <strong>network address</strong> is the address <strong>AND</strong> the mask, which sets every host bit to 0. The <strong>broadcast address</strong> sets every host bit to 1. The addresses in between are <strong>usable hosts</strong>.</p>
 <p>With h host bits, a subnet holds <strong>2^h addresses and 2^h − 2 usable hosts</strong> (the network and broadcast addresses cannot be assigned). A /24 has 8 host bits: 256 addresses, 254 usable. A /30 has 2 host bits: 4 addresses, 2 usable, the classic size for a router-to-router link. A <strong>/31</strong> (RFC 3021) is allowed on point-to-point links and uses both addresses, and a <strong>/32</strong> names one host (used for loopbacks and routes to a single address). Two hosts can talk directly only if their addresses give the same network address under the same mask.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Take the address and the mask. | AND them bit by bit. | The result is the network address. | Everything up to the broadcast is hosts. -->
 <!-- ex: 1,0 -->
 <!-- q: How many usable hosts does a /26 subnet hold? | host_bits = 32 - ___
-print(2 ** host_bits - 2) | 26 | The host bits are the remainder of 32. --></div>
+print(2 ** host_bits - 2) | 26 | The host bits are the remainder of 32. -->
+
+<!-- simple: The mask is a stencil: ones mark the network part and zeros mark the host part. Laying it over the address with AND reveals the network. -->
+<!-- deep: Network address = address AND mask. Broadcast = network with all host bits set. Usable hosts = 2^(host bits) - 2. For 192.168.10.100/26 the network is .64, broadcast .127 and 62 usable hosts. --></div>
 <p>A <strong>subnet mask</strong> says which bits of the address are the network and which are the host. A 1 in the mask means network, a 0 means host. <strong>255.255.255.0</strong> is the same as <strong>/24</strong> (24 ones). The <strong>network address</strong> is the address <strong>AND</strong> the mask, which sets every host bit to 0. The <strong>broadcast address</strong> sets every host bit to 1. The addresses in between are <strong>usable hosts</strong>.</p>
 <p>With h host bits, a subnet holds <strong>2^h addresses and 2^h − 2 usable hosts</strong> (the network and broadcast addresses cannot be assigned). A /24 has 8 host bits: 256 addresses, 254 usable. A /30 has 2 host bits: 4 addresses, 2 usable, the classic size for a router-to-router link. A <strong>/31</strong> (RFC 3021) is allowed on point-to-point links and uses both addresses, and a <strong>/32</strong> names one host (used for loopbacks and routes to a single address). Two hosts can talk directly only if their addresses give the same network address under the same mask.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Network address = address AND mask. Broadcast = network with all host bits set. Usable hosts = 2^(host bits) - 2. For 192.168.10.100/26 the network is .64, broadcast .127 and 62 usable hosts.</p></div>
 <p class="flow"><b>The animation shows:</b> Address → AND mask → Network address → Host range. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>The block-size method as a program</h3><p>Subnet 192.168.10.0/24 into four equal subnets using the paper method, and place an address into its subnet by division.</p>
@@ -67,6 +72,17 @@ host = 100
 print(f&quot;host .{host} belongs to the subnet starting at .{(host // block) * block}&quot;)
 </code></pre>
 <p>Expected: four subnets starting at .0, .64, .128 and .192 and host .100 in the .64 subnet.</p>
+<p><strong>Predict first.</strong> Which subnet does host .100 belong to when a /24 is split into four? <details><summary>Check your prediction</summary>The subnet starting at .64 (the /26 block 64 to 127). Block size is 64 because the mask octet is 192. I ran it and it printed that.</details></p>
+<p><strong>Trace it.</strong>
+1. Borrow 2 bits to get 4 subnets.
+2. Block size is 256 minus 192.
+3. List the starts 0, 64, 128, 192.
+4. Divide .100 by 64 and round down.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">block = 256 - ___
+start = (host // block) * block
+</code></pre>
+<details><summary>Check the blanks</summary><code>192</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many usable hosts does a /26 subnet hold?</p><pre tabindex="0"><code>host_bits = 32 - ___
 print(2 ** host_bits - 2)</code></pre><p class="hint">Hint: The host bits are the remainder of 32.</p>

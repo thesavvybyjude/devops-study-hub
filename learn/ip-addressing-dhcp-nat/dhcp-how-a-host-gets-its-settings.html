@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>DHCP: how a host gets its settings</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>DHCP is a hotel desk that lends you a room (address) for a limited time. If you leave without checking out, the lease expires and the room goes back in the pool.</p></div>
 <div class="lead"><p><strong>DHCP</strong> (Dynamic Host Configuration Protocol) hands out an IP address, mask, default gateway, DNS servers and other options on a <strong>lease</strong>. The client has no address yet, so it uses broadcasts: <strong>Discover</strong> (is there a server?), <strong>Offer</strong> (here is an address), <strong>Request</strong> (I accept that one), <strong>Acknowledge</strong> (it is yours for the lease time). Remember <strong>DORA</strong>. At half the lease time the client asks to <strong>renew</strong>; if the lease expires the address returns to the pool.</p>
 <p>An administrator defines a <strong>scope</strong> (the address pool, mask, gateway, DNS, lease time), <strong>exclusions</strong> (ranges for static devices such as routers and servers) and <strong>reservations</strong> (always give this MAC the same address, ideal for printers). Because broadcasts do not cross routers, a <strong>DHCP relay agent</strong> (IP helper) on the router forwards requests to a central server. If a client gets nothing it falls back to a 169.254.x.x <strong>APIPA</strong> address. A <strong>rogue DHCP server</strong> can poison a whole LAN with a wrong gateway, which is why DHCP snooping (module 70) matters.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The client broadcasts a Discover. | The server offers an address. | The client requests it. | The server acknowledges the lease. -->
 <!-- ex: 6 -->
 <!-- q: What does the D in DORA stand for? | first_message = '___'
-print(first_message) | Discover | The client's first broadcast. --></div>
+print(first_message) | Discover | The client's first broadcast. -->
+
+<!-- simple: DHCP is a hotel desk that lends you a room (address) for a limited time. If you leave without checking out, the lease expires and the room goes back in the pool. -->
+<!-- deep: DORA over UDP 67 and 68 delivers address, mask, gateway and DNS on a lease. Clients renew at about half the lease time. Reservations pin an address to a MAC. A relay agent forwards requests across routers. A full pool leaves new clients with no address. --></div>
 <p><strong>DHCP</strong> (Dynamic Host Configuration Protocol) hands out an IP address, mask, default gateway, DNS servers and other options on a <strong>lease</strong>. The client has no address yet, so it uses broadcasts: <strong>Discover</strong> (is there a server?), <strong>Offer</strong> (here is an address), <strong>Request</strong> (I accept that one), <strong>Acknowledge</strong> (it is yours for the lease time). Remember <strong>DORA</strong>. At half the lease time the client asks to <strong>renew</strong>; if the lease expires the address returns to the pool.</p>
 <p>An administrator defines a <strong>scope</strong> (the address pool, mask, gateway, DNS, lease time), <strong>exclusions</strong> (ranges for static devices such as routers and servers) and <strong>reservations</strong> (always give this MAC the same address, ideal for printers). Because broadcasts do not cross routers, a <strong>DHCP relay agent</strong> (IP helper) on the router forwards requests to a central server. If a client gets nothing it falls back to a 169.254.x.x <strong>APIPA</strong> address. A <strong>rogue DHCP server</strong> can poison a whole LAN with a wrong gateway, which is why DHCP snooping (module 70) matters.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>DORA over UDP 67 and 68 delivers address, mask, gateway and DNS on a lease. Clients renew at about half the lease time. Reservations pin an address to a MAC. A relay agent forwards requests across routers. A full pool leaves new clients with no address.</p></div>
 <p class="flow"><b>The animation shows:</b> Discover → Offer → Request → Acknowledge. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A DHCP server in 40 lines</h3><p>Watch DORA, a reservation, lease renewal, exhaustion and expiry on a simulated clock.</p>
@@ -73,6 +78,16 @@ for t, mac in [(0, &quot;laptop&quot;), (5, &quot;phone&quot;), (6, &quot;printe
     print(f&quot;t={t:3d} {mac:8s}&quot;, d.request(mac, t))
 </code></pre>
 <p>Expected: the first two clients take pool addresses, the printer gets its reservation, the tablet is refused when the pool is empty, the laptop renews at t=30, and at t=65 the phone's lease has expired so the tablet succeeds.</p>
+<p><strong>Predict first.</strong> Why does the tablet get no address at t=7 but one at t=65? <details><summary>Check your prediction</summary>The pool of three addresses was full until the phone's 60-second lease expired at t=65 and its address returned to the pool. I ran it and it printed that.</details></p>
+<p><strong>Trace it.</strong>
+1. Offer from the free pool.
+2. A reservation pins the printer.
+3. Leases expire.
+4. Returned addresses can be reused.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if now &gt;= lease_end: pool.append(___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>ip</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the D in DORA stand for?</p><pre tabindex="0"><code>first_message = &#x27;___&#x27;
 print(first_message)</code></pre><p class="hint">Hint: The client&#x27;s first broadcast.</p>

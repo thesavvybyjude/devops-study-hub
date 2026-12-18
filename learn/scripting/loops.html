@@ -30,16 +30,20 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Loops: for, while, until</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A loop is 'do this for each thing' or 'keep doing this until a condition changes'. for walks a list, while keeps going while something is true. Reading a file line by line has a small ritual you should copy exactly.</p></div>
 <div class="lead"><p><code>for</code> walks a list; <code>while</code> repeats while a command succeeds; <code>until</code> repeats until it succeeds. Bash has no <code>do ... while</code>. <code>break</code> leaves the loop; <code>continue</code> skips to the next round.</p>
 <p>The classic way to read a file line by line is <code>while IFS= read -r line; do ...; done &lt; file</code>. Never loop over <code>$(ls)</code>; use a glob (<code>for f in *.log</code>) which survives spaces in names.</p>
 <pre tabindex="0"><code class="language-bash">for i in {1..100}; do                       # numbers 1 to 100
   if (( i % 3 == 0 || i % 5 == 0 )) &amp;&amp; (( i % 15 != 0 )); then echo &quot;$i&quot;; fi
 done
-</code></pre></div>
+</code></pre>
+<!-- simple: A loop is 'do this for each thing' or 'keep doing this until a condition changes'. for walks a list, while keeps going while something is true. Reading a file line by line has a small ritual you should copy exactly. -->
+<!-- deep: <code>for</code> iterates over words or a brace range, <code>while</code> repeats while a command succeeds, <code>until</code> until it does. <code>while IFS= read -r line</code> reads lines without trimming or interpreting backslashes. Piping into a while loop runs it in a subshell, so variables set inside are lost afterwards. --></div>
 <p>Imagine a cashier scanning a basket: pick up one item, handle it, pick up the next, and stop when the basket is empty. A loop does that for commands. <code>for</code> walks through a list. <code>while</code> repeats as long as a command succeeds. <code>until</code> repeats until a command succeeds. Bash has no do-while.</p>
 <p>Inside any loop, <code>break</code> leaves it early and <code>continue</code> jumps to the next round. The lesson's example uses <code>for i in {1..100}</code> and prints numbers divisible by 3 or 5 but not by 15.</p>
 <p>To read a file line by line, use <code>while IFS= read -r line; do ...; done &lt; file</code>. The <code>IFS=</code> and <code>-r</code> keep spaces and backslashes exactly as they are. To work on many files, use a glob such as <code>for f in *.log</code>. Never write <code>for f in $(ls)</code>, because a file called <code>my notes.log</code> would be cut into two words.</p>
 <p>Choose <code>for</code> when you know the list, <code>while</code> when you wait for a condition or read input, and <code>until</code> when you are waiting for success, such as a service coming up. Quote <code>"$i"</code> and <code>"$f"</code> inside the loop, just as everywhere else.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>for</code> iterates over words or a brace range, <code>while</code> repeats while a command succeeds, <code>until</code> until it does. <code>while IFS= read -r line</code> reads lines without trimming or interpreting backslashes. Piping into a while loop runs it in a subshell, so variables set inside are lost afterwards.</p></div>
 <p class="flow"><b>The animation shows:</b> {1..100} → for i → 3 or 5, not 15 → echo i. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Loops and counting idioms</h3><p>The interview staples: divisible numbers, line counting and letter counting.</p>
@@ -58,6 +62,16 @@ while IFS= read -r line; do echo &quot;got: $line&quot;; done &lt; /etc/hostname
 # find a target, then stop early
 for n in 4 8 15 16 23 42; do [[ $n -eq 15 ]] &amp;&amp; { echo &quot;found 15&quot;; break; }; done
 </code></pre>
+<p><strong>Predict first.</strong> How many s characters are in <code>Mississippi</code> (any case), and how does the pipe get that number? <details><summary>Check your prediction</summary>Four. <code>tr -cd 'sS'</code> deletes everything except s and S and <code>wc -c</code> counts what is left. The divisible-by-3-or-5 loop prints 3 5 6 9 10 12 18 20 and so on, skipping 15 and 30.</details></p>
+<p><strong>Trace it.</strong>
+1. The loop visits 1 to 100.
+2. A number qualifies if it divides by 3 or 5 but not by 15.
+3. <code>tr -cd</code> keeps only the chosen letters.
+4. <code>wc -c</code> counts the remaining characters.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">echo &quot;$word&quot; | tr -___ 'sS' | wc -___
+</code></pre>
+<details><summary>Check the blanks</summary><code>cd</code>, <code>c</code></details>
 <h2>Try it</h2><p>Run <code>for f in /etc/*.conf; do echo "$f"; done</code>. It prints one configuration file path per line.</p>
 <h2>Exercise</h2><p>Make the loop variable i walk from 1 to 5.</p><pre tabindex="0"><code>for i in ___; do echo &quot;$i&quot;; done</code></pre><p class="hint">Hint: Use braces with two dots between the first and last number.</p>
 <p class="cta"><a class="btn" href="../../#scripting/loops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

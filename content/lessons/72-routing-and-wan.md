@@ -6,6 +6,7 @@ order: 72
 level: intermediate
 time: 16h
 summary: How packets find their way between networks: longest-prefix matching, static and default routes, distance-vector and link-state algorithms with RIP and OSPF, BGP and the internet, switching techniques and MPLS, delay and MTU, WAN technologies, redundancy and QoS, with working simulations
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ You will build the lookup yourself, then learn the two big families of routing a
 It builds on addressing from module 71. Configuration is shown as vendor-neutral ideas and Linux commands; commercial routers use different syntax but the same concepts.
 
 After this lesson you will be able to: explain how a router chooses a route with longest-prefix match, administrative distance and metric; configure static and default routes; compare distance-vector and link-state routing and say why each behaves as it does; describe what BGP and an autonomous system are; compute transmission and propagation delay; explain fragmentation and MPLS label switching; and choose a WAN technology for a given need.
+
+**You will be able to:**
+- Explain how a router picks a route by longest prefix, then administrative distance and metric.
+- Compare distance-vector, link-state and path-vector routing, and say why split horizon and cost matter.
+- Estimate delay and bandwidth-delay product, and read a traceroute.
+- Describe MPLS, MTU and fragmentation, WAN options and redundancy at a practical level.
+
+**Before you start:** You can work out a network address from an IP and prefix ([IP Addressing, DHCP and NAT](#ip-addressing-dhcp-nat)).
 
 ## Why it matters
 **Before:** two offices are joined by one link. When it fails, nothing works until someone logs into a router and types a new static route. A mistake in one route sends traffic in a circle until its TTL ends, and a customer's data travels half way around the world because nobody looked at the path.
@@ -51,6 +60,9 @@ Entries come from three sources: **connected** networks (the router's own interf
 <!-- q: Which route wins when 10.1.1.0/24 and 10.1.0.0/16 both match? | winner = '10.1.1.0/___'
 print(winner) | 24 | The longer prefix is more specific. -->
 
+<!-- simple: A router looks up a destination in its list of routes and picks the most specific match, like choosing the street entry over the city entry. If several tie, the more trusted source wins, then the lower metric. -->
+<!-- deep: A routing table entry holds prefix, next hop or interface and metric. Selection: longest prefix first, then lowest administrative distance (trust of the source), then lowest metric. Connected routes are added automatically for configured interfaces. -->
+
 ### Static and default routes
 A **static route** is typed by hand: 'to reach 10.2.0.0/16, send to 192.168.1.2'. It uses almost no resources, is predictable and is easy to secure, so it suits small networks, stub sites with one exit, and single special cases. Its weakness is that it does not adapt: if the next hop dies the route stays in the table pointing at nothing (unless tracked), and every change needs an administrator.
 
@@ -66,6 +78,9 @@ A **default route** (0.0.0.0/0 in IPv4, ::/0 in IPv6) says 'if you know nothing 
 <!-- ex: 1 -->
 <!-- q: What prefix is the IPv4 default route? | default = '0.0.0.0/___'
 print(default) | 0 | It matches every address. -->
+
+<!-- simple: A static route is a hand-written direction. A default route is the 'everything else goes this way' sign. A floating static route is a backup sign that only counts if the main one disappears. -->
+<!-- deep: Static routes use no protocol traffic and are predictable. The default route 0.0.0.0/0 is the least specific match. A floating route has a higher distance or metric so it appears in the table only when the preferred route is gone. -->
 
 ### Distance-vector routing: RIP and Bellman-Ford
 In **distance-vector** routing every router tells its **neighbours** what it knows: for each destination, a distance (metric) and a direction (vector). A router adds the cost of the link to each received distance, keeps the best, and passes on its updated table. This is the **Bellman-Ford** algorithm spread across routers. **RIP** is the classic example: its metric is **hop count**, the maximum is **15** (16 means unreachable), and it sends updates every 30 seconds. It is simple and light but slow to adapt and unsuited to large networks.
@@ -83,6 +98,9 @@ The flaw is **count to infinity**. If a link fails, two neighbours can keep swap
 <!-- q: What hop count means 'unreachable' in RIP? | unreachable = ___
 print(unreachable) | 16 | The maximum usable is 15. -->
 
+<!-- simple: In distance-vector routing, routers gossip with neighbours: 'I can reach X in 2 steps'. News travels slowly, and bad news can bounce back and forth, so counting creeps upward until a limit stops it. -->
+<!-- deep: RIP uses hop count with 16 as infinity and shares its table with neighbours (Bellman-Ford). Count to infinity happens when stale routes bounce between routers. Split horizon, poison reverse and hold-down timers limit it. -->
+
 ### Link-state routing: OSPF and Dijkstra
 In **link-state** routing every router builds a complete map of the network. Each router floods small announcements (**LSAs**) describing its own links and their **costs** to every other router in its area. All routers then hold the same **link-state database** and each runs **Dijkstra's shortest path first (SPF)** algorithm to build its own tree and routing table. Because everyone works from the same map, link-state converges quickly and cannot count to infinity.
 
@@ -98,6 +116,9 @@ In **link-state** routing every router builds a complete map of the network. Eac
 <!-- ex: 3 -->
 <!-- q: Which algorithm do link-state routers run on their database? | algorithm = '___'   # a shortest-path algorithm named after a Dutch computer scientist
 print(algorithm) | Dijkstra | SPF is Dijkstra. -->
+
+<!-- simple: In link-state routing every router draws the whole map and works out the best path itself. Costs, usually based on bandwidth, decide the best path, not just the number of hops. -->
+<!-- deep: OSPF floods LSAs so each router holds the same link-state database, then runs Dijkstra's SPF. Cost is derived from bandwidth, so a longer path over fast links can beat a short path over a slow one. Areas limit flooding in big networks. -->
 
 ### BGP and the internet
 The internet is thousands of independently run networks called **autonomous systems (AS)**, each with an **AS number**. Inside an AS the operator uses an **interior gateway protocol** (IGP: OSPF, IS-IS, RIP). Between ASes they use an **exterior gateway protocol**, and the one that matters is **BGP** (Border Gateway Protocol, version 4). BGP is a **path-vector** protocol: each advertisement carries the list of ASes it passed through (the **AS path**). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as **local preference**.
@@ -115,6 +136,9 @@ BGP is about **policy** more than speed: who you buy transit from, who you peer 
 <!-- q: What does the BGP AS path prevent? | prevents = 'routing ___'
 print(prevents) | loops | A router rejects a path with its own AS in it. -->
 
+<!-- simple: The internet is thousands of independent networks, each with a number. BGP is how they announce which addresses they can reach and agree on paths, using policy as much as speed. -->
+<!-- deep: BGP is a path-vector protocol between autonomous systems. Routes carry an AS path, used for loop prevention and as a tie-breaker, and policies such as local preference come first. Because BGP trusts announcements, a more-specific false announcement can hijack traffic, which RPKI and filtering help prevent. -->
+
 ### Switching techniques, MPLS, delay and MTU
 Networks move data in three styles. **Circuit switching** reserves a dedicated path for the whole call (the old telephone network), with guaranteed capacity but wasted idle time. **Packet switching** splits data into packets that share links. In the **datagram** style each packet carries the full destination address and is routed independently (IP). In the **virtual circuit** style a path is set up first and packets carry a short circuit ID (Frame Relay, ATM). **MPLS** combines both ideas: the ingress router attaches a short **label** based on the destination class, core routers forward by swapping labels using a small table without examining the IP header, and the egress router removes the label. Providers use it for fast forwarding, traffic engineering and VPNs.
 
@@ -130,6 +154,9 @@ Packet delay has four parts: **processing** (header check), **queuing** (waiting
 <!-- ex: 5,6,7 -->
 <!-- q: What is propagation delay a function of? | formula = 'distance / ___'
 print(formula) | speed | The signal speed in the medium. -->
+
+<!-- simple: Delay has four parts: time to put bits on the wire, time to travel, time waiting in queues and time to process. Distance sets a hard floor, which is why a satellite call lags. -->
+<!-- deep: Transmission delay = size / bandwidth. Propagation = distance / signal speed (about 2e8 m/s in fibre). The bandwidth-delay product, bandwidth times RTT, is how much data must be in flight to fill a link, and it sets the useful TCP window. MPLS forwards by labels instead of IP lookups. MTU limits packet size and larger packets are fragmented or dropped when DF is set. -->
 
 ### WAN technologies
 A **WAN** joins sites across distance, usually by renting service from a provider. Options, from most expensive and predictable to cheapest: a **leased line** (a dedicated point-to-point circuit with guaranteed speed), **MPLS VPN** (a provider-run private network with quality guarantees), **metro Ethernet** (Ethernet services across a city) and **broadband** (DSL, cable, fibre-to-the-home) plus an encrypted **VPN** over the internet. Mobile sites use **4G and 5G cellular**. Remote places use **satellite**: a geostationary satellite adds around 500 to 600 ms of round trip delay by physics, while low-earth-orbit constellations cut that to tens of milliseconds.
@@ -147,6 +174,9 @@ Typical WAN layouts are **point-to-point**, **hub-and-spoke** (branches to head 
 <!-- q: Which WAN type is hardest to use for low-latency work? | wan = 'geostationary ___'
 print(wan) | satellite | Physics adds hundreds of milliseconds. -->
 
+<!-- simple: A WAN joins sites across distance, usually by renting service. Leased lines are dedicated and pricey, carrier services and VPN over broadband are cheaper, and wireless links fill the gaps. -->
+<!-- deep: Options include leased line, MPLS VPN, metro Ethernet, broadband with IPsec or WireGuard VPN, and cellular or satellite as backup. Choose by cost, performance guarantee (SLA) and how many sites need to join. -->
+
 ### Redundancy, QoS and troubleshooting routes
 Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a **virtual gateway** with **VRRP or HSRP** (the standby takes over the gateway address when the active one fails), and **ECMP** (equal-cost multipath) to share traffic over several equal paths. Fast failure detection matters as much as having a spare: protocol timers, **BFD** and link-state tracking decide whether failover takes seconds or minutes.
 
@@ -162,6 +192,9 @@ Reliable routing uses redundancy at several levels: two links to each site, two 
 <!-- ex: 8,9 -->
 <!-- q: What does traceroute use to discover each hop? | mechanism = 'increasing ___'
 print(mechanism) | TTL | Each router decrements it. -->
+
+<!-- simple: Redundancy means no single cable, router or provider can take the site down, and QoS decides who goes first when the link is full. When a route misbehaves, ask the table what it would do. -->
+<!-- deep: Use two links per site and two routers sharing a virtual gateway with VRRP or HSRP. QoS marks and queues traffic so voice beats bulk transfers. Troubleshoot with <code>ip route get</code>, <code>traceroute</code>, <code>mtr</code> and by checking that the next hop is reachable. -->
 
 ## Commands and examples
 ### A router doing longest-prefix match
@@ -189,6 +222,20 @@ for d in ("10.1.1.77", "10.1.9.9", "10.200.0.1", "192.168.1.50", "8.8.8.8"):
 ```
 Expected: 10.1.1.77 matches four entries and takes the /24; 10.1.9.9 takes the /16; 10.200.0.1 takes the /8; the connected network is local; 8.8.8.8 falls to the default route.
 
+**Predict first.** Which route does 10.1.9.9 use, and why not the /8? <details><summary>Check your prediction</summary>The OSPF /16 via 192.168.1.3. It matches three entries and the longest prefix (/16) wins over /8. I ran it and it printed that, with 8.8.8.8 falling through to the default route.</details>
+
+**Trace it.**
+1. Find all entries that contain the destination.
+2. Keep the longest prefix.
+3. Break ties by distance.
+4. Then break ties by metric.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+best = max(matches, key=lambda r: r.network.___)
+```
+<details><summary>Check the blanks</summary><code>prefixlen</code></details>
+
 ### Static, default and floating routes on Linux
 The commands behind the concepts. Use a virtual machine or a spare Linux box; the metric value plays the role of administrative distance for the floating route.
 ```bash
@@ -201,6 +248,21 @@ sudo sysctl -w net.ipv4.ip_forward=1                  # turn the machine into a 
 sudo ip route del 10.2.0.0/16                         # clean up
 ```
 Not run here: the changes need root and real interfaces. Try them in a virtual machine and watch ip route get change after you delete a route.
+
+**Predict first.** Why does the backup route not show up in the table until the main link fails? <details><summary>Check your prediction</summary>A floating route has a higher metric, so the better route wins while it exists. Not run here: it needs root and a real interface.</details>
+
+**Trace it.**
+1. Add the main default route.
+2. Add a backup with a higher metric.
+3. The main one is used.
+4. On failure the backup takes over.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ip route add default via 10.0.0.1 metric ___
+sudo ip route add default via 10.0.1.1 metric 200
+```
+<details><summary>Check the blanks</summary><code>100</code></details>
 
 ### Distance vector and count to infinity
 A line of three routers A, B, C with a network X attached to C. Then X's link fails. Without split horizon the stale route bounces between B and C and the metric climbs to 16; with split horizon it is removed at once.
@@ -230,6 +292,20 @@ print("with split horizon:"); run(True)
 ```
 Expected: without split horizon the metrics for B and C climb one step per round (a loop between B and C) until they reach 16 after many rounds; with split horizon the failure spreads in two rounds.
 
+**Predict first.** Why does split horizon converge in 2 rounds when plain distance-vector takes 14? <details><summary>Check your prediction</summary>Split horizon stops a router advertising a route back to the neighbour it learned it from, so the stale route cannot bounce. I ran it: 14 rounds without it and 2 with it.</details>
+
+**Trace it.**
+1. X's link fails.
+2. B and C still believe A or each other.
+3. Without split horizon they trade a rising distance.
+4. With it, the bounce is blocked.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if learned_from == neighbour: skip  # ___ horizon
+```
+<details><summary>Check the blanks</summary><code>split</code></details>
+
 ### Link-state SPF and why cost beats hop count
 Run Dijkstra on the same topology with hop count (RIP style) and with bandwidth-based cost (OSPF style) and compare the best path.
 ```python
@@ -256,6 +332,20 @@ print("hop count (RIP style):", spf("R1", "R4", lambda bw: 1))
 print("bandwidth cost (OSPF style):", spf("R1", "R4", lambda bw: max(1, REF // bw)))
 ```
 Expected: hop count picks the direct R1 to R4 link (1 hop) while the bandwidth-based cost picks the longer path over the fast 1 Gbps links (R1, R2, R3, R4), because the direct link is only 10 Mbps.
+
+**Predict first.** Why does the OSPF-style path take three hops when RIP takes one? <details><summary>Check your prediction</summary>The direct R1 to R4 link has a high cost (slow), so the three-hop path over fast links has lower total cost. I ran both: hop count chose R1 to R4, cost chose R1, R2, R3, R4.</details>
+
+**Trace it.**
+1. Build the graph with costs.
+2. Run Dijkstra with hop count as cost.
+3. Run it again with bandwidth cost.
+4. Compare the winners.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cost = ___ / bandwidth
+```
+<details><summary>Check the blanks</summary><code>reference_bw</code></details>
 
 ### BGP-style best path and a prefix hijack
 Choose among several routes by local preference then AS-path length, reject loops, and see how a more-specific hijack wins on longest prefix.
@@ -284,6 +374,20 @@ print("after the hijack: ", forward("203.0.113.10"))
 ```
 Expected: the looping route is rejected, the peer with local_pref 150 wins even though its path is longer, and the attacker's /25 captures traffic for the legitimate /24 because the longest prefix wins.
 
+**Predict first.** How can a /24 announcement beat a /16 even when the /16 is the legitimate route? <details><summary>Check your prediction</summary>Routers pick the longest prefix first, so the more-specific hijack wins before AS-path or local preference matter. I ran it and it printed the best route by local preference 150 and showed the hijack announcing a more-specific route.</details>
+
+**Trace it.**
+1. Reject routes with your own AS in the path.
+2. Prefer higher local preference.
+3. Then prefer the shorter AS path.
+4. A more-specific prefix overrides all of it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+best = max(routes, key=lambda r: (r.local_pref, -len(r.___)))
+```
+<details><summary>Check the blanks</summary><code>as_path</code></details>
+
 ### Delay, bandwidth-delay product and satellite
 Calculate each delay part for fibre and satellite links, and the bandwidth-delay product that sets a TCP window.
 ```python
@@ -307,6 +411,21 @@ for name, (size, rate, dist, speed) in links.items():
     print(f"{name:55s} trans {t*1000:7.3f} ms  prop {p*1000:8.3f} ms  RTT >= {rtt_ms:7.1f} ms  BDP {bdp/1000:9.1f} kB")
 ```
 Expected: the geostationary hop has a minimum round trip near 477 ms, which no extra bandwidth can fix, and its bandwidth-delay product is large, so TCP needs a big window to fill the link.
+
+**Predict first.** Which link has the largest round-trip time and why? <details><summary>Check your prediction</summary>The geostationary satellite at about 477 ms, because the signal travels 71,572 km up and down. Fibre from Lagos to Abuja is about 7.5 ms. I ran the calculation and these were its figures.</details>
+
+**Trace it.**
+1. Transmission delay is size over bandwidth.
+2. Propagation delay is distance over speed.
+3. RTT is at least twice propagation.
+4. BDP is bandwidth times RTT.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+prop = distance_m / ___
+rtt = 2 * prop
+```
+<details><summary>Check the blanks</summary><code>speed</code></details>
 
 ### MPLS label switching simulated
 An ingress router pushes a label, two core routers swap labels from their tables without reading the IP header, and the egress pops it.
@@ -332,6 +451,20 @@ send("10.5.0.0/16", "hello")
 ```
 Expected: one IP lookup at the ingress, label swaps 17 to 22 to 31 in the core, then a pop at the egress.
 
+**Predict first.** Which routers do an IP lookup in the MPLS example? <details><summary>Check your prediction</summary>Only the ingress router. The core routers swap labels 17 to 22 to 31 without reading the IP header, and the egress pops the label. I ran it and it printed that.</details>
+
+**Trace it.**
+1. Ingress looks up the IP and pushes a label.
+2. Each core router swaps by table.
+3. The last router pops the label.
+4. The customer receives the packet.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+label, next_hop = table[label]  # ___, not an IP lookup
+```
+<details><summary>Check the blanks</summary><code>swap</code></details>
+
 ### Fragment an IPv4 packet and reassemble it
 Split 4000 bytes of data across a link with MTU 1500 using the 8-byte offset rule, then reassemble.
 ```python
@@ -353,6 +486,20 @@ print("reassembled correctly:", rebuilt == data, "| fragments:", len(frags))
 ```
 Expected: offsets 0, 185 and 370 with lengths 1480, 1480 and 1040, MF set on all but the last, and a correct reassembly.
 
+**Predict first.** How many fragments does 4000 bytes of data need at MTU 1500, and what do the offsets mean? <details><summary>Check your prediction</summary>Three fragments of 1480, 1480 and 1040 bytes, with offsets 0, 185 and 370 in 8-byte units; the last has MF 0. I ran it and reassembly matched the original.</details>
+
+**Trace it.**
+1. Subtract the 20-byte header from the MTU.
+2. Round the data per fragment down to a multiple of 8.
+3. Set MF on all but the last.
+4. Reassemble by offset.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+chunk = (mtu - header) // 8 * ___
+```
+<details><summary>Check the blanks</summary><code>8</code></details>
+
 ### Traceroute explained by a simulation
 Traceroute sends packets with TTL 1, 2, 3 and so on. Each router that drops a packet at TTL zero reports itself, revealing the path.
 ```python
@@ -371,6 +518,20 @@ for ttl in range(1, len(PATH) + 1):
 ```
 Expected: five lines that look like real traceroute output, one new router per TTL, ending with the destination.
 
+**Predict first.** What tells traceroute that it has reached the destination? <details><summary>Check your prediction</summary>A normal reply from the destination instead of an ICMP time-exceeded message from a router. The simulation printed four routers and then the server at hop 5.</details>
+
+**Trace it.**
+1. Send with TTL 1.
+2. A router drops it and reports.
+3. Increase the TTL.
+4. Stop when the destination replies.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for ttl in range(1, ___):
+```
+<details><summary>Check the blanks</summary><code>max_hops</code></details>
+
 ### Real traceroute and route checks on Ubuntu
 The tools behind the simulation, plus a quick check of which route and MTU your machine uses.
 ```bash
@@ -381,6 +542,21 @@ ping -M do -s 1472 -c 2 8.8.8.8            # do-not-fragment test; 1472 + 28 hea
 ip link show | grep mtu                    # the MTU of each interface
 ```
 Not run here: it needs internet access from your own machine. If the 1472-byte ping fails but a smaller one works, a link on the path has a smaller MTU.
+
+**Predict first.** Which command shows which route and source address the machine will use for a destination? <details><summary>Check your prediction</summary><code>ip route get 8.8.8.8</code>. Not run here: it needs a real network. <code>tracepath</code> also shows path MTU.</details>
+
+**Trace it.**
+1. Ask for the chosen route.
+2. Trace the hops.
+3. Check path MTU.
+4. Read the output.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ip route ___ 8.8.8.8
+traceroute -n 8.8.8.8
+```
+<details><summary>Check the blanks</summary><code>get</code></details>
 
 ## Try it
 ### Lab 1: Predict the next hop
@@ -529,6 +705,27 @@ Goal: turn requirements into a decision.
 - [ ] Packet size
 - [ ] Number of routers
 > The distance to orbit and back is fixed by the speed of light.
+
+### Recall (IP Addressing, DHCP and NAT): which prefix is more specific, /24 or /16?
+- [x] /24
+- [ ] /16
+- [ ] They are equal
+- [ ] Neither
+> A longer prefix matches fewer addresses so it is more specific.
+
+### Recall (Network Devices and Media): what changes at every router hop?
+- [x] The MAC addresses and the TTL
+- [ ] The IP addresses
+- [ ] The payload
+- [ ] Nothing
+> IPs stay the same, MACs are rewritten per link and the TTL drops by 1.
+
+### Recall (Network Troubleshooting): which tool shows hop-by-hop loss?
+- [x] mtr
+- [ ] ping to localhost
+- [ ] dig
+- [ ] cat
+> mtr combines ping and traceroute.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

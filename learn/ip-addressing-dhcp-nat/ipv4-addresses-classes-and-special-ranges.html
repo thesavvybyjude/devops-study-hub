@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>IPv4 addresses, classes and special ranges</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An IPv4 address is four numbers from 0 to 255, each made of eight bits, like a house number split into four parts. Some ranges are set aside: private ones for inside a network, loopback for talking to yourself.</p></div>
 <div class="lead"><p>An IPv4 address is <strong>32 bits</strong>, written as four <strong>octets</strong> in decimal (192.168.10.5). Each octet is eight bits, so it runs from 0 to 255. The old <strong>classful</strong> system fixed the network part by the first bits of the address: <strong>Class A</strong> 1 to 126 (/8), <strong>Class B</strong> 128 to 191 (/16), <strong>Class C</strong> 192 to 223 (/24), <strong>Class D</strong> 224 to 239 (multicast) and <strong>Class E</strong> 240 to 255 (reserved). Classes are historical, but their ranges still appear in exams, in default masks and in the vocabulary of 'a /24 is a Class C size'.</p>
 <p>Some ranges mean something special. <strong>Private</strong> addresses (RFC 1918) are not routed on the internet: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. <strong>Loopback</strong> is 127.0.0.0/8 (your own machine). <strong>APIPA or link-local</strong> 169.254.0.0/16 appears when a host cannot get a DHCP address. <strong>100.64.0.0/10</strong> is shared address space for carrier-grade NAT. <strong>Multicast</strong> is 224.0.0.0/4. Traffic types are <strong>unicast</strong> (one), <strong>broadcast</strong> (all on the network) and <strong>multicast</strong> (a group); IPv6 adds <strong>anycast</strong> (the nearest of several).</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: An IPv4 address is 32 bits. | It is shown as four decimal octets. | The first octet suggests its class and range. | Special ranges carry special meaning. -->
 <!-- ex: 0 -->
 <!-- q: Which address range is Class C by default? | first_octet_range = '192 to ___'
-print(first_octet_range) | 223 | Class C starts at 192. --></div>
+print(first_octet_range) | 223 | Class C starts at 192. -->
+
+<!-- simple: An IPv4 address is four numbers from 0 to 255, each made of eight bits, like a house number split into four parts. Some ranges are set aside: private ones for inside a network, loopback for talking to yourself. -->
+<!-- deep: 32 bits in four octets. Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Loopback is 127.0.0.0/8, link-local is 169.254.0.0/16 (what a host gives itself when DHCP fails). Classes are historical, CIDR prefixes replaced them. --></div>
 <p>An IPv4 address is <strong>32 bits</strong>, written as four <strong>octets</strong> in decimal (192.168.10.5). Each octet is eight bits, so it runs from 0 to 255. The old <strong>classful</strong> system fixed the network part by the first bits of the address: <strong>Class A</strong> 1 to 126 (/8), <strong>Class B</strong> 128 to 191 (/16), <strong>Class C</strong> 192 to 223 (/24), <strong>Class D</strong> 224 to 239 (multicast) and <strong>Class E</strong> 240 to 255 (reserved). Classes are historical, but their ranges still appear in exams, in default masks and in the vocabulary of 'a /24 is a Class C size'.</p>
 <p>Some ranges mean something special. <strong>Private</strong> addresses (RFC 1918) are not routed on the internet: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. <strong>Loopback</strong> is 127.0.0.0/8 (your own machine). <strong>APIPA or link-local</strong> 169.254.0.0/16 appears when a host cannot get a DHCP address. <strong>100.64.0.0/10</strong> is shared address space for carrier-grade NAT. <strong>Multicast</strong> is 224.0.0.0/4. Traffic types are <strong>unicast</strong> (one), <strong>broadcast</strong> (all on the network) and <strong>multicast</strong> (a group); IPv6 adds <strong>anycast</strong> (the nearest of several).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>32 bits in four octets. Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Loopback is 127.0.0.0/8, link-local is 169.254.0.0/16 (what a host gives itself when DHCP fails). Classes are historical, CIDR prefixes replaced them.</p></div>
 <p class="flow"><b>The animation shows:</b> Binary bits → Four octets → Class or range → Meaning. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>IPv4 in binary: network, broadcast and hosts</h3><p>Do the AND operation yourself with bit operations, then cross-check against Python's ipaddress module.</p>
@@ -70,6 +75,17 @@ assert (str(check.network_address), str(check.broadcast_address), check.num_addr
 print(&quot;matches the ipaddress module&quot;)
 </code></pre>
 <p>Expected: network 192.168.10.64, broadcast 192.168.10.127, usable hosts 62, and the library agrees.</p>
+<p><strong>Predict first.</strong> For 192.168.10.100/26, what are the network and broadcast addresses? <details><summary>Check your prediction</summary>Network 192.168.10.64, broadcast 192.168.10.127, usable 65 to 126, which is 62 hosts. I ran the program and it matched Python's ipaddress module.</details></p>
+<p><strong>Trace it.</strong>
+1. Convert to binary.
+2. Build the mask for 26 ones.
+3. AND them to get the network.
+4. Set all host bits for the broadcast.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">network = ip &amp; mask
+broadcast = network | (~mask &amp; 0x___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>FFFFFFFF</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which address range is Class C by default?</p><pre tabindex="0"><code>first_octet_range = &#x27;192 to ___&#x27;
 print(first_octet_range)</code></pre><p class="hint">Hint: Class C starts at 192.</p>

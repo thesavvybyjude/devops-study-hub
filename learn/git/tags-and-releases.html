@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Tags and releases</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A tag is a permanent label on a commit, used for versions (<code>v1.0.0</code>). Annotated tags (<code>git tag -a</code>) carry a message and author and are the right choice for releases. Tags do not move, so a build "from v1.0.0" is reproducible. Pipelines often trigger on tag pushes, and a hotfix is branched from the production tag. On GitHub, a Release is a tag plus notes and downloadable files.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A tag is a permanent label on one commit, like a bookmark that never moves. Releases use tags such as v1.0.0, so 'the version from v1.0.0' always means the same code.</p></div>
+<div class="lead"><p>A tag is a permanent label on a commit, used for versions (<code>v1.0.0</code>). Annotated tags (<code>git tag -a</code>) carry a message and author and are the right choice for releases. Tags do not move, so a build "from v1.0.0" is reproducible. Pipelines often trigger on tag pushes, and a hotfix is branched from the production tag. On GitHub, a Release is a tag plus notes and downloadable files.</p>
+<!-- simple: A tag is a permanent label on one commit, like a bookmark that never moves. Releases use tags such as v1.0.0, so 'the version from v1.0.0' always means the same code. -->
+<!-- deep: Annotated tags (<code>git tag -a</code>) store a message, author and date and suit releases. Tags are not pushed by default; use <code>git push origin tag</code>. Pipelines often trigger a release on a tag push, which makes builds reproducible. --></div>
 <p>A branch label moves every time you commit. A <strong>tag</strong> is its opposite: a permanent sticker on one commit that never moves. Think of the date stamp on a product box. It always points to the exact same contents.</p>
 <p>Tags are used for versions such as <code>v1.0.0</code>. You should use an <strong>annotated</strong> tag for releases, created with <code>git tag -a v1.0.0 -m "release 1.0.0"</code>. It stores a message, the author and a date, which makes it a proper record.</p>
 <p>Because a tag never moves, a build made 'from v1.0.0' is reproducible. Anyone, at any time, can rebuild exactly what shipped. Many pipelines also start automatically when a tag is pushed, and a hotfix is usually branched from the production tag.</p>
 <p>Tags are not sent by a plain push, so you publish them by name, for example <code>git push origin v1.0.0</code>.</p>
 <p>On GitHub, a <strong>Release</strong> is a tag plus release notes and downloadable files. You can create one from the terminal with <code>gh release create v1.0.0 --generate-notes</code>.</p>
 <p>Use semantic version numbers: bump the last number for fixes, and the middle number for new features. List all tags with <code>git tag</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Annotated tags (<code>git tag -a</code>) store a message, author and date and suit releases. Tags are not pushed by default; use <code>git push origin tag</code>. Pipelines often trigger a release on a tag push, which makes builds reproducible.</p></div>
 <p class="flow"><b>The animation shows:</b> Commit 1 → Commit 2 → Commit 3 → v1.0.0 → Release build → hotfix branch. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Cherry-pick a hotfix and tag a release</h3><p>Backport one fix to a release branch and mark a version.</p>
@@ -50,6 +54,17 @@ git switch main &amp;&amp; git cherry-pick $(git rev-parse hotfix/fix-login)   #
 git tag -a v1.0.1 -m &quot;hotfix 1.0.1&quot; release/v1 &amp;&amp; git push origin v1.0.1
 git log --graph --oneline --all                   # confirm the fix is on both lines
 </code></pre>
+<p><strong>Predict first.</strong> Why create an annotated tag and push it explicitly? <details><summary>Check your prediction</summary>An annotated tag carries a message and author, and tags are not pushed by default. <code>git push origin release/v1 v1.0.0</code> publishes both the branch and the tag. A hotfix then branches from the release and its commit can be cherry-picked back.</details></p>
+<p><strong>Trace it.</strong>
+1. Branch for the release.
+2. Tag the release.
+3. Push branch and tag.
+4. Fix on a hotfix branch and cherry-pick.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git tag -___ v1.0.0 -m &quot;release 1.0.0&quot;
+git push origin release/v1 ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>a</code>, <code>v1.0.0</code></details>
 <h2>Try it</h2><p>Run <code>git tag -a v0.1.0 -m "first tag"</code> and then <code>git show v0.1.0</code>. You should see the tag message, your name and the commit it points to.</p>
 <h2>Exercise</h2><p>Create an annotated tag v1.0.0 with the message release 1.0.0.</p><pre tabindex="0"><code>git tag ___ v1.0.0 -m &quot;release 1.0.0&quot;</code></pre><p class="hint">Hint: The letter stands for &#x27;annotated&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#git/tags-and-releases">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

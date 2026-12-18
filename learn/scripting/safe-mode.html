@@ -30,12 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Safe mode: set -euo pipefail</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>By default bash keeps going after a mistake, which can leave a half-finished mess. 'Safe mode' makes the script stop at the first problem, complain about typos in variable names, and notice when a stage of a pipe fails.</p></div>
 <div class="lead"><p>By default Bash keeps going after an error, which can leave a half-built state. Four switches fix this:
 - <code>set -e</code> exit when a command fails (checks only simple commands, with exceptions inside <code>if</code>, <code>&amp;&amp;</code>, <code>||</code>).
 - <code>set -u</code> treat an unset variable as an error (catches typos like <code>$DIRR</code>).
 - <code>set -o pipefail</code> a pipeline fails if any stage fails; without it <code>bad_cmd | sort</code> succeeds because <code>sort</code> succeeded.
 - <code>set -x</code> print each command before running it. This is for debugging; do not leave it on in scripts that handle secrets, because it prints expanded values to logs.</p>
-<p>Put each option on its own line so you can comment one out. The standard opening is <code>set -euo pipefail</code>. <code>set -e</code> is not a complete safety net: handle expected failures explicitly with <code>if ! cmd; then ...</code> or <code>cmd || true</code>.</p></div>
+<p>Put each option on its own line so you can comment one out. The standard opening is <code>set -euo pipefail</code>. <code>set -e</code> is not a complete safety net: handle expected failures explicitly with <code>if ! cmd; then ...</code> or <code>cmd || true</code>.</p>
+<!-- simple: By default bash keeps going after a mistake, which can leave a half-finished mess. 'Safe mode' makes the script stop at the first problem, complain about typos in variable names, and notice when a stage of a pipe fails. -->
+<!-- deep: <code>set -e</code> exits on a failing simple command, with exceptions inside <code>if</code>, <code>&amp;&amp;</code> and <code>||</code>. <code>set -u</code> makes an unset variable an error. <code>set -o pipefail</code> makes a pipeline fail if any stage fails. They are guard rails, not a substitute for checking the important commands yourself. --></div>
 <p>Picture an assembly line with no emergency stop. A machine breaks, but the belt keeps rolling and the next machine builds on bad parts. By default Bash behaves like that: after an error it simply carries on, and you can end up with a half-built server.</p>
 <p>The standard opening line fixes it: <code>set -euo pipefail</code>. Each part is a safety switch.</p>
 <table>
@@ -67,6 +70,7 @@
 <p>Without <code>pipefail</code>, <code>bad_cmd | sort</code> succeeds, because <code>sort</code>, the last stage, succeeded. With <code>-u</code>, a typo such as <code>$DIRR</code> stops the script instead of becoming an empty string.</p>
 <p><code>set -e</code> is not a perfect net. It is ignored inside <code>if</code>, <code>&amp;&amp;</code> and <code>||</code>, so handle expected failures yourself with <code>if ! cmd; then ...</code> or <code>cmd || true</code>. Keep <code>set -x</code> for debugging, and never leave it on around secrets, because it prints expanded values into logs.</p>
 <p>Write each option on its own line if you want to comment one out while testing.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>set -e</code> exits on a failing simple command, with exceptions inside <code>if</code>, <code>&amp;&amp;</code> and <code>||</code>. <code>set -u</code> makes an unset variable an error. <code>set -o pipefail</code> makes a pipeline fail if any stage fails. They are guard rails, not a substitute for checking the important commands yourself.</p></div>
 <p class="flow"><b>The animation shows:</b> bad_cmd → sort → Script → pipefail. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Run <code>false | sort; echo $?</code>, then <code>set -o pipefail; false | sort; echo $?</code>. The first prints 0 and the second prints 1.</p>
 <h2>Exercise</h2><p>Make a pipeline fail when any stage fails.</p><pre tabindex="0"><code>set -o ___</code></pre><p class="hint">Hint: It is the option whose name mentions pipes and failure.</p>

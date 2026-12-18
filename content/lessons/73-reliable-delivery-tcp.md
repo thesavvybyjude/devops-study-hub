@@ -6,6 +6,7 @@ order: 73
 level: intermediate
 time: 18h
 summary: How data survives a noisy, shared, congested network: parity, checksums, CRC and Hamming codes, stop-and-wait and sliding windows (go-back-N and selective repeat), ALOHA and CSMA, UDP and the TCP handshake, retransmission timers and congestion control, each implemented and run
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ This module teaches those mechanisms as small algorithms you can run. You will c
 It is the most theoretical module in the Network Engineer path and the one most often asked about in university networking courses and technical interviews. The reward is practical: when a transfer is slow, you will know whether to look at loss, delay, window size or congestion.
 
 After this lesson you will be able to: detect and correct bit errors with parity, checksum, CRC and Hamming codes; compute link utilisation and the window size needed to fill a path; explain and compare stop-and-wait, go-back-N and selective repeat; describe how ALOHA, CSMA/CD and CSMA/CA share a medium; read a TCP handshake and explain sequence numbers, retransmission and flow control; and describe slow start and congestion avoidance.
+
+**You will be able to:**
+- Detect and correct bit errors with parity, checksum, CRC and Hamming codes, and say what each can miss.
+- Explain stop-and-wait, Go-Back-N and Selective Repeat, and why windows are needed on long links.
+- Describe the TCP handshake, acknowledgements, retransmission timers and flow control.
+- Follow slow start and AIMD congestion control and compare with UDP.
+
+**Before you start:** You know what ports, TCP and UDP are ([Networking Essentials](#networking)) and can read binary and short Python programs.
 
 ## Why it matters
 **Before:** a file download crawls at 2 Mbps over a 1 Gbps link between two data centres. Nobody can say why. The team blames the ISP, buys a bigger circuit and the speed does not change, because the real limit was the TCP window against a 40 ms round-trip time.
@@ -52,6 +61,9 @@ The **Internet checksum** (used in IP, UDP and TCP headers) adds the data as 16-
 <!-- q: How many bit errors can single parity always detect? | detects = ___   # an odd number of flipped bits is caught; how many guaranteed?
 print(detects) | 1 | A second flip restores the parity. -->
 
+<!-- simple: Parity is a one-bit tripwire: add a bit so the count of ones is even, and any single flip trips it. A grid of parity bits (rows and columns) can even pinpoint the flipped bit. The checksum adds the data in chunks, but it has blind spots. -->
+<!-- deep: Even parity detects any odd number of flips. 2D parity locates one flipped bit at the intersection of the failing row and column, so it can correct it. The Internet checksum (RFC 1071) is a ones' complement sum of 16-bit words, cheap but blind to reordered words. -->
+
 ### CRC: the cyclic redundancy check
 A **CRC** treats the data as one long binary number, divides it by an agreed **generator polynomial** using modulo-2 arithmetic (subtraction is XOR, with no carries), and sends the **remainder** as the check value (the **FCS**, which Ethernet places at the end of every frame). The receiver divides the whole frame including the FCS; a remainder of zero means no detected error.
 
@@ -67,6 +79,9 @@ A good generator catches **all single-bit errors, all double-bit errors in typic
 <!-- ex: 2 -->
 <!-- q: What does the receiver expect as the remainder for an intact frame? | remainder = ___
 print(remainder) | 0 | Data plus FCS divides evenly. -->
+
+<!-- simple: A CRC treats the data as a huge number and divides it by an agreed pattern, keeping only the remainder. The receiver divides again: a zero remainder means the frame is probably intact. -->
+<!-- deep: Modulo-2 division uses XOR with no carries. The sender appends the remainder, so the whole frame divides evenly by the generator. CRC-32 is used by Ethernet. CRC catches burst errors well but is not secure against deliberate tampering. -->
 
 ### Error correction: Hamming codes and ARQ versus FEC
 Detection alone forces a retransmission. **Forward error correction (FEC)** adds enough redundancy that the receiver can fix some errors itself. The classic example is the **Hamming code**. In Hamming(7,4), 4 data bits are protected by 3 parity bits placed at positions 1, 2 and 4 of a 7-bit word. Each parity bit checks the positions whose binary numbers contain its own bit. After a bit flips, the three parity checks form a binary number called the **syndrome** that **names the position of the bad bit**, so the receiver flips it back. In general you need r parity bits with 2^r ≥ m + r + 1 for m data bits.
@@ -84,6 +99,9 @@ The design choice is **ARQ (automatic repeat request)** versus FEC. ARQ resends 
 <!-- q: Which positions hold parity bits in Hamming(7,4)? | positions = [1, ___, 4]
 print(positions) | 2 | Powers of two. -->
 
+<!-- simple: Correction means adding extra bits so the receiver can fix a small error without asking again. ARQ instead detects and asks for a resend. -->
+<!-- deep: Hamming(7,4) adds 3 parity bits to 4 data bits, and the syndrome of the failing checks gives the position of a single flipped bit. FEC suits links where retransmission is costly, like satellites. ARQ suits most wired links where errors are rare. -->
+
 ### Flow control and ARQ: stop-and-wait and sliding windows
 **Flow control** stops a fast sender from overwhelming a slow receiver, and **ARQ** repairs lost data using acknowledgements and timers. The simplest scheme is **stop-and-wait**: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is **U = Tt / (Tt + 2·Tp)**. Define **a = Tp / Tt**; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.
 
@@ -99,6 +117,9 @@ The cure is **pipelining**: keep several frames in flight with a **sliding windo
 <!-- ex: 4,5 -->
 <!-- q: What is the window size (in frames) needed to fill a pipe where a = 99? | window = 1 + 2 * ___
 print(window) | 99 | 1 + 2a frames. -->
+
+<!-- simple: Stop-and-wait sends one frame and waits, which wastes a long fast link. A window lets many frames be in flight, like a conveyor with many parcels travelling at once. -->
+<!-- deep: Utilisation of stop-and-wait is about 1/(1+2a) where a is propagation delay over transmission time. Go-Back-N resends from the first missing frame, Selective Repeat resends only the lost one. Windows must be about the bandwidth-delay product to fill a link. -->
 
 ### Media access: sharing one channel
 When many stations share one channel, the **MAC protocol** decides who may transmit. **Random access** protocols let stations try and recover from collisions. **Pure ALOHA** transmits whenever a station has data; a frame survives only if nobody else sends in the two frame-times around it, giving a best throughput of **18.4 %** (S = G·e^(−2G)). **Slotted ALOHA** forces starts at slot boundaries, halving the vulnerable window to 36.8 % (S = G·e^(−G)). **CSMA** (carrier sense) listens before sending. **CSMA/CD** (collision detection) also listens while sending, aborts on a collision, and backs off for a random time that doubles after each collision; it was the rule of shared-cable Ethernet, and full-duplex switched links no longer need it. **CSMA/CA** (collision avoidance) is used by Wi-Fi: because a wireless station cannot hear a collision while sending, it waits a random backoff before each frame, and the receiver acknowledges every frame (optionally with RTS/CTS to handle hidden stations).
@@ -116,6 +137,9 @@ When many stations share one channel, the **MAC protocol** decides who may trans
 <!-- q: What is the maximum throughput of slotted ALOHA (as a percent)? | max_percent = 36.___
 print(max_percent) | 8 | 1 / e is about 0.368. -->
 
+<!-- simple: When many stations share one channel, rules decide who may talk. ALOHA lets anyone try and accept collisions, and slotted ALOHA makes everyone start at tick marks to halve the collisions. -->
+<!-- deep: Pure ALOHA peaks at about 18.4 percent throughput and slotted ALOHA at 36.8 percent. CSMA listens before talking, CSMA/CD detects collisions on classic Ethernet and CSMA/CA avoids them on Wi-Fi. -->
+
 ### UDP, TCP and the three-way handshake
 The transport layer gives each application a **port** and either a light or a reliable service. **UDP** is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. **TCP** is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, **sequence and acknowledgement numbers**, flags (SYN, ACK, FIN, RST), the receive **window** and a checksum.
 
@@ -131,6 +155,9 @@ A TCP connection starts with the **three-way handshake**: the client sends **SYN
 <!-- ex: 7,10 -->
 <!-- q: How many segments make up the TCP three-way handshake? | segments = ___
 print(segments) | 3 | SYN, SYN-ACK, ACK. -->
+
+<!-- simple: UDP is a postcard: quick, no promise it arrives. TCP is a phone call: set up first (three-way handshake), then a reliable ordered conversation. -->
+<!-- deep: UDP has an 8-byte header and no connection. TCP opens with SYN, SYN-ACK, ACK, then numbers bytes and acknowledges them. Ports identify the application. Choose UDP for DNS and real-time media, TCP for web, mail and files. -->
 
 ### TCP reliability and flow control
 TCP numbers every byte, and the receiver's cumulative ACK says 'I have everything up to here'. If the sender hears nothing within the **retransmission timeout (RTO)** it resends. The RTO must adapt to the path, so TCP keeps a smoothed round-trip time **SRTT** and a variation **RTTVAR** and sets **RTO = SRTT + 4·RTTVAR** (RFC 6298). Too small means false resends; too large means slow recovery. If the receiver sees a gap it repeats the last ACK; after **three duplicate ACKs** the sender resends the missing segment immediately (**fast retransmit**) without waiting for the timer. **SACK** lets the receiver report exactly which ranges it holds so only gaps are resent.
@@ -148,6 +175,9 @@ TCP numbers every byte, and the receiver's cumulative ACK says 'I have everythin
 <!-- q: How many duplicate ACKs trigger a fast retransmit? | dupacks = ___
 print(dupacks) | 3 | The usual threshold. -->
 
+<!-- simple: TCP numbers every byte and the receiver says 'I have everything up to here'. If an ack does not come back in time, the sender resends, and the timer adapts to how fast the network currently is. -->
+<!-- deep: Cumulative ACKs plus a retransmission timeout (RTO) from smoothed RTT and variation (RFC 6298). Three duplicate ACKs trigger fast retransmit. The receiver's advertised window provides flow control so the sender cannot overrun it. -->
+
 ### TCP congestion control
 Flow control protects the receiver. **Congestion control** protects the network: if every sender transmits as fast as it can, queues overflow and everyone loses packets. TCP keeps a second window, the **congestion window (cwnd)**, and sends at most min(cwnd, rwnd). It infers congestion from loss and probes for capacity.
 
@@ -163,6 +193,9 @@ The classic algorithm (Reno) has phases. **Slow start**: cwnd begins small (abou
 <!-- ex: 9 -->
 <!-- q: What does AIMD stand for? | name = 'additive increase, ___ decrease'
 print(name) | multiplicative | Halving is multiplicative. -->
+
+<!-- simple: Flow control protects the receiver. Congestion control protects the road: start slowly, speed up fast, then creep up until packets are lost, then back off. -->
+<!-- deep: Slow start doubles the congestion window each RTT until ssthresh. Congestion avoidance adds about one segment per RTT. On loss, the window is cut (halved on triple duplicate ACK, reset to 1 on timeout in Reno). This additive-increase multiplicative-decrease keeps flows fair. -->
 
 ## Commands and examples
 ### Parity and 2D parity: detect, locate and correct
@@ -191,6 +224,20 @@ print("two flips in a row are still noticed:", check(block))
 ```
 Expected: one failing row and one failing column pinpoint the flipped bit and it is corrected; two flips in one row show failures in two columns, so the error is detected.
 
+**Predict first.** When the bad bit is at row 1 and column 2, which parity checks fail? <details><summary>Check your prediction</summary>Row 1 and column 2, and their intersection locates the bad bit so it can be flipped back. I ran it: the block was restored, and two flips in one row were still noticed.</details>
+
+**Trace it.**
+1. Add a parity bit per row and column.
+2. Flip one bit.
+3. Find the failing row and column.
+4. Flip the bit at the intersection.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+bit_to_fix = (bad_rows[0], ___[0])
+```
+<details><summary>Check the blanks</summary><code>bad_cols</code></details>
+
 ### The Internet checksum, and its blind spot
 Compute the RFC 1071 checksum, verify it, and show that swapping two 16-bit words slips past it.
 ```python
@@ -212,6 +259,20 @@ swapped = msg[2:4] + msg[0:2] + msg[4:]
 print("swapping two 16-bit words goes unnoticed:", checksum(swapped) == c)
 ```
 Expected: the flipped bit is detected, but the swapped words give the same checksum, which is the weakness that makes a CRC at the link layer worthwhile.
+
+**Predict first.** Why does swapping two 16-bit words slip past the checksum? <details><summary>Check your prediction</summary>Addition is commutative, so the sum is the same in either order. I ran it: one flipped bit changed the checksum, but the swap printed True for 'goes unnoticed'.</details>
+
+**Trace it.**
+1. Add the 16-bit words.
+2. Fold the carry back in.
+3. Invert the result.
+4. Verify by summing to zero.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+total = (total & 0xFFFF) + (total >> ___)
+```
+<details><summary>Check the blanks</summary><code>16</code></details>
 
 ### CRC by long division, and CRC-32 against zlib
 Do the textbook modulo-2 division, then implement the Ethernet CRC-32 bit by bit and compare it with Python's zlib.
@@ -246,6 +307,20 @@ print("a one-bit corruption changes it:", crc32(corrupt) != crc32(frame))
 ```
 Expected: remainder 001 for the classic example, a non-zero remainder after a flipped bit, and my CRC-32 equal to zlib's.
 
+**Predict first.** What remainder does the receiver get for a correct frame? <details><summary>Check your prediction</summary>All zeros (000). With data 100100 and generator 1101 the remainder was 001, the frame was 100100001, and after flipping one bit the remainder was 100, which is not zero. My CRC-32 matched zlib.</details>
+
+**Trace it.**
+1. Append zeros equal to the generator degree.
+2. Divide using XOR.
+3. Append the remainder.
+4. Divide again at the receiver.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if bit: rem ^= ___
+```
+<details><summary>Check the blanks</summary><code>generator</code></details>
+
 ### Hamming(7,4): correct a flipped bit
 Encode four bits, flip any one of the seven, and let the syndrome find and repair it.
 ```python
@@ -275,6 +350,20 @@ print("all 7 single-bit errors located and corrected:", ok)
 ```
 Expected: for every possible single-bit error the syndrome equals the 1-based position of the flipped bit and the data is restored.
 
+**Predict first.** What does the syndrome tell you? <details><summary>Check your prediction</summary>The position of the single flipped bit, or zero if all checks pass. I ran it: data 1011 became codeword 0110011 and all 7 single-bit errors were corrected.</details>
+
+**Trace it.**
+1. Place data and parity bits.
+2. Flip one of the seven.
+3. Recompute the three checks.
+4. Read the syndrome as a position.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+pos = s1 * 1 + s2 * 2 + s3 * ___
+```
+<details><summary>Check the blanks</summary><code>4</code></details>
+
 ### Stop-and-wait utilisation and the window you need
 Calculate how badly stop-and-wait wastes a long fast link and how large a window fixes it.
 ```python
@@ -295,6 +384,20 @@ for w in (1, 100, 1000, 10000, 20000):
     print(f"window {w:6d} frames -> utilisation {min(1, w / (1 + 2 * a)) * 100:6.2f}%")
 ```
 Expected: stop-and-wait uses about 0.01 percent of an intercontinental gigabit link, and roughly 13,000 frames must be in flight to fill it.
+
+**Predict first.** Why is stop-and-wait only 0.15 percent efficient between Lagos and Abuja? <details><summary>Check your prediction</summary>The round trip is far longer than the time to send a frame, so the sender idles almost all of the time (a is about 333). A window of about 668 frames fills the link. I ran it and it printed these figures.</details>
+
+**Trace it.**
+1. Compute transmission time.
+2. Compute propagation time.
+3. a is propagation over transmission.
+4. Window needed is about 1+2a.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+util = 1 / (1 + 2 * ___)
+```
+<details><summary>Check the blanks</summary><code>a</code></details>
 
 ### Go-Back-N versus Selective Repeat under loss
 Send 200 frames over a channel that loses 10 percent of transmissions and count how many transmissions each protocol needs (a round-based model with the same random losses).
@@ -323,6 +426,20 @@ for proto in ("GBN", "SR"):
 ```
 Expected: Selective Repeat needs close to 222 transmissions (about 10 percent overhead, one resend per loss) while Go-Back-N needs noticeably more because each loss also resends later frames.
 
+**Predict first.** Which protocol needs fewer transmissions under 10 percent loss? <details><summary>Check your prediction</summary>Selective Repeat: roughly 223 transmissions for 200 frames against roughly 320 for Go-Back-N, because it resends only lost frames. The exact numbers vary slightly with the random seed, but the order does not.</details>
+
+**Trace it.**
+1. Send a window of frames.
+2. Some are lost.
+3. GBN resends from the first lost onward.
+4. SR resends only the lost.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+resend = frames[first_lost:] if gbn else [f for f in frames if ___]
+```
+<details><summary>Check the blanks</summary><code>lost(f)</code></details>
+
 ### ALOHA throughput, formula and simulation
 Compare pure and slotted ALOHA, and simulate slotted ALOHA to see the 36.8 percent peak appear.
 ```python
@@ -346,6 +463,20 @@ for p in (0.05, 0.1, 0.2):
     print(f"20 stations, each sends with p={p}: G={20*p:.1f}, simulated success rate {simulate_slotted(20, p):.3f}")
 ```
 Expected: the formulas peak at 0.184 and 0.368, and the simulation tracks the slotted formula (best near an offered load of 1).
+
+**Predict first.** At what offered load does slotted ALOHA peak, and how high is it? <details><summary>Check your prediction</summary>At G=1, about 36.8 percent. Pure ALOHA peaks lower at G=0.5 with 18.4 percent. At G=4 the simulated success rate collapses to about 0.06 because collisions dominate.</details>
+
+**Trace it.**
+1. Compute pure: G times e^(-2G).
+2. Compute slotted: G times e^(-G).
+3. Compare across loads.
+4. Simulate with stations sending at random.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+slotted = G * math.exp(-___)
+```
+<details><summary>Check the blanks</summary><code>G</code></details>
 
 ### A real TCP and UDP exchange on your own machine
 Open a TCP connection and a UDP exchange on the loopback interface, so you can see the socket calls behind the handshake.
@@ -373,6 +504,21 @@ print("UDP datagram:", data, "from", addr)
 ```
 Expected: the TCP echo, the connected socket pair, and a UDP datagram that needed no handshake.
 
+**Predict first.** Which socket calls correspond to the handshake? <details><summary>Check your prediction</summary>The server calls listen and accept, and the client connect triggers SYN, SYN-ACK, ACK inside the kernel. UDP just sends a datagram with no connection. I ran it on loopback: TCP replied 'echo: hello tcp' and UDP delivered 'hello udp'.</details>
+
+**Trace it.**
+1. Server binds and listens.
+2. Client connects.
+3. Server accepts.
+4. Both send and receive.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+server.___(1)
+conn, addr = server.accept()
+```
+<details><summary>Check the blanks</summary><code>listen</code></details>
+
 ### Estimate the retransmission timeout (RFC 6298)
 Feed round-trip measurements into SRTT, RTTVAR and RTO, and watch a delay spike widen the timer.
 ```python
@@ -397,6 +543,20 @@ print("RFC 6298 also says to keep RTO at least 1 second in practice; the table s
 ```
 Expected: RTO falls from 300 ms to about 170 ms as the variation shrinks, jumps to about 376 ms after the 300 ms spike because RTTVAR grows, then decays again.
 
+**Predict first.** Why does the RTO jump from 169 ms to 376 ms after the 300 ms sample? <details><summary>Check your prediction</summary>The delay spike raised both SRTT and the variation term RTTVAR, and RTO is SRTT plus four times RTTVAR. It then falls as samples return to normal. I ran it. In practice RFC 6298 also sets a floor of 1 second.</details>
+
+**Trace it.**
+1. Start from the first sample.
+2. Update SRTT with weight 1/8.
+3. Update RTTVAR with weight 1/4.
+4. RTO = SRTT + 4 * RTTVAR.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rto = srtt + 4 * ___
+```
+<details><summary>Check the blanks</summary><code>rttvar</code></details>
+
 ### Watch slow start and AIMD
 Simulate a Reno-style congestion window across 40 round trips with a triple-duplicate-ACK loss and a timeout.
 ```python
@@ -420,6 +580,20 @@ for rtt, cwnd, ss in reno():
 ```
 Expected: doubling to 32, a +1 climb, halving after the dup-ACK loss, and a fall to 1 after the timeout followed by slow start to the new threshold.
 
+**Predict first.** When does the window stop doubling? <details><summary>Check your prediction</summary>At ssthresh (32): it doubled 1, 2, 4, 8, 16, 32 and then grew by one per round trip. I ran it and the printout shows that, followed by the cut after a loss.</details>
+
+**Trace it.**
+1. Start at 1.
+2. Double each RTT while below ssthresh.
+3. Add one per RTT after that.
+4. Cut the window on loss.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cwnd = cwnd * 2 if cwnd < ssthresh else cwnd + ___
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
+
 ### Capture a real handshake and measure throughput limits
 Read the handshake on the wire, and compare the window-over-RTT limit with what iperf measures.
 ```bash
@@ -431,6 +605,20 @@ sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_window_scaling             #
 iperf3 -c <server> -t 10 -P 1                                                  # measure one flow; run iperf3 -s on the other machine
 ```
 Not run here: it needs a real network, root and a second machine for iperf3. Expect [S], [S.] and [.] flags in the handshake and a cwnd that matches the pattern above.
+
+**Predict first.** Which flags make up the three packets of the handshake? <details><summary>Check your prediction</summary>SYN, then SYN-ACK, then ACK. Throughput is limited by window divided by RTT. Not run here: it needs root, a network and iperf.</details>
+
+**Trace it.**
+1. Start the capture.
+2. Open a connection.
+3. Read the flags.
+4. Compare window over RTT with measured speed.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo tcpdump -n -i any 'tcp port ___'
+```
+<details><summary>Check the blanks</summary><code>80</code></details>
 
 ## Try it
 ### Lab 1: Detect and correct
@@ -578,6 +766,27 @@ Goal: see the AIMD sawtooth on a real flow.
 - [x] Resets it to one segment and restarts slow start
 - [ ] Leaves it unchanged
 > A timeout is treated as severe congestion.
+
+### Recall (Routing and WAN): what is the bandwidth-delay product?
+- [x] Bandwidth times round-trip time
+- [ ] Bandwidth plus delay
+- [ ] Packet size over bandwidth
+- [ ] Distance over speed
+> It is how much data must be in flight to fill a link.
+
+### Recall (Network Troubleshooting): what does a SYN with no SYN-ACK suggest?
+- [x] The packet was dropped or lost
+- [ ] The port refused
+- [ ] TLS failed
+- [ ] DNS failed
+> No reply at all points to loss or a drop; a refusal would return a RST.
+
+### Recall (earlier in this module): which protocol has an 8-byte header and no connection?
+- [x] UDP
+- [ ] TCP
+- [ ] ICMP
+- [ ] ARP
+> UDP is the lightweight, connectionless transport.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

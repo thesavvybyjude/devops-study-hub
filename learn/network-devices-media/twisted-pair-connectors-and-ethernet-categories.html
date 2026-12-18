@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Twisted pair, connectors and Ethernet categories</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Twisted pair cable twists each pair of wires so outside noise cancels itself out. Higher categories twist tighter and shield more, so they carry faster signals over the same 100 metres.</p></div>
 <div class="lead"><p><strong>Twisted pair</strong> is the cable you see in offices: four pairs of copper wires, each pair twisted so that outside interference (<strong>EMI</strong>) and leakage between pairs (<strong>crosstalk</strong>) mostly cancel. <strong>UTP</strong> is unshielded; <strong>STP</strong> (shielded) adds foil or braid for noisy places at the cost of price and flexibility. The plug is an <strong>RJ45</strong> (8P8C) connector. The pin order follows <strong>T568A</strong> or <strong>T568B</strong>; the important rule is to use the same standard at both ends for a <strong>straight-through</strong> cable. Today's interfaces detect the pairing automatically (<strong>auto-MDI/MDI-X</strong>), so the old crossover cable is rarely needed.</p>
 <p>Categories describe quality. <strong>Cat5e</strong> supports gigabit Ethernet, <strong>Cat6</strong> supports 10 gigabit over short runs, <strong>Cat6a</strong> supports 10 gigabit to the full distance, and <strong>Cat8</strong> targets 25 and 40 gigabit in the data centre. The limit to remember is <strong>100 metres</strong> for a channel (90 metres of fixed cable plus patch cords). Beyond that, add a switch or switch to fibre. <strong>PoE</strong> sends power over the same cable to phones, cameras and access points.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The PC connects with a patch cable. | The cable runs to the wall port. | Fixed cabling reaches the switch. -->
 <!-- ex: 4 -->
 <!-- q: What is the maximum length of a copper Ethernet channel in metres? | limit_m = ___
-print(limit_m) | 100 | A number you will see on every exam. --></div>
+print(limit_m) | 100 | A number you will see on every exam. -->
+
+<!-- simple: Twisted pair cable twists each pair of wires so outside noise cancels itself out. Higher categories twist tighter and shield more, so they carry faster signals over the same 100 metres. -->
+<!-- deep: Four twisted pairs reduce EMI and crosstalk. UTP is unshielded, STP or FTP adds shielding. Cat5e supports 1 Gbps to 100 m, Cat6 handles 10 Gbps over shorter runs and Cat6a keeps 10 Gbps to 100 m. The T568B pin order is white-orange, orange, white-green, blue, white-blue, green, white-brown, brown. --></div>
 <p><strong>Twisted pair</strong> is the cable you see in offices: four pairs of copper wires, each pair twisted so that outside interference (<strong>EMI</strong>) and leakage between pairs (<strong>crosstalk</strong>) mostly cancel. <strong>UTP</strong> is unshielded; <strong>STP</strong> (shielded) adds foil or braid for noisy places at the cost of price and flexibility. The plug is an <strong>RJ45</strong> (8P8C) connector. The pin order follows <strong>T568A</strong> or <strong>T568B</strong>; the important rule is to use the same standard at both ends for a <strong>straight-through</strong> cable. Today's interfaces detect the pairing automatically (<strong>auto-MDI/MDI-X</strong>), so the old crossover cable is rarely needed.</p>
 <p>Categories describe quality. <strong>Cat5e</strong> supports gigabit Ethernet, <strong>Cat6</strong> supports 10 gigabit over short runs, <strong>Cat6a</strong> supports 10 gigabit to the full distance, and <strong>Cat8</strong> targets 25 and 40 gigabit in the data centre. The limit to remember is <strong>100 metres</strong> for a channel (90 metres of fixed cable plus patch cords). Beyond that, add a switch or switch to fibre. <strong>PoE</strong> sends power over the same cable to phones, cameras and access points.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Four twisted pairs reduce EMI and crosstalk. UTP is unshielded, STP or FTP adds shielding. Cat5e supports 1 Gbps to 100 m, Cat6 handles 10 Gbps over shorter runs and Cat6a keeps 10 Gbps to 100 m. The T568B pin order is white-orange, orange, white-green, blue, white-blue, green, white-brown, brown.</p></div>
 <p class="flow"><b>The animation shows:</b> PC → Patch cable → Wall port → Switch. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Wire map checker for T568B</h3><p>A cable tester shows which pin connects to which. This program checks a measured wire map against a straight-through T568B cable and finds swapped pairs.</p>
@@ -65,6 +70,17 @@ print(check([3, 6, 1, 4, 5, 2, 7, 8]))
 print(check([1, 2, 3, 4, 5, 6, 8, 7]))
 </code></pre>
 <p>Expected: straight-through OK, then crossover, then a fault listing pins 7 and 8 swapped.</p>
+<p><strong>Predict first.</strong> Which result do you expect when pairs 1-2 and 3-6 are swapped? <details><summary>Check your prediction</summary>It reports a crossover cable. The straight-through cable passes OK and a swapped pin 7 and 8 is reported as a fault. I ran all three cases and these were the printed results.</details></p>
+<p><strong>Trace it.</strong>
+1. Compare each pin to the T568B list.
+2. If all match, straight-through.
+3. If pairs 1-2 and 3-6 swap, crossover.
+4. Otherwise report the first fault.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if measured == T568B:
+    return &quot;straight-through OK&quot;
+</code></pre>
+<details><summary>Check the blanks</summary>(just the equality test)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the maximum length of a copper Ethernet channel in metres?</p><pre tabindex="0"><code>limit_m = ___
 print(limit_m)</code></pre><p class="hint">Hint: A number you will see on every exam.</p>

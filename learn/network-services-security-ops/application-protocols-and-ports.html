@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Application protocols and ports</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A service is a program waiting at a numbered door (a port). Knowing the usual door numbers tells you what is running, and which ones talk in plain text that anyone on the path can read.</p></div>
 <div class="lead"><p>Services are programs that <strong>listen on a port</strong>, and a port number plus a transport protocol names the service. The ones you must know: <strong>HTTP 80 and HTTPS 443</strong>; <strong>DNS 53</strong> (UDP, and TCP for large answers); <strong>DHCP 67/68</strong> (UDP); <strong>SSH 22</strong>; <strong>Telnet 23</strong> (clear text, avoid); <strong>SMTP 25</strong> (mail between servers), <strong>587</strong> (submission from clients with authentication) and <strong>465</strong>; <strong>POP3 110</strong>, <strong>IMAP 143</strong> and their TLS versions <strong>995</strong> and <strong>993</strong>; <strong>FTP 20/21</strong> (clear text), <strong>SFTP over SSH 22</strong> and <strong>FTPS 990</strong>; <strong>TFTP 69</strong> (no authentication, for device firmware); <strong>NTP 123</strong> (time); <strong>SNMP 161/162</strong>; <strong>LDAP 389</strong> and <strong>LDAPS 636</strong>; <strong>RDP 3389</strong>; <strong>SMB 445</strong>; <strong>syslog 514</strong>; <strong>Kerberos 88</strong>.</p>
 <p>The security habit: for each clear-text protocol, know the encrypted replacement (Telnet to SSH, FTP to SFTP, HTTP to HTTPS, POP3 and IMAP to their TLS ports, SNMP v1/v2c to v3, LDAP to LDAPS). <strong>Time</strong> matters more than people expect: certificates, Kerberos and log correlation all break when clocks drift, so every device should use NTP. A service is <strong>reachable</strong> only if it is listening, the host firewall allows it and every network firewall between allows it, and <code>ss -tulpn</code> shows what is listening on a Linux host.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A client connects to a port. | The port identifies the service. | The service handles the request. | The reply returns. -->
 <!-- ex: 0 -->
 <!-- q: Which port is HTTPS? | port = ___
-print(port) | 443 | HTTP is 80. --></div>
+print(port) | 443 | HTTP is 80. -->
+
+<!-- simple: A service is a program waiting at a numbered door (a port). Knowing the usual door numbers tells you what is running, and which ones talk in plain text that anyone on the path can read. -->
+<!-- deep: A port plus a transport names a service: HTTP 80, HTTPS 443, SSH 22, DNS 53, SMTP 25, IMAP 143, SNMP 161. Telnet (23), FTP (21) and plain HTTP send credentials and data in clear text, so replace them with SSH, SFTP and HTTPS. --></div>
 <p>Services are programs that <strong>listen on a port</strong>, and a port number plus a transport protocol names the service. The ones you must know: <strong>HTTP 80 and HTTPS 443</strong>; <strong>DNS 53</strong> (UDP, and TCP for large answers); <strong>DHCP 67/68</strong> (UDP); <strong>SSH 22</strong>; <strong>Telnet 23</strong> (clear text, avoid); <strong>SMTP 25</strong> (mail between servers), <strong>587</strong> (submission from clients with authentication) and <strong>465</strong>; <strong>POP3 110</strong>, <strong>IMAP 143</strong> and their TLS versions <strong>995</strong> and <strong>993</strong>; <strong>FTP 20/21</strong> (clear text), <strong>SFTP over SSH 22</strong> and <strong>FTPS 990</strong>; <strong>TFTP 69</strong> (no authentication, for device firmware); <strong>NTP 123</strong> (time); <strong>SNMP 161/162</strong>; <strong>LDAP 389</strong> and <strong>LDAPS 636</strong>; <strong>RDP 3389</strong>; <strong>SMB 445</strong>; <strong>syslog 514</strong>; <strong>Kerberos 88</strong>.</p>
 <p>The security habit: for each clear-text protocol, know the encrypted replacement (Telnet to SSH, FTP to SFTP, HTTP to HTTPS, POP3 and IMAP to their TLS ports, SNMP v1/v2c to v3, LDAP to LDAPS). <strong>Time</strong> matters more than people expect: certificates, Kerberos and log correlation all break when clocks drift, so every device should use NTP. A service is <strong>reachable</strong> only if it is listening, the host firewall allows it and every network firewall between allows it, and <code>ss -tulpn</code> shows what is listening on a Linux host.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A port plus a transport names a service: HTTP 80, HTTPS 443, SSH 22, DNS 53, SMTP 25, IMAP 143, SNMP 161. Telnet (23), FTP (21) and plain HTTP send credentials and data in clear text, so replace them with SSH, SFTP and HTTPS.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Port → Service → Reply. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ports and their secure replacements</h3><p>A lookup you can extend, used to audit a list of listening services for clear-text protocols.</p>
@@ -61,6 +66,16 @@ for p in listening:
     print(f&quot;{p:5d} {svc:12s} {flag}&quot;)
 </code></pre>
 <p>Expected: Telnet, FTP, HTTP and SNMP are flagged with replacements, RDP is flagged for exposure review, and SSH and HTTPS are fine; 8080 is reported as unknown because it is not in the table.</p>
+<p><strong>Predict first.</strong> Which ports does the audit mark as clear text? <details><summary>Check your prediction</summary>80, 23, 161 and 21 (HTTP, Telnet, SNMP, FTP), each with its secure replacement; 3389 (RDP) is marked for exposure review. I ran it and it printed that list.</details></p>
+<p><strong>Trace it.</strong>
+1. Look up each port.
+2. If it is a clear-text service, suggest the replacement.
+3. Flag remote desktop for review.
+4. Mark unknown ports ok.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">PORTS = {23: ('Telnet', 'use SSH (___)')}
+</code></pre>
+<details><summary>Check the blanks</summary><code>22</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which port is HTTPS?</p><pre tabindex="0"><code>port = ___
 print(port)</code></pre><p class="hint">Hint: HTTP is 80.</p>

@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Subnets and CIDR</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A subnet is one room in a big building. CIDR writes it as an address plus a number, like 10.0.0.0/24. The number says how many leading bits are the room name; the rest is for the seats in the room. A bigger number means a smaller room.</p></div>
 <div class="lead"><p>A subnet is a slice of a larger network, created for organisation and security: if one slice is compromised, the others are not automatically exposed. <strong>CIDR</strong> writes a network as <code>address/prefix</code>, where the prefix is how many leading bits are fixed (the network part). The rest are host bits.</p>
 <p>Host count = 2^(32 - prefix). So <code>/24</code> = 256, <code>/16</code> = 65,536, <code>/8</code> = 16,777,216, <code>/28</code> = 16, <code>/27</code> = 32, <code>/26</code> = 64, <code>/30</code> = 4. Each step of one in the prefix doubles or halves the size. Informal names: /8 "Class A", /16 "Class B", /24 "Class C".</p>
 <p>Worked example: <code>10.0.0.0/16</code> holds 65,536 addresses. Carve it into /24 slices: <code>10.0.1.0/24</code> (public), <code>10.0.2.0/24</code> (private app), <code>10.0.3.0/24</code> (private data). Slices must not overlap. Rule of thumb: for fewer than 256 hosts only the last octet changes; above that the third octet (or earlier) changes too.</p>
-<p>Cloud catch: AWS reserves 5 addresses in every subnet (first four and the last), so a <code>/24</code> gives 251 usable, and the smallest allowed subnet is <code>/28</code> (11 usable). A VPC itself must be between /16 and /28. Always leave growth room; resizing a subnet later means rebuilding it.</p></div>
+<p>Cloud catch: AWS reserves 5 addresses in every subnet (first four and the last), so a <code>/24</code> gives 251 usable, and the smallest allowed subnet is <code>/28</code> (11 usable). A VPC itself must be between /16 and /28. Always leave growth room; resizing a subnet later means rebuilding it.</p>
+<!-- simple: A subnet is one room in a big building. CIDR writes it as an address plus a number, like 10.0.0.0/24. The number says how many leading bits are the room name; the rest is for the seats in the room. A bigger number means a smaller room. -->
+<!-- deep: In address/prefix, the prefix is the number of fixed network bits and the remaining bits are host bits. A /24 leaves 8 host bits, so 256 addresses (254 usable on a classic LAN as the network and broadcast addresses are reserved; cloud providers reserve a few more). Each extra prefix bit halves the block. Subnets limit the blast radius of a compromise and keep VPC ranges from overlapping. --></div>
 <p>Imagine a large office building. Instead of one giant open floor, you build rooms: reception, a staff area and a locked server room. A subnet is one of those rooms. If a stranger gets into reception, the server room door is still shut.</p>
 <p>CIDR is the notation that describes a room's size. In <code>10.0.1.0/24</code> the <code>/24</code> says the first 24 bits are fixed as the network part, and the remaining 8 bits are free for hosts. The number of addresses is 2 to the power of (32 minus the prefix), so every step in the prefix doubles or halves the size.</p>
 <table>
@@ -64,6 +67,7 @@
 </table>
 <p>To plan a VPC, take a big block such as <code>10.0.0.0/16</code> and cut it into non-overlapping /24 slices: one public, one private for the app and one private for data. Python's <code>ipaddress</code> module lets you check sizes and overlaps before you build anything.</p>
 <p>One cloud catch: AWS keeps 5 addresses in every subnet for itself, so a /24 gives 251 usable ones, and the smallest allowed subnet is a /28. Leave room to grow, because changing a subnet later usually means rebuilding it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>In address/prefix, the prefix is the number of fixed network bits and the remaining bits are host bits. A /24 leaves 8 host bits, so 256 addresses (254 usable on a classic LAN as the network and broadcast addresses are reserved; cloud providers reserve a few more). Each extra prefix bit halves the block. Subnets limit the blast radius of a compromise and keep VPC ranges from overlapping.</p></div>
 <p class="flow"><b>The animation shows:</b> VPC → Public subnet → Private app → Private data. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check CIDR maths without a calculator</h3><p>Use Python's standard library to confirm sizes and overlaps before you create a VPC.</p>
@@ -76,6 +80,17 @@ python3 -c &quot;import ipaddress as i; print(i.ip_network('10.0.1.0/24').overla
 # is an address in a private range?
 python3 -c &quot;import ipaddress as i; print(i.ip_address('172.32.16.1').is_private)&quot;   # False: 172.32 is outside 172.16/12
 </code></pre>
+<p><strong>Predict first.</strong> How many addresses does 10.0.0.0/24 contain, and how many /24 subnets fit in a /16? <details><summary>Check your prediction</summary>256 addresses, from 10.0.0.0 to 10.0.0.255, and 256 subnets of size /24 fit in a /16. A /24 has 8 host bits (2^8) and a /16 to /24 split borrows 8 bits (2^8). All of this is the same arithmetic you do by hand.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>ip_network</code> parses the block.
+2. <code>num_addresses</code> counts it.
+3. <code>n[0]</code> and <code>n[-1]</code> are the first and last.
+4. <code>subnets(new_prefix=24)</code> splits it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">python3 -c &quot;import ipaddress as i; n=i.ip_network('10.0.0.0/___'); print(n.num_addresses)&quot;
+python3 -c &quot;import ipaddress as i; print(len(list(i.ip_network('10.0.0.0/16').subnets(new_prefix=___))))&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>24</code>, <code>24</code></details>
 <h2>Try it</h2><p>On paper, work out how many addresses a /26 holds, then check with the Python line from the example. It worked if the program prints the same number you wrote down.</p>
 <h2>Exercise</h2><p>Choose the prefix that makes a block hold exactly 256 addresses.</p><pre tabindex="0"><code>python3 -c &quot;import ipaddress as i; print(i.ip_network(&#x27;10.0.0.0/___&#x27;).num_addresses)&quot;</code></pre><p class="hint">Hint: Eight host bits are left over: 2 to the power of 8 is 256.</p>
 <p class="cta"><a class="btn" href="../../#networking/subnets-and-cidr">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

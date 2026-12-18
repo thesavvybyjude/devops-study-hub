@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Link aggregation and redundancy</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Bundling several cables into one fat pipe gives more total speed and survives a cable failure. Each conversation sticks to one cable so the packets stay in order.</p></div>
 <div class="lead"><p><strong>Link aggregation</strong> (LACP, IEEE 802.3ad/802.1AX) bundles several physical links into one logical link, called a port-channel or LAG. You get more total bandwidth and the bundle survives the loss of a member. To keep frames in order, the switch <strong>hashes</strong> each flow (for example on source and destination MAC, IP or ports) and sends it down one member, so a single flow never goes faster than one link while many flows spread out. Both ends must agree on the mode (<strong>LACP active/passive</strong>, not static on one side only).</p>
 <p>Redundancy is layered. Beyond aggregation, <strong>stacking</strong> and <strong>MLAG</strong> make two switches act as one for the far end, so a bundle can span both. <strong>First-hop redundancy</strong> (VRRP, HSRP) gives hosts a virtual gateway address that moves to a standby router if the active one fails. Always test failover: an untested redundant link is only a hope.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Each new flow is hashed. | The hash picks a member link. | The same flow always uses the same link. -->
 <!-- ex: 3 -->
 <!-- q: Can one TCP flow use the full speed of a 4-link bundle? | answer = '___'   # yes or no
-print(answer) | no | One flow hashes to one link. --></div>
+print(answer) | no | One flow hashes to one link. -->
+
+<!-- simple: Bundling several cables into one fat pipe gives more total speed and survives a cable failure. Each conversation sticks to one cable so the packets stay in order. -->
+<!-- deep: LACP bundles links into a port-channel. A hash of addresses or ports chooses the member for each flow, so one flow never exceeds a single link's speed, but many flows spread out. Both ends must agree on the mode and members. --></div>
 <p><strong>Link aggregation</strong> (LACP, IEEE 802.3ad/802.1AX) bundles several physical links into one logical link, called a port-channel or LAG. You get more total bandwidth and the bundle survives the loss of a member. To keep frames in order, the switch <strong>hashes</strong> each flow (for example on source and destination MAC, IP or ports) and sends it down one member, so a single flow never goes faster than one link while many flows spread out. Both ends must agree on the mode (<strong>LACP active/passive</strong>, not static on one side only).</p>
 <p>Redundancy is layered. Beyond aggregation, <strong>stacking</strong> and <strong>MLAG</strong> make two switches act as one for the far end, so a bundle can span both. <strong>First-hop redundancy</strong> (VRRP, HSRP) gives hosts a virtual gateway address that moves to a standby router if the active one fails. Always test failover: an untested redundant link is only a hope.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>LACP bundles links into a port-channel. A hash of addresses or ports chooses the member for each flow, so one flow never exceeds a single link's speed, but many flows spread out. Both ends must agree on the mode and members.</p></div>
 <p class="flow"><b>The animation shows:</b> Flow A → Hash → Member link 1 → Member link 2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Link aggregation hashing</h3><p>Hash flows onto four member links. Many flows spread out, but each flow always lands on the same link, so one flow can never use more than one link's speed.</p>
@@ -62,6 +67,16 @@ print(&quot;2000 different flows spread over links:&quot;, dict(sorted(load.item
 print(&quot;share of the busiest link: %.0f%%&quot; % (100 * max(load.values()) / 2000))
 </code></pre>
 <p>Expected: a single link number for the repeated flow, and a roughly even spread (around 25 percent each) across the four members for many flows.</p>
+<p><strong>Predict first.</strong> Why can one big download not use all four links? <details><summary>Check your prediction</summary>A flow's hash always picks the same member link, so one flow stays on one link. I ran it: the same flow landed on link {0} for all 5 packets, while 2000 flows spread 500 per link, 25 percent each.</details></p>
+<p><strong>Trace it.</strong>
+1. Hash the flow identifiers.
+2. Take the remainder by the number of links.
+3. Send on that link.
+4. Count packets per link.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">link = hash(flow) % ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>n_links</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Can one TCP flow use the full speed of a 4-link bundle?</p><pre tabindex="0"><code>answer = &#x27;___&#x27;   # yes or no
 print(answer)</code></pre><p class="hint">Hint: One flow hashes to one link.</p>

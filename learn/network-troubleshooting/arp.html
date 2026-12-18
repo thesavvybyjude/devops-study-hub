@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>Links, MAC addresses and ARP</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>On your own street, houses are found by a house number stamped on the door (the MAC address). The IP address is the postal address for the whole country. ARP is shouting 'who has this IP?' down the street to learn the door number.</p></div>
 <div class="lead"><p>On your local network, machines are reached by <strong>MAC address</strong>, a hardware address on the network card. IP addresses say where a packet is going overall, but the next hop on the wire needs a MAC. <strong>ARP</strong> (Address Resolution Protocol) asks the local network "who has IP 192.168.1.1?" and the owner replies with its MAC. The answer is kept for a short time in the <strong>neighbour table</strong>, shown with <code>ip neigh</code>.</p>
-<p>ARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and <code>FAILED</code> or <code>INCOMPLETE</code> in <code>ip neigh</code> means nobody answered on that link.</p></div>
+<p>ARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and <code>FAILED</code> or <code>INCOMPLETE</code> in <code>ip neigh</code> means nobody answered on that link.</p>
+<!-- simple: On your own street, houses are found by a house number stamped on the door (the MAC address). The IP address is the postal address for the whole country. ARP is shouting 'who has this IP?' down the street to learn the door number. -->
+<!-- deep: Ethernet delivers frames by MAC. ARP maps an IPv4 address to a MAC on the local segment. <code>ip neigh</code> shows the cache: REACHABLE and STALE are healthy, FAILED and INCOMPLETE mean nobody replied, often a wrong VLAN, cable or address. --></div>
 <p>On your local network, machines are reached by <strong>MAC address</strong>, a hardware address on the network card. IP addresses say where a packet is going overall, but the next hop on the wire needs a MAC. <strong>ARP</strong> (Address Resolution Protocol) asks the local network "who has IP 192.168.1.1?" and the owner replies with its MAC. The answer is kept for a short time in the <strong>neighbour table</strong>, shown with <code>ip neigh</code>.</p>
 <p>ARP explains a class of confusing faults: two machines with the same IP (an address conflict) make the MAC flip between answers, a wrong subnet mask makes a machine ARP for something that is really behind the gateway, and <code>FAILED</code> or <code>INCOMPLETE</code> in <code>ip neigh</code> means nobody answered on that link.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ethernet delivers frames by MAC. ARP maps an IPv4 address to a MAC on the local segment. <code>ip neigh</code> shows the cache: REACHABLE and STALE are healthy, FAILED and INCOMPLETE mean nobody replied, often a wrong VLAN, cable or address.</p></div>
 <p class="flow"><b>The animation shows:</b> IP address → ARP request → MAC address. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>See your link, address and route</h3><p>The first three commands for any problem. Look for <code>state UP</code>, an address and a <code>default via</code> line.</p>
@@ -42,6 +46,19 @@ ip -br addr
 ip route
 ip route get 1.1.1.1
 </code></pre>
+<p><strong>Predict first.</strong> What do you expect to see in <code>ip -br addr</code> on a healthy machine? <details><summary>Check your prediction</summary>An interface in state UP with an IPv4 address and a prefix. <code>ip route</code> should show a <code>default via</code> line. Not run here: this workspace has no real network.</details></p>
+<p><strong>Trace it.</strong>
+1. Check the link state.
+2. Check the address.
+3. Check the route.
+4. Ask which route a destination uses.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip -br ___
+ip -br ___
+ip route
+ip route ___ 1.1.1.1
+</code></pre>
+<details><summary>Check the blanks</summary><code>link</code>, <code>addr</code>, <code>get</code></details>
 <h3>Read the neighbour table and test ARP</h3><p><code>REACHABLE</code> or <code>STALE</code> is healthy. <code>FAILED</code> or <code>INCOMPLETE</code> means nobody answered. <code>arping</code> needs root.</p>
 <pre tabindex="0"><code class="language-bash">ip neigh
 GW=$(ip route | awk '/default/ {print $3; exit}')
@@ -49,6 +66,18 @@ echo &quot;gateway: $GW&quot;
 sudo arping -c 3 -I &quot;$(ip route get &quot;$GW&quot; | awk '{for(i=1;i&lt;=NF;i++) if($i==&quot;dev&quot;) print $(i+1); exit}')&quot; &quot;$GW&quot;
 ip neigh show &quot;$GW&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does a neighbour entry in state FAILED mean? <details><summary>Check your prediction</summary>That nobody answered the ARP request, so the next hop is missing or on the wrong network. REACHABLE and STALE are healthy. Not run here: it needs a live network (arping needs root).</details></p>
+<p><strong>Trace it.</strong>
+1. Find the gateway from the route table.
+2. List neighbours.
+3. Send ARP probes to the gateway.
+4. Read the state.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip ___
+GW=$(ip route | awk '/default/ {print $3; exit}')
+echo &quot;gateway: $GW&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>neigh</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command shows the neighbour (ARP) table?</p><pre tabindex="0"><code>ip ___</code></pre><p class="hint">Hint: Short for neighbour.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/arp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

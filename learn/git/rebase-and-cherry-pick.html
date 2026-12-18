@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Rebase, squash and cherry-pick</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Rebase replays your branch's commits on top of another branch, producing a straight line of history with new hashes. Merge preserves what happened; rebase rewrites it to look tidy. Golden rule: never rebase commits that others have already pulled (shared branches such as <code>main</code>). Cherry-pick copies a single commit onto the current branch, typical for backporting a hotfix to a release branch; for many commits use merge or rebase. Interactive rebase (<code>git rebase -i</code>) lets you squash, reorder and reword your own local commits before review. Note: interactive flags need a terminal editor; they are fine on your Ubuntu machine.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Rebase picks up your commits and puts them down again on top of the latest main, giving a straight line. Merge keeps the real history with its branches. Never rebase commits other people already have, because it rewrites them. Cherry-pick copies one commit to another branch.</p></div>
+<div class="lead"><p>Rebase replays your branch's commits on top of another branch, producing a straight line of history with new hashes. Merge preserves what happened; rebase rewrites it to look tidy. Golden rule: never rebase commits that others have already pulled (shared branches such as <code>main</code>). Cherry-pick copies a single commit onto the current branch, typical for backporting a hotfix to a release branch; for many commits use merge or rebase. Interactive rebase (<code>git rebase -i</code>) lets you squash, reorder and reword your own local commits before review. Note: interactive flags need a terminal editor; they are fine on your Ubuntu machine.</p>
+<!-- simple: Rebase picks up your commits and puts them down again on top of the latest main, giving a straight line. Merge keeps the real history with its branches. Never rebase commits other people already have, because it rewrites them. Cherry-pick copies one commit to another branch. -->
+<!-- deep: Rebase replays commits onto a new base, creating new hashes. It gives linear history, but rewriting shared commits forces collaborators to reconcile. Squash combines several commits into one. Cherry-pick applies the change of a single commit elsewhere, handy for hotfix backports. --></div>
 <p>Suppose you wrote a chapter, and meanwhile the editor changed the opening pages. With a merge, you staple your chapter to the new book and keep a note of what happened. With a <strong>rebase</strong>, you retype your chapter after the new opening, so the story reads in a straight line.</p>
 <p><code>git rebase main</code> replays your branch's commits on top of the latest <code>main</code>. The result is a clean, linear history, but the replayed commits are new commits with new hashes. Merge preserves what happened. Rebase rewrites it to look tidy.</p>
 <p>Here is the golden rule: never rebase commits that other people have already pulled, such as <code>main</code>. Rewriting shared history breaks their copies.</p>
@@ -58,6 +61,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Rebase replays commits onto a new base, creating new hashes. It gives linear history, but rewriting shared commits forces collaborators to reconcile. Squash combines several commits into one. Cherry-pick applies the change of a single commit elsewhere, handy for hotfix backports.</p></div>
 <p class="flow"><b>The animation shows:</b> C1 old base → main: C2 → feature: F1 → F1 (new hash) → Never on main. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Merge versus rebase side by side</h3><p>See the difference in history shape yourself.</p>
@@ -72,6 +76,17 @@ git rebase main                          # replays the commit on top of main; fi
 git add calc.sh &amp;&amp; git rebase --continue # after resolving a conflict
 git log --oneline --graph --all          # one line is linear, the other has a merge bubble
 </code></pre>
+<p><strong>Predict first.</strong> After both branches change <code>calc.sh</code> and main moves, which approach keeps a straight history, merge or rebase? <details><summary>Check your prediction</summary>Rebase, because it replays the branch commits on top of main. Merge keeps the branching shape and adds a merge commit.</details></p>
+<p><strong>Trace it.</strong>
+1. Two branches each add a line.
+2. Main also moves.
+3. Merging joins them with a merge commit.
+4. Rebasing replays them on top of main.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git switch merge-example &amp;&amp; git ___ main
+git switch rebase-example &amp;&amp; git ___ main
+</code></pre>
+<details><summary>Check the blanks</summary><code>merge</code>, <code>rebase</code></details>
 <h2>Try it</h2><p>On a throwaway branch, make two small commits, then run <code>git rebase -i HEAD~2</code> and change the second <code>pick</code> to <code>squash</code>. <code>git log --oneline</code> should then show one commit instead of two.</p>
 <h2>Exercise</h2><p>Squash or reword your last three local commits interactively.</p><pre tabindex="0"><code>git rebase ___ HEAD~3</code></pre><p class="hint">Hint: The letter stands for &#x27;interactive&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#git/rebase-and-cherry-pick">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

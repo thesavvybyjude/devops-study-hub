@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Baselines, thresholds and reading reports</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Normal differs for every network, so measure it. A baseline says what a quiet Tuesday looks like, so an alert fires when something is truly unusual rather than merely busy.</p></div>
 <div class="lead"><p>A number alone means little: is 70 percent link utilisation normal? A <strong>baseline</strong> records what 'normal' looks like for each metric across hours, days and weeks, so you can spot what is different. Take it when the network is healthy and refresh it after major changes. Good practice is to track <strong>averages, peaks and the 95th percentile</strong> (the value below which 95 percent of samples fall), because averages hide spikes and maximums exaggerate one-off events. Many carriers bill on the 95th percentile.</p>
 <p>Alerts should come from the baseline. A fixed threshold (alert above 80 percent utilisation) is simple. A <strong>statistical threshold</strong> (alert when a value is more than three standard deviations from the mean for that hour) adapts to patterns such as busy Monday mornings. Reports for managers should show <strong>trends</strong> and <strong>capacity forecasts</strong>: 'this link will reach 80 percent in about 10 weeks' is a better message than a graph. Agree <strong>SLAs and SLOs</strong> (for example 99.9 percent availability, which allows about 43 minutes of downtime per month) and measure against them.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Samples are collected over time. | A baseline is calculated. | New data is compared with it. | A large deviation raises an alert. -->
 <!-- ex: 5,4 -->
 <!-- q: How many minutes of downtime per 30-day month does 99.9 percent availability allow (to the nearest minute)? | minutes = 30 * 24 * 60 * (1 - 0.999)
-print(round(minutes, ___)) | 0 | About 43 minutes. --></div>
+print(round(minutes, ___)) | 0 | About 43 minutes. -->
+
+<!-- simple: Normal differs for every network, so measure it. A baseline says what a quiet Tuesday looks like, so an alert fires when something is truly unusual rather than merely busy. -->
+<!-- deep: A baseline stores mean, spread and percentiles over time. The 95th percentile is common for capacity planning. A z-score above 3 flags an outlier. Trends predict when a link will reach a threshold, for example 80 percent utilisation. --></div>
 <p>A number alone means little: is 70 percent link utilisation normal? A <strong>baseline</strong> records what 'normal' looks like for each metric across hours, days and weeks, so you can spot what is different. Take it when the network is healthy and refresh it after major changes. Good practice is to track <strong>averages, peaks and the 95th percentile</strong> (the value below which 95 percent of samples fall), because averages hide spikes and maximums exaggerate one-off events. Many carriers bill on the 95th percentile.</p>
 <p>Alerts should come from the baseline. A fixed threshold (alert above 80 percent utilisation) is simple. A <strong>statistical threshold</strong> (alert when a value is more than three standard deviations from the mean for that hour) adapts to patterns such as busy Monday mornings. Reports for managers should show <strong>trends</strong> and <strong>capacity forecasts</strong>: 'this link will reach 80 percent in about 10 weeks' is a better message than a graph. Agree <strong>SLAs and SLOs</strong> (for example 99.9 percent availability, which allows about 43 minutes of downtime per month) and measure against them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A baseline stores mean, spread and percentiles over time. The 95th percentile is common for capacity planning. A z-score above 3 flags an outlier. Trends predict when a link will reach a threshold, for example 80 percent utilisation.</p></div>
 <p class="flow"><b>The animation shows:</b> Collect samples → Compute baseline → Compare new data → Alert on deviation. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Baselines, percentiles and anomalies</h3><p>Compute a baseline for a metric, the 95th percentile, and flag a value that is far outside normal.</p>
@@ -65,6 +70,16 @@ def forecast_weeks(current, growth_per_week, capacity, limit=0.8):
 print(&quot;link at 600 of 1000 Mbps growing 15 Mbps/week reaches 80% in&quot;, round(forecast_weeks(600, 15, 1000)), &quot;weeks&quot;)
 </code></pre>
 <p>Expected: a baseline around 300 Mbps with a standard deviation near 40, ordinary values judged normal, 450 flagged as anomalous and 900 flagged strongly, and a capacity forecast of 13 weeks.</p>
+<p><strong>Predict first.</strong> What counts as an anomaly in this baseline, and why is 380 Mbps normal? <details><summary>Check your prediction</summary>More than 3 standard deviations from the mean. 380 has z of 2.0 so it is normal, while 450 (z 3.7) and 900 (z 14.7) are anomalies. At 15 Mbps per week growth, 600 of 1000 Mbps reaches 80 percent in about 13 weeks. I ran it.</details></p>
+<p><strong>Trace it.</strong>
+1. Compute mean and stdev.
+2. Compute the 95th percentile.
+3. Compute z for each new value.
+4. Project growth to a threshold.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">z = (value - mean) / ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>stdev</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many minutes of downtime per 30-day month does 99.9 percent availability allow (to the nearest minute)?</p><pre tabindex="0"><code>minutes = 30 * 24 * 60 * (1 - 0.999)
 print(round(minutes, ___))</code></pre><p class="hint">Hint: About 43 minutes.</p>

@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Ports, TCP and UDP</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The IP address finds the computer and the port finds the program inside it, like an apartment number. A conversation is defined by both ends' address and port. TCP is a phone call that checks you heard everything. UDP is a postcard, quick and without guarantees.</p></div>
 <div class="lead"><p>An IP finds the machine; a <strong>port</strong> (0 to 65535) finds the program on it, so one host can serve many apps. A connection is identified by source IP, source port, destination IP, destination port and protocol. Well-known ports below 1024 need privilege to bind: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS. Common service ports: 3306 MySQL, 5432 PostgreSQL, 6379 Redis, 8080 often Jenkins or an app, 9090 Prometheus, 3000 Grafana. Pick unusual ports for your own apps to avoid clashing with these ("address already in use").</p>
 <p>A <strong>listening</strong> socket waits for connections; <code>ss -ltn</code> lists them. "Connection refused" usually means nothing is listening (or a REJECT rule); a timeout usually means a firewall silently dropped it.</p>
 <p><strong>TCP, UDP and the three-way handshake.</strong> TCP is reliable and ordered: it sets up a connection with SYN, SYN-ACK, ACK (the three-way handshake), numbers the bytes, retransmits losses and closes politely. Web, SSH, databases and most APIs use it. UDP just sends datagrams with no connection and no guarantee, which is faster and fits DNS queries, VoIP, video, and QUIC (HTTP/3). Analogy: TCP is a phone call (confirm the other side picked up), UDP is posting a postcard.</p>
-<p>The handshake is a Layer 4 mechanism. If it never completes, the problem is reachability or a firewall, not your application code.</p></div>
+<p>The handshake is a Layer 4 mechanism. If it never completes, the problem is reachability or a firewall, not your application code.</p>
+<!-- simple: The IP address finds the computer and the port finds the program inside it, like an apartment number. A conversation is defined by both ends' address and port. TCP is a phone call that checks you heard everything. UDP is a postcard, quick and without guarantees. -->
+<!-- deep: A connection is identified by source IP and port, destination IP and port, and protocol. Ports below 1024 are well known and need privilege to bind on Linux. TCP provides ordered, reliable delivery with a handshake; UDP sends independent datagrams and is used where speed beats completeness (DNS, voice, QUIC underneath). A 'connection refused' means nothing was listening, while a timeout usually means something dropped the packets. --></div>
 <p>Picture an apartment block. The IP address gets the courier to the building, and the port number tells them which flat to knock on. Ports run from 0 to 65535, and a connection is pinned down by five values: source IP, source port, destination IP, destination port and protocol.</p>
 <p>Some doors are famous: 22 for SSH, 53 for DNS, 80 for HTTP, 443 for HTTPS, 5432 for PostgreSQL and 6379 for Redis. A program waiting at a door is said to be listening, and <code>ss -ltn</code> lists those programs.</p>
 <p>TCP behaves like a phone call. Before any data moves, both sides do the three-way handshake: the client sends SYN, the server answers SYN-ACK and the client replies ACK. After that, bytes are numbered, lost ones are resent and the call ends politely. UDP is a postcard: no call and no guarantee, but very fast, which suits DNS queries, video and QUIC.</p>
@@ -57,6 +60,7 @@
 </tbody>
 </table>
 <p>If the handshake never completes, look at the network and the firewall, not at your application code.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A connection is identified by source IP and port, destination IP and port, and protocol. Ports below 1024 are well known and need privilege to bind on Linux. TCP provides ordered, reliable delivery with a handshake; UDP sends independent datagrams and is used where speed beats completeness (DNS, voice, QUIC underneath). A 'connection refused' means nothing was listening, while a timeout usually means something dropped the packets.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Firewall → Server :443. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>List open ports and what is listening</h3><p><code>ss</code> replaces <code>netstat</code>. Flags: <code>-l</code> listening, <code>-t</code> TCP, <code>-u</code> UDP, <code>-n</code> no name lookups, <code>-p</code> show process (needs sudo).</p>
@@ -65,6 +69,17 @@ ss -tn state established            # live TCP connections
 sudo ss -ltnp | grep ':80 '         # who owns port 80
 # 0.0.0.0:PORT or *:PORT = all interfaces; 127.0.0.1:PORT = local only
 </code></pre>
+<p><strong>Predict first.</strong> A line shows <code>127.0.0.1:5432</code> and another <code>0.0.0.0:80</code>. Which one can other machines reach? <details><summary>Check your prediction</summary>Port 80 on 0.0.0.0, which means all interfaces. 127.0.0.1 is local only, which is the safe default for a database.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>-l</code> lists listening sockets.
+2. <code>-t</code> chooses TCP and <code>-n</code> skips name lookups.
+3. <code>-p</code> shows the owning process and needs sudo.
+4. The address column tells you how exposed each one is.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ss -___ -p
+ss -tn state ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ltn</code>, <code>established</code></details>
 <h3>Test a TCP port and fetch with curl</h3><p><code>nc</code> tests whether a port accepts connections; <code>curl -v</code> shows DNS, TCP, TLS and HTTP in one run.</p>
 <pre tabindex="0"><code class="language-bash">nc -zv example.com 443              # -z scan only, -v verbose: &quot;succeeded&quot; means the port is open
 curl -v https://example.com -o /dev/null           # watch DNS, connect, TLS handshake, HTTP lines
@@ -73,6 +88,17 @@ curl -s -o /dev/null -w &quot;%{http_code} %{time_total}s\n&quot; https://exampl
 # test a site before DNS points at it: force the name to a chosen IP
 curl --resolve app.example.com:443:203.0.113.10 https://app.example.com/
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>nc -zv example.com 443</code> tell you, and what would a failure mean? <details><summary>Check your prediction</summary>Success means the TCP port accepts connections. Failure with 'refused' means nothing is listening, and a timeout means a firewall or route is dropping the packets.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>nc -z</code> only scans, with no data.
+2. <code>curl -v</code> shows DNS, TCP, TLS and HTTP steps.
+3. <code>-I</code> fetches headers only.
+4. <code>-w</code> prints the status and the time.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">nc -___ example.com 443
+curl -s -o /dev/null -w &quot;%{http_code} %{time_total}s\n&quot; https://example.com
+</code></pre>
+<details><summary>Check the blanks</summary><code>zv</code></details>
 <h3>Capture packets with tcpdump</h3><p>Capture is the last resort when logs disagree. <code>-n</code> skips DNS lookups so a DNS fault cannot stall the tool. Capture only what you are allowed to inspect.</p>
 <pre tabindex="0"><code class="language-bash">sudo tcpdump -ni any port 53                       # watch DNS queries and answers
 sudo tcpdump -ni any host 203.0.113.10 and port 443   # traffic to one server on 443
@@ -80,6 +106,17 @@ sudo tcpdump -ni any -c 100 -w /tmp/cap.pcap port 80  # save 100 packets to a fi
 sudo tcpdump -nr /tmp/cap.pcap | head              # read the capture back (or open in Wireshark)
 # a healthy TCP open shows flags [S], then [S.], then [.] = SYN, SYN-ACK, ACK
 </code></pre>
+<p><strong>Predict first.</strong> Why is <code>-n</code> used with tcpdump, and which command saves packets to a file? <details><summary>Check your prediction</summary><code>-n</code> skips name lookups so a DNS fault cannot stall the capture. <code>-w file</code> writes packets to a file, and <code>-r</code> reads them back. Not run here: it needs root and live traffic.</details></p>
+<p><strong>Trace it.</strong>
+1. Filter by port or host so you capture only what you need.
+2. <code>-c 100</code> stops after 100 packets.
+3. <code>-w</code> saves the capture.
+4. <code>-r</code> reads it back or opens in Wireshark.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo tcpdump -ni any port ___
+sudo tcpdump -ni any -c 100 -___ /tmp/cap.pcap port 80
+</code></pre>
+<details><summary>Check the blanks</summary><code>53</code>, <code>w</code></details>
 <h2>Try it</h2><p>Run <code>nc -zv example.com 443</code>, then <code>sudo ss -ltn</code> to see what your own machine is listening on. It worked if nc says the connection succeeded.</p>
 <h2>Exercise</h2><p>Test whether port 443 accepts a connection, scan only and verbose.</p><pre tabindex="0"><code>nc -___ example.com 443</code></pre><p class="hint">Hint: Two letters: one for scan only, one for verbose.</p>
 <p class="cta"><a class="btn" href="../../#networking/ports-tcp-udp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

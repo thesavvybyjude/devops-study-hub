@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Variables, quoting and command substitution</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A variable is a labelled box. Quotes are wrapping paper: without it a value with spaces falls apart into several items. Always wrap expansions in double quotes so file names with spaces survive.</p></div>
 <div class="lead"><p>Assign with no spaces around <code>=</code>: <code>name="Jude"</code>. Read with <code>$name</code> or <code>${name}</code>. Capture a command's output with <code>$(command)</code>: <code>today=$(date +%F)</code>.</p>
 <p><strong>Always quote expansions</strong>: <code>"$file"</code>. Unquoted, a value containing spaces splits into several words, and an empty value disappears, which turns <code>rm -rf $dir/</code> into <code>rm -rf /</code> when <code>dir</code> is empty. Single quotes stop all expansion; double quotes allow <code>$</code> expansion.</p>
-<p>Environment variables are inherited by child processes only if exported: <code>export TOKEN=...</code>. Read them with a default: <code>"${PORT:-8080}"</code>, or demand them: <code>"${TOKEN:?TOKEN is not set}"</code>.</p></div>
+<p>Environment variables are inherited by child processes only if exported: <code>export TOKEN=...</code>. Read them with a default: <code>"${PORT:-8080}"</code>, or demand them: <code>"${TOKEN:?TOKEN is not set}"</code>.</p>
+<!-- simple: A variable is a labelled box. Quotes are wrapping paper: without it a value with spaces falls apart into several items. Always wrap expansions in double quotes so file names with spaces survive. -->
+<!-- deep: Assignment has no spaces around <code>=</code>. <code>$(cmd)</code> captures output. Unquoted expansions undergo word splitting and filename globbing, so <code>rm $file</code> on a name with a space deletes two things. Use <code>"$file"</code>, and <code>${name}</code> when the name touches other text. --></div>
 <p>A variable is a labelled jar. You write a name on the jar, put a value inside, and later ask for whatever the jar holds. In Bash you fill the jar with <code>name="Jude"</code>, with no spaces around the equals sign, and read it with <code>$name</code> or <code>${name}</code>.</p>
 <p>To store the output of a command, wrap the command in <code>$(...)</code>. The line <code>today=$(date +%F)</code> runs <code>date</code>, then keeps its text in <code>today</code>. The node health report uses this trick: <code>echo "cores: $(nproc)"</code> drops the CPU count into a sentence.</p>
 <p>Now the rule that saves servers: always quote your expansions, as in <code>"$file"</code>. Unquoted, a value with spaces splits into several words, and an empty value vanishes. That is how <code>rm -rf $dir/</code> quietly becomes <code>rm -rf /</code> when <code>dir</code> is empty. Single quotes switch all expansion off. Double quotes still expand <code>$</code>.</p>
 <p>Variables stay private to the script unless you <code>export</code> them, and only exported ones reach child programs. For settings, read with a default, <code>"${PORT:-8080}"</code>, or insist that they exist, <code>"${TOKEN:?TOKEN is not set}"</code>. Pair that with <code>set -u</code> and a typo can no longer slip through as an empty string.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Assignment has no spaces around <code>=</code>. <code>$(cmd)</code> captures output. Unquoted expansions undergo word splitting and filename globbing, so <code>rm $file</code> on a name with a space deletes two things. Use <code>"$file"</code>, and <code>${name}</code> when the name touches other text.</p></div>
 <p class="flow"><b>The animation shows:</b> $dir (empty) → Shell expands → rm -rf / → set -u. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Node health report</h3><p>A one-script spec sheet for any Linux box: disk, memory, CPU and a process check.</p>
@@ -53,6 +57,18 @@ ps -eo pid,user,%mem,comm --sort=-%mem | head -n 6   # header plus five rows
 # PIDs of a named process; pgrep is safer than ps | grep | awk
 if pids=$(pgrep -x sshd); then echo &quot;sshd PIDs: $pids&quot;; else echo &quot;sshd not running&quot;; fi
 </code></pre>
+<p><strong>Predict first.</strong> Which commands in the report only read information, and does the script change the machine? <details><summary>Check your prediction</summary><code>df</code>, <code>free</code>, <code>nproc</code>, <code>uptime</code> and <code>ps</code> only read. The script changes nothing, which makes it safe to run anywhere.</details></p>
+<p><strong>Trace it.</strong>
+1. Disk usage of the root filesystem.
+2. Memory and swap in human units.
+3. Core count and load average.
+4. Top memory users from <code>ps</code>.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">df -h ___
+free ___
+echo &quot;cores: $(___)&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>/</code>, <code>-h</code>, <code>nproc</code></details>
 <h2>Try it</h2><p>Run <code>today=$(date +%F); echo "Today is $today"</code> in your terminal. It prints today's date in year-month-day form.</p>
 <h2>Exercise</h2><p>Use the value of PORT, or 8080 when PORT is not set.</p><pre tabindex="0"><code>echo &quot;${PORT___8080}&quot;</code></pre><p class="hint">Hint: A colon followed by a dash gives a default value.</p>
 <p class="cta"><a class="btn" href="../../#scripting/variables-and-quotes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

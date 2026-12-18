@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
 <article><h1>Wi-Fi fundamentals: standards, bands and channels</h1>
 <p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Wi-Fi is radio shared by everyone nearby. Standards set speed, bands set range versus capacity, and channels are lanes that neighbours should not share if they can avoid it.</p></div>
 <div class="lead"><p>Wi-Fi is the 802.11 family of wireless LAN standards. Newer generations mean more speed and capacity: <strong>802.11n (Wi-Fi 4)</strong> used 2.4 and 5 GHz, <strong>802.11ac (Wi-Fi 5)</strong> is 5 GHz, <strong>802.11ax (Wi-Fi 6/6E)</strong> adds efficiency in crowded places and the 6 GHz band, and <strong>802.11be (Wi-Fi 7)</strong> raises speed and latency performance further. Older standards (b, g) still slow down a cell when they are allowed.</p>
 <p>Bands trade range against speed. <strong>2.4 GHz</strong> travels farther and through walls but has only three non-overlapping 20 MHz channels (1, 6 and 11) and is crowded by other devices. <strong>5 GHz</strong> has many more channels and more speed with less range. <strong>6 GHz</strong> is cleaner still. A <strong>BSS</strong> is one access point and its clients, identified by a <strong>BSSID</strong> (the AP radio's MAC); several APs sharing one <strong>SSID</strong> (network name) form an <strong>ESS</strong> so clients can <strong>roam</strong>. Quality is judged by <strong>signal strength (RSSI)</strong> and <strong>signal-to-noise ratio (SNR)</strong>; aim for around -67 dBm or better in work areas with SNR above 25 dB as a common planning target. Wi-Fi is <strong>half duplex</strong> and shared: every client in range of a channel takes turns, so capacity per user falls as more join.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A client associates with an access point. | The AP bridges it to the wired network. | A controller (or cloud) manages many APs. | Frames reach the switch and the LAN. -->
 <!-- ex: 5,6 -->
 <!-- q: Which three 2.4 GHz channels do not overlap? | channels = [1, ___, 11]
-print(channels) | 6 | Spaced five channels apart. --></div>
+print(channels) | 6 | Spaced five channels apart. -->
+
+<!-- simple: Wi-Fi is radio shared by everyone nearby. Standards set speed, bands set range versus capacity, and channels are lanes that neighbours should not share if they can avoid it. -->
+<!-- deep: 2.4 GHz travels farther through walls but has only three non-overlapping 20 MHz channels (1, 6, 11) in most regions. 5 GHz and 6 GHz have more channels and capacity but shorter range. Newer standards (Wi-Fi 5, 6, 6E, 7) add speed and efficiency. --></div>
 <p>Wi-Fi is the 802.11 family of wireless LAN standards. Newer generations mean more speed and capacity: <strong>802.11n (Wi-Fi 4)</strong> used 2.4 and 5 GHz, <strong>802.11ac (Wi-Fi 5)</strong> is 5 GHz, <strong>802.11ax (Wi-Fi 6/6E)</strong> adds efficiency in crowded places and the 6 GHz band, and <strong>802.11be (Wi-Fi 7)</strong> raises speed and latency performance further. Older standards (b, g) still slow down a cell when they are allowed.</p>
 <p>Bands trade range against speed. <strong>2.4 GHz</strong> travels farther and through walls but has only three non-overlapping 20 MHz channels (1, 6 and 11) and is crowded by other devices. <strong>5 GHz</strong> has many more channels and more speed with less range. <strong>6 GHz</strong> is cleaner still. A <strong>BSS</strong> is one access point and its clients, identified by a <strong>BSSID</strong> (the AP radio's MAC); several APs sharing one <strong>SSID</strong> (network name) form an <strong>ESS</strong> so clients can <strong>roam</strong>. Quality is judged by <strong>signal strength (RSSI)</strong> and <strong>signal-to-noise ratio (SNR)</strong>; aim for around -67 dBm or better in work areas with SNR above 25 dB as a common planning target. Wi-Fi is <strong>half duplex</strong> and shared: every client in range of a channel takes turns, so capacity per user falls as more join.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>2.4 GHz travels farther through walls but has only three non-overlapping 20 MHz channels (1, 6, 11) in most regions. 5 GHz and 6 GHz have more channels and capacity but shorter range. Newer standards (Wi-Fi 5, 6, 6E, 7) add speed and efficiency.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Access point → Controller → Wired LAN. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Plan 2.4 GHz channels and estimate signal loss</h3><p>Find which Wi-Fi channels overlap, then estimate signal strength with the free-space loss formula plus wall losses. The figures are planning approximations, not a substitute for a site survey.</p>
@@ -68,6 +73,16 @@ for band, f in [(&quot;2.4 GHz&quot;, 2437), (&quot;5 GHz&quot;, 5200)]:
     print(f&quot;{band}: 10 m open {rssi(20, 10, f):6.1f} dBm | 20 m + 2 walls {rssi(20, 20, f, walls=2):6.1f} dBm&quot;)
 </code></pre>
 <p>Expected: channels 1, 6 and 11, and 5 GHz weaker than 2.4 GHz at the same distance by about 6 to 7 dB, which is why 5 GHz needs more APs for the same coverage.</p>
+<p><strong>Predict first.</strong> Which three 2.4 GHz channels do not overlap, and which signal is stronger at 10 m? <details><summary>Check your prediction</summary>Channels 1, 6 and 11. At 10 m open space the 2.4 GHz signal was -40.2 dBm against -46.8 dBm at 5 GHz, so 2.4 GHz is stronger. With walls it weakens by their losses. Planning figures only.</details></p>
+<p><strong>Trace it.</strong>
+1. Channels 5 apart overlap.
+2. Pick greedily with at least 5 apart.
+3. Compute free-space loss.
+4. Subtract wall losses.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if abs(ch - chosen) &gt;= ___: ok
+</code></pre>
+<details><summary>Check the blanks</summary><code>5</code></details>
 <h3>VLANs and a bridge on a Linux machine</h3><p>Make a tagged sub-interface and a software switch with iproute2. Try it inside a virtual machine, not on a production server.</p>
 <pre tabindex="0"><code class="language-bash">sudo ip link add link eth0 name eth0.10 type vlan id 10     # tagged sub-interface for VLAN 10
 sudo ip addr add 10.0.10.2/24 dev eth0.10
@@ -80,6 +95,16 @@ bridge vlan show                                            # VLAN membership pe
 sudo ip link del eth0.10                                    # clean up
 </code></pre>
 <p>Not run here: it changes network interfaces and needs root and spare NICs. Use a virtual machine and replace eth0 and eth1 with your interface names.</p>
+<p><strong>Predict first.</strong> Which command creates a tagged sub-interface for VLAN 10? <details><summary>Check your prediction</summary><code>ip link add link eth0 name eth0.10 type vlan id 10</code>. Not run here: it needs root, a real interface and a VM. A bridge then joins interfaces into a software switch.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the VLAN interface.
+2. Bring it up.
+3. Create a bridge.
+4. Attach interfaces to the bridge.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ip link add link eth0 name eth0.10 type ___ id 10
+</code></pre>
+<details><summary>Check the blanks</summary><code>vlan</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which three 2.4 GHz channels do not overlap?</p><pre tabindex="0"><code>channels = [1, ___, 11]
 print(channels)</code></pre><p class="hint">Hint: Spaced five channels apart.</p>

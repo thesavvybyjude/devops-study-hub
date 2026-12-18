@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">7. Network Troubleshooting: ARP, DHCP and the Path of a URL</a></nav>
 <article><h1>HTTP, proxies and the 502 versus 504 split</h1>
 <p class="meta">Module 7 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>HTTP status codes tell you who is complaining. 4xx means the request was wrong (401 and 403 are about identity and permission, 404 is not found, 429 is too many requests). 5xx means the server side failed. When a proxy or load balancer sits in front, two codes matter: <strong>502 Bad Gateway</strong> means the proxy could not get a valid reply from the application (it refused, crashed or sent garbage), and <strong>504 Gateway Timeout</strong> means the application was too slow and the proxy gave up waiting. A 502 usually points to a crashed or unreachable app. A 504 points to a slow app, a slow database or a proxy timeout set too low.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Status codes say who is unhappy. 4xx means 'your request was wrong'. 5xx means 'our side broke'. When a middleman sits in front, 502 means the middleman got a bad answer and 504 means the answer never came in time.</p></div>
+<div class="lead"><p>HTTP status codes tell you who is complaining. 4xx means the request was wrong (401 and 403 are about identity and permission, 404 is not found, 429 is too many requests). 5xx means the server side failed. When a proxy or load balancer sits in front, two codes matter: <strong>502 Bad Gateway</strong> means the proxy could not get a valid reply from the application (it refused, crashed or sent garbage), and <strong>504 Gateway Timeout</strong> means the application was too slow and the proxy gave up waiting. A 502 usually points to a crashed or unreachable app. A 504 points to a slow app, a slow database or a proxy timeout set too low.</p>
+<!-- simple: Status codes say who is unhappy. 4xx means 'your request was wrong'. 5xx means 'our side broke'. When a middleman sits in front, 502 means the middleman got a bad answer and 504 means the answer never came in time. -->
+<!-- deep: 401 means authentication is missing, 403 permission is denied, 404 not found, 429 rate limited. 502 Bad Gateway is an invalid response from the upstream, often a crashed or wrongly addressed backend. 504 Gateway Timeout means the upstream was too slow or unreachable. Look at the proxy and upstream logs, not just the client. --></div>
 <p>HTTP status codes tell you who is complaining. 4xx means the request was wrong (401 and 403 are about identity and permission, 404 is not found, 429 is too many requests). 5xx means the server side failed. When a proxy or load balancer sits in front, two codes matter: <strong>502 Bad Gateway</strong> means the proxy could not get a valid reply from the application (it refused, crashed or sent garbage), and <strong>504 Gateway Timeout</strong> means the application was too slow and the proxy gave up waiting. A 502 usually points to a crashed or unreachable app. A 504 points to a slow app, a slow database or a proxy timeout set too low.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>401 means authentication is missing, 403 permission is denied, 404 not found, 429 rate limited. 502 Bad Gateway is an invalid response from the upstream, often a crashed or wrongly addressed backend. 504 Gateway Timeout means the upstream was too slow or unreachable. Look at the proxy and upstream logs, not just the client.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Proxy → App. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Time every step of an HTTP request</h3><p><code>curl -w</code> prints the time spent in each phase. A large <code>time_namelookup</code>, <code>time_connect</code> or <code>time_appconnect</code> points to DNS, TCP or TLS. A large gap between <code>time_starttransfer</code> and <code>time_appconnect</code> points to the application.</p>
@@ -44,6 +48,16 @@ total:     %{time_total}
 status:    %{http_code}
 '
 </code></pre>
+<p><strong>Predict first.</strong> If <code>time_namelookup</code> is large and the rest are small, which step is slow? <details><summary>Check your prediction</summary>DNS. A large <code>time_connect</code> points at TCP, <code>time_appconnect</code> at TLS and a big gap before the first byte at the application. Not run here: it needs a real URL.</details></p>
+<p><strong>Trace it.</strong>
+1. Fetch the URL, discarding the body.
+2. Print each timing variable.
+3. Compare them in order.
+4. Blame the biggest jump.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -s -o /dev/null -w 'dns %{time_namelookup}\n' ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>https://example.com</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which code means the upstream was too slow?</p><pre tabindex="0"><code>HTTP ___</code></pre><p class="hint">Hint: Gateway timeout.</p>
 <p class="cta"><a class="btn" href="../../#network-troubleshooting/502-versus-504">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

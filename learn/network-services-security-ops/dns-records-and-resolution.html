@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>DNS records and resolution</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>DNS is a chain of phone books. Your resolver asks the root, then the top-level domain, then the owner's server, and remembers each answer for a set time so it need not ask again.</p></div>
 <div class="lead"><p><strong>DNS</strong> translates names to addresses through a hierarchy. A client asks a <strong>recursive resolver</strong> (your ISP, company or a public service), which asks a <strong>root server</strong>, then the <strong>TLD server</strong> (.ng, .com), then the domain's <strong>authoritative server</strong>, and caches each answer for its <strong>TTL</strong>. A hosts file or local cache is checked first. Record types: <strong>A</strong> (name to IPv4), <strong>AAAA</strong> (name to IPv6), <strong>CNAME</strong> (alias to another name; cannot sit at the zone apex), <strong>MX</strong> (mail servers with priority, lower number first), <strong>NS</strong> (the zone's name servers), <strong>PTR</strong> (address back to name, for reverse lookups), <strong>TXT</strong> (free text: SPF, DKIM, verification) and <strong>SOA</strong> (zone details and timers).</p>
 <p>DNS is the cause of many outages that look like network faults: a TTL set too high delays a migration, a missing PTR breaks mail reputation, a stale cache serves the old address. Check with <code>dig</code> and compare the authoritative answer with the resolver's answer. DNS also needs defending: restrict who may use your resolver (open resolvers are abused for amplification attacks), enable <strong>DNSSEC</strong> to sign answers, and consider DNS over HTTPS or TLS to protect queries from eavesdroppers.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The client asks its resolver. | The resolver follows root and TLD referrals. | The authoritative server answers. | The resolver caches the result for the TTL. -->
 <!-- ex: 1,2 -->
 <!-- q: Which DNS record type maps a name to an IPv6 address? | record = '___'
-print(record) | AAAA | Four As. --></div>
+print(record) | AAAA | Four As. -->
+
+<!-- simple: DNS is a chain of phone books. Your resolver asks the root, then the top-level domain, then the owner's server, and remembers each answer for a set time so it need not ask again. -->
+<!-- deep: A recursive resolver walks root, TLD, then the authoritative server. Record types: A and AAAA (addresses), CNAME (alias), MX (mail, with priority), TXT (text, used by SPF), NS and PTR. The TTL sets how long an answer is cached; an NXDOMAIN means the name does not exist. --></div>
 <p><strong>DNS</strong> translates names to addresses through a hierarchy. A client asks a <strong>recursive resolver</strong> (your ISP, company or a public service), which asks a <strong>root server</strong>, then the <strong>TLD server</strong> (.ng, .com), then the domain's <strong>authoritative server</strong>, and caches each answer for its <strong>TTL</strong>. A hosts file or local cache is checked first. Record types: <strong>A</strong> (name to IPv4), <strong>AAAA</strong> (name to IPv6), <strong>CNAME</strong> (alias to another name; cannot sit at the zone apex), <strong>MX</strong> (mail servers with priority, lower number first), <strong>NS</strong> (the zone's name servers), <strong>PTR</strong> (address back to name, for reverse lookups), <strong>TXT</strong> (free text: SPF, DKIM, verification) and <strong>SOA</strong> (zone details and timers).</p>
 <p>DNS is the cause of many outages that look like network faults: a TTL set too high delays a migration, a missing PTR breaks mail reputation, a stale cache serves the old address. Check with <code>dig</code> and compare the authoritative answer with the resolver's answer. DNS also needs defending: restrict who may use your resolver (open resolvers are abused for amplification attacks), enable <strong>DNSSEC</strong> to sign answers, and consider DNS over HTTPS or TLS to protect queries from eavesdroppers.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A recursive resolver walks root, TLD, then the authoritative server. Record types: A and AAAA (addresses), CNAME (alias), MX (mail, with priority), TXT (text, used by SPF), NS and PTR. The TTL sets how long an answer is cached; an NXDOMAIN means the name does not exist.</p></div>
 <p class="flow"><b>The animation shows:</b> Ask resolver → Root and TLD → Authoritative → Cache the answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A DNS resolver with a cache</h3><p>A tiny zone, a recursive lookup that follows CNAMEs, MX records sorted by priority, and a TTL cache driven by a fake clock.</p>
@@ -79,6 +84,16 @@ print(&quot;MX in priority order:&quot;, r.lookup(&quot;example.ng&quot;, &quot;
 print(&quot;missing name -&gt;&quot;, r.lookup(&quot;nope.example.ng&quot;, &quot;A&quot;))
 </code></pre>
 <p>Expected: the CNAME is followed to the A record, the second lookup is cached, the 60 second record is fetched again after 61 seconds, MX records are listed lowest priority number first, and an unknown name returns NXDOMAIN.</p>
+<p><strong>Predict first.</strong> Why does the third lookup make a new authoritative query? <details><summary>Check your prediction</summary>Because 61 seconds passed and the cached answer's TTL was 60 seconds, so it expired. The second lookup came from the cache and the count stayed at 2. I ran it and it printed that, plus NXDOMAIN for a missing name.</details></p>
+<p><strong>Trace it.</strong>
+1. Look in the cache first.
+2. If missing or expired, ask the zone.
+3. Follow CNAMEs.
+4. Store with an expiry time.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if entry and now &lt; entry.___: return entry.value
+</code></pre>
+<details><summary>Check the blanks</summary><code>expires</code></details>
 <h3>Check a sender against an SPF record</h3><p>Parse an SPF TXT record and decide whether a sending IP is allowed. (Includes and redirects are skipped in this simplified version.)</p>
 <pre tabindex="0"><code class="language-python">import ipaddress
 
@@ -99,6 +114,16 @@ for ip in (&quot;203.0.113.55&quot;, &quot;198.51.100.7&quot;, &quot;192.0.2.1&q
     print(ip, &quot;-&gt;&quot;, check_spf(SPF, ip))
 </code></pre>
 <p>Expected: the first two addresses pass, and an unlisted address fails because the record ends in -all (a hard fail).</p>
+<p><strong>Predict first.</strong> Why does 192.0.2.1 fail? <details><summary>Check your prediction</summary>It matches no ip4 mechanism, so the record's final rule for everyone else applies, and it printed fail. The first two IPs matched an ip4 network and an ip4 address. Includes and redirects are skipped in this simplified version.</details></p>
+<p><strong>Trace it.</strong>
+1. Split the record into terms.
+2. Check each ip4 against the sender.
+3. First match decides.
+4. Otherwise apply the default.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if ip in ipaddress.ip_network(value, strict=___): return 'pass'
+</code></pre>
+<details><summary>Check the blanks</summary><code>False</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which DNS record type maps a name to an IPv6 address?</p><pre tabindex="0"><code>record = &#x27;___&#x27;
 print(record)</code></pre><p class="hint">Hint: Four As.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>Distance-vector routing: RIP and Bellman-Ford</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>In distance-vector routing, routers gossip with neighbours: 'I can reach X in 2 steps'. News travels slowly, and bad news can bounce back and forth, so counting creeps upward until a limit stops it.</p></div>
 <div class="lead"><p>In <strong>distance-vector</strong> routing every router tells its <strong>neighbours</strong> what it knows: for each destination, a distance (metric) and a direction (vector). A router adds the cost of the link to each received distance, keeps the best, and passes on its updated table. This is the <strong>Bellman-Ford</strong> algorithm spread across routers. <strong>RIP</strong> is the classic example: its metric is <strong>hop count</strong>, the maximum is <strong>15</strong> (16 means unreachable), and it sends updates every 30 seconds. It is simple and light but slow to adapt and unsuited to large networks.</p>
 <p>The flaw is <strong>count to infinity</strong>. If a link fails, two neighbours can keep swapping a stale route, each raising the metric by one per round until it reaches the limit. Fixes: <strong>split horizon</strong> (never advertise a route back out of the interface you learned it on), <strong>route poisoning</strong> (advertise a failed route as 16), <strong>poison reverse</strong>, <strong>hold-down timers</strong> and <strong>triggered updates</strong> (send changes immediately). Because routers know only what neighbours tell them, distance-vector is sometimes called 'routing by rumour'.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A router hears its neighbour's table. | It adds the link cost. | It keeps the best route. | It passes the result to its own neighbours. -->
 <!-- ex: 2 -->
 <!-- q: What hop count means 'unreachable' in RIP? | unreachable = ___
-print(unreachable) | 16 | The maximum usable is 15. --></div>
+print(unreachable) | 16 | The maximum usable is 15. -->
+
+<!-- simple: In distance-vector routing, routers gossip with neighbours: 'I can reach X in 2 steps'. News travels slowly, and bad news can bounce back and forth, so counting creeps upward until a limit stops it. -->
+<!-- deep: RIP uses hop count with 16 as infinity and shares its table with neighbours (Bellman-Ford). Count to infinity happens when stale routes bounce between routers. Split horizon, poison reverse and hold-down timers limit it. --></div>
 <p>In <strong>distance-vector</strong> routing every router tells its <strong>neighbours</strong> what it knows: for each destination, a distance (metric) and a direction (vector). A router adds the cost of the link to each received distance, keeps the best, and passes on its updated table. This is the <strong>Bellman-Ford</strong> algorithm spread across routers. <strong>RIP</strong> is the classic example: its metric is <strong>hop count</strong>, the maximum is <strong>15</strong> (16 means unreachable), and it sends updates every 30 seconds. It is simple and light but slow to adapt and unsuited to large networks.</p>
 <p>The flaw is <strong>count to infinity</strong>. If a link fails, two neighbours can keep swapping a stale route, each raising the metric by one per round until it reaches the limit. Fixes: <strong>split horizon</strong> (never advertise a route back out of the interface you learned it on), <strong>route poisoning</strong> (advertise a failed route as 16), <strong>poison reverse</strong>, <strong>hold-down timers</strong> and <strong>triggered updates</strong> (send changes immediately). Because routers know only what neighbours tell them, distance-vector is sometimes called 'routing by rumour'.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>RIP uses hop count with 16 as infinity and shares its table with neighbours (Bellman-Ford). Count to infinity happens when stale routes bounce between routers. Split horizon, poison reverse and hold-down timers limit it.</p></div>
 <p class="flow"><b>The animation shows:</b> Learn from neighbour → Add link cost → Keep best → Advertise onward. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Distance vector and count to infinity</h3><p>A line of three routers A, B, C with a network X attached to C. Then X's link fails. Without split horizon the stale route bounces between B and C and the metric climbs to 16; with split horizon it is removed at once.</p>
@@ -72,6 +77,16 @@ print(&quot;without split horizon:&quot;); run(False)
 print(&quot;with split horizon:&quot;); run(True)
 </code></pre>
 <p>Expected: without split horizon the metrics for B and C climb one step per round (a loop between B and C) until they reach 16 after many rounds; with split horizon the failure spreads in two rounds.</p>
+<p><strong>Predict first.</strong> Why does split horizon converge in 2 rounds when plain distance-vector takes 14? <details><summary>Check your prediction</summary>Split horizon stops a router advertising a route back to the neighbour it learned it from, so the stale route cannot bounce. I ran it: 14 rounds without it and 2 with it.</details></p>
+<p><strong>Trace it.</strong>
+1. X's link fails.
+2. B and C still believe A or each other.
+3. Without split horizon they trade a rising distance.
+4. With it, the bounce is blocked.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if learned_from == neighbour: skip  # ___ horizon
+</code></pre>
+<details><summary>Check the blanks</summary><code>split</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What hop count means &#x27;unreachable&#x27; in RIP?</p><pre tabindex="0"><code>unreachable = ___
 print(unreachable)</code></pre><p class="hint">Hint: The maximum usable is 15.</p>

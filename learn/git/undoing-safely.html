@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Undoing things safely</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Pick the tool by how far the change has travelled. Uncommitted edit: <code>git restore file</code>. Staged by mistake: <code>git restore --staged file</code>. Last commit message wrong and not yet pushed: <code>git commit --amend</code>. Bad commit already shared: <code>git revert &lt;hash&gt;</code>, which adds a new commit that cancels it and is safe for shared branches. <code>git reset --hard &lt;hash&gt;</code> moves your branch back and discards work; it is destructive, so avoid it on shared branches. If you do lose commits, <code>git reflog</code> lists every place HEAD has been, and you can reset or cherry-pick back to one. Correction to some older videos that present <code>reset --hard</code> as the normal way to go back: prefer <code>revert</code> when others may have the commits.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Undoing depends on how far the mistake has travelled. If it is only in your files, restore them. If you staged it, unstage it. If you committed but have not pushed, amend. If it is already shared, add a new commit that reverses it.</p></div>
+<div class="lead"><p>Pick the tool by how far the change has travelled. Uncommitted edit: <code>git restore file</code>. Staged by mistake: <code>git restore --staged file</code>. Last commit message wrong and not yet pushed: <code>git commit --amend</code>. Bad commit already shared: <code>git revert &lt;hash&gt;</code>, which adds a new commit that cancels it and is safe for shared branches. <code>git reset --hard &lt;hash&gt;</code> moves your branch back and discards work; it is destructive, so avoid it on shared branches. If you do lose commits, <code>git reflog</code> lists every place HEAD has been, and you can reset or cherry-pick back to one. Correction to some older videos that present <code>reset --hard</code> as the normal way to go back: prefer <code>revert</code> when others may have the commits.</p>
+<!-- simple: Undoing depends on how far the mistake has travelled. If it is only in your files, restore them. If you staged it, unstage it. If you committed but have not pushed, amend. If it is already shared, add a new commit that reverses it. -->
+<!-- deep: <code>git restore file</code> discards unstaged edits, <code>git restore --staged file</code> unstages, <code>git commit --amend</code> rewrites the last unpushed commit, <code>git revert &lt;hash&gt;</code> adds a new commit that undoes an earlier one and is safe for shared history. <code>git reset --hard</code> destroys uncommitted work and needs care. The reflog can often recover lost commits. --></div>
 <p>Mistakes in Git are like spills. A small spill needs a paper towel, not a mop and a new floor. The trick is to pick the lightest tool for how far the mistake has travelled.</p>
 <ul>
 <li>Edited a file and regret it, nothing staged yet? <code>git restore &lt;file&gt;</code> throws the edit away.</li>
@@ -41,6 +44,7 @@
 <p><code>git reset --hard &lt;hash&gt;</code> is the heavy mop. It moves your branch back and discards work. Avoid it on shared branches.</p>
 <p>If you do lose a commit, do not panic. <code>git reflog</code> lists every place <code>HEAD</code> has been, even 'lost' ones. You can reset or cherry-pick back to one of them. Uncommitted work, however, cannot be recovered.</p>
 <p>When a rewritten branch of your own must be pushed, use <code>git push --force-with-lease</code>, never plain <code>--force</code>, and never on <code>main</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>git restore file</code> discards unstaged edits, <code>git restore --staged file</code> unstages, <code>git commit --amend</code> rewrites the last unpushed commit, <code>git revert &lt;hash&gt;</code> adds a new commit that undoes an earlier one and is safe for shared history. <code>git reset --hard</code> destroys uncommitted work and needs care. The reflog can often recover lost commits.</p></div>
 <p class="flow"><b>The animation shows:</b> Working dir → Staging → Local commit → Shared remote → git reflog. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Undo mistakes safely</h3><p>Pick the least destructive command that fits.</p>
@@ -52,6 +56,17 @@ git reflog                           # every position HEAD has held, even &quot;
 git reset --hard HEAD@{2}            # jump back to a reflog entry (destructive to uncommitted work)
 git push --force-with-lease          # only if you must rewrite YOUR OWN pushed branch; never on main
 </code></pre>
+<p><strong>Predict first.</strong> Which undo command is safe for a commit that is already on GitHub? <details><summary>Check your prediction</summary><code>git revert &lt;hash&gt;</code>, which adds a new commit reversing the old one without rewriting shared history. <code>--amend</code> and <code>reset</code> rewrite history.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>restore</code> discards unstaged edits.
+2. <code>restore --staged</code> unstages.
+3. <code>--amend</code> rewrites the last unpushed commit.
+4. <code>revert</code> adds an undo commit.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git restore ___ calc.sh
+git ___ 3f2a1bc
+</code></pre>
+<details><summary>Check the blanks</summary><code>--staged</code>, <code>revert</code></details>
 <h2>Try it</h2><p>In a practice repo, make a commit, then run <code>git revert HEAD --no-edit</code> and <code>git log --oneline</code>. You should see the original commit and a new one named Revert, with nothing deleted.</p>
 <h2>Exercise</h2><p>Undo the commit 3f2a1bc safely on a shared branch by adding a new cancelling commit.</p><pre tabindex="0"><code>git ___ 3f2a1bc</code></pre><p class="hint">Hint: The word means &#x27;turn back&#x27;, and it does not rewrite history.</p>
 <p class="cta"><a class="btn" href="../../#git/undoing-safely">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

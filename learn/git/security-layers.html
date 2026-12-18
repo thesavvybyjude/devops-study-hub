@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Repository security layers</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Defence in depth for secrets, weakest to strongest: <code>.gitignore</code> (known filenames like <code>.env</code>), pre-commit hooks (patterns inside any file, local), history scans (periodic, covers old commits), and CI scanning on every pull request (cannot be skipped). On top of that sit access control (least privilege roles), branch protection, CODEOWNERS and automated dependency updates (Dependabot). No single layer is enough; the combination is.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Protecting secrets works in layers, from weakest to strongest: ignore files, local hooks, history scans and CI scans. If a secret is ever committed, treat it as leaked: rotate it first, clean history second.</p></div>
+<div class="lead"><p>Defence in depth for secrets, weakest to strongest: <code>.gitignore</code> (known filenames like <code>.env</code>), pre-commit hooks (patterns inside any file, local), history scans (periodic, covers old commits), and CI scanning on every pull request (cannot be skipped). On top of that sit access control (least privilege roles), branch protection, CODEOWNERS and automated dependency updates (Dependabot). No single layer is enough; the combination is.</p>
+<!-- simple: Protecting secrets works in layers, from weakest to strongest: ignore files, local hooks, history scans and CI scans. If a secret is ever committed, treat it as leaked: rotate it first, clean history second. -->
+<!-- deep: <code>.gitignore</code> only protects known file names. A pre-commit hook scans content locally but can be skipped. A history scan finds old leaks. CI scanning on every pull request cannot be bypassed by a developer. Add branch protection and least-privilege access for the rest, and remember clones and forks may already hold a leaked value. --></div>
 <p>A castle is not protected by one wall. It has a moat, a wall, a gate and guards, so an attacker who passes one layer meets the next. Secrets in a repository need the same defence in depth.</p>
 <p>Weakest to strongest, the layers are these:</p>
 <ol>
@@ -42,6 +45,7 @@
 <p>On top of these sit least-privilege access, branch protection, <code>CODEOWNERS</code> and Dependabot, which opens pull requests when a dependency has a known vulnerability.</p>
 <p>No single layer is enough, but the combination is. And if a secret does leak, remember the order: <strong>rotate the credential first</strong>, because clones and forks may already hold it. Cleaning history with <code>git filter-repo</code> comes second.</p>
 <p>Commit a <code>.env.example</code> with empty values, and never commit the real <code>.env</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>.gitignore</code> only protects known file names. A pre-commit hook scans content locally but can be skipped. A history scan finds old leaks. CI scanning on every pull request cannot be bypassed by a developer. Add branch protection and least-privilege access for the rest, and remember clones and forks may already hold a leaked value.</p></div>
 <p class="flow"><b>The animation shows:</b> Secret key → .gitignore → Pre-commit → CI scan → main → History scan. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ignore files with .gitignore</h3><p>Keep secrets, dependencies and build output out of the repository. The file must be named exactly <code>.gitignore</code>, sit at the repo root and be committed.</p>
@@ -66,6 +70,19 @@ git check-ignore -v .env   # shows which rule matched
 # A file that was already tracked stays tracked; untrack it without deleting it:
 git rm --cached .env &amp;&amp; git commit -m &quot;chore: stop tracking .env&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does the line <code>!.env.example</code> do? <details><summary>Check your prediction</summary>It re-includes the template: <code>.env.*</code> would ignore it, and the leading <code>!</code> negates that rule so the template can be committed with empty values.</details></p>
+<p><strong>Trace it.</strong>
+1. Ignore real secrets and keys.
+2. Ignore state files.
+3. Keep the example file with a negation.
+4. Commit the ignore file itself.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">.env
+.env.*
+___.env.example
+*.pem
+</code></pre>
+<details><summary>Check the blanks</summary><code>!</code></details>
 <h3>Scan the whole history and wire Gitleaks into CI</h3><p>History scans catch old leaks; the CI job is the last line of defence because developers cannot skip it.</p>
 <pre tabindex="0"><code class="language-bash">gitleaks detect -v                 # scan every commit in the repo (gitleaks must be installed)
 gitleaks detect --source . --exit-code 1   # non-zero exit when leaks are found, for pipelines
@@ -91,6 +108,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # default token, nothing to create
           # GitHub organisations may also need a GITLEAKS_LICENSE secret; personal repos do not
 </code></pre>
+<p><strong>Predict first.</strong> Which command makes Gitleaks return a failing exit code for a pipeline? <details><summary>Check your prediction</summary><code>gitleaks detect --source . --exit-code 1</code> returns non-zero when leaks are found. The CI job is the last line of defence because developers cannot skip it.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan every commit.
+2. Fail the job on a finding.
+3. Run it on each pull request.
+4. Block merging when it fails.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gitleaks ___ -v
+gitleaks detect --source . --exit-code ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>detect</code>, <code>1</code></details>
 <h3>CODEOWNERS and Dependabot</h3><p>Require the right reviewers and get automatic pull requests for vulnerable dependencies.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p .github
 cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
@@ -113,6 +141,19 @@ updates:
     schedule:
       interval: &quot;weekly&quot;
 </code></pre>
+<p><strong>Predict first.</strong> In CODEOWNERS, which rule wins when two patterns match? <details><summary>Check your prediction</summary>The last matching rule. Dependabot opens pull requests for vulnerable dependencies. Not run here: both need GitHub.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the folder.
+2. List patterns and owners.
+3. The last match wins.
+4. The owner is requested for review.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p ___
+cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
+/infra/ @your-username @devops-team
+EOT
+</code></pre>
+<details><summary>Check the blanks</summary><code>.github</code></details>
 <h3>Remove a leaked secret (after rotating it)</h3><p>Step zero is always rotate the credential at the provider. Cleaning history is secondary because clones and forks may already exist.</p>
 <pre tabindex="0"><code class="language-bash"># 1. ROTATE the leaked key at its provider first (AWS, database, API vendor...)
 pipx install git-filter-repo                      # the maintained replacement for filter-branch
@@ -120,6 +161,17 @@ git filter-repo --path secrets.env --invert-paths # rewrite history without that
 git remote add origin git@github.com:YOU/calculator.git   # filter-repo removes the remote on purpose
 git push --force-with-lease --all                 # then ask collaborators to re-clone
 </code></pre>
+<p><strong>Predict first.</strong> What is step zero when a secret is leaked, and why? <details><summary>Check your prediction</summary>Rotate the credential at its provider, because clones and forks may already have the old value. Cleaning history is secondary. Not run here: it rewrites history of a real repository.</details></p>
+<p><strong>Trace it.</strong>
+1. Rotate the credential first.
+2. Use git-filter-repo to remove the file from history.
+3. Force-push and tell collaborators to re-clone.
+4. Add scanning so it cannot happen again.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash"># 1. ___ the leaked key at its provider first
+pipx install git-filter-repo
+</code></pre>
+<details><summary>Check the blanks</summary><code>ROTATE</code></details>
 <h2>Try it</h2><p>Create a <code>.gitignore</code> containing <code>.env</code>, make a file called <code>.env</code>, then run <code>git check-ignore -v .env</code>. Git prints the rule that matched, which proves the file is ignored.</p>
 <h2>Exercise</h2><p>Stop tracking .env but keep the file on your disk.</p><pre tabindex="0"><code>git rm ___ .env</code></pre><p class="hint">Hint: The flag removes it from the index only, the cache of tracked files.</p>
 <p class="cta"><a class="btn" href="../../#git/security-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

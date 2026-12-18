@@ -6,6 +6,7 @@ order: 01
 level: beginner
 time: 6h
 summary: DevOps is a way for developers and operations people to share ownership and automate the road from code to production so software ships faster and breaks less.
+clear: true
 ---
 ## Overview
 DevOps is the combination of culture, habits and automation that joins the people who write software (Dev) with the people who run it (Ops). Instead of developers throwing finished code over a wall and operators struggling to run it, one team shares the goal: small, safe changes reaching real users quickly, with fast feedback when something goes wrong. Tools matter, but they come second. A team with the best pipeline and no trust still ships slowly.
@@ -15,6 +16,14 @@ DevOps sits across the whole software lifecycle, drawn as an infinite loop: plan
 The word also names a job. A DevOps engineer usually does not write the product features. They build and maintain the pipeline and the infrastructure that let developers ship reliably, and they respond when production misbehaves. The honest title is often "the person who removes the manual steps".
 
 After this lesson you will be able to explain DevOps to a non-technical person, name the stages of the lifecycle and what runs in each, describe the key culture ideas (shared ownership, blameless reviews, small batches, flow, feedback), read the four delivery metrics, tell Continuous Integration, Continuous Delivery and Continuous Deployment apart, and build a tiny app with tests, a container and an automated pipeline on your Ubuntu machine using free tools.
+
+**You will be able to:**
+- Explain the wall of confusion and how DevOps culture, practice and automation address it.
+- Walk the lifecycle loop from plan to monitor and say where CI, IaC and shift-left security fit.
+- Run the commit loop, a feature branch and a first CI workflow, and keep secrets out of Git.
+- Name the four DORA metrics and measure two of them from Git data.
+
+**Before you start:** Nothing. You only need a computer you can type commands on. This is the first module of the hub.
 
 ## Why it matters
 **Before DevOps:** a developer commits code to a central repo. Weeks later a sysadmin builds a server by hand, a release engineer copies files onto it, a tester finds that it only worked on the developer's laptop, and operations is blamed when production breaks at night. Each handoff adds waiting time, each team is judged on a different goal (developers on new features, operations on uptime), and releases grow big and rare because every release hurts. Big releases are riskier, so people add more approvals, which makes releases rarer still.
@@ -44,46 +53,82 @@ flowchart LR
 ### The wall of confusion
 Dev is rewarded for change (new features). Ops is rewarded for stability (no outages). Since every change risks stability, the two sides naturally fight. The gap between them is called the wall of confusion. Typical symptoms: "it works on my laptop", missing config files, firewall ports nobody mentioned, tickets that sit for days. DevOps removes the wall by giving both sides one shared goal and shared tools. Analogy: two drivers in a convoy who agree up front on the destination, the speed and what to do if they get separated.
 
+<!-- simple: Developers are paid to change things and operators are paid to keep things steady. Every change risks a breakage, so the two sides pull in opposite directions, with a wall between them. Code is thrown over the wall and problems are thrown back. DevOps is the plan to take the wall down. -->
+<!-- deep: The wall is a mismatch of incentives (change versus stability) plus a mismatch of environments and information. Symptoms include 'works on my laptop', late-night deployments, and blame after outages. Because the cause is structural, fixing it needs shared ownership, shared tooling and fast feedback, not only a new tool. -->
+
 ### What DevOps is, and is not
 DevOps is a culture plus a set of practices plus automation. It is not a single tool, not a job title you can hire to "do DevOps for us", and not the same as having a Jenkins server. A separate "DevOps team" that sits between Dev and Ops is a common anti-pattern because it just adds a third silo. A healthier setup puts the skills inside each product team, with platform engineers building shared tooling those teams can self-serve. Another myth: DevOps means developers get root on production. It means shared responsibility with guardrails, not no rules.
 
+<!-- simple: DevOps is a way of working, not a person or a product. You cannot buy it. Think of it as a team habit: build it, run it and fix it together, with machines doing the boring repeatable parts. -->
+<!-- deep: DevOps combines culture (shared responsibility), practices (small changes, reviews, frequent releases, monitoring) and automation (pipelines, infrastructure as code). Having Jenkins is not DevOps, and a separate team standing between Dev and Ops usually recreates the wall. Roles such as platform engineer exist to build paved roads for others, not to own everyone's deployments. -->
+
 ### The lifecycle loop
 The seven or eight stages: Plan (requirements, backlog), Code (write, review, commit to Git), Build (compile or package into an artifact, usually in CI), Test (unit, integration, security, performance), Release (a versioned artifact approved for use), Deploy (put it on an environment), Operate (run it, scale it, patch it), Monitor (metrics, logs, alerts, user feedback that feed the next Plan). It is a loop, not a line: what you learn in production changes what you plan next. Example: an alert about slow checkouts becomes a ticket in the next sprint.
+
+<!-- simple: The lifecycle is a loop, like a wheel that keeps turning: plan the work, write it, build it, test it, release it, deploy it, run it and watch it. What you learn from watching feeds the next plan. The goal is a wheel that turns quickly and safely. -->
+<!-- deep: Each stage produces something the next consumes: a backlog item, a commit, an artifact, test results, a versioned release, a running deployment, and metrics and logs. Automation links the stages so that the loop time shrinks. Monitoring is part of the loop, not the end of it, because production data decides what to plan next. -->
 
 ### SDLC, Agile and where DevOps fits
 The Software Development Life Cycle (SDLC) is the set of phases every team goes through: requirements, design, build, test, deploy, maintain. Waterfall runs the phases once in order, which made sense when shipping meant pressing CDs. Agile runs them in short cycles (Scrum sprints of two to four weeks, or Kanban flow). Agile speeds up development but often stops at "done in dev". If a test server still takes three weeks to get, your two-week sprint is really a five-week sprint. This is called water-Scrum-fall. DevOps extends agile all the way to production and operation.
 
 Knowing the cast helps you understand where your tasks come from. A business analyst gathers customer needs. A product manager decides priority and timeline. A product owner turns that into epics and stories with acceptance criteria. An architect designs the system (high-level design for scale and availability, low-level design for modules). Developers code, QA tests, a DBA runs databases, and the DevOps engineer provides pipelines and infrastructure. After go-live, a Site Reliability Engineer (SRE) owns reliability: dashboards, alerts and error budgets. A DevOps engineer rarely meets the customer, so requirements reach you as tickets, often "we need a cluster" or "we need a pipeline for this service". Part of the craft is spotting gaps in the delivery path and removing them.
 
+<!-- simple: Waterfall is cooking a banquet in one go and tasting only at the end. Agile is cooking and tasting in small batches so you can adjust. DevOps extends the tasting to the part after cooking: getting the food to the table and keeping it warm. -->
+<!-- deep: The SDLC phases are the same under any method. Waterfall runs them once in order, which delays feedback. Agile runs them in short iterations. DevOps adds release and operations to the iteration so that software that is finished is also live and observed. They complement each other and are not alternatives. -->
+
 ### Environments and promotion
 Code moves through environments of increasing safety: dev (can be unstable, fake data), test or QA (automated and manual testing), staging or pre-prod (a production-like rehearsal, with security equal to production), and prod (real users). Some companies add a DR (disaster recovery) environment. Five clusters are expensive, so many teams run two: a lower cluster for everything non-production and a prod cluster. A rule of thumb: build the artifact once and promote the same artifact through every environment, changing only configuration. That way what you tested is what you ship. Secrets and settings live outside the code (environment variables, a secret store).
+
+<!-- simple: Environments are rooms of rising seriousness. Dev is a messy workshop. Test is a lab. Staging is a full dress rehearsal. Prod is the live show. The same program is promoted from room to room and is never rebuilt on the way. -->
+<!-- deep: Promotion means the same artifact moves forward with only configuration changing, so what you tested is what you ship. Staging should mirror production in shape and security, while using safe data. Differences between environments are a common source of bugs, so keep them small and written down. -->
 
 ### Continuous Integration
 CI means developers merge small changes into the shared mainline many times a day, and every merge automatically triggers a build and a self-testing suite. Goals: find integration problems while they are small, and always have a working version. Martin Fowler's practices include a single source repository, an automated and fast build, a self-testing build, daily commits to mainline, and keeping the build visible to everyone. When the build breaks, fixing it is the team's top priority, ideally within ten minutes. A CI run with no tests only proves the code compiles. Example: a developer opens a pull request, CI runs lint and unit tests, and the result appears on the pull request page before any human reviews it.
 
 Continuous Delivery means every change that passes the pipeline is proven deployable at any time, and a human decides when to press the button. Continuous Deployment goes one step further: every passing change goes to production automatically. Cheat phrase: delivery means you can deploy, deployment means you will deploy. Delivery is the minimum; deployment is optional. Regulated organisations (banks, trading systems) often stay on delivery because of segregation of duties, audit trails and stateful sessions. Stateless web apps are good candidates for full continuous deployment. Safe automation needs fast rollback, small batches, feature flags and canary releases.
 
+<!-- simple: Continuous integration is everyone adding their pages to the same book several times a day and having a robot check that the book still reads well each time. Small additions are easy to fix. A giant merge after weeks is a nightmare. -->
+<!-- deep: CI merges small changes to the mainline frequently and runs an automated build and tests on each merge. The suite must be fast and trustworthy, and a broken mainline is fixed first. The benefit is early detection: integration problems found within minutes cost far less than ones found at release time. -->
+
 ### Infrastructure as Code and configuration management
 Treating servers like pets that you hand-configure creates snowflakes that nobody can recreate. Infrastructure as Code (IaC) describes servers, networks and clusters in text files kept in Git, reviewed like application code, and applied by a tool (Terraform, Ansible, CloudFormation). Config management keeps the state of existing machines consistent. Immutable infrastructure goes further: instead of patching a server in place, you build a new image or container, replace the old one, and throw it away. Benefits: repeatability, easy rollback, and a built-in audit trail. Later lessons cover Terraform and Ansible in depth.
+
+<!-- simple: Instead of clicking through settings on a server and hoping to remember, you write the setup as a recipe in a file. Anyone can cook the same dish again from the recipe. Servers become something you can throw away and rebuild, not pets you nurse. -->
+<!-- deep: Infrastructure as code describes infrastructure in text kept in Git and applied by a tool. Declarative tools (Terraform) state the desired result and compute the difference. Configuration management (Ansible) sets software and files on machines. Benefits: review, repeatability, drift detection and fast recovery. Secrets must stay out of the files. -->
 
 ### Shift left and DevSecOps
 Shifting left means moving quality and security tasks earlier in the lifecycle, where problems are cheaper to fix. Bug fixes cost far more in production than in requirements, although the famous "1x, 10x, 100x" numbers are illustrations, not measurements. DevSecOps is DevOps with security as a shared responsibility rather than a final gate. In practice: pre-commit hooks that block committed secrets, static analysis (SAST) on code, dependency and container scans after the build, dynamic testing (DAST) against a running test copy, and threat modelling at design time. A common misconception: DevSecOps is just adding two or three scanner stages. The real work is culture, early design decisions and fast, clear feedback to developers.
 
+<!-- simple: Shifting left means checking for problems at the start of the road instead of at the end. A typo caught while writing costs seconds; the same typo found by customers costs a lot more. Security works the same way: look early and keep looking. -->
+<!-- deep: Moving checks (tests, scanning, threat modelling, review) earlier cuts the cost of fixing. DevSecOps puts security into the pipeline: secret scanning, dependency scanning, static analysis, image scanning and policy checks, with fast feedback to developers. The '1x, 10x, 100x' figures are an illustration, not a measurement. -->
+
 ### The Three Ways, flow and feedback
 From the novel The Phoenix Project and the book that followed it. First Way: fast flow of work from Dev to Ops to the customer (make work visible, limit work in progress, find the bottleneck). Second Way: short, amplified feedback loops, fixing quality at the source. Third Way: a culture of experimentation and learning from failure. The novel's lessons are practical. Work is invisible until you put it on a board. Too much work in progress slows everything. Improving anywhere except the bottleneck is an illusion. One hero engineer who is in every task (the novel's "Brent") is a single point of failure, so spread the knowledge. Unplanned work (firefighting) is the most destructive kind because it displaces planned work.
 
+<!-- simple: The Three Ways are three habits. First, make work flow smoothly from idea to customer. Second, make feedback fast so mistakes show up quickly. Third, keep learning and practising so the team improves. Think of a good kitchen: orders move, problems are called out at once, and the team reviews every night. -->
+<!-- deep: First Way: flow (visualise work, limit work in progress, find the bottleneck). Second Way: amplify feedback (fast tests, monitoring, alerts that reach the right people). Third Way: continual learning and experimentation (blameless reviews, practice, safe failure). They come from the Phoenix Project and the DevOps Handbook. -->
+
 ### Blameless culture and post-incident reviews
 Complex systems fail through chains of small events, not through one person's mistake. A blameless review asks "how did our system let this happen?" instead of "who did it?". Write down the timeline, the contributing factors, what worked and the follow-up actions with owners. Include near-misses. Avoid two traps: stopping at "we rebooted and it went away" and blame-driven reviews where people hide facts. Wait until the crisis is over before holding the review. Blameless does not mean consequence-free for repeat carelessness; it means the first question is about the system. Developers sharing the on-call roster ("you build it, you run it") makes the learning loop real.
+
+<!-- simple: When something breaks, a good team asks 'how did our system let this happen?' rather than 'who did this?'. People then tell the truth quickly, and the real causes get fixed. It is the difference between a fire investigation and a witch hunt. -->
+<!-- deep: A blameless review records the timeline, contributing factors, what helped, and follow-up actions with owners. Complex failures come from chains of small events, so a single named person is rarely the root cause. Blameless does not mean accountability-free: actions are tracked and checked. -->
 
 ### Measuring DevOps: the four key metrics
 The DORA research program popularised four delivery metrics: deployment frequency (how often you ship), lead time for changes (commit to running in production), change failure rate (share of deployments that cause a problem), and time to restore service (how fast you recover; newer DORA reports call this failed deployment recovery time). The first two measure speed, the last two measure stability. The research finding that matters: elite teams are both faster and more stable, so speed and safety are not a trade-off. Also track MTTD (mean time to detect). Beware of turning metrics into targets: when a metric becomes a goal, people game it.
 
 Before automating, find where the waste is. A value stream map lists each step of your delivery process, the working time inside it and the waiting time between steps. Efficiency equals value-adding time divided by total lead time, and in many organisations it is shockingly low (a few percent), because most of the time is waiting for approvals, environments and handoffs. Run the mapping workshop without blame: no naming and shaming, facts over opinions. Then fix the biggest wait first. This stops you from automating a step that was never the bottleneck.
 
+<!-- simple: Four numbers tell you how a team delivers. How often do you ship? How long from finished code to live? How often does a release break something? How fast do you recover? Fast and stable go together in the best teams. -->
+<!-- deep: The DORA metrics are deployment frequency, lead time for changes, change failure rate and time to restore service. Speed and stability are not a trade-off for high performers: the same practices improve both. Use the numbers to find constraints, not to rank people, because a measure used as a target gets gamed. -->
+
 ### Adopting DevOps in an organisation
 Successful DevOps usually grows like a ripple: one team gets real wins, others copy it. Top-down "DevOps initiatives" without team-level success usually fail. Start where Dev and Ops collide most, which is application deployment, then move earlier (testing, security). Simplify and standardise before you automate: one standard OS, one deployment entry point, one reusable pipeline parameterised by app name. Automation tends to create capacity rather than remove jobs: admins who provisioned servers by hand moved on to cloud and security work. Find the enthusiast in each team and give them credit. Keep the paperwork that matters (ITIL change records, audit trails) but automate it; ITIL and DevOps can coexist when change approval for low-risk changes is automated.
 
 SRE applies software engineering to operations, with service level objectives (SLOs) and error budgets. Platform engineering builds an internal developer platform, self-service paths ("golden paths") that make the right way the easy way. DevSecOps adds security. MLOps adds data versioning, experiment tracking and drift detection for machine learning models. LLMOps adds token cost control, prompt versioning, guardrails and retrieval for language models. AIOps uses AI over logs and alerts to summarise, correlate and suggest root causes, with a human verifying before any action. They all rest on the same DevOps foundation: version control, CI/CD, IaC and monitoring.
+
+<!-- simple: Start with a small win where the pain is highest, then let others copy it. A top-down order to 'do DevOps' fails because nobody has seen it work. A single team that ships calmly becomes the example. -->
+<!-- deep: Pick a pain point (often deployments), automate it with one team, publish the result and share the tooling and lessons. Then expand earlier into testing and security. Measure before and after, and treat culture change as the hard part: leaders must reward collaboration and learning rather than heroics. -->
 
 ## Commands and examples
 ### Check your Ubuntu toolbox
@@ -97,6 +142,21 @@ lsb_release -ds               # your Ubuntu release
 free -h                       # RAM (16 GB is plenty for this site)
 ```
 
+**Predict first.** You run <code>free -h</code>. Does it change anything on the machine? <details><summary>Check your prediction</summary>No. All six commands only read and print: versions, the Ubuntu release and memory. Missing tools print an error but nothing is installed or changed.</details>
+
+**Trace it.**
+1. Each command prints a version or a status.
+2. A missing tool gives 'command not found'.
+3. Nothing is modified.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git ___                # prints the Git version
+docker compose ___     # prints the Compose plugin version
+free ___               # human-readable memory
+```
+<details><summary>Check the blanks</summary><code>--version</code>, <code>version</code>, <code>-h</code></details>
+
 ### Install the basics on Ubuntu
 Use when setting up a fresh machine. Docker's own repository is preferred for current versions, see https://docs.docker.com/engine/install/ubuntu/.
 ```bash
@@ -107,6 +167,22 @@ sudo apt install -y docker.io docker-compose-v2  # engine + compose v2 plugin
 sudo usermod -aG docker "$USER"                  # run docker without sudo (log out and in after)
 ```
 
+**Predict first.** What does <code>usermod -aG docker "$USER"</code> do, and does it take effect in the shell you are using? <details><summary>Check your prediction</summary>It adds your user to the docker group so you can run Docker without sudo. It does not apply to the current shell: you must log out and back in (or start a new login session).</details>
+
+**Trace it.**
+1. <code>apt update</code> refreshes the package lists.
+2. <code>apt install</code> installs the tools and the Docker packages.
+3. <code>usermod -aG</code> appends your user to a group.
+4. A new login makes the group membership active.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___
+sudo apt install -y git curl
+sudo usermod -___ docker "$USER"
+```
+<details><summary>Check the blanks</summary><code>update</code>, <code>aG</code></details>
+
 ### Configure Git identity
 Do this once, because every commit records who made it.
 ```bash
@@ -115,6 +191,21 @@ git config --global user.email "you@example.com"    # use your GitHub noreply ad
 git config --global init.defaultBranch main         # new repos start on main
 git config --global --list                          # confirm
 ```
+
+**Predict first.** You run the four config commands in a fresh account. Which command shows you what was saved? <details><summary>Check your prediction</summary><code>git config --global --list</code> prints the saved name, email and default branch. The other three write values to <code>~/.gitconfig</code>.</details>
+
+**Trace it.**
+1. <code>user.name</code> and <code>user.email</code> are written to the global config.
+2. <code>init.defaultBranch</code> sets the name of the first branch.
+3. <code>--list</code> prints everything in that file.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git config --global user.___ "Your Name"
+git config --global init.defaultBranch ___
+git config --global --___
+```
+<details><summary>Check the blanks</summary><code>name</code>, <code>main</code>, <code>list</code></details>
 
 ### The commit loop
 The daily rhythm of version control: change, stage, commit, push.
@@ -127,6 +218,23 @@ git commit -m "docs: add README"       # store the snapshot with a message sayin
 git log --oneline                      # history, one line per commit
 ```
 
+**Predict first.** After <code>echo "# demo" &gt; README.md</code> and <code>git status</code>, is README.md tracked yet? <details><summary>Check your prediction</summary>No. It is listed as untracked. <code>git add</code> stages it, and <code>git commit</code> stores the snapshot. Only then does <code>git log --oneline</code> show a commit.</details>
+
+**Trace it.**
+1. <code>git init</code> creates the repository.
+2. A new file is untracked until you add it.
+3. <code>git add</code> puts it in the staging area.
+4. <code>git commit -m</code> records the snapshot with a message.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git ___ demo
+git add README.md
+git ___ -m "docs: add README"
+git log --___
+```
+<details><summary>Check the blanks</summary><code>init</code>, <code>commit</code>, <code>oneline</code></details>
+
 ### Work on a feature branch
 Never push features straight to main. Branch, commit, then merge through a pull request.
 ```bash
@@ -138,6 +246,23 @@ git merge --no-ff feature/greeting     # local merge; on GitHub a PR is the bett
 git branch -d feature/greeting         # delete the merged branch
 ```
 
+**Predict first.** Which flag on <code>git merge</code> keeps a merge commit even when a fast-forward is possible, and why does the branch delete use <code>-d</code>? <details><summary>Check your prediction</summary><code>--no-ff</code> forces a merge commit so the branch history is visible. <code>-d</code> deletes a branch only if it has been merged, so unmerged work is protected.</details>
+
+**Trace it.**
+1. <code>switch -c</code> creates and enters the branch.
+2. The commit lands only on the feature branch.
+3. <code>switch main</code> returns to main.
+4. The merge brings the commit in; the branch can then be deleted.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git switch -c ___
+git switch main
+git merge --___ feature/greeting
+git branch -d feature/greeting
+```
+<details><summary>Check the blanks</summary><code>feature/greeting</code>, <code>no-ff</code></details>
+
 ### Keep secrets out of Git
 Use `.env` for local secrets, commit only a template, and ignore the real file.
 ```bash
@@ -147,6 +272,22 @@ echo ".env" >> .gitignore                              # never track the real on
 git add .gitignore .env.example && git commit -m "chore: env template"
 git check-ignore -v .env                               # proves .env is ignored
 ```
+
+**Predict first.** After these commands, which file is committed: <code>.env</code> or <code>.env.example</code>? <details><summary>Check your prediction</summary><code>.env.example</code>, which has keys but no secret values. <code>.env</code> is listed in <code>.gitignore</code>, and <code>git check-ignore -v .env</code> shows the rule that ignores it.</details>
+
+**Trace it.**
+1. <code>.env</code> holds the real values and stays local.
+2. <code>.env.example</code> holds only the keys.
+3. <code>.gitignore</code> tells Git to skip <code>.env</code>.
+4. <code>check-ignore -v</code> proves the rule works.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+echo ".___" >> .gitignore
+git add .gitignore .env.___
+git check-___ -v .env
+```
+<details><summary>Check the blanks</summary><code>env</code>, <code>example</code>, <code>ignore</code></details>
 
 ### A tiny shell script that automates a chore
 Scripts are the first step from manual work to automation. This one checks that tools exist.
@@ -164,6 +305,24 @@ for tool in git docker python3; do
 done
 ```
 
+**Predict first.** If <code>docker</code> is not installed, what does the script print and what exit code does it return? <details><summary>Check your prediction</summary>It prints <code>MISSING docker</code> to stderr and exits with code 1, which stops the loop. Tools before it print OK.</details>
+
+**Trace it.**
+1. <code>set -euo pipefail</code> makes errors stop the script.
+2. The loop tests each tool with <code>command -v</code>.
+3. A found tool prints OK.
+4. A missing tool prints to stderr and exits 1.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+set -___ pipefail
+for tool in git docker python3; do
+  if command -v "$tool" >/dev/null 2>&1; then echo "OK $tool"
+  else echo "MISSING $tool" >&___; exit 1; fi
+done
+```
+<details><summary>Check the blanks</summary><code>euo</code>, <code>2</code></details>
+
 ### Everyday Linux navigation for DevOps
 Cloud servers and CI runners are almost always Linux, so these are daily tools.
 ```bash
@@ -175,6 +334,23 @@ tail -f /var/log/syslog                # follow a log file live (Ctrl+C to stop)
 df -h                                  # disk usage
 ps aux | head                          # running processes
 ```
+
+**Predict first.** What does <code>grep -rn "TODO" .</code> print for each match? <details><summary>Check your prediction</summary>The file name, the line number and the matching line, searching recursively under the current folder. The <code>-r</code> flag recurses and <code>-n</code> adds line numbers.</details>
+
+**Trace it.**
+1. <code>pwd</code> prints where you are.
+2. <code>ls -la</code> lists everything with details.
+3. <code>find</code> searches by name; <code>grep</code> searches inside files.
+4. <code>tail -f</code> follows a growing log until you press Ctrl+C.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pwd
+ls -___
+grep -___ "TODO" .
+tail -___ /var/log/syslog
+```
+<details><summary>Check the blanks</summary><code>la</code>, <code>rn</code>, <code>f</code></details>
 
 ### A first CI workflow with GitHub Actions
 Put this at `.github/workflows/ci.yml`. It runs the tests on every push and pull request. GitHub Actions is free for public repositories and has a monthly free allowance for private ones.
@@ -198,6 +374,25 @@ jobs:
         run: python -m unittest discover -v   # fails the job if any test fails
 ```
 
+**Predict first.** When does this workflow run, and what permission does its token get? <details><summary>Check your prediction</summary>On pushes to main and on every pull request. The token has read-only access to repository contents, which is least privilege.</details>
+
+**Trace it.**
+1. <code>on:</code> lists the triggers.
+2. <code>permissions</code> limits the built-in token.
+3. The job checks out the code and installs Python.
+4. The last step runs the unit tests.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+on:
+  push:
+    branches: [___]
+  ___:
+permissions:
+  contents: ___
+```
+<details><summary>Check the blanks</summary><code>main</code>, <code>pull_request</code>, <code>read</code></details>
+
 ### A minimal Dockerfile
 Containers make the artifact identical on every machine, which removes "works on my machine".
 ```dockerfile
@@ -216,6 +411,24 @@ EXPOSE 8080
 CMD ["python", "app.py"]
 ```
 
+**Predict first.** Why does the Dockerfile set <code>USER 10001</code>, and does <code>EXPOSE</code> publish the port? <details><summary>Check your prediction</summary>Running as a non-root user limits the damage if the app is compromised. <code>EXPOSE</code> only documents the port. Publishing happens with <code>-p</code> at run time.</details>
+
+**Trace it.**
+1. <code>FROM</code> picks a small base image.
+2. <code>WORKDIR</code> and <code>COPY</code> put the app in the image.
+3. <code>USER</code> drops root.
+4. <code>CMD</code> is the default process.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+___ python:3.12-slim
+WORKDIR /app
+COPY app.py .
+___ 10001
+CMD ["python", "app.py"]
+```
+<details><summary>Check the blanks</summary><code>FROM</code>, <code>USER</code></details>
+
 ### Build and run a container locally
 Build once, run anywhere. Port mapping makes the container reachable from the host.
 ```bash
@@ -225,6 +438,23 @@ curl -s localhost:8080/health                      # call the app
 docker logs hello                                  # app output (write logs to stdout)
 docker rm -f hello                                 # stop and delete the container
 ```
+
+**Predict first.** Which command stops and deletes the container in one step, and where should the app write its logs so <code>docker logs</code> shows them? <details><summary>Check your prediction</summary><code>docker rm -f hello</code>. The app should write to standard output so Docker captures it. Not run here: Docker is not available in this workspace.</details>
+
+**Trace it.**
+1. <code>docker build -t</code> builds and tags the image.
+2. <code>docker run -d -p</code> starts it in the background and maps the port.
+3. <code>curl</code> calls the health endpoint.
+4. <code>docker logs</code> reads stdout, then <code>rm -f</code> removes the container.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker build -t hello-api:0.1 .
+docker run -d --name hello -p ___:8080 hello-api:0.1
+docker ___ hello
+docker rm -f hello
+```
+<details><summary>Check the blanks</summary><code>8080</code>, <code>logs</code></details>
 
 ### Compose for a multi-container setup
 Use Compose v2 to describe containers in a file you can commit.
@@ -244,6 +474,26 @@ services:
       retries: 3
 ```
 
+**Predict first.** Does the <code>environment</code> key change the image, or only the running container? <details><summary>Check your prediction</summary>Only the running container. The image stays the same in every environment and configuration is supplied at run time. The healthcheck lets Compose report whether the service is healthy.</details>
+
+**Trace it.**
+1. <code>build: .</code> builds from the local Dockerfile.
+2. <code>ports</code> maps host to container.
+3. <code>environment</code> sets variables at run time.
+4. <code>healthcheck</code> runs a test command at an interval.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+services:
+  api:
+    build: ___
+    ports:
+      - "8080:___"
+    environment:
+      APP_ENV: ___
+```
+<details><summary>Check the blanks</summary><code>.</code>, <code>8080</code>, <code>dev</code></details>
+
 ### Measure your own delivery speed
 A free way to start tracking lead time and deployment frequency from Git tags.
 ```bash
@@ -254,6 +504,21 @@ git tag --sort=creatordate --format='%(creatordate:short) %(refname:short)'   # 
 git log -1 --format=%cI <commit-sha>               # commit time in ISO format
 git for-each-ref --format='%(creatordate:iso8601) %(refname:short)' refs/tags/v0.1.0
 ```
+
+**Predict first.** Which command gives you the number of commits in the last 30 days, and what does lead time need besides that? <details><summary>Check your prediction</summary><code>git log --since="30 days ago" --oneline | wc -l</code>. Lead time needs both a commit time and the time the change reached production, such as a release tag date.</details>
+
+**Trace it.**
+1. Tags mark releases.
+2. <code>git log --since</code> lists recent commits and <code>wc -l</code> counts them.
+3. Tag dates give release times.
+4. Subtracting commit time from release time gives lead time.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git tag -a v0.1.0 -m "first release"
+git log --since="___ days ago" --oneline | wc -___
+```
+<details><summary>Check the blanks</summary><code>30</code>, <code>l</code></details>
 
 ### Simple health check for a rollback decision
 A script a pipeline can call after deploying. A non-zero exit means "roll back".
@@ -270,6 +535,21 @@ echo "unhealthy, roll back" >&2
 exit 1
 ```
 
+**Predict first.** The service answers 500 for all ten attempts. What does the script do? <details><summary>Check your prediction</summary>It tries ten times with a 3-second pause, then prints 'unhealthy, roll back' to stderr and exits 1. A pipeline can read that non-zero exit as a failure and roll back.</details>
+
+**Trace it.**
+1. <code>${1:?}</code> requires the URL argument.
+2. <code>curl -w '%{http_code}'</code> prints only the status.
+3. A 200 prints healthy and exits 0.
+4. After the loop the script exits 1.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || ___)
+[ "$code" = "___" ] && { echo healthy; exit 0; }
+```
+<details><summary>Check the blanks</summary><code>true</code>, <code>200</code></details>
+
 ### Write a blameless review template
 Keep it in the repo so it is easy to fill in after every incident.
 ```bash
@@ -283,6 +563,22 @@ cat > docs/postmortems/TEMPLATE.md <<'TPL'
 ## Action items    owner, due date, ticket link
 TPL
 ```
+
+**Predict first.** Why keep the template in the repository? <details><summary>Check your prediction</summary>Because it is easy to find and fill in right after an incident, versioned with the code, and reviewed like any other file.</details>
+
+**Trace it.**
+1. <code>mkdir -p</code> creates the folder.
+2. <code>cat &gt; file &lt;&lt;'TPL'</code> writes a here-document to the file.
+3. The quoted TPL stops the shell expanding variables.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -___ docs/postmortems
+cat > docs/postmortems/TEMPLATE.md <<'___'
+# Incident: title
+TPL
+```
+<details><summary>Check the blanks</summary><code>p</code>, <code>TPL</code></details>
 
 ## Try it
 ### Lab 1: Map the lifecycle on your own life
@@ -526,6 +822,27 @@ Goal: connect this lesson to the running project: take hello-api from idea to mo
 - [ ] Why was the on-call engineer slow
 
 > Blameless reviews look for contributing factors in the system so people share facts and the failure is not repeated.
+
+### Recall (earlier in this module): what is the main cause of the wall of confusion?
+- [x] Developers are rewarded for change while operators are rewarded for stability
+- [ ] Developers and operators use different keyboards
+- [ ] Servers are too fast
+- [ ] Git cannot store binaries
+> The incentives pull in opposite directions, so each side protects its own goal. Shared ownership and automation remove the conflict.
+
+### Recall (earlier in this module): why is continuous integration done with small, frequent merges?
+- [x] Problems are found while they are small and cheap to fix
+- [ ] It makes the test suite unnecessary
+- [ ] It lets developers skip code review
+- [ ] It removes the need for a mainline
+> Frequent merges plus an automatic build and tests give fast feedback, while giant merges hide problems until they are expensive.
+
+### Recall (earlier in this module): what does infrastructure as code give you that clicking through a console does not?
+- [x] A reviewed, repeatable description that can rebuild the same environment
+- [ ] Faster hardware
+- [ ] A guarantee of no bugs
+- [ ] Free cloud accounts
+> Text files in Git can be reviewed, versioned and re-applied, which makes environments reproducible and drift visible.
 
 ## Cheat sheet
 | Command / term | What it does |

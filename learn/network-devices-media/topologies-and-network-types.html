@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Topologies and network types</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A topology is the shape of the network. A star hangs every device off one centre, which is cheap but the centre is a single point of failure. A full mesh joins every pair, which is tough but the link count explodes.</p></div>
 <div class="lead"><p>A <strong>topology</strong> is a map of how a network is laid out. The <strong>physical topology</strong> is where cables and devices really are; the <strong>logical topology</strong> is how signals flow. They need not match: a wired star can behave logically like a bus. In a <strong>bus</strong> all devices share one cable (cheap, one break stops everyone). A <strong>star</strong> joins every device to a central switch (easy to manage and the standard for LANs, with the switch as a single point of failure). A <strong>ring</strong> passes traffic around a loop. A <strong>full mesh</strong> links every device to every other (very resilient, links grow as n(n-1)/2), while a <strong>partial mesh</strong> adds only the important extra links. <strong>Hybrid</strong> designs mix these.</p>
 <p>Networks are also named by <strong>reach</strong>: <strong>PAN</strong> (personal, Bluetooth), <strong>LAN</strong> (a building), <strong>WLAN</strong> (wireless LAN), <strong>MAN</strong> (a city), <strong>WAN</strong> (between cities or countries), and <strong>SAN</strong> (storage). By <strong>role</strong>, a <strong>client-server</strong> network centralises resources on servers, while <strong>peer-to-peer</strong> lets every machine share its own. Campus designs use a <strong>three-tier</strong> layout (access, distribution, core) and data centres often use <strong>spine-leaf</strong>, where every leaf switch connects to every spine switch for predictable paths.</p>
 <ul>
@@ -43,9 +44,13 @@
 <!-- ex: 6 -->
 <!-- q: How many links does a full mesh of 5 devices need? | n = 5
 links = n * (n - 1) // ___
-print(links) | 2 | Each link was counted twice. --></div>
+print(links) | 2 | Each link was counted twice. -->
+
+<!-- simple: A topology is the shape of the network. A star hangs every device off one centre, which is cheap but the centre is a single point of failure. A full mesh joins every pair, which is tough but the link count explodes. -->
+<!-- deep: Full mesh needs n(n-1)/2 links, so 8 devices need 28 and 32 need 496, while a star needs n. Physical topology is cabling, logical topology is how signals flow. LAN, WAN, MAN and PAN describe size, not shape. --></div>
 <p>A <strong>topology</strong> is a map of how a network is laid out. The <strong>physical topology</strong> is where cables and devices really are; the <strong>logical topology</strong> is how signals flow. They need not match: a wired star can behave logically like a bus. In a <strong>bus</strong> all devices share one cable (cheap, one break stops everyone). A <strong>star</strong> joins every device to a central switch (easy to manage and the standard for LANs, with the switch as a single point of failure). A <strong>ring</strong> passes traffic around a loop. A <strong>full mesh</strong> links every device to every other (very resilient, links grow as n(n-1)/2), while a <strong>partial mesh</strong> adds only the important extra links. <strong>Hybrid</strong> designs mix these.</p>
 <p>Networks are also named by <strong>reach</strong>: <strong>PAN</strong> (personal, Bluetooth), <strong>LAN</strong> (a building), <strong>WLAN</strong> (wireless LAN), <strong>MAN</strong> (a city), <strong>WAN</strong> (between cities or countries), and <strong>SAN</strong> (storage). By <strong>role</strong>, a <strong>client-server</strong> network centralises resources on servers, while <strong>peer-to-peer</strong> lets every machine share its own. Campus designs use a <strong>three-tier</strong> layout (access, distribution, core) and data centres often use <strong>spine-leaf</strong>, where every leaf switch connects to every spine switch for predictable paths.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Full mesh needs n(n-1)/2 links, so 8 devices need 28 and 32 need 496, while a star needs n. Physical topology is cabling, logical topology is how signals flow. LAN, WAN, MAN and PAN describe size, not shape.</p></div>
 <p class="flow"><b>The animation shows:</b> Bus → Star → Mesh → Spine-leaf. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Full mesh versus star: counting links</h3><p>How the cost of a topology grows with the number of devices, and what happens when the centre of a star fails.</p>
@@ -63,6 +68,16 @@ print(&quot;star of 8: pairs that can still talk after the switch fails:&quot;, 
 print(&quot;full mesh of 8 after one cable fails: nearly all&quot;, reachable_pairs_after_centre_fails(&quot;full mesh&quot;, 8), &quot;pairs still have a path&quot;)
 </code></pre>
 <p>Expected: the mesh row at 32 devices shows 496 links against 32 for a star, which is why only partial meshes are built in practice.</p>
+<p><strong>Predict first.</strong> How many links does a full mesh of 16 devices need, and what happens to an 8-device star when the switch fails? <details><summary>Check your prediction</summary>120 links for 16 devices (16 times 15 divided by 2). When the central switch fails in a star of 8, no pair can talk (0 pairs). I ran it and it printed the table.</details></p>
+<p><strong>Trace it.</strong>
+1. Star and ring need n links.
+2. Full mesh needs n(n-1)/2.
+3. Compare for 4, 8, 16, 32.
+4. Think about the single point of failure.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">mesh = n * (n - ___) // 2
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many links does a full mesh of 5 devices need?</p><pre tabindex="0"><code>n = 5
 links = n * (n - 1) // ___

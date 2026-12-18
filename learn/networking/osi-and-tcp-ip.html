@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>The OSI and TCP/IP models</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Think of a stack of envelopes. The message goes inside several wrappers and each wrapper is for a different job: the right program, the right computer, the right wire. When something is wrong you ask which wrapper failed. That is the use of the model: a map for troubleshooting.</p></div>
 <div class="lead"><p>The OSI model describes a request as seven layers; the sender works 7 down to 1, the receiver 1 up to 7. For DevOps, treat it as a troubleshooting map rather than something to memorise at packet level.</p>
 <table>
 <thead>
@@ -85,7 +86,9 @@
 </tr>
 </tbody>
 </table>
-<p>The practical TCP/IP model has four layers (link, internet, transport, application) and folds OSI 5 to 7 into one. Note: TLS does not sit neatly at Layer 6; it runs between the application and TCP. The OSI mapping is a teaching aid, so use it to ask "at which layer is it broken?" (cable or Wi-Fi, IP and route, port and firewall, or app and certificate).</p></div>
+<p>The practical TCP/IP model has four layers (link, internet, transport, application) and folds OSI 5 to 7 into one. Note: TLS does not sit neatly at Layer 6; it runs between the application and TCP. The OSI mapping is a teaching aid, so use it to ask "at which layer is it broken?" (cable or Wi-Fi, IP and route, port and firewall, or app and certificate).</p>
+<!-- simple: Think of a stack of envelopes. The message goes inside several wrappers and each wrapper is for a different job: the right program, the right computer, the right wire. When something is wrong you ask which wrapper failed. That is the use of the model: a map for troubleshooting. -->
+<!-- deep: OSI has seven layers, and TCP/IP has four (link, internet, transport, application). Typical failures map to layers: cables and Wi-Fi (1 and 2), IP and routing (3), ports and firewalls (4), TLS and HTTP errors (5 to 7). Work from the bottom up or the top down, but test one layer at a time so each result narrows the search. --></div>
 <p>Posting a parcel passes through several hands: you write the letter, you seal it in an envelope, the sorting office adds the address, a van carries it and a road makes the trip possible. Each hand only cares about its own job. The OSI model slices a network request the same way into seven layers. The sender works from layer 7 down to layer 1, and the receiver climbs back up.</p>
 <p>You do not need to memorise packet formats. Use the layers as a map for one question: at which layer is it broken? The practical TCP/IP model groups them into four (link, internet, transport and application), which is closer to how real software is built. TLS does not fit one box neatly, because it sits between the application and TCP.</p>
 <table>
@@ -115,6 +118,7 @@
 </tbody>
 </table>
 <p>Work from the bottom up and you will find the fault faster than by guessing. A router lives at layer 3, a switch at layer 2, and a browser at layer 7.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>OSI has seven layers, and TCP/IP has four (link, internet, transport, application). Typical failures map to layers: cables and Wi-Fi (1 and 2), IP and routing (3), ports and firewalls (4), TLS and HTTP errors (5 to 7). Work from the bottom up or the top down, but test one layer at a time so each result narrows the search.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Test reachability with ping and traceroute</h3><p>Work outwards: loopback, gateway, then a public IP, then a name. Each step tells you which layer is broken.</p>
@@ -125,6 +129,19 @@ ping -c 3 example.com       # internet by name (needs DNS)
 traceroute -n example.com   # hops to the target; -n skips slow reverse DNS
 mtr -rwn -c 10 example.com  # ping plus traceroute, as a report (sudo apt install mtr-tiny)
 </code></pre>
+<p><strong>Predict first.</strong> The ping to your gateway works but the ping to <code>example.com</code> fails while <code>1.1.1.1</code> works. Which layer is the likely fault? <details><summary>Check your prediction</summary>DNS. The internet path works because the IP address answers; only name resolution fails. Work outwards in order: loopback, gateway, public IP, then name.</details></p>
+<p><strong>Trace it.</strong>
+1. Loopback tests the local stack.
+2. The gateway test tests your link and local network.
+3. A public IP tests the route to the internet.
+4. A name tests DNS on top of that.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ping -c 3 ___
+ping -c 3 1.1.1.1
+ping -c 3 example.com
+traceroute -___ example.com
+</code></pre>
+<details><summary>Check the blanks</summary><code>127.0.0.1</code>, <code>n</code></details>
 <h2>Try it</h2><p>Run <code>ping -c 3 127.0.0.1</code>, then your gateway, then <code>ping -c 3 1.1.1.1</code>, then <code>ping -c 3 example.com</code>. The first one that fails tells you which layer to inspect.</p>
 <h2>Exercise</h2><p>Fill in the layer number where TCP and ports live.</p><pre tabindex="0"><code>Transport is layer ___</code></pre><p class="hint">Hint: It sits between Network (3) and Session (5).</p>
 <p class="cta"><a class="btn" href="../../#networking/osi-and-tcp-ip">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

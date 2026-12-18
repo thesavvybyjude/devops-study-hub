@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">1. DevOps Introduction &amp; Culture</a></nav>
 <article><h1>Infrastructure as Code and configuration management</h1>
 <p class="meta">Module 1 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Treating servers like pets that you hand-configure creates snowflakes that nobody can recreate. Infrastructure as Code (IaC) describes servers, networks and clusters in text files kept in Git, reviewed like application code, and applied by a tool (Terraform, Ansible, CloudFormation). Config management keeps the state of existing machines consistent. Immutable infrastructure goes further: instead of patching a server in place, you build a new image or container, replace the old one, and throw it away. Benefits: repeatability, easy rollback, and a built-in audit trail. Later lessons cover Terraform and Ansible in depth.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Instead of clicking through settings on a server and hoping to remember, you write the setup as a recipe in a file. Anyone can cook the same dish again from the recipe. Servers become something you can throw away and rebuild, not pets you nurse.</p></div>
+<div class="lead"><p>Treating servers like pets that you hand-configure creates snowflakes that nobody can recreate. Infrastructure as Code (IaC) describes servers, networks and clusters in text files kept in Git, reviewed like application code, and applied by a tool (Terraform, Ansible, CloudFormation). Config management keeps the state of existing machines consistent. Immutable infrastructure goes further: instead of patching a server in place, you build a new image or container, replace the old one, and throw it away. Benefits: repeatability, easy rollback, and a built-in audit trail. Later lessons cover Terraform and Ansible in depth.</p>
+<!-- simple: Instead of clicking through settings on a server and hoping to remember, you write the setup as a recipe in a file. Anyone can cook the same dish again from the recipe. Servers become something you can throw away and rebuild, not pets you nurse. -->
+<!-- deep: Infrastructure as code describes infrastructure in text kept in Git and applied by a tool. Declarative tools (Terraform) state the desired result and compute the difference. Configuration management (Ansible) sets software and files on machines. Benefits: review, repeatability, drift detection and fast recovery. Secrets must stay out of the files. --></div>
 <p>A pet has a name, gets special care, and you are sad when it is ill. Cattle are numbered and identical, and if one is faulty you replace it. Servers you configure by hand become pets, and nobody can ever rebuild them exactly. These are called snowflakes.</p>
 <p><strong>Infrastructure as Code (IaC)</strong> describes servers, networks and clusters in text files kept in Git. You review them like application code, and a tool such as Terraform, Ansible or CloudFormation applies them. The same file always gives the same result.</p>
 <p>Two related ideas:</p>
@@ -40,6 +43,7 @@
 </ul>
 <p>The benefits are repeatability, easy rollback and a built-in audit trail, because every change is a commit with an author and a date.</p>
 <p>You do not need a big tool to take the first step. Any chore you repeat by hand can become a script. The example on this page is a small shell script that checks whether the tools you need exist, and it uses <code>set -euo pipefail</code> so it stops on the first problem instead of carrying on silently.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Infrastructure as code describes infrastructure in text kept in Git and applied by a tool. Declarative tools (Terraform) state the desired result and compute the difference. Configuration management (Ansible) sets software and files on machines. Benefits: review, repeatability, drift detection and fast recovery. Secrets must stay out of the files.</p></div>
 <p class="flow"><b>The animation shows:</b> Infra in Git → IaC tool → Server v1 → Server v2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tiny shell script that automates a chore</h3><p>Scripts are the first step from manual work to automation. This one checks that tools exist.</p>
@@ -55,6 +59,20 @@ for tool in git docker python3; do
   fi
 done
 </code></pre>
+<p><strong>Predict first.</strong> If <code>docker</code> is not installed, what does the script print and what exit code does it return? <details><summary>Check your prediction</summary>It prints <code>MISSING docker</code> to stderr and exits with code 1, which stops the loop. Tools before it print OK.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>set -euo pipefail</code> makes errors stop the script.
+2. The loop tests each tool with <code>command -v</code>.
+3. A found tool prints OK.
+4. A missing tool prints to stderr and exits 1.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">set -___ pipefail
+for tool in git docker python3; do
+  if command -v &quot;$tool&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;OK $tool&quot;
+  else echo &quot;MISSING $tool&quot; &gt;&amp;___; exit 1; fi
+done
+</code></pre>
+<details><summary>Check the blanks</summary><code>euo</code>, <code>2</code></details>
 <h2>Try it</h2><p>Save the script as check-tools.sh, run <code>chmod +x check-tools.sh &amp;&amp; ./check-tools.sh</code>. You should see an OK line for each tool, or a MISSING line and a non-zero exit.</p>
 <h2>Exercise</h2><p>Make the bash script stop on errors, unset variables and failed pipes.</p><pre tabindex="0"><code>set -euo ___</code></pre><p class="hint">Hint: The last option name says what to do when a command inside a pipe fails.</p>
 <p class="cta"><a class="btn" href="../../#intro/infrastructure-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

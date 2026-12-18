@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>Layer 2: switches, MAC learning and domains</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A switch is a post office clerk who learns which door each person lives behind by watching the return addresses. For an unknown address, the clerk asks everyone (flooding) until someone replies.</p></div>
 <div class="lead"><p>A <strong>switch</strong> reads the source MAC address of every frame and records which port it arrived on in its <strong>MAC address table</strong> (also called the CAM table). To forward a frame it looks up the destination MAC. If the address is in the table, the frame goes out of that one port only (<strong>forwarding</strong>). If it is unknown, or the frame is a broadcast, the switch sends it out of every port except the one it came from (<strong>flooding</strong>). Entries expire after a few minutes if the device stays silent.</p>
 <p>This changes the domains. <strong>Every switch port is its own collision domain</strong>, so full-duplex links have no collisions at all. But a switch still passes broadcasts to all ports, so a whole switch (or a whole VLAN) is <strong>one broadcast domain</strong>. Only a router, or a VLAN boundary with routing, splits broadcast domains. A <strong>bridge</strong> is the older two-port ancestor of the switch; wireless <strong>access points</strong> bridge Wi-Fi clients to the wired LAN at the same layer.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A frame arrives and the switch reads its addresses. | It records the source MAC against the incoming port. | It looks the destination up in the table. | Known means one port, unknown means flood. -->
 <!-- ex: 2 -->
 <!-- q: What does a switch do with a frame whose destination MAC is not in its table? | action = '___'   # forward or flood
-print(action) | flood | It cannot know the right port yet. --></div>
+print(action) | flood | It cannot know the right port yet. -->
+
+<!-- simple: A switch is a post office clerk who learns which door each person lives behind by watching the return addresses. For an unknown address, the clerk asks everyone (flooding) until someone replies. -->
+<!-- deep: A switch records each frame's source MAC against the arrival port in its MAC (CAM) table. It forwards known destinations to one port, floods unknown or broadcast destinations to all other ports, and never sends a frame back out its arrival port. Each switch port is its own collision domain, but all ports share one broadcast domain unless VLANs split it. --></div>
 <p>A <strong>switch</strong> reads the source MAC address of every frame and records which port it arrived on in its <strong>MAC address table</strong> (also called the CAM table). To forward a frame it looks up the destination MAC. If the address is in the table, the frame goes out of that one port only (<strong>forwarding</strong>). If it is unknown, or the frame is a broadcast, the switch sends it out of every port except the one it came from (<strong>flooding</strong>). Entries expire after a few minutes if the device stays silent.</p>
 <p>This changes the domains. <strong>Every switch port is its own collision domain</strong>, so full-duplex links have no collisions at all. But a switch still passes broadcasts to all ports, so a whole switch (or a whole VLAN) is <strong>one broadcast domain</strong>. Only a router, or a VLAN boundary with routing, splits broadcast domains. A <strong>bridge</strong> is the older two-port ancestor of the switch; wireless <strong>access points</strong> bridge Wi-Fi clients to the wired LAN at the same layer.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A switch records each frame's source MAC against the arrival port in its MAC (CAM) table. It forwards known destinations to one port, floods unknown or broadcast destinations to all other ports, and never sends a frame back out its arrival port. Each switch port is its own collision domain, but all ports share one broadcast domain unless VLANs split it.</p></div>
 <p class="flow"><b>The animation shows:</b> Frame arrives → Learn source → Look up destination → Forward or flood. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A learning switch in 40 lines</h3><p>A small switch that learns source addresses, forwards known destinations and floods unknown ones.</p>
@@ -67,6 +72,17 @@ for port, s, d in steps:
 print(&quot;table:&quot;, {k[-2:]: v for k, v in sw.table.items()})
 </code></pre>
 <p>Expected: the first A to B frame floods, the reply B to A is forwarded to port 0 (A was learned), the second A to B is forwarded to port 1, the broadcast from C floods, and the last frame, B to C, is forwarded to port 2 because C was learned from that broadcast.</p>
+<p><strong>Predict first.</strong> What does the switch do with the very first frame, and why? <details><summary>Check your prediction</summary>It floods it out of ports 1, 2 and 3, because it has not learned where host 02 is. Once 02 replies, the switch learns it and later frames are forwarded to one port. I ran it: the final table was 01 on port 0, 02 on port 1 and 03 on port 2.</details></p>
+<p><strong>Trace it.</strong>
+1. Learn the source MAC and port.
+2. Look up the destination.
+3. Forward if known.
+4. Flood if unknown or broadcast.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">self.table[src] = in_port
+out = [self.table[dst]] if dst in self.table else [p for p in self.ports if p != ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>in_port</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does a switch do with a frame whose destination MAC is not in its table?</p><pre tabindex="0"><code>action = &#x27;___&#x27;   # forward or flood
 print(action)</code></pre><p class="hint">Hint: It cannot know the right port yet.</p>

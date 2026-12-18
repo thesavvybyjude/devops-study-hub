@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
 <article><h1>MAC addresses, ARP and the Ethernet frame</h1>
 <p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A MAC address is a name stamped on the network card. The Ethernet frame is the envelope with that name on it, and ARP is the question 'who has this IP address?' that discovers the name.</p></div>
 <div class="lead"><p>Every network interface has a <strong>MAC address</strong>: 48 bits written as six hex pairs such as <code>3c:22:fb:12:ab:cd</code>. The first three bytes are the <strong>OUI</strong>, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means <strong>multicast</strong> (the all-ones address <code>ff:ff:ff:ff:ff:ff</code> is <strong>broadcast</strong>), and the next bit set means the address is <strong>locally administered</strong>, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.</p>
 <p>IP needs to find the MAC of the next hop. <strong>ARP</strong> does this: the sender broadcasts 'who has 192.168.1.1?', the owner replies with its MAC, and the answer is cached for a short time (<code>ip neigh</code> on Linux). An <strong>Ethernet frame</strong> carries destination MAC, source MAC, a type field (0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP), a payload of 46 to 1500 bytes, and a 4-byte <strong>FCS</strong> (CRC) so the receiver can drop damaged frames. 1500 bytes is the usual <strong>MTU</strong>.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The sender broadcasts an ARP request. | The owner replies with its MAC address. | The sender caches the answer for later frames. -->
 <!-- ex: 7,8 -->
 <!-- q: What destination MAC means broadcast? | broadcast = '___:ff:ff:ff:ff:ff'
-print(broadcast) | ff | All 48 bits are 1. --></div>
+print(broadcast) | ff | All 48 bits are 1. -->
+
+<!-- simple: A MAC address is a name stamped on the network card. The Ethernet frame is the envelope with that name on it, and ARP is the question 'who has this IP address?' that discovers the name. -->
+<!-- deep: A MAC is 48 bits. The first three bytes are the OUI (manufacturer). The least significant bit of the first byte marks multicast and the next bit marks locally administered. An Ethernet header holds destination MAC, source MAC and a 2-byte EtherType (0x0800 for IPv4). ARP broadcasts a request and receives a unicast reply. --></div>
 <p>Every network interface has a <strong>MAC address</strong>: 48 bits written as six hex pairs such as <code>3c:22:fb:12:ab:cd</code>. The first three bytes are the <strong>OUI</strong>, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means <strong>multicast</strong> (the all-ones address <code>ff:ff:ff:ff:ff:ff</code> is <strong>broadcast</strong>), and the next bit set means the address is <strong>locally administered</strong>, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.</p>
 <p>IP needs to find the MAC of the next hop. <strong>ARP</strong> does this: the sender broadcasts 'who has 192.168.1.1?', the owner replies with its MAC, and the answer is cached for a short time (<code>ip neigh</code> on Linux). An <strong>Ethernet frame</strong> carries destination MAC, source MAC, a type field (0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP), a payload of 46 to 1500 bytes, and a 4-byte <strong>FCS</strong> (CRC) so the receiver can drop damaged frames. 1500 bytes is the usual <strong>MTU</strong>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A MAC is 48 bits. The first three bytes are the OUI (manufacturer). The least significant bit of the first byte marks multicast and the next bit marks locally administered. An Ethernet header holds destination MAC, source MAC and a 2-byte EtherType (0x0800 for IPv4). ARP broadcasts a request and receives a unicast reply.</p></div>
 <p class="flow"><b>The animation shows:</b> Ask who has → Owner replies → Cache stores. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Parse a MAC address and build an Ethernet frame</h3><p>Read the flag bits of a MAC address, then pack and unpack a real Ethernet header with the struct module.</p>
@@ -66,6 +71,17 @@ dst, src, etype = struct.unpack(&quot;!6s6sH&quot;, frame[:14])
 print(&quot;frame length without FCS:&quot;, len(frame), &quot;| type:&quot;, hex(etype), &quot;| dst:&quot;, dst.hex(&quot;:&quot;))
 </code></pre>
 <p>Expected: the first MAC is a normal manufacturer address, the second is multicast, the third (a Docker-style address) is locally administered, the fourth is broadcast, and the frame is 14 + 46 = 60 bytes.</p>
+<p><strong>Predict first.</strong> Which MAC address is the broadcast address, and what do its flags show? <details><summary>Check your prediction</summary><code>ff:ff:ff:ff:ff:ff</code>, where multicast, locally administered and broadcast are all true. The Docker-style <code>02:42:...</code> address is locally administered. The built frame is 60 bytes without the FCS with type 0x800.</details></p>
+<p><strong>Trace it.</strong>
+1. Convert the text to bytes.
+2. Read the first byte's two low bits.
+3. Pack destination, source and EtherType.
+4. Pad to the minimum size.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">multicast = bool(b[0] &amp; 0x___)
+local = bool(b[0] &amp; 0x___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>01</code>, <code>02</code></details>
 <h3>Watch ARP on your machine</h3><p>Make your computer ask for a neighbour's MAC address and read the request and reply as they cross the wire.</p>
 <pre tabindex="0"><code class="language-bash">ip neigh show                          # the current ARP cache
 sudo ip neigh flush all                # empty it (safe on a normal desktop)
@@ -75,6 +91,17 @@ sleep 1; sudo pkill tcpdump            # stop the capture
 ip neigh show                          # the gateway is back with its MAC
 </code></pre>
 <p>Not run here: it needs a real LAN and root. Expect one 'who-has' broadcast and one 'is-at' reply in the capture.</p>
+<p><strong>Predict first.</strong> What do you expect after flushing the ARP cache and pinging a neighbour? <details><summary>Check your prediction</summary>A new ARP request (who has IP) as a broadcast followed by a unicast reply, and a new cache entry. Not run here: it needs a real network and root.</details></p>
+<p><strong>Trace it.</strong>
+1. Show the current cache.
+2. Flush it.
+3. Start a capture for ARP.
+4. Ping a neighbour and read request and reply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ip neigh ___
+sudo tcpdump -ni any ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>flush</code>, <code>arp</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What destination MAC means broadcast?</p><pre tabindex="0"><code>broadcast = &#x27;___:ff:ff:ff:ff:ff&#x27;
 print(broadcast)</code></pre><p class="hint">Hint: All 48 bits are 1.</p>

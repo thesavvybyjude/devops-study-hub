@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>Conversation memory: a recent window plus a rolling summary</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Sending the whole chat every time is like re-reading a whole novel before each sentence. Instead keep the last few messages word for word and a short running summary of everything earlier. The size stays steady however long the chat gets, but remember that a summary can lose exact details, so keep important facts in a separate structured note.</p></div>
 <div class="lead"><p>Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages <strong>word for word</strong> (the window), and a <strong>rolling summary</strong> of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.</p>
 <p>Two details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: New message:users|Add to window:box|Window overflows:eye|Fold oldest into summary:gear|Prompt: system, summary, window:check -->
 <!-- say: Keep the latest messages word for word. | Fold older ones into a short summary. | The prompt stays a fixed size. | Keep exact facts in structured state. -->
 <!-- ex: 19 -->
-<!-- q: What stays outside the memory and is never summarised away? | The ___ prompt | system | It holds the standing instructions. --></div>
+<!-- q: What stays outside the memory and is never summarised away? | The ___ prompt | system | It holds the standing instructions. -->
+
+<!-- simple: Sending the whole chat every time is like re-reading a whole novel before each sentence. Instead keep the last few messages word for word and a short running summary of everything earlier. The size stays steady however long the chat gets, but remember that a summary can lose exact details, so keep important facts in a separate structured note. -->
+<!-- deep: The window holds the most recent messages verbatim. When it overflows, the oldest are folded into a rolling summary, so the prompt stays a roughly fixed size and token cost per turn stops growing. Summaries are lossy: numbers, ids and commitments should be copied into structured state rather than trusted to survive summarisation. The trade-off is between cost, latency and fidelity of older context. --></div>
 <p>Sending the whole chat history on every turn gets slow and costly and eventually overflows the context window. A common compromise keeps two things: the most recent messages <strong>word for word</strong> (the window), and a <strong>rolling summary</strong> of everything older. When the window overflows, the oldest few messages are folded into the summary by a summarising call (a model in practice, a stand-in in the example) and dropped from the window. The prompt is then the system prompt, the summary and the recent window, and it never grows beyond a fixed size.</p>
 <p>Two details matter. The system prompt must never be summarised away, so it sits outside the memory. And summaries lose detail, so keep facts that must be exact (names, ids, numbers, decisions) in structured state rather than trusting a paraphrase. In the example, after 20 exchanges only 4 messages are kept verbatim and the prompt is about 113 tokens (counted as words) instead of 605 for the full history. Module notes elsewhere cover context compaction and long-term memory stores; this page is the simple in-conversation version.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The window holds the most recent messages verbatim. When it overflows, the oldest are folded into a rolling summary, so the prompt stays a roughly fixed size and token cost per turn stops growing. Summaries are lossy: numbers, ids and commitments should be copied into structured state rather than trusted to survive summarisation. The trade-off is between cost, latency and fidelity of older context.</p></div>
 <p class="flow"><b>The animation shows:</b> New message → Add to window → Window overflows → Fold oldest into summary → Prompt: system, summary, window. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Chat memory: a sliding window plus a rolling summary</h3><p>Twenty exchanges are folded into a summary while the prompt stays small, and the system prompt is never summarised. Save it as <code>ai_chat_memory.py</code>.</p>
@@ -82,6 +87,19 @@ assert len(mem.messages) &lt;= 6 and sent &lt; everything / 2
 assert &quot;Question 1&quot; in mem.summary and &quot;Question 20&quot; in mem.messages[-2][&quot;text&quot;]
 assert mem.prompt()[0] == &quot;You are a helpful tutor.&quot;   # the system prompt never gets summarised away
 </code></pre>
+<p><strong>Predict first.</strong> Sending every message would cost 605 tokens. Roughly what happens to the prompt size as the chat gets longer? <details><summary>Check your prediction</summary>It stays about the same. The window keeps a fixed number of recent messages (here 4 verbatim, around 113 tokens) and older ones are folded into the summary. The saving grows with chat length, but exact numbers should also live in structured state because summaries lose detail.</details></p>
+<p><strong>Trace it.</strong>
+1. New messages are appended to the window.
+2. When the window overflows, the oldest are moved into the summary.
+3. The prompt is the summary plus the window.
+4. Token counts compare the windowed prompt to the full history.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">window.append(msg)
+while len(window) &gt; ___:
+    old = window.___(0)
+    summary = fold(summary, old)
+</code></pre>
+<details><summary>Check the blanks</summary><code>WINDOW</code>, <code>pop</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What stays outside the memory and is never summarised away?</p><pre tabindex="0"><code>The ___ prompt</code></pre><p class="hint">Hint: It holds the standing instructions.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/conversation-memory-a-recent-window-plus-a-rolli">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

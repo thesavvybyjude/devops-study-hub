@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
 <article><h1>Network security controls, firewalls and troubleshooting method</h1>
 <p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Defence in depth means several locks, not one. Firewalls check rules top to bottom, deny anything not allowed, and remember connections so replies can come back in.</p></div>
 <div class="lead"><p><strong>Defence in depth</strong> means several layers so that no single failure is fatal: a perimeter firewall, <strong>segmentation</strong> into zones (<strong>DMZ</strong> for public servers, internal, management), host firewalls, authentication on every port (<strong>802.1X</strong>), encryption, logging, and patching. <strong>Firewalls</strong> come in types: <strong>packet filters</strong> (stateless, match each packet on address and port), <strong>stateful</strong> firewalls (track connections, so replies are allowed automatically), <strong>next-generation</strong> firewalls (also identify applications and users and inspect content) and <strong>web application firewalls</strong> (protect HTTP services). Rules in an <strong>ACL</strong> are checked <strong>top to bottom, the first match wins</strong>, and everything not allowed is denied by the <strong>implicit deny</strong> at the end; put specific rules first, keep the list short and comment why each rule exists. <strong>IDS</strong> detects, <strong>IPS</strong> blocks. <strong>Zero trust</strong> removes the idea of a trusted inside: every request is authenticated and authorised, whatever network it comes from.</p>
 <p>When something breaks, follow a <strong>method</strong>: (1) identify the problem and gather information, (2) establish a theory of probable cause, (3) test the theory, (4) plan the fix and its impact, (5) implement it or escalate, (6) verify the system works and add preventive measures, (7) <strong>document</strong> findings and actions. Question the user, check what changed recently, and change one thing at a time. Keep <strong>documentation</strong> current: a topology diagram, an IP and VLAN plan, device inventory and configuration backups, cabling labels, and a <strong>change log</strong>, so the next engineer (often you in six months) starts from facts.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Identify the problem and gather facts. | Form a theory and test it. | Implement the fix. | Document what you found and did. -->
 <!-- ex: 6,7 -->
 <!-- q: In a rule list, which matching rule is applied? | applied = 'the ___ match'
-print(applied) | first | Rules are read from the top. --></div>
+print(applied) | first | Rules are read from the top. -->
+
+<!-- simple: Defence in depth means several locks, not one. Firewalls check rules top to bottom, deny anything not allowed, and remember connections so replies can come back in. -->
+<!-- deep: Layers: perimeter firewall, segmentation into zones, host controls, monitoring and least privilege. Rules are matched first-to-last with an implicit deny at the end. A stateful firewall records connections so replies are allowed without a separate rule. Troubleshoot methodically: define the problem, test layer by layer, change one thing at a time, document. --></div>
 <p><strong>Defence in depth</strong> means several layers so that no single failure is fatal: a perimeter firewall, <strong>segmentation</strong> into zones (<strong>DMZ</strong> for public servers, internal, management), host firewalls, authentication on every port (<strong>802.1X</strong>), encryption, logging, and patching. <strong>Firewalls</strong> come in types: <strong>packet filters</strong> (stateless, match each packet on address and port), <strong>stateful</strong> firewalls (track connections, so replies are allowed automatically), <strong>next-generation</strong> firewalls (also identify applications and users and inspect content) and <strong>web application firewalls</strong> (protect HTTP services). Rules in an <strong>ACL</strong> are checked <strong>top to bottom, the first match wins</strong>, and everything not allowed is denied by the <strong>implicit deny</strong> at the end; put specific rules first, keep the list short and comment why each rule exists. <strong>IDS</strong> detects, <strong>IPS</strong> blocks. <strong>Zero trust</strong> removes the idea of a trusted inside: every request is authenticated and authorised, whatever network it comes from.</p>
 <p>When something breaks, follow a <strong>method</strong>: (1) identify the problem and gather information, (2) establish a theory of probable cause, (3) test the theory, (4) plan the fix and its impact, (5) implement it or escalate, (6) verify the system works and add preventive measures, (7) <strong>document</strong> findings and actions. Question the user, check what changed recently, and change one thing at a time. Keep <strong>documentation</strong> current: a topology diagram, an IP and VLAN plan, device inventory and configuration backups, cabling labels, and a <strong>change log</strong>, so the next engineer (often you in six months) starts from facts.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Layers: perimeter firewall, segmentation into zones, host controls, monitoring and least privilege. Rules are matched first-to-last with an implicit deny at the end. A stateful firewall records connections so replies are allowed without a separate rule. Troubleshoot methodically: define the problem, test layer by layer, change one thing at a time, document.</p></div>
 <p class="flow"><b>The animation shows:</b> Identify → Theory and test → Fix → Document. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A firewall rule list and a stateful table</h3><p>First match wins, implicit deny at the end, and a state table that lets replies back in without a separate rule.</p>
@@ -70,6 +75,18 @@ print(&quot;reply:&quot;, inbound(&quot;198.51.100.7&quot;, 443, &quot;10.0.0.5&
 print(&quot;unsolicited:&quot;, inbound(&quot;198.51.100.7&quot;, 443, &quot;10.0.0.5&quot;, 52000))
 </code></pre>
 <p>Expected: 10.0.0.66 is denied by its specific rule even though a later rule would allow it (move that deny below the allow and watch the result change), anything unmatched hits the implicit deny, and only the reply to an outbound connection is let back in.</p>
+<p><strong>Predict first.</strong> Why is 10.0.0.66 denied while 10.0.0.5 is allowed on port 443? <details><summary>Check your prediction</summary>The rules are checked top to bottom and the first match wins; the deny for 10.0.0.66 sits above the broader allow. A packet matching nothing hits the implicit deny. The reply was allowed because the state table had the connection. I ran it.</details></p>
+<p><strong>Trace it.</strong>
+1. Check rules in order.
+2. First match decides.
+3. No match means implicit deny.
+4. Replies match the state table.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">for rule in RULES:
+    if matches(rule, pkt): return rule
+return 'implicit ___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>deny</code></details>
 <h3>VoIP bandwidth, jitter and an overlay&#x27;s overhead</h3><p>Compute the real bandwidth of a G.711 call, the RFC 3550 jitter estimate from packet arrival times, and the size of a VXLAN packet.</p>
 <pre tabindex="0"><code class="language-python">payload = 160                                                  # G.711, 20 ms of audio = 160 bytes
 for name, extra in ((&quot;IP+UDP+RTP only&quot;, 20 + 8 + 12), (&quot;on Ethernet&quot;, 20 + 8 + 12 + 18)):
@@ -92,6 +109,16 @@ vxlan = inner + 8 + 8 + 20 + 14                                # VXLAN + UDP + o
 print(f&quot;VXLAN: inner frame {inner} bytes -&gt; outer packet {vxlan} bytes, overhead {vxlan - inner} bytes; set the underlay MTU to at least {1500 + 50}&quot;)
 </code></pre>
 <p>Expected: about 80 kbps per call at the IP layer and 87 kbps with Ethernet framing, near-zero jitter for steady arrivals and a larger value for bumpy ones, and 50 bytes of VXLAN overhead.</p>
+<p><strong>Predict first.</strong> How much bandwidth does one G.711 call use, and what does VXLAN add? <details><summary>Check your prediction</summary>About 80 kbps per direction at the IP level and 87.2 kbps on Ethernet (50 packets a second). VXLAN adds 50 bytes, so the underlay MTU should be at least 1550. I ran it and printed those.</details></p>
+<p><strong>Trace it.</strong>
+1. Packet size times packets per second.
+2. Add Ethernet overhead.
+3. Estimate jitter from arrival times.
+4. Add VXLAN outer headers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kbps = size_bytes * ___ * 8 / 1000
+</code></pre>
+<details><summary>Check the blanks</summary><code>pps</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In a rule list, which matching rule is applied?</p><pre tabindex="0"><code>applied = &#x27;the ___ match&#x27;
 print(applied)</code></pre><p class="hint">Hint: Rules are read from the top.</p>

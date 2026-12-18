@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>trap: cleanup and signals</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A trap is a safety net. You tell the shell, 'whenever something happens, such as the script ending or someone pressing Ctrl+C, run this cleanup'. It is how a script tidies its temporary files no matter how it ends.</p></div>
 <div class="lead"><p>Signals are notifications from the kernel: <code>SIGINT</code> is Ctrl+C, <code>SIGTERM</code> is a polite stop, <code>SIGKILL</code> (<code>kill -9</code>) cannot be caught. <code>trap 'handler' SIGNAL</code> runs your code when a signal arrives. The special name <code>EXIT</code> runs the handler however the script ends, which is ideal for deleting temp files.</p>
-<p>Clean up only what you created (a <code>mktemp</code> path). A trap that runs <code>rm -rf *</code> is dangerous.</p></div>
+<p>Clean up only what you created (a <code>mktemp</code> path). A trap that runs <code>rm -rf *</code> is dangerous.</p>
+<!-- simple: A trap is a safety net. You tell the shell, 'whenever something happens, such as the script ending or someone pressing Ctrl+C, run this cleanup'. It is how a script tidies its temporary files no matter how it ends. -->
+<!-- deep: <code>trap 'handler' SIGNAL</code> registers code for a signal. <code>EXIT</code> runs when the script ends for any reason. SIGKILL cannot be caught, so a killed script can still leave files behind. Create temp files with <code>mktemp</code> and remove only paths you created. --></div>
 <p>A hotel guest is asked to leave the room tidy no matter what: whether the stay ends on schedule, early, or in a hurry. <code>trap</code> is that rule for scripts. It says: when this event happens, run my handler.</p>
 <p>The events are signals, which are notifications from the kernel. <code>SIGINT</code> is Ctrl+C, <code>SIGTERM</code> is a polite request to stop, and <code>SIGKILL</code> (<code>kill -9</code>) cannot be caught at all. Bash adds a special name, <code>EXIT</code>, which fires however the script ends: success, failure under <code>set -e</code>, or Ctrl+C.</p>
 <p>The classic use is a temp directory. Create it with <code>mktemp -d</code>, which gives a unique private path, define <code>cleanup() { rm -rf -- "$tmp"; }</code>, and register it straight away with <code>trap cleanup EXIT</code>. Now no failure leaves clutter behind.</p>
 <p>Two cautions. First, clean up only what you created: remove the <code>mktemp</code> path, never <code>*</code> or a path built from a variable that might be empty. A trap that runs <code>rm -rf *</code> is dangerous. Second, the handler runs in a hurry, so keep it short and simple.</p>
 <p>Use <code>mktemp</code>, never a fixed name like <code>/tmp/file</code>, which others can predict.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>trap 'handler' SIGNAL</code> registers code for a signal. <code>EXIT</code> runs when the script ends for any reason. SIGKILL cannot be caught, so a killed script can still leave files behind. Create temp files with <code>mktemp</code> and remove only paths you created.</p></div>
 <p class="flow"><b>The animation shows:</b> script.sh → mktemp dir → Ctrl+C / error → trap EXIT. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Safe temp files and trap cleanup</h3><p>Create a private temp dir and guarantee removal even when the script fails or you press Ctrl+C.</p>
@@ -52,6 +56,18 @@ date &gt; &quot;$tmp/stamp.txt&quot;
 sleep 1
 cat &quot;$tmp/stamp.txt&quot;
 </code></pre>
+<p><strong>Predict first.</strong> The script fails halfway through. Is the temporary directory still removed? <details><summary>Check your prediction</summary>Yes. <code>trap cleanup EXIT</code> runs whether the script succeeds, fails or is interrupted with Ctrl+C. Only a SIGKILL would skip it.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>mktemp -d</code> creates a private directory.
+2. The trap registers the cleanup.
+3. The work happens inside the directory.
+4. The cleanup removes only that directory.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">tmp=$(mktemp ___)
+cleanup() { rm -rf -- &quot;$tmp&quot;; }
+trap cleanup ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>-d</code>, <code>EXIT</code></details>
 <h2>Try it</h2><p>Save <code>trap 'echo bye' EXIT; echo working</code> as t.sh and run <code>bash t.sh</code>. You see working, then bye. Run it again and press Ctrl+C during a <code>sleep 5</code> to see bye still print.</p>
 <h2>Exercise</h2><p>Run the cleanup function whenever the script ends, however it ends.</p><pre tabindex="0"><code>trap cleanup ___</code></pre><p class="hint">Hint: It is a special name, not a numbered signal.</p>
 <p class="cta"><a class="btn" href="../../#scripting/trap-and-cleanup">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

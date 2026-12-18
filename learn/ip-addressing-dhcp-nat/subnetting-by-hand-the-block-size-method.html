@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>Subnetting by hand: the block-size method</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Subnetting by block size means slicing the range into equal pieces whose size is 256 minus the mask octet. To find which slice an address is in, divide and round down.</p></div>
 <div class="lead"><p>Subnetting means borrowing host bits to make more, smaller networks. Borrow <strong>n</strong> bits and you get <strong>2^n subnets</strong>, each with fewer hosts. The fastest paper method uses the <strong>block size</strong>: find the interesting octet (the one where the mask is not 0 or 255), then <strong>block size = 256 − mask value in that octet</strong>. Subnets start at multiples of the block size.</p>
 <p>Example: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so the mask is /26 = 255.255.255.192. Block size = 256 − 192 = <strong>64</strong>. The subnets start at .0, .64, .128 and .192. For subnet .64 the network is 192.168.10.64, the broadcast is the next network minus one, 192.168.10.127, and hosts are .65 to .126 (62 hosts). To check any address, find the multiple of the block size at or below its value: 192.168.10.100 belongs to the .64 subnet. Practise until you can do this in under a minute; it is the single most useful skill in this module.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Decide how many subnets or hosts you need. | Work out the block size. | List the network starts. | Place an address in its subnet. -->
 <!-- ex: 1,2,9 -->
 <!-- q: What is the block size of the mask 255.255.255.224? | block_size = 256 - ___
-print(block_size) | 224 | 256 minus the mask octet. --></div>
+print(block_size) | 224 | 256 minus the mask octet. -->
+
+<!-- simple: Subnetting by block size means slicing the range into equal pieces whose size is 256 minus the mask octet. To find which slice an address is in, divide and round down. -->
+<!-- deep: Borrow n bits for 2^n subnets. Block size = 256 minus the interesting mask octet. For /26 the mask octet is 192 and the block size is 64, so subnets start at 0, 64, 128 and 192. Network is the first address, broadcast the last. --></div>
 <p>Subnetting means borrowing host bits to make more, smaller networks. Borrow <strong>n</strong> bits and you get <strong>2^n subnets</strong>, each with fewer hosts. The fastest paper method uses the <strong>block size</strong>: find the interesting octet (the one where the mask is not 0 or 255), then <strong>block size = 256 − mask value in that octet</strong>. Subnets start at multiples of the block size.</p>
 <p>Example: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so the mask is /26 = 255.255.255.192. Block size = 256 − 192 = <strong>64</strong>. The subnets start at .0, .64, .128 and .192. For subnet .64 the network is 192.168.10.64, the broadcast is the next network minus one, 192.168.10.127, and hosts are .65 to .126 (62 hosts). To check any address, find the multiple of the block size at or below its value: 192.168.10.100 belongs to the .64 subnet. Practise until you can do this in under a minute; it is the single most useful skill in this module.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Borrow n bits for 2^n subnets. Block size = 256 minus the interesting mask octet. For /26 the mask octet is 192 and the block size is 64, so subnets start at 0, 64, 128 and 192. Network is the first address, broadcast the last.</p></div>
 <p class="flow"><b>The animation shows:</b> Borrow bits → Block size → List starts → Pick the subnet. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Subnet by host count: how many bits do I need?</h3><p>Given the number of hosts you must support, find the smallest prefix, and check how many hosts fit.</p>
@@ -59,6 +64,17 @@ for need in (2, 12, 30, 31, 100, 500, 1000):
     print(f&quot;{need:5d} hosts needs /{p:&lt;2d} ({2 ** (32 - p) - 2} usable, {2 ** (32 - p) - 2 - need} spare)&quot;)
 </code></pre>
 <p>Expected: 30 hosts fits a /27, 31 hosts needs a /26 (the classic off-by-one trap), 100 needs a /25 and 500 needs a /23.</p>
+<p><strong>Predict first.</strong> Why does 31 hosts need a /26 and not a /27? <details><summary>Check your prediction</summary>A /27 has only 30 usable addresses, so 31 does not fit. A /26 gives 62, with 31 spare. The program printed that, and 12 hosts needed /28.</details></p>
+<p><strong>Trace it.</strong>
+1. Add 2 for network and broadcast.
+2. Find the smallest power of two that fits.
+3. Subtract the host bits from 32.
+4. Check spare capacity.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">bits = math.ceil(math.log2(hosts + ___))
+prefix = 32 - bits
+</code></pre>
+<details><summary>Check the blanks</summary><code>2</code></details>
 <h3>Does this host send directly or via the gateway?</h3><p>A host decides by comparing its own network with the destination's. A wrong mask changes the answer, which is how a mask error splits a LAN.</p>
 <pre tabindex="0"><code class="language-python">import ipaddress
 
@@ -71,6 +87,16 @@ print(&quot;wrong /26 mask -&gt;&quot;, next_hop(&quot;192.168.10.20/26&quot;, &
 print(&quot;remote network -&gt;&quot;, next_hop(&quot;192.168.10.20/24&quot;, &quot;10.9.9.9&quot;, &quot;192.168.10.1&quot;))
 </code></pre>
 <p>Expected: the first and third lines behave normally; with the wrong /26 mask the host thinks .200 is remote and sends it to the gateway, which is one way a wrong mask causes odd, partial connectivity.</p>
+<p><strong>Predict first.</strong> Why does the wrong /26 mask send traffic via the gateway? <details><summary>Check your prediction</summary>With /26 the destination looks like a different network, so the host sends to the gateway instead of ARPing it directly. I ran it: the correct /24 delivered directly, the /26 went via 192.168.10.1.</details></p>
+<p><strong>Trace it.</strong>
+1. Compute the host's network.
+2. Compute the destination's network with the same mask.
+3. Same means direct.
+4. Different means via the gateway.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">same = ipaddress.ip_interface(f&quot;{src}/{prefix}&quot;).___ == ipaddress.ip_network(f&quot;{dst}/{prefix}&quot;, strict=False)
+</code></pre>
+<details><summary>Check the blanks</summary><code>network</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the block size of the mask 255.255.255.224?</p><pre tabindex="0"><code>block_size = 256 - ___
 print(block_size)</code></pre><p class="hint">Hint: 256 minus the mask octet.</p>

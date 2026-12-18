@@ -30,10 +30,13 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>IP addresses, IPv4 and IPv6</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An IP address is a street address for a network connection. IPv4 has four numbers from 0 to 255 separated by dots, like 192.168.1.10. IPv6 is a much longer address for a world that ran out of IPv4 ones. Private ranges such as 10.x.x.x and 192.168.x.x are the 'inside the building' addresses.</p></div>
 <div class="lead"><p>An IP address identifies one network interface so other devices can send it data, like a street address for a house. IPv4 is 32 bits written as four octets (<code>192.168.1.10</code>). Each octet is 8 bits, so it runs 0 to 255; <code>300.1.1.1</code> is invalid. Place values per octet are 128, 64, 32, 16, 8, 4, 2, 1, so <code>192 = 128 + 64 = 11000000</code>. There are 2^32 (about 4.3 billion) IPv4 addresses, which ran out, so IPv6 (128 bits, written in hex like <code>2001:db8::1</code>) exists. You will still spend most of your time in IPv4 and dual-stack setups.</p>
 <p>A host usually has a <strong>public IP</strong> (reachable from the internet, owned by a provider) or a <strong>private IP</strong> (only meaningful inside your network). Home routers and clouds hand out private addresses and translate them with NAT.</p>
 <p><strong>Private ranges and special addresses.</strong> Three blocks are reserved for private use (RFC 1918): <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> (that is 172.16 to 172.31, not all of 172), and <code>192.168.0.0/16</code>. Pick your internal ranges from these. Never invent a range from public space: <code>8.8.8.8</code> belongs to Google DNS, and using it inside your network breaks reaching the real one.</p>
-<p>Also know <code>127.0.0.1</code> (localhost, this machine only), <code>0.0.0.0</code> (in a listener: all interfaces; in a route: "anywhere"), and <code>169.254.0.0/16</code> (link-local; cloud instances read their metadata at <code>169.254.169.254</code>). Tiny example: a server bound to <code>127.0.0.1:5432</code> cannot be reached from another machine even with the firewall open; bound to <code>0.0.0.0:5432</code> it can.</p></div>
+<p>Also know <code>127.0.0.1</code> (localhost, this machine only), <code>0.0.0.0</code> (in a listener: all interfaces; in a route: "anywhere"), and <code>169.254.0.0/16</code> (link-local; cloud instances read their metadata at <code>169.254.169.254</code>). Tiny example: a server bound to <code>127.0.0.1:5432</code> cannot be reached from another machine even with the firewall open; bound to <code>0.0.0.0:5432</code> it can.</p>
+<!-- simple: An IP address is a street address for a network connection. IPv4 has four numbers from 0 to 255 separated by dots, like 192.168.1.10. IPv6 is a much longer address for a world that ran out of IPv4 ones. Private ranges such as 10.x.x.x and 192.168.x.x are the 'inside the building' addresses. -->
+<!-- deep: IPv4 is 32 bits in four octets of 8 bits each, so each octet is 0 to 255 and 300.1.1.1 is invalid. IPv6 is 128 bits, written in hexadecimal groups. Private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are not routed on the public internet and need NAT to reach it. An address belongs to an interface, not to a computer. --></div>
 <p>Think of an IP address as the house number on a street: without it, the postman has nowhere to deliver. Every network interface, such as your Wi-Fi card or a container's virtual port, carries one so other devices know where to send data.</p>
 <p>IPv4 writes the address as four octets, for example <code>192.168.1.10</code>. Each octet is 8 bits, so it runs from 0 to 255, and <code>300.1.1.1</code> can never be valid. There are only about 4.3 billion IPv4 addresses, so the world added IPv6, which is 128 bits written in hex, such as <code>2001:db8::1</code>.</p>
 <p>Addresses are either public (routable on the internet) or private (meaningful only inside your own network). Your laptop almost certainly has a private one, and your router swaps it for a public one on the way out using NAT. Pick internal ranges from the private blocks, and learn a few special addresses by heart:</p>
@@ -64,6 +67,7 @@
 </tbody>
 </table>
 <p>A database bound to <code>127.0.0.1</code> ignores every other machine, even with the firewall wide open. Bound to <code>0.0.0.0</code> it answers everyone, so bind with care.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>IPv4 is 32 bits in four octets of 8 bits each, so each octet is 0 to 255 and 300.1.1.1 is invalid. IPv6 is 128 bits, written in hexadecimal groups. Private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are not routed on the public internet and need NAT to reach it. An address belongs to an interface, not to a computer.</p></div>
 <p class="flow"><b>The animation shows:</b> Your laptop → Home router → Web server. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>See your addresses, routes and DNS settings</h3><p>Start every investigation by learning what the machine thinks its network is. <code>ip</code> replaces the old <code>ifconfig</code> and <code>route</code>.</p>
@@ -74,6 +78,19 @@ resolvectl status           # DNS servers per interface (Ubuntu uses systemd-res
 hostname -I                 # all IPv4 addresses of this host
 curl -s https://ifconfig.me # your public IP as the internet sees it (after NAT)
 </code></pre>
+<p><strong>Predict first.</strong> Which of these commands tells you which gateway your machine will use for an internet address? <details><summary>Check your prediction</summary><code>ip route get 8.8.8.8</code> shows the interface and gateway chosen for that address. <code>ip route</code> alone shows the table, where the 'default via' line is the gateway.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>ip -br addr</code> lists interfaces and addresses.
+2. <code>ip route</code> lists the routing table.
+3. <code>ip route get</code> asks which route would be used.
+4. <code>resolvectl status</code> shows DNS servers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ip -br ___
+ip ___
+ip route get 8.8.8.8
+resolvectl ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>addr</code>, <code>route</code>, <code>status</code></details>
 <h2>Try it</h2><p>Run <code>ip -br addr</code> and find your private IP, then run <code>curl -s https://ifconfig.me</code>. It worked if the two addresses are different, because NAT sits between them.</p>
 <h2>Exercise</h2><p>Fill in the address that means this machine only.</p><pre tabindex="0"><code>curl http://___:8000/</code></pre><p class="hint">Hint: It is the loopback address that starts with 127.</p>
 <p class="cta"><a class="btn" href="../../#networking/ip-addresses">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

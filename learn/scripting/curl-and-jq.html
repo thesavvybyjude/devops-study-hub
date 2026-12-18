@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>JSON and APIs with curl and jq</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most cloud tools can be driven through web requests. curl makes the request and jq picks the useful bits out of the answer. Together they let a script read from GitHub or a cloud account.</p></div>
 <div class="lead"><p>DevOps tools expose APIs as well as CLIs. <code>curl</code> makes HTTP calls; <code>jq</code> slices JSON. The pair covers most cloud and GitHub automation. Read the API reference to find the endpoint and method (for GitHub the host is <code>api.github.com</code>, not <code>github.com</code>).</p>
-<p>Useful flags: <code>curl -sS</code> (silent but show errors), <code>-f</code> (fail on HTTP 4xx/5xx so <code>set -e</code> notices), <code>-L</code> (follow redirects), <code>-H</code> (header), <code>-X POST -d '...'</code>. <code>jq -r</code> prints raw strings without quotes. API permissions mirror the UI: if you cannot see something in the web interface, the API will refuse too.</p></div>
+<p>Useful flags: <code>curl -sS</code> (silent but show errors), <code>-f</code> (fail on HTTP 4xx/5xx so <code>set -e</code> notices), <code>-L</code> (follow redirects), <code>-H</code> (header), <code>-X POST -d '...'</code>. <code>jq -r</code> prints raw strings without quotes. API permissions mirror the UI: if you cannot see something in the web interface, the API will refuse too.</p>
+<!-- simple: Most cloud tools can be driven through web requests. curl makes the request and jq picks the useful bits out of the answer. Together they let a script read from GitHub or a cloud account. -->
+<!-- deep: curl <code>-f</code> fails on HTTP errors and <code>-sS</code> hides progress but shows errors. jq filters and reshapes JSON: <code>.[]</code> iterates, <code>select()</code> filters, <code>-r</code> prints raw strings. Read the API reference for the right host and endpoint, and handle pagination and rate limits. --></div>
 <p>Think of an API as a restaurant counter for programs. You do not walk into the kitchen. You ask at the counter in a fixed format, and you get back a tidy tray of data. <code>curl</code> is how your script asks, and <code>jq</code> is the tool that picks the right items off the tray.</p>
 <p>Most web APIs reply in JSON. For GitHub the host is <code>api.github.com</code>, not <code>github.com</code>. Read the API reference to find the endpoint and the method.</p>
 <p>Useful curl flags:</p>
@@ -67,6 +70,7 @@
 </table>
 <p>With <code>jq</code>, <code>.[] | .name</code> walks a list and picks a field, <code>select(...)</code> filters, and <code>-r</code> prints raw strings without quotes. Always use <code>curl -f</code> first. Otherwise a 404 error body reaches jq as an object, and you meet the confusing message <code>cannot index string with string</code>.</p>
 <p>API permissions mirror the web interface: if you cannot see something there, the API refuses too. Send tokens from environment variables, never from text inside the script.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>curl <code>-f</code> fails on HTTP errors and <code>-sS</code> hides progress but shows errors. jq filters and reshapes JSON: <code>.[]</code> iterates, <code>select()</code> filters, <code>-r</code> prints raw strings. Read the API reference for the right host and endpoint, and handle pagination and rate limits.</p></div>
 <p class="flow"><b>The animation shows:</b> script.sh → curl -fsS → api.github.com → jq -r → Report. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>jq: parse JSON</h3><p><code>jq</code> is the standard JSON tool in scripts (<code>yq</code> is the YAML equivalent). Install it first.</p>
@@ -79,6 +83,17 @@ jq -r '.users[] | select(.admin == true) | .name' users.json   # only admins: ad
 jq '.users | length' users.json                  # count: 2
 jq -r '.users[] | [.name, .admin] | @csv' users.json           # CSV rows
 </code></pre>
+<p><strong>Predict first.</strong> Which filter prints only the admins from the sample JSON, and what does <code>-r</code> change? <details><summary>Check your prediction</summary><code>.users[] | select(.admin == true) | .name</code> prints ada. <code>-r</code> prints raw strings without quotes.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>.users[]</code> iterates over the list.
+2. <code>select</code> keeps matching items.
+3. <code>.name</code> picks a field.
+4. <code>-r</code> removes the JSON quotes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">jq -r '.users[].___' users.json
+jq -r '.users[] | ___(.admin == true) | .name' users.json
+</code></pre>
+<details><summary>Check the blanks</summary><code>name</code>, <code>select</code></details>
 <h3>Call a REST API with curl and jq</h3><p>Public GitHub data needs no token. This lists the open pull requests of a repo.</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 set -euo pipefail
@@ -91,6 +106,16 @@ curl -fsS -H &quot;Accept: application/vnd.github+json&quot; \
   &quot;$api/repos/$owner/$repo/pulls?state=open&quot; \
   | jq -r '.[] | &quot;#\(.number) \(.title) (\(.user.login))&quot;'
 </code></pre>
+<p><strong>Predict first.</strong> What do <code>-f</code> and <code>-sS</code> do in <code>curl -fsS</code>? <details><summary>Check your prediction</summary><code>-f</code> makes curl fail on HTTP error codes instead of printing an error page, and <code>-sS</code> hides the progress meter but still prints errors. The jq filter turns each pull request into one line. Not run here: it needs internet access.</details></p>
+<p><strong>Trace it.</strong>
+1. The owner and repo are required arguments.
+2. curl asks the GitHub API for open pull requests.
+3. jq formats each as number, title and author.
+4. A failure stops the script.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -___ -H &quot;Accept: application/vnd.github+json&quot; &quot;$api/repos/$owner/$repo/pulls?state=open&quot; | jq -r '.[] | &quot;#\(.___) \(.title)&quot;'
+</code></pre>
+<details><summary>Check the blanks</summary><code>fsS</code>, <code>number</code></details>
 <h3>Authenticated API calls without leaking the token</h3><p>Read secrets from the environment, never from the script text. Passing the header through stdin keeps the token out of the process list.</p>
 <pre tabindex="0"><code class="language-bash">#!/bin/bash
 set -euo pipefail
@@ -105,6 +130,17 @@ printf 'Authorization: Bearer %s\n' &quot;$GITHUB_TOKEN&quot; | curl -fsS -H @- 
 # note: a wrong repo or missing rights returns an error object, and jq then
 # complains &quot;cannot index string with string&quot;; -f makes curl fail first instead
 </code></pre>
+<p><strong>Predict first.</strong> Why pass the token through standard input with <code>-H @-</code>? <details><summary>Check your prediction</summary>A token on the command line is visible to other users in the process list. Reading headers from stdin keeps it out of <code>ps</code>. The token itself comes from an environment variable, never from the script text. Not run here: it needs a token.</details></p>
+<p><strong>Trace it.</strong>
+1. Check the variable is set or stop.
+2. Build the header in memory.
+3. Pipe it to curl on stdin.
+4. Use a read-only, fine-grained token.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">: &quot;${GITHUB_TOKEN:?export GITHUB_TOKEN first}&quot;
+printf 'Authorization: Bearer %s\n' &quot;$GITHUB_TOKEN&quot; | curl -fsS -H @___ &quot;$url&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>-</code></details>
 <h2>Try it</h2><p>Run <code>curl -fsS https://api.github.com/zen</code>. GitHub replies with one short sentence of design wisdom.</p>
 <h2>Exercise</h2><p>Make curl fail on HTTP errors (the quiet flags are already there).</p><pre tabindex="0"><code>curl ___ -sS https://api.github.com/zen</code></pre><p class="hint">Hint: It is the single letter for fail.</p>
 <p class="cta"><a class="btn" href="../../#scripting/curl-and-jq">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

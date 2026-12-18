@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>The supervisor pattern: one coordinator, many specialists</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A supervisor is a project manager with a team of specialists. The manager looks at the work so far, picks who goes next (researcher, then writer), and keeps going until the job is done. Because the manager is a model that can make mistakes, you check that the name it picks is real and you set a limit on how many turns it can take.</p></div>
 <div class="lead"><p>When one agent has too many tools and instructions, it gets confused. The <strong>supervisor pattern</strong> splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.</p>
 <p>The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a <strong>hop limit</strong> so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Question:users|Supervisor picks a worker:robot|Specialist updates state:gear|Back to supervisor:chart|Finish with the answer:check -->
 <!-- say: A supervisor chooses which specialist works next. | Each specialist has a narrow job and its own tools. | The chosen name is validated before it runs. | A hop limit stops endless loops. -->
 <!-- ex: 18 -->
-<!-- q: What stops a supervisor that never answers FINISH from running forever? | Enforce a ___ limit | hop/step/iteration | Cap the number of rounds. --></div>
+<!-- q: What stops a supervisor that never answers FINISH from running forever? | Enforce a ___ limit | hop/step/iteration | Cap the number of rounds. -->
+
+<!-- simple: A supervisor is a project manager with a team of specialists. The manager looks at the work so far, picks who goes next (researcher, then writer), and keeps going until the job is done. Because the manager is a model that can make mistakes, you check that the name it picks is real and you set a limit on how many turns it can take. -->
+<!-- deep: The coordinator returns the name of the next specialist or FINISH. The code validates the name against the registry because it is model output, runs the specialist on shared state, and loops. A hop limit stops a router that never finishes. Giving each specialist a narrow job and its own small set of tools reduces confusion compared with one agent holding every tool and instruction. --></div>
 <p>When one agent has too many tools and instructions, it gets confused. The <strong>supervisor pattern</strong> splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.</p>
 <p>The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a <strong>hop limit</strong> so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The coordinator returns the name of the next specialist or FINISH. The code validates the name against the registry because it is model output, runs the specialist on shared state, and loops. A hop limit stops a router that never finishes. Giving each specialist a narrow job and its own small set of tools reduces confusion compared with one agent holding every tool and instruction.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Supervisor picks a worker → Specialist updates state → Back to supervisor → Finish with the answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A supervisor agent with validated routing and a hop limit</h3><p>A rule-based router stands in for the model: researcher, then writer, then finish; an unknown worker is rejected and a stuck router is stopped. Save it as <code>supervisor.py</code>.</p>
@@ -95,6 +100,18 @@ final, loop = supervise(&quot;x&quot;, router=lambda s: &quot;researcher&quot;, 
 print(&quot;a stuck router stops after&quot;, len(loop), &quot;hops:&quot;, final[&quot;error&quot;])
 assert len(loop) == 4 and final[&quot;error&quot;] == &quot;hop limit reached&quot;
 </code></pre>
+<p><strong>Predict first.</strong> The router returns the name of a worker that does not exist. What does <code>supervise</code> do? <details><summary>Check your prediction</summary>It rejects the name, records a message in the trace, sets an error in the state and stops. A stuck router that never says FINISH is stopped by the hop limit after the maximum number of hops with an error. A normal run goes researcher, then writer, then finishes.</details></p>
+<p><strong>Trace it.</strong>
+1. The router inspects the state and names the next worker.
+2. FINISH ends the loop and returns the state.
+3. A name not in the registry is rejected because it is model output.
+4. After the maximum number of hops, the loop stops with an error.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if choice not in ___:
+    state[&quot;error&quot;] = &quot;unknown worker&quot;; return state, trace
+state = SPECIALISTS[choice](___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>SPECIALISTS</code>, <code>state</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What stops a supervisor that never answers FINISH from running forever?</p><pre tabindex="0"><code>Enforce a ___ limit</code></pre><p class="hint">Hint: Cap the number of rounds.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/the-supervisor-pattern-one-coordinator-many-spec">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>Flow control and ARQ: stop-and-wait and sliding windows</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Stop-and-wait sends one frame and waits, which wastes a long fast link. A window lets many frames be in flight, like a conveyor with many parcels travelling at once.</p></div>
 <div class="lead"><p><strong>Flow control</strong> stops a fast sender from overwhelming a slow receiver, and <strong>ARQ</strong> repairs lost data using acknowledgements and timers. The simplest scheme is <strong>stop-and-wait</strong>: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is <strong>U = Tt / (Tt + 2·Tp)</strong>. Define <strong>a = Tp / Tt</strong>; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.</p>
 <p>The cure is <strong>pipelining</strong>: keep several frames in flight with a <strong>sliding window</strong> of size W, so U = min(1, W / (1 + 2a)). The window needed to fill the pipe is <strong>1 + 2a</strong> frames. Two classic designs: <strong>Go-Back-N</strong> uses a sender window of up to N but the receiver accepts only the next in-order frame, so one loss forces the sender to resend that frame and everything after it. <strong>Selective Repeat</strong> lets the receiver buffer out-of-order frames and the sender resends only the missing ones, at the cost of buffers and bookkeeping. With k-bit sequence numbers the window limits are <strong>N ≤ 2^k − 1 for Go-Back-N</strong> and <strong>W ≤ 2^(k−1) for Selective Repeat</strong>; larger windows make old and new frames indistinguishable.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The sender transmits up to a window of frames. | The receiver acknowledges them. | The window slides forward. | A loss triggers a resend, of one frame or of many depending on the protocol. -->
 <!-- ex: 4,5 -->
 <!-- q: What is the window size (in frames) needed to fill a pipe where a = 99? | window = 1 + 2 * ___
-print(window) | 99 | 1 + 2a frames. --></div>
+print(window) | 99 | 1 + 2a frames. -->
+
+<!-- simple: Stop-and-wait sends one frame and waits, which wastes a long fast link. A window lets many frames be in flight, like a conveyor with many parcels travelling at once. -->
+<!-- deep: Utilisation of stop-and-wait is about 1/(1+2a) where a is propagation delay over transmission time. Go-Back-N resends from the first missing frame, Selective Repeat resends only the lost one. Windows must be about the bandwidth-delay product to fill a link. --></div>
 <p><strong>Flow control</strong> stops a fast sender from overwhelming a slow receiver, and <strong>ARQ</strong> repairs lost data using acknowledgements and timers. The simplest scheme is <strong>stop-and-wait</strong>: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is <strong>U = Tt / (Tt + 2·Tp)</strong>. Define <strong>a = Tp / Tt</strong>; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.</p>
 <p>The cure is <strong>pipelining</strong>: keep several frames in flight with a <strong>sliding window</strong> of size W, so U = min(1, W / (1 + 2a)). The window needed to fill the pipe is <strong>1 + 2a</strong> frames. Two classic designs: <strong>Go-Back-N</strong> uses a sender window of up to N but the receiver accepts only the next in-order frame, so one loss forces the sender to resend that frame and everything after it. <strong>Selective Repeat</strong> lets the receiver buffer out-of-order frames and the sender resends only the missing ones, at the cost of buffers and bookkeeping. With k-bit sequence numbers the window limits are <strong>N ≤ 2^k − 1 for Go-Back-N</strong> and <strong>W ≤ 2^(k−1) for Selective Repeat</strong>; larger windows make old and new frames indistinguishable.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Utilisation of stop-and-wait is about 1/(1+2a) where a is propagation delay over transmission time. Go-Back-N resends from the first missing frame, Selective Repeat resends only the lost one. Windows must be about the bandwidth-delay product to fill a link.</p></div>
 <p class="flow"><b>The animation shows:</b> Send window → Receiver ACKs → Window slides → Loss: resend. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Stop-and-wait utilisation and the window you need</h3><p>Calculate how badly stop-and-wait wastes a long fast link and how large a window fixes it.</p>
@@ -65,6 +70,16 @@ for w in (1, 100, 1000, 10000, 20000):
     print(f&quot;window {w:6d} frames -&gt; utilisation {min(1, w / (1 + 2 * a)) * 100:6.2f}%&quot;)
 </code></pre>
 <p>Expected: stop-and-wait uses about 0.01 percent of an intercontinental gigabit link, and roughly 13,000 frames must be in flight to fill it.</p>
+<p><strong>Predict first.</strong> Why is stop-and-wait only 0.15 percent efficient between Lagos and Abuja? <details><summary>Check your prediction</summary>The round trip is far longer than the time to send a frame, so the sender idles almost all of the time (a is about 333). A window of about 668 frames fills the link. I ran it and it printed these figures.</details></p>
+<p><strong>Trace it.</strong>
+1. Compute transmission time.
+2. Compute propagation time.
+3. a is propagation over transmission.
+4. Window needed is about 1+2a.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">util = 1 / (1 + 2 * ___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>a</code></details>
 <h3>Go-Back-N versus Selective Repeat under loss</h3><p>Send 200 frames over a channel that loses 10 percent of transmissions and count how many transmissions each protocol needs (a round-based model with the same random losses).</p>
 <pre tabindex="0"><code class="language-python">import random
 
@@ -89,6 +104,16 @@ for proto in (&quot;GBN&quot;, &quot;SR&quot;):
     print(f&quot;{proto:3s}: average transmissions for 200 frames = {avg:6.1f}  (overhead {100 * (avg / 200 - 1):4.1f}%)&quot;)
 </code></pre>
 <p>Expected: Selective Repeat needs close to 222 transmissions (about 10 percent overhead, one resend per loss) while Go-Back-N needs noticeably more because each loss also resends later frames.</p>
+<p><strong>Predict first.</strong> Which protocol needs fewer transmissions under 10 percent loss? <details><summary>Check your prediction</summary>Selective Repeat: roughly 223 transmissions for 200 frames against roughly 320 for Go-Back-N, because it resends only lost frames. The exact numbers vary slightly with the random seed, but the order does not.</details></p>
+<p><strong>Trace it.</strong>
+1. Send a window of frames.
+2. Some are lost.
+3. GBN resends from the first lost onward.
+4. SR resends only the lost.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">resend = frames[first_lost:] if gbn else [f for f in frames if ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>lost(f)</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the window size (in frames) needed to fill a pipe where a = 99?</p><pre tabindex="0"><code>window = 1 + 2 * ___
 print(window)</code></pre><p class="hint">Hint: 1 + 2a frames.</p>

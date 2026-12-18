@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">4. Networking Essentials</a></nav>
 <article><h1>Reverse proxies and load balancers</h1>
 <p class="meta">Module 4 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>reverse proxy</strong> (nginx, Caddy, HAProxy, Traefik) receives public traffic and forwards it to private backends, terminating TLS, adding headers and spreading load. A <strong>load balancer</strong> does the same across several identical backends and uses <strong>health checks</strong> to stop sending traffic to a dead one. Layer 4 balancers route by IP and port; Layer 7 balancers route by host and path (<code>/api</code> to one service, <code>/</code> to another). Benefit: you can change where the proxy points without touching public DNS, which propagates slowly.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A reverse proxy is the receptionist for your servers: all visitors talk to the receptionist, who passes requests to the right backend and handles the security badge (TLS). A load balancer is a receptionist with several identical offices behind her who sends visitors only to offices that are open.</p></div>
+<div class="lead"><p>A <strong>reverse proxy</strong> (nginx, Caddy, HAProxy, Traefik) receives public traffic and forwards it to private backends, terminating TLS, adding headers and spreading load. A <strong>load balancer</strong> does the same across several identical backends and uses <strong>health checks</strong> to stop sending traffic to a dead one. Layer 4 balancers route by IP and port; Layer 7 balancers route by host and path (<code>/api</code> to one service, <code>/</code> to another). Benefit: you can change where the proxy points without touching public DNS, which propagates slowly.</p>
+<!-- simple: A reverse proxy is the receptionist for your servers: all visitors talk to the receptionist, who passes requests to the right backend and handles the security badge (TLS). A load balancer is a receptionist with several identical offices behind her who sends visitors only to offices that are open. -->
+<!-- deep: A reverse proxy terminates TLS, forwards to private backends and can add headers, cache and rate-limit. A load balancer spreads requests across backends using an algorithm (round robin, least connections) and uses health checks to stop sending to unhealthy ones. Layer 4 balancers route on addresses and ports, layer 7 ones can route on host and path. --></div>
 <p>A reverse proxy is a receptionist. Visitors only ever talk to the front desk, and the receptionist decides which office behind the scenes handles each request. Nobody outside learns where the offices are.</p>
 <p>Nginx, Caddy, HAProxy and Traefik all do this job. They accept public traffic, end the TLS encryption, add useful headers such as the client IP, and pass the request to a private backend.</p>
 <p>A load balancer is a reverse proxy that spreads requests across several identical backends. It runs health checks, so a dead backend stops receiving traffic until it recovers. That is how you deploy without downtime and survive a crash.</p>
@@ -56,6 +59,7 @@
 </tbody>
 </table>
 <p>There is a practical bonus. You can change where the proxy points without touching public DNS, and DNS changes spread slowly. Use a proxy whenever an app should not face the internet directly, which is nearly always. In a three-tier design only the load balancer lives in the public subnet.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A reverse proxy terminates TLS, forwards to private backends and can add headers, cache and rate-limit. A load balancer spreads requests across backends using an algorithm (round robin, least connections) and uses health checks to stop sending to unhealthy ones. Layer 4 balancers route on addresses and ports, layer 7 ones can route on host and path.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → Load balancer → App 1 → App 2 → App 3. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Reverse proxy with automatic HTTPS (Caddy) and nginx</h3><p>Caddy gets and renews Let's Encrypt certificates itself. Point the DNS A record at the server first.</p>
@@ -76,6 +80,18 @@ server {
     }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What does Caddy do that plain nginx needs certbot for? <details><summary>Check your prediction</summary>Caddy obtains and renews Let's Encrypt certificates itself. The DNS A record must already point at the server. nginx needs certbot added. Not run here: it needs a real domain.</details></p>
+<p><strong>Trace it.</strong>
+1. Point DNS at the server.
+2. Write a Caddy site block for the domain.
+3. <code>reverse_proxy</code> forwards to the local backend.
+4. Caddy handles certificates and redirects.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">app.example.com {
+    ___ 127.0.0.1:8000
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>reverse_proxy</code></details>
 <h2>Try it</h2><p>Start <code>python3 -m http.server 8000 --bind 127.0.0.1</code> in one terminal. Then run <code>curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/</code>, and it worked if it prints 200.</p>
 <h2>Exercise</h2><p>Complete the Caddyfile directive that forwards traffic to a private backend.</p><pre tabindex="0"><code>app.example.com {
     ___ 127.0.0.1:8000

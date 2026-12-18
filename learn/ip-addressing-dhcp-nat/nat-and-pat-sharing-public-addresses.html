@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>NAT and PAT: sharing public addresses</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>NAT is a receptionist swapping private desk numbers for one public number on outgoing calls, and remembering which reply belongs to whom. PAT tells conversations apart by port number.</p></div>
 <div class="lead"><p><strong>NAT</strong> (Network Address Translation) rewrites addresses as packets cross a router, usually so private hosts can reach the internet through public addresses. <strong>Static NAT</strong> maps one private address to one public address (for a server). <strong>Dynamic NAT</strong> takes a public address from a pool. <strong>PAT</strong> (Port Address Translation, also called NAT overload) maps many private hosts onto <strong>one public address</strong> by giving each connection a different <strong>source port</strong>; the router keeps a translation table to send replies back to the right host. This is what your home router does, and it is why IPv4 lasted so long.</p>
 <p>NAT has costs. Outside hosts cannot start a connection to a private host unless you add a <strong>port forward</strong> (a static rule from public port to private address and port). Some protocols embed addresses and need helpers. Large providers share one public address across many customers with <strong>carrier-grade NAT</strong> (100.64.0.0/10), which makes inbound access very hard. NAT is <strong>not a firewall</strong>; it only happens to block unsolicited inbound traffic. IPv6 removes the need for it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A private host sends a packet. | The router rewrites the source to the public address and a unique port. | The packet crosses the internet. | The server's reply is mapped back using the table. -->
 <!-- ex: 7 -->
 <!-- q: Which NAT type maps many private hosts onto one public IP using ports? | nat_type = '___'
-print(nat_type) | PAT | Also called overload. --></div>
+print(nat_type) | PAT | Also called overload. -->
+
+<!-- simple: NAT is a receptionist swapping private desk numbers for one public number on outgoing calls, and remembering which reply belongs to whom. PAT tells conversations apart by port number. -->
+<!-- deep: PAT (overload) rewrites source address and port and records the mapping in a table. Replies are matched by the translated port. Unsolicited inbound packets have no entry and are dropped unless a port forward exists. NAT is not a firewall, though it behaves a little like one. --></div>
 <p><strong>NAT</strong> (Network Address Translation) rewrites addresses as packets cross a router, usually so private hosts can reach the internet through public addresses. <strong>Static NAT</strong> maps one private address to one public address (for a server). <strong>Dynamic NAT</strong> takes a public address from a pool. <strong>PAT</strong> (Port Address Translation, also called NAT overload) maps many private hosts onto <strong>one public address</strong> by giving each connection a different <strong>source port</strong>; the router keeps a translation table to send replies back to the right host. This is what your home router does, and it is why IPv4 lasted so long.</p>
 <p>NAT has costs. Outside hosts cannot start a connection to a private host unless you add a <strong>port forward</strong> (a static rule from public port to private address and port). Some protocols embed addresses and need helpers. Large providers share one public address across many customers with <strong>carrier-grade NAT</strong> (100.64.0.0/10), which makes inbound access very hard. NAT is <strong>not a firewall</strong>; it only happens to block unsolicited inbound traffic. IPv6 removes the need for it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>PAT (overload) rewrites source address and port and records the mapping in a table. Replies are matched by the translated port. Unsolicited inbound packets have no entry and are dropped unless a port forward exists. NAT is not a firewall, though it behaves a little like one.</p></div>
 <p class="flow"><b>The animation shows:</b> Private host → NAT router → Public address → Internet server. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A NAT and PAT translation table</h3><p>Two private hosts reach the same server through one public address. Watch the router pick unique source ports, map replies back, and drop an unsolicited inbound packet.</p>
@@ -67,6 +72,16 @@ print(nat.inbound(40001, &quot;198.51.100.7&quot;, 443))
 print(nat.inbound(40009, &quot;198.51.100.99&quot;, 22))
 </code></pre>
 <p>Expected: the two hosts use the same private source port but get public ports 40000 and 40001, the reply maps back to the second host, and the unsolicited packet is dropped.</p>
+<p><strong>Predict first.</strong> What happens to an unsolicited packet to port 40009? <details><summary>Check your prediction</summary>It is dropped, because no translation entry exists for it. Replies to ports 40000 and 40001 map back to the two private hosts. I ran it and it printed those lines.</details></p>
+<p><strong>Trace it.</strong>
+1. Assign a unique public source port.
+2. Store the mapping.
+3. Look up replies by port.
+4. Drop packets with no entry.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">table[public_port] = (___, private_port)
+</code></pre>
+<details><summary>Check the blanks</summary><code>private_ip</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which NAT type maps many private hosts onto one public IP using ports?</p><pre tabindex="0"><code>nat_type = &#x27;___&#x27;
 print(nat_type)</code></pre><p class="hint">Hint: Also called overload.</p>

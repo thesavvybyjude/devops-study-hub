@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>VLSM and CIDR: right-sizing and summarising</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>VLSM cuts big pieces for big groups and tiny pieces for point-to-point links, so little is wasted. CIDR joins neighbouring blocks into one shorter route, but only if they line up exactly.</p></div>
 <div class="lead"><p>Equal subnets waste addresses when needs differ. <strong>Variable Length Subnet Masking (VLSM)</strong> uses different masks within one block so each subnet fits its need. The method: list requirements from <strong>largest to smallest</strong>, give each the smallest block that holds hosts plus 2, place them one after another from the start of the block so nothing overlaps, and keep the tail free for growth. Router links become /30 (or /31).</p>
 <p><strong>CIDR</strong> (Classless Inter-Domain Routing) drops classes and writes any prefix length, such as 203.0.113.0/27. It also lets routers <strong>summarise</strong> (aggregate) several routes into one: 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 and 10.1.3.0/24 become 10.1.0.0/22 because the four blocks are contiguous and aligned. Fewer routes means smaller routing tables and faster convergence. Summarising only works when the blocks line up and are contiguous; otherwise the summary covers addresses you do not own.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: Write the host counts you need. | Sort from largest to smallest. | Allocate blocks with no overlap. | Aggregate routes where they line up. -->
 <!-- ex: 3,4 -->
 <!-- q: What prefix summarises four contiguous /24 networks? | prefix = '/___'   # four /24s combine into one shorter prefix
-print(prefix) | 22 | Four blocks need two fewer bits. --></div>
+print(prefix) | 22 | Four blocks need two fewer bits. -->
+
+<!-- simple: VLSM cuts big pieces for big groups and tiny pieces for point-to-point links, so little is wasted. CIDR joins neighbouring blocks into one shorter route, but only if they line up exactly. -->
+<!-- deep: Allocate largest first so blocks stay aligned. Summarising needs contiguous blocks aligned to a power of two. A summary that is too wide claims addresses you do not own and can attract traffic for them. --></div>
 <p>Equal subnets waste addresses when needs differ. <strong>Variable Length Subnet Masking (VLSM)</strong> uses different masks within one block so each subnet fits its need. The method: list requirements from <strong>largest to smallest</strong>, give each the smallest block that holds hosts plus 2, place them one after another from the start of the block so nothing overlaps, and keep the tail free for growth. Router links become /30 (or /31).</p>
 <p><strong>CIDR</strong> (Classless Inter-Domain Routing) drops classes and writes any prefix length, such as 203.0.113.0/27. It also lets routers <strong>summarise</strong> (aggregate) several routes into one: 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 and 10.1.3.0/24 become 10.1.0.0/22 because the four blocks are contiguous and aligned. Fewer routes means smaller routing tables and faster convergence. Summarising only works when the blocks line up and are contiguous; otherwise the summary covers addresses you do not own.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Allocate largest first so blocks stay aligned. Summarising needs contiguous blocks aligned to a power of two. A summary that is too wide claims addresses you do not own and can attract traffic for them.</p></div>
 <p class="flow"><b>The animation shows:</b> List needs → Largest first → Allocate blocks → Summarise routes. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A VLSM planner</h3><p>Allocate subnets for five requirements inside 192.168.10.0/24, largest first, and confirm there are no overlaps.</p>
@@ -74,6 +79,16 @@ used = sum(n.num_addresses for n in nets)
 print(f&quot;used {used} of {pool.num_addresses} addresses; free tail starts at {ipaddress.ip_address(int(nets[-1].broadcast_address) + 1)}&quot;)
 </code></pre>
 <p>Expected: /25 for Sales, /26 for Engineering, /27 for Management and two /30 links, in order, with no overlaps and a free tail.</p>
+<p><strong>Predict first.</strong> Why allocate the largest subnet first? <details><summary>Check your prediction</summary>Large blocks need alignment, so placing them first leaves smaller blocks to fill the gaps without overlap. I ran it: Sales got /25, Engineering /26, Management /27, two /30 links, using 232 of 256 addresses with no overlaps.</details></p>
+<p><strong>Trace it.</strong>
+1. Sort requirements largest first.
+2. Find the prefix for each.
+3. Assign the next aligned block.
+4. Check for overlaps.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">needs.sort(key=lambda r: r[1], reverse=___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>True</code></details>
 <h3>Summarise routes with CIDR</h3><p>Combine contiguous blocks into one prefix, and see what goes wrong when blocks do not line up.</p>
 <pre tabindex="0"><code class="language-python">import ipaddress
 
@@ -93,6 +108,16 @@ print(&quot;collapse keeps them apart:&quot;, list(ipaddress.collapse_addresses(
 print(&quot;one covering summary:&quot;, s, &quot;covers&quot;, s.num_addresses, &quot;addresses but you only own&quot;, sum(n.num_addresses for n in gappy))
 </code></pre>
 <p>Expected: 10.1.0.0/22 for the contiguous case, and for the gappy case a covering /21 that includes addresses you do not own, which is why summaries need aligned contiguous blocks.</p>
+<p><strong>Predict first.</strong> When can several routes be summarised into one? <details><summary>Check your prediction</summary>When they are contiguous and aligned: four /24s from 10.1.0.0 became 10.1.0.0/22. A forced summary of 10.1.0.0/21 would cover 2048 addresses while you own only 768. I ran it and printed those.</details></p>
+<p><strong>Trace it.</strong>
+1. List the routes.
+2. Collapse if contiguous.
+3. Notice the gap case.
+4. Compare a covering summary with what you own.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">ipaddress.___(routes)
+</code></pre>
+<details><summary>Check the blanks</summary><code>collapse_addresses</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What prefix summarises four contiguous /24 networks?</p><pre tabindex="0"><code>prefix = &#x27;/___&#x27;   # four /24s combine into one shorter prefix
 print(prefix)</code></pre><p class="hint">Hint: Four blocks need two fewer bits.</p>

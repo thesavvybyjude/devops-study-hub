@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
 <article><h1>IPv6: addresses, types and autoconfiguration</h1>
 <p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>IPv6 addresses are 128 bits written in hex, with shortcuts for runs of zeros. Instead of broadcasts it uses multicast, and it often builds its own interface ID from the MAC.</p></div>
 <div class="lead"><p>IPv6 addresses are <strong>128 bits</strong>, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop <strong>leading zeros</strong> in each group, and replace <strong>one run</strong> of all-zero groups with <code>::</code> (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.</p>
 <p>Types: <strong>global unicast</strong> (2000::/3, routable on the internet), <strong>link-local</strong> (fe80::/10, valid only on one link, always present on an interface), <strong>unique local</strong> (fc00::/7, the private equivalent), <strong>multicast</strong> (ff00::/8, replacing broadcast) and <strong>loopback</strong> (::1). Hosts configure themselves with <strong>SLAAC</strong>: they listen for a router advertisement carrying the prefix and build an address, either with <strong>EUI-64</strong> (from the MAC) or a random <strong>privacy</strong> address. <strong>NDP</strong> (Neighbor Discovery) replaces ARP. <strong>DHCPv6</strong> is optional, for stateful assignment or extra options. During the transition networks run <strong>dual stack</strong> (IPv4 and IPv6 together) or use <strong>tunnels and translation</strong>.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A router advertises the /64 prefix. | The prefix is delivered to the link. | The host adds its own interface identifier. | It now has a global address. -->
 <!-- ex: 5 -->
 <!-- q: How many times may :: appear in one IPv6 address? | times = ___
-print(times) | 1 | More than once would be ambiguous. --></div>
+print(times) | 1 | More than once would be ambiguous. -->
+
+<!-- simple: IPv6 addresses are 128 bits written in hex, with shortcuts for runs of zeros. Instead of broadcasts it uses multicast, and it often builds its own interface ID from the MAC. -->
+<!-- deep: Drop leading zeros and replace one run of zero groups with <code>::</code>. Types: loopback ::1, link-local fe80::/10, unique local fc00::/7, multicast ff00::/8, global unicast 2000::/3. EUI-64 inserts ff:fe in the MAC and flips the universal/local bit. A /48 holds 65,536 subnets of /64. --></div>
 <p>IPv6 addresses are <strong>128 bits</strong>, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop <strong>leading zeros</strong> in each group, and replace <strong>one run</strong> of all-zero groups with <code>::</code> (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.</p>
 <p>Types: <strong>global unicast</strong> (2000::/3, routable on the internet), <strong>link-local</strong> (fe80::/10, valid only on one link, always present on an interface), <strong>unique local</strong> (fc00::/7, the private equivalent), <strong>multicast</strong> (ff00::/8, replacing broadcast) and <strong>loopback</strong> (::1). Hosts configure themselves with <strong>SLAAC</strong>: they listen for a router advertisement carrying the prefix and build an address, either with <strong>EUI-64</strong> (from the MAC) or a random <strong>privacy</strong> address. <strong>NDP</strong> (Neighbor Discovery) replaces ARP. <strong>DHCPv6</strong> is optional, for stateful assignment or extra options. During the transition networks run <strong>dual stack</strong> (IPv4 and IPv6 together) or use <strong>tunnels and translation</strong>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drop leading zeros and replace one run of zero groups with <code>::</code>. Types: loopback ::1, link-local fe80::/10, unique local fc00::/7, multicast ff00::/8, global unicast 2000::/3. EUI-64 inserts ff:fe in the MAC and flips the universal/local bit. A /48 holds 65,536 subnets of /64.</p></div>
 <p class="flow"><b>The animation shows:</b> Router advert → Prefix → Host builds address → Ready. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Read and classify IPv6 addresses</h3><p>Compress and expand addresses, classify their type, build an EUI-64 interface identifier and count /64 subnets in a /48.</p>
@@ -72,6 +77,16 @@ print(&quot;EUI-64 for 3c:22:fb:12:ab:cd -&gt;&quot;, eui64(&quot;3c:22:fb:12:ab
 print(&quot;a /48 contains&quot;, 2 ** (64 - 48), &quot;subnets of size /64&quot;)
 </code></pre>
 <p>Expected: the compressed form 2001:db8::ff00:42:8329, the right type for each address (note that Python treats 2001:db8:: as documentation space), the EUI-64 identifier 3e22:fbff:fe12:abcd, and 65536 subnets in a /48.</p>
+<p><strong>Predict first.</strong> What does the EUI-64 identifier for 3c:22:fb:12:ab:cd start with? <details><summary>Check your prediction</summary><code>3e22:fbff:fe12:abcd</code>: ff:fe is inserted in the middle and the universal/local bit is flipped, turning 3c into 3e. I ran it and printed that, plus 65536 /64 subnets in a /48.</details></p>
+<p><strong>Trace it.</strong>
+1. Split the MAC in half.
+2. Insert ff:fe.
+3. Flip the second-lowest bit of the first byte.
+4. Read the result as four groups.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">first ^= 0x___
+</code></pre>
+<details><summary>Check the blanks</summary><code>02</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many times may :: appear in one IPv6 address?</p><pre tabindex="0"><code>times = ___
 print(times)</code></pre><p class="hint">Hint: More than once would be ambiguous.</p>

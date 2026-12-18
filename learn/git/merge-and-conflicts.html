@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Merge, fast-forward and merge conflicts</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>git merge feature</code> brings another branch into the current one. If <code>main</code> has not moved, Git simply slides the pointer forward (a fast-forward). If both lines moved, Git creates a merge commit with two parents and keeps true history. A conflict happens when both sides changed the same lines; Git cannot choose, so it stops and writes markers (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>) into the file. You edit the file to the correct final content, remove the markers, <code>git add</code> it and finish with <code>git commit</code>. Resolve conflicts with the people who wrote the code when the intent is unclear.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Merging joins two lines of work. If only one line moved, Git just slides the label forward. If both moved, Git makes a merge commit that joins them. A conflict happens when both lines changed the same spot and Git cannot choose, so a person decides.</p></div>
+<div class="lead"><p><code>git merge feature</code> brings another branch into the current one. If <code>main</code> has not moved, Git simply slides the pointer forward (a fast-forward). If both lines moved, Git creates a merge commit with two parents and keeps true history. A conflict happens when both sides changed the same lines; Git cannot choose, so it stops and writes markers (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>) into the file. You edit the file to the correct final content, remove the markers, <code>git add</code> it and finish with <code>git commit</code>. Resolve conflicts with the people who wrote the code when the intent is unclear.</p>
+<!-- simple: Merging joins two lines of work. If only one line moved, Git just slides the label forward. If both moved, Git makes a merge commit that joins them. A conflict happens when both lines changed the same spot and Git cannot choose, so a person decides. -->
+<!-- deep: A fast-forward moves the pointer when the target is an ancestor. Otherwise Git creates a merge commit with two parents. A conflict is reported when both sides changed the same lines; Git writes <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> markers. Resolve by editing the file, staging it and committing (or continuing the rebase). --></div>
 <p>Two roads can meet in two ways. If only one road moved on, you simply keep walking down it. If both roads moved on, a junction is needed. Git merging works exactly like that.</p>
 <p>Run <code>git merge feature</code> while standing on <code>main</code>. If <code>main</code> has not moved since the branch started, Git slides the <code>main</code> label forward. This is a <strong>fast-forward</strong>, and no new commit is needed. If both lines have new commits, Git creates a <strong>merge commit</strong> with two parents. True history is kept.</p>
 <p>A <strong>conflict</strong> happens when both sides changed the same lines. Git refuses to guess. It stops and writes markers into the file:</p>
@@ -42,6 +45,7 @@ their version
 </code></pre>
 <p>To resolve it, open the file and decide what the final text should be. Delete the three marker lines. Then run <code>git add &lt;file&gt;</code> and finish with <code>git commit</code>. If you panic, <code>git merge --abort</code> returns you to the state before the merge.</p>
 <p>When you do not understand the other person's change, ask the author. A conflict is a conversation, not just a text edit. Use <code>git status</code> to see which files are marked 'both modified'.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A fast-forward moves the pointer when the target is an ancestor. Otherwise Git creates a merge commit with two parents. A conflict is reported when both sides changed the same lines; Git writes <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> markers. Resolve by editing the file, staging it and committing (or continuing the rebase).</p></div>
 <p class="flow"><b>The animation shows:</b> Common commit → main change → feature change → git merge → Conflict markers → Merge commit. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Resolve a merge conflict</h3><p>When Git stops with "CONFLICT", fix it step by step.</p>
@@ -52,6 +56,19 @@ git add app.js                   # mark it resolved
 git commit                       # completes the merge (use git rebase --continue when rebasing)
 git merge --abort                # or: give up and return to the state before the merge
 </code></pre>
+<p><strong>Predict first.</strong> Which lines must you delete from the conflicted file before staging it? <details><summary>Check your prediction</summary>The marker lines made of seven angle brackets and equals signs. Keep the correct code, then <code>git add</code> the file and commit to finish the merge.</details></p>
+<p><strong>Trace it.</strong>
+1. Git stops and reports CONFLICT.
+2. <code>git status</code> lists both-modified files.
+3. Edit the file and remove markers.
+4. Stage and commit.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git merge feature/login
+git ___
+git add app.js
+git ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>status</code>, <code>commit</code></details>
 <h2>Try it</h2><p>In a scratch repo, change the same line on two branches and merge them. Git prints CONFLICT and <code>git status</code> lists the file as 'both modified'; after you fix and commit, <code>git status</code> shows a clean tree.</p>
 <h2>Exercise</h2><p>Give up on a conflicted merge and return to the state before it began.</p><pre tabindex="0"><code>git merge ___</code></pre><p class="hint">Hint: The word means &#x27;stop and cancel&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#git/merge-and-conflicts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

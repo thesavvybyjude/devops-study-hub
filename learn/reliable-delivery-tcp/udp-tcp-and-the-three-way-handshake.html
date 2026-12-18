@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
 <article><h1>UDP, TCP and the three-way handshake</h1>
 <p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>UDP is a postcard: quick, no promise it arrives. TCP is a phone call: set up first (three-way handshake), then a reliable ordered conversation.</p></div>
 <div class="lead"><p>The transport layer gives each application a <strong>port</strong> and either a light or a reliable service. <strong>UDP</strong> is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. <strong>TCP</strong> is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, <strong>sequence and acknowledgement numbers</strong>, flags (SYN, ACK, FIN, RST), the receive <strong>window</strong> and a checksum.</p>
 <p>A TCP connection starts with the <strong>three-way handshake</strong>: the client sends <strong>SYN</strong> with its initial sequence number, the server replies <strong>SYN-ACK</strong> with its own and an acknowledgement, and the client sends <strong>ACK</strong>. Both sides now agree on starting numbers and can send. Data is cut into segments up to the <strong>MSS</strong> (usually 1460 bytes on Ethernet), each numbered by the first byte it carries; the ACK number is the <strong>next byte expected</strong>. A connection closes with <strong>FIN</strong> from each side (a four-step exchange) or abruptly with <strong>RST</strong>. Knowing the states (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT) lets you read <code>ss</code> and spot half-open floods.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: The client sends SYN. | The server answers SYN-ACK. | The client sends ACK. | The connection is established and data flows. -->
 <!-- ex: 7,10 -->
 <!-- q: How many segments make up the TCP three-way handshake? | segments = ___
-print(segments) | 3 | SYN, SYN-ACK, ACK. --></div>
+print(segments) | 3 | SYN, SYN-ACK, ACK. -->
+
+<!-- simple: UDP is a postcard: quick, no promise it arrives. TCP is a phone call: set up first (three-way handshake), then a reliable ordered conversation. -->
+<!-- deep: UDP has an 8-byte header and no connection. TCP opens with SYN, SYN-ACK, ACK, then numbers bytes and acknowledges them. Ports identify the application. Choose UDP for DNS and real-time media, TCP for web, mail and files. --></div>
 <p>The transport layer gives each application a <strong>port</strong> and either a light or a reliable service. <strong>UDP</strong> is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. <strong>TCP</strong> is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, <strong>sequence and acknowledgement numbers</strong>, flags (SYN, ACK, FIN, RST), the receive <strong>window</strong> and a checksum.</p>
 <p>A TCP connection starts with the <strong>three-way handshake</strong>: the client sends <strong>SYN</strong> with its initial sequence number, the server replies <strong>SYN-ACK</strong> with its own and an acknowledgement, and the client sends <strong>ACK</strong>. Both sides now agree on starting numbers and can send. Data is cut into segments up to the <strong>MSS</strong> (usually 1460 bytes on Ethernet), each numbered by the first byte it carries; the ACK number is the <strong>next byte expected</strong>. A connection closes with <strong>FIN</strong> from each side (a four-step exchange) or abruptly with <strong>RST</strong>. Knowing the states (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT) lets you read <code>ss</code> and spot half-open floods.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>UDP has an 8-byte header and no connection. TCP opens with SYN, SYN-ACK, ACK, then numbers bytes and acknowledges them. Ports identify the application. Choose UDP for DNS and real-time media, TCP for web, mail and files.</p></div>
 <p class="flow"><b>The animation shows:</b> Client SYN → Server SYN-ACK → Client ACK → Data flows. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A real TCP and UDP exchange on your own machine</h3><p>Open a TCP connection and a UDP exchange on the loopback interface, so you can see the socket calls behind the handshake.</p>
@@ -70,6 +75,17 @@ data, addr = u_srv.recvfrom(100)
 print(&quot;UDP datagram:&quot;, data, &quot;from&quot;, addr)
 </code></pre>
 <p>Expected: the TCP echo, the connected socket pair, and a UDP datagram that needed no handshake.</p>
+<p><strong>Predict first.</strong> Which socket calls correspond to the handshake? <details><summary>Check your prediction</summary>The server calls listen and accept, and the client connect triggers SYN, SYN-ACK, ACK inside the kernel. UDP just sends a datagram with no connection. I ran it on loopback: TCP replied 'echo: hello tcp' and UDP delivered 'hello udp'.</details></p>
+<p><strong>Trace it.</strong>
+1. Server binds and listens.
+2. Client connects.
+3. Server accepts.
+4. Both send and receive.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">server.___(1)
+conn, addr = server.accept()
+</code></pre>
+<details><summary>Check the blanks</summary><code>listen</code></details>
 <h3>Capture a real handshake and measure throughput limits</h3><p>Read the handshake on the wire, and compare the window-over-RTT limit with what iperf measures.</p>
 <pre tabindex="0"><code class="language-bash">sudo tcpdump -n -i any 'tcp port 80 and (tcp[tcpflags] &amp; (tcp-syn|tcp-fin) != 0)' &amp;   # show SYN and FIN packets
 curl -s -o /dev/null http://example.com/                                       # make a connection
@@ -79,6 +95,16 @@ sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_window_scaling             #
 iperf3 -c &lt;server&gt; -t 10 -P 1                                                  # measure one flow; run iperf3 -s on the other machine
 </code></pre>
 <p>Not run here: it needs a real network, root and a second machine for iperf3. Expect [S], [S.] and [.] flags in the handshake and a cwnd that matches the pattern above.</p>
+<p><strong>Predict first.</strong> Which flags make up the three packets of the handshake? <details><summary>Check your prediction</summary>SYN, then SYN-ACK, then ACK. Throughput is limited by window divided by RTT. Not run here: it needs root, a network and iperf.</details></p>
+<p><strong>Trace it.</strong>
+1. Start the capture.
+2. Open a connection.
+3. Read the flags.
+4. Compare window over RTT with measured speed.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo tcpdump -n -i any 'tcp port ___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>80</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How many segments make up the TCP three-way handshake?</p><pre tabindex="0"><code>segments = ___
 print(segments)</code></pre><p class="hint">Hint: SYN, SYN-ACK, ACK.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>The agent loop: think, act, observe, stop</h1>
 <p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An agent is a loop with a very patient helper inside. Ask, act, look at what happened, ask again. The loop needs exits: finish when the goal is met, stop after too many turns, and stop if the helper keeps asking for the same thing. Without exits, a confused helper walks in circles and sends you the bill.</p></div>
 <div class="lead"><p>The core of an agent is a loop. Send the conversation and tool descriptions to the model; if it asks for tool calls, run them (after the gate), append the results and call the model again; if it returns a final answer, stop. The <strong>ReAct</strong> pattern popularised interleaving short reasoning with actions and feeding each observation back, which makes traces easier to audit. Modern models do this through native tool-calling, often with a built-in "thinking" mode, so you rarely parse text by hand.</p>
 <p>The loop needs <strong>stopping rules</strong>, because models can wander. Set a <strong>maximum number of steps</strong>, a <strong>cost or token budget</strong>, a <strong>wall-clock timeout</strong>, a <strong>repeated-call detector</strong> (the same tool with the same arguments three times is a loop), and a <strong>no-progress check</strong>. When a limit trips, stop with a clear status and hand over to a human or return a partial result with an explanation; never silently continue. Handle <strong>tool failures</strong> deliberately: retry transient errors with backoff, return validation errors to the model so it can fix its arguments, and escalate when the same error repeats. Planning helps on longer tasks: ask the model to write a short plan, keep it in state, tick off steps and re-plan when an observation contradicts it. Keep each iteration <strong>stateless in code</strong> by storing the full state (messages, plan, budget used, trace) in one object you can persist and resume.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Model call:robot|Gate and run tool:lock|Observation:eye|Stop on goal or limit:check -->
 <!-- say: The model proposes the next action. | The gate checks it and the tool runs. | The result goes back until the goal or a limit is reached. -->
 <!-- ex: 1 -->
-<!-- q: What guards against an agent looping forever? | if steps >= ___: stop() | max_steps | A hard step limit. --></div>
+<!-- q: What guards against an agent looping forever? | if steps >= ___: stop() | max_steps | A hard step limit. -->
+
+<!-- simple: An agent is a loop with a very patient helper inside. Ask, act, look at what happened, ask again. The loop needs exits: finish when the goal is met, stop after too many turns, and stop if the helper keeps asking for the same thing. Without exits, a confused helper walks in circles and sends you the bill. -->
+<!-- deep: Each iteration sends the history to the model. A tool request goes through the gate and the tool, and its result is appended as an observation; a final answer ends the run. Termination must never depend on the model alone, so add a hard step limit, a repeat detector keyed on the normalised tool call and a cost or time budget. Tool arguments are model output and therefore untrusted: for a calculator, parse and allow only arithmetic instead of passing the text to eval. --></div>
 <p>The core of an agent is a loop. Send the conversation and tool descriptions to the model; if it asks for tool calls, run them (after the gate), append the results and call the model again; if it returns a final answer, stop. The <strong>ReAct</strong> pattern popularised interleaving short reasoning with actions and feeding each observation back, which makes traces easier to audit. Modern models do this through native tool-calling, often with a built-in "thinking" mode, so you rarely parse text by hand.</p>
 <p>The loop needs <strong>stopping rules</strong>, because models can wander. Set a <strong>maximum number of steps</strong>, a <strong>cost or token budget</strong>, a <strong>wall-clock timeout</strong>, a <strong>repeated-call detector</strong> (the same tool with the same arguments three times is a loop), and a <strong>no-progress check</strong>. When a limit trips, stop with a clear status and hand over to a human or return a partial result with an explanation; never silently continue. Handle <strong>tool failures</strong> deliberately: retry transient errors with backoff, return validation errors to the model so it can fix its arguments, and escalate when the same error repeats. Planning helps on longer tasks: ask the model to write a short plan, keep it in state, tick off steps and re-plan when an observation contradicts it. Keep each iteration <strong>stateless in code</strong> by storing the full state (messages, plan, budget used, trace) in one object you can persist and resume.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each iteration sends the history to the model. A tool request goes through the gate and the tool, and its result is appended as an observation; a final answer ends the run. Termination must never depend on the model alone, so add a hard step limit, a repeat detector keyed on the normalised tool call and a cost or time budget. Tool arguments are model output and therefore untrusted: for a calculator, parse and allow only arithmetic instead of passing the text to eval.</p></div>
 <p class="flow"><b>The animation shows:</b> Model call → Gate and run tool → Observation → Stop on goal or limit. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>The agent loop with limits and a scripted stand-in for the model</h3><p>The model is replaced by a small deterministic policy so you can test the loop, the budget and the loop detector; a real model call goes in the same place.</p>
@@ -97,6 +102,19 @@ try:
 except ValueError as e:
     print(&quot;blocked:&quot;, e)
 </code></pre>
+<p><strong>Predict first.</strong> With the scripted policy, how many tool calls happen before the final answer, and what status does the stuck policy end with? <details><summary>Check your prediction</summary>The scripted policy makes two tool calls (a rate lookup then a calculation) and reports <code>done</code> with <code>steps: 2</code>. The stuck policy repeats the same call and stops with <code>stopped: repeated call</code> after 2 completed calls, on the third attempt. The calculator also refuses the <code><strong>import</strong></code> text.</details></p>
+<p><strong>Trace it.</strong>
+1. The loop sends history to the policy and gets a tool call or a final answer.
+2. A final answer returns immediately with the number of completed steps.
+3. Each tool call is turned into a JSON key; the count for that key rises each time it repeats.
+4. At the third identical call the loop stops with a clear status instead of running forever.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">key = json.dumps(action, sort_keys=True)
+seen[key] = seen.get(key, 0) + ___
+if seen[key] &gt;= ___:
+    return {&quot;status&quot;: &quot;stopped: repeated call&quot;}
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code>, <code>repeat_limit</code> (3)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What guards against an agent looping forever?</p><pre tabindex="0"><code>if steps &gt;= ___: stop()</code></pre><p class="hint">Hint: A hard step limit.</p>
 <p class="cta"><a class="btn" href="../../#ai-agents/the-agent-loop-think-act-observe-stop">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

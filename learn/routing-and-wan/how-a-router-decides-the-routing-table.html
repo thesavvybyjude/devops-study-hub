@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
 <article><h1>How a router decides: the routing table</h1>
 <p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A router looks up a destination in its list of routes and picks the most specific match, like choosing the street entry over the city entry. If several tie, the more trusted source wins, then the lower metric.</p></div>
 <div class="lead"><p>A <strong>routing table</strong> is a list of entries: a destination prefix, a next hop (or exit interface) and a <strong>metric</strong>. For each packet the router finds every entry whose prefix contains the destination and picks the one with the <strong>longest prefix</strong> (the most specific), such as /24 beating /16 beating the <strong>default route</strong> 0.0.0.0/0. Only if no entry matches does the packet get dropped and an ICMP 'destination unreachable' go back. The router then lowers the <strong>TTL</strong> by one (discarding the packet at zero, which stops loops), rewrites the Layer 2 header for the next link and sends it.</p>
 <p>Entries come from three sources: <strong>connected</strong> networks (the router's own interfaces), <strong>static</strong> routes (typed by an administrator) and <strong>dynamic</strong> protocols. When two sources know the same prefix, the router prefers the lower <strong>administrative distance (AD)</strong>, a trust ranking: connected 0, static 1, OSPF 110, RIP 120, external BGP 20 (typical vendor defaults; check your device). When one protocol has several paths to the same prefix, it picks the lowest <strong>metric</strong>.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- say: A packet arrives with a destination address. | The router finds every matching prefix. | It chooses the longest one. | It forwards the packet and lowers the TTL. -->
 <!-- ex: 0 -->
 <!-- q: Which route wins when 10.1.1.0/24 and 10.1.0.0/16 both match? | winner = '10.1.1.0/___'
-print(winner) | 24 | The longer prefix is more specific. --></div>
+print(winner) | 24 | The longer prefix is more specific. -->
+
+<!-- simple: A router looks up a destination in its list of routes and picks the most specific match, like choosing the street entry over the city entry. If several tie, the more trusted source wins, then the lower metric. -->
+<!-- deep: A routing table entry holds prefix, next hop or interface and metric. Selection: longest prefix first, then lowest administrative distance (trust of the source), then lowest metric. Connected routes are added automatically for configured interfaces. --></div>
 <p>A <strong>routing table</strong> is a list of entries: a destination prefix, a next hop (or exit interface) and a <strong>metric</strong>. For each packet the router finds every entry whose prefix contains the destination and picks the one with the <strong>longest prefix</strong> (the most specific), such as /24 beating /16 beating the <strong>default route</strong> 0.0.0.0/0. Only if no entry matches does the packet get dropped and an ICMP 'destination unreachable' go back. The router then lowers the <strong>TTL</strong> by one (discarding the packet at zero, which stops loops), rewrites the Layer 2 header for the next link and sends it.</p>
 <p>Entries come from three sources: <strong>connected</strong> networks (the router's own interfaces), <strong>static</strong> routes (typed by an administrator) and <strong>dynamic</strong> protocols. When two sources know the same prefix, the router prefers the lower <strong>administrative distance (AD)</strong>, a trust ranking: connected 0, static 1, OSPF 110, RIP 120, external BGP 20 (typical vendor defaults; check your device). When one protocol has several paths to the same prefix, it picks the lowest <strong>metric</strong>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A routing table entry holds prefix, next hop or interface and metric. Selection: longest prefix first, then lowest administrative distance (trust of the source), then lowest metric. Connected routes are added automatically for configured interfaces.</p></div>
 <p class="flow"><b>The animation shows:</b> Packet arrives → Match prefixes → Pick longest → Forward to next hop. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A router doing longest-prefix match</h3><p>Build a routing table and look up several destinations. The same packet can match several entries, and the most specific one wins.</p>
@@ -69,6 +74,16 @@ for d in (&quot;10.1.1.77&quot;, &quot;10.1.9.9&quot;, &quot;10.200.0.1&quot;, &
     print(f&quot;{d:14s} {lookup(d)}&quot;)
 </code></pre>
 <p>Expected: 10.1.1.77 matches four entries and takes the /24; 10.1.9.9 takes the /16; 10.200.0.1 takes the /8; the connected network is local; 8.8.8.8 falls to the default route.</p>
+<p><strong>Predict first.</strong> Which route does 10.1.9.9 use, and why not the /8? <details><summary>Check your prediction</summary>The OSPF /16 via 192.168.1.3. It matches three entries and the longest prefix (/16) wins over /8. I ran it and it printed that, with 8.8.8.8 falling through to the default route.</details></p>
+<p><strong>Trace it.</strong>
+1. Find all entries that contain the destination.
+2. Keep the longest prefix.
+3. Break ties by distance.
+4. Then break ties by metric.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">best = max(matches, key=lambda r: r.network.___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>prefixlen</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which route wins when 10.1.1.0/24 and 10.1.0.0/16 both match?</p><pre tabindex="0"><code>winner = &#x27;10.1.1.0/___&#x27;
 print(winner)</code></pre><p class="hint">Hint: The longer prefix is more specific.</p>

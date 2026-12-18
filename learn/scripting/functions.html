@@ -30,15 +30,19 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">5. Shell Scripting &amp; Automation</a></nav>
 <article><h1>Functions</h1>
 <p class="meta">Module 5 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A function is a named mini-script inside your script. Use it when you repeat yourself. Variables made with local stay inside, so they do not leak out and disturb the rest.</p></div>
 <div class="lead"><p>Functions group steps and give them names. Arguments arrive as <code>$1</code>, <code>$2</code> inside the function. Use <code>local</code> for variables so they do not leak. A function "returns" an exit code; to return data, <code>echo</code> it and capture with <code>$(...)</code>.</p>
 <pre tabindex="0"><code class="language-bash">usage() { echo &quot;usage: $0 &lt;env&gt;&quot; &gt;&amp;2; exit 1; }
 log()   { printf '%s %s\n' &quot;$(date '+%F %T')&quot; &quot;$*&quot;; }
-</code></pre></div>
+</code></pre>
+<!-- simple: A function is a named mini-script inside your script. Use it when you repeat yourself. Variables made with local stay inside, so they do not leak out and disturb the rest. -->
+<!-- deep: Functions take positional arguments of their own. A function returns only an exit status; to return data, <code>echo</code> it and capture with <code>$(...)</code>. Declare working variables with <code>local</code> to avoid overwriting globals. --></div>
 <p>A function is a recipe card you write once and use many times. Instead of repeating the same lines to print a timestamped message, you name them <code>log</code> and call <code>log "starting"</code> whenever you need it.</p>
 <p>Define one as <code>name() { ...; }</code>. Inside, the arguments arrive as <code>$1</code>, <code>$2</code> and <code>$*</code>, exactly like script arguments. Use <code>local</code> for the variables you create, so they stay inside the function and do not overwrite a variable of the same name elsewhere in the script.</p>
 <p>A function does not return text. It returns an exit code: 0 for success, other values for failure. To pass data back, <code>echo</code> it and capture it with <code>$(...)</code>, as in <code>day=$(today)</code>.</p>
 <p>Good uses: <code>usage</code> to print help and exit, <code>log</code> and <code>die</code> for tidy messages, and <code>retry</code> to repeat a flaky command with a growing pause. The template in this lesson puts the work into a <code>main</code> function and ends with <code>main "$@"</code>, which keeps the file readable from top to bottom.</p>
 <p>Define a function before the line that calls it, because Bash reads the file in order. Small functions with one job are easier to read, test and reuse.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Functions take positional arguments of their own. A function returns only an exit status; to return data, <code>echo</code> it and capture with <code>$(...)</code>. Declare working variables with <code>local</code> to avoid overwriting globals.</p></div>
 <p class="flow"><b>The animation shows:</b> Caller → log() → local msg → $(...) result. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Retry a flaky command</h3><p>Networks fail. A small retry loop with backoff is more robust than one attempt.</p>
@@ -53,6 +57,20 @@ log()   { printf '%s %s\n' &quot;$(date '+%F %T')&quot; &quot;$*&quot;; }
 }
 retry 5 curl -fsS https://example.com/health
 </code></pre>
+<p><strong>Predict first.</strong> How long does the function wait after the first and second failure? <details><summary>Check your prediction</summary>2 seconds after the first, 4 after the second, then 6 and so on, because the sleep is <code>n * 2</code>. After the maximum tries it prints a message and returns 1.</details></p>
+<p><strong>Trace it.</strong>
+1. Run the command.
+2. If it fails and tries remain, wait n times 2 seconds.
+3. Increase the count and try again.
+4. After the limit, return failure.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">until &quot;$@&quot;; do
+  (( n &gt;= max )) &amp;&amp; { echo &quot;failed&quot; &gt;&amp;2; return ___; }
+  sleep $(( n * ___ ))
+  n=$(( n + 1 ))
+done
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code>, <code>2</code></details>
 <h2>Try it</h2><p>Type <code>shout() { echo "${1^^}"; }</code> and then <code>shout hello</code>. The terminal prints HELLO.</p>
 <h2>Exercise</h2><p>Declare name so it exists only inside the function.</p><pre tabindex="0"><code>greet() { ___ name=$1; echo &quot;hi $name&quot;; }</code></pre><p class="hint">Hint: It is the keyword for function-private variables.</p>
 <p class="cta"><a class="btn" href="../../#scripting/functions">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

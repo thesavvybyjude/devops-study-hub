@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">6. Git &amp; GitHub</a></nav>
 <article><h1>Remotes: origin, clone, fork, upstream</h1>
 <p class="meta">Module 6 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A remote is another copy of the repository, usually on GitHub. <code>origin</code> is the conventional name for the one you cloned from. A repository made with <code>git init</code> has no remote, so <code>git push</code> fails until you run <code>git remote add origin &lt;url&gt;</code>. Clone downloads a repository to your machine and sets up <code>origin</code>. A fork is a server-side copy under your own GitHub account; it is how you contribute to repositories you cannot write to, and it does not update itself, so you add the original as a second remote called <code>upstream</code> and pull from it.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A remote is another copy of the repository somewhere else, usually GitHub. 'origin' is the nickname of the copy you cloned from. A repository you started yourself has no remote until you add one, so a push fails until then.</p></div>
+<div class="lead"><p>A remote is another copy of the repository, usually on GitHub. <code>origin</code> is the conventional name for the one you cloned from. A repository made with <code>git init</code> has no remote, so <code>git push</code> fails until you run <code>git remote add origin &lt;url&gt;</code>. Clone downloads a repository to your machine and sets up <code>origin</code>. A fork is a server-side copy under your own GitHub account; it is how you contribute to repositories you cannot write to, and it does not update itself, so you add the original as a second remote called <code>upstream</code> and pull from it.</p>
+<!-- simple: A remote is another copy of the repository somewhere else, usually GitHub. 'origin' is the nickname of the copy you cloned from. A repository you started yourself has no remote until you add one, so a push fails until then. -->
+<!-- deep: <code>git remote add origin &lt;url&gt;</code> records a name and a URL. Clone copies the history and sets origin. A fork is a server-side copy under your account; add the original as <code>upstream</code> to follow it. Remotes are named bookmarks to URLs, nothing more. --></div>
 <p>A remote is like a twin notebook kept in another building. It holds the same history, and you can send pages back and forth. Usually that building is GitHub.</p>
 <p>The name <code>origin</code> is the standard nickname for the remote you cloned from. When you run <code>git clone &lt;url&gt;</code>, Git downloads the repository and sets up <code>origin</code> for you. A repository created with <code>git init</code> has no remote at all, which is why <code>git push</code> fails until you run <code>git remote add origin &lt;url&gt;</code>.</p>
 <p>A <strong>fork</strong> is different. It is a copy made on GitHub, under your own account. You use it to contribute to a project where you have no write access. You clone your fork, do your work, and push to it.</p>
@@ -54,6 +57,7 @@
 </tbody>
 </table>
 <p>Run <code>git remote -v</code> at any time to list your remotes and their addresses. Keep your SSH key set up first, so pushing never asks for a password.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>git remote add origin &lt;url&gt;</code> records a name and a URL. Clone copies the history and sets origin. A fork is a server-side copy under your account; add the original as <code>upstream</code> to follow it. Remotes are named bookmarks to URLs, nothing more.</p></div>
 <p class="flow"><b>The animation shows:</b> Original repo → Your fork → Your laptop. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Connect to GitHub with SSH</h3><p>SSH keys avoid passwords entirely. GitHub no longer accepts account passwords over HTTPS, so choose SSH or a token.</p>
@@ -63,6 +67,17 @@ cat ~/.ssh/id_ed25519.pub                    # copy this PUBLIC key into GitHub 
 ssh -T git@github.com                        # expect: &quot;Hi &lt;user&gt;! You've successfully authenticated&quot;
 # Never share or paste the file without .pub; that is your private key.
 </code></pre>
+<p><strong>Predict first.</strong> Which file do you copy to GitHub, the private key or the one ending in <code>.pub</code>? <details><summary>Check your prediction</summary>The <code>.pub</code> public key. The private key never leaves your machine. Not run here: it needs a GitHub account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create an ed25519 key and set a passphrase.
+2. Load it into the agent.
+3. Copy the public key.
+4. Add it in GitHub settings and test with ssh -T.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -t ___ -C &quot;you@example.com&quot;
+cat ~/.ssh/id_ed25519.___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ed25519</code>, <code>pub</code></details>
 <h3>Clone, fork and keep a fork in sync</h3><p>Contribute to a project you do not own.</p>
 <pre tabindex="0"><code class="language-bash">git clone git@github.com:YOU/some-project.git        # your fork
 cd some-project
@@ -73,6 +88,18 @@ git merge upstream/main                              # or: git rebase upstream/m
 git push origin main                                 # update your fork on GitHub
 # Or fork and clone in one step with: gh repo fork ORIGINAL/some-project --clone
 </code></pre>
+<p><strong>Predict first.</strong> Why is the original project added as <code>upstream</code> rather than <code>origin</code>? <details><summary>Check your prediction</summary><code>origin</code> is your fork, which you can push to. <code>upstream</code> is the original, which you only fetch from, then merge into your main. Not run here: it needs real remotes.</details></p>
+<p><strong>Trace it.</strong>
+1. Clone your fork.
+2. Add the original as upstream.
+3. Fetch its new commits.
+4. Merge upstream/main into your main.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git remote add ___ https://github.com/ORIGINAL/some-project.git
+git fetch upstream
+git merge ___/main
+</code></pre>
+<details><summary>Check the blanks</summary><code>upstream</code>, <code>upstream</code></details>
 <h2>Try it</h2><p>Run <code>git remote -v</code> inside any cloned repository. You should see <code>origin</code> listed twice, once for fetch and once for push.</p>
 <h2>Exercise</h2><p>Add the original project as a remote named upstream.</p><pre tabindex="0"><code>git remote ___ upstream https://github.com/ORIGINAL/some-project.git</code></pre><p class="hint">Hint: You are adding a new entry to your list of remotes.</p>
 <p class="cta"><a class="btn" href="../../#git/remotes-and-forks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

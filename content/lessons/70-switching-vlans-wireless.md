@@ -6,6 +6,7 @@ order: 70
 level: intermediate
 time: 14h
 summary: How switched LANs are built and kept safe: forwarding and MAC tables, VLANs and 802.1Q trunks, inter-VLAN routing, spanning tree, link aggregation, layer 2 attacks and defences, and Wi-Fi standards, channels, security and design, with simulators you can run
+clear: true
 ---
 
 ## Overview
@@ -16,6 +17,14 @@ This module covers wired switching first (forwarding, VLANs, trunks, spanning tr
 It assumes the layer map and the learning-switch idea from module 69. Configuration is shown in vendor-neutral terms plus Linux commands you can try on your own machine; real switch syntax differs by vendor, so read your device's manual for exact commands.
 
 After this lesson you will be able to: explain how a switch builds and uses its MAC table; design VLANs and a trunk and say where inter-VLAN routing happens; explain why spanning tree is needed and how a root bridge is elected; describe link aggregation and its limits; list the main layer 2 attacks with their defences; and choose Wi-Fi bands, channels and security settings for a small site.
+
+**You will be able to:**
+- Explain VLANs, trunks and 802.1Q tags, and why inter-VLAN traffic needs a router.
+- Say how spanning tree elects a root and blocks one end of a loop.
+- Describe link aggregation, port security and the common layer 2 attacks.
+- Plan Wi-Fi channels and VLAN subnets, and pick a sensible wireless security setting.
+
+**Before you start:** You know how a switch learns MAC addresses ([Network Devices and Media](#network-devices-media)) and what a subnet is.
 
 ## Why it matters
 **Before:** one flat network serves the whole office. A guest's laptop, the finance PC and the security cameras share a broadcast domain. Someone plugs a spare cable between two wall ports and the whole building slows to a crawl in a broadcast storm. The Wi-Fi password is on a sticky note and every phone in the car park can join.
@@ -54,6 +63,9 @@ A switch forwards three kinds of destination differently. **Unicast** goes to on
 <!-- q: What setting should both ends of a link normally use for speed and duplex? | setting = '___'
 print(setting) | auto | Mismatches cause late collisions. -->
 
+<!-- simple: A switch can pass a frame along after seeing only the address, or wait until it has the whole frame and checks it. Waiting is slightly slower but stops damaged frames spreading. -->
+<!-- deep: Store-and-forward receives the whole frame and checks the FCS before forwarding, which is the normal mode. Cut-through starts forwarding after reading the destination MAC for lower latency, but it can pass on bad frames. MAC tables age out entries and have a size limit. -->
+
 ### VLANs: many logical LANs on one switch
 A **VLAN** (virtual LAN) is a broadcast domain defined in software. Ports in VLAN 10 never exchange frames with ports in VLAN 20 at layer 2, even on the same switch, and broadcasts stay inside their VLAN. That gives you **segmentation** (staff and guests apart), **smaller broadcast domains** (less noise) and **easier policy** (rules per network).
 
@@ -69,6 +81,9 @@ The usual rule is **one VLAN, one IP subnet**: VLAN 10 uses 10.0.10.0/24, VLAN 2
 <!-- ex: 0 -->
 <!-- q: What does one VLAN normally map to? | mapping = 'one ___'
 print(mapping) | subnet | Each VLAN has its own IP range. -->
+
+<!-- simple: A VLAN is like colour-coding the ports of one switch so red ports only talk to red ports. One physical box behaves like several separate small switches. -->
+<!-- deep: A VLAN is a broadcast domain defined in software. Ports in different VLANs never exchange frames at layer 2, even on the same switch. VLANs separate staff, guests and cameras for security and to shrink broadcast domains. Each VLAN normally gets its own subnet. -->
 
 ### Trunks, 802.1Q tags and inter-VLAN routing
 A **trunk** link carries several VLANs between switches (or to a router or AP) over one cable by inserting a 4-byte **802.1Q tag** into the Ethernet frame. The tag holds a TPID (0x8100), a 3-bit priority (PCP), a drop-eligible bit and a 12-bit **VLAN ID**. One VLAN, the **native VLAN**, can be sent untagged; both ends must agree on it, and a mismatch leaks traffic between VLANs, so set it to an unused VLAN and limit the trunk's **allowed VLAN list**.
@@ -86,6 +101,9 @@ VLANs cannot talk to each other at layer 2. Traffic between them must be **route
 <!-- q: How many bits long is the VLAN ID field in an 802.1Q tag? | bits = ___
 print(bits, 'bits ->', 2 ** bits, 'values') | 12 | 2^12 = 4096. -->
 
+<!-- simple: A trunk is one cable carrying several colours at once, so each frame gets a small coloured sticker (the tag) saying which VLAN it belongs to. Moving between colours needs a router. -->
+<!-- deep: An 802.1Q tag adds 4 bytes after the source MAC: TPID 0x8100, a priority field, a drop-eligible bit and a 12-bit VLAN ID. Access ports send untagged frames in one VLAN. Trunks carry tagged frames. Traffic between VLANs must be routed, by a router on a stick or a layer 3 switch with SVIs. -->
+
 ### Spanning Tree: loops, the root bridge and RSTP
 Redundant links protect against a failed cable, but at layer 2 they create **loops**. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a **broadcast storm**, and MAC tables flap as the same address appears on different ports. **Spanning Tree Protocol (STP, 802.1D)** fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.
 
@@ -101,6 +119,9 @@ Switches exchange **BPDUs** and **elect a root bridge**: the lowest **bridge ID*
 <!-- ex: 2 -->
 <!-- q: Which switch becomes the root bridge? | rule = 'lowest bridge ___'
 print(rule) | ID/id | Priority first, then MAC. -->
+
+<!-- simple: Spare cables are good, but loops make frames circle forever. Spanning tree picks a boss switch (the root) and then shuts exactly enough ends of links to leave a tree with no loops, keeping the spare ready. -->
+<!-- deep: Ethernet frames have no TTL, so broadcasts in a loop multiply. STP elects the lowest bridge ID as root, each other switch picks its lowest-cost root port, and one end of each remaining loop link becomes blocked. RSTP converges in seconds rather than tens of seconds. -->
 
 ### Link aggregation and redundancy
 **Link aggregation** (LACP, IEEE 802.3ad/802.1AX) bundles several physical links into one logical link, called a port-channel or LAG. You get more total bandwidth and the bundle survives the loss of a member. To keep frames in order, the switch **hashes** each flow (for example on source and destination MAC, IP or ports) and sends it down one member, so a single flow never goes faster than one link while many flows spread out. Both ends must agree on the mode (**LACP active/passive**, not static on one side only).
@@ -118,6 +139,9 @@ Redundancy is layered. Beyond aggregation, **stacking** and **MLAG** make two sw
 <!-- q: Can one TCP flow use the full speed of a 4-link bundle? | answer = '___'   # yes or no
 print(answer) | no | One flow hashes to one link. -->
 
+<!-- simple: Bundling several cables into one fat pipe gives more total speed and survives a cable failure. Each conversation sticks to one cable so the packets stay in order. -->
+<!-- deep: LACP bundles links into a port-channel. A hash of addresses or ports chooses the member for each flow, so one flow never exceeds a single link's speed, but many flows spread out. Both ends must agree on the mode and members. -->
+
 ### Layer 2 security: port security and the common attacks
 The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. **Port security** limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. **DHCP snooping** marks which ports may host DHCP servers, which blocks **rogue DHCP** servers that hand out a malicious gateway. **Dynamic ARP Inspection (DAI)** checks ARP messages against the snooping table to stop **ARP spoofing**, where an attacker poisons caches to sit in the middle. **802.1X** makes a device authenticate before the port opens.
 
@@ -133,6 +157,9 @@ Other classic attacks: **MAC flooding** overflows the MAC table so the switch be
 <!-- ex: 4 -->
 <!-- q: Which feature stops a rogue DHCP server on an edge port? | feature = 'DHCP ___'
 print(feature) | snooping | It trusts only the uplink port. -->
+
+<!-- simple: The wall socket is where a stranger meets your network, so the switch should limit who can plug in, ignore fake servers and refuse fake announcements. -->
+<!-- deep: Port security limits learned MACs and reacts with restrict or shutdown. Attacks to know: MAC flooding, DHCP spoofing, ARP spoofing and VLAN hopping. Defences: DHCP snooping, dynamic ARP inspection, disabling unused ports and not using VLAN 1 for user traffic. -->
 
 ### Wi-Fi fundamentals: standards, bands and channels
 Wi-Fi is the 802.11 family of wireless LAN standards. Newer generations mean more speed and capacity: **802.11n (Wi-Fi 4)** used 2.4 and 5 GHz, **802.11ac (Wi-Fi 5)** is 5 GHz, **802.11ax (Wi-Fi 6/6E)** adds efficiency in crowded places and the 6 GHz band, and **802.11be (Wi-Fi 7)** raises speed and latency performance further. Older standards (b, g) still slow down a cell when they are allowed.
@@ -150,6 +177,9 @@ Bands trade range against speed. **2.4 GHz** travels farther and through walls b
 <!-- q: Which three 2.4 GHz channels do not overlap? | channels = [1, ___, 11]
 print(channels) | 6 | Spaced five channels apart. -->
 
+<!-- simple: Wi-Fi is radio shared by everyone nearby. Standards set speed, bands set range versus capacity, and channels are lanes that neighbours should not share if they can avoid it. -->
+<!-- deep: 2.4 GHz travels farther through walls but has only three non-overlapping 20 MHz channels (1, 6, 11) in most regions. 5 GHz and 6 GHz have more channels and capacity but shorter range. Newer standards (Wi-Fi 5, 6, 6E, 7) add speed and efficiency. -->
+
 ### Wireless security and design
 Radio waves pass through walls, so anyone nearby can capture your frames; encryption is the only protection. **WEP** is broken and must never be used. **WPA2** with **AES-CCMP** is the long-standing baseline and **WPA3** improves on it: it replaces the pre-shared-key handshake with **SAE**, which resists offline password guessing, and adds forward secrecy. **Personal** mode uses one shared passphrase; **Enterprise** mode uses **802.1X** with a **RADIUS** server so each user has their own credentials and can be removed individually. Turn **WPS** off, and do not rely on hiding the SSID or MAC filtering, which stop nobody.
 
@@ -165,6 +195,9 @@ Threats include **rogue access points** (an unauthorised AP plugged into your wi
 <!-- ex: 7 -->
 <!-- q: Which Wi-Fi security protocol uses SAE? | protocol = 'WPA___'
 print(protocol) | 3 | The newer one. -->
+
+<!-- simple: Radio passes through walls, so anyone nearby can hear. Encryption is the lock. Never use the broken old kind, use WPA3 or WPA2 with a strong passphrase, and keep guests on a separate VLAN. -->
+<!-- deep: WEP is broken. WPA2 with AES-CCMP is the baseline, WPA3 adds stronger key exchange (SAE) and protection against offline guessing. WPA2/3-Enterprise uses 802.1X with per-user credentials. Map each SSID to a VLAN, and place access points for overlap and capacity. -->
 
 ## Commands and examples
 ### A VLAN-aware switch with access and trunk ports
@@ -195,6 +228,21 @@ for in_port, tag, s, d in [(0, None, A, BCAST), (2, None, C, BCAST), (3, 10, B, 
 ```
 Expected: a broadcast in VLAN 10 reaches port 1 untagged and the trunk tagged, the VLAN 20 broadcast reaches only its own trunk copy, a tagged frame for A is delivered to port 0 only, and VLAN 30 is dropped by the trunk.
 
+**Predict first.** What happens to a frame that arrives on trunk port 3 tagged VLAN 30? <details><summary>Check your prediction</summary>It is dropped because VLAN 30 is not allowed on that trunk. I ran the program: tagged 10 goes out of access port 0 untagged, and the VLAN-30 frame printed 'drop (VLAN not allowed here)'.</details>
+
+**Trace it.**
+1. A frame arrives on an access port and gets that port's VLAN.
+2. The switch floods only within the VLAN.
+3. On trunks it adds a tag.
+4. On access ports it removes the tag.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+vlan = port_vlan[in_port] if tag is None else ___
+if vlan not in allowed[in_port]: drop
+```
+<details><summary>Check the blanks</summary><code>tag</code></details>
+
 ### Build and read an 802.1Q tag
 The tag is four bytes inserted after the source MAC. Pack one with struct and take it apart again.
 ```python
@@ -218,6 +266,21 @@ tagged = dst + src + tag + struct.pack("!H", 0x0800) + b"payload"
 print("untagged", len(untagged), "bytes; tagged", len(tagged), "bytes; difference", len(tagged) - len(untagged))
 ```
 Expected: tag 8100a014, VLAN 20 with priority 5, and a tagged frame four bytes longer. That is why trunks need MTU room for 1522-byte frames.
+
+**Predict first.** How many bytes does an 802.1Q tag add? <details><summary>Check your prediction</summary>Four. I ran it: an untagged 21-byte example became 25 bytes tagged, a difference of 4, and the tag for VLAN 20 priority 5 was <code>8100a014</code>.</details>
+
+**Trace it.**
+1. Pack TPID 0x8100.
+2. Pack priority, DEI and VLAN ID into 16 bits.
+3. Insert after the source MAC.
+4. Unpack and read the fields back.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+tci = (pcp << 13) | (dei << 12) | ___
+struct.pack('!HH', 0x8100, tci)
+```
+<details><summary>Check the blanks</summary><code>vlan_id</code></details>
 
 ### Elect a spanning-tree root and block the loop
 Three switches joined in a triangle. The program elects the root, picks root ports and designated ports, and reports which end of which link is blocked.
@@ -257,6 +320,20 @@ for a, b, c, st in report:
 ```
 Expected: S1 is root because of its lower priority. Both S2 and S3 use their direct link to S1 as root port, and S3's end of the S2-S3 link is blocked, which breaks the loop.
 
+**Predict first.** Which end of which link is blocked in the triangle, and why that one? <details><summary>Check your prediction</summary>The S3 end of the S2-S3 link. S1 is root because it has the lowest bridge ID, S2 and S3 each reach it at cost 4, and on the S2-S3 link the tie is broken in favour of S2, so S3 blocks. I ran it and it printed S3:BLOCKED.</details>
+
+**Trace it.**
+1. Elect the lowest bridge ID as root.
+2. Each switch picks its cheapest path to root.
+3. Each link picks a designated port.
+4. The other end blocks.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+root = min(bridges, key=lambda b: b.___)
+```
+<details><summary>Check the blanks</summary><code>bridge_id</code></details>
+
 ### Link aggregation hashing
 Hash flows onto four member links. Many flows spread out, but each flow always lands on the same link, so one flow can never use more than one link's speed.
 ```python
@@ -274,6 +351,20 @@ print("2000 different flows spread over links:", dict(sorted(load.items())))
 print("share of the busiest link: %.0f%%" % (100 * max(load.values()) / 2000))
 ```
 Expected: a single link number for the repeated flow, and a roughly even spread (around 25 percent each) across the four members for many flows.
+
+**Predict first.** Why can one big download not use all four links? <details><summary>Check your prediction</summary>A flow's hash always picks the same member link, so one flow stays on one link. I ran it: the same flow landed on link {0} for all 5 packets, while 2000 flows spread 500 per link, 25 percent each.</details>
+
+**Trace it.**
+1. Hash the flow identifiers.
+2. Take the remainder by the number of links.
+3. Send on that link.
+4. Count packets per link.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+link = hash(flow) % ___
+```
+<details><summary>Check the blanks</summary><code>n_links</code></details>
 
 ### A port-security guard
 Limit a port to two MAC addresses and react to a third. The same logic runs on real switches; here you can watch the states change.
@@ -295,6 +386,21 @@ for mac in ["aa:01", "aa:02", "aa:01", "aa:99", "aa:01"]:
     print(p.frame(mac))
 ```
 Expected: two MACs learned, the repeat allowed, aa:99 shuts the port, and the last frame is dropped because the port is err-disabled.
+
+**Predict first.** What does the third new MAC address trigger? <details><summary>Check your prediction</summary>A violation: the port is shut down (err-disabled) and later frames, even from a known MAC, are dropped. I ran it: aa:99 printed 'VIOLATION, port shut down'.</details>
+
+**Trace it.**
+1. Learn MACs up to the limit.
+2. Allow known MACs.
+3. Treat a new one over the limit as a violation.
+4. Disable the port.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if mac not in self.macs and len(self.macs) >= self.___:
+    self.state = 'err-disabled'
+```
+<details><summary>Check the blanks</summary><code>limit</code></details>
 
 ### Plan 2.4 GHz channels and estimate signal loss
 Find which Wi-Fi channels overlap, then estimate signal strength with the free-space loss formula plus wall losses. The figures are planning approximations, not a substitute for a site survey.
@@ -320,6 +426,20 @@ for band, f in [("2.4 GHz", 2437), ("5 GHz", 5200)]:
 ```
 Expected: channels 1, 6 and 11, and 5 GHz weaker than 2.4 GHz at the same distance by about 6 to 7 dB, which is why 5 GHz needs more APs for the same coverage.
 
+**Predict first.** Which three 2.4 GHz channels do not overlap, and which signal is stronger at 10 m? <details><summary>Check your prediction</summary>Channels 1, 6 and 11. At 10 m open space the 2.4 GHz signal was -40.2 dBm against -46.8 dBm at 5 GHz, so 2.4 GHz is stronger. With walls it weakens by their losses. Planning figures only.</details>
+
+**Trace it.**
+1. Channels 5 apart overlap.
+2. Pick greedily with at least 5 apart.
+3. Compute free-space loss.
+4. Subtract wall losses.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if abs(ch - chosen) >= ___: ok
+```
+<details><summary>Check the blanks</summary><code>5</code></details>
+
 ### VLANs and a bridge on a Linux machine
 Make a tagged sub-interface and a software switch with iproute2. Try it inside a virtual machine, not on a production server.
 ```bash
@@ -334,6 +454,20 @@ bridge vlan show                                            # VLAN membership pe
 sudo ip link del eth0.10                                    # clean up
 ```
 Not run here: it changes network interfaces and needs root and spare NICs. Use a virtual machine and replace eth0 and eth1 with your interface names.
+
+**Predict first.** Which command creates a tagged sub-interface for VLAN 10? <details><summary>Check your prediction</summary><code>ip link add link eth0 name eth0.10 type vlan id 10</code>. Not run here: it needs root, a real interface and a VM. A bridge then joins interfaces into a software switch.</details>
+
+**Trace it.**
+1. Create the VLAN interface.
+2. Bring it up.
+3. Create a bridge.
+4. Attach interfaces to the bridge.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ip link add link eth0 name eth0.10 type ___ id 10
+```
+<details><summary>Check the blanks</summary><code>vlan</code></details>
 
 ### Plan VLANs for a small office
 A table you can fill in is the best design tool. This script checks that a VLAN plan has no overlapping subnets and shows how many hosts each VLAN can hold.
@@ -351,6 +485,20 @@ clash = [(a, b) for i, a in enumerate(vs) for b in vs[i + 1:] if nets[a].overlap
 print("overlapping VLAN subnets:", clash or "none")
 ```
 Expected: four VLANs with gateways at the first usable address, host counts 254, 254, 126 and 14, and no overlaps.
+
+**Predict first.** Which VLAN has the fewest usable hosts, and why does the script report none overlapping? <details><summary>Check your prediction</summary>VLAN 40 (servers) with 14 usable hosts on a /28. Each VLAN has its own non-overlapping subnet. I ran it and it printed 254, 254, 126 and 14 usable hosts and 'overlapping VLAN subnets: none'.</details>
+
+**Trace it.**
+1. List VLANs with subnets.
+2. Compute usable hosts as 2^(32-prefix)-2.
+3. Compare pairs for overlap.
+4. Print the plan.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+usable = 2 ** (32 - prefix) - ___
+```
+<details><summary>Check the blanks</summary><code>2</code></details>
 
 ## Try it
 ### Lab 1: Design VLANs for an office
@@ -491,6 +639,27 @@ Goal: measure instead of guessing.
 - [ ] Weak Wi-Fi
 - [ ] Cable faults
 > Only trusted ports may answer DHCP.
+
+### Recall (Network Devices and Media): what does a switch store in its MAC table?
+- [x] Source MAC against the arrival port
+- [ ] Routes
+- [ ] DNS records
+- [ ] Passwords
+> A switch learns the source MAC of each frame and the port it came in on.
+
+### Recall (Network Devices and Media): what does a router separate?
+- [x] Broadcast domains
+- [ ] Only collision domains
+- [ ] Nothing
+- [ ] Cable categories
+> Each router interface is its own broadcast domain.
+
+### Recall (Networking Essentials): what is the purpose of a subnet prefix like /24?
+- [x] It says how many leading bits identify the network
+- [ ] It sets the speed
+- [ ] It encrypts traffic
+- [ ] It names the VLAN
+> The prefix length splits the network part from the host part.
 
 ## Cheat sheet
 | Topic | Rule of thumb |
