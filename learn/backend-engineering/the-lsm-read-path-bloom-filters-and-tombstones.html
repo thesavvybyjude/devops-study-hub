@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>The LSM read path, Bloom filters and tombstones</h1>
-<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (<strong>SSTables</strong>), so a naive read checks each file, newest first. A <strong>Bloom filter</strong> per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.</p>
 <p>Deletes are writes too. Removing a key writes a <strong>tombstone</strong> marker that shadows older values, and the space is reclaimed only when <strong>compaction</strong> merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.</p>
 <ul>

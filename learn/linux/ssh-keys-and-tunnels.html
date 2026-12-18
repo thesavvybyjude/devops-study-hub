@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>SSH: keys, config and tunnels</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>SSH is a locked, encrypted tunnel to another machine. A key pair is a padlock and its key: you put the padlock (public key) on the server and keep the key (private key) secret, so no password ever travels across the network. A tunnel lets you reach a private port on a server as if it were on your own laptop.</p></div>
 <div class="lead"><p>SSH is how you operate remote Linux safely. Key pairs replace passwords: the private key stays on your laptop (permission 600, passphrase set), the public key goes into <code>~/.ssh/authorized_keys</code> on the server. Prefer ed25519 keys. <code>~/.ssh/config</code> lets you name hosts and set users and keys. Use one key per person and never share team keys, so you can revoke one person cleanly.</p>
-<p>Tunnels let you reach private services without opening ports: <code>ssh -L 5432:localhost:5432 user@server</code> forwards your local port to the server's loopback. Use <code>ProxyJump</code> (<code>ssh -J bastion target</code>) to hop through a bastion host instead of forwarding your agent. On first connect, SSH records the server's fingerprint in <code>known_hosts</code>; if it later warns "remote host identification has changed", the server was rebuilt or something is wrong, so verify before running <code>ssh-keygen -R host</code>.</p></div>
+<p>Tunnels let you reach private services without opening ports: <code>ssh -L 5432:localhost:5432 user@server</code> forwards your local port to the server's loopback. Use <code>ProxyJump</code> (<code>ssh -J bastion target</code>) to hop through a bastion host instead of forwarding your agent. On first connect, SSH records the server's fingerprint in <code>known_hosts</code>; if it later warns "remote host identification has changed", the server was rebuilt or something is wrong, so verify before running <code>ssh-keygen -R host</code>.</p>
+<!-- simple: SSH is a locked, encrypted tunnel to another machine. A key pair is a padlock and its key: you put the padlock (public key) on the server and keep the key (private key) secret, so no password ever travels across the network. A tunnel lets you reach a private port on a server as if it were on your own laptop. -->
+<!-- deep: An SSH key pair uses public-key cryptography: the server stores your public key in authorized_keys and challenges you to prove you hold the private one, which never leaves your machine. The first connection records the server's host key in known_hosts so a later change can be detected, and a changed key is a warning, not an annoyance to silence. ~/.ssh/config lets you name hosts and set user and key once. -L forwards a local port through the connection, and -J hops through a bastion host. Private keys must be mode 600 or ssh refuses them. --></div>
 <p>A key pair is like a padlock and its key. You can give copies of the open padlock to anyone, and they fit it on their door. Only your key opens it, and the key never leaves your pocket. In SSH, the padlock is the public key and the key is the private key.</p>
 <p>The private key stays on your laptop with permission <code>600</code> and a passphrase. The public key goes into <code>~/.ssh/authorized_keys</code> on the server. When you connect, the server sets a challenge that only your private key can answer, so no password crosses the network. Prefer ed25519 keys and use one key per person, so you can revoke one person cleanly. The file <code>~/.ssh/config</code> lets you save a name, user and key for each host, so <code>ssh prod</code> is all you type.</p>
 <p>Tunnels reach private services without opening ports. <code>ssh -L 5432:localhost:5432 user@server</code> forwards your local port 5432 to the server's own loopback, where the database listens. To pass through a bastion host, use <code>ssh -J bastion target</code>, which is safer than forwarding your agent.</p>
 <p>The first time you connect, SSH remembers the server's fingerprint in <code>known_hosts</code>. If it later warns that the identification has changed, verify why before running <code>ssh-keygen -R host</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An SSH key pair uses public-key cryptography: the server stores your public key in authorized_keys and challenges you to prove you hold the private one, which never leaves your machine. The first connection records the server's host key in known_hosts so a later change can be detected, and a changed key is a warning, not an annoyance to silence. ~/.ssh/config lets you name hosts and set user and key once. -L forwards a local port through the connection, and -J hops through a bastion host. Private keys must be mode 600 or ssh refuses them.</p></div>
 <p class="flow"><b>The animation shows:</b> Private key → Laptop → Server → Postgres :5432. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>SSH keys, config and tunnels</h3><p>Passwordless, auditable access and safe reach to private ports.</p>
@@ -52,6 +56,18 @@ ssh -L 5432:localhost:5432 prod                  # tunnel: local 5432 -&gt; serv
 ssh -J bastion deploy@10.0.1.20                  # hop via a bastion (ProxyJump)
 ssh-keygen -R 203.0.113.10                       # forget a changed host key (verify first!)
 </code></pre>
+<p><strong>Predict first.</strong> After <code>ssh -L 5432:localhost:5432 prod</code>, you run <code>psql -h localhost -p 5432</code> on your laptop. Whose database do you reach? <details><summary>Check your prediction</summary>The one on the <code>prod</code> server. The tunnel carries your local port 5432 across SSH to port 5432 on the server's own localhost, so the database never has to be exposed publicly.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>ssh-keygen -t ed25519</code> makes the key pair; <code>ssh-copy-id</code> installs the public half on the server.
+2. A <code>Host prod</code> block in <code>~/.ssh/config</code> stores the address, user and key under one name.
+3. <code>-L local:host:remote</code> forwards a local port through the connection.
+4. <code>-J</code> hops through a bastion server.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -t ___ -C &quot;jude-laptop&quot;
+ssh -L ___:localhost:5432 prod
+ssh -___ bastion deploy@10.0.1.20
+</code></pre>
+<details><summary>Check the blanks</summary><code>ed25519</code>, <code>5432</code>, <code>J</code></details>
 <h2>Try it</h2><p>Run <code>ssh-keygen -t ed25519 -f ~/.ssh/demo_key</code> and set a passphrase. It worked if <code>ls -l ~/.ssh/demo_key*</code> shows a private file with <code>-rw-------</code> and a <code>.pub</code> file.</p>
 <h2>Exercise</h2><p>Create a key pair using the modern ed25519 algorithm.</p><pre tabindex="0"><code>ssh-keygen -t ___</code></pre><p class="hint">Hint: It starts with &#x27;ed&#x27; and ends with the number 25519.</p>
 <p class="cta"><a class="btn" href="../../#linux/ssh-keys-and-tunnels">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

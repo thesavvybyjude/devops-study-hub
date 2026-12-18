@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Logs: journald, /var/log and logrotate</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Logs are the black-box recorder of a server: a running diary of what happened and when. Some arrive in the journal that systemd keeps, others are plain text files in /var/log. Because a diary grows forever, log rotation closes old pages, compresses them and throws away the oldest so the disk never fills up.</p></div>
 <div class="lead"><p>Most services log to the journal: <code>journalctl -u nginx -f</code> follows one service, <code>--since "1 hour ago"</code> limits time, <code>-p err</code> shows errors only, <code>-b</code> is since boot. Classic text logs live in <code>/var/log</code> (<code>auth.log</code> for logins and sudo, <code>syslog</code>, <code>nginx/access.log</code>, <code>nginx/error.log</code>). The kernel ring buffer is <code>dmesg</code>, where you find OOM-killer messages and disk errors.</p>
-<p>Logs grow forever unless rotated. <code>logrotate</code> (config in <code>/etc/logrotate.d/</code>) renames, compresses and deletes old logs; the journal has its own cap (<code>journalctl --vacuum-size=200M</code>). A full disk is very often an unrotated log. Containers have the same trap: Docker's default json-file driver has no size cap unless you set <code>max-size</code> and <code>max-file</code>.</p></div>
+<p>Logs grow forever unless rotated. <code>logrotate</code> (config in <code>/etc/logrotate.d/</code>) renames, compresses and deletes old logs; the journal has its own cap (<code>journalctl --vacuum-size=200M</code>). A full disk is very often an unrotated log. Containers have the same trap: Docker's default json-file driver has no size cap unless you set <code>max-size</code> and <code>max-file</code>.</p>
+<!-- simple: Logs are the black-box recorder of a server: a running diary of what happened and when. Some arrive in the journal that systemd keeps, others are plain text files in /var/log. Because a diary grows forever, log rotation closes old pages, compresses them and throws away the oldest so the disk never fills up. -->
+<!-- deep: journald stores structured, indexed log entries from services and the kernel and is queried with journalctl, filtered by unit (-u), time (--since) or priority (-p). Traditional text logs under /var/log are written by the program itself or by rsyslog. logrotate runs from a timer, renames the current file, optionally compresses it and deletes old ones by count. copytruncate copies and empties the live file for programs that keep it open, at the cost of possibly losing lines written in between. --></div>
 <p>A log is the diary of your server. A diary is wonderful until it grows so big that it fills the whole room. So you keep this week's pages on the desk, tie up the old ones, and throw away the oldest. That is log rotation.</p>
 <p>Most services write to the journal, which you read with <code>journalctl</code>. Use <code>-u nginx -f</code> to follow one service, <code>--since "1 hour ago"</code> to limit the time, <code>-p err</code> to see errors only, and <code>-b</code> for everything since boot. Classic text logs live in <code>/var/log</code>: <code>auth.log</code> records logins and sudo, <code>syslog</code> is general, and the nginx folder holds access and error logs. The kernel's own messages, including OOM-killer and disk errors, are in <code>dmesg</code>.</p>
 <p>Logs grow forever unless something rotates them. <code>logrotate</code>, configured in <code>/etc/logrotate.d/</code>, renames, compresses and deletes old logs on a schedule. The journal has its own cap, set with <code>journalctl --vacuum-size=200M</code>. A full disk is very often an unrotated log.</p>
 <p>Containers have the same trap. Docker's default json-file driver has no size limit until you set <code>max-size</code> and <code>max-file</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>journald stores structured, indexed log entries from services and the kernel and is queried with journalctl, filtered by unit (-u), time (--since) or priority (-p). Traditional text logs under /var/log are written by the program itself or by rsyslog. logrotate runs from a timer, renames the current file, optionally compresses it and deletes old ones by count. copytruncate copies and empties the live file for programs that keep it open, at the cost of possibly losing lines written in between.</p></div>
 <p class="flow"><b>The animation shows:</b> Your app → app.log → Disk → logrotate. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Log rotation for your own app</h3><p>Stop your logs from filling the disk.</p>
@@ -52,6 +56,21 @@ sudo tee /etc/logrotate.d/myapp &gt;/dev/null &lt;&lt;'CFG'
 CFG
 sudo logrotate -d /etc/logrotate.d/myapp   # -d = dry run, prints what it would do
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>sudo logrotate -d</code> do, and why run it before trusting the config? <details><summary>Check your prediction</summary>It does a dry run: it prints what it would rotate and delete without changing any files, so you can catch a wrong path or option safely.</details></p>
+<p><strong>Trace it.</strong>
+1. The config file lists which logs to manage under <code>/etc/logrotate.d/</code>.
+2. <code>daily</code> and <code>rotate 14</code> keep two weeks of history.
+3. <code>compress</code> gzips old files; <code>copytruncate</code> suits apps that keep the file open.
+4. <code>-d</code> previews the result.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">/var/log/myapp/*.log {
+    ___
+    rotate ___
+    compress
+}
+sudo logrotate ___ /etc/logrotate.d/myapp
+</code></pre>
+<details><summary>Check the blanks</summary><code>daily</code>, <code>14</code>, <code>-d</code></details>
 <h2>Try it</h2><p>Run <code>journalctl -b -p err --no-pager | tail -n 5</code> and then <code>sudo ls /etc/logrotate.d</code>. You should see recent errors, if any, and a list of rotation rules.</p>
 <h2>Exercise</h2><p>Tell logrotate to keep 14 old log files.</p><pre tabindex="0"><code>___ 14</code></pre><p class="hint">Hint: It is the name of the tool, without the &#x27;log&#x27; part.</p>
 <p class="cta"><a class="btn" href="../../#linux/logs-and-rotation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

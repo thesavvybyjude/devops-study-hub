@@ -29,12 +29,16 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Hardening and least privilege</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (<code>PasswordAuthentication no</code>, <code>PermitRootLogin no</code>), a default-deny firewall (<code>ufw</code>), <code>fail2ban</code> against brute force, automatic security updates, secrets in files with <code>600</code> permissions owned by the service user, services bound to localhost unless they must be public, and log rotation. Each control shrinks the blast radius if one thing fails. Order matters: put your key on the server and test a second login before you disable passwords, or you lock yourself out.</p></div>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Hardening means closing every door you do not need. Least privilege is the rule behind it: every person and program gets only the access it needs and nothing more. On a fresh server that means key-only login, no direct root login, a firewall that blocks everything except what you chose, and automatic security updates.</p></div>
+<div class="lead"><p>A fresh public server is scanned within minutes. The baseline: a non-root admin user with sudo, SSH keys only (<code>PasswordAuthentication no</code>, <code>PermitRootLogin no</code>), a default-deny firewall (<code>ufw</code>), <code>fail2ban</code> against brute force, automatic security updates, secrets in files with <code>600</code> permissions owned by the service user, services bound to localhost unless they must be public, and log rotation. Each control shrinks the blast radius if one thing fails. Order matters: put your key on the server and test a second login before you disable passwords, or you lock yourself out.</p>
+<!-- simple: Hardening means closing every door you do not need. Least privilege is the rule behind it: every person and program gets only the access it needs and nothing more. On a fresh server that means key-only login, no direct root login, a firewall that blocks everything except what you chose, and automatic security updates. -->
+<!-- deep: Each measure removes a specific attack path: disabling password authentication ends brute-force guessing, PermitRootLogin no forces an audit trail through a named account, a default-deny firewall shrinks the set of reachable services, fail2ban bans addresses with repeated failures, and unattended-upgrades closes known holes quickly. Order matters: allow SSH in the firewall before enabling it and keep an existing session open while testing sshd changes, or a single mistake locks you out. Test the config with sshd -t before reloading. --></div>
 <p>Think of a house. You lock the front door, close the windows, give the cleaner a key to one room only, and put the valuables in a safe. If one lock fails, the others still protect you. Hardening a server is the same idea, and it is called least privilege.</p>
 <p>A fresh public server is scanned within minutes, so the baseline matters from the first hour. It has a non-root admin user with sudo, SSH keys only (<code>PasswordAuthentication no</code> and <code>PermitRootLogin no</code>), a default-deny firewall with <code>ufw</code>, <code>fail2ban</code> against repeated failed logins, automatic security updates, and services bound to localhost unless they must be public. Secrets live in files with <code>600</code> permissions owned by the service user, and logs rotate.</p>
 <p>Order matters. Put your key on the server and test a second login before you disable passwords. Allow SSH in the firewall before you enable it. Keep the provider's console as a fallback. Check the SSH config with <code>sshd -t</code> before reloading.</p>
 <p>Each control shrinks the blast radius, which is the amount of damage one failure can cause. No single control is perfect, and the layers together make an attacker's job much harder.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each measure removes a specific attack path: disabling password authentication ends brute-force guessing, PermitRootLogin no forces an audit trail through a named account, a default-deny firewall shrinks the set of reachable services, fail2ban bans addresses with repeated failures, and unattended-upgrades closes known holes quickly. Order matters: allow SSH in the firewall before enabling it and keep an existing session open while testing sshd changes, or a single mistake locks you out. Test the config with sshd -t before reloading.</p></div>
 <p class="flow"><b>The animation shows:</b> Internet → ufw firewall → nginx :443 → sshd → Postgres. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Harden SSH</h3><p>Key-only, no root login. Keep a second session open while testing.</p>
@@ -49,6 +53,18 @@ sudo sshd -t                          # syntax check: prints nothing if OK
 sudo systemctl reload ssh             # service is &quot;ssh&quot; on Ubuntu (&quot;sshd&quot; on RHEL family)
 # From ANOTHER terminal: ssh prod  -&gt; must still work before you close the first one
 </code></pre>
+<p><strong>Predict first.</strong> You set <code>PasswordAuthentication no</code> and reload SSH, then close your only terminal. What can go wrong? <details><summary>Check your prediction</summary>If your key was not working you can no longer log in at all. That is why you keep the first session open and test a second login from another terminal before closing anything.</details></p>
+<p><strong>Trace it.</strong>
+1. The drop-in file turns off password login and root login.
+2. <code>sshd -t</code> checks the syntax and prints nothing if it is fine.
+3. <code>systemctl reload ssh</code> applies the change without dropping existing sessions.
+4. You test <code>ssh prod</code> from another terminal before closing the first.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">PasswordAuthentication ___
+PermitRootLogin ___
+sudo sshd ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>no</code>, <code>no</code>, <code>-t</code></details>
 <h3>Firewall and automatic updates</h3><p>Default-deny inbound, patch automatically.</p>
 <pre tabindex="0"><code class="language-bash">sudo ufw default deny incoming        # block everything inbound by default
 sudo ufw default allow outgoing
@@ -59,6 +75,18 @@ sudo ufw status verbose
 sudo apt install -y fail2ban unattended-upgrades   # brute-force bans, security patches
 sudo systemctl enable --now fail2ban
 </code></pre>
+<p><strong>Predict first.</strong> Why does the example allow OpenSSH before running <code>ufw enable</code>? <details><summary>Check your prediction</summary>Once enabled with a default-deny rule, any port not allowed is blocked, including port 22. Without the SSH rule first, your own session would be cut off and you could not get back in.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>default deny incoming</code> blocks all inbound traffic; <code>default allow outgoing</code> lets the server call out.
+2. <code>allow OpenSSH</code> keeps your login path open.
+3. <code>allow 80/tcp</code> and <code>443/tcp</code> open the web ports.
+4. <code>enable</code> turns the rules on; fail2ban and unattended-upgrades add bans and patches.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ufw default ___ incoming
+sudo ufw allow ___
+sudo ufw enable
+</code></pre>
+<details><summary>Check the blanks</summary><code>deny</code> and <code>OpenSSH</code></details>
 <h2>Try it</h2><p>Run <code>sudo ufw status verbose</code> and <code>sudo sshd -T | grep -i passwordauthentication</code>. You should see whether the firewall is active and whether password login is on or off.</p>
 <h2>Exercise</h2><p>Set the firewall to block all inbound traffic by default.</p><pre tabindex="0"><code>sudo ufw default ___ incoming</code></pre><p class="hint">Hint: The opposite of allow.</p>
 <p class="cta"><a class="btn" href="../../#linux/hardening">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

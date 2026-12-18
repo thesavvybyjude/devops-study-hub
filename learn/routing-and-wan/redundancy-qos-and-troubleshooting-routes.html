@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Redundancy, QoS and troubleshooting routes · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub</title>
+<meta name="description" content="Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a virtual gateway with VRRP or HSRP (the standby…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/redundancy-qos-and-troubleshooting-routes.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Redundancy, QoS and troubleshooting routes · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub">
+<meta property="og:description" content="Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a virtual gateway with VRRP or HSRP (the standby…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/redundancy-qos-and-troubleshooting-routes.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Redundancy, QoS and troubleshooting routes · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub">
+<meta name="twitter:description" content="Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a virtual gateway with VRRP or HSRP (the standby…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Redundancy, QoS and troubleshooting routes", "description": "Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a virtual gateway with VRRP or HSRP (the standby…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/redundancy-qos-and-troubleshooting-routes.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/"}, {"@type": "ListItem", "position": 4, "name": "Redundancy, QoS and troubleshooting routes", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/redundancy-qos-and-troubleshooting-routes.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
+<article><h1>Redundancy, QoS and troubleshooting routes</h1>
+<p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a <strong>virtual gateway</strong> with <strong>VRRP or HSRP</strong> (the standby takes over the gateway address when the active one fails), and <strong>ECMP</strong> (equal-cost multipath) to share traffic over several equal paths. Fast failure detection matters as much as having a spare: protocol timers, <strong>BFD</strong> and link-state tracking decide whether failover takes seconds or minutes.</p>
+<p><strong>Quality of Service (QoS)</strong> decides who waits when a link is full. Traffic is <strong>classified</strong> (voice, video, business apps, bulk), <strong>marked</strong> (for example DSCP), then <strong>queued</strong> with priority for delay-sensitive classes. <strong>Policing</strong> drops or marks traffic above a rate, while <strong>shaping</strong> buffers it to smooth the rate. For troubleshooting, work by tool: <code>ip route get &lt;address&gt;</code> shows which route the machine will use, <code>traceroute</code> or <code>mtr</code> shows each hop, and the routing table, protocol neighbours and logs show why. Typical faults are a missing return route, a wrong next hop, an asymmetric path through a stateful firewall, MTU black holes and a flapping link.</p>
+<ul>
+<li><strong>Redundancy:</strong> two links, two routers, VRRP gateway, ECMP</li>
+<li><strong>Fast detection:</strong> BFD and tuned timers</li>
+<li><strong>QoS:</strong> classify, mark, queue, police or shape</li>
+<li><strong>Debug:</strong> ip route get, traceroute, mtr; check the return path</li>
+</ul>
+<!-- flow: Classify:eye|Mark:doc|Queue:queue|Send:net -->
+<!-- say: Traffic is classified by type. | It is marked with a priority. | It waits in a queue that favours urgent traffic. | It leaves the link. -->
+<!-- ex: 8,9 -->
+<!-- q: What does traceroute use to discover each hop? | mechanism = 'increasing ___'
+print(mechanism) | TTL | Each router decrements it. --></div>
+<p>Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a <strong>virtual gateway</strong> with <strong>VRRP or HSRP</strong> (the standby takes over the gateway address when the active one fails), and <strong>ECMP</strong> (equal-cost multipath) to share traffic over several equal paths. Fast failure detection matters as much as having a spare: protocol timers, <strong>BFD</strong> and link-state tracking decide whether failover takes seconds or minutes.</p>
+<p><strong>Quality of Service (QoS)</strong> decides who waits when a link is full. Traffic is <strong>classified</strong> (voice, video, business apps, bulk), <strong>marked</strong> (for example DSCP), then <strong>queued</strong> with priority for delay-sensitive classes. <strong>Policing</strong> drops or marks traffic above a rate, while <strong>shaping</strong> buffers it to smooth the rate. For troubleshooting, work by tool: <code>ip route get &lt;address&gt;</code> shows which route the machine will use, <code>traceroute</code> or <code>mtr</code> shows each hop, and the routing table, protocol neighbours and logs show why. Typical faults are a missing return route, a wrong next hop, an asymmetric path through a stateful firewall, MTU black holes and a flapping link.</p>
+<p class="flow"><b>The animation shows:</b> Classify → Mark → Queue → Send. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Traceroute explained by a simulation</h3><p>Traceroute sends packets with TTL 1, 2, 3 and so on. Each router that drops a packet at TTL zero reports itself, revealing the path.</p>
+<pre tabindex="0"><code class="language-python">PATH = [(&quot;home-router&quot;, 0.8), (&quot;isp-edge&quot;, 4.1), (&quot;lagos-ix&quot;, 6.3), (&quot;transit-1&quot;, 31.0), (&quot;server&quot;, 33.5)]
+
+def probe(ttl):
+    for hop, (name, rtt) in enumerate(PATH, start=1):
+        ttl -= 1
+        if hop == len(PATH): return name, rtt, &quot;reply from the destination&quot;
+        if ttl == 0: return name, rtt, &quot;ICMP time exceeded&quot;
+    return None
+
+for ttl in range(1, len(PATH) + 1):
+    name, rtt, why = probe(ttl)
+    print(f&quot;{ttl:2d}  {name:12s} {rtt:5.1f} ms   ({why})&quot;)
+</code></pre>
+<p>Expected: five lines that look like real traceroute output, one new router per TTL, ending with the destination.</p>
+<h3>Real traceroute and route checks on Ubuntu</h3><p>The tools behind the simulation, plus a quick check of which route and MTU your machine uses.</p>
+<pre tabindex="0"><code class="language-bash">ip route get 8.8.8.8                       # which route and source address would be used
+traceroute -n 8.8.8.8                      # one line per hop (sudo apt install traceroute if missing)
+mtr -rwn -c 20 8.8.8.8                     # traceroute plus loss and latency per hop, as a report
+ping -M do -s 1472 -c 2 8.8.8.8            # do-not-fragment test; 1472 + 28 header bytes = 1500
+ip link show | grep mtu                    # the MTU of each interface
+</code></pre>
+<p>Not run here: it needs internet access from your own machine. If the 1472-byte ping fails but a smaller one works, a link on the path has a smaller MTU.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does traceroute use to discover each hop?</p><pre tabindex="0"><code>mechanism = &#x27;increasing ___&#x27;
+print(mechanism)</code></pre><p class="hint">Hint: Each router decrements it.</p>
+<p class="cta"><a class="btn" href="../../#routing-and-wan/redundancy-qos-and-troubleshooting-routes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="wan-technologies.html">❮ WAN technologies</a><a rel="next" href="../reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu.html">Error detection: parity, 2D parity and the checksum ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Processes, signals and jobs</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A process is a running program, and each one has a number called a PID. A signal is a short message sent to a process: SIGTERM means 'please finish and stop', SIGKILL means 'you are stopped now, no goodbyes'. Always try the polite one first so the program can save its work.</p></div>
 <div class="lead"><p>A process is a running program with a PID. <code>ps aux</code> lists them, <code>top</code> or <code>htop</code> shows them live, <code>kill PID</code> sends signal 15 (SIGTERM, "please stop cleanly"), and <code>kill -9</code> sends SIGKILL (the kernel ends it instantly, no cleanup). Try SIGTERM first; SIGKILL can leave lock files and half-written data. Ctrl+C sends SIGINT.</p>
-<p>A pipe <code>|</code> connects the output of one command to the input of the next: <code>ps aux | grep nginx | wc -l</code>. Redirection: <code>&gt;</code> overwrite, <code>&gt;&gt;</code> append, <code>2&gt;</code> errors only, <code>2&gt;&amp;1</code> errors into the same place as output, <code>/dev/null</code> is the bin. Foreground vs background: <code>command &amp;</code> runs in the background, but it dies when your session ends unless it is a proper service. That is why we use systemd instead of a terminal tab.</p></div>
+<p>A pipe <code>|</code> connects the output of one command to the input of the next: <code>ps aux | grep nginx | wc -l</code>. Redirection: <code>&gt;</code> overwrite, <code>&gt;&gt;</code> append, <code>2&gt;</code> errors only, <code>2&gt;&amp;1</code> errors into the same place as output, <code>/dev/null</code> is the bin. Foreground vs background: <code>command &amp;</code> runs in the background, but it dies when your session ends unless it is a proper service. That is why we use systemd instead of a terminal tab.</p>
+<!-- simple: A process is a running program, and each one has a number called a PID. A signal is a short message sent to a process: SIGTERM means 'please finish and stop', SIGKILL means 'you are stopped now, no goodbyes'. Always try the polite one first so the program can save its work. -->
+<!-- deep: A process is created by fork and exec, has a parent, and ends with an exit status that its parent can read. Signals are asynchronous notifications; SIGTERM (15) can be caught so the program can clean up, SIGKILL (9) and SIGSTOP cannot be caught. Exit codes above 128 mean death by signal, with the code minus 128 being the signal number. A shell job is a process group; Ctrl+C sends SIGINT to the foreground group, & runs a job in the background, and nohup or a service manager keeps a process alive after you log out. --></div>
 <p>A process is like a worker on a factory floor with a badge number, the PID. You can ask a worker to finish up and go home, or you can cut the power to their station. The first is polite and safe. The second is instant and can leave a mess.</p>
 <p><code>ps aux</code> lists every process, and <code>top</code> or <code>htop</code> shows them live. <code>kill PID</code> sends signal 15 (SIGTERM), a request to stop cleanly: the program can save its work and remove its lock files. <code>kill -9 PID</code> sends SIGKILL, which the kernel carries out at once with no chance to clean up, so half-written data and stale lock files are possible. Try SIGTERM first and keep SIGKILL for a stuck process. Ctrl+C sends SIGINT.</p>
 <p>A pipe <code>|</code> feeds the output of one command into the next, for example <code>ps aux | grep nginx | wc -l</code>. Redirection sends output elsewhere: <code>&gt;</code> overwrites, <code>&gt;&gt;</code> appends, <code>2&gt;</code> catches errors only, and <code>/dev/null</code> is the bin.</p>
 <p>Adding <code>&amp;</code> runs a command in the background, but it dies when your session ends. For anything that must keep running, use a systemd service instead of a terminal tab.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A process is created by fork and exec, has a parent, and ends with an exit status that its parent can read. Signals are asynchronous notifications; SIGTERM (15) can be caught so the program can clean up, SIGKILL (9) and SIGSTOP cannot be caught. Exit codes above 128 mean death by signal, with the code minus 128 being the signal number. A shell job is a process group; Ctrl+C sends SIGINT to the foreground group, &amp; runs a job in the background, and nohup or a service manager keeps a process alive after you log out.</p></div>
 <p class="flow"><b>The animation shows:</b> You → app PID 4242 → Clean exit → Stale lock file. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Processes and signals</h3><p>Find, inspect and stop processes.</p>
@@ -48,6 +52,18 @@ kill -9 PID                       # SIGKILL: last resort
 sudo lsof -i :8080                # which process owns port 8080
 sudo lsof +L1                     # deleted files still held open (disk full mystery)
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>kill 4321</code> and the process does not stop. What do you try next, and why not <code>kill -9</code> straight away? <details><summary>Check your prediction</summary>First check it is still running and wait a moment (it may be cleaning up). If it ignores the polite SIGTERM, escalate to <code>kill -9</code>. <code>-9</code> gives the process no chance to save data or release locks, so it is the last resort.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>ps aux --sort=-%cpu</code> lists processes with the heaviest CPU users first.
+2. <code>pgrep -a</code> finds PIDs by name; the <code>[n]ginx</code> trick stops grep from matching itself.
+3. <code>kill PID</code> sends SIGTERM (15), the polite request; <code>kill -9</code> sends SIGKILL.
+4. <code>lsof -i :8080</code> shows which process owns a port.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ps ___ --sort=-%cpu | head
+kill ___ 4321    # SIGKILL, last resort
+sudo lsof -i :___
+</code></pre>
+<details><summary>Check the blanks</summary><code>aux</code>, <code>-9</code>, a port number such as <code>8080</code></details>
 <h2>Try it</h2><p>Run <code>sleep 300 &amp;</code> and note the PID it prints. Then run <code>kill PID</code> with that number and <code>pgrep sleep</code>. It worked if pgrep prints nothing.</p>
 <h2>Exercise</h2><p>Force-kill process 4242 as a last resort.</p><pre tabindex="0"><code>kill ___ 4242</code></pre><p class="hint">Hint: It is the signal number that cannot be caught or ignored.</p>
 <p class="cta"><a class="btn" href="../../#linux/processes-and-signals">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

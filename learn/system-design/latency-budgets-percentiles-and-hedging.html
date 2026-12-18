@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Latency budgets, percentiles and hedging</h1>
-<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
 <p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
 <ul>

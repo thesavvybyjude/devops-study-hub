@@ -1,0 +1,839 @@
+{
+ "pages": [
+  {
+   "concept": "Error detection: parity, 2D parity and the checksum",
+   "title": "Error detection: parity, 2D parity and the checksum",
+   "examples": [
+    "Parity and 2D parity: detect, locate and correct",
+    "The Internet checksum, and its blind spot"
+   ],
+   "body": "Errors happen when noise flips bits in transit. The cheapest detection is a **parity bit**: add one bit so the number of 1s is even (even parity) or odd. It catches any **single-bit** error but misses any error that flips two bits. **Two-dimensional parity** arranges data in rows and columns and adds a parity bit for each row and each column. A single-bit error makes exactly one row and one column fail, so the bit can be **located and corrected**; two-bit errors are still detected in most patterns.\n\nThe **Internet checksum** (used in IP, UDP and TCP headers) adds the data as 16-bit words using one's-complement arithmetic and stores the complement of the sum. The receiver adds everything including the checksum and expects all ones. It is cheap to compute in software but weak: it misses errors that cancel out, such as swapped words. That is why the link layer uses a stronger CRC underneath.",
+   "motion": {
+    "title": "Error detection: parity, 2D parity and the checksum",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Data",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add check bits",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Send",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Receiver checks",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The sender adds check information.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The data and check bits travel together.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The receiver recomputes the check.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many bit errors can single parity always detect?",
+    "code": "detects = ___   # an odd number of flipped bits is caught; how many guaranteed?\nprint(detects)",
+    "answers": [
+     [
+      "1"
+     ]
+    ],
+    "hint": "A second flip restores the parity."
+   }
+  },
+  {
+   "concept": "CRC: the cyclic redundancy check",
+   "title": "CRC: the cyclic redundancy check",
+   "examples": [
+    "CRC by long division, and CRC-32 against zlib"
+   ],
+   "body": "A **CRC** treats the data as one long binary number, divides it by an agreed **generator polynomial** using modulo-2 arithmetic (subtraction is XOR, with no carries), and sends the **remainder** as the check value (the **FCS**, which Ethernet places at the end of every frame). The receiver divides the whole frame including the FCS; a remainder of zero means no detected error.\n\nA good generator catches **all single-bit errors, all double-bit errors in typical frame lengths, any odd number of errors** (when the generator includes the factor x+1) and **every burst of errors no longer than the degree of the generator**. CRC-32 (used by Ethernet, ZIP and PNG) detects bursts up to 32 bits and misses roughly one random corruption in 4 billion. It is fast in hardware, which is why every Ethernet frame carries one. A CRC is for accidental errors, not an attacker: anyone can compute a matching CRC for tampered data, so use a cryptographic hash or MAC (see the security modules) when you need security.",
+   "motion": {
+    "title": "CRC: the cyclic redundancy check",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Data bits",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Divide by generator",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Append remainder",
+      "icon": "code",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Receiver gets zero",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The data is read as a binary number.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It is divided by the generator polynomial.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The remainder is appended.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the receiver expect as the remainder for an intact frame?",
+    "code": "remainder = ___\nprint(remainder)",
+    "answers": [
+     [
+      "0"
+     ]
+    ],
+    "hint": "Data plus FCS divides evenly."
+   }
+  },
+  {
+   "concept": "Error correction: Hamming codes and ARQ versus FEC",
+   "title": "Error correction: Hamming codes and ARQ versus FEC",
+   "examples": [
+    "Hamming(7,4): correct a flipped bit"
+   ],
+   "body": "Detection alone forces a retransmission. **Forward error correction (FEC)** adds enough redundancy that the receiver can fix some errors itself. The classic example is the **Hamming code**. In Hamming(7,4), 4 data bits are protected by 3 parity bits placed at positions 1, 2 and 4 of a 7-bit word. Each parity bit checks the positions whose binary numbers contain its own bit. After a bit flips, the three parity checks form a binary number called the **syndrome** that **names the position of the bad bit**, so the receiver flips it back. In general you need r parity bits with 2^r ≥ m + r + 1 for m data bits.\n\nThe design choice is **ARQ (automatic repeat request)** versus FEC. ARQ resends data on error: efficient when errors are rare and the delay of a resend is acceptable (TCP, Ethernet-based links). FEC spends bandwidth on every packet but avoids waiting: valuable on long-delay or one-way links (satellite, deep space, video broadcast, mobile radio, storage media). Modern systems often combine them, using stronger codes such as Reed-Solomon and LDPC.",
+   "motion": {
+    "title": "Error correction: Hamming codes and ARQ versus FEC",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Encode 4 bits",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Flip one bit",
+      "icon": "fire",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compute syndrome",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Correct it",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Four data bits become a seven-bit word.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Noise flips one bit.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The syndrome points to its position.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which positions hold parity bits in Hamming(7,4)?",
+    "code": "positions = [1, ___, 4]\nprint(positions)",
+    "answers": [
+     [
+      "2"
+     ]
+    ],
+    "hint": "Powers of two."
+   }
+  },
+  {
+   "concept": "Flow control and ARQ: stop-and-wait and sliding windows",
+   "title": "Flow control and ARQ: stop-and-wait and sliding windows",
+   "examples": [
+    "Stop-and-wait utilisation and the window you need",
+    "Go-Back-N versus Selective Repeat under loss"
+   ],
+   "body": "**Flow control** stops a fast sender from overwhelming a slow receiver, and **ARQ** repairs lost data using acknowledgements and timers. The simplest scheme is **stop-and-wait**: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is **U = Tt / (Tt + 2·Tp)**. Define **a = Tp / Tt**; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.\n\nThe cure is **pipelining**: keep several frames in flight with a **sliding window** of size W, so U = min(1, W / (1 + 2a)). The window needed to fill the pipe is **1 + 2a** frames. Two classic designs: **Go-Back-N** uses a sender window of up to N but the receiver accepts only the next in-order frame, so one loss forces the sender to resend that frame and everything after it. **Selective Repeat** lets the receiver buffer out-of-order frames and the sender resends only the missing ones, at the cost of buffers and bookkeeping. With k-bit sequence numbers the window limits are **N ≤ 2^k − 1 for Go-Back-N** and **W ≤ 2^(k−1) for Selective Repeat**; larger windows make old and new frames indistinguishable.",
+   "motion": {
+    "title": "Flow control and ARQ: stop-and-wait and sliding windows",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Send window",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Receiver ACKs",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Window slides",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Loss: resend",
+      "icon": "fire",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The sender transmits up to a window of frames.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The receiver acknowledges them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The window slides forward.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the window size (in frames) needed to fill a pipe where a = 99?",
+    "code": "window = 1 + 2 * ___\nprint(window)",
+    "answers": [
+     [
+      "99"
+     ]
+    ],
+    "hint": "1 + 2a frames."
+   }
+  },
+  {
+   "concept": "Media access: sharing one channel",
+   "title": "Media access: sharing one channel",
+   "examples": [
+    "ALOHA throughput, formula and simulation"
+   ],
+   "body": "When many stations share one channel, the **MAC protocol** decides who may transmit. **Random access** protocols let stations try and recover from collisions. **Pure ALOHA** transmits whenever a station has data; a frame survives only if nobody else sends in the two frame-times around it, giving a best throughput of **18.4 %** (S = G·e^(−2G)). **Slotted ALOHA** forces starts at slot boundaries, halving the vulnerable window to 36.8 % (S = G·e^(−G)). **CSMA** (carrier sense) listens before sending. **CSMA/CD** (collision detection) also listens while sending, aborts on a collision, and backs off for a random time that doubles after each collision; it was the rule of shared-cable Ethernet, and full-duplex switched links no longer need it. **CSMA/CA** (collision avoidance) is used by Wi-Fi: because a wireless station cannot hear a collision while sending, it waits a random backoff before each frame, and the receiver acknowledges every frame (optionally with RTS/CTS to handle hidden stations).\n\n**Controlled access** removes collisions by organising turns: **polling** (a master asks each station), **reservation** and **token passing** (the station holding the token may send). **Channelisation** divides the medium: **FDMA** by frequency, **TDMA** by time slot and **CDMA** by unique code, as used in cellular networks.",
+   "motion": {
+    "title": "Media access: sharing one channel",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Listen",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Send",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Collision?",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Back off and retry",
+      "icon": "clock",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The station listens for a quiet channel.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It starts transmitting.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A collision may corrupt the frame.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the maximum throughput of slotted ALOHA (as a percent)?",
+    "code": "max_percent = 36.___\nprint(max_percent)",
+    "answers": [
+     [
+      "8"
+     ]
+    ],
+    "hint": "1 / e is about 0.368."
+   }
+  },
+  {
+   "concept": "UDP, TCP and the three-way handshake",
+   "title": "UDP, TCP and the three-way handshake",
+   "examples": [
+    "A real TCP and UDP exchange on your own machine",
+    "Capture a real handshake and measure throughput limits"
+   ],
+   "body": "The transport layer gives each application a **port** and either a light or a reliable service. **UDP** is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. **TCP** is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, **sequence and acknowledgement numbers**, flags (SYN, ACK, FIN, RST), the receive **window** and a checksum.\n\nA TCP connection starts with the **three-way handshake**: the client sends **SYN** with its initial sequence number, the server replies **SYN-ACK** with its own and an acknowledgement, and the client sends **ACK**. Both sides now agree on starting numbers and can send. Data is cut into segments up to the **MSS** (usually 1460 bytes on Ethernet), each numbered by the first byte it carries; the ACK number is the **next byte expected**. A connection closes with **FIN** from each side (a four-step exchange) or abruptly with **RST**. Knowing the states (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT) lets you read `ss` and spot half-open floods.",
+   "motion": {
+    "title": "UDP, TCP and the three-way handshake",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client SYN",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Server SYN-ACK",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Client ACK",
+      "icon": "laptop",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Data flows",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client sends SYN.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The server answers SYN-ACK.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The client sends ACK.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many segments make up the TCP three-way handshake?",
+    "code": "segments = ___\nprint(segments)",
+    "answers": [
+     [
+      "3"
+     ]
+    ],
+    "hint": "SYN, SYN-ACK, ACK."
+   }
+  },
+  {
+   "concept": "TCP reliability and flow control",
+   "title": "TCP reliability and flow control",
+   "examples": [
+    "Estimate the retransmission timeout (RFC 6298)"
+   ],
+   "body": "TCP numbers every byte, and the receiver's cumulative ACK says 'I have everything up to here'. If the sender hears nothing within the **retransmission timeout (RTO)** it resends. The RTO must adapt to the path, so TCP keeps a smoothed round-trip time **SRTT** and a variation **RTTVAR** and sets **RTO = SRTT + 4·RTTVAR** (RFC 6298). Too small means false resends; too large means slow recovery. If the receiver sees a gap it repeats the last ACK; after **three duplicate ACKs** the sender resends the missing segment immediately (**fast retransmit**) without waiting for the timer. **SACK** lets the receiver report exactly which ranges it holds so only gaps are resent.\n\n**Flow control** is the receiver's job: in every ACK it advertises its **receive window (rwnd)**, the free buffer space, and the sender never has more than that unacknowledged. A window of 0 pauses the sender. Because the 16-bit window field is only 64 KB, **window scaling** multiplies it so high-bandwidth, high-delay paths can be filled. The throughput limit is therefore **window / RTT**: a 64 KB window over a 100 ms path cannot exceed about 5 Mbps whatever the link speed.",
+   "motion": {
+    "title": "TCP reliability and flow control",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Send segments",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Receiver ACKs",
+      "icon": "check",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Gap seen",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Fast retransmit",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The sender transmits numbered segments.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The receiver sends cumulative ACKs.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A gap produces duplicate ACKs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many duplicate ACKs trigger a fast retransmit?",
+    "code": "dupacks = ___\nprint(dupacks)",
+    "answers": [
+     [
+      "3"
+     ]
+    ],
+    "hint": "The usual threshold."
+   }
+  },
+  {
+   "concept": "TCP congestion control",
+   "title": "TCP congestion control",
+   "examples": [
+    "Watch slow start and AIMD"
+   ],
+   "body": "Flow control protects the receiver. **Congestion control** protects the network: if every sender transmits as fast as it can, queues overflow and everyone loses packets. TCP keeps a second window, the **congestion window (cwnd)**, and sends at most min(cwnd, rwnd). It infers congestion from loss and probes for capacity.\n\nThe classic algorithm (Reno) has phases. **Slow start**: cwnd begins small (about 10 segments in modern stacks) and doubles every round-trip until it reaches the slow-start threshold **ssthresh**. **Congestion avoidance**: cwnd grows by about one segment per round trip (additive increase). On a **triple duplicate ACK** TCP halves cwnd (multiplicative decrease) and continues in **fast recovery**. On a **timeout**, a harsher signal, ssthresh is set to half of cwnd and cwnd restarts from one segment in slow start. This **AIMD** (additive increase, multiplicative decrease) pattern makes flows share a bottleneck fairly. Modern variants differ: **CUBIC** (the Linux default) grows along a cubic curve to use fast long paths better, and **BBR** estimates bandwidth and delay instead of reacting to loss. Oversized buffers cause **bufferbloat**: a queue fills, latency soars and loss signals arrive late.",
+   "motion": {
+    "title": "TCP congestion control",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Slow start",
+      "icon": "chart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Congestion avoidance",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Loss",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Halve and continue",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "cwnd doubles each round trip.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "After ssthresh it grows by one.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A loss signals congestion.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does AIMD stand for?",
+    "code": "name = 'additive increase, ___ decrease'\nprint(name)",
+    "answers": [
+     [
+      "multiplicative"
+     ]
+    ],
+    "hint": "Halving is multiplicative."
+   }
+  }
+ ]
+}

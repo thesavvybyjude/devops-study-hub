@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 C = os.path.join(ROOT, 'content')
 OUT = os.path.join(ROOT, 'data')
 # Curriculum order of groups: a module's place in the course is (group, order).
-GROUPS = ['Start here', 'Foundations', 'Containers', 'CI/CD', 'Cloud & IaC', 'Kubernetes', 'Operate', 'Scale',
+GROUPS = ['Start here', 'Foundations', 'Network Engineering', 'Containers', 'CI/CD', 'Cloud & IaC', 'Kubernetes', 'Operate', 'Scale',
           'DevSecOps Track', 'AI-Native', 'Practice', 'Bonus Engineering', 'AI Engineering Path']
 REQ = ['Overview', 'Why it matters', 'Diagram', 'Core concepts', 'Commands and examples', 'Try it',
        'Common mistakes', 'Security notes', 'Interview questions', 'Quiz', 'Cheat sheet', 'Go deeper']
@@ -101,7 +101,8 @@ def build():
                 if eh in examples and eh not in used:
                     used.add(eh)
                     exs.append({'h': eh, 'md': examples[eh]})
-            pages.append({'slug': s, 'title': p.get('title') or h, 'heading': h, 'concept': md,
+            layers = {k: v.strip() for k, v in re.findall(r'<!-- (simple|deep): (.*?) -->', md, re.S)}
+            pages.append({'slug': s, 'title': p.get('title') or h, 'heading': h, 'concept': md, 'layers': layers,
                           'body': p.get('body', ''), 'motion': p.get('motion'), 'examples': exs,
                           'exercise': p.get('exercise'), 'activity': p.get('activity', '')})
         rest = [{'h': h, 'md': md} for h, md in split(S['Commands and examples'], '### ')[1] if h not in used]

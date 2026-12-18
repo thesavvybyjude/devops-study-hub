@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Subnetting by hand: the block-size method · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub</title>
+<meta name="description" content="Subnetting means borrowing host bits to make more, smaller networks. Borrow n bits and you get 2^n subnets, each with fewer hosts. The fastest paper…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/subnetting-by-hand-the-block-size-method.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Subnetting by hand: the block-size method · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub">
+<meta property="og:description" content="Subnetting means borrowing host bits to make more, smaller networks. Borrow n bits and you get 2^n subnets, each with fewer hosts. The fastest paper…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/subnetting-by-hand-the-block-size-method.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Subnetting by hand: the block-size method · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub">
+<meta name="twitter:description" content="Subnetting means borrowing host bits to make more, smaller networks. Borrow n bits and you get 2^n subnets, each with fewer hosts. The fastest paper…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Subnetting by hand: the block-size method", "description": "Subnetting means borrowing host bits to make more, smaller networks. Borrow n bits and you get 2^n subnets, each with fewer hosts. The fastest paper…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/subnetting-by-hand-the-block-size-method.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/"}, {"@type": "ListItem", "position": 4, "name": "Subnetting by hand: the block-size method", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/subnetting-by-hand-the-block-size-method.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
+<article><h1>Subnetting by hand: the block-size method</h1>
+<p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Subnetting means borrowing host bits to make more, smaller networks. Borrow <strong>n</strong> bits and you get <strong>2^n subnets</strong>, each with fewer hosts. The fastest paper method uses the <strong>block size</strong>: find the interesting octet (the one where the mask is not 0 or 255), then <strong>block size = 256 − mask value in that octet</strong>. Subnets start at multiples of the block size.</p>
+<p>Example: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so the mask is /26 = 255.255.255.192. Block size = 256 − 192 = <strong>64</strong>. The subnets start at .0, .64, .128 and .192. For subnet .64 the network is 192.168.10.64, the broadcast is the next network minus one, 192.168.10.127, and hosts are .65 to .126 (62 hosts). To check any address, find the multiple of the block size at or below its value: 192.168.10.100 belongs to the .64 subnet. Practise until you can do this in under a minute; it is the single most useful skill in this module.</p>
+<ul>
+<li><strong>Subnets:</strong> 2^(borrowed bits)</li>
+<li><strong>Block size:</strong> 256 minus the mask value in the interesting octet</li>
+<li><strong>Starts:</strong> multiples of the block size</li>
+<li><strong>Broadcast:</strong> next network minus 1</li>
+</ul>
+<!-- flow: Borrow bits:code|Block size:gear|List starts:doc|Pick the subnet:check -->
+<!-- say: Decide how many subnets or hosts you need. | Work out the block size. | List the network starts. | Place an address in its subnet. -->
+<!-- ex: 1,2,9 -->
+<!-- q: What is the block size of the mask 255.255.255.224? | block_size = 256 - ___
+print(block_size) | 224 | 256 minus the mask octet. --></div>
+<p>Subnetting means borrowing host bits to make more, smaller networks. Borrow <strong>n</strong> bits and you get <strong>2^n subnets</strong>, each with fewer hosts. The fastest paper method uses the <strong>block size</strong>: find the interesting octet (the one where the mask is not 0 or 255), then <strong>block size = 256 − mask value in that octet</strong>. Subnets start at multiples of the block size.</p>
+<p>Example: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so the mask is /26 = 255.255.255.192. Block size = 256 − 192 = <strong>64</strong>. The subnets start at .0, .64, .128 and .192. For subnet .64 the network is 192.168.10.64, the broadcast is the next network minus one, 192.168.10.127, and hosts are .65 to .126 (62 hosts). To check any address, find the multiple of the block size at or below its value: 192.168.10.100 belongs to the .64 subnet. Practise until you can do this in under a minute; it is the single most useful skill in this module.</p>
+<p class="flow"><b>The animation shows:</b> Borrow bits → Block size → List starts → Pick the subnet. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Subnet by host count: how many bits do I need?</h3><p>Given the number of hosts you must support, find the smallest prefix, and check how many hosts fit.</p>
+<pre tabindex="0"><code class="language-python">import math
+
+def prefix_for_hosts(hosts):
+    host_bits = max(math.ceil(math.log2(hosts + 2)), 2)   # +2 for network and broadcast, at least a /30
+    return 32 - host_bits
+
+for need in (2, 12, 30, 31, 100, 500, 1000):
+    p = prefix_for_hosts(need)
+    print(f&quot;{need:5d} hosts needs /{p:&lt;2d} ({2 ** (32 - p) - 2} usable, {2 ** (32 - p) - 2 - need} spare)&quot;)
+</code></pre>
+<p>Expected: 30 hosts fits a /27, 31 hosts needs a /26 (the classic off-by-one trap), 100 needs a /25 and 500 needs a /23.</p>
+<h3>Does this host send directly or via the gateway?</h3><p>A host decides by comparing its own network with the destination's. A wrong mask changes the answer, which is how a mask error splits a LAN.</p>
+<pre tabindex="0"><code class="language-python">import ipaddress
+
+def next_hop(src_cidr, dst_ip, gateway):
+    iface = ipaddress.ip_interface(src_cidr)
+    return &quot;deliver directly (ARP for the destination)&quot; if ipaddress.ip_address(dst_ip) in iface.network else f&quot;send to gateway {gateway} (ARP for the gateway)&quot;
+
+print(&quot;correct /24    -&gt;&quot;, next_hop(&quot;192.168.10.20/24&quot;, &quot;192.168.10.200&quot;, &quot;192.168.10.1&quot;))
+print(&quot;wrong /26 mask -&gt;&quot;, next_hop(&quot;192.168.10.20/26&quot;, &quot;192.168.10.200&quot;, &quot;192.168.10.1&quot;))
+print(&quot;remote network -&gt;&quot;, next_hop(&quot;192.168.10.20/24&quot;, &quot;10.9.9.9&quot;, &quot;192.168.10.1&quot;))
+</code></pre>
+<p>Expected: the first and third lines behave normally; with the wrong /26 mask the host thinks .200 is remote and sends it to the gateway, which is one way a wrong mask causes odd, partial connectivity.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What is the block size of the mask 255.255.255.224?</p><pre tabindex="0"><code>block_size = 256 - ___
+print(block_size)</code></pre><p class="hint">Hint: 256 minus the mask octet.</p>
+<p class="cta"><a class="btn" href="../../#ip-addressing-dhcp-nat/subnetting-by-hand-the-block-size-method">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="masks-prefixes-and-the-network-host-split.html">❮ Masks, prefixes and the network/host split</a><a rel="next" href="vlsm-and-cidr-right-sizing-and-summarising.html">VLSM and CIDR: right-sizing and summarising ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

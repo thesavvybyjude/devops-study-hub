@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Switch forwarding in practice · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub</title>
+<meta name="description" content="You met MAC learning in module 69. In practice three more ideas matter. First, forwarding mode: a store-and-forward switch receives the whole frame…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/switch-forwarding-in-practice.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Switch forwarding in practice · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta property="og:description" content="You met MAC learning in module 69. In practice three more ideas matter. First, forwarding mode: a store-and-forward switch receives the whole frame…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/switch-forwarding-in-practice.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Switch forwarding in practice · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta name="twitter:description" content="You met MAC learning in module 69. In practice three more ideas matter. First, forwarding mode: a store-and-forward switch receives the whole frame…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Switch forwarding in practice", "description": "You met MAC learning in module 69. In practice three more ideas matter. First, forwarding mode: a store-and-forward switch receives the whole frame…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/switch-forwarding-in-practice.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}, {"@type": "ListItem", "position": 4, "name": "Switch forwarding in practice", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/switch-forwarding-in-practice.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
+<article><h1>Switch forwarding in practice</h1>
+<p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>You met MAC learning in module 69. In practice three more ideas matter. First, <strong>forwarding mode</strong>: a <strong>store-and-forward</strong> switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A <strong>cut-through</strong> switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, <strong>duplex and speed</strong>: modern ports <strong>auto-negotiate</strong>, and a one-sided manual setting causes a <strong>duplex mismatch</strong>, seen as late collisions, errors and slow transfers. Third, <strong>table limits and ageing</strong>: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.</p>
+<p>A switch forwards three kinds of destination differently. <strong>Unicast</strong> goes to one port if known. <strong>Broadcast</strong> goes to every port in the VLAN. <strong>Multicast</strong> is flooded by default, unless the switch uses <strong>IGMP snooping</strong> to send it only to ports whose hosts joined the group.</p>
+<ul>
+<li><strong>Store-and-forward vs cut-through:</strong> safety versus latency</li>
+<li><strong>Auto-negotiation:</strong> set both ends to auto, or both ends to the same fixed values</li>
+<li><strong>MAC table:</strong> limited size, entries age out</li>
+<li><strong>IGMP snooping:</strong> keeps multicast off ports that did not ask</li>
+</ul>
+<!-- flow: Frame in:doc|Check FCS:eye|Table lookup:db|Send out:net -->
+<!-- say: A frame arrives at the switch. | The switch checks that it is intact. | It looks up the destination in the MAC table. | It sends the frame out of the right port or ports. -->
+<!-- ex: 0 -->
+<!-- q: What setting should both ends of a link normally use for speed and duplex? | setting = '___'
+print(setting) | auto | Mismatches cause late collisions. --></div>
+<p>You met MAC learning in module 69. In practice three more ideas matter. First, <strong>forwarding mode</strong>: a <strong>store-and-forward</strong> switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A <strong>cut-through</strong> switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, <strong>duplex and speed</strong>: modern ports <strong>auto-negotiate</strong>, and a one-sided manual setting causes a <strong>duplex mismatch</strong>, seen as late collisions, errors and slow transfers. Third, <strong>table limits and ageing</strong>: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.</p>
+<p>A switch forwards three kinds of destination differently. <strong>Unicast</strong> goes to one port if known. <strong>Broadcast</strong> goes to every port in the VLAN. <strong>Multicast</strong> is flooded by default, unless the switch uses <strong>IGMP snooping</strong> to send it only to ports whose hosts joined the group.</p>
+<p class="flow"><b>The animation shows:</b> Frame in → Check FCS → Table lookup → Send out. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A VLAN-aware switch with access and trunk ports</h3><p>Learn per VLAN, flood only within the VLAN, tag on trunks and strip tags on access ports. Frames between VLANs never appear on the other VLAN's ports.</p>
+<pre tabindex="0"><code class="language-python">BCAST = &quot;ff:ff:ff:ff:ff:ff&quot;
+
+class VlanSwitch:
+    def __init__(self, ports): self.ports, self.table = ports, {}
+    def carries(self, port, vlan):
+        kind, v = self.ports[port]
+        return v == vlan if kind == &quot;access&quot; else vlan in v
+    def receive(self, in_port, tag, src, dst):
+        kind, v = self.ports[in_port]
+        vlan = v if kind == &quot;access&quot; else tag            # access ports ignore tags
+        if not self.carries(in_port, vlan): return &quot;drop (VLAN not allowed here)&quot;, []
+        self.table[(vlan, src)] = in_port                # learn per VLAN
+        cands = [p for p in self.ports if p != in_port and self.carries(p, vlan)]
+        if dst != BCAST and (vlan, dst) in self.table:
+            cands = [p for p in cands if p == self.table[(vlan, dst)]]
+        out = [(p, &quot;tagged&quot; if self.ports[p][0] == &quot;trunk&quot; else &quot;untagged&quot;) for p in cands]
+        return f&quot;vlan {vlan}&quot;, out
+
+sw = VlanSwitch({0: (&quot;access&quot;, 10), 1: (&quot;access&quot;, 10), 2: (&quot;access&quot;, 20), 3: (&quot;trunk&quot;, {10, 20})})
+A, B, C = &quot;aa:00:00:00:00:0a&quot;, &quot;aa:00:00:00:00:0b&quot;, &quot;aa:00:00:00:00:0c&quot;
+for in_port, tag, s, d in [(0, None, A, BCAST), (2, None, C, BCAST), (3, 10, B, A), (3, 30, B, A)]:
+    print(f&quot;in={in_port} tag={tag}&quot;, *sw.receive(in_port, tag, s, d))
+</code></pre>
+<p>Expected: a broadcast in VLAN 10 reaches port 1 untagged and the trunk tagged, the VLAN 20 broadcast reaches only its own trunk copy, a tagged frame for A is delivered to port 0 only, and VLAN 30 is dropped by the trunk.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What setting should both ends of a link normally use for speed and duplex?</p><pre tabindex="0"><code>setting = &#x27;___&#x27;
+print(setting)</code></pre><p class="hint">Hint: Mismatches cause late collisions.</p>
+<p class="cta"><a class="btn" href="../../#switching-vlans-wireless/switch-forwarding-in-practice">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../network-devices-media/mac-addresses-arp-and-the-ethernet-frame.html">❮ MAC addresses, ARP and the Ethernet frame</a><a rel="next" href="vlans-many-logical-lans-on-one-switch.html">VLANs: many logical LANs on one switch ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

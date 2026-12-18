@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">60. AI Stage 11: AI Agents (Tools, Loops, Memory, MCP, Guardrails, Evaluation)</a></nav>
 <article><h1>The supervisor pattern: one coordinator, many specialists</h1>
-<p class="meta">Module 60 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 60 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>When one agent has too many tools and instructions, it gets confused. The <strong>supervisor pattern</strong> splits the job: a coordinator decides which specialist works next (a researcher, a writer, a code runner), the chosen specialist does a narrow task and updates shared state, and control returns to the supervisor until it decides the work is finished. Each specialist has a short prompt and only the tools it needs, which makes behaviour easier to test and cheaper to run.</p>
 <p>The supervisor's decision is model output, so treat it as untrusted text. Check that the chosen name is on a list of allowed workers before running anything, enforce a <strong>hop limit</strong> so a router that never says "finish" cannot loop forever, and keep the shared state small and explicit. In the example the router is a simple rule, standing in for a model call, and the run goes researcher then writer then finish; an unknown worker name is rejected, and a stuck router is stopped after four hops with an error. The extra layers cost latency and tokens, so use a single agent until its tools and prompt genuinely outgrow it.</p>
 <ul>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Flow control and ARQ: stop-and-wait and sliding windows · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub</title>
+<meta name="description" content="Flow control stops a fast sender from overwhelming a slow receiver, and ARQ repairs lost data using acknowledgements and timers. The simplest scheme is…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/flow-control-and-arq-stop-and-wait-and-sliding-w.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Flow control and ARQ: stop-and-wait and sliding windows · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta property="og:description" content="Flow control stops a fast sender from overwhelming a slow receiver, and ARQ repairs lost data using acknowledgements and timers. The simplest scheme is…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/flow-control-and-arq-stop-and-wait-and-sliding-w.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flow control and ARQ: stop-and-wait and sliding windows · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta name="twitter:description" content="Flow control stops a fast sender from overwhelming a slow receiver, and ARQ repairs lost data using acknowledgements and timers. The simplest scheme is…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Flow control and ARQ: stop-and-wait and sliding windows", "description": "Flow control stops a fast sender from overwhelming a slow receiver, and ARQ repairs lost data using acknowledgements and timers. The simplest scheme is…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/flow-control-and-arq-stop-and-wait-and-sliding-w.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}, {"@type": "ListItem", "position": 4, "name": "Flow control and ARQ: stop-and-wait and sliding windows", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/flow-control-and-arq-stop-and-wait-and-sliding-w.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
+<article><h1>Flow control and ARQ: stop-and-wait and sliding windows</h1>
+<p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p><strong>Flow control</strong> stops a fast sender from overwhelming a slow receiver, and <strong>ARQ</strong> repairs lost data using acknowledgements and timers. The simplest scheme is <strong>stop-and-wait</strong>: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is <strong>U = Tt / (Tt + 2·Tp)</strong>. Define <strong>a = Tp / Tt</strong>; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.</p>
+<p>The cure is <strong>pipelining</strong>: keep several frames in flight with a <strong>sliding window</strong> of size W, so U = min(1, W / (1 + 2a)). The window needed to fill the pipe is <strong>1 + 2a</strong> frames. Two classic designs: <strong>Go-Back-N</strong> uses a sender window of up to N but the receiver accepts only the next in-order frame, so one loss forces the sender to resend that frame and everything after it. <strong>Selective Repeat</strong> lets the receiver buffer out-of-order frames and the sender resends only the missing ones, at the cost of buffers and bookkeeping. With k-bit sequence numbers the window limits are <strong>N ≤ 2^k − 1 for Go-Back-N</strong> and <strong>W ≤ 2^(k−1) for Selective Repeat</strong>; larger windows make old and new frames indistinguishable.</p>
+<ul>
+<li><strong>Stop-and-wait:</strong> U = 1 / (1 + 2a), poor on long paths</li>
+<li><strong>Sliding window:</strong> keep W frames in flight; need 1 + 2a to fill the pipe</li>
+<li><strong>Go-Back-N:</strong> receiver accepts in order only; resend from the loss</li>
+<li><strong>Selective Repeat:</strong> buffer and resend only what is missing; W ≤ 2^(k-1)</li>
+</ul>
+<!-- flow: Send window:net|Receiver ACKs:check|Window slides:gear|Loss: resend:fire -->
+<!-- say: The sender transmits up to a window of frames. | The receiver acknowledges them. | The window slides forward. | A loss triggers a resend, of one frame or of many depending on the protocol. -->
+<!-- ex: 4,5 -->
+<!-- q: What is the window size (in frames) needed to fill a pipe where a = 99? | window = 1 + 2 * ___
+print(window) | 99 | 1 + 2a frames. --></div>
+<p><strong>Flow control</strong> stops a fast sender from overwhelming a slow receiver, and <strong>ARQ</strong> repairs lost data using acknowledgements and timers. The simplest scheme is <strong>stop-and-wait</strong>: send one frame, wait for its ACK, send the next. It is correct but wasteful on long links. With transmission time Tt and one-way propagation delay Tp, utilisation is <strong>U = Tt / (Tt + 2·Tp)</strong>. Define <strong>a = Tp / Tt</strong>; then U = 1 / (1 + 2a). On a 1 Gbps link with 20 ms of delay, U is a few thousandths of a percent.</p>
+<p>The cure is <strong>pipelining</strong>: keep several frames in flight with a <strong>sliding window</strong> of size W, so U = min(1, W / (1 + 2a)). The window needed to fill the pipe is <strong>1 + 2a</strong> frames. Two classic designs: <strong>Go-Back-N</strong> uses a sender window of up to N but the receiver accepts only the next in-order frame, so one loss forces the sender to resend that frame and everything after it. <strong>Selective Repeat</strong> lets the receiver buffer out-of-order frames and the sender resends only the missing ones, at the cost of buffers and bookkeeping. With k-bit sequence numbers the window limits are <strong>N ≤ 2^k − 1 for Go-Back-N</strong> and <strong>W ≤ 2^(k−1) for Selective Repeat</strong>; larger windows make old and new frames indistinguishable.</p>
+<p class="flow"><b>The animation shows:</b> Send window → Receiver ACKs → Window slides → Loss: resend. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Stop-and-wait utilisation and the window you need</h3><p>Calculate how badly stop-and-wait wastes a long fast link and how large a window fixes it.</p>
+<pre tabindex="0"><code class="language-python">def link(rate_bps, one_way_s, frame_bytes=1500):
+    tt = frame_bytes * 8 / rate_bps
+    a = one_way_s / tt
+    return tt, a
+
+cases = [(&quot;LAN 100 Mbps, 10 us&quot;, 100e6, 10e-6), (&quot;Lagos to Abuja 1 Gbps, 4 ms&quot;, 1e9, 4e-3),
+         (&quot;Intercontinental 1 Gbps, 80 ms&quot;, 1e9, 80e-3), (&quot;Geostationary satellite 10 Mbps, 240 ms&quot;, 10e6, 240e-3)]
+print(f&quot;{'link':42s} {'a':&gt;9s} {'stop&amp;wait U':&gt;12s} {'window to fill':&gt;15s}&quot;)
+for name, rate, delay in cases:
+    tt, a = link(rate, delay)
+    u = 1 / (1 + 2 * a)
+    print(f&quot;{name:42s} {a:9.1f} {u*100:11.3f}% {1 + 2*a:15.0f}&quot;)
+tt, a = link(1e9, 80e-3)
+for w in (1, 100, 1000, 10000, 20000):
+    print(f&quot;window {w:6d} frames -&gt; utilisation {min(1, w / (1 + 2 * a)) * 100:6.2f}%&quot;)
+</code></pre>
+<p>Expected: stop-and-wait uses about 0.01 percent of an intercontinental gigabit link, and roughly 13,000 frames must be in flight to fill it.</p>
+<h3>Go-Back-N versus Selective Repeat under loss</h3><p>Send 200 frames over a channel that loses 10 percent of transmissions and count how many transmissions each protocol needs (a round-based model with the same random losses).</p>
+<pre tabindex="0"><code class="language-python">import random
+
+def run(protocol, n=200, window=8, loss=0.10, seed=1):
+    rng, base, sent = random.Random(seed), 0, 0
+    acked = set()
+    while base &lt; n:
+        window_seqs = [s for s in range(base, min(base + window, n)) if s not in acked]
+        results = {s: rng.random() &gt;= loss for s in window_seqs}          # True means delivered
+        sent += len(window_seqs)
+        if protocol == &quot;GBN&quot;:
+            for s in range(base, min(base + window, n)):
+                if s in results and results[s]: base += 1                 # accept in order only
+                else: break
+        else:                                                             # selective repeat
+            acked |= {s for s, ok in results.items() if ok}
+            while base in acked: base += 1
+    return sent
+
+for proto in (&quot;GBN&quot;, &quot;SR&quot;):
+    avg = sum(run(proto, seed=s) for s in range(20)) / 20
+    print(f&quot;{proto:3s}: average transmissions for 200 frames = {avg:6.1f}  (overhead {100 * (avg / 200 - 1):4.1f}%)&quot;)
+</code></pre>
+<p>Expected: Selective Repeat needs close to 222 transmissions (about 10 percent overhead, one resend per loss) while Go-Back-N needs noticeably more because each loss also resends later frames.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What is the window size (in frames) needed to fill a pipe where a = 99?</p><pre tabindex="0"><code>window = 1 + 2 * ___
+print(window)</code></pre><p class="hint">Hint: 1 + 2a frames.</p>
+<p class="cta"><a class="btn" href="../../#reliable-delivery-tcp/flow-control-and-arq-stop-and-wait-and-sliding-w">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="error-correction-hamming-codes-and-arq-versus-fe.html">❮ Error correction: Hamming codes and ARQ versus FEC</a><a rel="next" href="media-access-sharing-one-channel.html">Media access: sharing one channel ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

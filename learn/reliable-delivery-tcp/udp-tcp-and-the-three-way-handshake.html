@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>UDP, TCP and the three-way handshake · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub</title>
+<meta name="description" content="The transport layer gives each application a port and either a light or a reliable service. UDP is the light one: an 8-byte header (source port…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/udp-tcp-and-the-three-way-handshake.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="UDP, TCP and the three-way handshake · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta property="og:description" content="The transport layer gives each application a port and either a light or a reliable service. UDP is the light one: an 8-byte header (source port…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/udp-tcp-and-the-three-way-handshake.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UDP, TCP and the three-way handshake · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta name="twitter:description" content="The transport layer gives each application a port and either a light or a reliable service. UDP is the light one: an 8-byte header (source port…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "UDP, TCP and the three-way handshake", "description": "The transport layer gives each application a port and either a light or a reliable service. UDP is the light one: an 8-byte header (source port…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/udp-tcp-and-the-three-way-handshake.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}, {"@type": "ListItem", "position": 4, "name": "UDP, TCP and the three-way handshake", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/udp-tcp-and-the-three-way-handshake.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
+<article><h1>UDP, TCP and the three-way handshake</h1>
+<p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>The transport layer gives each application a <strong>port</strong> and either a light or a reliable service. <strong>UDP</strong> is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. <strong>TCP</strong> is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, <strong>sequence and acknowledgement numbers</strong>, flags (SYN, ACK, FIN, RST), the receive <strong>window</strong> and a checksum.</p>
+<p>A TCP connection starts with the <strong>three-way handshake</strong>: the client sends <strong>SYN</strong> with its initial sequence number, the server replies <strong>SYN-ACK</strong> with its own and an acknowledgement, and the client sends <strong>ACK</strong>. Both sides now agree on starting numbers and can send. Data is cut into segments up to the <strong>MSS</strong> (usually 1460 bytes on Ethernet), each numbered by the first byte it carries; the ACK number is the <strong>next byte expected</strong>. A connection closes with <strong>FIN</strong> from each side (a four-step exchange) or abruptly with <strong>RST</strong>. Knowing the states (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT) lets you read <code>ss</code> and spot half-open floods.</p>
+<ul>
+<li><strong>UDP:</strong> 8-byte header, no guarantees</li>
+<li><strong>TCP:</strong> reliable ordered stream, sequence and ACK numbers</li>
+<li><strong>Handshake:</strong> SYN, SYN-ACK, ACK</li>
+<li><strong>Close:</strong> FIN each way, or RST; MSS about 1460</li>
+</ul>
+<!-- flow: Client SYN:laptop|Server SYN-ACK:server|Client ACK:laptop|Data flows:net -->
+<!-- say: The client sends SYN. | The server answers SYN-ACK. | The client sends ACK. | The connection is established and data flows. -->
+<!-- ex: 7,10 -->
+<!-- q: How many segments make up the TCP three-way handshake? | segments = ___
+print(segments) | 3 | SYN, SYN-ACK, ACK. --></div>
+<p>The transport layer gives each application a <strong>port</strong> and either a light or a reliable service. <strong>UDP</strong> is the light one: an 8-byte header (source port, destination port, length, checksum), no connection, no ordering, no retransmission. It suits DNS, voice, video and games where speed beats perfection, and it is the base for QUIC. <strong>TCP</strong> is a reliable, ordered, connection-oriented byte stream with a 20-byte (or longer) header carrying ports, <strong>sequence and acknowledgement numbers</strong>, flags (SYN, ACK, FIN, RST), the receive <strong>window</strong> and a checksum.</p>
+<p>A TCP connection starts with the <strong>three-way handshake</strong>: the client sends <strong>SYN</strong> with its initial sequence number, the server replies <strong>SYN-ACK</strong> with its own and an acknowledgement, and the client sends <strong>ACK</strong>. Both sides now agree on starting numbers and can send. Data is cut into segments up to the <strong>MSS</strong> (usually 1460 bytes on Ethernet), each numbered by the first byte it carries; the ACK number is the <strong>next byte expected</strong>. A connection closes with <strong>FIN</strong> from each side (a four-step exchange) or abruptly with <strong>RST</strong>. Knowing the states (LISTEN, SYN_SENT, ESTABLISHED, TIME_WAIT) lets you read <code>ss</code> and spot half-open floods.</p>
+<p class="flow"><b>The animation shows:</b> Client SYN → Server SYN-ACK → Client ACK → Data flows. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A real TCP and UDP exchange on your own machine</h3><p>Open a TCP connection and a UDP exchange on the loopback interface, so you can see the socket calls behind the handshake.</p>
+<pre tabindex="0"><code class="language-python">import socket, threading
+
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.bind((&quot;127.0.0.1&quot;, 0)); srv.listen(1)                               # LISTEN state; port 0 means 'pick a free port'
+port = srv.getsockname()[1]
+def serve():
+    conn, addr = srv.accept()                                           # returns after the three-way handshake completes
+    conn.sendall(b&quot;echo: &quot; + conn.recv(100)); conn.close()
+t = threading.Thread(target=serve); t.start()
+c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+c.connect((&quot;127.0.0.1&quot;, port))                                          # SYN, SYN-ACK, ACK happen inside this call
+c.sendall(b&quot;hello tcp&quot;)
+print(&quot;TCP reply:&quot;, c.recv(100), &quot;| local&quot;, c.getsockname(), &quot;-&gt; remote&quot;, c.getpeername())
+c.close(); t.join(); srv.close()
+
+u_srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); u_srv.bind((&quot;127.0.0.1&quot;, 0))
+u_cli = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+u_cli.sendto(b&quot;hello udp&quot;, u_srv.getsockname())                         # no handshake, no connection
+data, addr = u_srv.recvfrom(100)
+print(&quot;UDP datagram:&quot;, data, &quot;from&quot;, addr)
+</code></pre>
+<p>Expected: the TCP echo, the connected socket pair, and a UDP datagram that needed no handshake.</p>
+<h3>Capture a real handshake and measure throughput limits</h3><p>Read the handshake on the wire, and compare the window-over-RTT limit with what iperf measures.</p>
+<pre tabindex="0"><code class="language-bash">sudo tcpdump -n -i any 'tcp port 80 and (tcp[tcpflags] &amp; (tcp-syn|tcp-fin) != 0)' &amp;   # show SYN and FIN packets
+curl -s -o /dev/null http://example.com/                                       # make a connection
+sleep 1; sudo pkill tcpdump
+ss -tni | head -20                                                             # live TCP info: rtt, cwnd, retransmits
+sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_window_scaling             # which algorithm and is scaling on?
+iperf3 -c &lt;server&gt; -t 10 -P 1                                                  # measure one flow; run iperf3 -s on the other machine
+</code></pre>
+<p>Not run here: it needs a real network, root and a second machine for iperf3. Expect [S], [S.] and [.] flags in the handshake and a cwnd that matches the pattern above.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How many segments make up the TCP three-way handshake?</p><pre tabindex="0"><code>segments = ___
+print(segments)</code></pre><p class="hint">Hint: SYN, SYN-ACK, ACK.</p>
+<p class="cta"><a class="btn" href="../../#reliable-delivery-tcp/udp-tcp-and-the-three-way-handshake">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="media-access-sharing-one-channel.html">❮ Media access: sharing one channel</a><a rel="next" href="tcp-reliability-and-flow-control.html">TCP reliability and flow control ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

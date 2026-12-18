@@ -1,0 +1,818 @@
+{
+ "pages": [
+  {
+   "concept": "Switch forwarding in practice",
+   "title": "Switch forwarding in practice",
+   "examples": [
+    "A VLAN-aware switch with access and trunk ports"
+   ],
+   "body": "You met MAC learning in module 69. In practice three more ideas matter. First, **forwarding mode**: a **store-and-forward** switch receives the whole frame, checks the FCS and only then forwards it, so damaged frames stop at the first switch. A **cut-through** switch starts sending after reading the destination address, which lowers latency but passes damaged frames along. Second, **duplex and speed**: modern ports **auto-negotiate**, and a one-sided manual setting causes a **duplex mismatch**, seen as late collisions, errors and slow transfers. Third, **table limits and ageing**: the MAC table holds a fixed number of entries and forgets idle ones (often after five minutes), so a flood of fake addresses can overflow it.\n\nA switch forwards three kinds of destination differently. **Unicast** goes to one port if known. **Broadcast** goes to every port in the VLAN. **Multicast** is flooded by default, unless the switch uses **IGMP snooping** to send it only to ports whose hosts joined the group.",
+   "motion": {
+    "title": "Switch forwarding in practice",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Frame in",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check FCS",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Table lookup",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Send out",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A frame arrives at the switch.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The switch checks that it is intact.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It looks up the destination in the MAC table.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What setting should both ends of a link normally use for speed and duplex?",
+    "code": "setting = '___'\nprint(setting)",
+    "answers": [
+     [
+      "auto"
+     ]
+    ],
+    "hint": "Mismatches cause late collisions."
+   }
+  },
+  {
+   "concept": "VLANs: many logical LANs on one switch",
+   "title": "VLANs: many logical LANs on one switch",
+   "examples": [
+    "A VLAN-aware switch with access and trunk ports"
+   ],
+   "body": "A **VLAN** (virtual LAN) is a broadcast domain defined in software. Ports in VLAN 10 never exchange frames with ports in VLAN 20 at layer 2, even on the same switch, and broadcasts stay inside their VLAN. That gives you **segmentation** (staff and guests apart), **smaller broadcast domains** (less noise) and **easier policy** (rules per network).\n\nThe usual rule is **one VLAN, one IP subnet**: VLAN 10 uses 10.0.10.0/24, VLAN 20 uses 10.0.20.0/24. An **access port** belongs to one VLAN and sends and receives untagged frames, which is what a PC expects. VLAN IDs run from 1 to 4094; VLAN 1 is the default on many switches and is best left unused for real traffic. A **voice VLAN** lets one port carry a phone's tagged traffic and a PC's untagged traffic.",
+   "motion": {
+    "title": "VLANs: many logical LANs on one switch",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "PC in VLAN 10",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Switch",
+      "icon": "server",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "PC in VLAN 20",
+      "icon": "laptop",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A PC in VLAN 10 sends a broadcast.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The switch delivers it only to VLAN 10 ports.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does one VLAN normally map to?",
+    "code": "mapping = 'one ___'\nprint(mapping)",
+    "answers": [
+     [
+      "subnet"
+     ]
+    ],
+    "hint": "Each VLAN has its own IP range."
+   }
+  },
+  {
+   "concept": "Trunks, 802.1Q tags and inter-VLAN routing",
+   "title": "Trunks, 802.1Q tags and inter-VLAN routing",
+   "examples": [
+    "Build and read an 802.1Q tag",
+    "A VLAN-aware switch with access and trunk ports"
+   ],
+   "body": "A **trunk** link carries several VLANs between switches (or to a router or AP) over one cable by inserting a 4-byte **802.1Q tag** into the Ethernet frame. The tag holds a TPID (0x8100), a 3-bit priority (PCP), a drop-eligible bit and a 12-bit **VLAN ID**. One VLAN, the **native VLAN**, can be sent untagged; both ends must agree on it, and a mismatch leaks traffic between VLANs, so set it to an unused VLAN and limit the trunk's **allowed VLAN list**.\n\nVLANs cannot talk to each other at layer 2. Traffic between them must be **routed**: by a router with a sub-interface per VLAN (**router on a stick**), or by a **layer 3 switch** with a virtual interface per VLAN (**SVI**), each acting as that VLAN's default gateway. Routing is also the place to apply firewall rules between networks.",
+   "motion": {
+    "title": "Trunks, 802.1Q tags and inter-VLAN routing",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Access port",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Trunk with tags",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Router or SVI",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Other VLAN",
+      "icon": "laptop",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A frame enters on an access port.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The trunk adds a VLAN tag.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The router or SVI routes between VLANs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many bits long is the VLAN ID field in an 802.1Q tag?",
+    "code": "bits = ___\nprint(bits, 'bits ->', 2 ** bits, 'values')",
+    "answers": [
+     [
+      "12"
+     ]
+    ],
+    "hint": "2^12 = 4096."
+   }
+  },
+  {
+   "concept": "Spanning Tree: loops, the root bridge and RSTP",
+   "title": "Spanning Tree: loops, the root bridge and RSTP",
+   "examples": [
+    "Elect a spanning-tree root and block the loop"
+   ],
+   "body": "Redundant links protect against a failed cable, but at layer 2 they create **loops**. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a **broadcast storm**, and MAC tables flap as the same address appears on different ports. **Spanning Tree Protocol (STP, 802.1D)** fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.\n\nSwitches exchange **BPDUs** and **elect a root bridge**: the lowest **bridge ID** (priority, then MAC address) wins. Every other switch picks its **root port** (lowest total path cost to the root, where faster links cost less), each segment gets one **designated port**, and the rest are **blocked**. Classic STP takes up to 50 seconds to converge; **RSTP (802.1w)** does it in a second or two and is the default today. Set the priority yourself so the root is a core switch, use **PortFast** on edge ports for instant start, and **BPDU guard** so a stray switch on an edge port is shut down.",
+   "motion": {
+    "title": "Spanning Tree: loops, the root bridge and RSTP",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Elect root",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Pick root ports",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Block extra link",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Loop-free tree",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Switches exchange BPDUs and elect a root.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each switch finds its best path to the root.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Redundant ports are blocked.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which switch becomes the root bridge?",
+    "code": "rule = 'lowest bridge ___'\nprint(rule)",
+    "answers": [
+     [
+      "ID"
+     ],
+     [
+      "id"
+     ]
+    ],
+    "hint": "Priority first, then MAC."
+   }
+  },
+  {
+   "concept": "Link aggregation and redundancy",
+   "title": "Link aggregation and redundancy",
+   "examples": [
+    "Link aggregation hashing"
+   ],
+   "body": "**Link aggregation** (LACP, IEEE 802.3ad/802.1AX) bundles several physical links into one logical link, called a port-channel or LAG. You get more total bandwidth and the bundle survives the loss of a member. To keep frames in order, the switch **hashes** each flow (for example on source and destination MAC, IP or ports) and sends it down one member, so a single flow never goes faster than one link while many flows spread out. Both ends must agree on the mode (**LACP active/passive**, not static on one side only).\n\nRedundancy is layered. Beyond aggregation, **stacking** and **MLAG** make two switches act as one for the far end, so a bundle can span both. **First-hop redundancy** (VRRP, HSRP) gives hosts a virtual gateway address that moves to a standby router if the active one fails. Always test failover: an untested redundant link is only a hope.",
+   "motion": {
+    "title": "Link aggregation and redundancy",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Flow A",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Hash",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Member link 1",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Member link 2",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Each new flow is hashed.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The hash picks a member link.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The same flow always uses the same link.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Can one TCP flow use the full speed of a 4-link bundle?",
+    "code": "answer = '___'   # yes or no\nprint(answer)",
+    "answers": [
+     [
+      "no"
+     ]
+    ],
+    "hint": "One flow hashes to one link."
+   }
+  },
+  {
+   "concept": "Layer 2 security: port security and the common attacks",
+   "title": "Layer 2 security: port security and the common attacks",
+   "examples": [
+    "A port-security guard"
+   ],
+   "body": "The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. **Port security** limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. **DHCP snooping** marks which ports may host DHCP servers, which blocks **rogue DHCP** servers that hand out a malicious gateway. **Dynamic ARP Inspection (DAI)** checks ARP messages against the snooping table to stop **ARP spoofing**, where an attacker poisons caches to sit in the middle. **802.1X** makes a device authenticate before the port opens.\n\nOther classic attacks: **MAC flooding** overflows the MAC table so the switch behaves like a hub; **VLAN hopping** abuses automatic trunk negotiation or the native VLAN to reach another VLAN; **STP manipulation** claims root with a crafted BPDU. The defences are boring and effective: turn off negotiation (set ports to access or trunk explicitly), disable unused ports, keep the native VLAN unused, and enable BPDU guard and root guard.",
+   "motion": {
+    "title": "Layer 2 security: port security and the common attacks",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Plug in",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Port security",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Violation",
+      "icon": "fire",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Port shut",
+      "icon": "lock",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A device is plugged into an edge port.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Port security counts the learned MACs.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A second unexpected MAC triggers a violation.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which feature stops a rogue DHCP server on an edge port?",
+    "code": "feature = 'DHCP ___'\nprint(feature)",
+    "answers": [
+     [
+      "snooping"
+     ]
+    ],
+    "hint": "It trusts only the uplink port."
+   }
+  },
+  {
+   "concept": "Wi-Fi fundamentals: standards, bands and channels",
+   "title": "Wi-Fi fundamentals: standards, bands and channels",
+   "examples": [
+    "Plan 2.4 GHz channels and estimate signal loss",
+    "VLANs and a bridge on a Linux machine"
+   ],
+   "body": "Wi-Fi is the 802.11 family of wireless LAN standards. Newer generations mean more speed and capacity: **802.11n (Wi-Fi 4)** used 2.4 and 5 GHz, **802.11ac (Wi-Fi 5)** is 5 GHz, **802.11ax (Wi-Fi 6/6E)** adds efficiency in crowded places and the 6 GHz band, and **802.11be (Wi-Fi 7)** raises speed and latency performance further. Older standards (b, g) still slow down a cell when they are allowed.\n\nBands trade range against speed. **2.4 GHz** travels farther and through walls but has only three non-overlapping 20 MHz channels (1, 6 and 11) and is crowded by other devices. **5 GHz** has many more channels and more speed with less range. **6 GHz** is cleaner still. A **BSS** is one access point and its clients, identified by a **BSSID** (the AP radio's MAC); several APs sharing one **SSID** (network name) form an **ESS** so clients can **roam**. Quality is judged by **signal strength (RSSI)** and **signal-to-noise ratio (SNR)**; aim for around -67 dBm or better in work areas with SNR above 25 dB as a common planning target. Wi-Fi is **half duplex** and shared: every client in range of a channel takes turns, so capacity per user falls as more join.",
+   "motion": {
+    "title": "Wi-Fi fundamentals: standards, bands and channels",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Access point",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Controller",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Wired LAN",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A client associates with an access point.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The AP bridges it to the wired network.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A controller (or cloud) manages many APs.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which three 2.4 GHz channels do not overlap?",
+    "code": "channels = [1, ___, 11]\nprint(channels)",
+    "answers": [
+     [
+      "6"
+     ]
+    ],
+    "hint": "Spaced five channels apart."
+   }
+  },
+  {
+   "concept": "Wireless security and design",
+   "title": "Wireless security and design",
+   "examples": [
+    "Plan VLANs for a small office"
+   ],
+   "body": "Radio waves pass through walls, so anyone nearby can capture your frames; encryption is the only protection. **WEP** is broken and must never be used. **WPA2** with **AES-CCMP** is the long-standing baseline and **WPA3** improves on it: it replaces the pre-shared-key handshake with **SAE**, which resists offline password guessing, and adds forward secrecy. **Personal** mode uses one shared passphrase; **Enterprise** mode uses **802.1X** with a **RADIUS** server so each user has their own credentials and can be removed individually. Turn **WPS** off, and do not rely on hiding the SSID or MAC filtering, which stop nobody.\n\nThreats include **rogue access points** (an unauthorised AP plugged into your wired network), the **evil twin** (a fake AP copying your SSID) and **deauthentication attacks**; WPA3 and management-frame protection reduce the last. Design starts with a **site survey**: map walls and users, place APs for coverage and capacity (more APs at lower power beats one loud AP), choose non-overlapping channels, map SSIDs to VLANs, and give guests an isolated network with internet-only access.",
+   "motion": {
+    "title": "Wireless security and design",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Survey",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Place APs",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Secure SSIDs",
+      "icon": "lock",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Map to VLANs",
+      "icon": "gear",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A site survey shows coverage and walls.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "APs are placed and channels chosen.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Each SSID gets the right security mode.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which Wi-Fi security protocol uses SAE?",
+    "code": "protocol = 'WPA___'\nprint(protocol)",
+    "answers": [
+     [
+      "3"
+     ]
+    ],
+    "hint": "The newer one."
+   }
+  }
+ ]
+}

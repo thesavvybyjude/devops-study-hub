@@ -29,14 +29,18 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Layers, the build cache and the build context</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Each Dockerfile line that changes files adds one layer, like a sheet of tracing paper laid over the last one. Docker remembers each sheet, so if nothing about a line or the files it uses has changed it reuses the old sheet instead of redrawing. Put the things that change rarely at the top and the things that change often at the bottom, and most rebuilds take seconds.</p></div>
 <div class="lead"><p>Every Dockerfile instruction (<code>RUN</code>, <code>COPY</code>, <code>ADD</code>) creates a read-only <strong>layer</strong> holding only the file changes. Layers are cached and shared between images, so a second build or a push of a similar image reuses them ("Layer already exists"). When one layer changes, every layer after it is rebuilt. That is why you copy <code>package.json</code> first, install dependencies, and only then copy the source: editing code invalidates only the last layer. A running container adds one thin <strong>writable layer</strong> on top; it vanishes with the container. Editing a file from the image uses copy-on-write. Check layer sizes with <code>docker history IMAGE</code>.</p>
-<p>The <code>.</code> in <code>docker build -t app .</code> is the <strong>build context</strong>: the folder sent to the daemon. <code>COPY</code> can only see files inside it. A <code>.dockerignore</code> file (same idea as <code>.gitignore</code>) keeps <code>node_modules</code>, <code>.git</code>, <code>.env</code>, <code>dist</code> and Dockerfiles out of the context: builds are faster, images smaller, and secrets do not leak into layers. Forgetting it is the most common reason <code>COPY . .</code> bloats an image or ships a <code>.env</code> file.</p></div>
+<p>The <code>.</code> in <code>docker build -t app .</code> is the <strong>build context</strong>: the folder sent to the daemon. <code>COPY</code> can only see files inside it. A <code>.dockerignore</code> file (same idea as <code>.gitignore</code>) keeps <code>node_modules</code>, <code>.git</code>, <code>.env</code>, <code>dist</code> and Dockerfiles out of the context: builds are faster, images smaller, and secrets do not leak into layers. Forgetting it is the most common reason <code>COPY . .</code> bloats an image or ships a <code>.env</code> file.</p>
+<!-- simple: Each Dockerfile line that changes files adds one layer, like a sheet of tracing paper laid over the last one. Docker remembers each sheet, so if nothing about a line or the files it uses has changed it reuses the old sheet instead of redrawing. Put the things that change rarely at the top and the things that change often at the bottom, and most rebuilds take seconds. -->
+<!-- deep: The cache key for a layer is the instruction text plus, for COPY and ADD, a checksum of the files copied. When one layer misses the cache, every layer after it is rebuilt, which is why order matters. The build context is the directory tarball sent to the builder before any line runs, so a large or secret-laden context is slow and risky even if the Dockerfile never copies it; .dockerignore trims it. Deleting a file in a later layer hides it but does not shrink the image, because the earlier layer still holds the bytes. --></div>
 <p>Imagine a stack of transparent sheets. Each sheet adds a few lines to the picture, and you can reuse the bottom sheets for a different picture. If you change sheet three, you must redraw every sheet above it, but the ones below stay.</p>
 <p>Every <code>RUN</code>, <code>COPY</code> and <code>ADD</code> instruction in a Dockerfile makes one read-only <strong>layer</strong> that stores only the file changes. Docker caches layers and shares them between images, which is why a push can say "Layer already exists". The rule to remember: when one layer changes, every layer after it is rebuilt.</p>
 <p>That is why a Node Dockerfile copies <code>package*.json</code> first, runs the install, and only then copies the source. Dependencies change rarely, so the slow install layer stays cached while you edit code all day. When a container runs, Docker adds one thin writable layer on top. It disappears with the container.</p>
 <p>The final <code>.</code> in <code>docker build -t app .</code> is the <strong>build context</strong>: the folder sent to the daemon. <code>COPY</code> can only see inside it. A <code>.dockerignore</code> file keeps <code>node_modules</code>, <code>.git</code> and <code>.env</code> out, so builds are quicker and secrets never get baked into a layer.</p>
 <p>Use <code>docker history IMAGE</code> to see how large each layer is.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The cache key for a layer is the instruction text plus, for COPY and ADD, a checksum of the files copied. When one layer misses the cache, every layer after it is rebuilt, which is why order matters. The build context is the directory tarball sent to the builder before any line runs, so a large or secret-laden context is slow and risky even if the Dockerfile never copies it; .dockerignore trims it. Deleting a file in a later layer hides it but does not shrink the image, because the earlier layer still holds the bytes.</p></div>
 <p class="flow"><b>The animation shows:</b> You edit code → FROM node → npm ci layer → COPY . . layer → New image. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A Dockerfile for a Node API (cached, non-root)</h3><p>When you containerise an app: copy manifests first for caching, install, copy source, drop privileges.</p>
@@ -58,6 +62,22 @@ CMD [&quot;node&quot;, &quot;server.js&quot;]
 <pre tabindex="0"><code class="language-bash">docker build -t myapi:1.0.0 .    # the final &quot;.&quot; is the build context
 docker run -d --name api -p 3000:3000 myapi:1.0.0
 </code></pre>
+<p><strong>Predict first.</strong> You edit one line in <code>server.js</code> and rebuild. Which instruction is the first to run again instead of using the cache: <code>RUN npm ci</code>, or <code>COPY . .</code>? <details><summary>Check your prediction</summary><code>COPY . .</code>. The manifests (<code>package<em>.json</code>) did not change, so <code>COPY package</em>.json</code> and <code>RUN npm ci</code> come from the cache. The source copy sees a changed file, misses the cache, and everything after it reruns. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>FROM</code> picks the base image; <code>WORKDIR</code> sets where later lines run.
+2. The manifest copy plus <code>npm ci</code> make a layer that only changes when dependencies change.
+3. <code>COPY . .</code> comes last among the heavy steps so code edits do not trigger a reinstall.
+4. <code>USER node</code> drops root before the app starts; <code>CMD</code> in exec form starts node as PID 1.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM node:22-alpine
+WORKDIR /app
+COPY ___ ./
+RUN npm ci --omit=dev
+COPY . .
+___ node
+CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>package*.json</code> and <code>USER</code></details>
 <h3>.dockerignore</h3><p>Always add one beside the Dockerfile so secrets and junk never enter the build context.</p>
 <pre tabindex="0"><code class="language-text">node_modules
 .git
@@ -69,6 +89,19 @@ Dockerfile
 docker-compose*
 compose*.yaml
 </code></pre>
+<p><strong>Predict first.</strong> You have a <code>.env</code> file with a database password and no <code>.dockerignore</code>. Your Dockerfile contains <code>COPY . .</code>. Where does the password end up? <details><summary>Check your prediction</summary>Inside the image, in the layer made by <code>COPY . .</code>. Anyone who can pull the image can read it. Listing <code>.env</code> in <code>.dockerignore</code> keeps it out of the build context altogether. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. Docker reads <code>.dockerignore</code> before sending the context to the builder.
+2. Each listed name or pattern is left out, so <code>COPY . .</code> cannot copy it.
+3. Excluding <code>node_modules</code> and <code>.git</code> also makes the context small and the build faster.
+4. Excluding <code>.env</code> and <code>*.log</code> keeps secrets and noise out of every layer.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">node_modules
+.git
+___
+*.log
+</code></pre>
+<details><summary>Check the blanks</summary><code>.env</code></details>
 <h3>Healthcheck in a Dockerfile and a build with BuildKit cache</h3><p>Let Docker know whether the app is actually serving, and speed up repeat builds.</p>
 <pre tabindex="0"><code class="language-dockerfile"># syntax=docker/dockerfile:1
 FROM node:22-alpine
@@ -84,6 +117,17 @@ CMD [&quot;node&quot;, &quot;server.js&quot;]
 <pre tabindex="0"><code class="language-bash">docker build -t myapi:1.0.1 .          # BuildKit is the default builder in current Docker
 docker ps --format 'table {{.Names}}\t{{.Status}}'   # shows (healthy) after the first passing check
 </code></pre>
+<p><strong>Predict first.</strong> A container's main process is running but the <code>/health</code> URL returns an error. What does <code>docker ps</code> show in the status column? <details><summary>Check your prediction</summary>After the configured retries fail, the status changes to <code>(unhealthy)</code> even though the container is still running. Before the first check passes it shows <code>(health: starting)</code>. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>HEALTHCHECK</code> runs the given command on a timer inside the container.
+2. Exit code 0 means healthy; non-zero counts as a failure.
+3. After <code>--retries</code> failures in a row, Docker marks the container unhealthy.
+4. <code>--mount=type=cache</code> keeps the npm download cache between builds, making repeat installs quicker.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">HEALTHCHECK --interval=15s --timeout=3s --___=3 \
+  CMD wget -qO- http://127.0.0.1:3000/health || exit ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>retries</code> and <code>1</code></details>
 <h2>Try it</h2><p>Build any small Dockerfile twice with <code>docker build -t demo .</code>. The second run should print <code>CACHED</code> beside the steps that did not change.</p>
 <h2>Exercise</h2><p>Copy only the dependency manifests first so the install layer can be cached.</p><pre tabindex="0"><code>COPY ___ ./</code></pre><p class="hint">Hint: Which file lists the dependencies of a Node app?</p>
 <p class="cta"><a class="btn" href="../../#docker/layers-cache">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

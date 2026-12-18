@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>BGP and the internet · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub</title>
+<meta name="description" content="The internet is thousands of independently run networks called autonomous systems (AS), each with an AS number. Inside an AS the operator uses an interior…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/bgp-and-the-internet.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="BGP and the internet · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub">
+<meta property="og:description" content="The internet is thousands of independently run networks called autonomous systems (AS), each with an AS number. Inside an AS the operator uses an interior…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/bgp-and-the-internet.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BGP and the internet · Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN · Digital Study Hub">
+<meta name="twitter:description" content="The internet is thousands of independently run networks called autonomous systems (AS), each with an AS number. Inside an AS the operator uses an interior…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "BGP and the internet", "description": "The internet is thousands of independently run networks called autonomous systems (AS), each with an AS number. Inside an AS the operator uses an interior…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/bgp-and-the-internet.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/"}, {"@type": "ListItem", "position": 4, "name": "BGP and the internet", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/routing-and-wan/bgp-and-the-internet.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">72. Network Engineering 4: Routing, Dynamic Protocols, Delay and WAN</a></nav>
+<article><h1>BGP and the internet</h1>
+<p class="meta">Module 72 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>The internet is thousands of independently run networks called <strong>autonomous systems (AS)</strong>, each with an <strong>AS number</strong>. Inside an AS the operator uses an <strong>interior gateway protocol</strong> (IGP: OSPF, IS-IS, RIP). Between ASes they use an <strong>exterior gateway protocol</strong>, and the one that matters is <strong>BGP</strong> (Border Gateway Protocol, version 4). BGP is a <strong>path-vector</strong> protocol: each advertisement carries the list of ASes it passed through (the <strong>AS path</strong>). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as <strong>local preference</strong>.</p>
+<p>BGP is about <strong>policy</strong> more than speed: who you buy transit from, who you peer with for free, and what you choose to announce. Because it is built on trust, mistakes and attacks happen: a <strong>route leak</strong> or a <strong>hijack</strong> (announcing prefixes you do not own, often a more-specific one that wins the longest-prefix match) can pull traffic through the wrong place. <strong>RPKI</strong> lets prefix owners sign which AS may originate their routes, and networks filter accordingly. Most organisations only need BGP when they have their own ASN and connect to more than one provider.</p>
+<ul>
+<li><strong>AS and ASN:</strong> an independently run network with its own number</li>
+<li><strong>IGP inside, BGP between:</strong> OSPF versus BGP</li>
+<li><strong>Path vector:</strong> the AS path prevents loops and guides choice</li>
+<li><strong>Hijacks and leaks:</strong> defended by filtering and RPKI</li>
+</ul>
+<!-- flow: Your AS:server|Provider A:cloud|Provider B:cloud|Internet:globe -->
+<!-- say: Your AS announces its prefixes. | Provider A passes them on, adding its AS number. | Provider B does the same. | The internet learns more than one path to you. -->
+<!-- ex: 4 -->
+<!-- q: What does the BGP AS path prevent? | prevents = 'routing ___'
+print(prevents) | loops | A router rejects a path with its own AS in it. --></div>
+<p>The internet is thousands of independently run networks called <strong>autonomous systems (AS)</strong>, each with an <strong>AS number</strong>. Inside an AS the operator uses an <strong>interior gateway protocol</strong> (IGP: OSPF, IS-IS, RIP). Between ASes they use an <strong>exterior gateway protocol</strong>, and the one that matters is <strong>BGP</strong> (Border Gateway Protocol, version 4). BGP is a <strong>path-vector</strong> protocol: each advertisement carries the list of ASes it passed through (the <strong>AS path</strong>). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as <strong>local preference</strong>.</p>
+<p>BGP is about <strong>policy</strong> more than speed: who you buy transit from, who you peer with for free, and what you choose to announce. Because it is built on trust, mistakes and attacks happen: a <strong>route leak</strong> or a <strong>hijack</strong> (announcing prefixes you do not own, often a more-specific one that wins the longest-prefix match) can pull traffic through the wrong place. <strong>RPKI</strong> lets prefix owners sign which AS may originate their routes, and networks filter accordingly. Most organisations only need BGP when they have their own ASN and connect to more than one provider.</p>
+<p class="flow"><b>The animation shows:</b> Your AS → Provider A → Provider B → Internet. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>BGP-style best path and a prefix hijack</h3><p>Choose among several routes by local preference then AS-path length, reject loops, and see how a more-specific hijack wins on longest prefix.</p>
+<pre tabindex="0"><code class="language-python">import ipaddress
+
+MY_AS = 64500
+routes = [  # (prefix, neighbour, local_pref, as_path)
+    (&quot;203.0.113.0/24&quot;, &quot;providerA&quot;, 100, [64501, 64999]),
+    (&quot;203.0.113.0/24&quot;, &quot;providerB&quot;, 100, [64502, 64510, 64999]),
+    (&quot;203.0.113.0/24&quot;, &quot;peerC&quot;, 150, [64503, 64520, 64999]),
+    (&quot;203.0.113.0/24&quot;, &quot;loop&quot;, 200, [64504, MY_AS, 64999]),
+]
+valid = [r for r in routes if MY_AS not in r[3]]                       # reject a path that contains our own AS
+best = min(valid, key=lambda r: (-r[2], len(r[3])))                    # higher local pref, then shorter AS path
+print(&quot;rejected loops:&quot;, [r[1] for r in routes if MY_AS in r[3]])
+print(&quot;best route:&quot;, best[1], &quot;local_pref&quot;, best[2], &quot;as_path&quot;, best[3])
+
+table = [(&quot;203.0.113.0/24&quot;, &quot;providerA, legitimate&quot;)]
+def forward(dst):
+    ip = ipaddress.ip_address(dst)
+    return max(((ipaddress.ip_network(p), who) for p, who in table if ip in ipaddress.ip_network(p)), key=lambda x: x[0].prefixlen)[1]
+print(&quot;before the hijack:&quot;, forward(&quot;203.0.113.10&quot;))
+table.append((&quot;203.0.113.0/25&quot;, &quot;attacker AS announces a more-specific route&quot;))
+print(&quot;after the hijack: &quot;, forward(&quot;203.0.113.10&quot;))
+</code></pre>
+<p>Expected: the looping route is rejected, the peer with local_pref 150 wins even though its path is longer, and the attacker's /25 captures traffic for the legitimate /24 because the longest prefix wins.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What does the BGP AS path prevent?</p><pre tabindex="0"><code>prevents = &#x27;routing ___&#x27;
+print(prevents)</code></pre><p class="hint">Hint: A router rejects a path with its own AS in it.</p>
+<p class="cta"><a class="btn" href="../../#routing-and-wan/bgp-and-the-internet">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="link-state-routing-ospf-and-dijkstra.html">❮ Link-state routing: OSPF and Dijkstra</a><a rel="next" href="switching-techniques-mpls-delay-and-mtu.html">Switching techniques, MPLS, delay and MTU ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Application protocols and ports · Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations · Digital Study Hub</title>
+<meta name="description" content="Services are programs that listen on a port, and a port number plus a transport protocol names the service. The ones you must know: HTTP 80 and HTTPS 443…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/application-protocols-and-ports.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Application protocols and ports · Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations · Digital Study Hub">
+<meta property="og:description" content="Services are programs that listen on a port, and a port number plus a transport protocol names the service. The ones you must know: HTTP 80 and HTTPS 443…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/application-protocols-and-ports.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Application protocols and ports · Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations · Digital Study Hub">
+<meta name="twitter:description" content="Services are programs that listen on a port, and a port number plus a transport protocol names the service. The ones you must know: HTTP 80 and HTTPS 443…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Application protocols and ports", "description": "Services are programs that listen on a port, and a port number plus a transport protocol names the service. The ones you must know: HTTP 80 and HTTPS 443…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/application-protocols-and-ports.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/"}, {"@type": "ListItem", "position": 4, "name": "Application protocols and ports", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-services-security-ops/application-protocols-and-ports.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">74. Network Engineering 6: Services, Monitoring, Virtual Networks, Security and Operations</a></nav>
+<article><h1>Application protocols and ports</h1>
+<p class="meta">Module 74 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Services are programs that <strong>listen on a port</strong>, and a port number plus a transport protocol names the service. The ones you must know: <strong>HTTP 80 and HTTPS 443</strong>; <strong>DNS 53</strong> (UDP, and TCP for large answers); <strong>DHCP 67/68</strong> (UDP); <strong>SSH 22</strong>; <strong>Telnet 23</strong> (clear text, avoid); <strong>SMTP 25</strong> (mail between servers), <strong>587</strong> (submission from clients with authentication) and <strong>465</strong>; <strong>POP3 110</strong>, <strong>IMAP 143</strong> and their TLS versions <strong>995</strong> and <strong>993</strong>; <strong>FTP 20/21</strong> (clear text), <strong>SFTP over SSH 22</strong> and <strong>FTPS 990</strong>; <strong>TFTP 69</strong> (no authentication, for device firmware); <strong>NTP 123</strong> (time); <strong>SNMP 161/162</strong>; <strong>LDAP 389</strong> and <strong>LDAPS 636</strong>; <strong>RDP 3389</strong>; <strong>SMB 445</strong>; <strong>syslog 514</strong>; <strong>Kerberos 88</strong>.</p>
+<p>The security habit: for each clear-text protocol, know the encrypted replacement (Telnet to SSH, FTP to SFTP, HTTP to HTTPS, POP3 and IMAP to their TLS ports, SNMP v1/v2c to v3, LDAP to LDAPS). <strong>Time</strong> matters more than people expect: certificates, Kerberos and log correlation all break when clocks drift, so every device should use NTP. A service is <strong>reachable</strong> only if it is listening, the host firewall allows it and every network firewall between allows it, and <code>ss -tulpn</code> shows what is listening on a Linux host.</p>
+<ul>
+<li><strong>Know the ports:</strong> web, DNS, mail, file transfer, remote access, management</li>
+<li><strong>Clear text versus secure:</strong> Telnet/SSH, FTP/SFTP, HTTP/HTTPS, SNMPv2c/v3</li>
+<li><strong>NTP:</strong> time is a dependency of TLS, Kerberos and logs</li>
+<li><strong>Listening, host firewall, network firewall:</strong> all three must allow it</li>
+</ul>
+<!-- flow: Client:laptop|Port:key|Service:server|Reply:check -->
+<!-- say: A client connects to a port. | The port identifies the service. | The service handles the request. | The reply returns. -->
+<!-- ex: 0 -->
+<!-- q: Which port is HTTPS? | port = ___
+print(port) | 443 | HTTP is 80. --></div>
+<p>Services are programs that <strong>listen on a port</strong>, and a port number plus a transport protocol names the service. The ones you must know: <strong>HTTP 80 and HTTPS 443</strong>; <strong>DNS 53</strong> (UDP, and TCP for large answers); <strong>DHCP 67/68</strong> (UDP); <strong>SSH 22</strong>; <strong>Telnet 23</strong> (clear text, avoid); <strong>SMTP 25</strong> (mail between servers), <strong>587</strong> (submission from clients with authentication) and <strong>465</strong>; <strong>POP3 110</strong>, <strong>IMAP 143</strong> and their TLS versions <strong>995</strong> and <strong>993</strong>; <strong>FTP 20/21</strong> (clear text), <strong>SFTP over SSH 22</strong> and <strong>FTPS 990</strong>; <strong>TFTP 69</strong> (no authentication, for device firmware); <strong>NTP 123</strong> (time); <strong>SNMP 161/162</strong>; <strong>LDAP 389</strong> and <strong>LDAPS 636</strong>; <strong>RDP 3389</strong>; <strong>SMB 445</strong>; <strong>syslog 514</strong>; <strong>Kerberos 88</strong>.</p>
+<p>The security habit: for each clear-text protocol, know the encrypted replacement (Telnet to SSH, FTP to SFTP, HTTP to HTTPS, POP3 and IMAP to their TLS ports, SNMP v1/v2c to v3, LDAP to LDAPS). <strong>Time</strong> matters more than people expect: certificates, Kerberos and log correlation all break when clocks drift, so every device should use NTP. A service is <strong>reachable</strong> only if it is listening, the host firewall allows it and every network firewall between allows it, and <code>ss -tulpn</code> shows what is listening on a Linux host.</p>
+<p class="flow"><b>The animation shows:</b> Client → Port → Service → Reply. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Ports and their secure replacements</h3><p>A lookup you can extend, used to audit a list of listening services for clear-text protocols.</p>
+<pre tabindex="0"><code class="language-python">PORTS = {  # port: (service, secure replacement or None)
+    20: (&quot;FTP data&quot;, &quot;SFTP (22)&quot;), 21: (&quot;FTP&quot;, &quot;SFTP (22)&quot;), 22: (&quot;SSH / SFTP&quot;, None), 23: (&quot;Telnet&quot;, &quot;SSH (22)&quot;),
+    25: (&quot;SMTP&quot;, &quot;SMTP over TLS (587/465)&quot;), 53: (&quot;DNS&quot;, None), 67: (&quot;DHCP server&quot;, None), 69: (&quot;TFTP&quot;, &quot;SFTP (22)&quot;),
+    80: (&quot;HTTP&quot;, &quot;HTTPS (443)&quot;), 110: (&quot;POP3&quot;, &quot;POP3S (995)&quot;), 123: (&quot;NTP&quot;, None), 143: (&quot;IMAP&quot;, &quot;IMAPS (993)&quot;),
+    161: (&quot;SNMP&quot;, &quot;SNMPv3&quot;), 389: (&quot;LDAP&quot;, &quot;LDAPS (636)&quot;), 443: (&quot;HTTPS&quot;, None), 445: (&quot;SMB&quot;, None), 3389: (&quot;RDP&quot;, None),
+}
+listening = [22, 80, 23, 443, 3389, 161, 8080, 21]       # what a scan of one server returned
+for p in listening:
+    svc, better = PORTS.get(p, (&quot;unknown&quot;, None))
+    flag = f&quot;CLEAR TEXT: use {better}&quot; if better and p not in (25,) else (&quot;review exposure&quot; if p in (445, 3389) else &quot;ok&quot;)
+    print(f&quot;{p:5d} {svc:12s} {flag}&quot;)
+</code></pre>
+<p>Expected: Telnet, FTP, HTTP and SNMP are flagged with replacements, RDP is flagged for exposure review, and SSH and HTTPS are fine; 8080 is reported as unknown because it is not in the table.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which port is HTTPS?</p><pre tabindex="0"><code>port = ___
+print(port)</code></pre><p class="hint">Hint: HTTP is 80.</p>
+<p class="cta"><a class="btn" href="../../#network-services-security-ops/application-protocols-and-ports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../reliable-delivery-tcp/tcp-congestion-control.html">❮ TCP congestion control</a><a rel="next" href="dns-records-and-resolution.html">DNS records and resolution ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

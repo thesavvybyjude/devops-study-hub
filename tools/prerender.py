@@ -126,10 +126,15 @@ def main():
         parts = [f'<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">{int(m["order"])}. {e(m["title"])}</a></nav>',
                  f'<article><h1>{e(p["heading"] or p["title"])}</h1>',
                  f'<p class="meta">Module {int(m["order"])} of {len(idx)} · {e(m["level"])} · by {e(AUTHOR)} · updated {UPDATED}</p>']
+        L = p.get('layers') or {}
+        if L.get('simple'):
+            parts.append(f'<div class="layer l1"><b class="t">In plain words</b>{md(L["simple"])}</div>')
         if p.get('concept'):
             parts.append(f'<div class="lead">{md(p["concept"])}</div>')
         if p.get('body'):
             parts.append(md(p['body']))
+        if L.get('deep'):
+            parts.append(f'<div class="layer l3"><b class="t">Under the hood</b>{md(L["deep"])}</div>')
         parts.append(motion_line(p.get('motion')))
         ex = p.get('examples') or []
         if ex:

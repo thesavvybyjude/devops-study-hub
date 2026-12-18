@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>IPv6: addresses, types and autoconfiguration · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub</title>
+<meta name="description" content="IPv6 addresses are 128 bits, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop leading…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/ipv6-addresses-types-and-autoconfiguration.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="IPv6: addresses, types and autoconfiguration · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub">
+<meta property="og:description" content="IPv6 addresses are 128 bits, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop leading…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/ipv6-addresses-types-and-autoconfiguration.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IPv6: addresses, types and autoconfiguration · Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT · Digital Study Hub">
+<meta name="twitter:description" content="IPv6 addresses are 128 bits, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop leading…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "IPv6: addresses, types and autoconfiguration", "description": "IPv6 addresses are 128 bits, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop leading…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/ipv6-addresses-types-and-autoconfiguration.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/"}, {"@type": "ListItem", "position": 4, "name": "IPv6: addresses, types and autoconfiguration", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/ip-addressing-dhcp-nat/ipv6-addresses-types-and-autoconfiguration.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">71. Network Engineering 3: IPv4 Subnetting by Hand, IPv6, DHCP and NAT</a></nav>
+<article><h1>IPv6: addresses, types and autoconfiguration</h1>
+<p class="meta">Module 71 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>IPv6 addresses are <strong>128 bits</strong>, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop <strong>leading zeros</strong> in each group, and replace <strong>one run</strong> of all-zero groups with <code>::</code> (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.</p>
+<p>Types: <strong>global unicast</strong> (2000::/3, routable on the internet), <strong>link-local</strong> (fe80::/10, valid only on one link, always present on an interface), <strong>unique local</strong> (fc00::/7, the private equivalent), <strong>multicast</strong> (ff00::/8, replacing broadcast) and <strong>loopback</strong> (::1). Hosts configure themselves with <strong>SLAAC</strong>: they listen for a router advertisement carrying the prefix and build an address, either with <strong>EUI-64</strong> (from the MAC) or a random <strong>privacy</strong> address. <strong>NDP</strong> (Neighbor Discovery) replaces ARP. <strong>DHCPv6</strong> is optional, for stateful assignment or extra options. During the transition networks run <strong>dual stack</strong> (IPv4 and IPv6 together) or use <strong>tunnels and translation</strong>.</p>
+<ul>
+<li><strong>128 bits, hex:</strong> drop leading zeros, one <code>::</code> only</li>
+<li><strong>Types:</strong> global 2000::/3, link-local fe80::/10, ULA fc00::/7, multicast ff00::/8</li>
+<li><strong>/64 LANs, SLAAC:</strong> hosts build their own addresses</li>
+<li><strong>NDP replaces ARP; dual stack during transition</strong></li>
+</ul>
+<!-- flow: Router advert:net|Prefix:doc|Host builds address:laptop|Ready:check -->
+<!-- say: A router advertises the /64 prefix. | The prefix is delivered to the link. | The host adds its own interface identifier. | It now has a global address. -->
+<!-- ex: 5 -->
+<!-- q: How many times may :: appear in one IPv6 address? | times = ___
+print(times) | 1 | More than once would be ambiguous. --></div>
+<p>IPv6 addresses are <strong>128 bits</strong>, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop <strong>leading zeros</strong> in each group, and replace <strong>one run</strong> of all-zero groups with <code>::</code> (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.</p>
+<p>Types: <strong>global unicast</strong> (2000::/3, routable on the internet), <strong>link-local</strong> (fe80::/10, valid only on one link, always present on an interface), <strong>unique local</strong> (fc00::/7, the private equivalent), <strong>multicast</strong> (ff00::/8, replacing broadcast) and <strong>loopback</strong> (::1). Hosts configure themselves with <strong>SLAAC</strong>: they listen for a router advertisement carrying the prefix and build an address, either with <strong>EUI-64</strong> (from the MAC) or a random <strong>privacy</strong> address. <strong>NDP</strong> (Neighbor Discovery) replaces ARP. <strong>DHCPv6</strong> is optional, for stateful assignment or extra options. During the transition networks run <strong>dual stack</strong> (IPv4 and IPv6 together) or use <strong>tunnels and translation</strong>.</p>
+<p class="flow"><b>The animation shows:</b> Router advert → Prefix → Host builds address → Ready. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Read and classify IPv6 addresses</h3><p>Compress and expand addresses, classify their type, build an EUI-64 interface identifier and count /64 subnets in a /48.</p>
+<pre tabindex="0"><code class="language-python">import ipaddress
+
+a = ipaddress.ip_address(&quot;2001:0db8:0000:0000:0000:ff00:0042:8329&quot;)
+print(&quot;compressed:&quot;, a.compressed, &quot;| exploded:&quot;, a.exploded)
+
+def kind(addr):
+    a = ipaddress.ip_address(addr)
+    if a.is_loopback: return &quot;loopback&quot;
+    if a.is_link_local: return &quot;link-local&quot;
+    if a.is_multicast: return &quot;multicast&quot;
+    if a.is_private: return &quot;private or documentation&quot;
+    return &quot;global unicast&quot;
+for x in (&quot;::1&quot;, &quot;fe80::1&quot;, &quot;ff02::1&quot;, &quot;fd12:3456:789a::1&quot;, &quot;2001:db8::1&quot;, &quot;2606:4700:4700::1111&quot;):
+    print(f&quot;{x:24s} {kind(x)}&quot;)
+
+def eui64(mac):
+    b = bytearray(int(p, 16) for p in mac.split(&quot;:&quot;))
+    b[0] ^= 0x02                                   # flip the universal/local bit
+    eui = bytes(b[:3]) + b&quot;\xff\xfe&quot; + bytes(b[3:])
+    return &quot;:&quot;.join(f&quot;{eui[i]:02x}{eui[i + 1]:02x}&quot; for i in range(0, 8, 2))
+print(&quot;EUI-64 for 3c:22:fb:12:ab:cd -&gt;&quot;, eui64(&quot;3c:22:fb:12:ab:cd&quot;))
+print(&quot;a /48 contains&quot;, 2 ** (64 - 48), &quot;subnets of size /64&quot;)
+</code></pre>
+<p>Expected: the compressed form 2001:db8::ff00:42:8329, the right type for each address (note that Python treats 2001:db8:: as documentation space), the EUI-64 identifier 3e22:fbff:fe12:abcd, and 65536 subnets in a /48.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How many times may :: appear in one IPv6 address?</p><pre tabindex="0"><code>times = ___
+print(times)</code></pre><p class="hint">Hint: More than once would be ambiguous.</p>
+<p class="cta"><a class="btn" href="../../#ip-addressing-dhcp-nat/ipv6-addresses-types-and-autoconfiguration">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="vlsm-and-cidr-right-sizing-and-summarising.html">❮ VLSM and CIDR: right-sizing and summarising</a><a rel="next" href="dhcp-how-a-host-gets-its-settings.html">DHCP: how a host gets its settings ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

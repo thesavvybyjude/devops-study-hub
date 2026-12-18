@@ -29,9 +29,12 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Dockerfile instructions, CMD and ENTRYPOINT</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A Dockerfile is a numbered shopping-and-cooking list: start from this base, copy these files in, run these setup commands, and when the container starts, run this one thing. RUN happens once while building. CMD and ENTRYPOINT describe what happens every time you start the container. Think of ENTRYPOINT as the program and CMD as its default arguments.</p></div>
 <div class="lead"><p><code>FROM</code> picks the base image (always first). <code>WORKDIR</code> sets the folder inside the image. <code>COPY</code> brings files from the build context. <code>RUN</code> executes at <strong>build time</strong> (installs, compiles). <code>CMD</code> and <code>ENTRYPOINT</code> define what runs at <strong>container start</strong>. <code>ENV</code> sets a variable that persists at runtime; <code>ARG</code> exists only during the build. <code>EXPOSE</code> is documentation only: it does not publish a port. <code>USER</code> drops privileges. <code>HEALTHCHECK</code> tells Docker how to test the app. Prefer <code>COPY</code> over <code>ADD</code>; <code>ADD</code> also fetches URLs and auto-extracts tar files, which surprises people. For remote files use <code>curl</code> in a <code>RUN</code> step and verify a checksum.</p>
-<p><code>ENTRYPOINT</code> is the fixed program; <code>CMD</code> is its default arguments. Anything you type after the image name in <code>docker run</code> <strong>replaces CMD</strong> but is <strong>appended to ENTRYPOINT</strong>. Example: <code>ENTRYPOINT ["sleep"]</code> plus <code>CMD ["5"]</code> makes <code>docker run img</code> sleep 5 and <code>docker run img 10</code> sleep 10. You can still override the entrypoint with <code>--entrypoint</code>. Always use the JSON (exec) form <code>["a","b"]</code> so signals like SIGTERM reach your process (PID 1) directly instead of a wrapping shell.</p></div>
+<p><code>ENTRYPOINT</code> is the fixed program; <code>CMD</code> is its default arguments. Anything you type after the image name in <code>docker run</code> <strong>replaces CMD</strong> but is <strong>appended to ENTRYPOINT</strong>. Example: <code>ENTRYPOINT ["sleep"]</code> plus <code>CMD ["5"]</code> makes <code>docker run img</code> sleep 5 and <code>docker run img 10</code> sleep 10. You can still override the entrypoint with <code>--entrypoint</code>. Always use the JSON (exec) form <code>["a","b"]</code> so signals like SIGTERM reach your process (PID 1) directly instead of a wrapping shell.</p>
+<!-- simple: A Dockerfile is a numbered shopping-and-cooking list: start from this base, copy these files in, run these setup commands, and when the container starts, run this one thing. RUN happens once while building. CMD and ENTRYPOINT describe what happens every time you start the container. Think of ENTRYPOINT as the program and CMD as its default arguments. -->
+<!-- deep: RUN executes at build time and bakes its result into a layer. ENTRYPOINT and CMD set the process for run time; with both present, CMD is appended to ENTRYPOINT as default arguments, and arguments after the image name in docker run replace CMD only. Exec form (a JSON array) starts your program as PID 1 directly, so SIGTERM from docker stop reaches it. Shell form wraps it in /bin/sh -c, and the shell often swallows the signal, so the container waits ten seconds and is then killed. ARG exists only during the build; ENV persists into the running container. --></div>
 <p>Picture a coffee machine. The machine is fixed (that is ENTRYPOINT), and the default button is a medium cup (that is CMD). Press a different button and you change the cup size, but you never swap the machine.</p>
 <p>A Dockerfile is read top to bottom. <code>FROM</code> chooses the base, <code>WORKDIR</code> sets the folder, <code>COPY</code> brings files in, and <code>RUN</code> executes at <strong>build time</strong>. <code>CMD</code> and <code>ENTRYPOINT</code> describe what runs at <strong>container start</strong>. <code>ENV</code> stays available while the app runs, but <code>ARG</code> exists only while building. <code>EXPOSE</code> is only a note and publishes nothing. <code>USER</code> drops root privileges.</p>
 <p>Words you type after the image name in <code>docker run</code> <strong>replace CMD</strong> but are <strong>added to the end of ENTRYPOINT</strong>. With <code>ENTRYPOINT ["sleep"]</code> and <code>CMD ["5"]</code>, running the image sleeps 5 seconds, and running it with <code>10</code> sleeps 10.</p>
@@ -57,6 +60,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>RUN executes at build time and bakes its result into a layer. ENTRYPOINT and CMD set the process for run time; with both present, CMD is appended to ENTRYPOINT as default arguments, and arguments after the image name in docker run replace CMD only. Exec form (a JSON array) starts your program as PID 1 directly, so SIGTERM from docker stop reaches it. Shell form wraps it in /bin/sh -c, and the shell often swallows the signal, so the container waits ten seconds and is then killed. ARG exists only during the build; ENV persists into the running container.</p></div>
 <p class="flow"><b>The animation shows:</b> docker run img → ENTRYPOINT → CMD → Process. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pass a secret at build time without leaving it in the image</h3><p>Never <code>COPY .env</code> or <code>ARG TOKEN</code>: both stay in image history. Use a BuildKit secret mount instead.</p>
@@ -69,6 +73,17 @@ RUN --mount=type=secret,id=npm_token \
 docker build --secret id=npm_token,src=npm_token.txt -t secret-demo .
 docker history secret-demo --no-trunc | grep -c s3cr3t   # 0 = the secret is not in any layer
 </code></pre>
+<p><strong>Predict first.</strong> The last command counts how many times <code>s3cr3t</code> appears in the image history. What number do you expect, and what would it be with <code>ARG TOKEN=s3cr3t</code>? <details><summary>Check your prediction</summary><code>0</code> with a secret mount, because the file exists only during that one step and is not stored in a layer. With <code>ARG</code> the value is recorded in the build history, so the count would be above zero. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The secret file stays on your machine, outside the build context.
+2. <code>docker build --secret id=npm_token,src=...</code> offers it to the build under an ID.
+3. <code>RUN --mount=type=secret,id=npm_token</code> mounts it at <code>/run/secrets/npm_token</code> for that step only.
+4. When the step ends, the mount is gone; <code>docker history</code> finds nothing to match.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">RUN --mount=type=___,id=npm_token \
+    TOKEN=$(cat /run/secrets/___)
+</code></pre>
+<details><summary>Check the blanks</summary><code>secret</code> and <code>npm_token</code></details>
 <h2>Try it</h2><p>Build a tiny image with <code>ENTRYPOINT ["echo"]</code> and <code>CMD ["hello"]</code>. Run it plain, then with <code>docker run img goodbye</code>: the output changes from hello to goodbye.</p>
 <h2>Exercise</h2><p>Write the instruction that fixes the program, so run-time words are appended to it.</p><pre tabindex="0"><code>___ [&quot;sleep&quot;]</code></pre><p class="hint">Hint: It is the fixed half of the pair. CMD is the other half.</p>
 <p class="cta"><a class="btn" href="../../#docker/cmd-entrypoint">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

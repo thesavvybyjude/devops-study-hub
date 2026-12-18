@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Layer 2 security: port security and the common attacks · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub</title>
+<meta name="description" content="The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. Port security limits how many MAC addresses a port may…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/layer-2-security-port-security-and-the-common-at.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Layer 2 security: port security and the common attacks · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta property="og:description" content="The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. Port security limits how many MAC addresses a port may…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/layer-2-security-port-security-and-the-common-at.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Layer 2 security: port security and the common attacks · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta name="twitter:description" content="The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. Port security limits how many MAC addresses a port may…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Layer 2 security: port security and the common attacks", "description": "The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. Port security limits how many MAC addresses a port may…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/layer-2-security-port-security-and-the-common-at.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}, {"@type": "ListItem", "position": 4, "name": "Layer 2 security: port security and the common attacks", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/layer-2-security-port-security-and-the-common-at.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
+<article><h1>Layer 2 security: port security and the common attacks</h1>
+<p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. <strong>Port security</strong> limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. <strong>DHCP snooping</strong> marks which ports may host DHCP servers, which blocks <strong>rogue DHCP</strong> servers that hand out a malicious gateway. <strong>Dynamic ARP Inspection (DAI)</strong> checks ARP messages against the snooping table to stop <strong>ARP spoofing</strong>, where an attacker poisons caches to sit in the middle. <strong>802.1X</strong> makes a device authenticate before the port opens.</p>
+<p>Other classic attacks: <strong>MAC flooding</strong> overflows the MAC table so the switch behaves like a hub; <strong>VLAN hopping</strong> abuses automatic trunk negotiation or the native VLAN to reach another VLAN; <strong>STP manipulation</strong> claims root with a crafted BPDU. The defences are boring and effective: turn off negotiation (set ports to access or trunk explicitly), disable unused ports, keep the native VLAN unused, and enable BPDU guard and root guard.</p>
+<ul>
+<li><strong>Port security:</strong> cap and pin MAC addresses per port</li>
+<li><strong>DHCP snooping and DAI:</strong> stop rogue DHCP and ARP spoofing</li>
+<li><strong>802.1X:</strong> authenticate before access</li>
+<li><strong>Hardening:</strong> no trunk negotiation, disable unused ports, BPDU guard</li>
+</ul>
+<!-- flow: Plug in:laptop|Port security:shield|Violation:fire|Port shut:lock -->
+<!-- say: A device is plugged into an edge port. | Port security counts the learned MACs. | A second unexpected MAC triggers a violation. | The port goes into an error-disabled state. -->
+<!-- ex: 4 -->
+<!-- q: Which feature stops a rogue DHCP server on an edge port? | feature = 'DHCP ___'
+print(feature) | snooping | It trusts only the uplink port. --></div>
+<p>The LAN edge is where a stranger with a cable meets your network, so the switch must defend itself. <strong>Port security</strong> limits how many MAC addresses a port may learn (and can pin them, called sticky), and reacts to a violation by dropping frames, logging, or shutting the port. <strong>DHCP snooping</strong> marks which ports may host DHCP servers, which blocks <strong>rogue DHCP</strong> servers that hand out a malicious gateway. <strong>Dynamic ARP Inspection (DAI)</strong> checks ARP messages against the snooping table to stop <strong>ARP spoofing</strong>, where an attacker poisons caches to sit in the middle. <strong>802.1X</strong> makes a device authenticate before the port opens.</p>
+<p>Other classic attacks: <strong>MAC flooding</strong> overflows the MAC table so the switch behaves like a hub; <strong>VLAN hopping</strong> abuses automatic trunk negotiation or the native VLAN to reach another VLAN; <strong>STP manipulation</strong> claims root with a crafted BPDU. The defences are boring and effective: turn off negotiation (set ports to access or trunk explicitly), disable unused ports, keep the native VLAN unused, and enable BPDU guard and root guard.</p>
+<p class="flow"><b>The animation shows:</b> Plug in → Port security → Violation → Port shut. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>A port-security guard</h3><p>Limit a port to two MAC addresses and react to a third. The same logic runs on real switches; here you can watch the states change.</p>
+<pre tabindex="0"><code class="language-python">class Port:
+    def __init__(self, max_macs=2, violation=&quot;shutdown&quot;):
+        self.max, self.mode, self.macs, self.state = max_macs, violation, set(), &quot;up&quot;
+    def frame(self, src):
+        if self.state != &quot;up&quot;: return f&quot;{src}: dropped (port {self.state})&quot;
+        if src in self.macs: return f&quot;{src}: allowed&quot;
+        if len(self.macs) &lt; self.max:
+            self.macs.add(src); return f&quot;{src}: learned ({len(self.macs)}/{self.max})&quot;
+        if self.mode == &quot;shutdown&quot;:
+            self.state = &quot;err-disabled&quot;; return f&quot;{src}: VIOLATION, port shut down&quot;
+        return f&quot;{src}: VIOLATION, frame dropped and logged&quot;
+
+p = Port()
+for mac in [&quot;aa:01&quot;, &quot;aa:02&quot;, &quot;aa:01&quot;, &quot;aa:99&quot;, &quot;aa:01&quot;]:
+    print(p.frame(mac))
+</code></pre>
+<p>Expected: two MACs learned, the repeat allowed, aa:99 shuts the port, and the last frame is dropped because the port is err-disabled.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which feature stops a rogue DHCP server on an edge port?</p><pre tabindex="0"><code>feature = &#x27;DHCP ___&#x27;
+print(feature)</code></pre><p class="hint">Hint: It trusts only the uplink port.</p>
+<p class="cta"><a class="btn" href="../../#switching-vlans-wireless/layer-2-security-port-security-and-the-common-at">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="link-aggregation-and-redundancy.html">❮ Link aggregation and redundancy</a><a rel="next" href="wi-fi-fundamentals-standards-bands-and-channels.html">Wi-Fi fundamentals: standards, bands and channels ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

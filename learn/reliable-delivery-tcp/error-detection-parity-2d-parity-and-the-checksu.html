@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Error detection: parity, 2D parity and the checksum · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub</title>
+<meta name="description" content="Errors happen when noise flips bits in transit. The cheapest detection is a parity bit: add one bit so the number of 1s is even (even parity) or odd. It…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Error detection: parity, 2D parity and the checksum · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta property="og:description" content="Errors happen when noise flips bits in transit. The cheapest detection is a parity bit: add one bit so the number of 1s is even (even parity) or odd. It…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Error detection: parity, 2D parity and the checksum · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta name="twitter:description" content="Errors happen when noise flips bits in transit. The cheapest detection is a parity bit: add one bit so the number of 1s is even (even parity) or odd. It…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Error detection: parity, 2D parity and the checksum", "description": "Errors happen when noise flips bits in transit. The cheapest detection is a parity bit: add one bit so the number of 1s is even (even parity) or odd. It…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}, {"@type": "ListItem", "position": 4, "name": "Error detection: parity, 2D parity and the checksum", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
+<article><h1>Error detection: parity, 2D parity and the checksum</h1>
+<p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Errors happen when noise flips bits in transit. The cheapest detection is a <strong>parity bit</strong>: add one bit so the number of 1s is even (even parity) or odd. It catches any <strong>single-bit</strong> error but misses any error that flips two bits. <strong>Two-dimensional parity</strong> arranges data in rows and columns and adds a parity bit for each row and each column. A single-bit error makes exactly one row and one column fail, so the bit can be <strong>located and corrected</strong>; two-bit errors are still detected in most patterns.</p>
+<p>The <strong>Internet checksum</strong> (used in IP, UDP and TCP headers) adds the data as 16-bit words using one's-complement arithmetic and stores the complement of the sum. The receiver adds everything including the checksum and expects all ones. It is cheap to compute in software but weak: it misses errors that cancel out, such as swapped words. That is why the link layer uses a stronger CRC underneath.</p>
+<ul>
+<li><strong>Parity:</strong> one extra bit, detects single-bit errors only</li>
+<li><strong>2D parity:</strong> locates and corrects a single flipped bit</li>
+<li><strong>Internet checksum:</strong> 16-bit one's-complement sum, cheap but weak</li>
+<li><strong>Why layers:</strong> the checksum catches errors a CRC cannot (such as in a router's memory)</li>
+</ul>
+<!-- flow: Data:doc|Add check bits:gear|Send:net|Receiver checks:check -->
+<!-- say: The sender adds check information. | The data and check bits travel together. | The receiver recomputes the check. | A mismatch means an error. -->
+<!-- ex: 0,1 -->
+<!-- q: How many bit errors can single parity always detect? | detects = ___   # an odd number of flipped bits is caught; how many guaranteed?
+print(detects) | 1 | A second flip restores the parity. --></div>
+<p>Errors happen when noise flips bits in transit. The cheapest detection is a <strong>parity bit</strong>: add one bit so the number of 1s is even (even parity) or odd. It catches any <strong>single-bit</strong> error but misses any error that flips two bits. <strong>Two-dimensional parity</strong> arranges data in rows and columns and adds a parity bit for each row and each column. A single-bit error makes exactly one row and one column fail, so the bit can be <strong>located and corrected</strong>; two-bit errors are still detected in most patterns.</p>
+<p>The <strong>Internet checksum</strong> (used in IP, UDP and TCP headers) adds the data as 16-bit words using one's-complement arithmetic and stores the complement of the sum. The receiver adds everything including the checksum and expects all ones. It is cheap to compute in software but weak: it misses errors that cancel out, such as swapped words. That is why the link layer uses a stronger CRC underneath.</p>
+<p class="flow"><b>The animation shows:</b> Data → Add check bits → Send → Receiver checks. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Parity and 2D parity: detect, locate and correct</h3><p>Add parity to a block of bits, flip one bit in transit, and use the failing row and column to find and fix it.</p>
+<pre tabindex="0"><code class="language-python">def add_parity(rows):
+    rows = [r + [sum(r) % 2] for r in rows]                       # row parity bit (even parity)
+    col = [sum(r[i] for r in rows) % 2 for i in range(len(rows[0]))]   # column parity row
+    return rows + [col]
+
+def check(block):
+    bad_rows = [i for i, r in enumerate(block) if sum(r) % 2]
+    bad_cols = [j for j in range(len(block[0])) if sum(r[j] for r in block) % 2]
+    return bad_rows, bad_cols
+
+data = [[1, 0, 1, 1], [0, 1, 1, 0], [1, 1, 0, 0]]
+block = add_parity(data)
+print(&quot;clean block errors:&quot;, check(block))
+block[1][2] ^= 1                                                   # noise flips one bit
+r, c = check(block)
+print(&quot;failing rows:&quot;, r, &quot;failing columns:&quot;, c, &quot;-&gt; bad bit at row&quot;, r[0], &quot;column&quot;, c[0])
+block[r[0]][c[0]] ^= 1                                             # correct it
+print(&quot;after correction:&quot;, check(block), &quot;| data restored:&quot;, [row[:4] for row in block[:3]] == data)
+block[0][0] ^= 1; block[0][1] ^= 1                                 # two flips in one row
+print(&quot;two flips in a row are still noticed:&quot;, check(block))
+</code></pre>
+<p>Expected: one failing row and one failing column pinpoint the flipped bit and it is corrected; two flips in one row show failures in two columns, so the error is detected.</p>
+<h3>The Internet checksum, and its blind spot</h3><p>Compute the RFC 1071 checksum, verify it, and show that swapping two 16-bit words slips past it.</p>
+<pre tabindex="0"><code class="language-python">def checksum(data):
+    if len(data) % 2: data += b&quot;\x00&quot;
+    total = 0
+    for i in range(0, len(data), 2):
+        total += (data[i] &lt;&lt; 8) | data[i + 1]
+        total = (total &amp; 0xFFFF) + (total &gt;&gt; 16)                   # fold the carry back in (one's complement)
+    return ~total &amp; 0xFFFF
+
+msg = b&quot;HELLO NETWORKING!!&quot;
+c = checksum(msg)
+print(f&quot;checksum {c:#06x}&quot;)
+print(&quot;receiver sums data + checksum and expects 0:&quot;, checksum(msg + c.to_bytes(2, &quot;big&quot;)) == 0)
+bad = bytearray(msg); bad[0] ^= 0x01
+print(&quot;one flipped bit changes the checksum:&quot;, checksum(bytes(bad)) != c)
+swapped = msg[2:4] + msg[0:2] + msg[4:]
+print(&quot;swapping two 16-bit words goes unnoticed:&quot;, checksum(swapped) == c)
+</code></pre>
+<p>Expected: the flipped bit is detected, but the swapped words give the same checksum, which is the weakness that makes a CRC at the link layer worthwhile.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How many bit errors can single parity always detect?</p><pre tabindex="0"><code>detects = ___   # an odd number of flipped bits is caught; how many guaranteed?
+print(detects)</code></pre><p class="hint">Hint: A second flip restores the parity.</p>
+<p class="cta"><a class="btn" href="../../#reliable-delivery-tcp/error-detection-parity-2d-parity-and-the-checksu">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../routing-and-wan/redundancy-qos-and-troubleshooting-routes.html">❮ Redundancy, QoS and troubleshooting routes</a><a rel="next" href="crc-the-cyclic-redundancy-check.html">CRC: the cyclic redundancy check ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

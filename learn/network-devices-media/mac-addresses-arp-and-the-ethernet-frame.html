@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>MAC addresses, ARP and the Ethernet frame · Network Engineering 1: Devices, Cabling, Topologies and Ethernet · Digital Study Hub</title>
+<meta name="description" content="Every network interface has a MAC address: 48 bits written as six hex pairs such as 3c:22:fb:12:ab:cd. The first three bytes are the OUI, which the IEEE…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/mac-addresses-arp-and-the-ethernet-frame.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="MAC addresses, ARP and the Ethernet frame · Network Engineering 1: Devices, Cabling, Topologies and Ethernet · Digital Study Hub">
+<meta property="og:description" content="Every network interface has a MAC address: 48 bits written as six hex pairs such as 3c:22:fb:12:ab:cd. The first three bytes are the OUI, which the IEEE…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/mac-addresses-arp-and-the-ethernet-frame.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MAC addresses, ARP and the Ethernet frame · Network Engineering 1: Devices, Cabling, Topologies and Ethernet · Digital Study Hub">
+<meta name="twitter:description" content="Every network interface has a MAC address: 48 bits written as six hex pairs such as 3c:22:fb:12:ab:cd. The first three bytes are the OUI, which the IEEE…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "MAC addresses, ARP and the Ethernet frame", "description": "Every network interface has a MAC address: 48 bits written as six hex pairs such as 3c:22:fb:12:ab:cd. The first three bytes are the OUI, which the IEEE…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/mac-addresses-arp-and-the-ethernet-frame.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "beginner", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 1: Devices, Cabling, Topologies and Ethernet", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 1: Devices, Cabling, Topologies and Ethernet", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/"}, {"@type": "ListItem", "position": 4, "name": "MAC addresses, ARP and the Ethernet frame", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/network-devices-media/mac-addresses-arp-and-the-ethernet-frame.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">69. Network Engineering 1: Devices, Cabling, Topologies and Ethernet</a></nav>
+<article><h1>MAC addresses, ARP and the Ethernet frame</h1>
+<p class="meta">Module 69 of 74 · beginner · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Every network interface has a <strong>MAC address</strong>: 48 bits written as six hex pairs such as <code>3c:22:fb:12:ab:cd</code>. The first three bytes are the <strong>OUI</strong>, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means <strong>multicast</strong> (the all-ones address <code>ff:ff:ff:ff:ff:ff</code> is <strong>broadcast</strong>), and the next bit set means the address is <strong>locally administered</strong>, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.</p>
+<p>IP needs to find the MAC of the next hop. <strong>ARP</strong> does this: the sender broadcasts 'who has 192.168.1.1?', the owner replies with its MAC, and the answer is cached for a short time (<code>ip neigh</code> on Linux). An <strong>Ethernet frame</strong> carries destination MAC, source MAC, a type field (0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP), a payload of 46 to 1500 bytes, and a 4-byte <strong>FCS</strong> (CRC) so the receiver can drop damaged frames. 1500 bytes is the usual <strong>MTU</strong>.</p>
+<ul>
+<li><strong>MAC:</strong> 48 bits, OUI plus device part; broadcast is all ones</li>
+<li><strong>ARP:</strong> broadcast question, unicast answer, short-lived cache</li>
+<li><strong>Frame:</strong> dst MAC, src MAC, type, payload 46 to 1500 bytes, FCS</li>
+<li><strong>MTU 1500:</strong> largest payload per frame by default</li>
+</ul>
+<!-- flow: Ask who has:users|Owner replies:laptop|Cache stores:db -->
+<!-- say: The sender broadcasts an ARP request. | The owner replies with its MAC address. | The sender caches the answer for later frames. -->
+<!-- ex: 7,8 -->
+<!-- q: What destination MAC means broadcast? | broadcast = '___:ff:ff:ff:ff:ff'
+print(broadcast) | ff | All 48 bits are 1. --></div>
+<p>Every network interface has a <strong>MAC address</strong>: 48 bits written as six hex pairs such as <code>3c:22:fb:12:ab:cd</code>. The first three bytes are the <strong>OUI</strong>, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means <strong>multicast</strong> (the all-ones address <code>ff:ff:ff:ff:ff:ff</code> is <strong>broadcast</strong>), and the next bit set means the address is <strong>locally administered</strong>, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.</p>
+<p>IP needs to find the MAC of the next hop. <strong>ARP</strong> does this: the sender broadcasts 'who has 192.168.1.1?', the owner replies with its MAC, and the answer is cached for a short time (<code>ip neigh</code> on Linux). An <strong>Ethernet frame</strong> carries destination MAC, source MAC, a type field (0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP), a payload of 46 to 1500 bytes, and a 4-byte <strong>FCS</strong> (CRC) so the receiver can drop damaged frames. 1500 bytes is the usual <strong>MTU</strong>.</p>
+<p class="flow"><b>The animation shows:</b> Ask who has → Owner replies → Cache stores. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Parse a MAC address and build an Ethernet frame</h3><p>Read the flag bits of a MAC address, then pack and unpack a real Ethernet header with the struct module.</p>
+<pre tabindex="0"><code class="language-python">import struct
+
+def parse_mac(mac):
+    b = bytes(int(x, 16) for x in mac.split(&quot;:&quot;))
+    return {&quot;oui&quot;: &quot;:&quot;.join(f&quot;{x:02x}&quot; for x in b[:3]),
+            &quot;multicast&quot;: bool(b[0] &amp; 1), &quot;locally_administered&quot;: bool(b[0] &amp; 2),
+            &quot;broadcast&quot;: b == b&quot;\xff&quot; * 6}
+
+for m in [&quot;3c:22:fb:12:ab:cd&quot;, &quot;01:00:5e:00:00:fb&quot;, &quot;02:42:ac:11:00:02&quot;, &quot;ff:ff:ff:ff:ff:ff&quot;]:
+    print(m, parse_mac(m))
+
+def mac_bytes(mac): return bytes(int(x, 16) for x in mac.split(&quot;:&quot;))
+payload = b&quot;hello ethernet&quot;.ljust(46, b&quot;\x00&quot;)          # minimum payload is 46 bytes
+frame = mac_bytes(&quot;ff:ff:ff:ff:ff:ff&quot;) + mac_bytes(&quot;3c:22:fb:12:ab:cd&quot;) + struct.pack(&quot;!H&quot;, 0x0800) + payload
+dst, src, etype = struct.unpack(&quot;!6s6sH&quot;, frame[:14])
+print(&quot;frame length without FCS:&quot;, len(frame), &quot;| type:&quot;, hex(etype), &quot;| dst:&quot;, dst.hex(&quot;:&quot;))
+</code></pre>
+<p>Expected: the first MAC is a normal manufacturer address, the second is multicast, the third (a Docker-style address) is locally administered, the fourth is broadcast, and the frame is 14 + 46 = 60 bytes.</p>
+<h3>Watch ARP on your machine</h3><p>Make your computer ask for a neighbour's MAC address and read the request and reply as they cross the wire.</p>
+<pre tabindex="0"><code class="language-bash">ip neigh show                          # the current ARP cache
+sudo ip neigh flush all                # empty it (safe on a normal desktop)
+sudo tcpdump -n -i any arp &amp;           # start capturing ARP in the background
+ping -c 1 192.168.1.1                  # use your own gateway's address
+sleep 1; sudo pkill tcpdump            # stop the capture
+ip neigh show                          # the gateway is back with its MAC
+</code></pre>
+<p>Not run here: it needs a real LAN and root. Expect one 'who-has' broadcast and one 'is-at' reply in the capture.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>What destination MAC means broadcast?</p><pre tabindex="0"><code>broadcast = &#x27;___:ff:ff:ff:ff:ff&#x27;
+print(broadcast)</code></pre><p class="hint">Hint: All 48 bits are 1.</p>
+<p class="cta"><a class="btn" href="../../#network-devices-media/mac-addresses-arp-and-the-ethernet-frame">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="topologies-and-network-types.html">❮ Topologies and network types</a><a rel="next" href="../switching-vlans-wireless/switch-forwarding-in-practice.html">Switch forwarding in practice ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

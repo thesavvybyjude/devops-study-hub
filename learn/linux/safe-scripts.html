@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Shell scripting you can trust</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A script is a recipe of commands you saved so you can run it again. A trustworthy script stops at the first mistake instead of ploughing on, cleans up after itself, and tells whoever ran it clearly whether it worked. The line set -euo pipefail is its safety belt.</p></div>
 <div class="lead"><p>A script is a text file of commands. Start with <code>#!/usr/bin/env bash</code> (or <code>#!/bin/bash</code>) because <code>/bin/sh</code> on Ubuntu points to dash, and bash-only syntax can fail under it. Make it executable and run it. Variables are assigned with no spaces (<code>name="Jude"</code>), used as <code>"$name"</code> (always quote). Tests need spaces inside brackets: <code>[ "$n" -gt 5 ]</code>.</p>
-<p>For safety add three lines: <code>set -e</code> (stop at the first failing command), <code>set -u</code> (error on unset variables), <code>set -o pipefail</code> (a pipeline fails if any stage fails; <code>set -e</code> alone only sees the last stage). Use <code>trap</code> to clean up temporary files on exit, but delete only specific files, never <code>rm -rf *</code>. Use <code>shellcheck</code> (free) to catch quoting and syntax mistakes. When a script grows past about 100 lines or needs real data structures, move it to Python.</p></div>
+<p>For safety add three lines: <code>set -e</code> (stop at the first failing command), <code>set -u</code> (error on unset variables), <code>set -o pipefail</code> (a pipeline fails if any stage fails; <code>set -e</code> alone only sees the last stage). Use <code>trap</code> to clean up temporary files on exit, but delete only specific files, never <code>rm -rf *</code>. Use <code>shellcheck</code> (free) to catch quoting and syntax mistakes. When a script grows past about 100 lines or needs real data structures, move it to Python.</p>
+<!-- simple: A script is a recipe of commands you saved so you can run it again. A trustworthy script stops at the first mistake instead of ploughing on, cleans up after itself, and tells whoever ran it clearly whether it worked. The line set -euo pipefail is its safety belt. -->
+<!-- deep: set -e exits on a failing command, -u treats an unset variable as an error, and pipefail makes a pipeline fail if any stage fails, not just the last. trap EXIT runs cleanup whatever way the script ends. Variables should be quoted so spaces in values do not split into extra arguments. Inside [ ] the spaces are required because [ is a command and its arguments are separate words. The script's exit status (0 for success) is what cron, CI and other scripts read to decide what happened. --></div>
 <p>A script is a recipe card for the shell. A good recipe card says what to do, and also what to do when something goes wrong, such as turning off the stove. A careless one carries on cooking while the kitchen fills with smoke.</p>
 <p>Start every script with <code>#!/usr/bin/env bash</code>. On Ubuntu, <code>/bin/sh</code> is dash, and bash-only syntax can fail there. Make the file executable and run it. Assign variables with no spaces (<code>name="Jude"</code>) and always quote them when used (<code>"$name"</code>). Tests need spaces inside the brackets: <code>[ "$n" -gt 5 ]</code>.</p>
 <p>Then add three safety lines. <code>set -e</code> stops at the first failing command. <code>set -u</code> errors on a variable you never set. <code>set -o pipefail</code> makes a pipeline fail if any stage fails, because <code>set -e</code> alone only looks at the last stage. Together you can write <code>set -euo pipefail</code>.</p>
 <p>Use <code>trap</code> to run cleanup on exit, but delete only specific files you created with <code>mktemp</code>, never <code>rm -rf *</code>. Run <code>shellcheck</code> (it is free) to catch quoting mistakes. When a script grows past about 100 lines or needs real data structures, move it to Python. A non-zero exit code lets cron and CI notice that something failed.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>set -e exits on a failing command, -u treats an unset variable as an error, and pipefail makes a pipeline fail if any stage fails, not just the last. trap EXIT runs cleanup whatever way the script ends. Variables should be quoted so spaces in values do not split into extra arguments. Inside [ ] the spaces are required because [ is a command and its arguments are separate words. The script's exit status (0 for success) is what cron, CI and other scripts read to decide what happened.</p></div>
 <p class="flow"><b>The animation shows:</b> health.sh → bad_cmd → sort → Script stops → temp file. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A safe bash script template</h3><p>Strict mode, a header, cleanup on exit, and a real task (a health report).</p>
@@ -55,6 +59,19 @@ if [ &quot;$usage&quot; -gt 80 ]; then          # spaces inside [ ] are mandator
   exit 1                              # non-zero exit lets cron or CI notice
 fi
 </code></pre>
+<p><strong>Predict first.</strong> In the template, what does <code>trap 'rm -f "$tmp"' EXIT</code> do if the script stops half way because a command failed? <details><summary>Check your prediction</summary>It still runs. An <code>EXIT</code> trap fires however the script ends, so the temporary file is removed even after an error.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>set -euo pipefail</code> makes errors stop the script.
+2. <code>mktemp</code> makes a scratch file and <code>trap ... EXIT</code> promises to delete it.
+3. The three <code>echo</code> lines print disk, memory and load; <code>usage</code> holds root disk use as a number.
+4. If usage is above 80, the script prints a warning on stderr and exits with 1.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
+set -___ pipefail
+tmp=&quot;$(mktemp)&quot;
+trap 'rm -f &quot;$tmp&quot;' ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>euo</code> and <code>EXIT</code></details>
 <h3>Loops, functions and arguments</h3><p>Repeat work across hosts or files.</p>
 <pre tabindex="0"><code class="language-bash">#!/usr/bin/env bash
 set -euo pipefail
@@ -66,6 +83,18 @@ for host in &quot;$@&quot;; do                  # loop over all script arguments
 done
 # usage: ./check.sh server1 server2
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>./check.sh server1 server2</code>. What does <code>"$@"</code> contain, and how many times does the loop run? <details><summary>Check your prediction</summary><code>"$@"</code> expands to each argument as a separate word, so the loop runs twice, once for <code>server1</code> and once for <code>server2</code>.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>check_port</code> is a function; <code>$1</code> and <code>$2</code> are its arguments.
+2. <code>nc -z -w 2</code> tests the port with a 2-second timeout without sending data.
+3. <code>&amp;&amp; ... || ...</code> prints "open" on success and "CLOSED" on failure.
+4. The <code>for</code> loop calls it once per host given on the command line.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">for host in &quot;___&quot;; do
+  check_port &quot;$host&quot; ___
+done
+</code></pre>
+<details><summary>Check the blanks</summary><code>$@</code> and <code>22</code></details>
 <h3>Scheduling with cron and systemd timers</h3><p>Run a job every night; log its output.</p>
 <pre tabindex="0"><code class="language-bash">crontab -e                            # edit your user's crontab
 # m h dom mon dow  command   (this runs 02:30 every day)
@@ -73,6 +102,17 @@ done
 crontab -l                            # list it
 systemctl list-timers                 # systemd's modern alternative, with logs in the journal
 </code></pre>
+<p><strong>Predict first.</strong> What time does <code>30 2 * * *</code> run, and which of the five fields is the minute? <details><summary>Check your prediction</summary>At 02:30 every day. The five fields are minute, hour, day of month, month and day of week, so the first field (30) is the minute.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>crontab -e</code> edits your own schedule; <code>crontab -l</code> lists it.
+2. The five time fields come first, then the command.
+3. <code>&gt;&gt; file 2&gt;&amp;1</code> appends both normal output and errors to a log file.
+4. <code>systemctl list-timers</code> shows the systemd alternative with logs in the journal.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash"># every day at 02:30
+___ ___ * * * /home/deploy/backup.sh &gt;&gt; /home/deploy/backup.log 2&gt;&amp;1
+</code></pre>
+<details><summary>Check the blanks</summary><code>30</code> and <code>2</code></details>
 <h2>Try it</h2><p>Create <code>t.sh</code> with <code>#!/usr/bin/env bash</code>, <code>set -euo pipefail</code>, <code>false | true</code> and <code>echo done</code>, then run it and check <code>echo $?</code>. It worked if <code>done</code> never prints and the exit code is 1.</p>
 <h2>Exercise</h2><p>Turn on all three safety options in one line.</p><pre tabindex="0"><code>set ___ pipefail</code></pre><p class="hint">Hint: Three letters: errexit, unset, and o for option.</p>
 <p class="cta"><a class="btn" href="../../#linux/safe-scripts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

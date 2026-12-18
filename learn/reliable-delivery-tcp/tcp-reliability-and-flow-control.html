@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>TCP reliability and flow control · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub</title>
+<meta name="description" content="TCP numbers every byte, and the receiver&#x27;s cumulative ACK says &#x27;I have everything up to here&#x27;. If the sender hears nothing within the retransmission…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/tcp-reliability-and-flow-control.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="TCP reliability and flow control · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta property="og:description" content="TCP numbers every byte, and the receiver&#x27;s cumulative ACK says &#x27;I have everything up to here&#x27;. If the sender hears nothing within the retransmission…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/tcp-reliability-and-flow-control.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TCP reliability and flow control · Network Engineering 5: Error Detection, Flow Control, Media Access and TCP · Digital Study Hub">
+<meta name="twitter:description" content="TCP numbers every byte, and the receiver&#x27;s cumulative ACK says &#x27;I have everything up to here&#x27;. If the sender hears nothing within the retransmission…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "TCP reliability and flow control", "description": "TCP numbers every byte, and the receiver's cumulative ACK says 'I have everything up to here'. If the sender hears nothing within the retransmission…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/tcp-reliability-and-flow-control.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 5: Error Detection, Flow Control, Media Access and TCP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/"}, {"@type": "ListItem", "position": 4, "name": "TCP reliability and flow control", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/reliable-delivery-tcp/tcp-reliability-and-flow-control.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">73. Network Engineering 5: Error Detection, Flow Control, Media Access and TCP</a></nav>
+<article><h1>TCP reliability and flow control</h1>
+<p class="meta">Module 73 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>TCP numbers every byte, and the receiver's cumulative ACK says 'I have everything up to here'. If the sender hears nothing within the <strong>retransmission timeout (RTO)</strong> it resends. The RTO must adapt to the path, so TCP keeps a smoothed round-trip time <strong>SRTT</strong> and a variation <strong>RTTVAR</strong> and sets <strong>RTO = SRTT + 4·RTTVAR</strong> (RFC 6298). Too small means false resends; too large means slow recovery. If the receiver sees a gap it repeats the last ACK; after <strong>three duplicate ACKs</strong> the sender resends the missing segment immediately (<strong>fast retransmit</strong>) without waiting for the timer. <strong>SACK</strong> lets the receiver report exactly which ranges it holds so only gaps are resent.</p>
+<p><strong>Flow control</strong> is the receiver's job: in every ACK it advertises its <strong>receive window (rwnd)</strong>, the free buffer space, and the sender never has more than that unacknowledged. A window of 0 pauses the sender. Because the 16-bit window field is only 64 KB, <strong>window scaling</strong> multiplies it so high-bandwidth, high-delay paths can be filled. The throughput limit is therefore <strong>window / RTT</strong>: a 64 KB window over a 100 ms path cannot exceed about 5 Mbps whatever the link speed.</p>
+<ul>
+<li><strong>Cumulative ACKs and RTO:</strong> resend on timeout; RTO from SRTT and RTTVAR</li>
+<li><strong>Fast retransmit:</strong> three duplicate ACKs</li>
+<li><strong>rwnd:</strong> the receiver paces the sender</li>
+<li><strong>Throughput ≤ window / RTT:</strong> use window scaling on long fat paths</li>
+</ul>
+<!-- flow: Send segments:net|Receiver ACKs:check|Gap seen:fire|Fast retransmit:gear -->
+<!-- say: The sender transmits numbered segments. | The receiver sends cumulative ACKs. | A gap produces duplicate ACKs. | Three duplicates trigger a fast retransmit. -->
+<!-- ex: 8 -->
+<!-- q: How many duplicate ACKs trigger a fast retransmit? | dupacks = ___
+print(dupacks) | 3 | The usual threshold. --></div>
+<p>TCP numbers every byte, and the receiver's cumulative ACK says 'I have everything up to here'. If the sender hears nothing within the <strong>retransmission timeout (RTO)</strong> it resends. The RTO must adapt to the path, so TCP keeps a smoothed round-trip time <strong>SRTT</strong> and a variation <strong>RTTVAR</strong> and sets <strong>RTO = SRTT + 4·RTTVAR</strong> (RFC 6298). Too small means false resends; too large means slow recovery. If the receiver sees a gap it repeats the last ACK; after <strong>three duplicate ACKs</strong> the sender resends the missing segment immediately (<strong>fast retransmit</strong>) without waiting for the timer. <strong>SACK</strong> lets the receiver report exactly which ranges it holds so only gaps are resent.</p>
+<p><strong>Flow control</strong> is the receiver's job: in every ACK it advertises its <strong>receive window (rwnd)</strong>, the free buffer space, and the sender never has more than that unacknowledged. A window of 0 pauses the sender. Because the 16-bit window field is only 64 KB, <strong>window scaling</strong> multiplies it so high-bandwidth, high-delay paths can be filled. The throughput limit is therefore <strong>window / RTT</strong>: a 64 KB window over a 100 ms path cannot exceed about 5 Mbps whatever the link speed.</p>
+<p class="flow"><b>The animation shows:</b> Send segments → Receiver ACKs → Gap seen → Fast retransmit. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Estimate the retransmission timeout (RFC 6298)</h3><p>Feed round-trip measurements into SRTT, RTTVAR and RTO, and watch a delay spike widen the timer.</p>
+<pre tabindex="0"><code class="language-python">ALPHA, BETA = 1 / 8, 1 / 4
+
+def rto_series(samples_ms):
+    srtt = rttvar = rto = None
+    for r in samples_ms:
+        if srtt is None:
+            srtt, rttvar = r, r / 2                                      # first measurement
+        else:
+            rttvar = (1 - BETA) * rttvar + BETA * abs(srtt - r)           # update the variation first
+            srtt = (1 - ALPHA) * srtt + ALPHA * r
+        rto = srtt + 4 * rttvar
+        yield r, srtt, rttvar, rto
+
+samples = [100, 105, 98, 102, 100, 300, 110, 101, 99, 100]                # a delay spike at the sixth sample
+print(&quot; RTT   SRTT  RTTVAR    RTO   (ms)&quot;)
+for r, s, v, o in rto_series(samples):
+    print(f&quot;{r:4.0f} {s:6.1f} {v:7.1f} {o:6.1f}&quot;)
+print(&quot;RFC 6298 also says to keep RTO at least 1 second in practice; the table shows the raw values.&quot;)
+</code></pre>
+<p>Expected: RTO falls from 300 ms to about 170 ms as the variation shrinks, jumps to about 376 ms after the 300 ms spike because RTTVAR grows, then decays again.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>How many duplicate ACKs trigger a fast retransmit?</p><pre tabindex="0"><code>dupacks = ___
+print(dupacks)</code></pre><p class="hint">Hint: The usual threshold.</p>
+<p class="cta"><a class="btn" href="../../#reliable-delivery-tcp/tcp-reliability-and-flow-control">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="udp-tcp-and-the-three-way-handshake.html">❮ UDP, TCP and the three-way handshake</a><a rel="next" href="tcp-congestion-control.html">TCP congestion control ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

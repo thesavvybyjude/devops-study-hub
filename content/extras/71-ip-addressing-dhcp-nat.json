@@ -1,0 +1,841 @@
+{
+ "pages": [
+  {
+   "concept": "IPv4 addresses, classes and special ranges",
+   "title": "IPv4 addresses, classes and special ranges",
+   "examples": [
+    "IPv4 in binary: network, broadcast and hosts"
+   ],
+   "body": "An IPv4 address is **32 bits**, written as four **octets** in decimal (192.168.10.5). Each octet is eight bits, so it runs from 0 to 255. The old **classful** system fixed the network part by the first bits of the address: **Class A** 1 to 126 (/8), **Class B** 128 to 191 (/16), **Class C** 192 to 223 (/24), **Class D** 224 to 239 (multicast) and **Class E** 240 to 255 (reserved). Classes are historical, but their ranges still appear in exams, in default masks and in the vocabulary of 'a /24 is a Class C size'.\n\nSome ranges mean something special. **Private** addresses (RFC 1918) are not routed on the internet: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. **Loopback** is 127.0.0.0/8 (your own machine). **APIPA or link-local** 169.254.0.0/16 appears when a host cannot get a DHCP address. **100.64.0.0/10** is shared address space for carrier-grade NAT. **Multicast** is 224.0.0.0/4. Traffic types are **unicast** (one), **broadcast** (all on the network) and **multicast** (a group); IPv6 adds **anycast** (the nearest of several).",
+   "motion": {
+    "title": "IPv4 addresses, classes and special ranges",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Binary bits",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Four octets",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Class or range",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Meaning",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "An IPv4 address is 32 bits.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It is shown as four decimal octets.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The first octet suggests its class and range.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which address range is Class C by default?",
+    "code": "first_octet_range = '192 to ___'\nprint(first_octet_range)",
+    "answers": [
+     [
+      "223"
+     ]
+    ],
+    "hint": "Class C starts at 192."
+   }
+  },
+  {
+   "concept": "Masks, prefixes and the network/host split",
+   "title": "Masks, prefixes and the network/host split",
+   "examples": [
+    "The block-size method as a program",
+    "IPv4 in binary: network, broadcast and hosts"
+   ],
+   "body": "A **subnet mask** says which bits of the address are the network and which are the host. A 1 in the mask means network, a 0 means host. **255.255.255.0** is the same as **/24** (24 ones). The **network address** is the address **AND** the mask, which sets every host bit to 0. The **broadcast address** sets every host bit to 1. The addresses in between are **usable hosts**.\n\nWith h host bits, a subnet holds **2^h addresses and 2^h − 2 usable hosts** (the network and broadcast addresses cannot be assigned). A /24 has 8 host bits: 256 addresses, 254 usable. A /30 has 2 host bits: 4 addresses, 2 usable, the classic size for a router-to-router link. A **/31** (RFC 3021) is allowed on point-to-point links and uses both addresses, and a **/32** names one host (used for loopbacks and routes to a single address). Two hosts can talk directly only if their addresses give the same network address under the same mask.",
+   "motion": {
+    "title": "Masks, prefixes and the network/host split",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Address",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "AND mask",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Network address",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Host range",
+      "icon": "users",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Take the address and the mask.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "AND them bit by bit.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The result is the network address.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many usable hosts does a /26 subnet hold?",
+    "code": "host_bits = 32 - ___\nprint(2 ** host_bits - 2)",
+    "answers": [
+     [
+      "26"
+     ]
+    ],
+    "hint": "The host bits are the remainder of 32."
+   }
+  },
+  {
+   "concept": "Subnetting by hand: the block-size method",
+   "title": "Subnetting by hand: the block-size method",
+   "examples": [
+    "The block-size method as a program",
+    "Subnet by host count: how many bits do I need?",
+    "Does this host send directly or via the gateway?"
+   ],
+   "body": "Subnetting means borrowing host bits to make more, smaller networks. Borrow **n** bits and you get **2^n subnets**, each with fewer hosts. The fastest paper method uses the **block size**: find the interesting octet (the one where the mask is not 0 or 255), then **block size = 256 − mask value in that octet**. Subnets start at multiples of the block size.\n\nExample: split 192.168.10.0/24 into four subnets. Four needs 2 borrowed bits, so the mask is /26 = 255.255.255.192. Block size = 256 − 192 = **64**. The subnets start at .0, .64, .128 and .192. For subnet .64 the network is 192.168.10.64, the broadcast is the next network minus one, 192.168.10.127, and hosts are .65 to .126 (62 hosts). To check any address, find the multiple of the block size at or below its value: 192.168.10.100 belongs to the .64 subnet. Practise until you can do this in under a minute; it is the single most useful skill in this module.",
+   "motion": {
+    "title": "Subnetting by hand: the block-size method",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Borrow bits",
+      "icon": "code",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Block size",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "List starts",
+      "icon": "doc",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Pick the subnet",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Decide how many subnets or hosts you need.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Work out the block size.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "List the network starts.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the block size of the mask 255.255.255.224?",
+    "code": "block_size = 256 - ___\nprint(block_size)",
+    "answers": [
+     [
+      "224"
+     ]
+    ],
+    "hint": "256 minus the mask octet."
+   }
+  },
+  {
+   "concept": "VLSM and CIDR: right-sizing and summarising",
+   "title": "VLSM and CIDR: right-sizing and summarising",
+   "examples": [
+    "A VLSM planner",
+    "Summarise routes with CIDR"
+   ],
+   "body": "Equal subnets waste addresses when needs differ. **Variable Length Subnet Masking (VLSM)** uses different masks within one block so each subnet fits its need. The method: list requirements from **largest to smallest**, give each the smallest block that holds hosts plus 2, place them one after another from the start of the block so nothing overlaps, and keep the tail free for growth. Router links become /30 (or /31).\n\n**CIDR** (Classless Inter-Domain Routing) drops classes and writes any prefix length, such as 203.0.113.0/27. It also lets routers **summarise** (aggregate) several routes into one: 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 and 10.1.3.0/24 become 10.1.0.0/22 because the four blocks are contiguous and aligned. Fewer routes means smaller routing tables and faster convergence. Summarising only works when the blocks line up and are contiguous; otherwise the summary covers addresses you do not own.",
+   "motion": {
+    "title": "VLSM and CIDR: right-sizing and summarising",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "List needs",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Largest first",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Allocate blocks",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Summarise routes",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Write the host counts you need.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Sort from largest to smallest.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Allocate blocks with no overlap.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What prefix summarises four contiguous /24 networks?",
+    "code": "prefix = '/___'   # four /24s combine into one shorter prefix\nprint(prefix)",
+    "answers": [
+     [
+      "22"
+     ]
+    ],
+    "hint": "Four blocks need two fewer bits."
+   }
+  },
+  {
+   "concept": "IPv6: addresses, types and autoconfiguration",
+   "title": "IPv6: addresses, types and autoconfiguration",
+   "examples": [
+    "Read and classify IPv6 addresses"
+   ],
+   "body": "IPv6 addresses are **128 bits**, written as eight groups of four hex digits: 2001:0db8:0000:0000:0000:ff00:0042:8329. Two rules shorten them: drop **leading zeros** in each group, and replace **one run** of all-zero groups with `::` (once only). The example becomes 2001:db8::ff00:42:8329. A /64 is the standard subnet size for a LAN: 64 bits of network (a /48 or /56 from your provider split into /64s) and 64 bits of interface identifier.\n\nTypes: **global unicast** (2000::/3, routable on the internet), **link-local** (fe80::/10, valid only on one link, always present on an interface), **unique local** (fc00::/7, the private equivalent), **multicast** (ff00::/8, replacing broadcast) and **loopback** (::1). Hosts configure themselves with **SLAAC**: they listen for a router advertisement carrying the prefix and build an address, either with **EUI-64** (from the MAC) or a random **privacy** address. **NDP** (Neighbor Discovery) replaces ARP. **DHCPv6** is optional, for stateful assignment or extra options. During the transition networks run **dual stack** (IPv4 and IPv6 together) or use **tunnels and translation**.",
+   "motion": {
+    "title": "IPv6: addresses, types and autoconfiguration",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Router advert",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Prefix",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Host builds address",
+      "icon": "laptop",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Ready",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A router advertises the /64 prefix.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The prefix is delivered to the link.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The host adds its own interface identifier.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many times may :: appear in one IPv6 address?",
+    "code": "times = ___\nprint(times)",
+    "answers": [
+     [
+      "1"
+     ]
+    ],
+    "hint": "More than once would be ambiguous."
+   }
+  },
+  {
+   "concept": "DHCP: how a host gets its settings",
+   "title": "DHCP: how a host gets its settings",
+   "examples": [
+    "A DHCP server in 40 lines"
+   ],
+   "body": "**DHCP** (Dynamic Host Configuration Protocol) hands out an IP address, mask, default gateway, DNS servers and other options on a **lease**. The client has no address yet, so it uses broadcasts: **Discover** (is there a server?), **Offer** (here is an address), **Request** (I accept that one), **Acknowledge** (it is yours for the lease time). Remember **DORA**. At half the lease time the client asks to **renew**; if the lease expires the address returns to the pool.\n\nAn administrator defines a **scope** (the address pool, mask, gateway, DNS, lease time), **exclusions** (ranges for static devices such as routers and servers) and **reservations** (always give this MAC the same address, ideal for printers). Because broadcasts do not cross routers, a **DHCP relay agent** (IP helper) on the router forwards requests to a central server. If a client gets nothing it falls back to a 169.254.x.x **APIPA** address. A **rogue DHCP server** can poison a whole LAN with a wrong gateway, which is why DHCP snooping (module 70) matters.",
+   "motion": {
+    "title": "DHCP: how a host gets its settings",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Discover",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Offer",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Request",
+      "icon": "laptop",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Acknowledge",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client broadcasts a Discover.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The server offers an address.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The client requests it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the D in DORA stand for?",
+    "code": "first_message = '___'\nprint(first_message)",
+    "answers": [
+     [
+      "Discover"
+     ]
+    ],
+    "hint": "The client's first broadcast."
+   }
+  },
+  {
+   "concept": "NAT and PAT: sharing public addresses",
+   "title": "NAT and PAT: sharing public addresses",
+   "examples": [
+    "A NAT and PAT translation table"
+   ],
+   "body": "**NAT** (Network Address Translation) rewrites addresses as packets cross a router, usually so private hosts can reach the internet through public addresses. **Static NAT** maps one private address to one public address (for a server). **Dynamic NAT** takes a public address from a pool. **PAT** (Port Address Translation, also called NAT overload) maps many private hosts onto **one public address** by giving each connection a different **source port**; the router keeps a translation table to send replies back to the right host. This is what your home router does, and it is why IPv4 lasted so long.\n\nNAT has costs. Outside hosts cannot start a connection to a private host unless you add a **port forward** (a static rule from public port to private address and port). Some protocols embed addresses and need helpers. Large providers share one public address across many customers with **carrier-grade NAT** (100.64.0.0/10), which makes inbound access very hard. NAT is **not a firewall**; it only happens to block unsolicited inbound traffic. IPv6 removes the need for it.",
+   "motion": {
+    "title": "NAT and PAT: sharing public addresses",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Private host",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "NAT router",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Public address",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Internet server",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A private host sends a packet.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The router rewrites the source to the public address and a unique port.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The packet crosses the internet.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which NAT type maps many private hosts onto one public IP using ports?",
+    "code": "nat_type = '___'\nprint(nat_type)",
+    "answers": [
+     [
+      "PAT"
+     ]
+    ],
+    "hint": "Also called overload."
+   }
+  },
+  {
+   "concept": "Address design and troubleshooting",
+   "title": "Address design and troubleshooting",
+   "examples": [
+    "Does this host send directly or via the gateway?",
+    "Check and debug addressing on Ubuntu"
+   ],
+   "body": "A good plan is boring. Give each VLAN or site its own block, leave room to grow (aim for about half empty at the start), reserve the first or last addresses for gateways and infrastructure, and **document everything** in a spreadsheet or an IPAM tool so overlaps are found before they hurt. Keep the scheme consistent: for example the third octet matches the VLAN ID.\n\nFor faults, work from the host outward. **169.254.x.x** means DHCP failed. **Can reach local hosts but not other networks** points to a wrong or missing default gateway. **Can reach some local hosts but not others** points to a wrong mask. **Intermittent loss** with two machines can mean a **duplicate IP**. **Can reach IP addresses but not names** is DNS. The tools: `ip addr`, `ip route`, `ping` the gateway then a public IP then a name, `arping -D` to detect duplicates, and `ip neigh` to check ARP. Change one thing at a time and write down what you saw.",
+   "motion": {
+    "title": "Address design and troubleshooting",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Check IP",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Check gateway",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Check by IP",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Check DNS",
+      "icon": "globe",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Confirm the host has the right address and mask.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Ping the default gateway.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Ping a public IP.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which address range appears when DHCP fails on a Windows or Linux client?",
+    "code": "range = '169.254.0.0/___'\nprint(range)",
+    "answers": [
+     [
+      "16"
+     ]
+    ],
+    "hint": "The link-local block."
+   }
+  }
+ ]
+}

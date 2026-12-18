@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>systemd: services, units and boot</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>systemd is the manager that starts your programs when the machine boots and keeps them running. You give it a short description file called a unit that says what to run, as which user, and what to do if it crashes. After that you control the service with systemctl, and you do not have to babysit it.</p></div>
 <div class="lead"><p>systemd is PID 1, the first process the kernel starts, and it starts everything else. A service is described by a unit file in <code>/etc/systemd/system/</code> with three sections: <code>[Unit]</code> (description and ordering), <code>[Service]</code> (how to run it, as which user, restart policy) and <code>[Install]</code> (when to start at boot). You control it with <code>systemctl start|stop|restart|status|enable|disable</code> and must run <code>systemctl daemon-reload</code> after editing a unit. <code>enable</code> means "start at boot"; <code>start</code> means "start now"; they are independent.</p>
-<p>Why it beats a terminal tab: <code>Restart=on-failure</code> brings a crashed app back, boot ordering is declared, and all output goes to the journal. (Older notes mention SysV <code>init</code> scripts, runlevels and Upstart; they are history. Today on Ubuntu you use systemd, <code>systemctl</code> and <code>journalctl</code>.)</p></div>
+<p>Why it beats a terminal tab: <code>Restart=on-failure</code> brings a crashed app back, boot ordering is declared, and all output goes to the journal. (Older notes mention SysV <code>init</code> scripts, runlevels and Upstart; they are history. Today on Ubuntu you use systemd, <code>systemctl</code> and <code>journalctl</code>.)</p>
+<!-- simple: systemd is the manager that starts your programs when the machine boots and keeps them running. You give it a short description file called a unit that says what to run, as which user, and what to do if it crashes. After that you control the service with systemctl, and you do not have to babysit it. -->
+<!-- deep: systemd is PID 1. A unit file declares ExecStart, the user, ordering (After, Wants) and restart policy; WantedBy in the Install section decides which boot target pulls the service in when you run enable. After editing a unit you must run daemon-reload so systemd rereads it. Each service runs in its own cgroup, so systemd can stop every process it spawned. Sandboxing options such as NoNewPrivileges, ProtectSystem and PrivateTmp restrict what the service can do without any container. --></div>
 <p>Imagine a theatre stage manager. Before the show, the manager knows which actors must arrive first, calls each one, and if an actor faints, sends in a replacement. systemd is that manager for your server.</p>
 <p>systemd is PID 1, the first process the kernel starts, and it starts everything else. A service is described in a unit file under <code>/etc/systemd/system/</code> with three sections. <code>[Unit]</code> gives the description and ordering. <code>[Service]</code> says how to run it, as which user, and what to do if it crashes. <code>[Install]</code> says when to start it at boot.</p>
 <p>You control services with <code>systemctl start</code>, <code>stop</code>, <code>restart</code>, <code>status</code>, <code>enable</code> and <code>disable</code>. After editing a unit file you must run <code>systemctl daemon-reload</code>, because systemd keeps its own copy. <code>start</code> means start now, and <code>enable</code> means start at boot. They are separate, so <code>enable --now</code> does both.</p>
 <p>Compare this with a terminal tab. With <code>Restart=on-failure</code> a crashed app comes back, boot order is declared, and every line of output goes to the journal. Older guides talk about SysV init scripts and runlevels. They are history. On Ubuntu today you use <code>systemctl</code> and <code>journalctl</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>systemd is PID 1. A unit file declares ExecStart, the user, ordering (After, Wants) and restart policy; WantedBy in the Install section decides which boot target pulls the service in when you run enable. After editing a unit you must run daemon-reload so systemd rereads it. Each service runs in its own cgroup, so systemd can stop every process it spawned. Sandboxing options such as NoNewPrivileges, ProtectSystem and PrivateTmp restrict what the service can do without any container.</p></div>
 <p class="flow"><b>The animation shows:</b> Kernel → systemd → myapp.service → myapp → Journal. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A systemd service for your app</h3><p>Run a program as a managed, auto-restarting service under its own user.</p>
@@ -59,6 +63,22 @@ PrivateTmp=true                       # private /tmp
 [Install]
 WantedBy=multi-user.target            # start at boot
 </code></pre>
+<p><strong>Predict first.</strong> In the unit file, what happens if the app crashes with <code>Restart=on-failure</code> and <code>RestartSec=3</code>? <details><summary>Check your prediction</summary>systemd waits three seconds and starts it again. If the app exits cleanly with status 0, <code>on-failure</code> does not restart it.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>User=myapp</code> makes the service run as a non-root account.
+2. <code>ExecStart</code> is the exact command to run.
+3. <code>Restart=on-failure</code> and <code>RestartSec=3</code> add the self-healing behaviour.
+4. <code>WantedBy=multi-user.target</code> makes <code>enable</code> start it at boot.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-ini">[Service]
+User=___
+ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1
+Restart=___
+
+[Install]
+WantedBy=___.target
+</code></pre>
+<details><summary>Check the blanks</summary><code>myapp</code>, <code>on-failure</code>, <code>multi-user</code></details>
 <h3>Control and debug services</h3><p>The everyday systemctl and journalctl loop.</p>
 <pre tabindex="0"><code class="language-bash">sudo systemctl daemon-reload          # required after editing a unit file
 sudo systemctl enable --now myapp     # start now and at every boot
@@ -69,6 +89,18 @@ journalctl -u myapp --since &quot;30 min ago&quot; -p warning   # recent warning
 systemctl list-units --failed         # anything broken on this box
 systemd-analyze blame | head          # what slowed boot
 </code></pre>
+<p><strong>Predict first.</strong> You edit <code>/etc/systemd/system/myapp.service</code> and run <code>systemctl restart myapp</code>. Why might your change not take effect? <details><summary>Check your prediction</summary>systemd keeps the old unit in memory until you run <code>sudo systemctl daemon-reload</code>. Reload first, then restart.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>daemon-reload</code> makes systemd re-read unit files.
+2. <code>enable --now</code> starts the service immediately and at every boot.
+3. <code>status</code> shows state and the last log lines; <code>journalctl -u myapp -f</code> follows its logs.
+4. <code>list-units --failed</code> lists everything that is broken.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo systemctl ___
+sudo systemctl ___ --now myapp
+journalctl -u myapp ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>daemon-reload</code>, <code>enable</code>, <code>-f</code></details>
 <h2>Try it</h2><p>Run <code>systemctl status ssh --no-pager</code>. You should see <code>active (running)</code> and the last few log lines for the SSH service.</p>
 <h2>Exercise</h2><p>Start myapp right now and also at every boot.</p><pre tabindex="0"><code>sudo systemctl ___ --now myapp</code></pre><p class="hint">Hint: It is the opposite of disable.</p>
 <p class="cta"><a class="btn" href="../../#linux/systemd-services">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

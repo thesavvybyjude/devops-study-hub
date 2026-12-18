@@ -29,11 +29,14 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Containers, images and the Docker architecture</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network.</p></div>
 <div class="lead"><p>A VM runs a full guest operating system (its own kernel) on a hypervisor, so it is gigabytes in size and takes a minute to boot. A container is just a Linux process (or a few) that the kernel isolates, sharing the host's kernel, so it is megabytes and starts in about a second. Analogy: VMs are separate houses, each with its own plumbing; containers are flats in one building sharing the plumbing. The trade-off is weaker isolation, because the kernel is shared. In interviews say "a container carries only minimal system libraries and the app," never "a container has no OS." On Windows and macOS, Docker Desktop quietly runs a small Linux VM, because Linux containers need a Linux kernel.</p>
 <p>An <strong>image</strong> is a read-only template (like an ISO file). A <strong>container</strong> is a running (or stopped) instance of it; one image can start many containers. A <strong>registry</strong> (Docker Hub, GitHub Container Registry, Amazon ECR, or one you self-host) stores and distributes images. Image names follow <code>[registry/][account/]repository[:tag]</code>; a bare <code>nginx</code> really means <code>docker.io/library/nginx:latest</code>. A container lives only as long as its main process: <code>docker run ubuntu</code> exits instantly because bash has nothing to do. Containers are for tasks and services, not for "hosting an OS".</p>
 <p>The <code>docker</code> CLI is only a client. It sends REST calls to the daemon <code>dockerd</code>, which builds images and manages containers, networks and volumes. The daemon delegates lifecycle work to <code>containerd</code>, which uses <code>runc</code> to actually create the isolated process. Kubernetes skips Docker and talks to containerd or CRI-O directly, but images are the same OCI format. Real-world weak spots of this design: a single daemon is a single point of failure, it runs as root (so whoever controls it controls the host), and containers have no CPU or memory limits unless you set them. Podman and rootless mode address the first two.</p>
-<p>A tag such as <code>1.0.0</code> or <code>latest</code> is a movable label; a <strong>digest</strong> (<code>image@sha256:...</code>) identifies exact content. <code>latest</code> is just the default tag, not "newest", so pinning <code>FROM node:latest</code> makes builds unrepeatable. Use specific versions (<code>node:22-alpine</code>), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. <code>docker tag</code> only adds an alias to the same image ID; it copies nothing.</p></div>
+<p>A tag such as <code>1.0.0</code> or <code>latest</code> is a movable label; a <strong>digest</strong> (<code>image@sha256:...</code>) identifies exact content. <code>latest</code> is just the default tag, not "newest", so pinning <code>FROM node:latest</code> makes builds unrepeatable. Use specific versions (<code>node:22-alpine</code>), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. <code>docker tag</code> only adds an alias to the same image ID; it copies nothing.</p>
+<!-- simple: Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network. -->
+<!-- deep: A container is a normal Linux process started with namespaces (private views of process IDs, mounts, network and hostname) and cgroups (limits on CPU and memory). There is no guest kernel, which is why containers start in milliseconds and also why a kernel bug affects every container on the host. The Docker CLI talks over a socket to the dockerd daemon, which asks containerd and runc to create the process. An image is a stack of read-only layers described by a manifest and identified by content digests; a running container adds one thin writable layer on top that disappears with it. --></div>
 <p>Think of an image as a cake recipe card that is frozen solid, and a container as one cake baked from it. You can bake many cakes from one card, and throwing a cake away never changes the card.</p>
 <p>An <strong>image</strong> is a read-only package holding your code, its runtime and its start command. A <strong>container</strong> is a normal Linux process that the kernel fences off so it sees only its own files, processes and network. It shares the host's kernel, which is why it starts in about a second and weighs megabytes instead of the gigabytes of a virtual machine. The price is weaker isolation than a VM.</p>
 <p>The <code>docker</code> command is only a remote control. It sends requests to the <code>dockerd</code> daemon, which hands the real work to <code>containerd</code>, which asks <code>runc</code> to create the isolated process. Images live in a <strong>registry</strong> such as Docker Hub, and a name looks like <code>account/repository:tag</code>.</p>
@@ -64,6 +67,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>A container is a normal Linux process started with namespaces (private views of process IDs, mounts, network and hostname) and cgroups (limits on CPU and memory). There is no guest kernel, which is why containers start in milliseconds and also why a kernel bug affects every container on the host. The Docker CLI talks over a socket to the dockerd daemon, which asks containerd and runc to create the process. An image is a stack of read-only layers described by a manifest and identified by content digests; a running container adds one thin writable layer on top that disappears with it.</p></div>
 <p class="flow"><b>The animation shows:</b> docker CLI → dockerd → Registry → containerd → runc → Container. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Docker Engine on Ubuntu (official apt repo)</h3><p>Use this once per machine. It gives you the current Engine, Buildx and the Compose v2 plugin, all free.</p>
@@ -83,6 +87,19 @@ sudo usermod -aG docker &quot;$USER&quot;          # run docker without sudo (lo
 docker run hello-world                   # smoke test: client -&gt; daemon -&gt; pull -&gt; run
 </code></pre>
 <p>Note: membership of the <code>docker</code> group is effectively root on that machine. Only add yourself, not shared accounts.</p>
+<p><strong>Predict first.</strong> Before you run it: the last line is <code>docker run hello-world</code>. Which three places does Docker talk to or pull from to make that print its greeting? <details><summary>Check your prediction</summary>The CLI sends the request to the local daemon, the daemon sees there is no <code>hello-world</code> image locally and pulls it from the registry (Docker Hub), then it creates and runs a container that prints the message and exits. Not run here: Docker is not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>apt-get update</code> and the key and repo lines let apt trust and see Docker's own package source.
+2. The <code>apt-get install</code> line adds the daemon (<code>docker-ce</code>), the CLI, containerd, Buildx and the Compose plugin.
+3. <code>systemctl enable --now docker</code> starts the daemon now and at every boot.
+4. <code>usermod -aG docker</code> lets your user reach the daemon socket without sudo (after you log out and in).
+5. <code>hello-world</code> proves the whole path: client, daemon, pull, run.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo systemctl ___ --now docker
+sudo usermod -aG ___ &quot;$USER&quot;
+docker run ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>enable</code>, <code>docker</code>, <code>hello-world</code></details>
 <h3>Run, inspect and clean up containers</h3><p>The everyday lifecycle commands.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name web -p 8080:80 nginx:1.27   # -d detached; host 8080 -&gt; container 80
 docker ps                                        # running containers
@@ -95,6 +112,18 @@ docker rm web                                    # remove (add -f to kill and re
 docker run --rm -it ubuntu:24.04 bash            # --rm deletes the container on exit
 docker container prune                           # remove all stopped containers
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>docker run -d --name web -p 8080:80 nginx:1.27</code> and then <code>docker exec -it web sh</code>, and type <code>exit</code>. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>run -d</code> starts nginx in the background and maps host port 8080 to container port 80.
+2. <code>ps</code> lists running containers, <code>ps -a</code> includes stopped ones.
+3. <code>exec</code> starts a second process inside the same container; leaving it does not touch the first.
+4. <code>stop</code> sends SIGTERM, then SIGKILL after 10 seconds; <code>rm</code> deletes the stopped container.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run ___ --name web -p 8080:80 nginx:1.27
+docker ___ web
+docker rm web
+</code></pre>
+<details><summary>Check the blanks</summary><code>-d</code> and <code>stop</code></details>
 <h3>Pull, list and remove images</h3><p>Images accumulate quickly; learn to see and trim them.</p>
 <pre tabindex="0"><code class="language-bash">docker pull ubuntu:24.04          # explicit tag, never rely on latest
 docker images                     # local images with sizes
@@ -104,6 +133,18 @@ docker image prune                # remove dangling images
 docker system df                  # how much disk Docker uses
 docker system prune -a            # CAREFUL: removes ALL unused images, networks, stopped containers
 </code></pre>
+<p><strong>Predict first.</strong> Predict: you run <code>docker rmi ubuntu:24.04</code> while a stopped container still uses that image. Does it succeed? <details><summary>Check your prediction</summary>It fails with an error that the image is in use by a container, even a stopped one. Remove the container first, or force it with <code>-f</code>. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>pull</code> downloads the layers of one tag; always pin a tag rather than relying on <code>latest</code>.
+2. <code>images</code> and <code>history</code> show sizes, and which layer added how much.
+3. <code>rmi</code> and <code>image prune</code> remove images; an image used by any container is protected.
+4. <code>system df</code> shows disk used; <code>system prune -a</code> removes everything unused, so read the warning first.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ ubuntu:24.04
+docker ___ node:22-alpine
+docker system ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull</code>, <code>history</code>, <code>df</code></details>
 <h3>Registry: tag, push and pull</h3><p>Same image plus same tag means identical layers everywhere. A self-hosted registry is free for practice.</p>
 <pre tabindex="0"><code class="language-bash">docker tag myapi:1.0.0 youruser/myapi:1.0.0   # Docker Hub needs user/repo:tag
 docker login                                   # prompts; prefer an access token over your password
@@ -115,10 +156,21 @@ docker tag myapi:1.0.0 localhost:5000/myapi:1.0.0
 docker push localhost:5000/myapi:1.0.0
 curl -s http://localhost:5000/v2/_catalog      # {&quot;repositories&quot;:[&quot;myapi&quot;]}
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>docker push myapi:1.0.0</code> without tagging it first. What happens? <details><summary>Check your prediction</summary>It fails or tries to push to Docker Hub's default namespace without permission, because the image name has no registry or user prefix. A registry needs a name like <code>youruser/myapi:1.0.0</code> or <code>localhost:5000/myapi:1.0.0</code>. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>tag</code> gives the same image a second, registry-qualified name; no data is copied.
+2. <code>login</code> authenticates; an access token is safer than a password.
+3. <code>push</code> uploads only the layers the registry does not already have.
+4. The local <code>registry:2</code> container lets you rehearse the whole flow without an account.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ myapi:1.0.0 localhost:5000/myapi:1.0.0
+docker ___ localhost:5000/myapi:1.0.0
+</code></pre>
+<details><summary>Check the blanks</summary><code>tag</code> and <code>push</code></details>
 <h2>Try it</h2><p>Run <code>docker run hello-world</code> and read the message it prints. It lists the exact steps the engine just took (client, daemon, pull, run), which matches the diagram above.</p>
 <h2>Exercise</h2><p>Start nginx in the background and name the container web.</p><pre tabindex="0"><code>docker run -d ___ web nginx:1.27</code></pre><p class="hint">Hint: It is a long flag with two dashes, and it labels the container.</p>
 <p class="cta"><a class="btn" href="../../#docker/images-containers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
-<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../network-troubleshooting/tcpdump.html">❮ tcpdump</a><a rel="next" href="layers-cache.html">Layers &amp; cache ❯</a></nav></article>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="../network-services-security-ops/network-security-controls-firewalls-and-troubles.html">❮ Network security controls, firewalls and troubleshooting method</a><a rel="next" href="layers-cache.html">Layers &amp; cache ❯</a></nav></article>
 </main>
 <footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
 </body>

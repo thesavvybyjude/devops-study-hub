@@ -55,7 +55,7 @@
     h += `<div class="sec-h" id="pick"><h2>Choose your path</h2><small>Each one has modules, labs, tasks, sandboxes, exams and certificates</small></div>
       <div class="pgrid3">${main3.map(p => card(p, true)).join('')}</div>
       <div class="pult"><div class="pic" aria-hidden="true">${esc(DATA.ultimate.icon)}</div><div><small class="pk">The one with everything</small><h3><a href="#path/ultimate">${esc(DATA.ultimate.title)}</a></h3>
-        <p>${esc(DATA.ultimate.who)} All ${modsOf(DATA.ultimate).length} modules in 12 phases, ${DATA.ultimate.certs.length} certificates, and the capstone exam at the end.</p>
+        <p>${esc(DATA.ultimate.who)} All ${modsOf(DATA.ultimate).length} modules in ${DATA.ultimate.stages.length} phases, ${DATA.ultimate.certs.length} certificates, and the capstone exam at the end.</p>
         <a class="btn" href="#path/ultimate">Take the ultimate path ❯</a></div></div>
       <div class="sec-h"><h2>Individual tracks</h2><small>Take just one subject, with its own exam where there is one</small></div>
       <div class="pgrid2">${tracks.map(p => card(p, false)).join('')}</div>

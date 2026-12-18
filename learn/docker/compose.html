@@ -29,16 +29,20 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Docker Compose, startup order and where it stops</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Compose is a stage manager reading one script: bring on the database, the cache and the API, put them on the same network, and keep their data safe. It is perfect for one machine. It is not a scheduler across many machines, and it cannot read your mind about readiness: 'started' does not mean 'ready to serve'.</p></div>
 <div class="lead"><p>Compose describes a multi-container app in one YAML file (<code>compose.yaml</code>): services, networks, volumes. It does <strong>not</strong> replace Dockerfiles: <code>build:</code> points at a Dockerfile, <code>image:</code> names a prebuilt image. Compose creates a project network automatically, so services find each other by service name. It is a single-host tool, not an orchestrator: no multi-node scheduling, self-healing across machines or rolling updates (that is Swarm or Kubernetes). Current practice (Compose v2): the command is <code>docker compose</code> (a space, not <code>docker-compose</code>), the file is <code>compose.yaml</code>, and the old top-level <code>version:</code> key is obsolete and ignored. Older notes and videos use <code>docker-compose</code> and <code>version: "3"</code>; the ideas are identical.</p>
 <p><code>depends_on</code> by itself only orders container <strong>start</strong>, not readiness: a database container can be "started" while still initialising, and the API crashes. Fix it two ways: add a <code>healthcheck</code> to the database and use <code>depends_on: { db: { condition: service_healthy } }</code>, and make the app retry its connection. Never assume order equals readiness.</p>
-<p>Once you need several hosts, self-healing, autoscaling or rolling updates, you move to an orchestrator. Docker Swarm is the simple built-in option; Kubernetes is the industry standard and the next lesson group. Everything you learn here (images, registries, env vars, volumes, networks) carries over directly.</p></div>
+<p>Once you need several hosts, self-healing, autoscaling or rolling updates, you move to an orchestrator. Docker Swarm is the simple built-in option; Kubernetes is the industry standard and the next lesson group. Everything you learn here (images, registries, env vars, volumes, networks) carries over directly.</p>
+<!-- simple: Compose is a stage manager reading one script: bring on the database, the cache and the API, put them on the same network, and keep their data safe. It is perfect for one machine. It is not a scheduler across many machines, and it cannot read your mind about readiness: 'started' does not mean 'ready to serve'. -->
+<!-- deep: Compose reads the YAML, creates a project-scoped network and named volumes, then creates containers in dependency order. depends_on with no condition only waits for the other container to start, not for the process inside to accept connections; condition: service_healthy waits for a passing healthcheck. Service names become DNS names on the project network. down removes containers and networks but keeps named volumes, while down -v deletes them. Compose manages one Docker host; spreading across hosts, rolling updates and self-healing belong to an orchestrator such as Kubernetes. --></div>
 <p>Compose is a stage manager with a script. Instead of telling each actor when to walk on, you hand over one script (<code>compose.yaml</code>) and say "begin". It lists your services, networks and volumes, and one command starts them all.</p>
 <p>Compose does not replace Dockerfiles. A service uses <code>build:</code> to point at a Dockerfile, or <code>image:</code> to name a ready-made image. It also creates a project network automatically, so services reach each other by service name, such as <code>db</code>.</p>
 <p>Current practice uses Compose v2: type <code>docker compose</code> with a space, name the file <code>compose.yaml</code>, and skip the old <code>version:</code> key, which is ignored.</p>
 <p>There is one famous trap. <code>depends_on</code> only orders container <strong>start</strong>, not readiness. A database container can be "started" while still preparing its files, and your API then crashes. The fix is a <code>healthcheck</code> on the database plus <code>depends_on</code> with <code>condition: service_healthy</code>, and an app that retries its connection.</p>
 <p>Compose runs on a single host. It has no multi-machine scheduling, no self-healing across servers and no rolling updates. When you need those, move to Docker Swarm or Kubernetes. Everything you learned here still applies there.</p>
 <p>Be careful with <code>docker compose down -v</code>: the <code>-v</code> also deletes your volumes, and the data with them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compose reads the YAML, creates a project-scoped network and named volumes, then creates containers in dependency order. depends_on with no condition only waits for the other container to start, not for the process inside to accept connections; condition: service_healthy waits for a passing healthcheck. Service names become DNS names on the project network. down removes containers and networks but keeps named volumes, while down -v deletes them. Compose manages one Docker host; spreading across hosts, rolling updates and self-healing belong to an orchestrator such as Kubernetes.</p></div>
 <p class="flow"><b>The animation shows:</b> compose.yaml → db → cache → api. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Compose file: API + Postgres + Redis with healthchecks</h3><p>One file, one network, one persistent volume. Save as <code>compose.yaml</code>.</p>
@@ -81,6 +85,22 @@ volumes:
 <pre tabindex="0"><code class="language-bash">echo 'DB_PASSWORD=change-me-locally' &gt; .env &amp;&amp; echo '.env' &gt;&gt; .gitignore
 docker compose config            # validate and print the merged file with variables filled in
 </code></pre>
+<p><strong>Predict first.</strong> The API says <code>condition: service_healthy</code> for <code>db</code> and <code>service_started</code> for <code>cache</code>. If Postgres takes 20 seconds to be ready, what does the API do? <details><summary>Check your prediction</summary>Compose waits until the database's healthcheck (<code>pg_isready</code>) passes before starting the API. It does not wait for Redis to be ready, only to have started. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. Each service block defines an image or build, its environment and its dependencies.
+2. Host names in the connection strings (<code>db</code>, <code>cache</code>) are the service names, resolved by the project network.
+3. <code>healthcheck</code> on <code>db</code> runs <code>pg_isready</code> every 5 seconds until it passes.
+4. Only the API publishes a port, bound to <code>127.0.0.1</code>; the database has no <code>ports</code>, so only containers on the network can reach it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-yaml">services:
+  api:
+    depends_on:
+      db:
+        condition: ___
+    ports:
+      - &quot;___:3000:3000&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>service_healthy</code> and <code>127.0.0.1</code></details>
 <h3>Compose daily commands</h3><pre tabindex="0"><code class="language-bash">docker compose up -d --build      # build changed images and start everything detached
 docker compose ps                 # state and health of each service
 docker compose logs -f api        # follow one service's logs
@@ -90,6 +110,18 @@ docker compose stop api &amp;&amp; docker compose rm -f api &amp;&amp; docker co
 docker compose down               # stop and remove containers and the network, KEEP volumes
 docker compose down -v            # also deletes volumes: this destroys your database data
 </code></pre>
+<p><strong>Predict first.</strong> Which is more dangerous, <code>docker compose down</code> or <code>docker compose down -v</code>, and what do you lose with the second? <details><summary>Check your prediction</summary><code>down -v</code>. Both remove containers and the network, but <code>-v</code> also deletes the named volumes, so a database's data is gone. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>up -d --build</code> rebuilds changed images and starts all services in the background.
+2. <code>ps</code> and <code>logs -f</code> show status and follow a service's output.
+3. <code>exec</code> runs a command inside a running service.
+4. <code>down</code> keeps your volumes; <code>down -v</code> destroys them.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker compose up ___ --build
+docker compose logs -f ___
+docker compose down
+</code></pre>
+<details><summary>Check the blanks</summary><code>-d</code> and a service name such as <code>api</code></details>
 <h3>Dev and prod overrides with multiple files</h3><p>One base file plus small override files; later files win.</p>
 <pre tabindex="0"><code class="language-yaml"># compose.override.yaml  (read automatically by &quot;docker compose up&quot; in development)
 services:
@@ -107,6 +139,17 @@ services:
 <pre tabindex="0"><code class="language-bash">docker compose up -d                                          # base + override.yaml (dev)
 docker compose -f compose.yaml -f compose.prod.yaml up -d     # explicit prod: only these two files
 </code></pre>
+<p><strong>Predict first.</strong> You run plain <code>docker compose up -d</code> in a folder with <code>compose.yaml</code> and <code>compose.override.yaml</code>. Which files are used? <details><summary>Check your prediction</summary>Both. Compose reads <code>compose.override.yaml</code> automatically and merges it over the base file, so development settings apply. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The base <code>compose.yaml</code> holds what is the same everywhere.
+2. <code>compose.override.yaml</code> adds dev-only settings: a dev build target, live reload and a bind mount.
+3. Plain <code>up</code> merges the two with the override winning.
+4. For production you name the files yourself with <code>-f</code>, so the dev override is not loaded.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker compose up -d
+docker compose ___ compose.yaml -f ___ up -d
+</code></pre>
+<details><summary>Check the blanks</summary><code>-f</code> and <code>compose.prod.yaml</code></details>
 <h2>Try it</h2><p>Save any small <code>compose.yaml</code> and run <code>docker compose config</code>. If it prints the merged file with no error, the YAML is valid. Then <code>docker compose up -d</code> and <code>docker compose ps</code> show each service's state.</p>
 <h2>Exercise</h2><p>Make the api wait until the database healthcheck passes.</p><pre tabindex="0"><code>condition: ___</code></pre><p class="hint">Hint: It starts with service and ends with the word describing a passing healthcheck.</p>
 <p class="cta"><a class="btn" href="../../#docker/compose">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14609f">
+<title>Spanning Tree: loops, the root bridge and RSTP · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub</title>
+<meta name="description" content="Redundant links protect against a failed cable, but at layer 2 they create loops. Ethernet frames have no TTL, so a broadcast circles forever, copies…">
+<link rel="canonical" href="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/spanning-tree-loops-the-root-bridge-and-rstp.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Digital Study Hub">
+<meta property="og:title" content="Spanning Tree: loops, the root bridge and RSTP · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta property="og:description" content="Redundant links protect against a failed cable, but at layer 2 they create loops. Ethernet frames have no TTL, so a broadcast circles forever, copies…">
+<meta property="og:url" content="https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/spanning-tree-loops-the-root-bridge-and-rstp.html">
+<meta property="og:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spanning Tree: loops, the root bridge and RSTP · Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless · Digital Study Hub">
+<meta name="twitter:description" content="Redundant links protect against a failed cable, but at layer 2 they create loops. Ethernet frames have no TTL, so a broadcast circles forever, copies…">
+<meta name="twitter:image" content="https://thesavvybyjude.github.io/devops-study-hub/docs/social-preview.png">
+<meta name="author" content="Jude Thompson">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../assets/static.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Spanning Tree: loops, the root bridge and RSTP", "description": "Redundant links protect against a failed cable, but at layer 2 they create loops. Ethernet frames have no TTL, so a broadcast circles forever, copies…", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/spanning-tree-loops-the-root-bridge-and-rstp.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "intermediate", "learningResourceType": "tutorial", "dateModified": "2026-12-15", "author": {"@type": "Person", "name": "Jude Thompson"}, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@type": "Course", "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "url": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Digital Study Hub", "item": "https://thesavvybyjude.github.io/devops-study-hub/"}, {"@type": "ListItem", "position": 2, "name": "Modules", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/"}, {"@type": "ListItem", "position": 3, "name": "Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/"}, {"@type": "ListItem", "position": 4, "name": "Spanning Tree: loops, the root bridge and RSTP", "item": "https://thesavvybyjude.github.io/devops-study-hub/learn/switching-vlans-wireless/spanning-tree-loops-the-root-bridge-and-rstp.html"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="brand" href="../../"><i>∞</i> Digital Study Hub</a>
+<nav aria-label="Main"><a href="../../learn/">All modules</a><a href="../../#setup">Setup</a><a href="../../#plan">Study plan</a><a href="../../#exams">Exams</a><a href="../../#sandbox">Sandbox</a></nav></header>
+<main id="main">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">70. Network Engineering 2: Switching, VLANs, Spanning Tree and Wireless</a></nav>
+<article><h1>Spanning Tree: loops, the root bridge and RSTP</h1>
+<p class="meta">Module 70 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="lead"><p>Redundant links protect against a failed cable, but at layer 2 they create <strong>loops</strong>. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a <strong>broadcast storm</strong>, and MAC tables flap as the same address appears on different ports. <strong>Spanning Tree Protocol (STP, 802.1D)</strong> fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.</p>
+<p>Switches exchange <strong>BPDUs</strong> and <strong>elect a root bridge</strong>: the lowest <strong>bridge ID</strong> (priority, then MAC address) wins. Every other switch picks its <strong>root port</strong> (lowest total path cost to the root, where faster links cost less), each segment gets one <strong>designated port</strong>, and the rest are <strong>blocked</strong>. Classic STP takes up to 50 seconds to converge; <strong>RSTP (802.1w)</strong> does it in a second or two and is the default today. Set the priority yourself so the root is a core switch, use <strong>PortFast</strong> on edge ports for instant start, and <strong>BPDU guard</strong> so a stray switch on an edge port is shut down.</p>
+<ul>
+<li><strong>Loop without TTL:</strong> a broadcast storm</li>
+<li><strong>Root bridge:</strong> lowest priority then lowest MAC</li>
+<li><strong>Roles:</strong> root port, designated port, blocked port</li>
+<li><strong>Safeguards:</strong> RSTP, PortFast and BPDU guard on edge ports</li>
+</ul>
+<!-- flow: Elect root:users|Pick root ports:gear|Block extra link:lock|Loop-free tree:check -->
+<!-- say: Switches exchange BPDUs and elect a root. | Each switch finds its best path to the root. | Redundant ports are blocked. | The topology is a loop-free tree. -->
+<!-- ex: 2 -->
+<!-- q: Which switch becomes the root bridge? | rule = 'lowest bridge ___'
+print(rule) | ID/id | Priority first, then MAC. --></div>
+<p>Redundant links protect against a failed cable, but at layer 2 they create <strong>loops</strong>. Ethernet frames have no TTL, so a broadcast circles forever, copies multiply and the network dies in a <strong>broadcast storm</strong>, and MAC tables flap as the same address appears on different ports. <strong>Spanning Tree Protocol (STP, 802.1D)</strong> fixes this by logically blocking redundant ports so the topology becomes a loop-free tree, and unblocking them if a link fails.</p>
+<p>Switches exchange <strong>BPDUs</strong> and <strong>elect a root bridge</strong>: the lowest <strong>bridge ID</strong> (priority, then MAC address) wins. Every other switch picks its <strong>root port</strong> (lowest total path cost to the root, where faster links cost less), each segment gets one <strong>designated port</strong>, and the rest are <strong>blocked</strong>. Classic STP takes up to 50 seconds to converge; <strong>RSTP (802.1w)</strong> does it in a second or two and is the default today. Set the priority yourself so the root is a core switch, use <strong>PortFast</strong> on edge ports for instant start, and <strong>BPDU guard</strong> so a stray switch on an edge port is shut down.</p>
+<p class="flow"><b>The animation shows:</b> Elect root → Pick root ports → Block extra link → Loop-free tree. Open the interactive page to watch it move.</p>
+<h2>Commands and examples</h2>
+<h3>Elect a spanning-tree root and block the loop</h3><p>Three switches joined in a triangle. The program elects the root, picks root ports and designated ports, and reports which end of which link is blocked.</p>
+<pre tabindex="0"><code class="language-python">import heapq
+
+def stp(bridges, links):
+    &quot;&quot;&quot;bridges: {name: (priority, mac)}; links: [(a, b, cost)]. Returns each link's port states.&quot;&quot;&quot;
+    root = min(bridges, key=lambda n: bridges[n])
+    adj = {n: [] for n in bridges}
+    for a, b, c in links:
+        adj[a].append((b, c)); adj[b].append((a, c))
+    dist = {n: float(&quot;inf&quot;) for n in bridges}; dist[root] = 0; pq = [(0, root)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d &gt; dist[u]: continue
+        for v, c in adj[u]:
+            if d + c &lt; dist[v]: dist[v] = d + c; heapq.heappush(pq, (d + c, v))
+    root_nb = {n: min((dist[v] + c, bridges[v], v) for v, c in adj[n])[2] for n in bridges if n != root}
+    report = []
+    for a, b, c in links:
+        if root_nb.get(a) == b:   states = (f&quot;{a}:root&quot;, f&quot;{b}:designated&quot;)
+        elif root_nb.get(b) == a: states = (f&quot;{a}:designated&quot;, f&quot;{b}:root&quot;)
+        else:
+            win = min((dist[a], bridges[a], a), (dist[b], bridges[b], b))[2]
+            lose = b if win == a else a
+            states = (f&quot;{win}:designated&quot;, f&quot;{lose}:BLOCKED&quot;)
+        report.append((a, b, c, states))
+    return root, dist, report
+
+bridges = {&quot;S1&quot;: (4096, 0x0A), &quot;S2&quot;: (32768, 0x0B), &quot;S3&quot;: (32768, 0x0C)}
+links = [(&quot;S1&quot;, &quot;S2&quot;, 4), (&quot;S1&quot;, &quot;S3&quot;, 4), (&quot;S2&quot;, &quot;S3&quot;, 4)]
+root, dist, report = stp(bridges, links)
+print(&quot;root bridge:&quot;, root, &quot;| cost to root:&quot;, dist)
+for a, b, c, st in report:
+    print(f&quot;{a}-{b} cost {c}: {st[0]}, {st[1]}&quot;)
+</code></pre>
+<p>Expected: S1 is root because of its lower priority. Both S2 and S3 use their direct link to S1 as root port, and S3's end of the S2-S3 link is blocked, which breaks the loop.</p>
+<h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
+<h2>Exercise</h2><p>Which switch becomes the root bridge?</p><pre tabindex="0"><code>rule = &#x27;lowest bridge ___&#x27;
+print(rule)</code></pre><p class="hint">Hint: Priority first, then MAC.</p>
+<p class="cta"><a class="btn" href="../../#switching-vlans-wireless/spanning-tree-loops-the-root-bridge-and-rstp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
+<nav class="pn" aria-label="Previous and next"><a rel="prev" href="trunks-802-1q-tags-and-inter-vlan-routing.html">❮ Trunks, 802.1Q tags and inter-VLAN routing</a><a rel="next" href="link-aggregation-and-redundancy.html">Link aggregation and redundancy ❯</a></nav></article>
+</main>
+<footer>Digital Study Hub · free and open source (MIT code, CC BY lessons) · by Jude Thompson · updated 2026-12-15 · <a href="https://github.com/thesavvybyjude/devops-study-hub">Source on GitHub</a> · <a href="https://github.com/thesavvybyjude/devops-study-hub/issues/new/choose">Report a mistake</a></footer>
+</body>
+</html>

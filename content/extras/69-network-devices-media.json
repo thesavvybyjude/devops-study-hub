@@ -1,0 +1,771 @@
+{
+ "pages": [
+  {
+   "concept": "The layer map: which device works where",
+   "title": "The layer map: which device works where",
+   "examples": [
+    "Follow one packet across three devices"
+   ],
+   "body": "The OSI model is a filing system for networking jobs. A device belongs to the **highest layer it actually inspects**, even though it also uses the layers beneath. A repeater only regenerates a signal, so it lives at layer 1. A switch reads the destination MAC address in the Ethernet header, so it lives at layer 2. A router reads the destination IP address and decides which network is next, so it lives at layer 3. Firewalls, load balancers and proxies may look at ports, URLs or whole messages, which puts them at layers 4 to 7.\n\nOne packet crossing a router shows the split clearly. The **IP addresses stay the same** from end to end (unless NAT rewrites them), the **TTL drops by one** at every router, and the **MAC addresses change at every hop** because each link has its own pair of interfaces.",
+   "motion": {
+    "title": "The layer map: which device works where",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Cable",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Switch",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Router",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Firewall",
+      "icon": "shield",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Bits travel over the cable.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The switch reads the MAC address and forwards the frame.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The router reads the IP address and chooses the next network.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which header does a switch read to decide where to send a frame?",
+    "code": "header = '___'\nprint('A switch reads the', header, 'address')",
+    "answers": [
+     [
+      "MAC"
+     ],
+     [
+      "mac"
+     ]
+    ],
+    "hint": "It is a layer 2 device."
+   }
+  },
+  {
+   "concept": "Layer 1 devices: hubs, repeaters, modems and media converters",
+   "title": "Layer 1 devices: hubs, repeaters, modems and media converters",
+   "examples": [
+    "Count collision and broadcast domains"
+   ],
+   "body": "A **repeater** cleans up and re-sends a weakening signal so a cable run can be longer. A **hub** is a multi-port repeater: whatever arrives on one port is copied to every other port, so every device on a hub hears every transmission and must take turns. Hubs are obsolete, but they teach the key idea: all the ports share **one collision domain**, so two senders at the same time ruin each other's frames.\n\nA **modem** converts between digital data and the signal a line can carry, such as telephone, cable TV or fibre light. A **media converter** joins two different media types, for example copper Ethernet to fibre. None of these devices reads an address, which is why they sit at layer 1 and why they cannot keep traffic away from machines that do not need it.",
+   "motion": {
+    "title": "Layer 1 devices: hubs, repeaters, modems and media converters",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Sender",
+      "icon": "laptop",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Hub",
+      "icon": "net",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "All ports",
+      "icon": "users",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A device sends a signal into the hub.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The hub copies it to every other port.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many collision domains does a 4-port hub create?",
+    "code": "domains = ___\nprint(domains)",
+    "answers": [
+     [
+      "1"
+     ]
+    ],
+    "hint": "All hub ports share one."
+   }
+  },
+  {
+   "concept": "Layer 2: switches, MAC learning and domains",
+   "title": "Layer 2: switches, MAC learning and domains",
+   "examples": [
+    "A learning switch in 40 lines"
+   ],
+   "body": "A **switch** reads the source MAC address of every frame and records which port it arrived on in its **MAC address table** (also called the CAM table). To forward a frame it looks up the destination MAC. If the address is in the table, the frame goes out of that one port only (**forwarding**). If it is unknown, or the frame is a broadcast, the switch sends it out of every port except the one it came from (**flooding**). Entries expire after a few minutes if the device stays silent.\n\nThis changes the domains. **Every switch port is its own collision domain**, so full-duplex links have no collisions at all. But a switch still passes broadcasts to all ports, so a whole switch (or a whole VLAN) is **one broadcast domain**. Only a router, or a VLAN boundary with routing, splits broadcast domains. A **bridge** is the older two-port ancestor of the switch; wireless **access points** bridge Wi-Fi clients to the wired LAN at the same layer.",
+   "motion": {
+    "title": "Layer 2: switches, MAC learning and domains",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Frame arrives",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Learn source",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Look up destination",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Forward or flood",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A frame arrives and the switch reads its addresses.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It records the source MAC against the incoming port.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It looks the destination up in the table.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does a switch do with a frame whose destination MAC is not in its table?",
+    "code": "action = '___'   # forward or flood\nprint(action)",
+    "answers": [
+     [
+      "flood"
+     ]
+    ],
+    "hint": "It cannot know the right port yet."
+   }
+  },
+  {
+   "concept": "Layer 3 and above: routers, firewalls, load balancers and proxies",
+   "title": "Layer 3 and above: routers, firewalls, load balancers and proxies",
+   "examples": [
+    "Read your own layer 1 to 3 facts on Ubuntu"
+   ],
+   "body": "A **router** connects different networks. It reads the destination IP address, looks it up in its routing table (module 72) and sends the packet toward the next hop. Because routers do not pass broadcasts, each router interface is its own **broadcast domain** as well as its own collision domain. A **layer 3 switch** combines fast switching with routing between VLANs.\n\nAbove the router sit devices that read more of the message. A **firewall** allows or blocks traffic by address, port, connection state or application. A **load balancer** spreads requests across servers. A **proxy** makes requests on behalf of clients, and a **reverse proxy** does the same on behalf of servers. An **IDS** raises alerts about suspicious traffic and an **IPS** also blocks it. A **VPN concentrator** terminates encrypted tunnels. Placement matters: put a firewall at every trust boundary, and put an IDS where it can see the traffic it should judge.",
+   "motion": {
+    "title": "Layer 3 and above: routers, firewalls, load balancers and proxies",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Firewall",
+      "icon": "shield",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Router",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Server",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Traffic starts at a client.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The firewall checks it against its rules.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The router chooses the next hop.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which device type splits broadcast domains?",
+    "code": "device = '___'\nprint(device)",
+    "answers": [
+     [
+      "router"
+     ]
+    ],
+    "hint": "Switches pass broadcasts."
+   }
+  },
+  {
+   "concept": "Twisted pair, connectors and Ethernet categories",
+   "title": "Twisted pair, connectors and Ethernet categories",
+   "examples": [
+    "Wire map checker for T568B"
+   ],
+   "body": "**Twisted pair** is the cable you see in offices: four pairs of copper wires, each pair twisted so that outside interference (**EMI**) and leakage between pairs (**crosstalk**) mostly cancel. **UTP** is unshielded; **STP** (shielded) adds foil or braid for noisy places at the cost of price and flexibility. The plug is an **RJ45** (8P8C) connector. The pin order follows **T568A** or **T568B**; the important rule is to use the same standard at both ends for a **straight-through** cable. Today's interfaces detect the pairing automatically (**auto-MDI/MDI-X**), so the old crossover cable is rarely needed.\n\nCategories describe quality. **Cat5e** supports gigabit Ethernet, **Cat6** supports 10 gigabit over short runs, **Cat6a** supports 10 gigabit to the full distance, and **Cat8** targets 25 and 40 gigabit in the data centre. The limit to remember is **100 metres** for a channel (90 metres of fixed cable plus patch cords). Beyond that, add a switch or switch to fibre. **PoE** sends power over the same cable to phones, cameras and access points.",
+   "motion": {
+    "title": "Twisted pair, connectors and Ethernet categories",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "PC",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Patch cable",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Wall port",
+      "icon": "box",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Switch",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The PC connects with a patch cable.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The cable runs to the wall port.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Fixed cabling reaches the switch.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the maximum length of a copper Ethernet channel in metres?",
+    "code": "limit_m = ___\nprint(limit_m)",
+    "answers": [
+     [
+      "100"
+     ]
+    ],
+    "hint": "A number you will see on every exam."
+   }
+  },
+  {
+   "concept": "Coaxial, fibre and transceivers",
+   "title": "Coaxial, fibre and transceivers",
+   "examples": [
+    "Pick a medium for a distance and a speed"
+   ],
+   "body": "**Coaxial cable** has a centre conductor, insulation, a braided shield and an outer jacket. It is still used for cable-TV broadband and some video links, with F-type or BNC connectors. **Fibre optic** cable carries light instead of electricity, so it ignores EMI, can run much further and does not leak signals easily. **Multimode fibre (MMF)** has a wide core, uses cheap light sources and suits buildings and campuses, up to a few hundred metres at high speeds. **Single-mode fibre (SMF)** has a very thin core, uses lasers, and spans kilometres.\n\nFibre connectors include **LC** (small, the common one on switches), **SC** (square push-pull) and **ST** (round bayonet). Switches take hot-swappable **transceiver modules** (SFP, SFP+, QSFP) so one chassis can use copper or any fibre type per port. Ethernet standard names encode the answer: in **1000BASE-T**, 1000 is the speed in Mbps, BASE means baseband signalling and T means twisted pair; SX and SR mean short-range multimode, LX and LR mean long-range single-mode.",
+   "motion": {
+    "title": "Coaxial, fibre and transceivers",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Switch SFP",
+      "icon": "server",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Fibre",
+      "icon": "globe",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Switch SFP",
+      "icon": "server",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A transceiver turns electrical signals into light.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Light travels down the fibre, far past 100 metres.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which fibre type suits a 10 km link?",
+    "code": "fibre = '___'   # single-mode or multimode\nprint(fibre)",
+    "answers": [
+     [
+      "single-mode"
+     ]
+    ],
+    "hint": "Thin core, laser source."
+   }
+  },
+  {
+   "concept": "Topologies and network types",
+   "title": "Topologies and network types",
+   "examples": [
+    "Full mesh versus star: counting links"
+   ],
+   "body": "A **topology** is a map of how a network is laid out. The **physical topology** is where cables and devices really are; the **logical topology** is how signals flow. They need not match: a wired star can behave logically like a bus. In a **bus** all devices share one cable (cheap, one break stops everyone). A **star** joins every device to a central switch (easy to manage and the standard for LANs, with the switch as a single point of failure). A **ring** passes traffic around a loop. A **full mesh** links every device to every other (very resilient, links grow as n(n-1)/2), while a **partial mesh** adds only the important extra links. **Hybrid** designs mix these.\n\nNetworks are also named by **reach**: **PAN** (personal, Bluetooth), **LAN** (a building), **WLAN** (wireless LAN), **MAN** (a city), **WAN** (between cities or countries), and **SAN** (storage). By **role**, a **client-server** network centralises resources on servers, while **peer-to-peer** lets every machine share its own. Campus designs use a **three-tier** layout (access, distribution, core) and data centres often use **spine-leaf**, where every leaf switch connects to every spine switch for predictable paths.",
+   "motion": {
+    "title": "Topologies and network types",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Bus",
+      "icon": "net",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Star",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Mesh",
+      "icon": "users",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Spine-leaf",
+      "icon": "cloud",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A bus shares one cable.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A star centralises on a switch.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "A mesh multiplies links for resilience.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many links does a full mesh of 5 devices need?",
+    "code": "n = 5\nlinks = n * (n - 1) // ___\nprint(links)",
+    "answers": [
+     [
+      "2"
+     ]
+    ],
+    "hint": "Each link was counted twice."
+   }
+  },
+  {
+   "concept": "MAC addresses, ARP and the Ethernet frame",
+   "title": "MAC addresses, ARP and the Ethernet frame",
+   "examples": [
+    "Parse a MAC address and build an Ethernet frame",
+    "Watch ARP on your machine"
+   ],
+   "body": "Every network interface has a **MAC address**: 48 bits written as six hex pairs such as `3c:22:fb:12:ab:cd`. The first three bytes are the **OUI**, which the IEEE assigns to a manufacturer. Two bits in the first byte carry meaning: the lowest bit set means **multicast** (the all-ones address `ff:ff:ff:ff:ff:ff` is **broadcast**), and the next bit set means the address is **locally administered**, as in virtual machines and privacy-randomised phones. MAC addresses only matter on one link; routers replace them at every hop.\n\nIP needs to find the MAC of the next hop. **ARP** does this: the sender broadcasts 'who has 192.168.1.1?', the owner replies with its MAC, and the answer is cached for a short time (`ip neigh` on Linux). An **Ethernet frame** carries destination MAC, source MAC, a type field (0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP), a payload of 46 to 1500 bytes, and a 4-byte **FCS** (CRC) so the receiver can drop damaged frames. 1500 bytes is the usual **MTU**.",
+   "motion": {
+    "title": "MAC addresses, ARP and the Ethernet frame",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Ask who has",
+      "icon": "users",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "n1",
+      "label": "Owner replies",
+      "icon": "laptop",
+      "x": 3.5,
+      "y": 1.5
+     },
+     {
+      "id": "n2",
+      "label": "Cache stores",
+      "icon": "db",
+      "x": 7,
+      "y": 1.5
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The sender broadcasts an ARP request.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The owner replies with its MAC address.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What destination MAC means broadcast?",
+    "code": "broadcast = '___:ff:ff:ff:ff:ff'\nprint(broadcast)",
+    "answers": [
+     [
+      "ff"
+     ]
+    ],
+    "hint": "All 48 bits are 1."
+   }
+  }
+ ]
+}

@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>File sync: chunks and content hashes</h1>
-<p class="meta">Module 47 of 68 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into <strong>chunks</strong>, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is <strong>deduplication</strong> (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).</p>
 <p>The server must never trust the client's claim: it recomputes the hash of every chunk it receives. Versions are committed against a <strong>base version</strong>: if you edit version 1 offline and someone else already created version 2, your commit is refused and the client must merge, instead of silently overwriting. The example sends 4 chunks, then 1 after a small edit, then 0 for a file whose chunk already exists, and refuses the stale commit.</p>
 <ul>

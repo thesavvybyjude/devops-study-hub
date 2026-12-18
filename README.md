@@ -25,18 +25,19 @@ The home page opens on a path chooser. Every path has modules, tasks (an exercis
 | Path | Modules | Certificates |
 |---|---|---|
 | **DevOps Engineer** | Linux, networking, Git, Docker, CI/CD, cloud, infrastructure as code, Kubernetes, operations | Foundations; CI/CD, Cloud and Kubernetes |
+| **Network Engineer** | Network+ aligned: devices and Ethernet, switching and VLANs, subnetting, DHCP and NAT, routing and WAN, TCP, services, monitoring, security, then automation and cloud networks | Module exams only (no certificate of its own yet) |
 | **DevSecOps Engineer** | Security core, pipeline security, platform security, incidents and the capstone | Foundations; DevSecOps |
 | **AI Engineer** | Maths and Python, machine learning, LLMs, RAG, agents, evaluation, production AI | AI Foundations; Applied AI |
 | **Individual tracks** | System design, backend engineering, spec-driven development, AI-native security, containers and Kubernetes, cloud and IaC, SRE, projects and career | Engineering Design (now includes backend engineering); AI-Native Security; module exams |
-| **The Ultimate Path** | All 68 modules in 12 phases | All eight, ending with the AI-Native DevSecOps Engineer capstone |
+| **The Ultimate Path** | All 74 modules in 13 phases | All eight, ending with the AI-Native DevSecOps Engineer capstone |
 
 Paths are defined in `content/paths.json`. `tools/build.py` checks that every module and certificate named there exists and that the ultimate path contains each module exactly once. Certificates are self-assessed completion records, not accredited qualifications.
 
 ## What you get
 
-- **68 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and a 19-stage AI Engineering Path (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps, AI security, shipped projects and agent evaluation)
-- **855 short pages**, one idea each, in the W3Schools style
-- **Exams and certificates**: a timed exam for every module and eight certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, AI Engineering Foundations, Applied AI Engineering, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 1147 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
+- **74 modules** from Linux and Git through Docker, CI/CD, cloud, Kubernetes, observability, a full DevSecOps track and AI-native security, plus bonus engineering modules: system design, spec-driven development, containers from scratch, Kubernetes by hand, a Terraform and Ansible cluster, network troubleshooting, a six-module Network Engineering group (Network+ aligned), a monitoring deep dive, an on-call shift with a final practical, career and interviews, ten pet projects, and a 19-stage AI Engineering Path (maths and Python through machine learning, LLMs, RAG, agents, serving, MLOps, AI security, shipped projects and agent evaluation)
+- **903 short pages**, one idea each, in the W3Schools style
+- **Exams and certificates**: a timed exam for every module and eight certificate exams (DevOps Foundations, CI/CD Cloud and Kubernetes, DevSecOps, AI-Native Security, Engineering Design, AI Engineering Foundations, Applied AI Engineering, and the AI-Native DevSecOps Engineer capstone), drawn from a bank of 1238 questions. Every module also has an 8-question placement check that suggests where to start. Results, a weak-module report and downloadable certificates all stay in your browser. Certificates are self-assessed completion records, not accredited credentials.
 - **Light and dark themes** in the colours of the DevSecOps infinity loop (navy, teal, bright blue), responsive from phone to desktop, with large tap targets and WCAG A/AA accessibility checked in CI
 - **Sandbox simulators** that run in the page with nothing to install: a toy Linux shell, Docker, Kubernetes with kubectl and Helm, a network with hidden faults to diagnose, Git with merge conflicts and a CI pipeline, a Kanban flow lab, an editor-keys drill, a spaced-repetition review queue and built-in docs. They are simplified on purpose and are not real machines
 - **Readable without JavaScript**: every module and page is also pre-rendered as plain HTML under [`learn/`](learn/) with a sitemap, canonical URLs, structured data, `robots.txt` and `llms.txt`, so search engines and AI assistants can read and cite the lessons. The interactive site links to and from them
@@ -62,6 +63,7 @@ Every lesson is a plain `.md` file in `content/lessons/`, so the course reads fi
 |---|---|
 | Start here | DevOps Introduction & Culture, Roadmap & Career Path |
 | Foundations | Linux for DevOps, Networking Essentials, Shell Scripting & Automation, Git & GitHub, Network Troubleshooting (ARP, DHCP and the path of a URL) |
+| Network Engineering | Devices, Cabling and Ethernet; Switching, VLANs and Wireless; Subnetting, IPv6, DHCP and NAT; Routing, Delay and WAN; Error Detection, Flow Control, Media Access and TCP; Services, Monitoring, Virtual Networks, Security and Operations |
 | Containers | Docker & Compose, Container Security, Containers from Scratch (namespaces, cgroups, layers) |
 | CI/CD | CI/CD & GitHub Actions, Jenkins, GitLab CI & Other Pipelines, Release Strategies & GitOps |
 | Cloud & IaC | AWS for DevOps, Azure, GCP & Serverless, Terraform & Infrastructure as Code, Ansible & Configuration Management, Project: A Cluster with Terraform and Ansible |

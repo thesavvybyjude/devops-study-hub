@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Resource limits and runtime isolation</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Under the hood Docker uses Linux <strong>namespaces</strong> (what a process can see: PIDs, network, mounts) and <strong>cgroups</strong> (how much CPU and memory it may use). There are no limits by default, so one runaway container can starve the host. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code>. A container killed for exceeding memory exits with code 137. Beyond that, <strong>capabilities</strong> split root power into small pieces, <strong>seccomp</strong> filters which system calls are allowed, and <strong>AppArmor</strong> restricts which files and resources a program may touch; Docker applies default profiles for both. <code>--privileged</code> switches most of this off and should essentially never be used outside special cases.</p></div>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>By default a container may use as much of the machine as it likes, like a guest with no house rules. Limits are the rules: this much memory, this many processes, no extra powers. If it breaks a limit, the kernel stops it rather than letting it harm its neighbours.</p></div>
+<div class="lead"><p>Under the hood Docker uses Linux <strong>namespaces</strong> (what a process can see: PIDs, network, mounts) and <strong>cgroups</strong> (how much CPU and memory it may use). There are no limits by default, so one runaway container can starve the host. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code>. A container killed for exceeding memory exits with code 137. Beyond that, <strong>capabilities</strong> split root power into small pieces, <strong>seccomp</strong> filters which system calls are allowed, and <strong>AppArmor</strong> restricts which files and resources a program may touch; Docker applies default profiles for both. <code>--privileged</code> switches most of this off and should essentially never be used outside special cases.</p>
+<!-- simple: By default a container may use as much of the machine as it likes, like a guest with no house rules. Limits are the rules: this much memory, this many processes, no extra powers. If it breaks a limit, the kernel stops it rather than letting it harm its neighbours. -->
+<!-- deep: Memory and CPU limits become cgroup settings. Exceeding the memory limit makes the kernel's OOM killer send SIGKILL, which shows as exit code 137 (128 + 9). --cap-drop=ALL removes Linux capabilities (fine-grained pieces of root power), --read-only makes the root filesystem immutable, no-new-privileges blocks setuid escalation, and --pids-limit stops fork bombs. --privileged switches most of this protection off and gives the container nearly the host's device and kernel access, so treat it as running as root on the host. --></div>
 <p>Imagine a shared flat where the electricity has no cap. One tenant running a heater, a kiln and a server farm could black out the building. A cap on each flat keeps everyone safe.</p>
 <p>By default a container has no CPU, memory or process limits, so one runaway container can starve the whole host. Docker builds isolation from Linux features. <strong>Namespaces</strong> decide what a process can see: its own process list, network and mounts. <strong>cgroups</strong> decide how much it can use. You set them with <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code>.</p>
 <p>When a container goes over its memory cap, the kernel kills it and it exits with code 137. That is 128 plus signal 9 (SIGKILL), and it is the usual sign of an out-of-memory kill.</p>
 <p>Three more layers add safety. <strong>Capabilities</strong> split root's power into small pieces, so you can drop what you do not need with <code>--cap-drop=ALL</code>. <strong>seccomp</strong> filters which system calls the process may make, and <strong>AppArmor</strong> limits which files it may touch. Docker ships sensible default profiles for both.</p>
 <p>The flag <code>--privileged</code> switches most of this off, so avoid it. Pair limits with a non-root user and a read-only filesystem, and scan your images so known flaws in them are found before they ship.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Memory and CPU limits become cgroup settings. Exceeding the memory limit makes the kernel's OOM killer send SIGKILL, which shows as exit code 137 (128 + 9). --cap-drop=ALL removes Linux capabilities (fine-grained pieces of root power), --read-only makes the root filesystem immutable, no-new-privileges blocks setuid escalation, and --pids-limit stops fork bombs. --privileged switches most of this protection off and gives the container nearly the host's device and kernel access, so treat it as running as root on the host.</p></div>
 <p class="flow"><b>The animation shows:</b> App container → cgroup limit → Linux kernel → Other apps. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Hardened docker run</h3><p>Even if an attacker gets inside, these flags limit what they can do.</p>
@@ -54,6 +58,21 @@ docker run -d --name hardened -p 3000:3000 \
 docker inspect hardened --format 'mem={{.HostConfig.Memory}} pids={{.HostConfig.PidsLimit}}'
 docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo &quot;exit=$?&quot;   # OOM-killed: exit=137
 </code></pre>
+<p><strong>Predict first.</strong> In the final line <code>--memory=20m</code> runs <code>tail /dev/zero</code>, which keeps allocating memory. What exit code do you expect? <details><summary>Check your prediction</summary><code>137</code>. The kernel kills the process when it passes the limit with SIGKILL (signal 9), and 128 + 9 is 137. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>--user</code> runs as a non-root numeric user.
+2. <code>--read-only</code> with <code>--tmpfs /tmp</code> makes the filesystem immutable except for a RAM scratch area.
+3. <code>--cap-drop=ALL</code> and <code>no-new-privileges</code> remove special powers.
+4. <code>--pids-limit</code>, <code>--memory</code> and <code>--cpus</code> cap what a runaway process can consume.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name hardened \
+  --read-only --tmpfs /tmp \
+  --cap-drop=___ \
+  --security-opt=no-new-privileges \
+  --memory=___ \
+  myapi:1.0.0
+</code></pre>
+<details><summary>Check the blanks</summary><code>ALL</code> and a size such as <code>256m</code></details>
 <h3>Scan an image for vulnerabilities</h3><p>Scanning is a gate only when a non-zero exit code fails the build.</p>
 <pre tabindex="0"><code class="language-bash"># Trivy via its container: no install needed
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -63,6 +82,17 @@ docker scout quickview myapi:1.0.0       # Docker Scout (docker scan is deprecat
 docker run --rm -v &quot;$PWD&quot;:/w -w /w aquasec/trivy:latest config .   # also lint Dockerfile/Compose misconfigurations
 </code></pre>
 <p>Mounting the Docker socket into a container is itself risky (see Security notes); do it only for trusted tools on a dev box. In CI, install Trivy on the runner or use its official action instead.</p>
+<p><strong>Predict first.</strong> The Trivy command uses <code>--severity HIGH,CRITICAL --exit-code 1</code>. What does your CI pipeline see if the image has one CRITICAL finding? <details><summary>Check your prediction</summary>A non-zero exit code (1), so the step fails and the pipeline stops. Without <code>--exit-code 1</code> the scan would print the findings and still exit 0, so nothing would be blocked. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. Trivy inspects the image's packages and reports known CVEs.
+2. <code>--severity</code> keeps only HIGH and CRITICAL findings.
+3. <code>--exit-code 1</code> makes any such finding return 1.
+4. <code>echo $?</code> shows that code, which a CI job reads to pass or fail.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code ___ myapi:1.0.0
+echo ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code> and <code>$?</code></details>
 <h2>Try it</h2><p>Run <code>docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo "exit=$?"</code>. Seeing <code>exit=137</code> proves the limit worked and the kernel killed the greedy process.</p>
 <h2>Exercise</h2><p>Cap the container at 256 megabytes of memory.</p><pre tabindex="0"><code>docker run -d ___=256m myapi:1.0.0</code></pre><p class="hint">Hint: It names the resource you are limiting. A short one-letter form also works.</p>
 <p class="cta"><a class="btn" href="../../#docker/limits-isolation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

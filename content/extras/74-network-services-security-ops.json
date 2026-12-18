@@ -1,0 +1,840 @@
+{
+ "pages": [
+  {
+   "concept": "Application protocols and ports",
+   "title": "Application protocols and ports",
+   "examples": [
+    "Ports and their secure replacements"
+   ],
+   "body": "Services are programs that **listen on a port**, and a port number plus a transport protocol names the service. The ones you must know: **HTTP 80 and HTTPS 443**; **DNS 53** (UDP, and TCP for large answers); **DHCP 67/68** (UDP); **SSH 22**; **Telnet 23** (clear text, avoid); **SMTP 25** (mail between servers), **587** (submission from clients with authentication) and **465**; **POP3 110**, **IMAP 143** and their TLS versions **995** and **993**; **FTP 20/21** (clear text), **SFTP over SSH 22** and **FTPS 990**; **TFTP 69** (no authentication, for device firmware); **NTP 123** (time); **SNMP 161/162**; **LDAP 389** and **LDAPS 636**; **RDP 3389**; **SMB 445**; **syslog 514**; **Kerberos 88**.\n\nThe security habit: for each clear-text protocol, know the encrypted replacement (Telnet to SSH, FTP to SFTP, HTTP to HTTPS, POP3 and IMAP to their TLS ports, SNMP v1/v2c to v3, LDAP to LDAPS). **Time** matters more than people expect: certificates, Kerberos and log correlation all break when clocks drift, so every device should use NTP. A service is **reachable** only if it is listening, the host firewall allows it and every network firewall between allows it, and `ss -tulpn` shows what is listening on a Linux host.",
+   "motion": {
+    "title": "Application protocols and ports",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Client",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Port",
+      "icon": "key",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Service",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Reply",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A client connects to a port.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The port identifies the service.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The service handles the request.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which port is HTTPS?",
+    "code": "port = ___\nprint(port)",
+    "answers": [
+     [
+      "443"
+     ]
+    ],
+    "hint": "HTTP is 80."
+   }
+  },
+  {
+   "concept": "DNS records and resolution",
+   "title": "DNS records and resolution",
+   "examples": [
+    "A DNS resolver with a cache",
+    "Check a sender against an SPF record"
+   ],
+   "body": "**DNS** translates names to addresses through a hierarchy. A client asks a **recursive resolver** (your ISP, company or a public service), which asks a **root server**, then the **TLD server** (.ng, .com), then the domain's **authoritative server**, and caches each answer for its **TTL**. A hosts file or local cache is checked first. Record types: **A** (name to IPv4), **AAAA** (name to IPv6), **CNAME** (alias to another name; cannot sit at the zone apex), **MX** (mail servers with priority, lower number first), **NS** (the zone's name servers), **PTR** (address back to name, for reverse lookups), **TXT** (free text: SPF, DKIM, verification) and **SOA** (zone details and timers).\n\nDNS is the cause of many outages that look like network faults: a TTL set too high delays a migration, a missing PTR breaks mail reputation, a stale cache serves the old address. Check with `dig` and compare the authoritative answer with the resolver's answer. DNS also needs defending: restrict who may use your resolver (open resolvers are abused for amplification attacks), enable **DNSSEC** to sign answers, and consider DNS over HTTPS or TLS to protect queries from eavesdroppers.",
+   "motion": {
+    "title": "DNS records and resolution",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Ask resolver",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Root and TLD",
+      "icon": "globe",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Authoritative",
+      "icon": "server",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cache the answer",
+      "icon": "db",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The client asks its resolver.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The resolver follows root and TLD referrals.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The authoritative server answers.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which DNS record type maps a name to an IPv6 address?",
+    "code": "record = '___'\nprint(record)",
+    "answers": [
+     [
+      "AAAA"
+     ]
+    ],
+    "hint": "Four As."
+   }
+  },
+  {
+   "concept": "Email and its authentication",
+   "title": "Email and its authentication",
+   "examples": [
+    "Check a sender against an SPF record"
+   ],
+   "body": "Email uses **SMTP** to move messages between servers and from clients, and **IMAP** (messages stay on the server, synchronised across devices) or **POP3** (download and usually delete) so users can read them. A sending server finds the recipient's server through the domain's **MX** records. Plain SMTP lets anyone claim any sender, so three DNS records prove a message is real. **SPF** lists the servers allowed to send for the domain. **DKIM** signs messages with a private key and publishes the public key in DNS. **DMARC** tells receivers what to do when SPF or DKIM fail to align with the visible From address (none, quarantine or reject) and where to send reports.\n\nSetting these up correctly is one of the most useful skills for a small-business network admin: it keeps your mail out of spam folders and stops others forging your domain. Add TLS for transport, authenticated submission on port 587, rate limits to contain compromised accounts, and keep a PTR record that matches the sending IP.",
+   "motion": {
+    "title": "Email and its authentication",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Sender",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "SMTP server",
+      "icon": "server",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "DNS checks SPF DKIM",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Inbox",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A user sends a message.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The server delivers it by SMTP.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The receiver checks SPF, DKIM and DMARC in DNS.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which record tells receivers what to do when SPF and DKIM fail?",
+    "code": "record = '___'\nprint(record)",
+    "answers": [
+     [
+      "DMARC"
+     ]
+    ],
+    "hint": "It sets the policy."
+   }
+  },
+  {
+   "concept": "Monitoring: SNMP, syslog, flow data and packet capture",
+   "title": "Monitoring: SNMP, syslog, flow data and packet capture",
+   "examples": [
+    "Parse syslog and summarise by severity",
+    "SNMP counters to utilisation"
+   ],
+   "body": "Monitoring gives you four complementary views. **SNMP** (Simple Network Management Protocol) lets a manager **poll** devices for counters (interface bytes, errors, CPU, temperature) identified by **OIDs**, and lets devices send **traps** when something happens. Use **SNMPv3** with authentication and encryption; v1 and v2c send a community string in clear text. **Syslog** collects log messages with a **facility** and a **severity** from 0 (emergency) to 7 (debug); ship logs to a central server so they survive a failed device and can be correlated. **Flow data** (NetFlow, sFlow, IPFIX) summarises conversations (who talked to whom, on which ports, how many bytes), which answers 'what is using the bandwidth' without storing every packet. **Packet capture** (tcpdump, Wireshark) is the microscope for the final detail.\n\nWhat to watch: **availability** (is it up), **utilisation** (percent of capacity), **errors and discards** (CRC errors mean a bad cable, discards mean congestion), **latency, jitter and loss**, and device health. Alert on conditions that need a human, and tune out noise, or the real alert will be ignored.",
+   "motion": {
+    "title": "Monitoring: SNMP, syslog, flow data and packet capture",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Devices",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Collect SNMP syslog flow",
+      "icon": "db",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Dashboards and alerts",
+      "icon": "chart",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Human acts",
+      "icon": "user",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Devices expose counters and logs.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A collector gathers them.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Dashboards and alerts show what matters.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is the most severe syslog level number?",
+    "code": "most_severe = ___\nprint(most_severe)",
+    "answers": [
+     [
+      "0"
+     ]
+    ],
+    "hint": "Emergency."
+   }
+  },
+  {
+   "concept": "Baselines, thresholds and reading reports",
+   "title": "Baselines, thresholds and reading reports",
+   "examples": [
+    "Baselines, percentiles and anomalies",
+    "SNMP counters to utilisation"
+   ],
+   "body": "A number alone means little: is 70 percent link utilisation normal? A **baseline** records what 'normal' looks like for each metric across hours, days and weeks, so you can spot what is different. Take it when the network is healthy and refresh it after major changes. Good practice is to track **averages, peaks and the 95th percentile** (the value below which 95 percent of samples fall), because averages hide spikes and maximums exaggerate one-off events. Many carriers bill on the 95th percentile.\n\nAlerts should come from the baseline. A fixed threshold (alert above 80 percent utilisation) is simple. A **statistical threshold** (alert when a value is more than three standard deviations from the mean for that hour) adapts to patterns such as busy Monday mornings. Reports for managers should show **trends** and **capacity forecasts**: 'this link will reach 80 percent in about 10 weeks' is a better message than a graph. Agree **SLAs and SLOs** (for example 99.9 percent availability, which allows about 43 minutes of downtime per month) and measure against them.",
+   "motion": {
+    "title": "Baselines, thresholds and reading reports",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Collect samples",
+      "icon": "db",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Compute baseline",
+      "icon": "chart",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Compare new data",
+      "icon": "eye",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Alert on deviation",
+      "icon": "bell",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Samples are collected over time.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A baseline is calculated.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "New data is compared with it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many minutes of downtime per 30-day month does 99.9 percent availability allow (to the nearest minute)?",
+    "code": "minutes = 30 * 24 * 60 * (1 - 0.999)\nprint(round(minutes, ___))",
+    "answers": [
+     [
+      "0"
+     ]
+    ],
+    "hint": "About 43 minutes."
+   }
+  },
+  {
+   "concept": "Virtual networks, overlays and SDN",
+   "title": "Virtual networks, overlays and SDN",
+   "examples": [
+    "Everyday service and monitoring commands on Ubuntu"
+   ],
+   "body": "Virtualisation puts many virtual machines on one physical server. A **Type 1 hypervisor** runs directly on hardware (ESXi, KVM, Hyper-V) and is the data-centre standard; a **Type 2 hypervisor** runs on top of a normal operating system (VirtualBox, VMware Workstation) and suits laptops. Inside the host, a **virtual switch** connects VM network cards to each other and to physical NICs, and supports VLANs. Containers reach the network through bridges, namespaces and overlays (module 08).\n\nTraditional VLANs are limited to 4094 segments and to one layer 2 domain. **Overlay networks** such as **VXLAN** wrap the original Ethernet frame in a UDP packet (port 4789) with a 24-bit **VNI** identifier, giving about 16 million segments over any routed network, at the cost of roughly 50 bytes of overhead per packet, so the underlay MTU must be raised. **Software-defined networking (SDN)** separates the **control plane** (decisions, run by a central controller) from the **data plane** (forwarding in switches), so policy is configured through APIs and automation, the same way you configure servers. Cloud virtual networks (VPCs) are SDN offered as a service.",
+   "motion": {
+    "title": "Virtual networks, overlays and SDN",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "VM",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Virtual switch",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Overlay tunnel",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Remote VM",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A VM sends a frame.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The virtual switch handles it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The overlay wraps it for the underlay.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "How many bits is the VXLAN network identifier?",
+    "code": "bits = ___\nprint(bits, 'bits ->', 2 ** bits, 'segments')",
+    "answers": [
+     [
+      "24"
+     ]
+    ],
+    "hint": "About 16 million."
+   }
+  },
+  {
+   "concept": "Storage networking, cloud connectivity and VPNs",
+   "title": "Storage networking, cloud connectivity and VPNs",
+   "examples": [
+    "Parse syslog and summarise by severity"
+   ],
+   "body": "**NAS** (network attached storage) shares files over the network with **NFS** or **SMB**; clients see a shared folder. A **SAN** (storage area network) presents raw block storage that servers treat like a local disk, over **Fibre Channel** or **iSCSI** (SCSI over IP, often on a dedicated VLAN with jumbo frames). Use NAS for shared files and SAN for databases and virtual machine disks.\n\nThe cloud adds **IaaS, PaaS and SaaS** service models and **public, private and hybrid** deployment models. To connect a site to a cloud network you choose among an **internet VPN** (IPsec site-to-site, quick and cheap), a **dedicated connection** (a private circuit into the cloud provider, steadier and costlier) and **peering** between virtual networks. Inside the cloud you control traffic with subnets, route tables, **security groups** (stateful, per instance) and **network ACLs** (stateless, per subnet), and reach the internet through a NAT gateway or internet gateway (module 15).",
+   "motion": {
+    "title": "Storage networking, cloud connectivity and VPNs",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Site network",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "VPN tunnel",
+      "icon": "lock",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Cloud edge",
+      "icon": "cloud",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Cloud network",
+      "icon": "cloud",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The site network sends traffic to the VPN device.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It is encrypted through the tunnel.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The cloud edge decrypts it.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which storage type presents raw blocks to a server?",
+    "code": "type = '___'   # SAN or NAS\nprint(type)",
+    "answers": [
+     [
+      "SAN"
+     ]
+    ],
+    "hint": "NAS shares files."
+   }
+  },
+  {
+   "concept": "Network security controls, firewalls and troubleshooting method",
+   "title": "Network security controls, firewalls and troubleshooting method",
+   "examples": [
+    "A firewall rule list and a stateful table",
+    "VoIP bandwidth, jitter and an overlay's overhead"
+   ],
+   "body": "**Defence in depth** means several layers so that no single failure is fatal: a perimeter firewall, **segmentation** into zones (**DMZ** for public servers, internal, management), host firewalls, authentication on every port (**802.1X**), encryption, logging, and patching. **Firewalls** come in types: **packet filters** (stateless, match each packet on address and port), **stateful** firewalls (track connections, so replies are allowed automatically), **next-generation** firewalls (also identify applications and users and inspect content) and **web application firewalls** (protect HTTP services). Rules in an **ACL** are checked **top to bottom, the first match wins**, and everything not allowed is denied by the **implicit deny** at the end; put specific rules first, keep the list short and comment why each rule exists. **IDS** detects, **IPS** blocks. **Zero trust** removes the idea of a trusted inside: every request is authenticated and authorised, whatever network it comes from.\n\nWhen something breaks, follow a **method**: (1) identify the problem and gather information, (2) establish a theory of probable cause, (3) test the theory, (4) plan the fix and its impact, (5) implement it or escalate, (6) verify the system works and add preventive measures, (7) **document** findings and actions. Question the user, check what changed recently, and change one thing at a time. Keep **documentation** current: a topology diagram, an IP and VLAN plan, device inventory and configuration backups, cabling labels, and a **change log**, so the next engineer (often you in six months) starts from facts.",
+   "motion": {
+    "title": "Network security controls, firewalls and troubleshooting method",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Identify",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Theory and test",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Fix",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Document",
+      "icon": "doc",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Identify the problem and gather facts.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Form a theory and test it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Implement the fix.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "In a rule list, which matching rule is applied?",
+    "code": "applied = 'the ___ match'\nprint(applied)",
+    "answers": [
+     [
+      "first"
+     ]
+    ],
+    "hint": "Rules are read from the top."
+   }
+  }
+ ]
+}

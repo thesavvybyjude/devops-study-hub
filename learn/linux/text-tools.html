@@ -29,14 +29,18 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Text tools you use every day</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>grep</code> filters lines, <code>awk '{print $2}'</code> picks a column, <code>sed 's/old/new/g'</code> substitutes text, <code>sort | uniq -c | sort -rn</code> counts and ranks, <code>cut</code>, <code>wc -l</code>, <code>head</code>, <code>tail -f</code> (follow a growing log), <code>find</code> (locate files by name, size, age), <code>xargs</code>. Chained, these answer real questions: "which IP hit my server most?" is <code>awk '{print $1}' access.log | sort | uniq -c | sort -rn | head</code>. Remember pipes only work with commands that read their input (grep, awk, wc), not ones that ignore it (<code>echo</code>).</p></div>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Linux tools are small and each does one thing: grep finds lines, sort puts them in order, uniq counts repeats, awk picks out columns. The pipe symbol connects them like a conveyor belt, so the output of one becomes the input of the next. Chain three or four and you can answer a real question from a huge log in seconds.</p></div>
+<div class="lead"><p><code>grep</code> filters lines, <code>awk '{print $2}'</code> picks a column, <code>sed 's/old/new/g'</code> substitutes text, <code>sort | uniq -c | sort -rn</code> counts and ranks, <code>cut</code>, <code>wc -l</code>, <code>head</code>, <code>tail -f</code> (follow a growing log), <code>find</code> (locate files by name, size, age), <code>xargs</code>. Chained, these answer real questions: "which IP hit my server most?" is <code>awk '{print $1}' access.log | sort | uniq -c | sort -rn | head</code>. Remember pipes only work with commands that read their input (grep, awk, wc), not ones that ignore it (<code>echo</code>).</p>
+<!-- simple: Linux tools are small and each does one thing: grep finds lines, sort puts them in order, uniq counts repeats, awk picks out columns. The pipe symbol connects them like a conveyor belt, so the output of one becomes the input of the next. Chain three or four and you can answer a real question from a huge log in seconds. -->
+<!-- deep: Each tool reads standard input line by line and writes standard output, which is what makes the pipe | work: the kernel connects the write end of one process to the read end of the next, and both run at the same time. uniq only collapses adjacent duplicates, so you almost always sort first. grep uses basic regular expressions unless you add -E; awk splits each line into fields (default separator is whitespace) and can test conditions on them; sed -i edits in place, so -i.bak keeps a backup. Quote patterns so the shell does not expand them first. --></div>
 <p>Imagine a conveyor belt with small machines along it. One machine picks out the right items, the next sorts them, the next counts them. Each machine does one tiny job, and together they answer big questions. That is the Linux pipeline.</p>
 <p><code>grep</code> keeps the lines that match. <code>awk '{print $2}'</code> prints a chosen column. <code>sed 's/old/new/g'</code> replaces text. <code>sort</code> orders lines, <code>uniq -c</code> counts neighbouring duplicates, <code>cut</code> slices columns, <code>wc -l</code> counts lines, <code>head</code> and <code>tail</code> show the ends of a file, and <code>tail -f</code> follows a growing log. <code>find</code> locates files by name, size or age, and <code>xargs</code> turns a list into arguments for another command.</p>
 <p>Here is a real question, 'which IP hit my server most?', answered in one line:</p>
 <p><code>awk '{print $1}' access.log | sort | uniq -c | sort -rn | head</code></p>
 <p>Read it left to right. Take column one, sort so equal IPs sit together, count them, sort by count with the biggest first, and show the top ten.</p>
 <p>One warning: pipes only help commands that read their input, like grep, awk and wc. A command such as <code>echo</code> ignores what is piped into it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each tool reads standard input line by line and writes standard output, which is what makes the pipe | work: the kernel connects the write end of one process to the read end of the next, and both run at the same time. uniq only collapses adjacent duplicates, so you almost always sort first. grep uses basic regular expressions unless you add -E; awk splits each line into fields (default separator is whitespace) and can test conditions on them; sed -i edits in place, so -i.bak keeps a backup. Quote patterns so the shell does not expand them first.</p></div>
 <p class="flow"><b>The animation shows:</b> access.log → awk column 1 → sort → uniq -c → head -5. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Read and search text</h3><p>Logs and configs are text, so these are your microscope.</p>
@@ -47,6 +51,16 @@ grep -i &quot;error&quot; app.log           # case-insensitive match
 grep -rn &quot;PasswordAuth&quot; /etc/ssh  # search recursively, show line numbers
 grep -v &quot;^#&quot; /etc/ssh/sshd_config | grep -v &quot;^$&quot;   # config without comments or blanks
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>grep -v "^#" sshd_config | grep -v "^$"</code> show? <details><summary>Check your prediction</summary>The config file without comment lines (those starting with <code>#</code>) and without empty lines, so you see only the active settings.</details></p>
+<p><strong>Trace it.</strong>
+1. The first <code>grep -v "^#"</code> drops every line that begins with #.
+2. Its output flows through the pipe into the second <code>grep</code>.
+3. <code>"^$"</code> matches an empty line, and <code>-v</code> removes those.
+4. What is left is the real configuration.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">grep ___ &quot;^#&quot; sshd_config | grep -v &quot;___&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>-v</code> and <code>^$</code></details>
 <h3>Count and rank with pipes</h3><p>Answer questions from a log in one line.</p>
 <pre tabindex="0"><code class="language-bash"># Top 5 client IPs in an nginx access log (first column is the IP)
 awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -5
@@ -55,6 +69,16 @@ awk '$9 ~ /^5/' /var/log/nginx/access.log | wc -l
 # Replace text in place, keeping a backup copy first
 sed -i.bak 's/localhost/db.internal/g' app.conf
 </code></pre>
+<p><strong>Predict first.</strong> In <code>awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5</code>, what goes wrong if you remove the first <code>sort</code>? <details><summary>Check your prediction</summary>Duplicates are no longer next to each other, and <code>uniq -c</code> only counts adjacent identical lines, so the counts would be wrong and mostly 1.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>awk</code> prints the first column of each line (the client IP).
+2. The first <code>sort</code> puts equal IPs next to each other.
+3. <code>uniq -c</code> collapses neighbours and prefixes a count.
+4. <code>sort -rn | head -5</code> ranks counts high to low and keeps the top five.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">awk '{print $___}' access.log | sort | ___ -c | sort -rn | head -5
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code> and <code>uniq</code></details>
 <h2>Try it</h2><p>Run <code>seq 1 20 | awk '{print $1 % 3}' | sort | uniq -c</code>. You should see three counts for the values 0, 1 and 2.</p>
 <h2>Exercise</h2><p>Complete the pipeline that counts how many times each IP appears.</p><pre tabindex="0"><code>awk &#x27;{print $1}&#x27; access.log | sort | ___ -c | sort -rn | head</code></pre><p class="hint">Hint: It collapses repeated neighbouring lines.</p>
 <p class="cta"><a class="btn" href="../../#linux/text-tools">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

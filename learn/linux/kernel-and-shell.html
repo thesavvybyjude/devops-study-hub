@@ -29,13 +29,17 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Kernel, shell and the filesystem tree</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The kernel is the engine room that talks to the hardware. The shell is the window you type into to give the engine room orders. Everything on the machine hangs off one tree that starts at a single root, written /, like one big family tree with no separate drive letters.</p></div>
 <div class="lead"><p>The kernel is the core of the OS. It manages processes, memory, devices and system calls (the doorway programs use to ask the kernel for things). The shell (bash) is just a program that reads your typed commands and starts other programs. Servers usually have no GUI, which keeps them light, so the shell is your only interface.</p>
-<p>Everything hangs off a single tree starting at <code>/</code>. Learn the main branches: <code>/etc</code> (configuration), <code>/var/log</code> (logs), <code>/home</code> (user files), <code>/tmp</code> (scratch, cleared on reboot), <code>/usr/bin</code> (installed programs), <code>/opt</code> (third-party apps), <code>/proc</code> and <code>/sys</code> (live kernel information shown as files), <code>/dev</code> (devices), <code>/root</code> (root's home). Analogy: the tree is a building with fixed room names, so any engineer can walk into any server and find the boiler room.</p></div>
+<p>Everything hangs off a single tree starting at <code>/</code>. Learn the main branches: <code>/etc</code> (configuration), <code>/var/log</code> (logs), <code>/home</code> (user files), <code>/tmp</code> (scratch, cleared on reboot), <code>/usr/bin</code> (installed programs), <code>/opt</code> (third-party apps), <code>/proc</code> and <code>/sys</code> (live kernel information shown as files), <code>/dev</code> (devices), <code>/root</code> (root's home). Analogy: the tree is a building with fixed room names, so any engineer can walk into any server and find the boiler room.</p>
+<!-- simple: The kernel is the engine room that talks to the hardware. The shell is the window you type into to give the engine room orders. Everything on the machine hangs off one tree that starts at a single root, written /, like one big family tree with no separate drive letters. -->
+<!-- deep: The kernel manages processes, memory, devices and file systems and exposes them through system calls. The shell (bash on Ubuntu) is an ordinary program that reads a line, finds the program you named by searching the directories in PATH, and starts it as a child process. There is one directory hierarchy: other disks are mounted at points inside it. /etc holds configuration, /var holds changing data such as logs, /home holds user files, and /proc and /sys are windows onto the kernel itself, not files on disk. --></div>
 <p>Think of a restaurant. You are the customer, the shell is the waiter, and the kernel is the kitchen with the only key to the stoves and the fridge. You never cook for yourself. You tell the waiter what you want, and the waiter carries your order to the kitchen.</p>
 <p>That is exactly how Linux works. The shell (bash) is an ordinary program that reads the line you type and starts another program, such as <code>ls</code> or <code>curl</code>. That program cannot touch the disk, memory or network by itself. It makes a system call, which is a polite request through the kernel's front door, and the kernel does the real work on the hardware and sends the answer back.</p>
 <p>Everything lives in one tree that starts at <code>/</code>. The branch names are the same on every Linux machine: <code>/etc</code> holds configuration, <code>/var/log</code> holds logs, <code>/home</code> holds user files, <code>/tmp</code> is scratch space, <code>/usr/bin</code> holds installed programs, and <code>/proc</code> and <code>/sys</code> show live kernel information.</p>
 <p>Why it matters for DevOps: servers have no desktop. The shell is your only window, and the fixed tree means you can walk into a server you have never seen and still find the boiler room. Cloud machines, Docker containers and CI runners all follow this layout, so one habit works everywhere.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The kernel manages processes, memory, devices and file systems and exposes them through system calls. The shell (bash on Ubuntu) is an ordinary program that reads a line, finds the program you named by searching the directories in PATH, and starts it as a child process. There is one directory hierarchy: other disks are mounted at points inside it. /etc holds configuration, /var holds changing data such as logs, /home holds user files, and /proc and /sys are windows onto the kernel itself, not files on disk.</p></div>
 <p class="flow"><b>The animation shows:</b> You → Shell bash → ls program → Kernel → Disk. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Orient yourself on a new box</h3><p>First commands on an unknown server.</p>
@@ -46,6 +50,18 @@ nproc; free -h; df -h             # CPU count, memory, disk usage
 ip -br addr                       # interfaces and IPs, brief
 ss -tlnp                          # listening TCP ports and their processes (needs sudo for names)
 </code></pre>
+<p><strong>Predict first.</strong> You run <code>nproc; free -h; df -h</code> on a fresh server. In what order do the three outputs appear, and does the second command wait for the first to succeed? <details><summary>Check your prediction</summary>They appear in the order written, CPU count first, then memory, then disk. A semicolon runs each command in turn regardless of whether the previous one succeeded. With <code>&amp;&amp;</code> the next would run only after success.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>whoami</code>, <code>hostname</code> and <code>uname -a</code> say who you are, which machine this is, and the kernel version.
+2. <code>/etc/os-release</code> names the distribution and version.
+3. <code>uptime</code> shows how long it has been up and the load average.
+4. <code>nproc</code>, <code>free</code> and <code>df</code> give CPUs, memory and disk; <code>ip</code> and <code>ss</code> show addresses and listening ports.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">whoami; ___; uname -a
+cat /etc/___
+ss -___lnp
+</code></pre>
+<details><summary>Check the blanks</summary><code>hostname</code>, <code>os-release</code>, <code>t</code></details>
 <h2>Try it</h2><p>Run <code>ls /</code> and then <code>cat /proc/loadavg</code>. You should see folders such as etc, var and home, and then three load numbers coming straight from the kernel.</p>
 <h2>Exercise</h2><p>List the top-level directory that holds system configuration files.</p><pre tabindex="0"><code>ls ___</code></pre><p class="hint">Hint: It is named after the Latin phrase for &#x27;and so on&#x27;, and it sits right under the root.</p>
 <p class="cta"><a class="btn" href="../../#linux/kernel-and-shell">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

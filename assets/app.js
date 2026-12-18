@@ -147,8 +147,11 @@
   function conceptPage(m, M, p) {
     const r = m.id + '/' + p.slug, { col, end } = frame(m, r, p.title, p.title);
     markSeen(r); drawSide(r, m);
+    const L = p.layers || {};
+    if (L.simple) { const n = document.createElement('div'); n.className = 'layer l1'; n.innerHTML = '<b class="t">In plain words</b>'; n.appendChild(md(L.simple)); col.appendChild(n); }
     if (p.concept) { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<b class="t">In short</b>'; n.appendChild(md(p.concept)); col.appendChild(n); }
     if (p.body) col.appendChild(md(p.body));
+    if (L.deep) { const n = document.createElement('div'); n.className = 'layer l3'; n.innerHTML = '<b class="t">Under the hood</b>'; n.appendChild(md(L.deep)); col.appendChild(n); }
     if (p.motion) { const h = document.createElement('div'); col.appendChild(h); motion(h, p.motion); }
     p.examples.forEach((e, i) => {
       const box = document.createElement('section'); box.className = 'ex';

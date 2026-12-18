@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC</h1>
-<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>A <strong>B-tree</strong> keeps sorted pages on disk and updates them in place, so reads are quick and a small change rewrites a whole page. An <strong>LSM tree</strong> buffers writes in memory, flushes sorted files and merges them later (<strong>compaction</strong>), which makes writes cheap and reads check several files. The price of LSM is <strong>write amplification</strong>: one logical write is rewritten several times as files merge. Choose by workload: read-heavy and range-heavy leans B-tree, write-heavy and append-heavy leans LSM.</p>
 <p>Durability comes from the <strong>write-ahead log</strong>: record the change in a sequential log and flush it before touching data pages, so a crash is repaired by replaying the log. <strong>MVCC</strong> keeps several versions of a row so readers see a consistent snapshot while writers continue, with no read locks. Indexes are chosen by reading the <strong>query plan</strong>: a covering index answers a query from the index alone, so the table is never visited. In Postgres an index-only scan also needs the visibility map to be current, so vacuum matters.</p>
 <ul>

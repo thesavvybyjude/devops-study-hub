@@ -29,12 +29,16 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Volumes and bind mounts</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Container data dies with the container, which is fine for stateless apps and fatal for databases. A <strong>named volume</strong> is storage managed by Docker (under <code>/var/lib/docker/volumes</code>) that is mounted into the container; delete the container and the volume survives, ready to mount into a new one. A <strong>bind mount</strong> maps any host folder in (<code>-v $(pwd):/app</code>), ideal in development for live code reload, but the container can write to your source. Use volumes for databases in production; bind mounts for dev. Add <code>:ro</code> to mount read-only. The long form <code>--mount type=volume,source=data,target=/data</code> is clearer than <code>-v</code>.</p></div>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A container's own filesystem is a whiteboard that gets wiped when the container is removed. A volume is a separate filing cabinet that you plug into the container: unplug the container and the cabinet stays. A bind mount is different again: it is a window straight onto a folder on your machine, so edits show up on both sides at once.</p></div>
+<div class="lead"><p>Container data dies with the container, which is fine for stateless apps and fatal for databases. A <strong>named volume</strong> is storage managed by Docker (under <code>/var/lib/docker/volumes</code>) that is mounted into the container; delete the container and the volume survives, ready to mount into a new one. A <strong>bind mount</strong> maps any host folder in (<code>-v $(pwd):/app</code>), ideal in development for live code reload, but the container can write to your source. Use volumes for databases in production; bind mounts for dev. Add <code>:ro</code> to mount read-only. The long form <code>--mount type=volume,source=data,target=/data</code> is clearer than <code>-v</code>.</p>
+<!-- simple: A container's own filesystem is a whiteboard that gets wiped when the container is removed. A volume is a separate filing cabinet that you plug into the container: unplug the container and the cabinet stays. A bind mount is different again: it is a window straight onto a folder on your machine, so edits show up on both sides at once. -->
+<!-- deep: A named volume is storage managed by Docker (under /var/lib/docker/volumes on Linux), created empty or copied from the image's content at first mount, and independent of any container's lifetime. A bind mount maps a specific host path into the container and inherits that path's ownership and permissions, which is the usual cause of permission errors in development. Mounts shadow whatever the image had at that path. tmpfs mounts live in memory only. Anything not on a mount sits in the writable layer and is lost on docker rm. --></div>
 <p>A container is like a hotel room: when the guest leaves, the room is cleaned and everything left behind is gone. A volume is a storage locker down the hall. Guests come and go, and the locker keeps its contents.</p>
 <p>Without a mount, anything a container writes sits in its thin writable layer and is deleted with it. That is fine for stateless apps and fatal for a database. A <strong>named volume</strong> is storage managed by Docker, kept under <code>/var/lib/docker/volumes</code>. You attach it with <code>-v name:/path</code>. Remove the container and the volume survives, ready to attach to the next one.</p>
 <p>A <strong>bind mount</strong> instead maps a folder from your host, such as <code>-v "$(pwd)":/app</code>. Edits on your laptop appear instantly inside the container, which is perfect for live-reload during development. The container can also write back into your source folder, so add <code>:ro</code> to make the mount read-only.</p>
 <p>A good rule: volumes for data you must keep, such as databases, and bind mounts for code you are editing. The longer <code>--mount type=volume,source=data,target=/data</code> form is easier to read than <code>-v</code>. Use <code>docker volume ls</code> and <code>docker volume inspect</code> to see what exists.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A named volume is storage managed by Docker (under /var/lib/docker/volumes on Linux), created empty or copied from the image's content at first mount, and independent of any container's lifetime. A bind mount maps a specific host path into the container and inherits that path's ownership and permissions, which is the usual cause of permission errors in development. Mounts shadow whatever the image had at that path. tmpfs mounts live in memory only. Anything not on a mount sits in the writable layer and is lost on docker rm.</p></div>
 <p class="flow"><b>The animation shows:</b> db1 → demo-data → db2 → Host disk. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Volumes: prove data survives a container</h3><p>Use a named volume for anything that must persist.</p>
@@ -49,6 +53,17 @@ docker volume ls                                   # Compose prefixes names with
 docker run --rm -v demo-data:/d -v &quot;$PWD&quot;:/backup alpine \
   tar czf /backup/demo-data.tgz -C /d .            # simple backup of a volume
 </code></pre>
+<p><strong>Predict first.</strong> You remove <code>db1</code> with <code>docker rm -f db1</code>, then start <code>db2</code> on the same named volume. Is the database data still there? <details><summary>Check your prediction</summary>Yes. The data lives in the volume <code>demo-data</code>, not in the container's writable layer, so removing the container leaves it intact and <code>db2</code> finds it. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>volume create</code> makes a named volume managed by Docker.
+2. <code>-v demo-data:/var/lib/postgresql/data</code> plugs it into Postgres' data directory.
+3. <code>rm -f db1</code> deletes the container but not the volume.
+4. <code>db2</code> mounts the same volume, so the old data is attached again; <code>volume inspect</code> shows where it lives on the host.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker volume ___ demo-data
+docker run -d --name db1 -v ___:/var/lib/postgresql/data -e POSTGRES_PASSWORD=devonly postgres:16-alpine
+</code></pre>
+<details><summary>Check the blanks</summary><code>create</code> and <code>demo-data</code></details>
 <h3>Bind mount for live development</h3><p>Edit on the host, see changes in the container, but keep the container's own node_modules.</p>
 <pre tabindex="0"><code class="language-bash"># first -v: host folder over /app (two-way sync)
 # second -v: a more specific anonymous volume wins, so the container keeps its own node_modules
@@ -58,6 +73,19 @@ docker run -d --name devapi -p 3000:3000 \
   myapi:dev
 docker run --rm -v &quot;$(pwd)&quot;:/app:ro alpine ls /app   # :ro = read-only mount
 </code></pre>
+<p><strong>Predict first.</strong> The second <code>-v /app/node_modules</code> line looks odd. What goes wrong if you leave it out and your host folder has no <code>node_modules</code>? <details><summary>Check your prediction</summary>The host folder is mounted over <code>/app</code> and hides the <code>node_modules</code> that the image installed, so the app cannot find its dependencies. The anonymous volume keeps the container's own copy visible. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>-v "$(pwd)":/app</code> maps your project folder over <code>/app</code>, so edits show in the container at once.
+2. That mount also hides everything the image had at <code>/app</code>.
+3. <code>-v /app/node_modules</code> is a more specific mount that wins for that path.
+4. The last line shows <code>:ro</code>, a read-only mount, which the container cannot write through.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name devapi -p 3000:3000 \
+  -v &quot;$(pwd)&quot;:/app \
+  -v /app/___ \
+  myapi:dev
+</code></pre>
+<details><summary>Check the blanks</summary><code>node_modules</code></details>
 <h2>Try it</h2><p>Run <code>docker volume create demo-data</code>, then <code>docker volume ls</code>. The name <code>demo-data</code> appears in the list, so you know Docker created storage that exists apart from any container.</p>
 <h2>Exercise</h2><p>Bind-mount the current folder into /app as read-only.</p><pre tabindex="0"><code>docker run --rm -v &quot;$(pwd)&quot;:/app:___ alpine ls /app</code></pre><p class="hint">Hint: It is a two-letter suffix meaning the same as read-only.</p>
 <p class="cta"><a class="btn" href="../../#docker/volumes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

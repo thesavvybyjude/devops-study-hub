@@ -29,14 +29,18 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Users, groups and sudo</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Every program runs as some user, and that user decides what it may touch. Root is the all-powerful user. Instead of logging in as root, you borrow its power for a single command with sudo, and the machine writes down that you did. Service accounts are users with no password and no shell that exist only to run one program safely.</p></div>
 <div class="lead"><p>Root (UID 0) can do anything, so you avoid logging in as root. A normal user borrows root rights for one command with <code>sudo</code>. <code>sudo</code> runs a single command elevated and logs it; <code>su</code> switches to another user entirely. "Permission denied" while editing system files usually means "you forgot sudo".</p>
-<p>Service accounts are users with no login shell that exist only to run one program, so a hacked app cannot touch anything else. Group membership grants access: adding a user to the <code>docker</code> group is effectively giving them root (Docker can mount the host filesystem), so do it knowingly. Always edit sudoers with <code>visudo</code>, which checks syntax before saving; a broken sudoers file can lock you out of root.</p></div>
+<p>Service accounts are users with no login shell that exist only to run one program, so a hacked app cannot touch anything else. Group membership grants access: adding a user to the <code>docker</code> group is effectively giving them root (Docker can mount the host filesystem), so do it knowingly. Always edit sudoers with <code>visudo</code>, which checks syntax before saving; a broken sudoers file can lock you out of root.</p>
+<!-- simple: Every program runs as some user, and that user decides what it may touch. Root is the all-powerful user. Instead of logging in as root, you borrow its power for a single command with sudo, and the machine writes down that you did. Service accounts are users with no password and no shell that exist only to run one program safely. -->
+<!-- deep: Users are rows in /etc/passwd with a numeric UID; password hashes live in /etc/shadow, readable only by root. Group membership is read when a session starts, so after adding yourself to a group you must log in again. sudo checks /etc/sudoers and the files in /etc/sudoers.d, which you should edit only with visudo because a syntax error can lock out everyone. A rule can allow one exact command for one user, which is the least-privilege way to let a deploy account restart a single service. A system user with the nologin shell cannot start an interactive session. --></div>
 <p>Think of a building with a master key. You do not walk around with it all day. You ask the security desk, say which door you need, and the desk writes it in a logbook. That desk is <code>sudo</code>.</p>
 <p>Root (UID 0) can do anything, so you avoid logging in as root. A normal user borrows root rights for one command with <code>sudo</code>, which also logs the action. <code>su</code> is different: it switches you into another user's shell entirely. If you see 'Permission denied' while editing a system file, you most likely forgot <code>sudo</code>.</p>
 <p>A service account is a user with no login shell that exists only to run one program. If that program is hacked, the damage stays inside that one account. Create one with <code>useradd --system --shell /usr/sbin/nologin</code>.</p>
 <p>Groups grant shared access. Be careful with the <code>docker</code> group: anyone in it can mount the host filesystem from a container, which is effectively root.</p>
 <p>Always edit sudoers with <code>visudo</code>. It checks the syntax before saving, because a broken sudoers file can lock you out of root. Prefer a narrow rule in <code>/etc/sudoers.d/</code>, such as letting a deploy user restart one service and nothing else.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Users are rows in /etc/passwd with a numeric UID; password hashes live in /etc/shadow, readable only by root. Group membership is read when a session starts, so after adding yourself to a group you must log in again. sudo checks /etc/sudoers and the files in /etc/sudoers.d, which you should edit only with visudo because a syntax error can lock out everyone. A rule can allow one exact command for one user, which is the least-privilege way to let a deploy account restart a single service. A system user with the nologin shell cannot start an interactive session.</p></div>
 <p class="flow"><b>The animation shows:</b> deploy → sudo → sudoers.d → restart myapp → auth.log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Users, groups and sudo</h3><p>Create people and service accounts safely.</p>
@@ -49,6 +53,18 @@ sudo visudo -f /etc/sudoers.d/deploy-restart     # edit safely with syntax check
 #   deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart myapp
 sudo -l -U deploy                                # what may this user run?
 </code></pre>
+<p><strong>Predict first.</strong> What does the <code>-a</code> in <code>usermod -aG sudo deploy</code> protect you from? <details><summary>Check your prediction</summary>Without <code>-a</code> (append), <code>-G</code> replaces the user's whole list of supplementary groups with just <code>sudo</code>, silently dropping their other group memberships.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>adduser</code> creates a login user with a home folder.
+2. <code>usermod -aG</code> appends the user to a group.
+3. <code>useradd --system ... --shell /usr/sbin/nologin</code> makes a service account that cannot log in.
+4. A sudoers rule can allow exactly one command; <code>sudo -l -U</code> lists what a user may run.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo usermod ___ sudo deploy
+sudo useradd --___ --no-create-home --shell /usr/sbin/nologin myapp
+id deploy
+</code></pre>
+<details><summary>Check the blanks</summary><code>-aG</code> and <code>system</code></details>
 <h2>Try it</h2><p>Run <code>id</code> and then <code>sudo -l</code>. You should see your user ID with your groups, and a list of what sudo lets you run.</p>
 <h2>Exercise</h2><p>Create a service account whose login shell is nologin.</p><pre tabindex="0"><code>sudo useradd --system --shell ___ myapp</code></pre><p class="hint">Hint: The path ends in the word &#x27;nologin&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#linux/users-and-sudo">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

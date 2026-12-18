@@ -29,7 +29,7 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>CPU-bound against I/O-bound work, threads, processes and the GIL</h1>
-<p class="meta">Module 68 of 68 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
 <div class="lead"><p>Before choosing threads, processes or <code>asyncio</code>, ask what the work is waiting for. <strong>I/O-bound</strong> work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. <strong>CPU-bound</strong> work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.</p>
 <p>In standard CPython, the <strong>global interpreter lock (GIL)</strong> lets only one thread run Python bytecode at a time. Threads and <code>asyncio</code> therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use <strong>processes</strong> (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.</p>
 <ul>

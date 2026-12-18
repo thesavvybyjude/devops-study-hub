@@ -6,6 +6,7 @@ order: 08
 level: beginner → intermediate
 time: 10h
 summary: Package an app and everything it needs into an image that runs the same on every machine, then wire several containers together with Compose, safely.
+clear: true
 ---
 ## Overview
 Docker is a tool for packaging software into **images** and running those images as **containers**. An image holds your code, the language runtime, libraries and start command. A container is a running, isolated process created from that image. Because the image carries its own dependencies, the app behaves the same on your Ubuntu laptop, a teammate's machine, a CI runner and a cloud server.
@@ -15,6 +16,14 @@ In the DevOps pipeline Docker sits in the middle: developers commit code, CI **b
 After this lesson you will be able to: explain how images, layers, containers, volumes and networks work; write a small, cached, non-root, multi-stage Dockerfile; run a multi-service app with `docker compose`; persist data safely; put an Nginx reverse proxy in front; push to a registry; scan an image with Trivy; and harden a container with a handful of `docker run` flags.
 
 Everything here runs free on Ubuntu with Docker Engine (no Docker Desktop licence needed). A 16 GB laptop is more than enough for every lab.
+
+**You will be able to:**
+- Explain, in your own words, how an image, a layer and a container relate.
+- Write a small Dockerfile that caches well, runs as a non-root user and ships a slim final image.
+- Start a multi-service app with Compose and say what `depends_on` does and does not promise.
+- Keep data in a volume, keep secrets out of the image, and apply a handful of hardening flags.
+
+**Before you start:** You are comfortable at a Linux shell and know what a process, a file path and a port are: [Linux](#linux) and [Networking Essentials](#networking). Git helps but is not required.
 
 ## Why it matters
 **Before Docker:** "it works on my machine." The developer has Node 20, the server has Node 14, a library is missing, an environment variable is different. Setup instructions live in a wiki that is always out of date. Two apps on one server fight over Python 2.7 versus 3.9. Moving to a new server means a day of manual installs.
@@ -49,26 +58,44 @@ The `docker` CLI is only a client. It sends REST calls to the daemon `dockerd`, 
 
 A tag such as `1.0.0` or `latest` is a movable label; a **digest** (`image@sha256:...`) identifies exact content. `latest` is just the default tag, not "newest", so pinning `FROM node:latest` makes builds unrepeatable. Use specific versions (`node:22-alpine`), tag your own images with a Git SHA or semantic version, and never rebuild and overwrite a released tag. `docker tag` only adds an alias to the same image ID; it copies nothing.
 
+<!-- simple: Think of an image as a frozen recipe card plus all the ingredients, and a container as one meal cooked from it. You can cook many meals from one card, and throwing a meal away never changes the card. The analogy breaks in one place: a container is not a tiny computer. It is just an ordinary program that Linux has fenced in so it only sees its own files, processes and network. -->
+<!-- deep: A container is a normal Linux process started with namespaces (private views of process IDs, mounts, network and hostname) and cgroups (limits on CPU and memory). There is no guest kernel, which is why containers start in milliseconds and also why a kernel bug affects every container on the host. The Docker CLI talks over a socket to the dockerd daemon, which asks containerd and runc to create the process. An image is a stack of read-only layers described by a manifest and identified by content digests; a running container adds one thin writable layer on top that disappears with it. -->
+
 ### Layers, the build cache and the build context
 Every Dockerfile instruction (`RUN`, `COPY`, `ADD`) creates a read-only **layer** holding only the file changes. Layers are cached and shared between images, so a second build or a push of a similar image reuses them ("Layer already exists"). When one layer changes, every layer after it is rebuilt. That is why you copy `package.json` first, install dependencies, and only then copy the source: editing code invalidates only the last layer. A running container adds one thin **writable layer** on top; it vanishes with the container. Editing a file from the image uses copy-on-write. Check layer sizes with `docker history IMAGE`.
 
 The `.` in `docker build -t app .` is the **build context**: the folder sent to the daemon. `COPY` can only see files inside it. A `.dockerignore` file (same idea as `.gitignore`) keeps `node_modules`, `.git`, `.env`, `dist` and Dockerfiles out of the context: builds are faster, images smaller, and secrets do not leak into layers. Forgetting it is the most common reason `COPY . .` bloats an image or ships a `.env` file.
+
+<!-- simple: Each Dockerfile line that changes files adds one layer, like a sheet of tracing paper laid over the last one. Docker remembers each sheet, so if nothing about a line or the files it uses has changed it reuses the old sheet instead of redrawing. Put the things that change rarely at the top and the things that change often at the bottom, and most rebuilds take seconds. -->
+<!-- deep: The cache key for a layer is the instruction text plus, for COPY and ADD, a checksum of the files copied. When one layer misses the cache, every layer after it is rebuilt, which is why order matters. The build context is the directory tarball sent to the builder before any line runs, so a large or secret-laden context is slow and risky even if the Dockerfile never copies it; .dockerignore trims it. Deleting a file in a later layer hides it but does not shrink the image, because the earlier layer still holds the bytes. -->
 
 ### Dockerfile instructions, CMD and ENTRYPOINT
 `FROM` picks the base image (always first). `WORKDIR` sets the folder inside the image. `COPY` brings files from the build context. `RUN` executes at **build time** (installs, compiles). `CMD` and `ENTRYPOINT` define what runs at **container start**. `ENV` sets a variable that persists at runtime; `ARG` exists only during the build. `EXPOSE` is documentation only: it does not publish a port. `USER` drops privileges. `HEALTHCHECK` tells Docker how to test the app. Prefer `COPY` over `ADD`; `ADD` also fetches URLs and auto-extracts tar files, which surprises people. For remote files use `curl` in a `RUN` step and verify a checksum.
 
 `ENTRYPOINT` is the fixed program; `CMD` is its default arguments. Anything you type after the image name in `docker run` **replaces CMD** but is **appended to ENTRYPOINT**. Example: `ENTRYPOINT ["sleep"]` plus `CMD ["5"]` makes `docker run img` sleep 5 and `docker run img 10` sleep 10. You can still override the entrypoint with `--entrypoint`. Always use the JSON (exec) form `["a","b"]` so signals like SIGTERM reach your process (PID 1) directly instead of a wrapping shell.
 
+<!-- simple: A Dockerfile is a numbered shopping-and-cooking list: start from this base, copy these files in, run these setup commands, and when the container starts, run this one thing. RUN happens once while building. CMD and ENTRYPOINT describe what happens every time you start the container. Think of ENTRYPOINT as the program and CMD as its default arguments. -->
+<!-- deep: RUN executes at build time and bakes its result into a layer. ENTRYPOINT and CMD set the process for run time; with both present, CMD is appended to ENTRYPOINT as default arguments, and arguments after the image name in docker run replace CMD only. Exec form (a JSON array) starts your program as PID 1 directly, so SIGTERM from docker stop reaches it. Shell form wraps it in /bin/sh -c, and the shell often swallows the signal, so the container waits ten seconds and is then killed. ARG exists only during the build; ENV persists into the running container. -->
+
 ### Volumes and bind mounts
 Container data dies with the container, which is fine for stateless apps and fatal for databases. A **named volume** is storage managed by Docker (under `/var/lib/docker/volumes`) that is mounted into the container; delete the container and the volume survives, ready to mount into a new one. A **bind mount** maps any host folder in (`-v $(pwd):/app`), ideal in development for live code reload, but the container can write to your source. Use volumes for databases in production; bind mounts for dev. Add `:ro` to mount read-only. The long form `--mount type=volume,source=data,target=/data` is clearer than `-v`.
+
+<!-- simple: A container's own filesystem is a whiteboard that gets wiped when the container is removed. A volume is a separate filing cabinet that you plug into the container: unplug the container and the cabinet stays. A bind mount is different again: it is a window straight onto a folder on your machine, so edits show up on both sides at once. -->
+<!-- deep: A named volume is storage managed by Docker (under /var/lib/docker/volumes on Linux), created empty or copied from the image's content at first mount, and independent of any container's lifetime. A bind mount maps a specific host path into the container and inherits that path's ownership and permissions, which is the usual cause of permission errors in development. Mounts shadow whatever the image had at that path. tmpfs mounts live in memory only. Anything not on a mount sits in the writable layer and is lost on docker rm. -->
 
 ### Networking, DNS and published ports
 A container has its own network namespace: it can reach the internet, but nothing outside can reach in until you **publish** a port with `-p HOST:CONTAINER` (left is the host, right is the container). Each host port can be mapped once. Inside the container the app must listen on `0.0.0.0`, not `127.0.0.1`, or the published port will not work. Configuration goes in through environment variables (`-e KEY=value` or `--env-file`), not baked into the image. On a cloud VM you also need the provider's firewall (for example an AWS security group) to allow the port.
 
 Docker ships with `bridge` (the default), `host` (shares the host's network stack, no isolation, no port mapping), `none`, plus `overlay` (multi-host, Swarm) and `macvlan` (container looks like a physical device on the LAN). The **default** bridge `docker0` (172.17.0.0/16) has **no name-based DNS**. A **user-defined bridge** (and every Compose project network) gives built-in DNS, so containers reach each other by name, for example `http://api:3000`. Inside a container `localhost` means that container itself, so a front end calling `localhost:5000` fails; use the service name. Containers on different user-defined networks cannot talk to each other, which is how you isolate a database so only the API can reach it.
 
+<!-- simple: Containers on the same user-made network are like people on the same office floor with a name directory: you can reach 'db' by name. Publishing a port with -p is like opening a door from the street to one room. Without it, nothing outside the host can knock. The two ideas are separate: names work between containers, published ports work from outside. -->
+<!-- deep: A user-defined bridge network gets an embedded DNS server at 127.0.0.11 inside each container, which resolves container and Compose service names; the default bridge has no such DNS. -p host:container installs NAT (iptables or nftables) rules from the host port to the container's IP and port, and Docker adds those rules itself, bypassing typical ufw rules, so a bare -p 5432:5432 can expose a database to the network. Binding to 127.0.0.1 limits it to the machine. EXPOSE only records intent in the image metadata. -->
+
 ### Multi-stage builds and slim or distroless images
 A single-stage image ships compilers, package managers and source you only needed to build. A **multi-stage** Dockerfile has several `FROM` lines; earlier stages build, and the last stage copies only the output with `COPY --from=build`. Only the final stage becomes the image. Typical results: Node app 400 MB to about 80 MB, Go binary 860 MB to about 2 MB on `scratch`. Smaller means faster pulls and fewer CVEs. **Distroless** images (gcr.io/distroless) hold only the runtime: no shell, no package manager. Trade-off: debugging is harder (use a `:debug` tag or `docker debug`), and versions can lag. Go on `scratch` needs `CGO_ENABLED=0` for a static binary. Multi-stage is pointless if the final stage copies the whole previous stage.
+
+<!-- simple: A multi-stage build is a kitchen and a serving tray. You cook in the messy kitchen with every tool, then carry only the finished dish to the tray you serve. The customer never receives your knives or pots. In image terms, the build tools stay in the first stage and only the app goes into the final small image. -->
+<!-- deep: Each FROM starts a new stage with its own layers; COPY --from=name copies chosen files out of an earlier stage and everything else is discarded, so the final image contains only what the last stage added. Smaller images pull faster and carry fewer packages, which means fewer CVEs for a scanner to find and fewer tools for an attacker to reuse. scratch is a truly empty base, usable only with static binaries. Distroless images keep the language runtime and CA certificates but have no shell or package manager, so you debug with ephemeral debug containers or a separate debug image. -->
 
 ### Docker Compose, startup order and where it stops
 Compose describes a multi-container app in one YAML file (`compose.yaml`): services, networks, volumes. It does **not** replace Dockerfiles: `build:` points at a Dockerfile, `image:` names a prebuilt image. Compose creates a project network automatically, so services find each other by service name. It is a single-host tool, not an orchestrator: no multi-node scheduling, self-healing across machines or rolling updates (that is Swarm or Kubernetes). Current practice (Compose v2): the command is `docker compose` (a space, not `docker-compose`), the file is `compose.yaml`, and the old top-level `version:` key is obsolete and ignored. Older notes and videos use `docker-compose` and `version: "3"`; the ideas are identical.
@@ -77,8 +104,14 @@ Compose describes a multi-container app in one YAML file (`compose.yaml`): servi
 
 Once you need several hosts, self-healing, autoscaling or rolling updates, you move to an orchestrator. Docker Swarm is the simple built-in option; Kubernetes is the industry standard and the next lesson group. Everything you learn here (images, registries, env vars, volumes, networks) carries over directly.
 
+<!-- simple: Compose is a stage manager reading one script: bring on the database, the cache and the API, put them on the same network, and keep their data safe. It is perfect for one machine. It is not a scheduler across many machines, and it cannot read your mind about readiness: 'started' does not mean 'ready to serve'. -->
+<!-- deep: Compose reads the YAML, creates a project-scoped network and named volumes, then creates containers in dependency order. depends_on with no condition only waits for the other container to start, not for the process inside to accept connections; condition: service_healthy waits for a passing healthcheck. Service names become DNS names on the project network. down removes containers and networks but keeps named volumes, while down -v deletes them. Compose manages one Docker host; spreading across hosts, rolling updates and self-healing belong to an orchestrator such as Kubernetes. -->
+
 ### Resource limits and runtime isolation
 Under the hood Docker uses Linux **namespaces** (what a process can see: PIDs, network, mounts) and **cgroups** (how much CPU and memory it may use). There are no limits by default, so one runaway container can starve the host. Set `--memory`, `--cpus` and `--pids-limit`. A container killed for exceeding memory exits with code 137. Beyond that, **capabilities** split root power into small pieces, **seccomp** filters which system calls are allowed, and **AppArmor** restricts which files and resources a program may touch; Docker applies default profiles for both. `--privileged` switches most of this off and should essentially never be used outside special cases.
+
+<!-- simple: By default a container may use as much of the machine as it likes, like a guest with no house rules. Limits are the rules: this much memory, this many processes, no extra powers. If it breaks a limit, the kernel stops it rather than letting it harm its neighbours. -->
+<!-- deep: Memory and CPU limits become cgroup settings. Exceeding the memory limit makes the kernel's OOM killer send SIGKILL, which shows as exit code 137 (128 + 9). --cap-drop=ALL removes Linux capabilities (fine-grained pieces of root power), --read-only makes the root filesystem immutable, no-new-privileges blocks setuid escalation, and --pids-limit stops fork bombs. --privileged switches most of this protection off and gives the container nearly the host's device and kernel access, so treat it as running as root on the host. -->
 
 ## Commands and examples
 ### Install Docker Engine on Ubuntu (official apt repo)
@@ -101,6 +134,23 @@ docker run hello-world                   # smoke test: client -> daemon -> pull 
 ```
 Note: membership of the `docker` group is effectively root on that machine. Only add yourself, not shared accounts.
 
+**Predict first.** Before you run it: the last line is `docker run hello-world`. Which three places does Docker talk to or pull from to make that print its greeting? <details><summary>Check your prediction</summary>The CLI sends the request to the local daemon, the daemon sees there is no <code>hello-world</code> image locally and pulls it from the registry (Docker Hub), then it creates and runs a container that prints the message and exits. Not run here: Docker is not available in this workspace.</details>
+
+**Trace it.**
+1. <code>apt-get update</code> and the key and repo lines let apt trust and see Docker's own package source.
+2. The <code>apt-get install</code> line adds the daemon (<code>docker-ce</code>), the CLI, containerd, Buildx and the Compose plugin.
+3. <code>systemctl enable --now docker</code> starts the daemon now and at every boot.
+4. <code>usermod -aG docker</code> lets your user reach the daemon socket without sudo (after you log out and in).
+5. <code>hello-world</code> proves the whole path: client, daemon, pull, run.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo systemctl ___ --now docker
+sudo usermod -aG ___ "$USER"
+docker run ___
+```
+<details><summary>Check the blanks</summary><code>enable</code>, <code>docker</code>, <code>hello-world</code></details>
+
 ### Run, inspect and clean up containers
 The everyday lifecycle commands.
 ```bash
@@ -116,6 +166,22 @@ docker run --rm -it ubuntu:24.04 bash            # --rm deletes the container on
 docker container prune                           # remove all stopped containers
 ```
 
+**Predict first.** You run `docker run -d --name web -p 8080:80 nginx:1.27` and then `docker exec -it web sh`, and type `exit`. Is the web container still running? <details><summary>Check your prediction</summary>Yes. <code>exit</code> ends only the extra shell that <code>exec</code> started. The main process (nginx) is still PID 1, so <code>docker ps</code> still lists it. <code>docker stop web</code> is what ends it. Not run here.</details>
+
+**Trace it.**
+1. <code>run -d</code> starts nginx in the background and maps host port 8080 to container port 80.
+2. <code>ps</code> lists running containers, <code>ps -a</code> includes stopped ones.
+3. <code>exec</code> starts a second process inside the same container; leaving it does not touch the first.
+4. <code>stop</code> sends SIGTERM, then SIGKILL after 10 seconds; <code>rm</code> deletes the stopped container.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run ___ --name web -p 8080:80 nginx:1.27
+docker ___ web
+docker rm web
+```
+<details><summary>Check the blanks</summary><code>-d</code> and <code>stop</code></details>
+
 ### Pull, list and remove images
 Images accumulate quickly; learn to see and trim them.
 ```bash
@@ -127,6 +193,22 @@ docker image prune                # remove dangling images
 docker system df                  # how much disk Docker uses
 docker system prune -a            # CAREFUL: removes ALL unused images, networks, stopped containers
 ```
+
+**Predict first.** Predict: you run `docker rmi ubuntu:24.04` while a stopped container still uses that image. Does it succeed? <details><summary>Check your prediction</summary>It fails with an error that the image is in use by a container, even a stopped one. Remove the container first, or force it with <code>-f</code>. Not run here.</details>
+
+**Trace it.**
+1. <code>pull</code> downloads the layers of one tag; always pin a tag rather than relying on <code>latest</code>.
+2. <code>images</code> and <code>history</code> show sizes, and which layer added how much.
+3. <code>rmi</code> and <code>image prune</code> remove images; an image used by any container is protected.
+4. <code>system df</code> shows disk used; <code>system prune -a</code> removes everything unused, so read the warning first.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ ubuntu:24.04
+docker ___ node:22-alpine
+docker system ___
+```
+<details><summary>Check the blanks</summary><code>pull</code>, <code>history</code>, <code>df</code></details>
 
 ### A Dockerfile for a Node API (cached, non-root)
 When you containerise an app: copy manifests first for caching, install, copy source, drop privileges.
@@ -151,6 +233,26 @@ docker build -t myapi:1.0.0 .    # the final "." is the build context
 docker run -d --name api -p 3000:3000 myapi:1.0.0
 ```
 
+**Predict first.** You edit one line in <code>server.js</code> and rebuild. Which instruction is the first to run again instead of using the cache: `RUN npm ci`, or `COPY . .`? <details><summary>Check your prediction</summary><code>COPY . .</code>. The manifests (<code>package*.json</code>) did not change, so <code>COPY package*.json</code> and <code>RUN npm ci</code> come from the cache. The source copy sees a changed file, misses the cache, and everything after it reruns. Not run here.</details>
+
+**Trace it.**
+1. <code>FROM</code> picks the base image; <code>WORKDIR</code> sets where later lines run.
+2. The manifest copy plus <code>npm ci</code> make a layer that only changes when dependencies change.
+3. <code>COPY . .</code> comes last among the heavy steps so code edits do not trigger a reinstall.
+4. <code>USER node</code> drops root before the app starts; <code>CMD</code> in exec form starts node as PID 1.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY ___ ./
+RUN npm ci --omit=dev
+COPY . .
+___ node
+CMD ["node", "server.js"]
+```
+<details><summary>Check the blanks</summary><code>package*.json</code> and <code>USER</code></details>
+
 ### .dockerignore
 Always add one beside the Dockerfile so secrets and junk never enter the build context.
 ```text
@@ -164,6 +266,23 @@ Dockerfile
 docker-compose*
 compose*.yaml
 ```
+
+**Predict first.** You have a `.env` file with a database password and no `.dockerignore`. Your Dockerfile contains `COPY . .`. Where does the password end up? <details><summary>Check your prediction</summary>Inside the image, in the layer made by <code>COPY . .</code>. Anyone who can pull the image can read it. Listing <code>.env</code> in <code>.dockerignore</code> keeps it out of the build context altogether. Not run here.</details>
+
+**Trace it.**
+1. Docker reads <code>.dockerignore</code> before sending the context to the builder.
+2. Each listed name or pattern is left out, so <code>COPY . .</code> cannot copy it.
+3. Excluding <code>node_modules</code> and <code>.git</code> also makes the context small and the build faster.
+4. Excluding <code>.env</code> and <code>*.log</code> keeps secrets and noise out of every layer.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+node_modules
+.git
+___
+*.log
+```
+<details><summary>Check the blanks</summary><code>.env</code></details>
 
 ### Multi-stage build for a React/Vite front end served by Nginx
 Build with Node, ship only static files on Nginx.
@@ -190,6 +309,26 @@ docker build --build-arg VITE_API_URL=/api -t shop-ui:1.0.0 .
 docker images shop-ui          # compare size with a single-stage node build
 ```
 
+**Predict first.** After this build, does the final image contain `node`, `npm` and your source code? <details><summary>Check your prediction</summary>No. The final stage starts from <code>nginx:1.27-alpine</code> and only receives <code>/app/dist</code> through <code>COPY --from=build</code>. The Node stage and its tools are discarded. Not run here.</details>
+
+**Trace it.**
+1. The first <code>FROM ... AS build</code> stage installs dependencies and runs <code>npm run build</code>, producing <code>/app/dist</code>.
+2. <code>ARG</code> and <code>ENV</code> bake the API URL into the bundle at build time.
+3. The second <code>FROM</code> starts a fresh image: nothing from stage one is in it yet.
+4. <code>COPY --from=build</code> pulls just the built files into the Nginx web root.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY . .
+RUN npm ci && npm run build
+
+FROM nginx:1.27-alpine
+COPY --from=___ /app/dist /usr/share/nginx/html
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
+
 ### Multi-stage Go on scratch (smallest possible)
 For static binaries the final image can be almost empty.
 ```dockerfile
@@ -205,6 +344,27 @@ COPY --from=build /app /app
 USER 65534:65534
 ENTRYPOINT ["/app"]
 ```
+
+**Predict first.** Why must this Go binary be built with `CGO_ENABLED=0` before it can run on `scratch`? <details><summary>Check your prediction</summary>A normal Go build can link against the system C library, which does not exist in an empty image. With <code>CGO_ENABLED=0</code> the binary is fully static and needs nothing else, so it starts. Not run here.</details>
+
+**Trace it.**
+1. The <code>golang</code> stage compiles the program into one static file, <code>/app</code>.
+2. <code>FROM scratch</code> starts with nothing: no shell, no libc, no package manager.
+3. <code>COPY --from=build</code> puts the single binary in.
+4. <code>USER 65534:65534</code> uses a numeric ID because there is no <code>/etc/passwd</code> to look names up in.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+FROM golang:1.23 AS build
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=___ go build -o /app .
+
+FROM ___
+COPY --from=build /app /app
+ENTRYPOINT ["/app"]
+```
+<details><summary>Check the blanks</summary><code>0</code> and <code>scratch</code></details>
 
 ### Distroless runtime stage
 Keep a language runtime but drop the shell and package manager.
@@ -226,6 +386,23 @@ CMD ["server.js"]
 docker run --rm -it --entrypoint sh myapi-distroless   # fails by design: no shell
 ```
 
+**Predict first.** The last command tries to open a shell with `docker run --rm -it --entrypoint sh myapi-distroless`. What do you expect, and is that a bug? <details><summary>Check your prediction</summary>It fails because there is no <code>sh</code> in the image. That is by design: no shell means an attacker who gets in has far fewer tools. Not run here.</details>
+
+**Trace it.**
+1. The build stage uses <code>node:22-slim</code> and installs production dependencies.
+2. The final stage is the distroless Node image, which ships a Node runtime but no shell or package manager.
+3. <code>COPY --from=build</code> brings the app in; the image's entrypoint is already <code>node</code>.
+4. <code>CMD ["server.js"]</code> is just the script name handed to that entrypoint.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+FROM gcr.io/distroless/nodejs22-debian12:nonroot
+WORKDIR /app
+COPY --from=___ /build /app
+CMD ["___"]
+```
+<details><summary>Check the blanks</summary><code>build</code> and <code>server.js</code></details>
+
 ### Volumes: prove data survives a container
 Use a named volume for anything that must persist.
 ```bash
@@ -241,6 +418,21 @@ docker run --rm -v demo-data:/d -v "$PWD":/backup alpine \
   tar czf /backup/demo-data.tgz -C /d .            # simple backup of a volume
 ```
 
+**Predict first.** You remove `db1` with `docker rm -f db1`, then start `db2` on the same named volume. Is the database data still there? <details><summary>Check your prediction</summary>Yes. The data lives in the volume <code>demo-data</code>, not in the container's writable layer, so removing the container leaves it intact and <code>db2</code> finds it. Not run here.</details>
+
+**Trace it.**
+1. <code>volume create</code> makes a named volume managed by Docker.
+2. <code>-v demo-data:/var/lib/postgresql/data</code> plugs it into Postgres' data directory.
+3. <code>rm -f db1</code> deletes the container but not the volume.
+4. <code>db2</code> mounts the same volume, so the old data is attached again; <code>volume inspect</code> shows where it lives on the host.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker volume ___ demo-data
+docker run -d --name db1 -v ___:/var/lib/postgresql/data -e POSTGRES_PASSWORD=devonly postgres:16-alpine
+```
+<details><summary>Check the blanks</summary><code>create</code> and <code>demo-data</code></details>
+
 ### Bind mount for live development
 Edit on the host, see changes in the container, but keep the container's own node_modules.
 ```bash
@@ -252,6 +444,23 @@ docker run -d --name devapi -p 3000:3000 \
   myapi:dev
 docker run --rm -v "$(pwd)":/app:ro alpine ls /app   # :ro = read-only mount
 ```
+
+**Predict first.** The second `-v /app/node_modules` line looks odd. What goes wrong if you leave it out and your host folder has no `node_modules`? <details><summary>Check your prediction</summary>The host folder is mounted over <code>/app</code> and hides the <code>node_modules</code> that the image installed, so the app cannot find its dependencies. The anonymous volume keeps the container's own copy visible. Not run here.</details>
+
+**Trace it.**
+1. <code>-v "$(pwd)":/app</code> maps your project folder over <code>/app</code>, so edits show in the container at once.
+2. That mount also hides everything the image had at <code>/app</code>.
+3. <code>-v /app/node_modules</code> is a more specific mount that wins for that path.
+4. The last line shows <code>:ro</code>, a read-only mount, which the container cannot write through.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name devapi -p 3000:3000 \
+  -v "$(pwd)":/app \
+  -v /app/___ \
+  myapi:dev
+```
+<details><summary>Check the blanks</summary><code>node_modules</code></details>
 
 ### Networks: DNS by name and isolation
 Prefer user-defined bridges; they give name resolution and isolate groups of containers.
@@ -265,6 +474,22 @@ docker run --rm --network appnet alpine ping -c1 -W1 secret                # fai
 docker network inspect appnet                        # subnet and attached containers
 docker network ls
 ```
+
+**Predict first.** Container `cache` is on network `appnet`. A new container on `appnet` runs `redis-cli -h cache ping`. A container on `isolated` runs `ping secret`. Predict each result. <details><summary>Check your prediction</summary>The first prints <code>PONG</code>: both containers are on the same user-defined network, so the name <code>cache</code> resolves. The second cannot reach <code>secret</code> on a different network and fails. Not run here.</details>
+
+**Trace it.**
+1. <code>network create appnet</code> makes a user-defined bridge with built-in DNS.
+2. <code>--network appnet</code> attaches the Redis container, named <code>cache</code>.
+3. The client resolves <code>cache</code> to Redis' IP through Docker's DNS and gets PONG.
+4. A container on another network has no route and no name entry, so it fails by design.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker network ___ appnet
+docker run -d --name cache --___ appnet redis:7-alpine
+docker run --rm --network appnet redis:7-alpine redis-cli -h ___ ping
+```
+<details><summary>Check the blanks</summary><code>create</code>, <code>network</code>, <code>cache</code></details>
 
 ### Compose file: API + Postgres + Redis with healthchecks
 One file, one network, one persistent volume. Save as `compose.yaml`.
@@ -310,6 +535,26 @@ echo 'DB_PASSWORD=change-me-locally' > .env && echo '.env' >> .gitignore
 docker compose config            # validate and print the merged file with variables filled in
 ```
 
+**Predict first.** The API says `condition: service_healthy` for `db` and `service_started` for `cache`. If Postgres takes 20 seconds to be ready, what does the API do? <details><summary>Check your prediction</summary>Compose waits until the database's healthcheck (<code>pg_isready</code>) passes before starting the API. It does not wait for Redis to be ready, only to have started. Not run here.</details>
+
+**Trace it.**
+1. Each service block defines an image or build, its environment and its dependencies.
+2. Host names in the connection strings (<code>db</code>, <code>cache</code>) are the service names, resolved by the project network.
+3. <code>healthcheck</code> on <code>db</code> runs <code>pg_isready</code> every 5 seconds until it passes.
+4. Only the API publishes a port, bound to <code>127.0.0.1</code>; the database has no <code>ports</code>, so only containers on the network can reach it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```yaml
+services:
+  api:
+    depends_on:
+      db:
+        condition: ___
+    ports:
+      - "___:3000:3000"
+```
+<details><summary>Check the blanks</summary><code>service_healthy</code> and <code>127.0.0.1</code></details>
+
 ### Compose daily commands
 ```bash
 docker compose up -d --build      # build changed images and start everything detached
@@ -321,6 +566,22 @@ docker compose stop api && docker compose rm -f api && docker compose up -d api 
 docker compose down               # stop and remove containers and the network, KEEP volumes
 docker compose down -v            # also deletes volumes: this destroys your database data
 ```
+
+**Predict first.** Which is more dangerous, `docker compose down` or `docker compose down -v`, and what do you lose with the second? <details><summary>Check your prediction</summary><code>down -v</code>. Both remove containers and the network, but <code>-v</code> also deletes the named volumes, so a database's data is gone. Not run here.</details>
+
+**Trace it.**
+1. <code>up -d --build</code> rebuilds changed images and starts all services in the background.
+2. <code>ps</code> and <code>logs -f</code> show status and follow a service's output.
+3. <code>exec</code> runs a command inside a running service.
+4. <code>down</code> keeps your volumes; <code>down -v</code> destroys them.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker compose up ___ --build
+docker compose logs -f ___
+docker compose down
+```
+<details><summary>Check the blanks</summary><code>-d</code> and a service name such as <code>api</code></details>
 
 ### Dev and prod overrides with multiple files
 One base file plus small override files; later files win.
@@ -342,6 +603,21 @@ services:
 docker compose up -d                                          # base + override.yaml (dev)
 docker compose -f compose.yaml -f compose.prod.yaml up -d     # explicit prod: only these two files
 ```
+
+**Predict first.** You run plain `docker compose up -d` in a folder with `compose.yaml` and `compose.override.yaml`. Which files are used? <details><summary>Check your prediction</summary>Both. Compose reads <code>compose.override.yaml</code> automatically and merges it over the base file, so development settings apply. Not run here.</details>
+
+**Trace it.**
+1. The base <code>compose.yaml</code> holds what is the same everywhere.
+2. <code>compose.override.yaml</code> adds dev-only settings: a dev build target, live reload and a bind mount.
+3. Plain <code>up</code> merges the two with the override winning.
+4. For production you name the files yourself with <code>-f</code>, so the dev override is not loaded.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker compose up -d
+docker compose ___ compose.yaml -f ___ up -d
+```
+<details><summary>Check the blanks</summary><code>-f</code> and <code>compose.prod.yaml</code></details>
 
 ### Nginx reverse proxy in front of the app
 One public entry point; services stay private on the Compose network.
@@ -374,6 +650,23 @@ server {
     depends_on: [api, frontend]
 ```
 
+**Predict first.** A browser requests `/api/users`. Nginx has `location /api/ { proxy_pass http://api:3000/; }`. What path does the API receive? <details><summary>Check your prediction</summary><code>/users</code>. The trailing slash on <code>proxy_pass</code> replaces the matched <code>/api/</code> prefix. Without the slash the API would receive <code>/api/users</code>. Not run here.</details>
+
+**Trace it.**
+1. The proxy is the only service with a published port (80).
+2. <code>location /</code> forwards to the front end by service name; <code>location /api/</code> forwards to the API.
+3. Docker DNS turns <code>api</code> and <code>frontend</code> into container IPs.
+4. <code>X-Real-IP</code> and related headers pass the client's address through, otherwise the app sees only Nginx.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```nginx
+location /api/ {
+  proxy_pass http://___:3000/;
+  proxy_set_header ___ $remote_addr;
+}
+```
+<details><summary>Check the blanks</summary><code>api</code> and <code>X-Real-IP</code></details>
+
 ### Registry: tag, push and pull
 Same image plus same tag means identical layers everywhere. A self-hosted registry is free for practice.
 ```bash
@@ -388,6 +681,21 @@ docker push localhost:5000/myapi:1.0.0
 curl -s http://localhost:5000/v2/_catalog      # {"repositories":["myapi"]}
 ```
 
+**Predict first.** You run `docker push myapi:1.0.0` without tagging it first. What happens? <details><summary>Check your prediction</summary>It fails or tries to push to Docker Hub's default namespace without permission, because the image name has no registry or user prefix. A registry needs a name like <code>youruser/myapi:1.0.0</code> or <code>localhost:5000/myapi:1.0.0</code>. Not run here.</details>
+
+**Trace it.**
+1. <code>tag</code> gives the same image a second, registry-qualified name; no data is copied.
+2. <code>login</code> authenticates; an access token is safer than a password.
+3. <code>push</code> uploads only the layers the registry does not already have.
+4. The local <code>registry:2</code> container lets you rehearse the whole flow without an account.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ myapi:1.0.0 localhost:5000/myapi:1.0.0
+docker ___ localhost:5000/myapi:1.0.0
+```
+<details><summary>Check the blanks</summary><code>tag</code> and <code>push</code></details>
+
 ### Scan an image for vulnerabilities
 Scanning is a gate only when a non-zero exit code fails the build.
 ```bash
@@ -399,6 +707,21 @@ docker scout quickview myapi:1.0.0       # Docker Scout (docker scan is deprecat
 docker run --rm -v "$PWD":/w -w /w aquasec/trivy:latest config .   # also lint Dockerfile/Compose misconfigurations
 ```
 Mounting the Docker socket into a container is itself risky (see Security notes); do it only for trusted tools on a dev box. In CI, install Trivy on the runner or use its official action instead.
+
+**Predict first.** The Trivy command uses `--severity HIGH,CRITICAL --exit-code 1`. What does your CI pipeline see if the image has one CRITICAL finding? <details><summary>Check your prediction</summary>A non-zero exit code (1), so the step fails and the pipeline stops. Without <code>--exit-code 1</code> the scan would print the findings and still exit 0, so nothing would be blocked. Not run here.</details>
+
+**Trace it.**
+1. Trivy inspects the image's packages and reports known CVEs.
+2. <code>--severity</code> keeps only HIGH and CRITICAL findings.
+3. <code>--exit-code 1</code> makes any such finding return 1.
+4. <code>echo $?</code> shows that code, which a CI job reads to pass or fail.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code ___ myapi:1.0.0
+echo ___
+```
+<details><summary>Check the blanks</summary><code>1</code> and <code>$?</code></details>
 
 ### Hardened docker run
 Even if an attacker gets inside, these flags limit what they can do.
@@ -419,6 +742,25 @@ docker inspect hardened --format 'mem={{.HostConfig.Memory}} pids={{.HostConfig.
 docker run --rm --memory=20m alpine sh -c 'tail /dev/zero'; echo "exit=$?"   # OOM-killed: exit=137
 ```
 
+**Predict first.** In the final line `--memory=20m` runs `tail /dev/zero`, which keeps allocating memory. What exit code do you expect? <details><summary>Check your prediction</summary><code>137</code>. The kernel kills the process when it passes the limit with SIGKILL (signal 9), and 128 + 9 is 137. Not run here.</details>
+
+**Trace it.**
+1. <code>--user</code> runs as a non-root numeric user.
+2. <code>--read-only</code> with <code>--tmpfs /tmp</code> makes the filesystem immutable except for a RAM scratch area.
+3. <code>--cap-drop=ALL</code> and <code>no-new-privileges</code> remove special powers.
+4. <code>--pids-limit</code>, <code>--memory</code> and <code>--cpus</code> cap what a runaway process can consume.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name hardened \
+  --read-only --tmpfs /tmp \
+  --cap-drop=___ \
+  --security-opt=no-new-privileges \
+  --memory=___ \
+  myapi:1.0.0
+```
+<details><summary>Check the blanks</summary><code>ALL</code> and a size such as <code>256m</code></details>
+
 ### Healthcheck in a Dockerfile and a build with BuildKit cache
 Let Docker know whether the app is actually serving, and speed up repeat builds.
 ```dockerfile
@@ -438,6 +780,21 @@ docker build -t myapi:1.0.1 .          # BuildKit is the default builder in curr
 docker ps --format 'table {{.Names}}\t{{.Status}}'   # shows (healthy) after the first passing check
 ```
 
+**Predict first.** A container's main process is running but the `/health` URL returns an error. What does `docker ps` show in the status column? <details><summary>Check your prediction</summary>After the configured retries fail, the status changes to <code>(unhealthy)</code> even though the container is still running. Before the first check passes it shows <code>(health: starting)</code>. Not run here.</details>
+
+**Trace it.**
+1. <code>HEALTHCHECK</code> runs the given command on a timer inside the container.
+2. Exit code 0 means healthy; non-zero counts as a failure.
+3. After <code>--retries</code> failures in a row, Docker marks the container unhealthy.
+4. <code>--mount=type=cache</code> keeps the npm download cache between builds, making repeat installs quicker.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+HEALTHCHECK --interval=15s --timeout=3s --___=3 \
+  CMD wget -qO- http://127.0.0.1:3000/health || exit ___
+```
+<details><summary>Check the blanks</summary><code>retries</code> and <code>1</code></details>
+
 ### Pass a secret at build time without leaving it in the image
 Never `COPY .env` or `ARG TOKEN`: both stay in image history. Use a BuildKit secret mount instead.
 ```dockerfile
@@ -451,6 +808,21 @@ echo "s3cr3t" > npm_token.txt
 docker build --secret id=npm_token,src=npm_token.txt -t secret-demo .
 docker history secret-demo --no-trunc | grep -c s3cr3t   # 0 = the secret is not in any layer
 ```
+
+**Predict first.** The last command counts how many times `s3cr3t` appears in the image history. What number do you expect, and what would it be with `ARG TOKEN=s3cr3t`? <details><summary>Check your prediction</summary><code>0</code> with a secret mount, because the file exists only during that one step and is not stored in a layer. With <code>ARG</code> the value is recorded in the build history, so the count would be above zero. Not run here.</details>
+
+**Trace it.**
+1. The secret file stays on your machine, outside the build context.
+2. <code>docker build --secret id=npm_token,src=...</code> offers it to the build under an ID.
+3. <code>RUN --mount=type=secret,id=npm_token</code> mounts it at <code>/run/secrets/npm_token</code> for that step only.
+4. When the step ends, the mount is gone; <code>docker history</code> finds nothing to match.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```dockerfile
+RUN --mount=type=___,id=npm_token \
+    TOKEN=$(cat /run/secrets/___)
+```
+<details><summary>Check the blanks</summary><code>secret</code> and <code>npm_token</code></details>
 
 ## Try it
 ### Lab 1: First containers and port publishing
@@ -706,6 +1078,34 @@ Goal: take a small Node API with a Redis visit counter from source to a scanned 
 - [x] It grants all capabilities and weakens isolation, risking host takeover
 - [ ] It disables logging
 > A privileged container can access host devices and bypass most isolation features, so compromise can lead to host compromise.
+
+### Recall (Linux): a container is started by `docker run`. At the operating-system level, what is it?
+- [x] An ordinary Linux process isolated with namespaces and limited with cgroups
+- [ ] A full virtual machine with its own kernel
+- [ ] A zip file of the application
+- [ ] A special kind of disk partition
+> Containers share the host kernel. Namespaces control what the process can see; cgroups control what it can use. This is why they start so fast.
+
+### Recall (Networking): which pair is a correct way to describe a port mapping `-p 8080:80`?
+- [x] Host port 8080 forwards to container port 80
+- [ ] Container port 8080 forwards to host port 80
+- [ ] Both containers use port 8080
+- [ ] It opens port 80 on the internet
+> The left number is the host side and the right number is the container side. Remember it as "outside:inside".
+
+### Recall (Linux): a process ends with exit code 137. Which signal killed it?
+- [x] SIGKILL (9), commonly from the out-of-memory killer
+- [ ] SIGTERM (15), a polite stop
+- [ ] SIGINT (2), Ctrl+C
+- [ ] SIGHUP (1), a closed terminal
+> Exit codes above 128 mean "killed by signal (code minus 128)". 137 is 128 + 9, which is SIGKILL.
+
+### Recall (Linux): why does `docker stop` work best when your app is the container's PID 1 started in exec form?
+- [x] SIGTERM goes straight to your app so it can shut down cleanly
+- [ ] It makes the image smaller
+- [ ] It lets the container use more CPU
+- [ ] It stops Docker from writing logs
+> Signals are delivered to PID 1. A shell wrapper may not pass them on, so the container waits and is force-killed after the timeout.
 
 ## Cheat sheet
 | Command / term | What it does |

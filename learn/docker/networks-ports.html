@@ -29,9 +29,12 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Networking, DNS and published ports</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Containers on the same user-made network are like people on the same office floor with a name directory: you can reach 'db' by name. Publishing a port with -p is like opening a door from the street to one room. Without it, nothing outside the host can knock. The two ideas are separate: names work between containers, published ports work from outside.</p></div>
 <div class="lead"><p>A container has its own network namespace: it can reach the internet, but nothing outside can reach in until you <strong>publish</strong> a port with <code>-p HOST:CONTAINER</code> (left is the host, right is the container). Each host port can be mapped once. Inside the container the app must listen on <code>0.0.0.0</code>, not <code>127.0.0.1</code>, or the published port will not work. Configuration goes in through environment variables (<code>-e KEY=value</code> or <code>--env-file</code>), not baked into the image. On a cloud VM you also need the provider's firewall (for example an AWS security group) to allow the port.</p>
-<p>Docker ships with <code>bridge</code> (the default), <code>host</code> (shares the host's network stack, no isolation, no port mapping), <code>none</code>, plus <code>overlay</code> (multi-host, Swarm) and <code>macvlan</code> (container looks like a physical device on the LAN). The <strong>default</strong> bridge <code>docker0</code> (172.17.0.0/16) has <strong>no name-based DNS</strong>. A <strong>user-defined bridge</strong> (and every Compose project network) gives built-in DNS, so containers reach each other by name, for example <code>http://api:3000</code>. Inside a container <code>localhost</code> means that container itself, so a front end calling <code>localhost:5000</code> fails; use the service name. Containers on different user-defined networks cannot talk to each other, which is how you isolate a database so only the API can reach it.</p></div>
+<p>Docker ships with <code>bridge</code> (the default), <code>host</code> (shares the host's network stack, no isolation, no port mapping), <code>none</code>, plus <code>overlay</code> (multi-host, Swarm) and <code>macvlan</code> (container looks like a physical device on the LAN). The <strong>default</strong> bridge <code>docker0</code> (172.17.0.0/16) has <strong>no name-based DNS</strong>. A <strong>user-defined bridge</strong> (and every Compose project network) gives built-in DNS, so containers reach each other by name, for example <code>http://api:3000</code>. Inside a container <code>localhost</code> means that container itself, so a front end calling <code>localhost:5000</code> fails; use the service name. Containers on different user-defined networks cannot talk to each other, which is how you isolate a database so only the API can reach it.</p>
+<!-- simple: Containers on the same user-made network are like people on the same office floor with a name directory: you can reach 'db' by name. Publishing a port with -p is like opening a door from the street to one room. Without it, nothing outside the host can knock. The two ideas are separate: names work between containers, published ports work from outside. -->
+<!-- deep: A user-defined bridge network gets an embedded DNS server at 127.0.0.11 inside each container, which resolves container and Compose service names; the default bridge has no such DNS. -p host:container installs NAT (iptables or nftables) rules from the host port to the container's IP and port, and Docker adds those rules itself, bypassing typical ufw rules, so a bare -p 5432:5432 can expose a database to the network. Binding to 127.0.0.1 limits it to the machine. EXPOSE only records intent in the image metadata. --></div>
 <p>A container is like a flat inside a locked building. Residents can phone out, but visitors cannot walk in until the building manager opens a door. Publishing a port is opening that door.</p>
 <p>By default a container can reach the internet, but nothing outside can reach it. The flag <code>-p HOST:CONTAINER</code> publishes a port: the left number is on your host, the right number is inside the container. The app must listen on <code>0.0.0.0</code>, not <code>127.0.0.1</code>, or the forwarded traffic never reaches it. On a cloud server, the provider's firewall must allow the port too.</p>
 <p>The default <code>bridge</code> network has no name lookup. A <strong>user-defined bridge</strong>, and every Compose project network, has built-in DNS, so a container can call <code>http://api:3000</code> by name. Inside a container, <code>localhost</code> means that very container, which is why a front end calling <code>localhost:5000</code> fails.</p>
@@ -62,6 +65,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>A user-defined bridge network gets an embedded DNS server at 127.0.0.11 inside each container, which resolves container and Compose service names; the default bridge has no such DNS. -p host:container installs NAT (iptables or nftables) rules from the host port to the container's IP and port, and Docker adds those rules itself, bypassing typical ufw rules, so a bare -p 5432:5432 can expose a database to the network. Binding to 127.0.0.1 limits it to the machine. EXPOSE only records intent in the image metadata.</p></div>
 <p class="flow"><b>The animation shows:</b> Browser → Nginx :80 → Docker DNS → api :3000 → db :5432. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Networks: DNS by name and isolation</h3><p>Prefer user-defined bridges; they give name resolution and isolate groups of containers.</p>
@@ -74,6 +78,18 @@ docker run --rm --network appnet alpine ping -c1 -W1 secret                # fai
 docker network inspect appnet                        # subnet and attached containers
 docker network ls
 </code></pre>
+<p><strong>Predict first.</strong> Container <code>cache</code> is on network <code>appnet</code>. A new container on <code>appnet</code> runs <code>redis-cli -h cache ping</code>. A container on <code>isolated</code> runs <code>ping secret</code>. Predict each result. <details><summary>Check your prediction</summary>The first prints <code>PONG</code>: both containers are on the same user-defined network, so the name <code>cache</code> resolves. The second cannot reach <code>secret</code> on a different network and fails. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>network create appnet</code> makes a user-defined bridge with built-in DNS.
+2. <code>--network appnet</code> attaches the Redis container, named <code>cache</code>.
+3. The client resolves <code>cache</code> to Redis' IP through Docker's DNS and gets PONG.
+4. A container on another network has no route and no name entry, so it fails by design.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker network ___ appnet
+docker run -d --name cache --___ appnet redis:7-alpine
+docker run --rm --network appnet redis:7-alpine redis-cli -h ___ ping
+</code></pre>
+<details><summary>Check the blanks</summary><code>create</code>, <code>network</code>, <code>cache</code></details>
 <h3>Nginx reverse proxy in front of the app</h3><p>One public entry point; services stay private on the Compose network.</p>
 <pre tabindex="0"><code class="language-nginx"># nginx/default.conf
 server {
@@ -101,6 +117,19 @@ server {
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on: [api, frontend]
 </code></pre>
+<p><strong>Predict first.</strong> A browser requests <code>/api/users</code>. Nginx has <code>location /api/ { proxy_pass http://api:3000/; }</code>. What path does the API receive? <details><summary>Check your prediction</summary><code>/users</code>. The trailing slash on <code>proxy_pass</code> replaces the matched <code>/api/</code> prefix. Without the slash the API would receive <code>/api/users</code>. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The proxy is the only service with a published port (80).
+2. <code>location /</code> forwards to the front end by service name; <code>location /api/</code> forwards to the API.
+3. Docker DNS turns <code>api</code> and <code>frontend</code> into container IPs.
+4. <code>X-Real-IP</code> and related headers pass the client's address through, otherwise the app sees only Nginx.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-nginx">location /api/ {
+  proxy_pass http://___:3000/;
+  proxy_set_header ___ $remote_addr;
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>api</code> and <code>X-Real-IP</code></details>
 <h2>Try it</h2><p>Run <code>docker run -d --name web -p 8080:80 nginx:1.27-alpine</code>, then <code>curl -s localhost:8080 | head -n 4</code>. You see the Nginx welcome page HTML, so the door is open. Remove it with <code>docker rm -f web</code>.</p>
 <h2>Exercise</h2><p>Publish container port 80 on host port 8080.</p><pre tabindex="0"><code>docker run -d ___ 8080:80 nginx:1.27</code></pre><p class="hint">Hint: Host number first, container number second. The flag is a single letter.</p>
 <p class="cta"><a class="btn" href="../../#docker/networks-ports">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -29,14 +29,18 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">3. Linux for DevOps</a></nav>
 <article><h1>Disk, memory and CPU: reading the machine</h1>
-<p class="meta">Module 3 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<p class="meta">Module 3 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>When a server is slow, ask which resource is the bottleneck: disk, memory, processor or the network. Think of a kitchen: too little counter space, too few cooks, or too slow a stove. Measure first, then fix the one that is actually short.</p></div>
 <div class="lead"><p>Load average is the number of processes running or waiting (including in uninterruptible I/O wait) averaged over 1, 5 and 15 minutes. Compare it with your core count (<code>nproc</code>): load 4 on 4 cores is fully busy, on 1 core it is a queue. Read the trend: <code>17, 0.1, 0.0</code> is a brand new spike; <code>2, 20, 15</code> is a spike that is ending.</p>
-<p>In <code>top</code>, check <code>wa</code> (I/O wait) first. High <code>wa</code> means look at disk (or swapping); low <code>wa</code> with low <code>id</code> and high <code>us</code> means a CPU-hungry process. Memory: "free" being small is normal because Linux uses spare RAM as file cache. You have a problem only if "available" is low and swap is heavily used; then the OOM killer may start killing processes (<code>dmesg | grep -i "killed process"</code>). Disk: space (<code>df -h</code>) and inodes (<code>df -i</code>) are separate limits; millions of tiny files can exhaust inodes while space looks free. ext filesystems reserve about 5% for root, so a "100%" disk can still let root clean up.</p></div>
+<p>In <code>top</code>, check <code>wa</code> (I/O wait) first. High <code>wa</code> means look at disk (or swapping); low <code>wa</code> with low <code>id</code> and high <code>us</code> means a CPU-hungry process. Memory: "free" being small is normal because Linux uses spare RAM as file cache. You have a problem only if "available" is low and swap is heavily used; then the OOM killer may start killing processes (<code>dmesg | grep -i "killed process"</code>). Disk: space (<code>df -h</code>) and inodes (<code>df -i</code>) are separate limits; millions of tiny files can exhaust inodes while space looks free. ext filesystems reserve about 5% for root, so a "100%" disk can still let root clean up.</p>
+<!-- simple: When a server is slow, ask which resource is the bottleneck: disk, memory, processor or the network. Think of a kitchen: too little counter space, too few cooks, or too slow a stove. Measure first, then fix the one that is actually short. -->
+<!-- deep: df reports space per filesystem and df -i reports inodes, the file-count budget, which can run out while space remains. du walks directories to find what is big. In free, 'available' is the figure that matters because the kernel uses idle memory as cache and gives it back on demand. Load average counts runnable and waiting tasks, so compare it with the CPU count. In vmstat, nonzero si and so mean swapping, and a high wa means CPUs are waiting on I/O. dmesg shows when the out-of-memory killer ended a process. --></div>
 <p>Think of a doctor with a stethoscope. The doctor listens to the heart, the lungs and the pulse before guessing, because each one points to a different cause. Your server has three vital signs: CPU, memory and disk.</p>
 <p>Start with load average, the number of processes running or waiting, averaged over 1, 5 and 15 minutes. Compare it with your core count from <code>nproc</code>. A load of 4 on 4 cores is fully busy, but on 1 core it is a queue. Read the trend too: <code>17, 0.1, 0.0</code> is a brand new spike, while <code>2, 20, 15</code> is a spike that is ending.</p>
 <p>Open <code>top</code> and look at <code>wa</code> first. High <code>wa</code> means the CPU is waiting on disk or swap. Low <code>wa</code>, low <code>id</code> and high <code>us</code> means a CPU-hungry process.</p>
 <p>For memory, a small 'free' number is normal, because Linux uses spare RAM as cache. Worry only when 'available' is low and swap is busy. Then the OOM killer may start ending processes, and you can find the evidence with <code>dmesg | grep -i "killed process"</code>.</p>
 <p>For disk, space (<code>df -h</code>) and inodes (<code>df -i</code>) are two separate limits. Millions of tiny files can use up inodes while space looks free.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>df reports space per filesystem and df -i reports inodes, the file-count budget, which can run out while space remains. du walks directories to find what is big. In free, 'available' is the figure that matters because the kernel uses idle memory as cache and gives it back on demand. Load average counts runnable and waiting tasks, so compare it with the CPU count. In vmstat, nonzero si and so mean swapping, and a high wa means CPUs are waiting on I/O. dmesg shows when the out-of-memory killer ended a process.</p></div>
 <p class="flow"><b>The animation shows:</b> You → Slow server → uptime and top → Disk or swap → Busy process. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Disk triage</h3><p>Find what fills a disk, and the inode and deleted-file traps.</p>
@@ -48,6 +52,18 @@ sudo journalctl --vacuum-size=200M    # shrink the journal
 sudo truncate -s 0 /var/log/big.log   # empty a log in place, keeps the file open for the writer
 docker system df                      # Docker's share (if installed)
 </code></pre>
+<p><strong>Predict first.</strong> <code>df -h</code> shows 40% free, yet you cannot create a file. Which command do you run next and why? <details><summary>Check your prediction</summary><code>df -i</code>. The filesystem may have run out of inodes (the number of files it can hold) because of millions of tiny files, even though there is plenty of space.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>df -h</code> shows which filesystem is full; <code>df -i</code> shows inode use.
+2. <code>du -xh / --max-depth=1</code> lists the big top-level directories on one filesystem.
+3. <code>du -sh /var/*</code> drills into the largest one.
+4. <code>journalctl --vacuum-size</code> and <code>truncate -s 0</code> free space safely from logs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">df ___
+sudo du -xh / --max-depth=1 2&gt;/dev/null | sort ___ | head
+sudo journalctl --vacuum-size=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>-i</code>, <code>-rh</code>, a size such as <code>200M</code></details>
 <h3>Memory and CPU triage</h3><p>Decide if the box is CPU, memory or I/O bound.</p>
 <pre tabindex="0"><code class="language-bash">uptime                                # compare load with nproc
 free -h                               # read the &quot;available&quot; column, not &quot;free&quot;
@@ -56,6 +72,18 @@ sudo dmesg -T | grep -i &quot;killed process&quot;   # OOM killer evidence
 ps aux --sort=-%mem | head            # biggest memory users
 sudo apt install -y sysstat iotop     # history (sar) and per-process disk I/O
 </code></pre>
+<p><strong>Predict first.</strong> <code>free -h</code> shows only 200 MB in the "free" column but 6 GB in "available". Is the machine in trouble? <details><summary>Check your prediction</summary>No. Linux uses idle memory as cache and gives it back when programs need it. The <code>available</code> column is the number that counts.</details></p>
+<p><strong>Trace it.</strong>
+1. <code>uptime</code> shows load; compare it with <code>nproc</code>.
+2. <code>free -h</code>: read "available", not "free".
+3. <code>vmstat 2 5</code> samples every two seconds; si/so means swapping and wa means waiting on disk.
+4. <code>dmesg | grep -i "killed process"</code> proves the out-of-memory killer acted.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">free -h   # read the ___ column
+vmstat ___ 5
+sudo dmesg -T | grep -i &quot;___ process&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>available</code>, <code>2</code>, <code>killed</code></details>
 <h2>Try it</h2><p>Run <code>uptime</code>, <code>nproc</code>, <code>free -h</code> and <code>df -h /</code>. It worked if you can say whether your load is below your core count and how much memory is 'available'.</p>
 <h2>Exercise</h2><p>Show inode usage instead of block usage.</p><pre tabindex="0"><code>df ___</code></pre><p class="hint">Hint: The letter stands for the word you are checking.</p>
 <p class="cta"><a class="btn" href="../../#linux/reading-the-machine">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

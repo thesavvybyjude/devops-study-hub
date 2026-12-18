@@ -29,8 +29,11 @@
 <main id="main">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">8. Docker &amp; Compose</a></nav>
 <article><h1>Multi-stage builds and slim or distroless images</h1>
-<p class="meta">Module 8 of 68 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A single-stage image ships compilers, package managers and source you only needed to build. A <strong>multi-stage</strong> Dockerfile has several <code>FROM</code> lines; earlier stages build, and the last stage copies only the output with <code>COPY --from=build</code>. Only the final stage becomes the image. Typical results: Node app 400 MB to about 80 MB, Go binary 860 MB to about 2 MB on <code>scratch</code>. Smaller means faster pulls and fewer CVEs. <strong>Distroless</strong> images (gcr.io/distroless) hold only the runtime: no shell, no package manager. Trade-off: debugging is harder (use a <code>:debug</code> tag or <code>docker debug</code>), and versions can lag. Go on <code>scratch</code> needs <code>CGO_ENABLED=0</code> for a static binary. Multi-stage is pointless if the final stage copies the whole previous stage.</p></div>
+<p class="meta">Module 8 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A multi-stage build is a kitchen and a serving tray. You cook in the messy kitchen with every tool, then carry only the finished dish to the tray you serve. The customer never receives your knives or pots. In image terms, the build tools stay in the first stage and only the app goes into the final small image.</p></div>
+<div class="lead"><p>A single-stage image ships compilers, package managers and source you only needed to build. A <strong>multi-stage</strong> Dockerfile has several <code>FROM</code> lines; earlier stages build, and the last stage copies only the output with <code>COPY --from=build</code>. Only the final stage becomes the image. Typical results: Node app 400 MB to about 80 MB, Go binary 860 MB to about 2 MB on <code>scratch</code>. Smaller means faster pulls and fewer CVEs. <strong>Distroless</strong> images (gcr.io/distroless) hold only the runtime: no shell, no package manager. Trade-off: debugging is harder (use a <code>:debug</code> tag or <code>docker debug</code>), and versions can lag. Go on <code>scratch</code> needs <code>CGO_ENABLED=0</code> for a static binary. Multi-stage is pointless if the final stage copies the whole previous stage.</p>
+<!-- simple: A multi-stage build is a kitchen and a serving tray. You cook in the messy kitchen with every tool, then carry only the finished dish to the tray you serve. The customer never receives your knives or pots. In image terms, the build tools stay in the first stage and only the app goes into the final small image. -->
+<!-- deep: Each FROM starts a new stage with its own layers; COPY --from=name copies chosen files out of an earlier stage and everything else is discarded, so the final image contains only what the last stage added. Smaller images pull faster and carry fewer packages, which means fewer CVEs for a scanner to find and fewer tools for an attacker to reuse. scratch is a truly empty base, usable only with static binaries. Distroless images keep the language runtime and CA certificates but have no shell or package manager, so you debug with ephemeral debug containers or a separate debug image. --></div>
 <p>Building a house needs scaffolding, cement mixers and a skip full of waste. Nobody ships those to the buyer. A multi-stage build works the same way: use the heavy tools to build, then hand over only the finished house.</p>
 <p>A single-stage image keeps compilers, package managers and source code that you needed only while building. A <strong>multi-stage</strong> Dockerfile has several <code>FROM</code> lines. Early stages compile or bundle your app. The last stage starts from a small base and uses <code>COPY --from=build</code> to take just the output. Only that final stage becomes the image, and the earlier stages are thrown away.</p>
 <p>The savings are real: a Node front end can drop from about 400 MB to about 80 MB, and a Go program can shrink to about 2 MB on <code>scratch</code>, an empty image. Smaller images pull faster and contain fewer packages that can carry known vulnerabilities (CVEs).</p>
@@ -61,6 +64,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each FROM starts a new stage with its own layers; COPY --from=name copies chosen files out of an earlier stage and everything else is discarded, so the final image contains only what the last stage added. Smaller images pull faster and carry fewer packages, which means fewer CVEs for a scanner to find and fewer tools for an attacker to reuse. scratch is a truly empty base, usable only with static binaries. Distroless images keep the language runtime and CA certificates but have no shell or package manager, so you debug with ephemeral debug containers or a separate debug image.</p></div>
 <p class="flow"><b>The animation shows:</b> Source code → Build stage → dist / binary → Final stage. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Multi-stage build for a React/Vite front end served by Nginx</h3><p>Build with Node, ship only static files on Nginx.</p>
@@ -84,6 +88,22 @@ EXPOSE 80
 <pre tabindex="0"><code class="language-bash">docker build --build-arg VITE_API_URL=/api -t shop-ui:1.0.0 .
 docker images shop-ui          # compare size with a single-stage node build
 </code></pre>
+<p><strong>Predict first.</strong> After this build, does the final image contain <code>node</code>, <code>npm</code> and your source code? <details><summary>Check your prediction</summary>No. The final stage starts from <code>nginx:1.27-alpine</code> and only receives <code>/app/dist</code> through <code>COPY --from=build</code>. The Node stage and its tools are discarded. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The first <code>FROM ... AS build</code> stage installs dependencies and runs <code>npm run build</code>, producing <code>/app/dist</code>.
+2. <code>ARG</code> and <code>ENV</code> bake the API URL into the bundle at build time.
+3. The second <code>FROM</code> starts a fresh image: nothing from stage one is in it yet.
+4. <code>COPY --from=build</code> pulls just the built files into the Nginx web root.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM node:22-alpine AS build
+WORKDIR /app
+COPY . .
+RUN npm ci &amp;&amp; npm run build
+
+FROM nginx:1.27-alpine
+COPY --from=___ /app/dist /usr/share/nginx/html
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h3>Multi-stage Go on scratch (smallest possible)</h3><p>For static binaries the final image can be almost empty.</p>
 <pre tabindex="0"><code class="language-dockerfile">FROM golang:1.23 AS build
 WORKDIR /src
@@ -97,6 +117,23 @@ COPY --from=build /app /app
 USER 65534:65534
 ENTRYPOINT [&quot;/app&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> Why must this Go binary be built with <code>CGO_ENABLED=0</code> before it can run on <code>scratch</code>? <details><summary>Check your prediction</summary>A normal Go build can link against the system C library, which does not exist in an empty image. With <code>CGO_ENABLED=0</code> the binary is fully static and needs nothing else, so it starts. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The <code>golang</code> stage compiles the program into one static file, <code>/app</code>.
+2. <code>FROM scratch</code> starts with nothing: no shell, no libc, no package manager.
+3. <code>COPY --from=build</code> puts the single binary in.
+4. <code>USER 65534:65534</code> uses a numeric ID because there is no <code>/etc/passwd</code> to look names up in.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM golang:1.23 AS build
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=___ go build -o /app .
+
+FROM ___
+COPY --from=build /app /app
+ENTRYPOINT [&quot;/app&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>0</code> and <code>scratch</code></details>
 <h3>Distroless runtime stage</h3><p>Keep a language runtime but drop the shell and package manager.</p>
 <pre tabindex="0"><code class="language-dockerfile">FROM node:22-slim AS build
 WORKDIR /build
@@ -113,6 +150,19 @@ CMD [&quot;server.js&quot;]
 </code></pre>
 <pre tabindex="0"><code class="language-bash">docker run --rm -it --entrypoint sh myapi-distroless   # fails by design: no shell
 </code></pre>
+<p><strong>Predict first.</strong> The last command tries to open a shell with <code>docker run --rm -it --entrypoint sh myapi-distroless</code>. What do you expect, and is that a bug? <details><summary>Check your prediction</summary>It fails because there is no <code>sh</code> in the image. That is by design: no shell means an attacker who gets in has far fewer tools. Not run here.</details></p>
+<p><strong>Trace it.</strong>
+1. The build stage uses <code>node:22-slim</code> and installs production dependencies.
+2. The final stage is the distroless Node image, which ships a Node runtime but no shell or package manager.
+3. <code>COPY --from=build</code> brings the app in; the image's entrypoint is already <code>node</code>.
+4. <code>CMD ["server.js"]</code> is just the script name handed to that entrypoint.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-dockerfile">FROM gcr.io/distroless/nodejs22-debian12:nonroot
+WORKDIR /app
+COPY --from=___ /build /app
+CMD [&quot;___&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code> and <code>server.js</code></details>
 <h2>Try it</h2><p>Build the Go-on-scratch example from the lesson as <code>hello:multi</code>, then run <code>docker images hello</code>. The size column shows a few megabytes, far below a normal golang image.</p>
 <h2>Exercise</h2><p>Copy the built files from the earlier stage named build.</p><pre tabindex="0"><code>COPY ___=build /app/dist /usr/share/nginx/html</code></pre><p class="hint">Hint: It is a COPY flag that names where the files come from.</p>
 <p class="cta"><a class="btn" href="../../#docker/multi-stage-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

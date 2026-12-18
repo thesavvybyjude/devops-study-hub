@@ -1,0 +1,839 @@
+{
+ "pages": [
+  {
+   "concept": "How a router decides: the routing table",
+   "title": "How a router decides: the routing table",
+   "examples": [
+    "A router doing longest-prefix match"
+   ],
+   "body": "A **routing table** is a list of entries: a destination prefix, a next hop (or exit interface) and a **metric**. For each packet the router finds every entry whose prefix contains the destination and picks the one with the **longest prefix** (the most specific), such as /24 beating /16 beating the **default route** 0.0.0.0/0. Only if no entry matches does the packet get dropped and an ICMP 'destination unreachable' go back. The router then lowers the **TTL** by one (discarding the packet at zero, which stops loops), rewrites the Layer 2 header for the next link and sends it.\n\nEntries come from three sources: **connected** networks (the router's own interfaces), **static** routes (typed by an administrator) and **dynamic** protocols. When two sources know the same prefix, the router prefers the lower **administrative distance (AD)**, a trust ranking: connected 0, static 1, OSPF 110, RIP 120, external BGP 20 (typical vendor defaults; check your device). When one protocol has several paths to the same prefix, it picks the lowest **metric**.",
+   "motion": {
+    "title": "How a router decides: the routing table",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Packet arrives",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Match prefixes",
+      "icon": "eye",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Pick longest",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Forward to next hop",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A packet arrives with a destination address.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The router finds every matching prefix.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It chooses the longest one.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which route wins when 10.1.1.0/24 and 10.1.0.0/16 both match?",
+    "code": "winner = '10.1.1.0/___'\nprint(winner)",
+    "answers": [
+     [
+      "24"
+     ]
+    ],
+    "hint": "The longer prefix is more specific."
+   }
+  },
+  {
+   "concept": "Static and default routes",
+   "title": "Static and default routes",
+   "examples": [
+    "Static, default and floating routes on Linux"
+   ],
+   "body": "A **static route** is typed by hand: 'to reach 10.2.0.0/16, send to 192.168.1.2'. It uses almost no resources, is predictable and is easy to secure, so it suits small networks, stub sites with one exit, and single special cases. Its weakness is that it does not adapt: if the next hop dies the route stays in the table pointing at nothing (unless tracked), and every change needs an administrator.\n\nA **default route** (0.0.0.0/0 in IPv4, ::/0 in IPv6) says 'if you know nothing more specific, send it here', which is how nearly every host and edge router reaches the internet. A **floating static route** is a backup: it is configured with a higher administrative distance than the dynamic route, so it sits unused until the preferred route disappears. A **summary** static route covers a block of networks with one entry. On Linux, `ip route` shows and changes the table, and the machine becomes a router once IP forwarding is enabled.",
+   "motion": {
+    "title": "Static and default routes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Destination",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Static route",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Next hop",
+      "icon": "net",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Network reached",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "You name a destination prefix.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "You choose the next hop for it.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The router forwards matching traffic there.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What prefix is the IPv4 default route?",
+    "code": "default = '0.0.0.0/___'\nprint(default)",
+    "answers": [
+     [
+      "0"
+     ]
+    ],
+    "hint": "It matches every address."
+   }
+  },
+  {
+   "concept": "Distance-vector routing: RIP and Bellman-Ford",
+   "title": "Distance-vector routing: RIP and Bellman-Ford",
+   "examples": [
+    "Distance vector and count to infinity"
+   ],
+   "body": "In **distance-vector** routing every router tells its **neighbours** what it knows: for each destination, a distance (metric) and a direction (vector). A router adds the cost of the link to each received distance, keeps the best, and passes on its updated table. This is the **Bellman-Ford** algorithm spread across routers. **RIP** is the classic example: its metric is **hop count**, the maximum is **15** (16 means unreachable), and it sends updates every 30 seconds. It is simple and light but slow to adapt and unsuited to large networks.\n\nThe flaw is **count to infinity**. If a link fails, two neighbours can keep swapping a stale route, each raising the metric by one per round until it reaches the limit. Fixes: **split horizon** (never advertise a route back out of the interface you learned it on), **route poisoning** (advertise a failed route as 16), **poison reverse**, **hold-down timers** and **triggered updates** (send changes immediately). Because routers know only what neighbours tell them, distance-vector is sometimes called 'routing by rumour'.",
+   "motion": {
+    "title": "Distance-vector routing: RIP and Bellman-Ford",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Learn from neighbour",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Add link cost",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Keep best",
+      "icon": "check",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Advertise onward",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A router hears its neighbour's table.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It adds the link cost.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It keeps the best route.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What hop count means 'unreachable' in RIP?",
+    "code": "unreachable = ___\nprint(unreachable)",
+    "answers": [
+     [
+      "16"
+     ]
+    ],
+    "hint": "The maximum usable is 15."
+   }
+  },
+  {
+   "concept": "Link-state routing: OSPF and Dijkstra",
+   "title": "Link-state routing: OSPF and Dijkstra",
+   "examples": [
+    "Link-state SPF and why cost beats hop count"
+   ],
+   "body": "In **link-state** routing every router builds a complete map of the network. Each router floods small announcements (**LSAs**) describing its own links and their **costs** to every other router in its area. All routers then hold the same **link-state database** and each runs **Dijkstra's shortest path first (SPF)** algorithm to build its own tree and routing table. Because everyone works from the same map, link-state converges quickly and cannot count to infinity.\n\n**OSPF** is the standard interior protocol. Its cost is based on bandwidth (reference bandwidth divided by link speed, so faster links cost less), and it has no hop limit. Routers find neighbours with **hello** packets, and on shared segments elect a **designated router (DR)** and backup to reduce chatter. Large networks are split into **areas**, with area 0 as the backbone, so a change in one area does not recalculate the whole network. The price is more memory and CPU, and a more careful design.",
+   "motion": {
+    "title": "Link-state routing: OSPF and Dijkstra",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Hello",
+      "icon": "users",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Flood LSAs",
+      "icon": "net",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Build database",
+      "icon": "db",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Run SPF",
+      "icon": "chart",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Routers find neighbours with hellos.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Each floods its link state.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "All routers hold the same database.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which algorithm do link-state routers run on their database?",
+    "code": "algorithm = '___'   # a shortest-path algorithm named after a Dutch computer scientist\nprint(algorithm)",
+    "answers": [
+     [
+      "Dijkstra"
+     ]
+    ],
+    "hint": "SPF is Dijkstra."
+   }
+  },
+  {
+   "concept": "BGP and the internet",
+   "title": "BGP and the internet",
+   "examples": [
+    "BGP-style best path and a prefix hijack"
+   ],
+   "body": "The internet is thousands of independently run networks called **autonomous systems (AS)**, each with an **AS number**. Inside an AS the operator uses an **interior gateway protocol** (IGP: OSPF, IS-IS, RIP). Between ASes they use an **exterior gateway protocol**, and the one that matters is **BGP** (Border Gateway Protocol, version 4). BGP is a **path-vector** protocol: each advertisement carries the list of ASes it passed through (the **AS path**). A router rejects any route whose AS path contains its own number, which prevents loops, and normally prefers the shortest AS path, after policy settings such as **local preference**.\n\nBGP is about **policy** more than speed: who you buy transit from, who you peer with for free, and what you choose to announce. Because it is built on trust, mistakes and attacks happen: a **route leak** or a **hijack** (announcing prefixes you do not own, often a more-specific one that wins the longest-prefix match) can pull traffic through the wrong place. **RPKI** lets prefix owners sign which AS may originate their routes, and networks filter accordingly. Most organisations only need BGP when they have their own ASN and connect to more than one provider.",
+   "motion": {
+    "title": "BGP and the internet",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Your AS",
+      "icon": "server",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Provider A",
+      "icon": "cloud",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Provider B",
+      "icon": "cloud",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Internet",
+      "icon": "globe",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Your AS announces its prefixes.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "Provider A passes them on, adding its AS number.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "Provider B does the same.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does the BGP AS path prevent?",
+    "code": "prevents = 'routing ___'\nprint(prevents)",
+    "answers": [
+     [
+      "loops"
+     ]
+    ],
+    "hint": "A router rejects a path with its own AS in it."
+   }
+  },
+  {
+   "concept": "Switching techniques, MPLS, delay and MTU",
+   "title": "Switching techniques, MPLS, delay and MTU",
+   "examples": [
+    "Delay, bandwidth-delay product and satellite",
+    "MPLS label switching simulated",
+    "Fragment an IPv4 packet and reassemble it"
+   ],
+   "body": "Networks move data in three styles. **Circuit switching** reserves a dedicated path for the whole call (the old telephone network), with guaranteed capacity but wasted idle time. **Packet switching** splits data into packets that share links. In the **datagram** style each packet carries the full destination address and is routed independently (IP). In the **virtual circuit** style a path is set up first and packets carry a short circuit ID (Frame Relay, ATM). **MPLS** combines both ideas: the ingress router attaches a short **label** based on the destination class, core routers forward by swapping labels using a small table without examining the IP header, and the egress router removes the label. Providers use it for fast forwarding, traffic engineering and VPNs.\n\nPacket delay has four parts: **processing** (header check), **queuing** (waiting for the link), **transmission** (packet size divided by link rate) and **propagation** (distance divided by signal speed, about 200,000 km per second in fibre). Long fat paths need large windows: the **bandwidth-delay product** is rate times round-trip time. Each link has an **MTU**; if a packet is larger, IPv4 routers may **fragment** it (offsets are counted in 8-byte units) unless the **DF** bit is set, in which case they drop it and return an ICMP message. Path MTU discovery uses that message to find the largest size that fits.",
+   "motion": {
+    "title": "Switching techniques, MPLS, delay and MTU",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Ingress adds label",
+      "icon": "doc",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Core swaps label",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Core swaps label",
+      "icon": "gear",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Egress removes label",
+      "icon": "check",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "The ingress router attaches an MPLS label.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "A core router swaps the label.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The next core router swaps it again.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What is propagation delay a function of?",
+    "code": "formula = 'distance / ___'\nprint(formula)",
+    "answers": [
+     [
+      "speed"
+     ]
+    ],
+    "hint": "The signal speed in the medium."
+   }
+  },
+  {
+   "concept": "WAN technologies",
+   "title": "WAN technologies",
+   "examples": [
+    "Delay, bandwidth-delay product and satellite"
+   ],
+   "body": "A **WAN** joins sites across distance, usually by renting service from a provider. Options, from most expensive and predictable to cheapest: a **leased line** (a dedicated point-to-point circuit with guaranteed speed), **MPLS VPN** (a provider-run private network with quality guarantees), **metro Ethernet** (Ethernet services across a city) and **broadband** (DSL, cable, fibre-to-the-home) plus an encrypted **VPN** over the internet. Mobile sites use **4G and 5G cellular**. Remote places use **satellite**: a geostationary satellite adds around 500 to 600 ms of round trip delay by physics, while low-earth-orbit constellations cut that to tens of milliseconds.\n\nTypical WAN layouts are **point-to-point**, **hub-and-spoke** (branches to head office; simple but the hub is a bottleneck and a single point of failure) and **full or partial mesh**. **SD-WAN** adds a software controller that steers traffic across several links (MPLS, broadband, cellular) by application and measured quality. Pick by need: required uptime and speed, latency tolerance, security, who manages it and the monthly bill. Often a pair works best: a main link plus a backup of a different type from a different provider.",
+   "motion": {
+    "title": "WAN technologies",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Branch",
+      "icon": "laptop",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Router",
+      "icon": "gear",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "WAN link",
+      "icon": "globe",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Head office",
+      "icon": "server",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "A branch sends traffic to its router.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "The router picks a WAN link.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "The link crosses the provider network.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "Which WAN type is hardest to use for low-latency work?",
+    "code": "wan = 'geostationary ___'\nprint(wan)",
+    "answers": [
+     [
+      "satellite"
+     ]
+    ],
+    "hint": "Physics adds hundreds of milliseconds."
+   }
+  },
+  {
+   "concept": "Redundancy, QoS and troubleshooting routes",
+   "title": "Redundancy, QoS and troubleshooting routes",
+   "examples": [
+    "Traceroute explained by a simulation",
+    "Real traceroute and route checks on Ubuntu"
+   ],
+   "body": "Reliable routing uses redundancy at several levels: two links to each site, two routers per site sharing a **virtual gateway** with **VRRP or HSRP** (the standby takes over the gateway address when the active one fails), and **ECMP** (equal-cost multipath) to share traffic over several equal paths. Fast failure detection matters as much as having a spare: protocol timers, **BFD** and link-state tracking decide whether failover takes seconds or minutes.\n\n**Quality of Service (QoS)** decides who waits when a link is full. Traffic is **classified** (voice, video, business apps, bulk), **marked** (for example DSCP), then **queued** with priority for delay-sensitive classes. **Policing** drops or marks traffic above a rate, while **shaping** buffers it to smooth the rate. For troubleshooting, work by tool: `ip route get <address>` shows which route the machine will use, `traceroute` or `mtr` shows each hop, and the routing table, protocol neighbours and logs show why. Typical faults are a missing return route, a wrong next hop, an asymmetric path through a stateful firewall, MTU black holes and a flapping link.",
+   "motion": {
+    "title": "Redundancy, QoS and troubleshooting routes",
+    "nodes": [
+     {
+      "id": "n0",
+      "label": "Classify",
+      "icon": "eye",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "n1",
+      "label": "Mark",
+      "icon": "doc",
+      "x": 3,
+      "y": 3
+     },
+     {
+      "id": "n2",
+      "label": "Queue",
+      "icon": "queue",
+      "x": 5,
+      "y": 0.5
+     },
+     {
+      "id": "n3",
+      "label": "Send",
+      "icon": "net",
+      "x": 7,
+      "y": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "n0",
+      "to": "n1"
+     },
+     {
+      "from": "n1",
+      "to": "n2"
+     },
+     {
+      "from": "n2",
+      "to": "n3"
+     }
+    ],
+    "steps": [
+     {
+      "say": "Traffic is classified by type.",
+      "flow": [
+       [
+        "n0",
+        "n1"
+       ]
+      ],
+      "glow": [
+       "n1"
+      ]
+     },
+     {
+      "say": "It is marked with a priority.",
+      "flow": [
+       [
+        "n1",
+        "n2"
+       ]
+      ],
+      "glow": [
+       "n2"
+      ]
+     },
+     {
+      "say": "It waits in a queue that favours urgent traffic.",
+      "flow": [
+       [
+        "n2",
+        "n3"
+       ]
+      ],
+      "glow": [
+       "n3"
+      ]
+     }
+    ]
+   },
+   "activity": "Say it aloud in your own words, then try the matching example or lab.",
+   "exercise": {
+    "q": "What does traceroute use to discover each hop?",
+    "code": "mechanism = 'increasing ___'\nprint(mechanism)",
+    "answers": [
+     [
+      "TTL"
+     ]
+    ],
+    "hint": "Each router decrements it."
+   }
+  }
+ ]
+}
