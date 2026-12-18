@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Architecture: control plane and worker nodes</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The control plane is the management office and the nodes are the workshops. The API server is the only front door.</p></div>
 <div class="lead"><p>The <strong>control plane</strong> decides; the <strong>worker nodes</strong> execute.
 - <strong>kube-apiserver</strong>: the front door. Every request (kubectl, controllers, kubelets) goes through it, and it is where authentication, authorization and admission checks happen. Only it talks to etcd.
 - <strong>etcd</strong>: a consistent key-value store holding all cluster state. It is the thing you back up.
@@ -39,7 +40,9 @@
 - <strong>kubelet</strong> (every node): the node agent; makes the containers match the pod spec and reports health.
 - <strong>kube-proxy</strong> (every node): programs iptables or IPVS rules so a Service's virtual IP reaches a real pod.
 - <strong>Container runtime</strong>: containerd or CRI-O, anything implementing the Container Runtime Interface. Note: Docker as a runtime path (dockershim) was removed in Kubernetes 1.24. Images built with Docker still run fine, because images follow the OCI standard.</p>
-<p>Trace one pod creation to remember it: kubectl, API server, etcd stores it, scheduler picks a node, kubelet asks the runtime to start it, kubelet reports status back.</p></div>
+<p>Trace one pod creation to remember it: kubectl, API server, etcd stores it, scheduler picks a node, kubelet asks the runtime to start it, kubelet reports status back.</p>
+<!-- simple: The control plane is the management office and the nodes are the workshops. The API server is the only front door. -->
+<!-- deep: Control plane: kube-apiserver (front door), etcd (data store), scheduler (places pods), controller-manager (loops). Nodes: kubelet (runs pods), a container runtime and kube-proxy or equivalent networking. --></div>
 <p>Picture a restaurant. The manager takes orders, keeps the books and decides which cook gets which dish. The cooks in the kitchen actually make the food. Kubernetes splits its work the same way.</p>
 <p>The <strong>control plane</strong> is the management side. The <strong>kube-apiserver</strong> is the front door, and every request passes through it. It checks who you are and whether you may do the thing. <strong>etcd</strong> stores the whole cluster state, so it is the part you back up. The <strong>scheduler</strong> picks a node for each new pod. The <strong>controller manager</strong> runs the control loops.</p>
 <p>The <strong>worker nodes</strong> are the kitchen. Each one runs a <strong>kubelet</strong>, the agent that starts containers through a runtime such as containerd and reports health. It also runs <strong>kube-proxy</strong>, which wires Service addresses to real pods.</p>
@@ -76,6 +79,7 @@
 </tbody>
 </table>
 <p>Local tools like minikube and kind pack all of this into one machine for learning. Real clusters are usually managed by EKS, GKE or AKS.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Control plane: kube-apiserver (front door), etcd (data store), scheduler (places pods), controller-manager (loops). Nodes: kubelet (runs pods), a container runtime and kube-proxy or equivalent networking.</p></div>
 <p class="flow"><b>The animation shows:</b> kubectl → API server → etcd → Scheduler → kubelet → containerd → Your pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install kubectl and a local cluster on Ubuntu</h3><p>Use minikube (feature-rich) or kind (Kubernetes inside Docker, great for CI and multi-node). Both are free; the Docker driver needs no VM.</p>
@@ -92,6 +96,16 @@ kubectl get nodes                                       # STATUS should be Ready
 # alternative: kind create cluster --name dev
 echo 'alias k=kubectl' &gt;&gt; ~/.bashrc                     # optional shortcut
 </code></pre>
+<p><strong>Predict first.</strong> What is the difference between minikube and kind? <details><summary>Check your prediction</summary>minikube is feature-rich, and kind runs Kubernetes inside Docker, which suits CI and multi-node tests. Not run here: no Docker or cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Install kubectl.
+2. Install a local cluster.
+3. Start it.
+4. Check nodes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>nodes</code></details>
 <h3>Inspect the cluster</h3><p>Your first look at any cluster.</p>
 <pre tabindex="0"><code class="language-bash">kubectl cluster-info                      # API server and CoreDNS addresses
 kubectl get nodes -o wide                 # nodes, versions, internal IPs
@@ -100,12 +114,32 @@ kubectl get all -n default                # pods, services, deployments, replica
 kubectl config get-contexts               # which cluster and namespace kubectl talks to
 kubectl config set-context --current --namespace=demo   # default to a namespace
 </code></pre>
+<p><strong>Predict first.</strong> Which commands give your first look at any cluster? <details><summary>Check your prediction</summary><code>kubectl cluster-info</code>, <code>get nodes</code> and <code>get pods -A</code>. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Cluster info.
+2. Nodes.
+3. All pods.
+4. Events.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get pods ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>-A</code></details>
 <h3>Production clusters and cleanup</h3><p>minikube, kind, k3s and MicroK8s are for learning and CI. Real clusters are managed (EKS, GKE, AKS) or built with kOps or kubeadm. Cloud clusters cost money every hour, so always delete them.</p>
 <pre tabindex="0"><code class="language-bash">eksctl create cluster --name demo --region eu-west-1 --nodes 2   # BILLABLE: control plane plus EC2 nodes
 aws eks update-kubeconfig --name demo --region eu-west-1         # point kubectl at it
 eksctl delete cluster --name demo --region eu-west-1             # stop the charges (also check load balancers and volumes)
 minikube delete --all                                            # local cleanup, frees RAM and disk
 </code></pre>
+<p><strong>Predict first.</strong> Why are minikube and kind not for production? <details><summary>Check your prediction</summary>They are for learning and CI; real clusters are managed (EKS, GKE, AKS) or built with tools like kOps. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Learn locally.
+2. Choose managed.
+3. Harden.
+4. Clean up.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kind delete ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>cluster</code></details>
 <h2>Try it</h2><p>Run <code>kubectl get pods -A</code> and find the pods in the kube-system namespace. You should see names like etcd, kube-apiserver, kube-proxy and coredns.</p>
 <h2>Exercise</h2><p>Start a single-node local cluster that runs inside Docker.</p><pre tabindex="0"><code>minikube start --driver=___</code></pre><p class="hint">Hint: You already installed this engine in the Docker module.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/architecture">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

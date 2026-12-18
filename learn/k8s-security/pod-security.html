@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Pod Security: securityContext and Pod Security Admission</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A weak pod spec can hand the whole machine to an attacker. securityContext and Pod Security Admission close those doors.</p></div>
 <div class="lead"><p>A container is just a Linux process, and a weak pod spec can hand it the node. The <strong>securityContext</strong> tightens it: <code>runAsNonRoot: true</code>, a numeric <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Avoid <code>privileged: true</code>, <code>hostNetwork</code>, <code>hostPID</code>, and <code>hostPath</code> mounts, which break the container boundary.</p>
-<p><strong>PodSecurityPolicy was removed in Kubernetes 1.25.</strong> Its built-in replacement is <strong>Pod Security Admission (PSA)</strong>, switched on per namespace with labels. Three standard profiles: <code>privileged</code> (no limits), <code>baseline</code> (blocks known escalations) and <code>restricted</code> (current hardening best practice). Three modes: <code>enforce</code> (reject), <code>audit</code> (log) and <code>warn</code> (tell the user). Roll out with <code>warn</code> and <code>audit</code> first, then <code>enforce</code>.</p></div>
+<p><strong>PodSecurityPolicy was removed in Kubernetes 1.25.</strong> Its built-in replacement is <strong>Pod Security Admission (PSA)</strong>, switched on per namespace with labels. Three standard profiles: <code>privileged</code> (no limits), <code>baseline</code> (blocks known escalations) and <code>restricted</code> (current hardening best practice). Three modes: <code>enforce</code> (reject), <code>audit</code> (log) and <code>warn</code> (tell the user). Roll out with <code>warn</code> and <code>audit</code> first, then <code>enforce</code>.</p>
+<!-- simple: A weak pod spec can hand the whole machine to an attacker. securityContext and Pod Security Admission close those doors. -->
+<!-- deep: <code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, read-only root filesystem, dropped capabilities and RuntimeDefault seccomp. Namespace labels enforce baseline or restricted levels. --></div>
 <p>A container is only a Linux process in a costume. A loose pod spec can hand that process the keys to the node. The <strong>securityContext</strong> tightens the costume:</p>
 <ul>
 <li><code>runAsNonRoot: true</code> and a numeric <code>runAsUser</code></li>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>The <code>restricted</code> profile is the current hardening best practice. To roll it out safely, add the warn and audit labels first and read what would break. Fix those workloads, and only then change the label to enforce.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, read-only root filesystem, dropped capabilities and RuntimeDefault seccomp. Namespace labels enforce baseline or restricted levels.</p></div>
 <p class="flow"><b>The animation shows:</b> privileged pod → hardened pod → PSA restricted → Running pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Harden a pod with securityContext</h3><p>A restricted-profile-compatible Deployment. Every field here is a common interview point.</p>
@@ -94,6 +98,18 @@ spec:
         - name: tmp
           emptyDir: {}                       # writable scratch space despite read-only root
 </code></pre>
+<p><strong>Predict first.</strong> Which fields make this pod compatible with the restricted profile? <details><summary>Check your prediction</summary>Non-root, no privilege escalation, dropped capabilities, RuntimeDefault seccomp and a read-only root filesystem. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Set runAsNonRoot.
+2. Block escalation.
+3. Drop capabilities.
+4. Set seccomp.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">securityContext:
+  capabilities:
+    drop: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>ALL</code></details>
 <h3>Enforce Pod Security Admission on a namespace</h3><p>Start in warn and audit mode, then enforce. Labels only; no extra install needed.</p>
 <pre tabindex="0"><code class="language-bash">kubectl create namespace shop
 # Warn and audit first so you can see what would break
@@ -106,6 +122,16 @@ kubectl label namespace shop --overwrite pod-security.kubernetes.io/enforce=rest
 kubectl -n shop run bad --image=nginx:1.27 --privileged
 # Expected: Error ... violates PodSecurity &quot;restricted:latest&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Why start in warn and audit mode before enforce? <details><summary>Check your prediction</summary>You see what would break without blocking anything, then enforce when clean. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Label with warn.
+2. Label with audit.
+3. Fix violations.
+4. Label with enforce.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl label ns shop pod-security.kubernetes.io/___=restricted
+</code></pre>
+<details><summary>Check the blanks</summary><code>warn</code></details>
 <h2>Try it</h2><p>On minikube, label a new namespace with pod-security.kubernetes.io/enforce=restricted, then run kubectl -n NAME run bad --image=nginx:1.27 --privileged. It worked if you get an error that mentions violates PodSecurity.</p>
 <h2>Exercise</h2><p>Make the shop namespace reject pods that break the restricted profile.</p><pre tabindex="0"><code>kubectl label namespace shop pod-security.kubernetes.io/___=restricted</code></pre><p class="hint">Hint: It is the mode that blocks, not the ones that only log or warn.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/pod-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

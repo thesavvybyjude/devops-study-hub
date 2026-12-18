@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Modules and ad hoc commands</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A module is a ready-made action, like 'install this package' or 'copy this file'. Ad hoc commands run one module on many hosts right now.</p></div>
 <div class="lead"><p>A <strong>module</strong> is a small, packaged action: <code>apt</code>, <code>copy</code>, <code>service</code>, <code>user</code>, <code>template</code>, <code>file</code>, <code>git</code>, <code>docker_compose_v2</code>. Ansible ships thousands, organised in <strong>collections</strong> (<code>ansible.builtin</code>, <code>community.general</code>, <code>community.docker</code>). <strong>Ad hoc</strong> commands call one module from the CLI: <code>ansible web -m ansible.builtin.ping</code>. Rule of thumb: one or two throwaway tasks go ad hoc (reboot, check disk, restart a service); anything you will repeat belongs in a playbook. If you patch something ad hoc, also update the playbook, or state drifts.</p>
-<p>Prefer purpose-built modules over <code>command</code>/<code>shell</code>: they are idempotent, portable and report change correctly. <code>ping</code> here is an SSH plus Python check, not ICMP.</p></div>
+<p>Prefer purpose-built modules over <code>command</code>/<code>shell</code>: they are idempotent, portable and report change correctly. <code>ping</code> here is an SSH plus Python check, not ICMP.</p>
+<!-- simple: A module is a ready-made action, like 'install this package' or 'copy this file'. Ad hoc commands run one module on many hosts right now. -->
+<!-- deep: Modules such as <code>apt</code>, <code>copy</code>, <code>service</code>, <code>user</code>, <code>template</code> and <code>file</code> declare a state. Ad hoc: <code>ansible all -m ping</code>. Prefer modules to shell commands. --></div>
 <p>A module is a power tool with one job. You would not rebuild a shelf with a pocket knife when a drill exists. Ansible ships thousands of these tools, grouped in collections such as <code>ansible.builtin</code>, <code>community.general</code> and <code>community.docker</code>.</p>
 <p>Each module does one packaged action: <code>apt</code> installs packages, <code>copy</code> places a file, <code>service</code> starts or stops a daemon, <code>user</code> manages accounts. Modules check the current state first, so they are idempotent and report <code>changed</code> honestly.</p>
 <p>An <strong>ad hoc command</strong> calls one module straight from your terminal, with no playbook. The flags are short: <code>-m</code> for the module, <code>-a</code> for its arguments, <code>-b</code> to become root, <code>-i</code> for the inventory.</p>
 <p>Use ad hoc for throwaway jobs: check disk space, restart a service, test connectivity. Use a playbook for anything you will repeat. If you fix something ad hoc, also update the playbook, or the servers drift from your code.</p>
 <p>Prefer a real module over <code>command</code> or <code>shell</code>. They cannot tell whether work is needed, so they report <code>changed</code> every time. Note that <code>ansible.builtin.ping</code> is not ICMP. It proves SSH works and Python is present, and answers <code>pong</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Modules such as <code>apt</code>, <code>copy</code>, <code>service</code>, <code>user</code>, <code>template</code> and <code>file</code> declare a state. Ad hoc: <code>ansible all -m ping</code>. Prefer modules to shell commands.</p></div>
 <p class="flow"><b>The animation shows:</b> Terminal → ping module → node1 → node2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ad hoc commands</h3><p>Quick one-off checks and fixes across hosts. <code>-m</code> module, <code>-a</code> arguments, <code>-b</code> become, <code>-i</code> inventory.</p>
@@ -50,6 +54,17 @@ ansible all -m ansible.builtin.setup -a &quot;filter=ansible_distribution*&quot;
 ansible-doc ansible.builtin.apt                                  # offline module docs
 ansible web -b -a &quot;reboot&quot; -f 1                                  # -f 1 = one host at a time
 </code></pre>
+<p><strong>Predict first.</strong> What do <code>-m</code>, <code>-a</code> and <code>-b</code> mean? <details><summary>Check your prediction</summary>Module, module arguments and become (sudo). Not run here: needs hosts.</details></p>
+<p><strong>Trace it.</strong>
+1. Ping all.
+2. Run a command.
+3. Install with become.
+4. Check results.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible all -m ping
+ansible web -b -m apt -a &quot;name=nginx state=___&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>present</code></details>
 <h2>Try it</h2><p>With your localhost inventory, run <code>ansible all -i inventory.ini -m ansible.builtin.ping</code>. You should see SUCCESS and "ping": "pong".</p>
 <h2>Exercise</h2><p>Run the ping module against the web group.</p><pre tabindex="0"><code>ansible web ___ ansible.builtin.ping</code></pre><p class="hint">Hint: The flag for module.</p>
 <p class="cta"><a class="btn" href="../../#ansible/modules-ad-hoc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

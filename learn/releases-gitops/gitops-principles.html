@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>GitOps principles and pull versus push delivery</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>GitOps rests on four ideas: the desired state is <strong>declarative</strong> (YAML, Helm, Kustomize), <strong>versioned and immutable</strong> in Git, <strong>pulled automatically</strong> by an agent, and <strong>continuously reconciled</strong> (the agent corrects drift). Compare delivery models. In push delivery, CI holds cluster credentials and runs <code>kubectl apply</code> or a deploy script. That makes your CI server a high-value target with admin keys to production, and nothing notices if someone changes the cluster by hand afterwards. In pull delivery, an agent inside the cluster reads Git and applies it, so the cluster opens no inbound access and CI needs no cluster credentials. Git becomes the audit trail (who, what, when, who approved) and a rollback is <code>git revert</code>. The catch: guarantees only hold if people cannot bypass Git, so restrict direct <code>kubectl</code> write access and protect the config branch.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>In GitOps, Git is the single source of truth for what should be running, and an agent keeps the cluster matching it.</p></div>
+<div class="lead"><p>GitOps rests on four ideas: the desired state is <strong>declarative</strong> (YAML, Helm, Kustomize), <strong>versioned and immutable</strong> in Git, <strong>pulled automatically</strong> by an agent, and <strong>continuously reconciled</strong> (the agent corrects drift). Compare delivery models. In push delivery, CI holds cluster credentials and runs <code>kubectl apply</code> or a deploy script. That makes your CI server a high-value target with admin keys to production, and nothing notices if someone changes the cluster by hand afterwards. In pull delivery, an agent inside the cluster reads Git and applies it, so the cluster opens no inbound access and CI needs no cluster credentials. Git becomes the audit trail (who, what, when, who approved) and a rollback is <code>git revert</code>. The catch: guarantees only hold if people cannot bypass Git, so restrict direct <code>kubectl</code> write access and protect the config branch.</p>
+<!-- simple: In GitOps, Git is the single source of truth for what should be running, and an agent keeps the cluster matching it. -->
+<!-- deep: Declarative, versioned and immutable desired state in Git, pulled automatically, and continuously reconciled. Pull delivery keeps cluster credentials inside the cluster, and rollback is a Git revert. --></div>
 <p>Think of a thermostat. You set the temperature you want, and the thermostat keeps checking the room and turning the heating on or off until the room matches. You never walk around adjusting radiators yourself. <strong>GitOps</strong> treats your cluster like that room, and a Git repository is the thermostat setting.</p>
 <p>GitOps rests on four ideas. The desired state is <strong>declarative</strong> (YAML, Helm, Kustomize). It is <strong>versioned and immutable</strong> in Git. An agent <strong>pulls</strong> it automatically. And the agent <strong>continuously reconciles</strong>, which means it corrects drift.</p>
 <table>
@@ -61,6 +64,7 @@
 </table>
 <p>In push delivery, your CI server becomes a high-value target. In pull delivery, the cluster opens no inbound access for deployers, Git is the audit trail (who, what, when, who approved), and a rollback is simply <code>git revert</code>.</p>
 <p>The catch is that the guarantees only hold if people cannot bypass Git. Restrict direct <code>kubectl</code> write access and protect the config branch. Never commit plaintext secrets either: encrypt them with SOPS or Sealed Secrets first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Declarative, versioned and immutable desired state in Git, pulled automatically, and continuously reconciled. Pull delivery keeps cluster credentials inside the cluster, and rollback is a Git revert.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → Config repo → GitOps agent → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Roll back in GitOps</h3><p>Use for any bad release when Argo CD or Flux manages the app. The rollback is itself a reviewed, recorded commit.</p>
@@ -71,6 +75,17 @@ git push                              # Argo CD syncs the old tag within about 3
 argocd app get hello --refresh        # to skip the wait
 kubectl -n hello rollout status deploy/hello
 </code></pre>
+<p><strong>Predict first.</strong> What is a GitOps rollback? <details><summary>Check your prediction</summary>A Git revert commit, which Argo CD or Flux then applies, leaving a recorded, reviewable history. Not run here: needs a repo and a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Find the bad commit.
+2. Revert it.
+3. Push.
+4. Argo CD syncs the old state.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git ___ HEAD
+git push
+</code></pre>
+<details><summary>Check the blanks</summary><code>revert</code></details>
 <h3>Keep secrets out of Git (SOPS with age)</h3><p>Use to commit encrypted secrets that only the cluster or you can decrypt.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt install -y age                              # age: small modern encryption tool
 # download the sops linux amd64 binary from https://github.com/getsops/sops/releases, then:
@@ -83,6 +98,16 @@ rm secret.yaml                                       # never commit the plaintex
 git add secret.enc.yaml                              # safe to commit
 # Flux decrypts SOPS natively; Argo CD needs a plugin such as KSOPS, or use Sealed Secrets / External Secrets instead
 </code></pre>
+<p><strong>Predict first.</strong> Why encrypt with SOPS and age instead of committing plain secrets? <details><summary>Check your prediction</summary>Only holders of the private key can decrypt, so the encrypted file is safe in Git. Not run here: it needs sops and age.</details></p>
+<p><strong>Trace it.</strong>
+1. Generate an age key.
+2. Encrypt the secret file.
+3. Commit the ciphertext.
+4. Decrypt in the cluster.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">age-keygen -o ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key.txt</code></details>
 <h2>Try it</h2><p>In a scratch repo make two commits, then run <code>git revert --no-edit HEAD</code>. <code>git log --oneline</code> should show three commits, with the last one named Revert.</p>
 <h2>Exercise</h2><p>Roll back a bad config commit by creating a new commit that undoes it.</p><pre tabindex="0"><code>git ___ --no-edit &lt;bad-commit&gt;</code></pre><p class="hint">Hint: It does not rewrite history, it adds to it.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/gitops-principles">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

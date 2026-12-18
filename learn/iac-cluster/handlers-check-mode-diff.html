@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Handlers, check mode and diff</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>handler</strong> is a task that runs only when another task reports a change, and only once at the end of the play: "restart containerd, but only if the config file changed". <strong>Check mode</strong> (<code>--check</code>) shows what would change without changing it, and <code>--diff</code> shows file differences. Together they are your plan for Ansible. Not every module supports check mode, so read the output with care.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A handler is a 'do this afterwards, only if something changed' task. Check mode and diff let you preview a run.</p></div>
+<div class="lead"><p>A <strong>handler</strong> is a task that runs only when another task reports a change, and only once at the end of the play: "restart containerd, but only if the config file changed". <strong>Check mode</strong> (<code>--check</code>) shows what would change without changing it, and <code>--diff</code> shows file differences. Together they are your plan for Ansible. Not every module supports check mode, so read the output with care.</p>
+<!-- simple: A handler is a 'do this afterwards, only if something changed' task. Check mode and diff let you preview a run. -->
+<!-- deep: Handlers run once at the end if notified. <code>--check --diff</code> previews changes. Restart a service only when its config changed. --></div>
 <p>A <strong>handler</strong> is a task that runs only when another task reports a change, and only once at the end of the play: "restart containerd, but only if the config file changed". <strong>Check mode</strong> (<code>--check</code>) shows what would change without changing it, and <code>--diff</code> shows file differences. Together they are your plan for Ansible. Not every module supports check mode, so read the output with care.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Handlers run once at the end if notified. <code>--check --diff</code> previews changes. Restart a service only when its config changed.</p></div>
 <p class="flow"><b>The animation shows:</b> Change → Notify handler → Restart once. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>The playbook and variable precedence</h3><p>One playbook lists the roles in order. The <code>-e</code> flag shows that command-line variables beat role defaults.</p>
@@ -59,6 +63,16 @@ ansible-playbook -i inventory.py site.yml
 ansible-playbook -i inventory.py site.yml -e k8s_minor=v1.35   # beats role defaults
 ansible-playbook -i inventory.py site.yml                       # second run: mostly &quot;ok&quot;, no &quot;changed&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Which wins, a role default or <code>-e</code> on the command line? <details><summary>Check your prediction</summary>The <code>-e</code> extra variable. Not run here: needs machines.</details></p>
+<p><strong>Trace it.</strong>
+1. List roles in order.
+2. Set a default.
+3. Override with -e.
+4. Observe the result.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible-playbook site.yml -e ___=1.31
+</code></pre>
+<details><summary>Check the blanks</summary><code>k8s_version</code> (any variable name)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which flag shows what would change without doing it?</p><pre tabindex="0"><code>ansible-playbook site.yml --___</code></pre><p class="hint">Hint: Plus --diff.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/handlers-check-mode-diff">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

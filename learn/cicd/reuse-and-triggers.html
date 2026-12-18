@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Reusable workflows, composite actions and triggers</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A reusable workflow (<code>on: workflow_call</code>) is a pipeline other repos or workflows call with <code>uses: org/repo/.github/workflows/x.yml@v1</code>, which is how a platform team standardizes CI. A composite action bundles several steps into one reusable <code>uses:</code> step. Trigger filters (<code>branches</code>, <code>paths</code>, <code>tags</code>) save minutes, but a wrong filter is a classic reason a workflow "did not run". Add <code>workflow_dispatch</code> so you can start it by hand while debugging.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A reusable workflow is a shared recipe other pipelines can call instead of copying it.</p></div>
+<div class="lead"><p>A reusable workflow (<code>on: workflow_call</code>) is a pipeline other repos or workflows call with <code>uses: org/repo/.github/workflows/x.yml@v1</code>, which is how a platform team standardizes CI. A composite action bundles several steps into one reusable <code>uses:</code> step. Trigger filters (<code>branches</code>, <code>paths</code>, <code>tags</code>) save minutes, but a wrong filter is a classic reason a workflow "did not run". Add <code>workflow_dispatch</code> so you can start it by hand while debugging.</p>
+<!-- simple: A reusable workflow is a shared recipe other pipelines can call instead of copying it. -->
+<!-- deep: <code>on: workflow_call</code> defines inputs and secrets, callers use <code>uses: org/repo/.github/workflows/x.yml@v1</code>. Composite actions bundle steps. Pin to a tag or commit so a change cannot surprise callers. --></div>
 <p>Think of a cookie cutter. Instead of shaping every cookie by hand, you make the shape once and press it again and again. A reusable workflow is a cookie cutter for whole pipelines, and a composite action is one for a handful of steps.</p>
 <p>A reusable workflow starts with <code>on: workflow_call</code>. Other workflows, or other repos, call it with a job-level <code>uses:</code> such as <code>uses: org/repo/.github/workflows/x.yml@v1</code>. This is how a platform team gives every project the same CI. A composite action bundles several steps into one <code>uses:</code> step inside a job.</p>
 <table>
@@ -65,6 +68,7 @@
 </tbody>
 </table>
 <p>Triggers deserve care. Filters such as <code>branches</code>, <code>paths</code> and <code>tags</code> save minutes, but a wrong filter is the classic reason a workflow did not run. Remember that editing the workflow file itself does not match an app-only <code>paths:</code> filter. Add <code>workflow_dispatch</code> so you can always start the workflow by hand while you debug.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>on: workflow_call</code> defines inputs and secrets, callers use <code>uses: org/repo/.github/workflows/x.yml@v1</code>. Composite actions bundle steps. Pin to a tag or commit so a change cannot surprise callers.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Reusable workflow</h3><p>Define once, call from many repos or jobs.</p>
@@ -91,6 +95,17 @@ jobs:
     with:
       node-version: &quot;22&quot;
 </code></pre>
+<p><strong>Predict first.</strong> How does a caller pass the Node version to the reusable workflow? <details><summary>Check your prediction</summary>With <code>with: node-version: 22</code> on a job that <code>uses:</code> the workflow file. Not run here: needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Declare workflow_call inputs.
+2. Use the input in steps.
+3. Call from another workflow.
+4. Pin the reference.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">on:
+  ___:
+</code></pre>
+<details><summary>Check the blanks</summary><code>workflow_call</code></details>
 <h2>Try it</h2><p>Save the reusable workflow example as <code>ci-reusable.yml</code>, add the caller job in another file, and push. In the run graph you will see the called workflow's jobs nested under the caller.</p>
 <h2>Exercise</h2><p>Make this workflow callable from other workflows.</p><pre tabindex="0"><code>on:
   ___:</code></pre><p class="hint">Hint: Two words joined by an underscore: the event is a call, not a push.</p>

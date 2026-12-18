@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Images and layers: overlayfs</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An image is a stack of transparent sheets. The container gets a thin writable sheet on top, and writing a file only touches that sheet.</p></div>
 <div class="lead"><p>An image is a stack of read-only layers, each one a tarball of file changes, plus a small JSON file that lists them and the default command. When a container starts, the runtime mounts the layers with <strong>overlayfs</strong>: lower read-only layers and an upper writable layer on top. Reading a file finds it in the topmost layer that has it. Writing copies the file up into the writable layer first (copy-on-write). Deleting a file hides it with a marker called a whiteout.</p>
-<p>This is why layers are shared between images, why deleting a big file in a later <code>RUN</code> does not shrink the image and why a container's own writes disappear when it is removed.</p></div>
+<p>This is why layers are shared between images, why deleting a big file in a later <code>RUN</code> does not shrink the image and why a container's own writes disappear when it is removed.</p>
+<!-- simple: An image is a stack of transparent sheets. The container gets a thin writable sheet on top, and writing a file only touches that sheet. -->
+<!-- deep: An image is read-only layers (tarballs of changes) plus a JSON config. overlayfs merges lowerdirs and an upperdir into one merged view. Writing copies the file up to the upper layer (copy-on-write). Deleting adds a whiteout marker. --></div>
 <p>An image is a stack of read-only layers, each one a tarball of file changes, plus a small JSON file that lists them and the default command. When a container starts, the runtime mounts the layers with <strong>overlayfs</strong>: lower read-only layers and an upper writable layer on top. Reading a file finds it in the topmost layer that has it. Writing copies the file up into the writable layer first (copy-on-write). Deleting a file hides it with a marker called a whiteout.</p>
 <p>This is why layers are shared between images, why deleting a big file in a later <code>RUN</code> does not shrink the image and why a container's own writes disappear when it is removed.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An image is read-only layers (tarballs of changes) plus a JSON config. overlayfs merges lowerdirs and an upperdir into one merged view. Writing copies the file up to the upper layer (copy-on-write). Deleting adds a whiteout marker.</p></div>
 <p class="flow"><b>The animation shows:</b> Base layer → Layer 2 → Writable layer → Merged view. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Stack layers with overlayfs</h3><p>Two read-only layers and one writable layer become one view. Writing a file only touches the upper layer.</p>
@@ -51,6 +55,16 @@ sudo rm ~/ovl/merged/b.txt
 ls -l ~/ovl/upper           # a whiteout marker hides b.txt
 sudo umount ~/ovl/merged
 </code></pre>
+<p><strong>Predict first.</strong> Where does a file written in the merged view really go? <details><summary>Check your prediction</summary>Into the upper directory only; the lower layers stay unchanged. Not run here: mounting needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. Create lower, upper, work and merged folders.
+2. Mount overlay.
+3. Write a file in merged.
+4. Look at upper.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo mount -t overlay overlay -o lowerdir=lower2:lower1,upperdir=upper,workdir=work ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>merged</code></details>
 <h3>Look inside an image</h3><p>An image is a tar of tars. <code>docker save</code> shows the layer list and the config.</p>
 <pre tabindex="0"><code class="language-bash">docker pull busybox:1.36
 docker save busybox:1.36 -o busybox.tar
@@ -59,6 +73,16 @@ cat busybox-img/manifest.json
 docker history busybox:1.36
 docker inspect busybox:1.36 --format '{{json .RootFS.Layers}}'
 </code></pre>
+<p><strong>Predict first.</strong> What is inside a saved image archive? <details><summary>Check your prediction</summary>A manifest, a config JSON and one tarball per layer. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Pull the image.
+2. Save it as a tar.
+3. Extract.
+4. Read the manifest.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ busybox:1.36 -o busybox.tar
+</code></pre>
+<details><summary>Check the blanks</summary><code>save</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which filesystem type stacks layers into one view?</p><pre tabindex="0"><code>mount -t ___ overlay -o lowerdir=...</code></pre><p class="hint">Hint: The type is named after the idea.</p>
 <p class="cta"><a class="btn" href="../../#containers-scratch/images-and-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Releasing an app from Git with Argo CD</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>Argo CD</strong> runs in the cluster and watches a Git repository. An <strong>Application</strong> object says "this repository path should be deployed to this namespace". If the cluster differs from Git, Argo CD shows it as out of sync, and with automated sync it fixes it. To release, you change a version in Git and merge. To roll back, you revert the commit. This is the pull model: the cluster pulls its desired state, so your laptop and your CI system never need cluster admin credentials.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Argo CD sits in the cluster and watches a Git folder. Change Git and the app changes. Revert Git and it rolls back.</p></div>
+<div class="lead"><p><strong>Argo CD</strong> runs in the cluster and watches a Git repository. An <strong>Application</strong> object says "this repository path should be deployed to this namespace". If the cluster differs from Git, Argo CD shows it as out of sync, and with automated sync it fixes it. To release, you change a version in Git and merge. To roll back, you revert the commit. This is the pull model: the cluster pulls its desired state, so your laptop and your CI system never need cluster admin credentials.</p>
+<!-- simple: Argo CD sits in the cluster and watches a Git folder. Change Git and the app changes. Revert Git and it rolls back. -->
+<!-- deep: An <code>Application</code> points at a repo path and a destination namespace, with automated sync, prune and self-heal. A release is a commit. --></div>
 <p><strong>Argo CD</strong> runs in the cluster and watches a Git repository. An <strong>Application</strong> object says "this repository path should be deployed to this namespace". If the cluster differs from Git, Argo CD shows it as out of sync, and with automated sync it fixes it. To release, you change a version in Git and merge. To roll back, you revert the commit. This is the pull model: the cluster pulls its desired state, so your laptop and your CI system never need cluster admin credentials.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An <code>Application</code> points at a repo path and a destination namespace, with automated sync, prune and self-heal. A release is a commit.</p></div>
 <p class="flow"><b>The animation shows:</b> Git repo → Argo CD → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Cilium and Argo CD</h3><p>Run these from your laptop with the kubeconfig that Ansible copied.</p>
@@ -44,6 +48,16 @@ kubectl -n argocd rollout status deploy/argocd-server
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl -n argocd port-forward svc/argocd-server 8443:443
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>cilium status --wait</code> wait for? <details><summary>Check your prediction</summary>The network plugin pods to become ready. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Use the kubeconfig.
+2. Install Cilium.
+3. Wait.
+4. Install Argo CD.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">export KUBECONFIG=$PWD/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>kubeconfig-cp1</code></details>
 <h3>Release an app from Git</h3><p>An Argo CD Application points at a folder in your repository. Change the image tag in Git to release, revert to roll back.</p>
 <pre tabindex="0"><code class="language-yaml"># apps/hello-app.yaml
 apiVersion: argoproj.io/v1alpha1
@@ -67,6 +81,17 @@ spec:
     syncOptions:
       - CreateNamespace=true
 </code></pre>
+<p><strong>Predict first.</strong> How do you release and roll back? <details><summary>Check your prediction</summary>Change the image tag in Git to release, revert the commit to roll back. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Edit the tag.
+2. Commit.
+3. Argo CD syncs.
+4. Revert to undo.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">syncPolicy:
+  automated: { prune: true, selfHeal: ___ }
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does Argo CD compare the cluster against?</p><pre tabindex="0"><code>the desired state in ___</code></pre><p class="hint">Hint: GitOps.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/argo-cd">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

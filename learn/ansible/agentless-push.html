@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Agentless push: control node and managed nodes</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Ansible works from one control computer, reaching the others over SSH. Nothing needs installing on them except Python.</p></div>
 <div class="lead"><p>The <strong>control node</strong> is where Ansible is installed and your playbooks live (your Ubuntu laptop, or a CI runner). <strong>Managed nodes</strong> are the targets. Ansible pushes work over SSH (WinRM for Windows), runs a module, collects the JSON result and cleans up. Needs on the target: SSH access, Python 3, and a user who can <code>sudo</code> if you need admin tasks.</p>
-<p>Compare agent-based tools (Puppet, Chef, Salt): an agent on each node pulls from a master. Agents work even when the control side is offline and give finer control, but they must be installed, updated, and listen on ports (bigger attack surface). Agentless is simpler and suits changing fleets. Ansible's weaknesses: Windows support is less mature, errors can be hard to read, and very large fleets (tens of thousands of hosts) need tuning of <code>forks</code> or a pull model.</p></div>
+<p>Compare agent-based tools (Puppet, Chef, Salt): an agent on each node pulls from a master. Agents work even when the control side is offline and give finer control, but they must be installed, updated, and listen on ports (bigger attack surface). Agentless is simpler and suits changing fleets. Ansible's weaknesses: Windows support is less mature, errors can be hard to read, and very large fleets (tens of thousands of hosts) need tuning of <code>forks</code> or a pull model.</p>
+<!-- simple: Ansible works from one control computer, reaching the others over SSH. Nothing needs installing on them except Python. -->
+<!-- deep: The control node holds Ansible and your playbooks, the managed nodes are reached over SSH with keys and need Python. No agent runs on them, which keeps them simple. --></div>
 <p>Imagine a building manager with a master key. She walks to each flat, does the job, and leaves. She does not live in every flat, and the flats need no staff of their own.</p>
 <p>Ansible works like that. The <strong>control node</strong> is the machine where Ansible is installed and your playbooks live: your Ubuntu laptop or a CI runner. The <strong>managed nodes</strong> are the servers you configure. Ansible connects over SSH, copies a small module to the target, runs it, reads the JSON answer, and cleans up. Nothing stays behind.</p>
 <p>The target only needs three things: an SSH server, Python 3, and a user who can use <code>sudo</code> if you need admin tasks. That is why it is called <strong>agentless</strong>.</p>
@@ -58,6 +61,7 @@
 </table>
 <p>Use agentless push when your fleet changes often and you want to start fast. Remember the weak spots: Windows support is less mature, and very large fleets need tuning of <code>forks</code>.</p>
 <p>Always test plain SSH first. If <code>ssh</code> fails, Ansible will fail too.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The control node holds Ansible and your playbooks, the managed nodes are reached over SSH with keys and need Python. No agent runs on them, which keeps them simple.</p></div>
 <p class="flow"><b>The animation shows:</b> Control node → web1 → web2 → db1 → JSON result. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Set up passwordless SSH to a target</h3><p>Ansible needs key-based SSH. Use a dedicated key and never share the private half.</p>
@@ -66,6 +70,16 @@ ssh-copy-id -i ~/.ssh/ansible_lab.pub ubuntu@203.0.113.10       # installs publi
 ssh -i ~/.ssh/ansible_lab ubuntu@203.0.113.10 'echo ok'         # test plain SSH before Ansible
 # if ssh-copy-id fails, paste the .pub line into ~/.ssh/authorized_keys on the target (chmod 600)
 </code></pre>
+<p><strong>Predict first.</strong> Why use a dedicated key for Ansible? <details><summary>Check your prediction</summary>If it is compromised, only Ansible access is affected, and the private half is never shared. Not run here: needs a target host.</details></p>
+<p><strong>Trace it.</strong>
+1. Generate an ed25519 key.
+2. Copy the public key.
+3. Test SSH.
+4. Never share the private key.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ssh-copy-___ -i ~/.ssh/ansible_key.pub user@host
+</code></pre>
+<details><summary>Check the blanks</summary><code>id</code></details>
 <h2>Try it</h2><p>Create a key with <code>ssh-keygen -t ed25519 -f ~/.ssh/ansible_lab</code>. Check that both <code>ansible_lab</code> and <code>ansible_lab.pub</code> exist with <code>ls ~/.ssh</code>.</p>
 <h2>Exercise</h2><p>Test plain SSH with your lab key before running Ansible.</p><pre tabindex="0"><code>ssh ___ ~/.ssh/ansible_lab ubuntu@203.0.113.10 &#x27;echo ok&#x27;</code></pre><p class="hint">Hint: The flag that names an identity file.</p>
 <p class="cta"><a class="btn" href="../../#ansible/agentless-push">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

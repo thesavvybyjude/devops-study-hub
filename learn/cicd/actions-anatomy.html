@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>GitHub Actions anatomy</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>workflow</strong> is one YAML file in <code>.github/workflows/</code> (the folder name must be exact, or nothing runs). It starts on an <strong>event</strong> (<code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code>). It contains <strong>jobs</strong>, which run in parallel by default; <code>needs:</code> orders them. Each job runs on a <strong>runner</strong> and contains <strong>steps</strong>, run in order. A step is either <code>uses:</code> (a prebuilt action, inputs under <code>with:</code>) or <code>run:</code> (shell commands). Tiny example: <code>on: push</code> plus one job with <code>steps: [uses: actions/checkout@v4, run: npm test]</code> is a complete CI.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A workflow is a recipe card: when it starts (event), who cooks (runner), the courses (jobs) and the steps in each. The card must be filed in exactly the right drawer.</p></div>
+<div class="lead"><p>A <strong>workflow</strong> is one YAML file in <code>.github/workflows/</code> (the folder name must be exact, or nothing runs). It starts on an <strong>event</strong> (<code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code>). It contains <strong>jobs</strong>, which run in parallel by default; <code>needs:</code> orders them. Each job runs on a <strong>runner</strong> and contains <strong>steps</strong>, run in order. A step is either <code>uses:</code> (a prebuilt action, inputs under <code>with:</code>) or <code>run:</code> (shell commands). Tiny example: <code>on: push</code> plus one job with <code>steps: [uses: actions/checkout@v4, run: npm test]</code> is a complete CI.</p>
+<!-- simple: A workflow is a recipe card: when it starts (event), who cooks (runner), the courses (jobs) and the steps in each. The card must be filed in exactly the right drawer. -->
+<!-- deep: A workflow is a YAML file in <code>.github/workflows/</code>. It starts on an event (<code>push</code>, <code>pull_request</code>, schedule, manual) and contains jobs that run on runners, each with ordered steps that either <code>run</code> a command or <code>uses</code> an action. A wrong folder name means nothing runs. --></div>
 <p>A workflow is like a recipe card with a doorbell. The doorbell is the event, the card lists the cooking jobs, and each job is a numbered list of steps done in a kitchen called a runner.</p>
 <p>Here is each part, in plain words:</p>
 <ul>
@@ -43,6 +46,7 @@
 </ul>
 <p>The smallest useful CI is <code>on: push</code> plus one job that checks out the code and runs <code>npm test</code>. That is already a robot watching every commit.</p>
 <p>When something goes wrong, you do not need the browser. The GitHub CLI shows recent runs and prints only the logs of failed steps, which is usually all you need to find the typo. Add <code>workflow_dispatch</code> to the file so you can also start a run by hand while you debug.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A workflow is a YAML file in <code>.github/workflows/</code>. It starts on an event (<code>push</code>, <code>pull_request</code>, schedule, manual) and contains jobs that run on runners, each with ordered steps that either <code>run</code> a command or <code>uses</code> an action. A wrong folder name means nothing runs.</p></div>
 <p class="flow"><b>The animation shows:</b> push event → hello.yml → job: hello → ubuntu-latest → steps. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Smallest useful workflow</h3><p>Use this to prove Actions works on a repo: it runs on every push and pull request.</p>
@@ -56,6 +60,16 @@ jobs:
       - uses: actions/checkout@v4 # copy the repo onto the runner
       - run: echo &quot;Commit ${{ github.sha }} on ${{ github.ref_name }}&quot;
 </code></pre>
+<p><strong>Predict first.</strong> When does this workflow run? <details><summary>Check your prediction</summary>On every push and every pull request. Not run here: it needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Name the workflow.
+2. Set the events.
+3. Pick a runner.
+4. Run an echo step.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">on: [push, ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull_request</code></details>
 <h3>Debug a failing run from the terminal</h3><p>The GitHub CLI shows runs and logs without opening the browser, and <code>act</code> runs workflows locally in Docker.</p>
 <pre tabindex="0"><code class="language-bash">gh run list --limit 5                      # recent runs and status
 gh run view --log-failed                   # only the logs of failed steps
@@ -64,6 +78,16 @@ gh secret set DEPLOY_HOST --body &quot;203.0.113.10&quot;   # example IP, set a 
 # optional local runner for quick feedback (installs separately from GitHub):
 act -j build-and-test
 </code></pre>
+<p><strong>Predict first.</strong> Which command shows the log of a failed run without a browser? <details><summary>Check your prediction</summary><code>gh run view --log-failed</code>. <code>act</code> runs workflows locally in Docker. Not run here: needs gh and GitHub.</details></p>
+<p><strong>Trace it.</strong>
+1. List recent runs.
+2. Pick a run.
+3. View failed logs.
+4. Rerun if flaky.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gh run view &lt;id&gt; --___
+</code></pre>
+<details><summary>Check the blanks</summary><code>log-failed</code></details>
 <h2>Try it</h2><p>Create <code>.github/workflows/hello.yml</code> with the smallest workflow, push it, and run <code>gh run list --limit 1</code>. A line with <code>success</code> means your first robot works.</p>
 <h2>Exercise</h2><p>Use a prebuilt action to copy the repository onto the runner.</p><pre tabindex="0"><code>- ___: actions/checkout@v4</code></pre><p class="hint">Hint: You are borrowing someone else&#x27;s action, not typing a shell command.</p>
 <p class="cta"><a class="btn" href="../../#cicd/actions-anatomy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

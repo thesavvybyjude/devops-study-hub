@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Build once, promote and version the same artifact</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Bake the cake once and carry the same cake to every party. If you bake again at each party, it may taste different.</p></div>
 <div class="lead"><p>Build the container image one time, then move that exact image through dev, staging and production. Do not rebuild per environment: a rebuild can pull different dependency versions, so what you tested is not what you ship. Environment differences (replica counts, URLs, secrets) belong in configuration, not in the image. Promotion means changing which environment points at an existing image, not producing a new one. Tag images by version and commit SHA, and for production pin by digest (<code>image@sha256:...</code>) so the tag can never silently change underneath you. Never deploy <code>latest</code>: you cannot tell what runs, and rollback has no target.</p>
-<p>Versioning: use Semantic Versioning, <code>MAJOR.MINOR.PATCH</code>. Patch is a bug fix, minor is a backward-compatible feature, major is a breaking change. A release is a Git tag (<code>v1.4.2</code>) on a specific commit, and CI builds the image from that tag. Annotated tags (<code>git tag -a</code>) store who tagged and why. Treat release tags as immutable: never move or reuse a tag. Keep a changelog so humans can see what changed. In a small team, tagging every merge to <code>main</code> with a build number or short SHA is also valid; the rule is that every running version maps to exactly one commit.</p></div>
+<p>Versioning: use Semantic Versioning, <code>MAJOR.MINOR.PATCH</code>. Patch is a bug fix, minor is a backward-compatible feature, major is a breaking change. A release is a Git tag (<code>v1.4.2</code>) on a specific commit, and CI builds the image from that tag. Annotated tags (<code>git tag -a</code>) store who tagged and why. Treat release tags as immutable: never move or reuse a tag. Keep a changelog so humans can see what changed. In a small team, tagging every merge to <code>main</code> with a build number or short SHA is also valid; the rule is that every running version maps to exactly one commit.</p>
+<!-- simple: Bake the cake once and carry the same cake to every party. If you bake again at each party, it may taste different. -->
+<!-- deep: Build the image once, tag it by commit or version and promote that exact image through dev, staging and production, with configuration injected per environment. Rebuilding per environment breaks the guarantee that you tested what you ship. --></div>
 <p>Imagine baking one cake and carrying the very same cake to three tables. You would never bake a fresh cake at each table and then claim they are identical. Software works the same way. You <strong>build the container image once</strong>, then promote that exact image from dev to staging to production.</p>
 <p>Why not rebuild for each environment? A rebuild can quietly pull a newer dependency, so what you tested is not what you ship. Anything that differs between environments, such as replica counts, URLs and secrets, belongs in configuration outside the image.</p>
 <p>Give every build a name you can trust. Use <strong>Semantic Versioning</strong>: <code>MAJOR.MINOR.PATCH</code>. A patch fixes a bug, a minor adds a backward-compatible feature, and a major breaks something. A release is a Git tag like <code>v1.4.2</code> on one commit, and CI builds the image from that tag. Annotated tags (<code>git tag -a</code>) record who tagged and why.</p>
 <p>For production, pin the image by digest, written <code>image@sha256:...</code>, because a digest can never change under you. Never deploy <code>latest</code>: you cannot tell what is running, and a rollback has no target. Treat published tags as permanent. If v1.4.0 is wrong, ship v1.4.1.</p>
 <p>The rule to remember: every running version maps to exactly one commit.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Build the image once, tag it by commit or version and promote that exact image through dev, staging and production, with configuration injected per environment. Rebuilding per environment breaks the guarantee that you tested what you ship.</p></div>
 <p class="flow"><b>The animation shows:</b> CI build → Image v1.4.0 → Dev → Staging → Production. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Tag a release</h3><p>Use when a commit on <code>main</code> is ready to ship. Tags make the release a permanent, named point in history.</p>
@@ -47,6 +51,17 @@ git tag -l &quot;v1.*&quot;                               # list release tags
 git show v1.4.0 --stat                          # see what the tag points at
 # never move a published tag; fix forward with v1.4.1 instead
 </code></pre>
+<p><strong>Predict first.</strong> Why tag a release instead of just using the branch name? <details><summary>Check your prediction</summary>A tag is a permanent, named point in history, and a branch moves. Not run here: it needs a Git remote.</details></p>
+<p><strong>Trace it.</strong>
+1. Switch to main and update.
+2. Create an annotated tag.
+3. Push the tag.
+4. Build from the tag.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git tag -a v1.2.0 -m &quot;release 1.2.0&quot;
+git push origin ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>v1.2.0</code></details>
 <h3>Build and push an image from a tag (GitHub Actions)</h3><p>Use to build once on tag push and publish to GitHub Container Registry, free for public images.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/release.yml
 name: release
@@ -74,6 +89,18 @@ jobs:
           # image names must be lowercase; the tag name becomes the image tag
           tags: ghcr.io/${{ github.repository_owner }}/hello:${{ github.ref_name }}
 </code></pre>
+<p><strong>Predict first.</strong> What triggers this workflow? <details><summary>Check your prediction</summary>A tag push such as v1.2.0, which builds once and publishes to GHCR. Not run here: it needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Trigger on tags.
+2. Log in to GHCR.
+3. Build and push with the tag.
+4. Reuse the image everywhere.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">on:
+  push:
+    ___: ['v*']
+</code></pre>
+<details><summary>Check the blanks</summary><code>tags</code></details>
 <h2>Try it</h2><p>In any Git repo, run <code>git tag -a v0.1.0 -m "first tag"</code> and then <code>git show v0.1.0 --stat</code>. You should see the tagger name, your message and the commit it points at.</p>
 <h2>Exercise</h2><p>Create an annotated release tag v1.4.0 with a message.</p><pre tabindex="0"><code>git tag ___ v1.4.0 -m &quot;Release 1.4.0&quot;</code></pre><p class="hint">Hint: The flag is short for annotated.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/build-once">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

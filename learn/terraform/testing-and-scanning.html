@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Testing and scanning IaC</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Layered checks, cheapest first: <code>terraform fmt -check</code> (style), <code>terraform validate</code> (syntax and references), <code>tflint</code> (provider-aware lint), <code>terraform test</code> (built-in tests with <code>.tftest.hcl</code> files, 1.6+), policy scanners (Checkov, Trivy config, formerly tfsec), and finally a plan in a throwaway environment. Plan success does not mean safe: a public bucket or an SSH rule open to <code>*</code> is valid code. Put the scanner in CI so it cannot be skipped like a local pre-commit hook.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Check cheaply first and expensively later: format, validate, lint, test, scan, then plan.</p></div>
+<div class="lead"><p>Layered checks, cheapest first: <code>terraform fmt -check</code> (style), <code>terraform validate</code> (syntax and references), <code>tflint</code> (provider-aware lint), <code>terraform test</code> (built-in tests with <code>.tftest.hcl</code> files, 1.6+), policy scanners (Checkov, Trivy config, formerly tfsec), and finally a plan in a throwaway environment. Plan success does not mean safe: a public bucket or an SSH rule open to <code>*</code> is valid code. Put the scanner in CI so it cannot be skipped like a local pre-commit hook.</p>
+<!-- simple: Check cheaply first and expensively later: format, validate, lint, test, scan, then plan. -->
+<!-- deep: <code>terraform fmt -check</code>, <code>validate</code>, tflint, <code>terraform test</code>, security scanners such as Checkov and Trivy, then plan review. A valid plan can still be insecure. --></div>
 <p>Think of airport security. There is a quick bag check at the door, a ticket check, and a deeper scan before you board. Each layer is cheap, and together they catch a lot.</p>
 <p>Test your Terraform in layers, cheapest first:</p>
 <table>
@@ -76,6 +79,7 @@
 </table>
 <p>The key lesson: <strong>a plan that succeeds is not a plan that is safe</strong>. An SSH rule open to <code>0.0.0.0/0</code> is perfectly valid code. Terraform checks that code is correct, and scanners check that it is safe. You need both.</p>
 <p>Put the scanner in CI, not only in a local pre-commit hook. A hook can be skipped with one flag, but a failing CI job blocks the merge. Tfsec has been merged into Trivy, so <code>trivy config .</code> is the current free choice, alongside Checkov.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>terraform fmt -check</code>, <code>validate</code>, tflint, <code>terraform test</code>, security scanners such as Checkov and Trivy, then plan review. A valid plan can still be insecure.</p></div>
 <p class="flow"><b>The animation shows:</b> fmt -check → validate → Checkov scan → plan → apply. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>terraform test (built-in tests)</h3><p>Fast checks without creating anything (Terraform 1.6+).</p>
@@ -96,6 +100,18 @@ run &quot;accepts_default&quot; {
 </code></pre>
 <pre tabindex="0"><code class="language-bash">terraform test                                   # runs every .tftest.hcl
 </code></pre>
+<p><strong>Predict first.</strong> Why can <code>terraform test</code> run without creating anything? <details><summary>Check your prediction</summary>With <code>command = plan</code> it only checks assertions against the plan. Not run here: needs Terraform 1.6 or newer.</details></p>
+<p><strong>Trace it.</strong>
+1. Write a run block.
+2. Provide a bad value.
+3. Expect a failure.
+4. Run terraform test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">run &quot;rejects_privileged_port&quot; {
+  command = ___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>plan</code></details>
 <h3>Scan for security problems before applying</h3><p>Plan will not catch insecure-but-valid code. Free scanners do.</p>
 <pre tabindex="0"><code class="language-bash">pip install --user checkov                       # or: pipx install checkov
 checkov -d .                                     # scan the directory, lists failed checks
@@ -110,6 +126,16 @@ resource &quot;aws_security_group_rule&quot; &quot;ssh_open&quot; {
   security_group_id = aws_security_group.web.id
 }
 </code></pre>
+<p><strong>Predict first.</strong> Why scan if plan already succeeded? <details><summary>Check your prediction</summary>Plan shows what changes, not whether it is secure. Scanners catch things like open ports and unencrypted storage. Not run here: needs the tools.</details></p>
+<p><strong>Trace it.</strong>
+1. Install Checkov.
+2. Scan the folder.
+3. Read failures.
+4. Fix before apply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">checkov -d ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>.</code></details>
 <h3>GitHub Actions pipeline: plan on PR, apply on merge</h3><p>Terraform runs only from CI: one accountable identity, reviewed changes, an audit trail. Use OIDC to get short-lived cloud credentials instead of stored keys.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/terraform.yml
 name: terraform
@@ -155,6 +181,16 @@ jobs:
       - run: terraform init -input=false
       - run: terraform apply -input=false tfplan  # apply exactly what was reviewed
 </code></pre>
+<p><strong>Predict first.</strong> When does apply run in this pipeline? <details><summary>Check your prediction</summary>Only on merge to main; pull requests run plan. One accountable identity and reviewed changes give an audit trail. Not run here: needs GitHub and a cloud.</details></p>
+<p><strong>Trace it.</strong>
+1. Plan on pull request.
+2. Review the plan.
+3. Merge.
+4. Apply on main.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">if: github.ref == 'refs/heads/___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>main</code></details>
 <h2>Try it</h2><p>Run <code>pip install --user checkov</code>, then <code>checkov -d .</code> in a lab folder. It prints a summary with <code>Passed checks</code> and <code>Failed checks</code>, which shows the scanner reading your code.</p>
 <h2>Exercise</h2><p>Scan the current directory with Checkov.</p><pre tabindex="0"><code>checkov -d ___</code></pre><p class="hint">Hint: The single character that means this folder.</p>
 <p class="cta"><a class="btn" href="../../#terraform/testing-and-scanning">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

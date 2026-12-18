@@ -6,6 +6,7 @@ order: 17
 level: intermediate
 time: 10h
 summary: Describe servers, networks and containers in version-controlled code, preview every change, and let Terraform build and track them for you.
+clear: true
 ---
 ## Overview
 Infrastructure as Code (IaC) means you write down what infrastructure you want (servers, networks, DNS records, firewall rules, containers) in text files, keep those files in Git, and let a tool make reality match them. Terraform is the most widely used IaC tool. You describe the end state in HCL (HashiCorp Configuration Language), Terraform compares it with what it already built (its **state**), prints a **plan** of creates, changes and deletes, and only then calls the provider APIs to apply it.
@@ -15,6 +16,14 @@ In the DevOps pipeline Terraform sits at the very start of the delivery chain: i
 After this lesson you will be able to: install Terraform on Ubuntu; read and write HCL (providers, resources, data sources, variables, outputs, locals); explain and protect the state file; use modules, `for_each`, remote backends and workspaces; detect and fix drift; scan code with Checkov or Trivy before applying; wire Terraform into a GitHub Actions pipeline with short-lived credentials; and hand its outputs to Ansible. All labs run free on your own laptop using Docker, so you pay nothing.
 
 Licensing note (2026): Terraform has used the Business Source License since 2023. **OpenTofu** is the open-source (MPL) fork under the Linux Foundation, and it is almost command-compatible (`tofu init`, `tofu plan`). Everything here works with both; the free-tool-friendly choice is whichever your team standardises on.
+
+**You will be able to:**
+- Explain declarative IaC, providers, resources, data sources, variables, locals and outputs.
+- Run the init, plan, apply and destroy workflow and read a plan.
+- Manage state safely: remote backends, locking, drift, import and refactoring.
+- Structure modules, use for_each over count, scan and test IaC and run Terraform from CI.
+
+**Before you start:** You can use a Linux shell ([Linux for DevOps](#linux)), Docker ([Docker](#docker)) and have seen cloud basics ([AWS](#aws)).
 
 ## Why it matters
 **Before IaC:** someone clicks through a cloud console or SSHes into a box and types commands. Nobody remembers exactly what was done, staging differs from production, the one person who knew the steps leaves, and disaster recovery means "hope the screenshots are good". Changes cannot be reviewed, and a typo in a firewall rule goes live instantly.
@@ -44,6 +53,9 @@ Declarative means you state the **end result** ("three containers exist") and th
 
 Related ideas: IaC tools are **provisioning** tools (create infrastructure: Terraform, Pulumi, CloudFormation) or **configuration management** tools (configure what exists: Ansible, Puppet, Chef). Infrastructure is **mutable** if you patch it in place and **immutable** if you replace it with a new version; Terraform nudges you to immutable (change the image, replace the server).
 
+<!-- simple: Declarative means you describe the finished house, not each hammer swing. The tool compares the plan to what exists and does only what is missing. Running it twice changes nothing the second time. -->
+<!-- deep: You declare the desired end state and Terraform computes the steps. Idempotency means re-running leaves a correct system unchanged, unlike an imperative script that repeats every step. -->
+
 ### Providers
 A provider is a plugin that translates your HCL into one platform's API calls: `aws`, `azurerm`, `google`, `docker`, `kubernetes`, `cloudflare`, and hundreds more (also SaaS tools). `terraform init` downloads providers from the registry and records exact versions and checksums in `.terraform.lock.hcl`. **Commit the lock file** (like `package-lock.json`) so every machine and CI run uses the same provider build. Pin versions with `required_providers` because behaviour changes between releases.
 
@@ -56,11 +68,20 @@ terraform {
 }
 ```
 
+<!-- simple: A provider is a translator between Terraform's language and one platform's API, like an interpreter for AWS or Docker. -->
+<!-- deep: Providers (aws, azurerm, google, docker, kubernetes, cloudflare and hundreds more) are plugins downloaded by <code>init</code>. Pin versions in <code>required_providers</code> and keep credentials out of the code. -->
+
 ### Resources and references
 A resource block declares one real object: `resource "TYPE" "NAME" { ... }`. The type is fixed by the provider (`docker_container`); the name is a label only Terraform knows. You reference other resources as `TYPE.NAME.ATTRIBUTE` without quotes, for example `docker_network.app.name`. Those references are how Terraform learns **dependencies**: if B uses an attribute of A, A is created first and destroyed last. Arguments sit one per line with `=`; there are no commas between them. Types: string, number, bool, list `[80, 443]`, map `{ env = "prod" }`. Do not memorise resource arguments: copy the example from the provider's registry page and adapt it.
 
+<!-- simple: A resource block says 'I want one of these'. You name it, and other blocks can point at it by that name instead of copying values. -->
+<!-- deep: <code>resource "TYPE" "NAME" { ... }</code>: the type comes from the provider and the name is local. Referencing <code>docker_container.web.name</code> creates a dependency so order is worked out automatically. -->
+
 ### Data sources
 A `data` block is a **read-only query** of existing things: the latest Ubuntu AMI, the available data centers, a Docker image digest. It never creates anything. Reference it with the `data.` prefix: `data.aws_ami.ubuntu.id`. Use data sources instead of hard-coding IDs that differ per region and go stale.
+
+<!-- simple: A data source is a read-only question: 'what is the latest Ubuntu image?'. It never builds anything. -->
+<!-- deep: A <code>data</code> block queries existing things (AMIs, zones, image digests). It is evaluated at plan or apply and never creates or destroys. -->
 
 ### Variables, locals and outputs
 - **Input variables** (`variable`) are the tunable knobs: type, default, description, optional `validation` and `sensitive = true` (hides the value in plan output, but it is still stored in state). A variable without a default is required and Terraform will prompt for it, which breaks automation, so supply it by file, env or flag.
@@ -69,8 +90,14 @@ A `data` block is a **read-only query** of existing things: the latest Ubuntu AM
 
 Value precedence, lowest to highest: variable defaults, `TF_VAR_name` environment variables, `terraform.tfvars`, `terraform.tfvars.json`, `*.auto.tfvars`, then `-var` and `-var-file` on the command line (the CLI wins).
 
+<!-- simple: Variables are knobs, locals are named shortcuts and outputs are the labelled results you hand to others. -->
+<!-- deep: Inputs (<code>variable</code>) carry types, defaults, validation and <code>sensitive</code>. Locals compute reused values. Outputs expose values after apply; mark secrets sensitive. -->
+
 ### The workflow: init, plan, apply, destroy
 `init` prepares the folder (downloads providers and modules, configures the backend). `plan` computes the difference between your code, the state and the real world, and **executes nothing**. `apply` runs that plan through the provider APIs and updates the state. `destroy` deletes everything in the state. Read plan symbols: `+` create, `-` destroy, `~` change in place, `-/+` replace (destroy and create, often a surprise). Best practice: save the plan with `-out` and apply exactly that file so what you reviewed is what runs. Terraform builds a **dependency graph** and creates independent resources in parallel (`terraform graph` prints it).
+
+<!-- simple: The four steps: init gets your tools, plan shows the change, apply does it, destroy tears it down. Always read the plan. -->
+<!-- deep: <code>init</code> downloads providers and configures the backend. <code>plan</code> diffs code against state and reality. <code>apply</code> executes it. <code>destroy</code> removes everything it manages. Save plans with <code>-out</code> for CI. -->
 
 ### State
 The state file (`terraform.tfstate`) is Terraform's memory: a JSON map from each resource block in your code to the real object (IDs, IPs, attributes). Terraform diffs config against state to plan. Lose it and Terraform no longer knows what it owns and will try to create duplicates. Rules:
@@ -79,23 +106,44 @@ The state file (`terraform.tfstate`) is Terraform's memory: a JSON map from each
 - Two people with local copies will diverge and states cannot be merged. Teams use a **remote backend**.
 - Give humans read-only access; only the pipeline identity writes.
 
+<!-- simple: State is Terraform's notebook of what it built. Lose the notebook and it forgets what is yours. Never edit it by hand and never commit it. -->
+<!-- deep: <code>terraform.tfstate</code> maps each resource block to a real object ID and attributes. It can contain secrets. Use <code>terraform state list/show</code> to inspect and <code>mv/rm</code> to refactor. -->
+
 ### Backends, locking and environments
 A backend decides where state lives. Local is fine for learning. For teams use a remote backend (S3, Azure Storage, GCS, HCP Terraform, a Postgres or Kubernetes backend) that gives sharing, encryption, versioning and **locking** so two applies cannot run at once. For S3, Terraform 1.10+ supports native locking with `use_lockfile = true`; the older DynamoDB lock table still works but is deprecated. Backend blocks cannot use variables, so pass values with `terraform init -backend-config=...`. Isolate state per environment and per component (dev, stage, prod, network, app): a smaller blast radius means a mistake cannot take down everything. Two patterns: separate folders or separate backend keys per environment (explicit, recommended), or **workspaces** (`terraform workspace`), which share one config with separate state files and are easy to forget which one you are in.
+
+<!-- simple: Local state is fine for learning. A team needs one shared notebook with a lock so two people do not write at once. -->
+<!-- deep: Remote backends (S3, Azure Storage, GCS, HCP Terraform) give shared state, locking, versioning and encryption. Separate states per environment limit blast radius. -->
 
 ### Modules
 A module is a folder of `.tf` files you call like a function: `module "app" { source = "./modules/app" ... }`. It takes variables, returns outputs, and lets you stamp out the same stack for dev, stage and prod. Always point `source` at a **directory** (a local path, a registry address such as `terraform-aws-modules/vpc/aws`, or a Git URL), never at a single `.tf` file. Pin registry module versions and use well-known modules (the official `terraform-aws-modules` family) rather than random ones. Good modules are small, have clear inputs and outputs, and do one job.
 
+<!-- simple: A module is a function for infrastructure: inputs in, resources out, reused many times. -->
+<!-- deep: A folder of <code>.tf</code> files called with <code>module "app" { source = ... }</code>. It takes variables and returns outputs. Keep modules small and versioned. -->
+
 ### count, for_each, dynamic blocks and expressions
 `count = 3` makes N copies indexed by number; removing the middle one shifts indexes and can destroy the wrong things. **Prefer `for_each`**, which keys instances by a string (`docker_container.web["a"]`), so adding or removing one item touches only that item. `dynamic` blocks generate repeated nested blocks (like several `ingress` rules) from a list. Useful functions: `file()`, `templatefile()`, `join()`, `merge()`, `lookup()`, `cidrsubnet()`, and the conditional `condition ? a : b`. Try them in `terraform console`.
+
+<!-- simple: count makes numbered copies, and removing the middle one renumbers the rest, which can destroy the wrong thing. for_each uses names, which is safer. -->
+<!-- deep: <code>count</code> indexes by number, so deleting an item shifts indexes. <code>for_each</code> keys by name or map key. Dynamic blocks and expressions (<code>for</code>, conditionals, <code>merge</code>) generate repeated settings. -->
 
 ### Lifecycle, drift and changing existing infrastructure
 **Drift** is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. `terraform plan` detects it (it refreshes first) and proposes to revert it; Terraform is not bidirectional and never rewrites your code to match reality. `lifecycle` meta-arguments tune behaviour: `prevent_destroy` blocks deletion of precious resources, `create_before_destroy` avoids downtime on replacement, `ignore_changes` skips attributes managed elsewhere. To adopt existing resources use an `import` block (1.5+); to rename or move a block without destroying it use a `moved` block (1.1+); to stop managing something without deleting it use a `removed` block (1.7+). Force a rebuild with `apply -replace=ADDRESS` (this replaces the old `taint`). `terraform refresh` is deprecated: use `apply -refresh-only` to record real values in state without changing infrastructure.
 
+<!-- simple: Drift is when someone changes the real thing by hand and the notebook is now wrong. Terraform notices on the next plan and offers to put things back. -->
+<!-- deep: Plans detect drift by refreshing state. <code>lifecycle</code> rules (<code>prevent_destroy</code>, <code>ignore_changes</code>, <code>create_before_destroy</code>) control sensitive changes. Import brings existing objects under management. -->
+
 ### Provisioners are a last resort
 `local-exec` and `remote-exec` run scripts during creation, but Terraform does not track their result in state, cannot roll them back, and a plan will say "no changes" so they never re-run. Prefer cloud-init or user data, prebuilt images (Packer), or Ansible for in-machine setup. A `local-exec` that writes a local config file is a low-risk use. If you do use one, trigger it with `-replace`.
 
+<!-- simple: Provisioners run scripts as part of creation, but Terraform cannot see what they did. Use them only when nothing better exists. -->
+<!-- deep: <code>local-exec</code> and <code>remote-exec</code> are not tracked in state and cannot be rolled back. Prefer user data, images, cloud-init or a configuration tool such as Ansible. -->
+
 ### Testing and scanning IaC
 Layered checks, cheapest first: `terraform fmt -check` (style), `terraform validate` (syntax and references), `tflint` (provider-aware lint), `terraform test` (built-in tests with `.tftest.hcl` files, 1.6+), policy scanners (Checkov, Trivy config, formerly tfsec), and finally a plan in a throwaway environment. Plan success does not mean safe: a public bucket or an SSH rule open to `*` is valid code. Put the scanner in CI so it cannot be skipped like a local pre-commit hook.
+
+<!-- simple: Check cheaply first and expensively later: format, validate, lint, test, scan, then plan. -->
+<!-- deep: <code>terraform fmt -check</code>, <code>validate</code>, tflint, <code>terraform test</code>, security scanners such as Checkov and Trivy, then plan review. A valid plan can still be insecure. -->
 
 ### Terraform vs Ansible vs Pulumi vs CloudFormation vs CDK
 - **Terraform / OpenTofu:** declarative, agentless, multi-cloud, HCL, keeps state. Talks to cloud APIs.
@@ -103,6 +151,9 @@ Layered checks, cheapest first: `terraform fmt -check` (style), `terraform valid
 - **Pulumi:** same declarative model but written in real languages (Python, TypeScript, Go), so you get loops, classes and unit tests.
 - **CloudFormation:** AWS-only, JSON or YAML templates, stacks and change sets, state kept by AWS. **AWS CDK** writes imperative code that generates CloudFormation. Bicep/ARM is the Azure equivalent.
 Known Terraform weaknesses: state is a single point of failure, drift is not auto-corrected, it is not natively GitOps (no Argo CD support), large stacks get complex, and provider upgrades can bring breaking changes.
+
+<!-- simple: Terraform describes what should exist, Ansible configures what runs on it, and tools like Pulumi, CloudFormation and CDK are alternatives with different trade-offs. -->
+<!-- deep: Terraform and OpenTofu are declarative and multi-cloud with state. Ansible is agentless and procedural for configuration. Pulumi and CDK use general-purpose languages. CloudFormation is AWS-native. -->
 
 ## Commands and examples
 ### Install Terraform on Ubuntu (HashiCorp apt repo)
@@ -118,12 +169,40 @@ terraform version                      # confirm it runs
 terraform -install-autocomplete        # optional tab completion (restart shell)
 ```
 
+**Predict first.** Why use the signed HashiCorp repository? <details><summary>Check your prediction</summary>Package updates stay signed and your PATH stays clean, unlike manual downloads. Not run here: needs root and network.</details>
+
+**Trace it.**
+1. Add the key and repository.
+2. Update.
+3. Install terraform.
+4. Check the version.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___
+```
+<details><summary>Check the blanks</summary><code>version</code></details>
+
 ### Let your user talk to Docker (for the free local labs)
 The Docker provider uses the Docker socket, so your user must be in the `docker` group.
 ```bash
 sudo usermod -aG docker "$USER"        # log out and back in afterwards
 docker ps                              # must work without sudo
 ```
+
+**Predict first.** Why must your user be in the docker group? <details><summary>Check your prediction</summary>The Docker provider talks to the Docker socket. Group membership gives root-equivalent power, so this is for labs. Not run here: needs root.</details>
+
+**Trace it.**
+1. Add the user to the group.
+2. Log out and in.
+3. Test docker ps.
+4. Run terraform.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo usermod -aG docker "$___"
+```
+<details><summary>Check the blanks</summary><code>USER</code></details>
 
 ### Core workflow
 The four commands you will type all day.
@@ -135,6 +214,22 @@ terraform plan -out=tfplan             # preview and save the exact plan
 terraform apply tfplan                 # apply the saved plan (no extra prompt)
 terraform destroy                      # delete everything in state (asks to confirm)
 ```
+
+**Predict first.** Which command shows what would change without changing it? <details><summary>Check your prediction</summary><code>terraform plan</code>. <code>apply</code> executes and <code>destroy</code> removes. Not run here: no providers are installed.</details>
+
+**Trace it.**
+1. init.
+2. plan.
+3. apply.
+4. destroy.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___
+terraform plan
+terraform apply
+```
+<details><summary>Check the blanks</summary><code>init</code></details>
 
 ### Minimal project: a container with the Docker provider
 A complete first config; no cloud account needed.
@@ -163,6 +258,22 @@ resource "docker_container" "web" {
   }
 }
 ```
+
+**Predict first.** What is created by this first project? <details><summary>Check your prediction</summary>A Docker image and container running nginx on a host port, with no cloud account needed. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Pin Terraform and provider versions.
+2. Pull the image resource.
+3. Create the container.
+4. Output the URL.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+resource "docker_container" "web" {
+  image = docker_image.nginx.___
+}
+```
+<details><summary>Check the blanks</summary><code>image_id</code></details>
 
 ### Variables, validation, locals and outputs
 Typical `variables.tf` and `outputs.tf`.
@@ -198,6 +309,22 @@ output "container_id" {
 }
 ```
 
+**Predict first.** Which setting rejects a bad port? <details><summary>Check your prediction</summary>A <code>validation</code> block with a condition on the variable. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Declare the type.
+2. Add a default.
+3. Add a validation condition.
+4. Expose an output.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+validation {
+  condition = var.host_port ___ 1024
+}
+```
+<details><summary>Check the blanks</summary><code>&gt;=</code></details>
+
 ### Supplying variable values
 Four ways, shown from weakest to strongest.
 ```bash
@@ -207,6 +334,20 @@ terraform plan -var-file=dev.tfvars              # per-environment file
 terraform plan -var='host_port=9090'             # CLI wins over everything else
 terraform output -raw url                        # read an output in a script
 ```
+
+**Predict first.** Which of the four ways to supply variables is weakest? <details><summary>Check your prediction</summary>Defaults in the file are weakest, then <code>terraform.tfvars</code>, then <code>-var-file</code>, then <code>-var</code> and environment <code>TF_VAR_</code> in order of precedence. Not run here: shows commands only.</details>
+
+**Trace it.**
+1. Environment variable.
+2. tfvars file.
+3. -var-file.
+4. -var flag.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+export TF_VAR_api_token='s3cret'  # prefix is ___
+```
+<details><summary>Check the blanks</summary><code>TF_VAR_</code></details>
 
 ### Inspect and query state
 Use the CLI, never edit the JSON.
@@ -219,6 +360,20 @@ terraform state rm docker_container.web          # forget it without destroying 
 terraform console                                # REPL: try expressions and functions
 ```
 
+**Predict first.** Why use the CLI instead of editing the state JSON? <details><summary>Check your prediction</summary>The CLI keeps the state consistent and locked, while hand edits can corrupt it. Not run here: no state exists.</details>
+
+**Trace it.**
+1. List resources.
+2. Show one.
+3. Move or remove with the CLI.
+4. Never edit JSON.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform state ___
+```
+<details><summary>Check the blanks</summary><code>list</code></details>
+
 ### Detect and fix drift
 Change something by hand, then let Terraform notice.
 ```bash
@@ -227,6 +382,20 @@ terraform plan                                   # shows 1 to add: Terraform wan
 terraform apply -refresh-only                    # accept real-world values into state only
 terraform apply -replace=docker_container.web    # force a clean rebuild of one resource
 ```
+
+**Predict first.** What does the next plan show after the container is removed by hand? <details><summary>Check your prediction</summary>A proposed creation of the missing container, because the real world no longer matches the code. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Remove the container manually.
+2. Run plan.
+3. Read the diff.
+4. Apply to fix.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ -f tf-web
+```
+<details><summary>Check the blanks</summary><code>rm</code></details>
 
 ### for_each: several similar resources
 Keyed instances are safer than `count`.
@@ -248,6 +417,20 @@ resource "docker_container" "site" {
 
 output "site_ports" { value = { for k, c in docker_container.site : k => c.ports[0].external } }
 ```
+
+**Predict first.** Why is for_each safer than count here? <details><summary>Check your prediction</summary>Each site is keyed by name, so deleting one does not shift the others. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Define a map of sites.
+2. Iterate with for_each.
+3. Use each.key and each.value.
+4. Remove one safely.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for_each = var.___
+```
+<details><summary>Check the blanks</summary><code>sites</code></details>
 
 ### A reusable module
 Same code, different inputs.
@@ -274,6 +457,22 @@ module "dev"   { source = "./modules/app"  env = "dev"   port = 8081 }
 module "stage" { source = "./modules/app"  env = "stage" port = 8082 }
 ```
 
+**Predict first.** What changes per call of the module? <details><summary>Check your prediction</summary>The inputs (env and port), producing differently named copies of the same resources. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Write module variables.
+2. Write resources.
+3. Call it twice.
+4. Read outputs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+module "dev" {
+  source = "./modules/___"
+}
+```
+<details><summary>Check the blanks</summary><code>app</code></details>
+
 ### Data sources and templatefile
 Look things up and render config files.
 ```hcl
@@ -287,6 +486,21 @@ resource "local_file" "inventory" {
   content  = templatefile("${path.module}/templates/inventory.tpl", { ip = var.server_ip })
 }
 ```
+
+**Predict first.** Does a data source create anything? <details><summary>Check your prediction</summary>No, it only reads. <code>templatefile</code> renders a config file from variables. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Look up the image.
+2. Render a template.
+3. Use the result.
+4. Plan.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+data "docker_registry_image" "nginx" { name = "nginx:1.27-alpine" }
+image = data.docker_registry_image.nginx.___
+```
+<details><summary>Check the blanks</summary><code>sha256_digest</code></details>
 
 ### Remote backend on AWS S3 with native locking
 Do this once per team; create the bucket first (enable versioning and encryption).
@@ -306,6 +520,22 @@ terraform init -migrate-state                    # copies local state into the n
 terraform init -backend-config="key=stage/network/terraform.tfstate"   # per-env override
 ```
 
+**Predict first.** What does native locking in the S3 backend protect against? <details><summary>Check your prediction</summary>Two people applying at once and corrupting state. Not run here: needs an account.</details>
+
+**Trace it.**
+1. Create the bucket.
+2. Enable versioning and encryption.
+3. Configure the backend.
+4. Run init.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+backend "s3" {
+  use_lockfile = ___
+}
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Import existing resources and move code safely
 Config-driven import and refactor blocks (Terraform 1.5+).
 ```hcl
@@ -324,6 +554,23 @@ terraform plan -generate-config-out=generated.tf   # draft HCL for the imported 
 # Old CLI form still works: terraform import hostinger_vps.prod <vps-id>
 ```
 
+**Predict first.** What does an import block do? <details><summary>Check your prediction</summary>It adopts an existing real object into state without recreating it, and moved blocks rename addresses safely. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Write the resource.
+2. Add an import block.
+3. Plan shows no create.
+4. Apply the import.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import {
+  to = docker_container.web
+  id = "___"
+}
+```
+<details><summary>Check the blanks</summary><code>container-id</code></details>
+
 ### lifecycle and provisioner example
 Protect precious resources; use local-exec sparingly.
 ```hcl
@@ -339,6 +586,22 @@ resource "terraform_data" "note" {
   }
 }
 ```
+
+**Predict first.** What does <code>prevent_destroy</code> do? <details><summary>Check your prediction</summary>It makes a plan fail if the resource would be destroyed, protecting precious data. Not run here: no Terraform run.</details>
+
+**Trace it.**
+1. Add a lifecycle block.
+2. Set prevent_destroy.
+3. Try to destroy.
+4. Read the error.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+lifecycle {
+  ___ = true
+}
+```
+<details><summary>Check the blanks</summary><code>prevent_destroy</code></details>
 
 ### terraform test (built-in tests)
 Fast checks without creating anything (Terraform 1.6+).
@@ -362,6 +625,22 @@ run "accepts_default" {
 terraform test                                   # runs every .tftest.hcl
 ```
 
+**Predict first.** Why can <code>terraform test</code> run without creating anything? <details><summary>Check your prediction</summary>With <code>command = plan</code> it only checks assertions against the plan. Not run here: needs Terraform 1.6 or newer.</details>
+
+**Trace it.**
+1. Write a run block.
+2. Provide a bad value.
+3. Expect a failure.
+4. Run terraform test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+run "rejects_privileged_port" {
+  command = ___
+}
+```
+<details><summary>Check the blanks</summary><code>plan</code></details>
+
 ### Scan for security problems before applying
 Plan will not catch insecure-but-valid code. Free scanners do.
 ```bash
@@ -380,6 +659,20 @@ resource "aws_security_group_rule" "ssh_open" {
 }
 ```
 
+**Predict first.** Why scan if plan already succeeded? <details><summary>Check your prediction</summary>Plan shows what changes, not whether it is secure. Scanners catch things like open ports and unencrypted storage. Not run here: needs the tools.</details>
+
+**Trace it.**
+1. Install Checkov.
+2. Scan the folder.
+3. Read failures.
+4. Fix before apply.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+checkov -d ___
+```
+<details><summary>Check the blanks</summary><code>.</code></details>
+
 ### Keep secrets and state out of Git
 Do this before your first commit.
 ```bash
@@ -396,6 +689,23 @@ EOF
 git add .terraform.lock.hcl                      # DO commit the provider lock file
 pip install --user pre-commit && pre-commit install   # add gitleaks hook in .pre-commit-config.yaml
 ```
+
+**Predict first.** Which files must never be committed? <details><summary>Check your prediction</summary>State files, <code>.terraform/</code> and tfvars that hold secrets. Not run here: only edits .gitignore.</details>
+
+**Trace it.**
+1. Edit .gitignore first.
+2. Ignore .terraform and state.
+3. Ignore tfvars.
+4. Keep an example file.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cat >> .gitignore <<'EOF'
+.terraform/
+*.___
+EOF
+```
+<details><summary>Check the blanks</summary><code>tfstate</code></details>
 
 ### Provider example from the course: Hostinger VPS
 Pin the provider and keep the token in an env var. Attribute names vary by provider version, so check the registry docs.
@@ -423,6 +733,22 @@ rm -rf .terraform .terraform.lock.hcl && terraform init -upgrade
 terraform import hostinger_vps.prod <vps-id>
 ```
 
+**Predict first.** Where does the provider token come from? <details><summary>Check your prediction</summary>An environment variable, not the code. Attribute names vary by provider version, so check the registry docs. Not run here: needs a Hostinger account.</details>
+
+**Trace it.**
+1. Pin the provider.
+2. Read the token from env.
+3. Describe the VPS.
+4. Output the IP.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+provider "hostinger" {
+  api_token = var.___
+}
+```
+<details><summary>Check the blanks</summary><code>api_token</code></details>
+
 ### AWS provider with a safe starter (free-tier aware)
 Only use real cloud after the local labs. Credentials come from your CLI profile or SSO, never from the code.
 ```hcl
@@ -448,6 +774,22 @@ resource "aws_instance" "dev" {
 }
 # Always run terraform destroy when finished: running instances cost money.
 ```
+
+**Predict first.** Where do AWS credentials come from in this starter? <details><summary>Check your prediction</summary>Your CLI profile or SSO, never the code. Use real cloud only after the local labs. Not run here: no account.</details>
+
+**Trace it.**
+1. Set the region.
+2. Rely on the profile.
+3. Tag everything.
+4. Plan first.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+provider "aws" {
+  region = "___"
+}
+```
+<details><summary>Check the blanks</summary><code>us-east-1</code></details>
 
 ### GitHub Actions pipeline: plan on PR, apply on merge
 Terraform runs only from CI: one accountable identity, reviewed changes, an audit trail. Use OIDC to get short-lived cloud credentials instead of stored keys.
@@ -497,6 +839,20 @@ jobs:
       - run: terraform apply -input=false tfplan  # apply exactly what was reviewed
 ```
 
+**Predict first.** When does apply run in this pipeline? <details><summary>Check your prediction</summary>Only on merge to main; pull requests run plan. One accountable identity and reviewed changes give an audit trail. Not run here: needs GitHub and a cloud.</details>
+
+**Trace it.**
+1. Plan on pull request.
+2. Review the plan.
+3. Merge.
+4. Apply on main.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+if: github.ref == 'refs/heads/___'
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
+
 ### Hand Terraform outputs to Ansible
 Terraform creates the server; Ansible configures it.
 ```bash
@@ -506,6 +862,20 @@ printf '[prod]\nstatusboard ansible_host=%s\n\n[prod:vars]\nansible_user=root\n'
 ansible prod -m ping                               # expect "pong"
 ansible-playbook ../ansible/bootstrap.yml          # then deploy.yml for each release
 ```
+
+**Predict first.** Why output the IP with <code>-raw</code>? <details><summary>Check your prediction</summary>Raw prints the value with no quotes, so scripts can use it directly. Not run here: needs applied state.</details>
+
+**Trace it.**
+1. Create the server.
+2. Read the IP.
+3. Write an inventory.
+4. Run Ansible.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform output -___ vps_ip
+```
+<details><summary>Check the blanks</summary><code>raw</code></details>
 
 ## Try it
 ### Lab 1: First apply, state and destroy (local, free)
@@ -716,6 +1086,27 @@ Goal: take one app (Express API plus React web, from the DevOps Advanced layout 
 - [ ] It encrypts the value with KMS
 - [ ] It deletes the value after apply
 > Sensitivity affects display only, so state still needs encryption and tight access control.
+
+### Recall (AWS): why keep Terraform state in an encrypted, versioned bucket?
+- [x] It can be lost or contain secrets
+- [ ] It runs faster
+- [ ] It is smaller
+- [ ] It hides the provider
+> State maps code to real objects and can include secrets.
+
+### Recall (Git): which Terraform files must stay out of Git?
+- [x] State and secret tfvars
+- [ ] main.tf
+- [ ] variables.tf
+- [ ] README
+> State and secrets should not be committed.
+
+### Recall (CI/CD): where should terraform apply run for a team?
+- [x] From CI with reviewed changes
+- [ ] From any laptop
+- [ ] From a shared password
+- [ ] Never
+> CI gives a single accountable identity and an audit trail.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -30,18 +30,22 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Variables, locals and outputs</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Variables are knobs, locals are named shortcuts and outputs are the labelled results you hand to others.</p></div>
 <div class="lead"><ul>
 <li><strong>Input variables</strong> (<code>variable</code>) are the tunable knobs: type, default, description, optional <code>validation</code> and <code>sensitive = true</code> (hides the value in plan output, but it is still stored in state). A variable without a default is required and Terraform will prompt for it, which breaks automation, so supply it by file, env or flag.</li>
 <li><strong>Locals</strong> (<code>locals</code>) are named expressions inside the module, for example a common tag map.</li>
 <li><strong>Outputs</strong> (<code>output</code>) publish results (server IP, URL, ID) after apply. They are how you hand values to humans, CI jobs, other modules or Ansible.</li>
 </ul>
-<p>Value precedence, lowest to highest: variable defaults, <code>TF_VAR_name</code> environment variables, <code>terraform.tfvars</code>, <code>terraform.tfvars.json</code>, <code>*.auto.tfvars</code>, then <code>-var</code> and <code>-var-file</code> on the command line (the CLI wins).</p></div>
+<p>Value precedence, lowest to highest: variable defaults, <code>TF_VAR_name</code> environment variables, <code>terraform.tfvars</code>, <code>terraform.tfvars.json</code>, <code>*.auto.tfvars</code>, then <code>-var</code> and <code>-var-file</code> on the command line (the CLI wins).</p>
+<!-- simple: Variables are knobs, locals are named shortcuts and outputs are the labelled results you hand to others. -->
+<!-- deep: Inputs (<code>variable</code>) carry types, defaults, validation and <code>sensitive</code>. Locals compute reused values. Outputs expose values after apply; mark secrets sensitive. --></div>
 <p>Picture a kitchen. Variables are the dials on the oven, locals are your own labelled jars, and outputs are the plated dish you hand to the guest.</p>
 <p><strong>Input variables</strong> are the knobs you can turn: they have a type, a default, a description, and optional <code>validation</code> rules. Add <code>sensitive = true</code> to hide a value in plan output, but remember it is still saved in state. A variable with no default is required, and Terraform will stop and ask for it, which breaks automation. So supply it with a file, an environment variable or a flag.</p>
 <p><strong>Locals</strong> are named expressions inside one module, for example a shared tag map.</p>
 <p><strong>Outputs</strong> publish results after apply: an IP, a URL, an ID. They are how you pass values to people, CI jobs, other modules or Ansible.</p>
 <p>When several sources set the same variable, the strongest wins. From weakest to strongest: defaults, <code>TF_VAR_name</code>, <code>terraform.tfvars</code>, <code>*.auto.tfvars</code>, and finally <code>-var</code> and <code>-var-file</code> on the command line.</p>
 <p>Use variables for anything that changes between environments, locals to avoid repeating yourself, and outputs for anything another step needs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Inputs (<code>variable</code>) carry types, defaults, validation and <code>sensitive</code>. Locals compute reused values. Outputs expose values after apply; mark secrets sensitive.</p></div>
 <p class="flow"><b>The animation shows:</b> default 8080 → TF_VAR_ env → -var flag → var.host_port → output url. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Variables, validation, locals and outputs</h3><p>Typical <code>variables.tf</code> and <code>outputs.tf</code>.</p>
@@ -75,6 +79,18 @@ output &quot;container_id&quot; {
   sensitive = false
 }
 </code></pre>
+<p><strong>Predict first.</strong> Which setting rejects a bad port? <details><summary>Check your prediction</summary>A <code>validation</code> block with a condition on the variable. Not run here: no Terraform run.</details></p>
+<p><strong>Trace it.</strong>
+1. Declare the type.
+2. Add a default.
+3. Add a validation condition.
+4. Expose an output.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">validation {
+  condition = var.host_port ___ 1024
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>&gt;=</code></details>
 <h3>Supplying variable values</h3><p>Four ways, shown from weakest to strongest.</p>
 <pre tabindex="0"><code class="language-bash">export TF_VAR_api_token='s3cret'                 # env var: never prompts, never committed
 cp terraform.tfvars.example terraform.tfvars     # real values; keep out of Git
@@ -82,6 +98,16 @@ terraform plan -var-file=dev.tfvars              # per-environment file
 terraform plan -var='host_port=9090'             # CLI wins over everything else
 terraform output -raw url                        # read an output in a script
 </code></pre>
+<p><strong>Predict first.</strong> Which of the four ways to supply variables is weakest? <details><summary>Check your prediction</summary>Defaults in the file are weakest, then <code>terraform.tfvars</code>, then <code>-var-file</code>, then <code>-var</code> and environment <code>TF_VAR_</code> in order of precedence. Not run here: shows commands only.</details></p>
+<p><strong>Trace it.</strong>
+1. Environment variable.
+2. tfvars file.
+3. -var-file.
+4. -var flag.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">export TF_VAR_api_token='s3cret'  # prefix is ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>TF_VAR_</code></details>
 <h2>Try it</h2><p>Run <code>terraform plan -var='host_port=80'</code> in your lab. The validation block rejects it with the message <code>Use an unprivileged port between 1024 and 65535.</code></p>
 <h2>Exercise</h2><p>Set host_port to 9090 on the command line.</p><pre tabindex="0"><code>terraform plan ___ &#x27;host_port=9090&#x27;</code></pre><p class="hint">Hint: A short flag, one dash, three letters.</p>
 <p class="cta"><a class="btn" href="../../#terraform/variables-and-outputs">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

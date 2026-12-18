@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Runtime detection and incident response</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under <code>/etc</code>. Ship container logs and Kubernetes audit logs to a central place, alert on crash loops and unusual egress, and keep a runbook: isolate (network policy or scale to zero, do not delete evidence yet), capture logs and the image digest, rotate any secret the pod could read, rebuild from a clean image, and write down the lesson. Rebuild-and-redeploy beats patching a live container.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Prevention sometimes fails, so you also need a smoke alarm. Runtime detection watches for odd behaviour such as a shell starting inside a web container.</p></div>
+<div class="lead"><p>Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under <code>/etc</code>. Ship container logs and Kubernetes audit logs to a central place, alert on crash loops and unusual egress, and keep a runbook: isolate (network policy or scale to zero, do not delete evidence yet), capture logs and the image digest, rotate any secret the pod could read, rebuild from a clean image, and write down the lesson. Rebuild-and-redeploy beats patching a live container.</p>
+<!-- simple: Prevention sometimes fails, so you also need a smoke alarm. Runtime detection watches for odd behaviour such as a shell starting inside a web container. -->
+<!-- deep: Falco watches syscalls through eBPF and alerts on events such as a shell in a container or a write under /etc. Ship container and Kubernetes audit logs to central storage. Have a plan: isolate, preserve evidence, rotate secrets, rebuild from a clean image. --></div>
 <p>Even the best house has a smoke alarm and a fire plan, because locks sometimes fail. In the same way, prevention sometimes fails, and you need to notice and respond quickly.</p>
 <p><strong>Falco</strong> is an eBPF-based tool that watches system calls and raises an alert on odd behaviour. Two classic examples are a shell starting inside a web container and a write under <code>/etc</code>. Pair it with central container logs, Kubernetes audit logs and alerts for crash loops and unusual outbound traffic.</p>
 <p>Keep a short runbook so nobody has to invent the steps in a panic:</p>
@@ -59,6 +62,7 @@
 </table>
 <p>Rebuilding and redeploying beats patching a live container, because you end up with something you can trust again.</p>
 <p>After every incident, add the missing control, so the same trick fails next time.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Falco watches syscalls through eBPF and alerts on events such as a shell in a container or a write under /etc. Ship container and Kubernetes audit logs to central storage. Have a plan: isolate, preserve evidence, rotate secrets, rebuild from a clean image.</p></div>
 <p class="flow"><b>The animation shows:</b> Web container → Falco → Alert → On-call team → Clean rebuild. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Write a five-line runbook in a text file with the headings Isolate, Capture, Rotate, Rebuild and Learn. Fill in one real command or action under each heading for your own project.</p>
 <h2>Exercise</h2><p>Name the eBPF-based tool that alerts when a shell starts in a web container.</p><pre tabindex="0"><code>___ watches system calls and raises runtime alerts.</code></pre><p class="hint">Hint: It is named after a fast bird of prey.</p>

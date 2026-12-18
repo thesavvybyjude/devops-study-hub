@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Functions: triggers, bindings and events</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A function is a small worker that wakes when something happens. The event is the trigger and the bindings are shortcuts to read and write data.</p></div>
 <div class="lead"><p>A function is a small handler that the platform invokes when an event arrives. The event source is the trigger. On Azure Functions each function has exactly one trigger and zero or more input and output bindings, which are declarative connectors (for example, read a blob as input, write a queue message as output) so you write less SDK code. Lambda and Cloud Run functions have no binding layer; you call SDKs yourself, but they support many event sources (HTTP, queue, storage object created, schedule).</p>
-<p>Example scenarios: timer trigger plus blob input plus database output is a nightly ETL; HTTP trigger plus email output is a signup email; queue trigger plus queue output is a relay.</p></div>
+<p>Example scenarios: timer trigger plus blob input plus database output is a nightly ETL; HTTP trigger plus email output is a signup email; queue trigger plus queue output is a relay.</p>
+<!-- simple: A function is a small worker that wakes when something happens. The event is the trigger and the bindings are shortcuts to read and write data. -->
+<!-- deep: A trigger (HTTP request, queue message, blob upload, timer) invokes the handler. On Azure Functions bindings declare inputs and outputs. Keep handlers small and idempotent. --></div>
 <p>Imagine a doorbell. Nothing happens until someone rings, and then you answer. A function works the same way: it waits quietly until an event arrives.</p>
 <p>The event source is called the <strong>trigger</strong>. It can be an HTTP request, a timer, a queue message or a blob that was just created. On Azure Functions each function has exactly one trigger and zero or more <strong>bindings</strong>. A binding is a declarative connector: an input binding reads data in, such as a blob, and an output binding writes data out, such as a queue message. You write less SDK code because the platform handles the connection.</p>
 <p>Lambda and Cloud Run functions have no binding layer. You call the SDKs yourself, but they support many event sources.</p>
 <p>In the Python v2 model, triggers are declared with decorators. @app.route makes an HTTP trigger and @app.timer_trigger runs on a schedule. The timer uses an NCRONTAB expression with six fields: second, minute, hour, day, month and day of week.</p>
 <p>Use a timer plus a blob input plus a database output for a nightly report, an HTTP trigger plus an email output for a signup message, or a queue trigger plus a queue output as a relay. Keep secrets in app settings, never in the code.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A trigger (HTTP request, queue message, blob upload, timer) invokes the handler. On Azure Functions bindings declare inputs and outputs. Keep handlers small and idempotent.</p></div>
 <p class="flow"><b>The animation shows:</b> Trigger → Function → Input binding → Output binding. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Azure Functions locally with Core Tools</h3><p>Develop and test with no cloud account. Core Tools runs the same runtime on your machine.</p>
@@ -48,6 +52,16 @@ func new --name hello --template &quot;HTTP trigger&quot; --authlevel function
 func start                           # serves http://localhost:7071/api/hello
 curl &quot;http://localhost:7071/api/hello?name=Jude&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What do Core Tools let you do without a cloud account? <details><summary>Check your prediction</summary>Run and test functions locally on the same runtime. Not run here: needs Node and the tools.</details></p>
+<p><strong>Trace it.</strong>
+1. Install Core Tools.
+2. Create a project.
+3. Start locally.
+4. Call the function.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">func ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>start</code></details>
 <h3>Azure Functions: HTTP function with the v2 Python model</h3><p>Triggers are declared with decorators. Keep secrets in app settings, not code.</p>
 <pre tabindex="0"><code class="language-python"># function_app.py
 import azure.functions as func
@@ -65,6 +79,16 @@ def hello(req: func.HttpRequest) -&gt; func.HttpResponse:
 def nightly(t: func.TimerRequest) -&gt; None:      # NCRONTAB: sec min hour day month dow
     logging.info(&quot;nightly job ran&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> How does the v2 Python model declare a trigger? <details><summary>Check your prediction</summary>With decorators such as <code>@app.route</code>. Secrets belong in app settings, not code. Not run here: needs the Functions runtime.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the app object.
+2. Decorate a handler.
+3. Return a response.
+4. Test locally.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">@app.___(route=&quot;hello&quot;)
+</code></pre>
+<details><summary>Check the blanks</summary><code>route</code></details>
 <h3>Test a function locally on GCP</h3><p>The Functions Framework runs the same code on your laptop.</p>
 <pre tabindex="0"><code class="language-bash">pip install functions-framework
 cat &gt; main.py &lt;&lt;'PY'
@@ -78,6 +102,16 @@ PY
 functions-framework --target hello --port 8080 &amp;     # start locally
 curl &quot;localhost:8080?name=Jude&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does the Functions Framework give you? <details><summary>Check your prediction</summary>The same function code running on your laptop. Not run here: needs pip and network.</details></p>
+<p><strong>Trace it.</strong>
+1. Install the framework.
+2. Write main.py.
+3. Start locally.
+4. Call it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">functions-framework --target ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>hello</code> (your function name)</details>
 <h3>AWS Lambda from the CLI</h3><p>Same pattern on AWS, shown for comparison. Needs an execution role with only the logging policy.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt; lambda_function.py &lt;&lt;'PY'
 def handler(event, context):
@@ -92,6 +126,16 @@ aws lambda invoke --function-name hello out.json &amp;&amp; cat out.json
 aws logs tail /aws/lambda/hello --follow                      # live logs
 aws lambda delete-function --function-name hello              # cleanup
 </code></pre>
+<p><strong>Predict first.</strong> What permission should the Lambda execution role have? <details><summary>Check your prediction</summary>Only the basic logging policy. Not run here: needs AWS.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the function.
+2. Create the role.
+3. Create the function.
+4. Invoke.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws lambda ___ --function-name demo ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>create-function</code></details>
 <h2>Try it</h2><p>Run func start in your project and then curl "http://localhost:7071/api/hello?name=Jude". You see Hello, Jude! in the terminal.</p>
 <h2>Exercise</h2><p>Declare a function that runs on a schedule in the Python v2 model.</p><pre tabindex="0"><code>@app.___(schedule=&quot;0 0 2 * * *&quot;, arg_name=&quot;t&quot;, run_on_startup=False)</code></pre><p class="hint">Hint: The decorator name combines the kind of event with the word trigger.</p>
 <p class="cta"><a class="btn" href="../../#cloud-other/triggers-bindings">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

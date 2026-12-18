@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Image layers remember everything</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Each Dockerfile instruction is an immutable layer. If you <code>COPY .env .</code> and then <code>RUN rm .env</code>, the file is only hidden in the top layer; anyone who pulls the image can read it from the earlier layer. The same goes for tokens passed with <code>ARG</code> (visible in <code>docker history</code>). Rules: never copy secrets in, use BuildKit secret mounts for build-time secrets, use a <code>.dockerignore</code> to keep <code>.git</code>, <code>.env</code> and <code>node_modules</code> out of the build context, and inject runtime secrets at run time from a secret manager or orchestrator.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Image layers are like a stack of transparent sheets. Draw a secret on one sheet, and a later sheet that wipes it still sits on top of the old one, which anyone can lift off.</p></div>
+<div class="lead"><p>Each Dockerfile instruction is an immutable layer. If you <code>COPY .env .</code> and then <code>RUN rm .env</code>, the file is only hidden in the top layer; anyone who pulls the image can read it from the earlier layer. The same goes for tokens passed with <code>ARG</code> (visible in <code>docker history</code>). Rules: never copy secrets in, use BuildKit secret mounts for build-time secrets, use a <code>.dockerignore</code> to keep <code>.git</code>, <code>.env</code> and <code>node_modules</code> out of the build context, and inject runtime secrets at run time from a secret manager or orchestrator.</p>
+<!-- simple: Image layers are like a stack of transparent sheets. Draw a secret on one sheet, and a later sheet that wipes it still sits on top of the old one, which anyone can lift off. -->
+<!-- deep: Each instruction creates an immutable layer. A file added in one layer and deleted in the next is still in the earlier layer, and ARG and ENV values show in <code>docker history</code>. Use BuildKit secrets and keep secrets out of the build context. --></div>
 <p>Imagine writing a note on paper, then covering it with a sticky label. The note is still there. Anyone who peels the label can read it.</p>
 <p>Each Dockerfile instruction makes an immutable layer. If you <code>COPY .env .</code> and later run <code>RUN rm .env</code>, the file is only hidden in the top layer. Anyone who pulls the image can open the earlier layer and read it. Values passed with <code>ARG</code> are also visible in <code>docker history</code>.</p>
 <p>So secrets need a different path:</p>
@@ -59,6 +62,7 @@
 <p>A secret mount exists only for one <code>RUN</code> step and is never saved in a layer. A <code>.dockerignore</code> stops <code>COPY . .</code> from sweeping up files you never meant to include.</p>
 <p>If a secret was ever baked into an image, treat it as leaked. Rotate it, because deleting the image tag does not undo copies that others pulled.</p>
 <p>Use secret mounts for private registry tokens, a strict <code>.dockerignore</code> in every project, and <code>docker history --no-trunc</code> to check your work.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Each instruction creates an immutable layer. A file added in one layer and deleted in the next is still in the earlier layer, and ARG and ENV values show in <code>docker history</code>. Use BuildKit secrets and keep secrets out of the build context.</p></div>
 <p class="flow"><b>The animation shows:</b> Layer: COPY .env → Layer: RUN rm → Pushed image → Anyone → Secret mount. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build with a BuildKit secret (never ARG or ENV)</h3><p>Use when a build needs a private registry token; the secret never lands in a layer.</p>
@@ -72,6 +76,16 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
 <pre tabindex="0"><code class="language-bash">docker build --secret id=npmrc,src=$HOME/.npmrc -t myorg/api:1.0.0 .
 docker history --no-trunc myorg/api:1.0.0 | grep -i npmrc || echo &quot;no secret in history&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Why does a BuildKit secret never land in an image layer? <details><summary>Check your prediction</summary>It is mounted only for the one RUN step and is not written to a layer, unlike ARG or ENV. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Pass the secret at build time.
+2. Mount it for one RUN.
+3. Use it.
+4. Check that docker history shows no value.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci
+</code></pre>
+<details><summary>Check the blanks</summary><code>secret</code></details>
 <h3>.dockerignore</h3><p>Keep secrets and junk out of the build context so <code>COPY . .</code> cannot leak them.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt; .dockerignore &lt;&lt;'EOF'
 .git
@@ -85,6 +99,20 @@ docker-compose*.yml
 coverage
 EOF
 </code></pre>
+<p><strong>Predict first.</strong> Why list <code>.env</code> and <code>*.pem</code> in .dockerignore? <details><summary>Check your prediction</summary>So <code>COPY . .</code> cannot put them into the build context and then a layer. I did not build an image here; this only writes a text file.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the file at the project root.
+2. List secrets and keys.
+3. List junk like node_modules.
+4. Build and check.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt; .dockerignore &lt;&lt;'EOF'
+.git
+___
+*.pem
+EOF
+</code></pre>
+<details><summary>Check the blanks</summary><code>.env</code></details>
 <h2>Try it</h2><p>In a throwaway folder, create a file called <code>.env</code> and a <code>.dockerignore</code> that lists <code>.env</code>. Build an image with <code>COPY . .</code>, then run <code>docker run --rm IMAGE ls -a /app</code>. The <code>.env</code> file should be missing.</p>
 <h2>Exercise</h2><p>Fill in the mount type that gives one RUN step a build secret.</p><pre tabindex="0"><code>RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci</code></pre><p class="hint">Hint: It is the very thing you want to keep hidden.</p>
 <p class="cta"><a class="btn" href="../../#container-security/image-layers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

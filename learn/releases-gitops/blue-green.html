@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Blue-green</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Keep two identical production environments. Blue serves users now. Deploy the new version to green, test it privately with real infrastructure, then switch traffic from blue to green in one step (a load balancer rule, a DNS change, or in Kubernetes a Service selector change). The old blue stays running as an instant rollback: switch back. Strengths: near-zero downtime, full pre-release testing, fastest rollback. Costs: roughly double the capacity during the switch, and the database is shared, so schema changes must work for both versions. Long-lived sessions and in-flight transactions need care at the moment of switch. Note that both stacks are production-grade copies, not "development" environments.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Blue-green has two stages. Audience watches blue while you set up green, then you flip a switch. Flipping back is instant.</p></div>
+<div class="lead"><p>Keep two identical production environments. Blue serves users now. Deploy the new version to green, test it privately with real infrastructure, then switch traffic from blue to green in one step (a load balancer rule, a DNS change, or in Kubernetes a Service selector change). The old blue stays running as an instant rollback: switch back. Strengths: near-zero downtime, full pre-release testing, fastest rollback. Costs: roughly double the capacity during the switch, and the database is shared, so schema changes must work for both versions. Long-lived sessions and in-flight transactions need care at the moment of switch. Note that both stacks are production-grade copies, not "development" environments.</p>
+<!-- simple: Blue-green has two stages. Audience watches blue while you set up green, then you flip a switch. Flipping back is instant. -->
+<!-- deep: Two identical environments, switch traffic at the load balancer or Service selector. Rollback is a switch back, at the cost of double capacity and care with shared databases. --></div>
 <p>Imagine a theatre with two identical stages. The audience watches stage one while the crew sets up the new show on stage two. When everything is ready, the lights switch and the audience looks at stage two. If the show is a flop, the lights switch back instantly. That is <strong>blue-green</strong>.</p>
 <p>You keep two identical production environments. <strong>Blue</strong> serves users now. You deploy the new version to <strong>green</strong> and test it privately on real infrastructure. Then you move traffic in one step. The switch can be a load balancer rule, a DNS change or, in Kubernetes, a change to a Service selector. Blue stays running, so rollback means switching back.</p>
 <table>
@@ -57,6 +60,7 @@
 </table>
 <p>Both stacks are full production-grade copies, not development environments. Use blue-green when downtime is unacceptable and you can afford the extra capacity for a short time.</p>
 <p>In Kubernetes the recipe is two Deployments with a <code>version</code> label and one Service whose selector names <code>blue</code> or <code>green</code>. One <code>kubectl patch</code> flips every request at once.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Two identical environments, switch traffic at the load balancer or Service selector. Rollback is a switch back, at the cost of double capacity and care with shared databases.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → Service → Blue v1 → Green v2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Blue-green with a Service selector</h3><p>Use to switch all traffic at once and keep the old version ready. Two Deployments, one Service.</p>
@@ -96,6 +100,18 @@ spec:
 # cut over to green in one step (and back again to roll back)
 kubectl patch service web -p '{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;web&quot;,&quot;version&quot;:&quot;green&quot;}}}'
 </code></pre>
+<p><strong>Predict first.</strong> How does traffic move from blue to green? <details><summary>Check your prediction</summary>By changing the Service selector from the blue label to the green label, all at once; switching back is the rollback. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Run both Deployments.
+2. Test green privately.
+3. Patch the selector.
+4. Keep blue for rollback.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">selector:
+  app: web
+  version: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>green</code></details>
 <h2>Try it</h2><p>Apply the blue-green manifest on kind, then run ten requests from a probe pod before and after the patch. The lines should change from <code>BLUE v1</code> to <code>GREEN v2</code> all at once.</p>
 <h2>Exercise</h2><p>Cut traffic over to the new version by pointing the selector at green.</p><pre tabindex="0"><code>kubectl patch service web -p &#x27;{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;web&quot;,&quot;version&quot;:&quot;___&quot;}}}&#x27;</code></pre><p class="hint">Hint: It is the colour of the new stack.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/blue-green">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

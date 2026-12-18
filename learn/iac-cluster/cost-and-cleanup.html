@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Cost and cleanup</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Cloud machines bill by the hour. <code>terraform destroy</code> removes everything Terraform created, and you must check the provider console for anything left, such as volumes, IPs and snapshots. Put a calendar reminder to destroy lab clusters, and set a billing alert. The cleanup is part of the project, not an afterthought.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Cloud machines bill by the hour. Destroy what you built, then check the console for anything left over.</p></div>
+<div class="lead"><p>Cloud machines bill by the hour. <code>terraform destroy</code> removes everything Terraform created, and you must check the provider console for anything left, such as volumes, IPs and snapshots. Put a calendar reminder to destroy lab clusters, and set a billing alert. The cleanup is part of the project, not an afterthought.</p>
+<!-- simple: Cloud machines bill by the hour. Destroy what you built, then check the console for anything left over. -->
+<!-- deep: <code>terraform destroy</code> removes what Terraform created. Check the provider console for leftover volumes, IPs and snapshots, and set a budget alert. --></div>
 <p>Cloud machines bill by the hour. <code>terraform destroy</code> removes everything Terraform created, and you must check the provider console for anything left, such as volumes, IPs and snapshots. Put a calendar reminder to destroy lab clusters, and set a billing alert. The cleanup is part of the project, not an afterthought.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>terraform destroy</code> removes what Terraform created. Check the provider console for leftover volumes, IPs and snapshots, and set a budget alert.</p></div>
 <p class="flow"><b>The animation shows:</b> Running cloud → terraform destroy → Zero bill. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Rebuild everything and clean up</h3><p>One sequence from nothing to a running app, and one to remove it all.</p>
@@ -44,6 +48,16 @@ export KUBECONFIG=$PWD/kubeconfig-cp1 &amp;&amp; kubectl get nodes
 cd ../terraform &amp;&amp; terraform destroy
 terraform state list      # should print nothing
 </code></pre>
+<p><strong>Predict first.</strong> What do you check after destroy? <details><summary>Check your prediction</summary>The provider console for leftover volumes or IPs, since they can still cost money. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Apply everything.
+2. Use the app.
+3. Destroy.
+4. Check the console.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform ___ -auto-approve
+</code></pre>
+<details><summary>Check the blanks</summary><code>destroy</code></details>
 <h3>Local alternative with Multipass</h3><p>No cloud account? Three local virtual machines work with the same Ansible roles. Use <code>ansible_user: ubuntu</code> and each machine's IP from <code>multipass list</code>.</p>
 <pre tabindex="0"><code class="language-bash">multipass launch 24.04 --name cp1 --cpus 2 --memory 2G --disk 15G
 multipass launch 24.04 --name worker1 --cpus 2 --memory 2G --disk 15G
@@ -52,6 +66,16 @@ multipass list
 multipass exec cp1 -- sudo mkdir -p /root/.ssh
 multipass delete cp1 worker1 worker2 &amp;&amp; multipass purge
 </code></pre>
+<p><strong>Predict first.</strong> What do local VMs change in the Ansible setup? <details><summary>Check your prediction</summary>Only the inventory (user and IPs); the same roles run. Not run here: needs Multipass.</details></p>
+<p><strong>Trace it.</strong>
+1. Launch three VMs.
+2. Get their IPs.
+3. Write the inventory.
+4. Run the playbook.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">multipass ___ --name cp1
+</code></pre>
+<details><summary>Check the blanks</summary><code>launch</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command removes all managed resources?</p><pre tabindex="0"><code>terraform ___</code></pre><p class="hint">Hint: Opposite of apply.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/cost-and-cleanup">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

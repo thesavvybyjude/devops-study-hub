@@ -30,13 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Templates (Jinja2)</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A template is a form letter. Ansible fills in each server's own details and writes the finished file.</p></div>
 <div class="lead"><p>A template is a config file with placeholders, rendered per host. Use the <code>template</code> module with a <code>.j2</code> file. It is the standard way to produce nginx, systemd or <code>.env</code> files from variables, with one source of truth for values.</p>
 <pre tabindex="0"><code class="language-jinja"># templates/app.env.j2
 APP_PORT={{ app_port }}
 APP_ENV={{ env_name }}
 SERVER_NAME={{ inventory_hostname }}
 </code></pre>
-<p>Templates support <code>{% if %}</code> and <code>{% for %}</code> blocks and filters such as <code>| upper</code>, <code>| default</code>, <code>| join</code>. Add <code># Managed by Ansible</code> at the top so humans know not to hand-edit.</p></div>
+<p>Templates support <code>{% if %}</code> and <code>{% for %}</code> blocks and filters such as <code>| upper</code>, <code>| default</code>, <code>| join</code>. Add <code># Managed by Ansible</code> at the top so humans know not to hand-edit.</p>
+<!-- simple: A template is a form letter. Ansible fills in each server's own details and writes the finished file. -->
+<!-- deep: Jinja2 <code>.j2</code> files with <code>{{ variable }}</code> are rendered by the <code>template</code> module, per host. They are the standard way to produce config files. --></div>
 <p>A template is a form letter. The text is written once, with blanks such as Dear {{ name }}. For each person you fill in the blank and print a personal copy.</p>
 <p>In Ansible, a template is a config file with placeholders, saved with a <code>.j2</code> ending. The <code>template</code> module renders it for each host and writes the result to the target path. This is the standard way to make nginx configs, systemd units and <code>.env</code> files from variables, with one source of truth.</p>
 <p>Inside a template, <code>{{ app_port }}</code> prints a variable. Blocks such as <code>{% if %}</code> and <code>{% for %}</code> add logic, and filters like <code>| upper</code>, <code>| default(80)</code> and <code>| join(',')</code> change values. Facts work too, for example <code>{{ inventory_hostname }}</code>.</p>
@@ -47,6 +50,7 @@ SERVER_NAME={{ inventory_hostname }}
 <li>Set <code>mode</code> on files that hold secrets, such as <code>"0600"</code>.</li>
 </ul>
 <p>Because the module compares the rendered result with the file already on disk, it only reports <code>changed</code> when the content truly differs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Jinja2 <code>.j2</code> files with <code>{{ variable }}</code> are rendered by the <code>template</code> module, per host. They are the standard way to produce config files.</p></div>
 <p class="flow"><b>The animation shows:</b> group_vars → app.env.j2 → template module → web1 .env → web2 .env. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Templates and handlers together</h3><p>Render a config from variables and restart the service only when the file really changed.</p>
@@ -84,6 +88,16 @@ server {
 }
 </code></pre>
 <p>Note: <code>validate</code> runs the command on a temp copy and the <code>%s</code> placeholder is required for tools that take a file path; for nginx it is often simpler to add a separate <code>command: nginx -t</code> task with <code>changed_when: false</code>.</p>
+<p><strong>Predict first.</strong> When does the restart handler run? <details><summary>Check your prediction</summary>Only if the template task reports changed, once at the end of the play. Not run here: needs hosts.</details></p>
+<p><strong>Trace it.</strong>
+1. Render the template.
+2. Notify the handler.
+3. Handler runs if changed.
+4. No change means no restart.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">notify: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>Restart nginx</code> (the handler name)</details>
 <h2>Try it</h2><p>Write <code>app.env.j2</code> with the line <code>APP_PORT={{ app_port }}</code>. Render it into <code>/tmp/app.env</code> with a template task, then run <code>cat /tmp/app.env</code> to see the real number.</p>
 <h2>Exercise</h2><p>Render a Jinja2 file to the target machine using the right module.</p><pre tabindex="0"><code>ansible.builtin.___: { src: nginx.conf.j2, dest: /etc/nginx/nginx.conf }</code></pre><p class="hint">Hint: It is named after the file type you are rendering.</p>
 <p class="cta"><a class="btn" href="../../#ansible/templates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

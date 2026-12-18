@@ -6,6 +6,7 @@ order: 16
 level: intermediate
 time: 9h
 summary: Learn how Azure and Google Cloud map to AWS, and how to run code without managing servers using Lambda, Azure Functions and Cloud Run.
+clear: true
 ---
 ## Overview
 AWS is only one of three big public clouds. Microsoft Azure and Google Cloud Platform (GCP) sell almost the same building blocks under different names: virtual machines, object storage, managed databases, identity, networks, and "serverless" compute where you hand over code or a container and the provider runs it. Once you understand the shared model, a new cloud is mostly a vocabulary exercise plus a new CLI.
@@ -15,6 +16,14 @@ Serverless is the other half of this lesson. It is not "no servers"; it is "no s
 After this lesson you will be able to: map AWS, Azure and GCP services to each other; use the `az` and `gcloud` CLIs on Ubuntu; write and run a function locally for all three clouds; describe trigger and binding models; choose between VM, container and function for a workload; deploy a container to Cloud Run with a keyless GitHub Actions pipeline; and avoid the classic cost and security traps (orphaned public IPs, leaked keys, anonymous endpoints, runaway loops).
 
 Cost warning: every example here can be run inside a free tier or free local emulator, but free tiers change and credits expire. Always set a budget alert first, work inside one resource group or project, and delete it when finished.
+
+**You will be able to:**
+- Map AWS ideas to Azure and GCP equivalents and read the building blocks of each.
+- Place a workload on the shared responsibility spectrum and describe what serverless really means.
+- Write a small function with triggers, understand cold starts and limits, and choose between functions, containers and VMs.
+- Use workload identity instead of stored keys and pick an IaC tool for multi-cloud.
+
+**Before you start:** You have seen AWS basics ([AWS](#aws)) and can run a container ([Docker](#docker)).
 
 ## Why it matters
 **Before:** a small team rents a VM for a webhook that fires twice a day. They patch the OS, size the box for peak load, pay for 24 hours of idle time, hand-copy secrets onto the server, and learn only one cloud so every job offer or client using another provider is a blocker. A traffic spike takes the single VM down.
@@ -49,6 +58,9 @@ Every cloud organises things in layers. A top-level billing boundary (AWS accoun
 
 Analogy: the billing boundary is a building, the resource group is a room, and resources are furniture. Example: `az group delete -n lab-rg` removes the whole room.
 
+<!-- simple: Every cloud is a building with floors: a billing boundary on top, folders under it, then the actual resources. Learn the floors once and you can find them in any cloud. -->
+<!-- deep: A billing boundary (AWS account, Azure subscription, GCP project) holds resources. Azure adds resource groups, GCP adds folders and organization. Identity, networks and regions follow similar patterns with different names. -->
+
 ### Service mapping across AWS, Azure and GCP
 Learn one cloud deeply and translate. Rough equivalents:
 
@@ -68,6 +80,9 @@ Learn one cloud deeply and translate. Rough equivalents:
 
 The mapping is approximate: features and limits differ, so read each service page before relying on it.
 
+<!-- simple: Learning one cloud deeply is like learning one language well: the others share most of the grammar, so you translate. -->
+<!-- deep: Rough equivalents: EC2, Azure VM, Compute Engine; S3, Blob Storage, Cloud Storage; Lambda, Azure Functions, Cloud Functions; EKS, AKS, GKE. Always check details, because behaviour and limits differ. -->
+
 ### Azure building blocks
 A VM on Azure silently creates companions: a network interface, a public IP, a virtual network and subnet, a network security group (NSG, the virtual firewall attached to the NIC or subnet) and managed disks. When you delete only the VM, some of these stay behind and keep billing, especially public IPs. Put everything in one resource group and delete the group.
 
@@ -75,21 +90,36 @@ Access: SSH on port 22 with a key pair for Linux, RDP on 3389 for Windows, or Az
 
 Bootstrapping: a Linux VM runs cloud-init on first boot; Azure labels this field "Custom data". Same idea as EC2 user data.
 
+<!-- simple: An Azure VM arrives with a family of companions: network card, public address, virtual network, firewall and disk. Putting everything in one resource group means one delete cleans up the lot. -->
+<!-- deep: A VM creates a NIC, public IP, VNet and subnet, NSG and disk. Resource groups are the lifecycle boundary. Bicep is Azure's readable IaC and compiles to ARM templates. -->
+
 ### GCP building blocks
 GCP is project-centric. Enable an API before using it (`gcloud services enable run.googleapis.com`). Networks (VPCs) are global, with regional subnets. Compute Engine VMs, Cloud Storage buckets, and Cloud Run services all live in a project and are governed by IAM roles granted to users or service accounts. A service account is the non-human identity your workload runs as.
 
 Analogy: a service account is a staff badge for an application. Give each app its own badge with only the doors it needs.
 
+<!-- simple: GCP is built around projects. You switch on each service's API before you can use it, and its networks are global. -->
+<!-- deep: Enable APIs with <code>gcloud services enable</code>. VPCs are global with regional subnets. Cloud Run runs any container that listens on <code>$PORT</code>. -->
+
 ### Shared responsibility spectrum
 As you move from VM to container to function, the provider takes more of the stack. On a VM you patch the guest OS and runtime. With a container platform you own the image and app. With a function you own only code and configuration. The provider always owns the physical host and hypervisor. Moving right reduces patching work but also reduces control.
 
+<!-- simple: As you go from VM to container to function, the provider does more of the work, and you do less patching. -->
+<!-- deep: On a VM you patch the guest OS and runtime. With containers the platform runs the host, and with functions the provider manages OS and runtime. You always own your code, data and identities. -->
+
 ### What serverless really means
 Serverless is a degree, not a yes or no. Typical traits: elastic scaling, high availability by default, no infrastructure to manage, scale to zero, and billing by value (requests, duration, memory) rather than idle time. A function platform that never scales to zero, or that you must size manually, is less serverless. Examples across the spectrum: object storage, queues, Cloud Run, Lambda, Functions on the Consumption plan.
+
+<!-- simple: Serverless is a spectrum, not a yes or no. Typical traits: scale automatically, no servers to look after, pay for use, and state kept elsewhere. -->
+<!-- deep: Traits include elastic scaling, built-in availability, no infrastructure management and usage billing. It trades control and sometimes latency for operational simplicity. -->
 
 ### Functions: triggers, bindings and events
 A function is a small handler that the platform invokes when an event arrives. The event source is the trigger. On Azure Functions each function has exactly one trigger and zero or more input and output bindings, which are declarative connectors (for example, read a blob as input, write a queue message as output) so you write less SDK code. Lambda and Cloud Run functions have no binding layer; you call SDKs yourself, but they support many event sources (HTTP, queue, storage object created, schedule).
 
 Example scenarios: timer trigger plus blob input plus database output is a nightly ETL; HTTP trigger plus email output is a signup email; queue trigger plus queue output is a relay.
+
+<!-- simple: A function is a small worker that wakes when something happens. The event is the trigger and the bindings are shortcuts to read and write data. -->
+<!-- deep: A trigger (HTTP request, queue message, blob upload, timer) invokes the handler. On Azure Functions bindings declare inputs and outputs. Keep handlers small and idempotent. -->
 
 ### Hosting plans and cold starts
 A cold start is the delay while the platform creates a fresh execution environment for the first request after idle. Mitigation options are trade-offs between cost and latency.
@@ -98,20 +128,38 @@ A cold start is the delay while the platform creates a fresh execution environme
 - AWS Lambda: provisioned concurrency pre-warms environments for a fee.
 - Cloud Run: minimum instances keeps containers warm; default minimum is zero.
 
+<!-- simple: A cold start is the pause while the platform sets up a fresh worker after it has been idle. Plans can keep some warm. -->
+<!-- deep: Mitigations: premium or provisioned concurrency, smaller packages, lighter runtimes and keeping connections outside the handler. Cost rises when you pay to keep workers warm. -->
+
 ### Limits, state and stateless design
 Functions are stateless and short-lived. Current Lambda limits include a 15-minute maximum duration and up to 10 GB memory, billed per millisecond (older material says 3 GB and 100 ms; that is outdated). Cloud Run requests can run much longer (configurable timeout up to 60 minutes) and a container can serve many concurrent requests, which often makes it cheaper for chatty APIs. Never store state on local disk; use a database, storage or cache. For multi-step workflows use an orchestrator: Azure Durable Functions (chaining, fan-out and fan-in, human approval), AWS Step Functions, or GCP Workflows.
+
+<!-- simple: Functions forget everything between calls and must finish within limits, so keep state in a database or storage. -->
+<!-- deep: Current Lambda limits include a 15-minute maximum duration and up to 10 GB of memory (check docs for changes). Design stateless, handle retries and avoid long jobs. -->
 
 ### Functions versus containers versus VMs
 Choose a function for short event-driven tasks with spiky traffic. Choose Cloud Run, Container Apps or Fargate when you already have a Dockerfile, need any language, longer requests or more control, and still want scale to zero (Fargate does not scale to zero cheaply). Choose a VM for long-running stateful software or special OS needs. Choose Kubernetes only when you have many services and a team to run it; for a few apps it is overkill.
 
+<!-- simple: Pick a function for small spiky jobs, a container service when you already have a container, and a VM when you need full control. -->
+<!-- deep: Functions for short event-driven tasks, Cloud Run, Container Apps or Fargate for containerised services with scale-to-zero or easy scaling, VMs for special software or full control. -->
+
 ### Event routing and decoupling
 Serverless apps connect through events. Azure Event Grid routes discrete events (blob created) to handlers with retries; Event Hubs ingests high-volume streams; Service Bus provides queues and topics. AWS has SQS, SNS and EventBridge; GCP has Pub/Sub and Eventarc. Design rule: filter events narrowly. A function that writes to the same bucket that triggers it creates an infinite loop and a surprise bill; filter by prefix or container, and use separate input and output locations.
+
+<!-- simple: Serverless apps talk through events, not direct calls, so each part can fail or scale on its own. -->
+<!-- deep: Event Grid routes discrete events with retries, Event Hubs ingests streams, queues buffer work. Decoupling means one slow consumer does not break the producer. -->
 
 ### Identity without passwords
 Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource; user-assigned is reusable). GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or instance. Scope permissions with RBAC or IAM roles at the smallest level (one resource group, one bucket). For CI/CD, use workload identity federation (OIDC): GitHub proves who it is with a short-lived token, and the cloud trusts it, so no long-lived key sits in repository secrets.
 
+<!-- simple: Give the app its own identity instead of a password. The cloud checks who the app is, so nothing secret is stored. -->
+<!-- deep: Managed identities on Azure (system-assigned dies with the resource), service accounts and workload identity federation on GCP, roles on AWS. Prefer them to downloaded JSON keys. -->
+
 ### Choosing IaC for multi-cloud
 Native tools (Bicep for Azure, CloudFormation or CDK for AWS) support new services first and are natural if you commit to one cloud. If you run hybrid or multi-cloud, Terraform (or OpenTofu) with the `azurerm`, `google` and `aws` providers lets you reuse one workflow. Pulumi lets you write infrastructure in Python or TypeScript. Do not choose a tool for popularity; match the organisation.
+
+<!-- simple: Native IaC tools know their own cloud best. A neutral tool lets one language cover several clouds, with extra care for each provider's differences. -->
+<!-- deep: Bicep, CloudFormation and CDK support new services first. Terraform or OpenTofu span clouds. Pick by team skills and how many clouds you really use. -->
 
 ## Commands and examples
 ### Install Azure CLI and sign in
@@ -126,6 +174,20 @@ az account list -o table        # list subscriptions
 az account set --subscription "<name-or-id>"   # pick one explicitly
 ```
 
+**Predict first.** What does the script install on Ubuntu? <details><summary>Check your prediction</summary>The Azure CLI, from Microsoft's apt repository. Not run here: needs network access and root.</details>
+
+**Trace it.**
+1. Run the install script.
+2. Check az version.
+3. Log in.
+4. Choose a subscription.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+az ___
+```
+<details><summary>Check the blanks</summary><code>login</code></details>
+
 ### Resource group lifecycle (Azure)
 Use a resource group per lab so cleanup is one command.
 ```bash
@@ -134,6 +196,20 @@ az resource list -g lab-rg -o table             # see everything inside
 az group delete -n lab-rg --yes --no-wait       # delete it all, asynchronously
 az network public-ip list -o table              # afterwards, check for stray public IPs
 ```
+
+**Predict first.** Why use one resource group per lab? <details><summary>Check your prediction</summary>Deleting the group deletes everything in it, so cleanup is one command. Not run here: needs an Azure subscription.</details>
+
+**Trace it.**
+1. Create the group.
+2. Create resources inside.
+3. List them.
+4. Delete the group.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+az group ___ -n lab-rg --yes
+```
+<details><summary>Check the blanks</summary><code>delete</code></details>
 
 ### Create a small Linux VM on Azure
 A cheap burstable size is enough for a lab. SSH keys, not passwords.
@@ -148,6 +224,20 @@ az vm open-port -g lab-rg -n vm1 --port 80      # adds an NSG rule
 az vm show -d -g lab-rg -n vm1 --query publicIps -o tsv
 ssh azureuser@<public-ip>                        # port 22
 ```
+
+**Predict first.** Why use SSH keys rather than a password for the VM? <details><summary>Check your prediction</summary>A key cannot be guessed over the network like a password. Not run here: creates billable resources.</details>
+
+**Trace it.**
+1. Choose a small size.
+2. Generate SSH keys.
+3. Create the VM.
+4. Connect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+--generate-ssh-___
+```
+<details><summary>Check the blanks</summary><code>keys</code></details>
 
 ### Bicep: storage account as code
 Bicep is Azure's readable IaC language; it compiles to ARM templates.
@@ -174,6 +264,22 @@ az deployment group what-if -g lab-rg -f main.bicep -p prefix=jude   # preview, 
 az deployment group create  -g lab-rg -f main.bicep -p prefix=jude   # apply
 ```
 
+**Predict first.** What does Bicep compile to? <details><summary>Check your prediction</summary>ARM templates. Not run here: needs the Bicep CLI and Azure.</details>
+
+**Trace it.**
+1. Declare parameters.
+2. Describe the resource.
+3. Deploy.
+4. Verify.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+resource st 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: ___
+}
+```
+<details><summary>Check the blanks</summary><code>storageName</code></details>
+
 ### Azure Functions locally with Core Tools
 Develop and test with no cloud account. Core Tools runs the same runtime on your machine.
 ```bash
@@ -185,6 +291,20 @@ func new --name hello --template "HTTP trigger" --authlevel function
 func start                           # serves http://localhost:7071/api/hello
 curl "http://localhost:7071/api/hello?name=Jude"
 ```
+
+**Predict first.** What do Core Tools let you do without a cloud account? <details><summary>Check your prediction</summary>Run and test functions locally on the same runtime. Not run here: needs Node and the tools.</details>
+
+**Trace it.**
+1. Install Core Tools.
+2. Create a project.
+3. Start locally.
+4. Call the function.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+func ___
+```
+<details><summary>Check the blanks</summary><code>start</code></details>
 
 ### Azure Functions: HTTP function with the v2 Python model
 Triggers are declared with decorators. Keep secrets in app settings, not code.
@@ -206,6 +326,20 @@ def nightly(t: func.TimerRequest) -> None:      # NCRONTAB: sec min hour day mon
     logging.info("nightly job ran")
 ```
 
+**Predict first.** How does the v2 Python model declare a trigger? <details><summary>Check your prediction</summary>With decorators such as <code>@app.route</code>. Secrets belong in app settings, not code. Not run here: needs the Functions runtime.</details>
+
+**Trace it.**
+1. Create the app object.
+2. Decorate a handler.
+3. Return a response.
+4. Test locally.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+@app.___(route="hello")
+```
+<details><summary>Check the blanks</summary><code>route</code></details>
+
 ### Deploy a function app to Azure
 A Function App needs a storage account; if it is deleted or its key is rotated the app breaks.
 ```bash
@@ -217,6 +351,20 @@ az functionapp create -g lab-rg -n jude-hello-fn \
 func azure functionapp publish jude-hello-fn    # zip-deploy from the project folder
 az functionapp function show -g lab-rg -n jude-hello-fn --function-name hello --query invokeUrlTemplate
 ```
+
+**Predict first.** Why does the Function App need a storage account? <details><summary>Check your prediction</summary>The runtime uses it for state and triggers; if it is deleted or its key rotated the app breaks. Not run here: needs Azure.</details>
+
+**Trace it.**
+1. Create storage.
+2. Create the app.
+3. Deploy.
+4. Check logs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+func azure functionapp ___ myapp
+```
+<details><summary>Check the blanks</summary><code>publish</code></details>
 
 ### Managed identity for a function
 Give the app an identity and read a secret from Key Vault without storing credentials.
@@ -232,6 +380,20 @@ az functionapp config appsettings set -g lab-rg -n jude-hello-fn \
   --settings "API_KEY=@Microsoft.KeyVault(SecretUri=https://<vault>.vault.azure.net/secrets/api-key/)"
 ```
 
+**Predict first.** How does the function read a secret without a stored password? <details><summary>Check your prediction</summary>It authenticates to Key Vault with its managed identity. Not run here: needs Azure.</details>
+
+**Trace it.**
+1. Assign an identity.
+2. Grant it access to the vault.
+3. Reference the secret.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+az functionapp identity ___ -g lab-rg -n myapp
+```
+<details><summary>Check the blanks</summary><code>assign</code></details>
+
 ### Install gcloud and set up a project
 Use a dedicated project for labs and link a budget before spending anything.
 ```bash
@@ -244,6 +406,20 @@ gcloud config set project <project-id>
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
 gcloud config list                                  # confirm project and region
 ```
+
+**Predict first.** Why link a budget before spending? <details><summary>Check your prediction</summary>So an unexpected charge triggers an alert. Not run here: needs a GCP account.</details>
+
+**Trace it.**
+1. Install gcloud.
+2. Create a project.
+3. Link billing.
+4. Set a budget.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gcloud projects ___ lab-demo
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
 
 ### Cloud Run: container from a Dockerfile
 Cloud Run runs any container that listens on the port in `$PORT`. It scales to zero by default.
@@ -271,6 +447,20 @@ USER nobody
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app
 ```
 
+**Predict first.** Which port must the container listen on? <details><summary>Check your prediction</summary>The value of the <code>PORT</code> environment variable. I did not run this app.</details>
+
+**Trace it.**
+1. Read PORT.
+2. Start the web server.
+3. Bind to 0.0.0.0.
+4. Return a response.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+port = int(os.environ.get("___", 8080))
+```
+<details><summary>Check the blanks</summary><code>PORT</code></details>
+
 ### Deploy to Cloud Run and test
 One command builds with Cloud Build, stores the image, and deploys.
 ```bash
@@ -283,6 +473,20 @@ URL=$(gcloud run services describe demo --region europe-west1 --format 'value(st
 curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" "$URL"
 gcloud run services delete demo --region europe-west1   # cleanup
 ```
+
+**Predict first.** What does one deploy command do? <details><summary>Check your prediction</summary>Builds with Cloud Build, stores the image and deploys it. Not run here: needs GCP.</details>
+
+**Trace it.**
+1. Write requirements.
+2. Run the deploy.
+3. Open the URL.
+4. Delete when done.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gcloud run ___ demo --source . --region europe-west1
+```
+<details><summary>Check the blanks</summary><code>deploy</code></details>
 
 ### Test a function locally on GCP
 The Functions Framework runs the same code on your laptop.
@@ -300,6 +504,20 @@ functions-framework --target hello --port 8080 &     # start locally
 curl "localhost:8080?name=Jude"
 ```
 
+**Predict first.** What does the Functions Framework give you? <details><summary>Check your prediction</summary>The same function code running on your laptop. Not run here: needs pip and network.</details>
+
+**Trace it.**
+1. Install the framework.
+2. Write main.py.
+3. Start locally.
+4. Call it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+functions-framework --target ___
+```
+<details><summary>Check the blanks</summary><code>hello</code> (your function name)</details>
+
 ### AWS Lambda from the CLI
 Same pattern on AWS, shown for comparison. Needs an execution role with only the logging policy.
 ```bash
@@ -316,6 +534,20 @@ aws lambda invoke --function-name hello out.json && cat out.json
 aws logs tail /aws/lambda/hello --follow                      # live logs
 aws lambda delete-function --function-name hello              # cleanup
 ```
+
+**Predict first.** What permission should the Lambda execution role have? <details><summary>Check your prediction</summary>Only the basic logging policy. Not run here: needs AWS.</details>
+
+**Trace it.**
+1. Write the function.
+2. Create the role.
+3. Create the function.
+4. Invoke.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+aws lambda ___ --function-name demo ...
+```
+<details><summary>Check the blanks</summary><code>create-function</code></details>
 
 ### Terraform: Cloud Run service and a budget guard
 A multi-cloud IaC example using the `google` provider. Keep state remote and out of Git.
@@ -353,6 +585,22 @@ terraform apply -var project_id=<id>
 terraform destroy -var project_id=<id>       # always clean up labs
 ```
 
+**Predict first.** Why keep Terraform state remote and out of Git? <details><summary>Check your prediction</summary>State can hold secrets and must be shared safely. Not run here: needs GCP and Terraform.</details>
+
+**Trace it.**
+1. Configure provider.
+2. Define the service.
+3. Add a budget guard.
+4. Plan and apply.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+terraform {
+  backend "gcs" { bucket = "___" }
+}
+```
+<details><summary>Check the blanks</summary><code>my-state-bucket</code></details>
+
 ### Keyless GitHub Actions to GCP (workload identity federation)
 Replaces a downloaded JSON key. Set up the pool and provider once, then the workflow gets a short-lived token.
 ```yaml
@@ -379,6 +627,21 @@ jobs:
 ```
 The same pattern works for Azure (`azure/login@v2` with `client-id`, `tenant-id`, `subscription-id` and a federated credential) and AWS (`aws-actions/configure-aws-credentials@v4` with `role-to-assume`).
 
+**Predict first.** What replaces the downloaded JSON key? <details><summary>Check your prediction</summary>Workload identity federation: a short-lived token exchange. Not run here: needs GCP and GitHub.</details>
+
+**Trace it.**
+1. Create a pool.
+2. Create a provider.
+3. Allow the repo.
+4. Authenticate in the workflow.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+permissions:
+  id-token: ___
+```
+<details><summary>Check the blanks</summary><code>write</code></details>
+
 ### Query logs and cost
 Know how to see what ran and what it costs before something surprises you.
 ```bash
@@ -387,6 +650,20 @@ az monitor activity-log list -g lab-rg --offset 1d -o table     # who changed wh
 az consumption usage list --top 5 -o table                       # recent Azure usage
 gcloud billing budgets list --billing-account=<id>               # confirm a budget exists
 ```
+
+**Predict first.** Why check logs and cost early? <details><summary>Check your prediction</summary>So surprises show up as numbers you chose to watch. Not run here: needs GCP.</details>
+
+**Trace it.**
+1. Read logs.
+2. Check billing.
+3. Set alerts.
+4. Clean up.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gcloud run services logs ___ demo --region europe-west1
+```
+<details><summary>Check the blanks</summary><code>read</code></details>
 
 ## Try it
 ### Lab 1: Compare clouds on paper and clean up a resource group
@@ -598,6 +875,27 @@ Goal: take one small app through the whole pipeline: code, test, container, IaC,
 - [ ] It must use port 3389 only
 - [ ] It requires a public IP on every VM
 > Bastion requires a dedicated subnet with that exact name and minimum size.
+
+### Recall (AWS): what is the AWS billing and isolation boundary called?
+- [x] Account
+- [ ] Resource group
+- [ ] Project
+- [ ] Folder
+> AWS uses accounts; Azure uses subscriptions and GCP uses projects.
+
+### Recall (AWS): what is better than a stored access key for a CI pipeline?
+- [x] OIDC
+- [ ] A shared password
+- [ ] A key in Git
+- [ ] A bigger key
+> OIDC gives short-lived credentials without storing a key.
+
+### Recall (Docker): what must a container service listen on?
+- [x] The configured port
+- [ ] Port 1
+- [ ] No port
+- [ ] A random file
+> Platforms such as Cloud Run pass the port in an environment variable.
 
 ## Cheat sheet
 | Command / term | What it does |

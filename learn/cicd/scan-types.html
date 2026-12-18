@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Pipeline security: scanning types and what each catches</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>SCA (software composition analysis) checks dependencies for known CVEs: <code>npm audit</code>, <code>pip-audit</code>, <code>trivy fs</code>, Dependabot. SAST reads source code for flaws: SonarQube, CodeQL. Secret scanning finds committed credentials: Gitleaks. Image scanning checks OS and library packages in the built image: Trivy. IaC scanning checks Terraform and Kubernetes YAML: Checkov. DAST attacks a running app by URL: OWASP ZAP. Ordering matters: cheap and fast first (lint, secrets, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis only; it does not scan container images.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Different scanners look for different problems: bad libraries, bad code, leaked secrets, bad images, and bad running apps.</p></div>
+<div class="lead"><p>SCA (software composition analysis) checks dependencies for known CVEs: <code>npm audit</code>, <code>pip-audit</code>, <code>trivy fs</code>, Dependabot. SAST reads source code for flaws: SonarQube, CodeQL. Secret scanning finds committed credentials: Gitleaks. Image scanning checks OS and library packages in the built image: Trivy. IaC scanning checks Terraform and Kubernetes YAML: Checkov. DAST attacks a running app by URL: OWASP ZAP. Ordering matters: cheap and fast first (lint, secrets, deps), image scan after the build, DAST after a deploy to a test environment. SonarQube is code analysis only; it does not scan container images.</p>
+<!-- simple: Different scanners look for different problems: bad libraries, bad code, leaked secrets, bad images, and bad running apps. -->
+<!-- deep: SCA checks dependencies (npm audit, Dependabot, Trivy fs), SAST checks source (SonarQube, CodeQL), secret scanning (Gitleaks), image scanning (Trivy, Grype) and DAST tests a running app. Each catches what the others miss, and none replaces review. --></div>
 <p>Think of airport security. One officer checks your bag, another checks your passport, another scans your body, and each catches a different problem. Pipeline scanners are the same, and no single one catches everything.</p>
 <table>
 <thead>
@@ -82,6 +85,7 @@
 </table>
 <p>Order matters. Run cheap, fast checks first: lint, secrets and dependencies. Run the image scan after the build. Run DAST only after a deploy to a test environment. Remember that SonarQube analyses code only; it does not scan container images.</p>
 <p>The golden rule is that a scanner only protects you when its result can fail the build. Trivy with <code>exit-code: 0</code> is a dashboard. Trivy with <code>exit-code: '1'</code> and <code>severity: 'CRITICAL,HIGH'</code> is a gate. Write the severity list with no space after the comma. For SonarQube, a separate gate-check step is what stops the deploy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SCA checks dependencies (npm audit, Dependabot, Trivy fs), SAST checks source (SonarQube, CodeQL), secret scanning (Gitleaks), image scanning (Trivy, Grype) and DAST tests a running app. Each catches what the others miss, and none replaces review.</p></div>
 <p class="flow"><b>The animation shows:</b> Secrets → Dependencies → Code → Image scan → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Gitleaks secret scan as a gate</h3><p>Run it early and on full history so an old leaked key is also found. A finding fails the job.</p>
@@ -98,6 +102,18 @@
 <p>Locally, the same check before you commit:</p>
 <pre tabindex="0"><code class="language-bash">gitleaks detect --source . --exit-code 1   # non-zero exit if a secret is found
 </code></pre>
+<p><strong>Predict first.</strong> Why scan the full history, not just the latest commit? <details><summary>Check your prediction</summary>An old leaked key is still in history and still usable. A finding fails the job. Not run here: needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Check out with full history.
+2. Run Gitleaks.
+3. Fail on findings.
+4. Rotate any leak.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- uses: actions/checkout@v4
+  with:
+    fetch-___: 0
+</code></pre>
+<details><summary>Check the blanks</summary><code>depth</code></details>
 <h3>Trivy image scan that really blocks</h3><p><code>exit-code: '1'</code> is what turns a report into a gate. No space after the comma in <code>severity</code>.</p>
 <pre tabindex="0"><code class="language-yaml">      - uses: aquasecurity/trivy-action@0.28.0   # pin a released version, check the repo for the latest
         with:
@@ -111,6 +127,16 @@
 <pre tabindex="0"><code class="language-bash">trivy image --severity CRITICAL,HIGH --exit-code 1 myapp:dev
 trivy fs --severity CRITICAL,HIGH .   # scan dependencies in the source folder (SCA)
 </code></pre>
+<p><strong>Predict first.</strong> Which setting turns the Trivy report into a gate? <details><summary>Check your prediction</summary><code>exit-code: '1'</code>; without it Trivy reports but the job passes. Not run here: needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan the built image.
+2. Set severity.
+3. Set exit-code 1.
+4. Block the push on failure.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">exit-code: '___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h3>Dependency audit and Dependabot</h3><p>Audit dependencies in CI and let Dependabot open update PRs.</p>
 <pre tabindex="0"><code class="language-yaml">      - run: npm audit --audit-level=high   # fails on high or critical advisories
 </code></pre>
@@ -124,6 +150,16 @@ updates:
     directory: &quot;/&quot;
     schedule: { interval: weekly }
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>--audit-level=high</code> change? <details><summary>Check your prediction</summary>The step fails only on high or critical advisories. Dependabot opens update pull requests on a schedule. Not run here: needs npm and GitHub.</details></p>
+<p><strong>Trace it.</strong>
+1. Audit dependencies.
+2. Set the level.
+3. Add a dependabot.yml.
+4. Review the update PRs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: npm audit --audit-level=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>high</code></details>
 <h3>SonarQube SAST with a quality gate check</h3><p>Scanning alone only reports. The gate-check step is what stops a deploy. SonarQube Community runs locally in Docker (needs a self-hosted runner if the runner cannot reach it).</p>
 <pre tabindex="0"><code class="language-bash"># run a local SonarQube (1-2 minutes to start; login admin/admin, you are forced to change it)
 docker run -d --name sonarqube -p 9000:9000 sonarqube:community
@@ -143,6 +179,17 @@ sonar.sources=src
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 </code></pre>
 <p>A sensible custom gate: security, reliability and maintainability ratings A, coverage at least 80 percent, security hotspots 100 percent reviewed. The default "Sonar way" on new code can pass despite real issues, so tighten it.</p>
+<p><strong>Predict first.</strong> Why does the quality gate check step matter? <details><summary>Check your prediction</summary>Scanning only reports; the gate-check step fails the job when the gate fails, which stops the deploy. Not run here: needs SonarQube.</details></p>
+<p><strong>Trace it.</strong>
+1. Run the scanner.
+2. Wait for the gate result.
+3. Fail if it failed.
+4. Only then deploy.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">with:
+  scanMetadataReportFile: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>.scannerwork/report-task.txt</code></details>
 <h2>Try it</h2><p>On Ubuntu, run <code>trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.8</code>, then <code>echo $?</code>. A printed 1 means the scan would fail a pipeline.</p>
 <h2>Exercise</h2><p>Make the Trivy step fail the job when it finds issues.</p><pre tabindex="0"><code>exit-code: &#x27;___&#x27;</code></pre><p class="hint">Hint: Zero means carry on, so use the smallest non-zero number.</p>
 <p class="cta"><a class="btn" href="../../#cicd/scan-types">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

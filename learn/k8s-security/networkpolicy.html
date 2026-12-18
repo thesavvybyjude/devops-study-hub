@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>NetworkPolicy: a firewall between pods</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>By default every pod can talk to every pod. A NetworkPolicy is a firewall that starts at 'deny all' and opens only listed paths.</p></div>
 <div class="lead"><p>By default <strong>every pod can reach every pod</strong>. A NetworkPolicy selects pods by label and lists allowed ingress and egress. Policies are <strong>additive allow-lists</strong>: once any policy selects a pod for a direction, everything not allowed in that direction is denied. The standard pattern is a <strong>default-deny</strong> policy per namespace, then small allow policies (frontend to backend, backend to database, and DNS egress).</p>
-<p>NetworkPolicy is enforced by the <strong>CNI plugin</strong>, not by Kubernetes itself. Calico, Cilium and Weave enforce it; a plain bridge or flannel setup silently ignores it. If a policy "does nothing", check the CNI first. Also remember policies are layer 3/4 and do not encrypt traffic: use TLS or a service mesh (mTLS) for that.</p></div>
+<p>NetworkPolicy is enforced by the <strong>CNI plugin</strong>, not by Kubernetes itself. Calico, Cilium and Weave enforce it; a plain bridge or flannel setup silently ignores it. If a policy "does nothing", check the CNI first. Also remember policies are layer 3/4 and do not encrypt traffic: use TLS or a service mesh (mTLS) for that.</p>
+<!-- simple: By default every pod can talk to every pod. A NetworkPolicy is a firewall that starts at 'deny all' and opens only listed paths. -->
+<!-- deep: Policies select pods by label and list allowed ingress and egress. Start with default-deny. They need a CNI that enforces them. --></div>
 <p>By default a cluster is like an open-plan office where everyone can walk up to everyone's desk. A <strong>NetworkPolicy</strong> puts up walls and doors. It selects pods by label and lists which traffic is allowed in (ingress) and out (egress).</p>
 <p>Policies are <strong>additive allow-lists</strong>. As soon as any policy selects a pod for a direction, everything not listed for that direction is denied. So the standard pattern has two steps:</p>
 <ol>
@@ -41,6 +44,7 @@
 <p>Do not forget DNS. After default-deny, pods cannot look up service names until you allow UDP and TCP port 53 to CoreDNS in kube-system.</p>
 <p>One important catch: Kubernetes does not enforce NetworkPolicy by itself. The <strong>CNI plugin</strong> does. Calico, Cilium and Weave enforce it. A plain bridge or flannel setup silently ignores your policies, and nothing warns you. If a policy seems to do nothing, check the CNI first, and test with a pod that should be blocked.</p>
 <p>Policies work at layers 3 and 4, and they do not encrypt anything. Use TLS or a service mesh for that.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Policies select pods by label and list allowed ingress and egress. Start with default-deny. They need a CNI that enforces them.</p></div>
 <p class="flow"><b>The animation shows:</b> frontend → other pod → backend → database → NetworkPolicy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Default-deny and allow-list NetworkPolicies</h3><p>Deny everything first, then open only the paths you need. Needs a CNI that enforces policy.</p>
@@ -90,6 +94,17 @@ spec:
     - to: [{ podSelector: { matchLabels: { app: db } } }]
       ports: [{ protocol: TCP, port: 5432 }]
 </code></pre>
+<p><strong>Predict first.</strong> What does a policy with an empty podSelector deny? <details><summary>Check your prediction</summary>All traffic to every pod in the namespace until an allow rule exists. Not run here: needs an enforcing CNI.</details></p>
+<p><strong>Trace it.</strong>
+1. Deny all.
+2. Allow ingress from the frontend.
+3. Allow DNS egress.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">podSelector: {}
+policyTypes: [___, Egress]
+</code></pre>
+<details><summary>Check the blanks</summary><code>Ingress</code></details>
 <h2>Try it</h2><p>Start a backend nginx pod and a busybox client in a namespace, then apply a policy that allows only labelled clients. A matching client should get the nginx page, and an unlabelled client should time out.</p>
 <h2>Exercise</h2><p>Select every pod in the namespace for the default-deny policy.</p><pre tabindex="0"><code>podSelector: ___</code></pre><p class="hint">Hint: An empty selector matches everything.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/networkpolicy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

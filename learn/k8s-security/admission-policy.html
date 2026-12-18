@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Admission control and policy as code</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Admission control is a bouncer who checks the request before it is stored. Policy as code writes the bouncer's rules in YAML.</p></div>
 <div class="lead"><p>Admission controllers can stop bad objects before they are stored. <strong>Validating</strong> webhooks reject; <strong>mutating</strong> webhooks change objects (for example, adding a default securityContext). <strong>Kyverno</strong> writes policies as plain Kubernetes YAML (no Go controller needed), <strong>OPA Gatekeeper</strong> uses the Rego language, and Kubernetes now has built-in <strong>ValidatingAdmissionPolicy</strong> using CEL expressions. Typical rules: no <code>:latest</code> tags, images only from your registry, required resource limits, no privileged pods, required labels.</p>
-<p>Kubernetes itself happily accepts a Deployment with a plaintext password. Nothing validates security unless you add a policy or scanner. This is why you run the same rules both in CI (shift left) and in the cluster (last line of defence).</p></div>
+<p>Kubernetes itself happily accepts a Deployment with a plaintext password. Nothing validates security unless you add a policy or scanner. This is why you run the same rules both in CI (shift left) and in the cluster (last line of defence).</p>
+<!-- simple: Admission control is a bouncer who checks the request before it is stored. Policy as code writes the bouncer's rules in YAML. -->
+<!-- deep: Validating webhooks reject, mutating ones change. Kyverno and OPA Gatekeeper express rules such as no latest tag, required limits, trusted registries. --></div>
 <p>RBAC is the club's guest list. It decides who may come in. Admission policy is the bag check. It decides what that person may carry in, even if they are on the list.</p>
 <p>After authorization, a request reaches <strong>admission controllers</strong>, which can stop a bad object before it is stored. <strong>Validating</strong> webhooks reject objects. <strong>Mutating</strong> webhooks change them, for example by adding a default securityContext. Mutating ones run first, then validating ones.</p>
 <p>You have three popular tools:</p>
@@ -59,6 +62,7 @@
 </table>
 <p>Typical rules are: no <code>:latest</code> tags, images only from your own registry, required resource limits, no privileged pods, and required labels.</p>
 <p>Why bother? Kubernetes will happily accept a Deployment with a plaintext password. Nothing checks security unless you add a policy or a scanner. That is why you run the same rules twice: in CI to catch problems early, and in the cluster as the last line of defence. When you add a new policy, start in audit mode, read the reports, and then switch to enforce.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Validating webhooks reject, mutating ones change. Kyverno and OPA Gatekeeper express rules such as no latest tag, required limits, trusted registries.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → API server → Kyverno → etcd. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Block bad manifests with a Kyverno policy</h3><p>Admission policy as YAML: reject the <code>latest</code> tag and missing limits.</p>
@@ -87,6 +91,16 @@ spec:
 kubectl run bad --image=nginx:latest   # rejected with the policy message
 kubectl run ok  --image=nginx:1.27     # admitted by this policy
 </code></pre>
+<p><strong>Predict first.</strong> What does the Kyverno policy reject? <details><summary>Check your prediction</summary>Images using the latest tag and containers with no limits. Not run here: needs Kyverno.</details></p>
+<p><strong>Trace it.</strong>
+1. Install Kyverno.
+2. Apply the policy.
+3. Try a bad pod.
+4. Read the denial.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl run bad --image=nginx:___
+</code></pre>
+<details><summary>Check the blanks</summary><code>latest</code></details>
 <h2>Try it</h2><p>Install Kyverno on minikube, apply the disallow-latest-tag policy, then run kubectl run bad --image=nginx:latest. It worked if the request is rejected with your own message.</p>
 <h2>Exercise</h2><p>Make the Kyverno rule reject bad objects instead of only reporting them.</p><pre tabindex="0"><code>failureAction: ___</code></pre><p class="hint">Hint: The other choice is Audit, which only logs.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/admission-policy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

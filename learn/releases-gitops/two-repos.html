@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Two repositories: app code and config</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Keep application source and deployment configuration in separate repositories (or at least separate folders and review rules). The app repo holds code, Dockerfile and CI. The config repo holds Kubernetes manifests, a Helm chart or Kustomize overlays, one folder or branch per environment. CI's last job writes the new image tag into the config repo. Why separate: a config change (scale to 5 replicas, roll back) should not need a code build; the config history reads as a clean deployment log; permissions differ (developers merge code, a smaller group approves production config); and CI pushing tag commits does not trigger itself in an endless loop.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Keep the recipe for the app apart from the instructions for where and how to serve it, so each can have its own review rules.</p></div>
+<div class="lead"><p>Keep application source and deployment configuration in separate repositories (or at least separate folders and review rules). The app repo holds code, Dockerfile and CI. The config repo holds Kubernetes manifests, a Helm chart or Kustomize overlays, one folder or branch per environment. CI's last job writes the new image tag into the config repo. Why separate: a config change (scale to 5 replicas, roll back) should not need a code build; the config history reads as a clean deployment log; permissions differ (developers merge code, a smaller group approves production config); and CI pushing tag commits does not trigger itself in an endless loop.</p>
+<!-- simple: Keep the recipe for the app apart from the instructions for where and how to serve it, so each can have its own review rules. -->
+<!-- deep: Separate app source and deployment configuration repositories (or folders with distinct ownership). CI builds the image and commits the new tag to the config repo. --></div>
 <p>A restaurant keeps its recipes in one book and its daily orders on another sheet. The cook edits recipes rarely and carefully. The orders change every hour. Mixing them would be messy. Releases are the same: <strong>application code</strong> and <strong>deployment configuration</strong> belong in separate places.</p>
 <p>The <strong>app repo</strong> holds source code, the Dockerfile and CI. The <strong>config repo</strong> holds Kubernetes manifests, a Helm chart or Kustomize overlays, with one folder or branch per environment. The last job in CI writes the new image tag into the config repo.</p>
 <p>There are four reasons to separate them:</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>Kustomize helps here. One <code>base/</code> folder holds the shared manifests, and small <code>overlays/dev</code> and <code>overlays/prod</code> folders patch only what differs, such as the image tag and replica count. CI rewrites only the <code>newTag</code> line.</p>
 <p>Give CI a fine-grained token that can write to the config repo only, nothing else.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Separate app source and deployment configuration repositories (or folders with distinct ownership). CI builds the image and commits the new tag to the config repo.</p></div>
 <p class="flow"><b>The animation shows:</b> App repo → CI pipeline → Registry → Config repo → Argo CD. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Kustomize overlays for environments</h3><p>Use so one base serves dev, staging and production with small per-environment patches.</p>
@@ -64,6 +68,16 @@ YAML
 kubectl kustomize overlays/dev | head -40     # render locally to preview what Argo CD will apply
 kubectl apply -k overlays/dev                 # or apply without GitOps while experimenting
 </code></pre>
+<p><strong>Predict first.</strong> What does an overlay change, and what stays in the base? <details><summary>Check your prediction</summary>The overlay patches small differences such as replicas or image tag per environment, and the base holds the shared manifests. Not run here: no kustomize run.</details></p>
+<p><strong>Trace it.</strong>
+1. Write a base.
+2. Write overlays.
+3. Patch per environment.
+4. Build with kubectl -k.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -___ overlays/staging
+</code></pre>
+<details><summary>Check the blanks</summary><code>k</code></details>
 <h3>CI bumps the image tag in the config repo</h3><p>Use as the bridge between CI and GitOps: the pipeline commits the new tag, and Argo CD does the rest.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/ci.yml (app repo), second job
   bump-config:
@@ -86,6 +100,16 @@ kubectl apply -k overlays/dev                 # or apply without GitOps while ex
           git commit -am &quot;hello: deploy ${TAG}&quot;      # the commit message is your deploy log
           git push
 </code></pre>
+<p><strong>Predict first.</strong> Which repo does the CI job commit to? <details><summary>Check your prediction</summary>The config repo, with the new image tag, and Argo CD does the rest. Not run here: needs GitHub and a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Build and push the image.
+2. Clone the config repo.
+3. Update the tag.
+4. Commit and push.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: sed -i &quot;s|tag: .*|tag: ${{ github.___ }}|&quot; values.yaml
+</code></pre>
+<details><summary>Check the blanks</summary><code>sha</code></details>
 <h2>Try it</h2><p>Create the folders <code>base</code> and <code>overlays/dev</code> with a <code>kustomization.yaml</code> and run <code>kubectl kustomize overlays/dev | head -40</code>. You should see your Deployment printed with the overlay's tag and replica count.</p>
 <h2>Exercise</h2><p>In a Kustomize overlay, set the image tag that CI rewrites on every release.</p><pre tabindex="0"><code>images:
   - name: ghcr.io/me/hello

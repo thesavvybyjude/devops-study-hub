@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Functions versus containers versus VMs</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Choose a function for short event-driven tasks with spiky traffic. Choose Cloud Run, Container Apps or Fargate when you already have a Dockerfile, need any language, longer requests or more control, and still want scale to zero (Fargate does not scale to zero cheaply). Choose a VM for long-running stateful software or special OS needs. Choose Kubernetes only when you have many services and a team to run it; for a few apps it is overkill.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick a function for small spiky jobs, a container service when you already have a container, and a VM when you need full control.</p></div>
+<div class="lead"><p>Choose a function for short event-driven tasks with spiky traffic. Choose Cloud Run, Container Apps or Fargate when you already have a Dockerfile, need any language, longer requests or more control, and still want scale to zero (Fargate does not scale to zero cheaply). Choose a VM for long-running stateful software or special OS needs. Choose Kubernetes only when you have many services and a team to run it; for a few apps it is overkill.</p>
+<!-- simple: Pick a function for small spiky jobs, a container service when you already have a container, and a VM when you need full control. -->
+<!-- deep: Functions for short event-driven tasks, Cloud Run, Container Apps or Fargate for containerised services with scale-to-zero or easy scaling, VMs for special software or full control. --></div>
 <p>Choosing compute is like choosing transport. A taxi suits a short trip, a rented van suits moving house, and owning a car suits daily use. Each is right for a different job.</p>
 <p>A <strong>function</strong> suits short, event driven tasks with spiky traffic. A container on <strong>Cloud Run</strong>, Container Apps or Fargate suits work where you already have a Dockerfile, need any language, longer requests or more control, and still want scale to zero. Fargate does not scale to zero cheaply. A <strong>VM</strong> suits long running, stateful software or special operating system needs. <strong>Kubernetes</strong> only pays off when you have many services and a team to run it, so for a few apps it is overkill.</p>
 <p>The Cloud Run deploy command builds your source with Cloud Build, stores the image and starts the service in one step. Your container must listen on the port named in the PORT environment variable and bind to 0.0.0.0, not 127.0.0.1, or the health check fails.</p>
 <p>Use a simple rule: start with the most managed option that fits, and move left only when a real limit stops you.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Functions for short event-driven tasks, Cloud Run, Container Apps or Fargate for containerised services with scale-to-zero or easy scaling, VMs for special software or full control.</p></div>
 <p class="flow"><b>The animation shows:</b> Your workload → Function → Cloud Run → Virtual machine. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Cloud Run: container from a Dockerfile</h3><p>Cloud Run runs any container that listens on the port in <code>$PORT</code>. It scales to zero by default.</p>
@@ -59,6 +63,16 @@ COPY app.py .
 USER nobody
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app
 </code></pre>
+<p><strong>Predict first.</strong> Which port must the container listen on? <details><summary>Check your prediction</summary>The value of the <code>PORT</code> environment variable. I did not run this app.</details></p>
+<p><strong>Trace it.</strong>
+1. Read PORT.
+2. Start the web server.
+3. Bind to 0.0.0.0.
+4. Return a response.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">port = int(os.environ.get(&quot;___&quot;, 8080))
+</code></pre>
+<details><summary>Check the blanks</summary><code>PORT</code></details>
 <h3>Deploy to Cloud Run and test</h3><p>One command builds with Cloud Build, stores the image, and deploys.</p>
 <pre tabindex="0"><code class="language-bash">echo &quot;flask&quot; &gt; requirements.txt
 gcloud run deploy demo --source . --region europe-west1 \
@@ -69,6 +83,16 @@ URL=$(gcloud run services describe demo --region europe-west1 --format 'value(st
 curl -H &quot;Authorization: Bearer $(gcloud auth print-identity-token)&quot; &quot;$URL&quot;
 gcloud run services delete demo --region europe-west1   # cleanup
 </code></pre>
+<p><strong>Predict first.</strong> What does one deploy command do? <details><summary>Check your prediction</summary>Builds with Cloud Build, stores the image and deploys it. Not run here: needs GCP.</details></p>
+<p><strong>Trace it.</strong>
+1. Write requirements.
+2. Run the deploy.
+3. Open the URL.
+4. Delete when done.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">gcloud run ___ demo --source . --region europe-west1
+</code></pre>
+<details><summary>Check the blanks</summary><code>deploy</code></details>
 <h2>Try it</h2><p>Build and run the container locally with docker build -t demo . and docker run -p 8080:8080 -e PORT=8080 demo. Then curl localhost:8080 and look for the status ok reply.</p>
 <h2>Exercise</h2><p>Build and deploy the current folder to Cloud Run from source.</p><pre tabindex="0"><code>gcloud run deploy demo ___ . --region europe-west1</code></pre><p class="hint">Hint: It tells gcloud where your code comes from.</p>
 <p class="cta"><a class="btn" href="../../#cloud-other/pick-the-compute">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

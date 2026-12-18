@@ -6,6 +6,7 @@ order: 12
 level: intermediate
 time: 8h
 summary: Run your own free automation server that builds, tests, scans and ships your code on every push, with the whole pipeline written as code in a Jenkinsfile.
+clear: true
 ---
 ## Overview
 Jenkins is an open-source automation server written in Java. It has existed since 2004 (it started life as Hudson), you host it yourself, and it has well over a thousand plugins. You tell it "when this repository changes, run these steps", and it checks out the code, builds it, runs tests and scanners, packages a container image, and reports a green or red result with a full log. Think of it as a tireless junior engineer who repeats the same release checklist on every commit and never skips a step.
@@ -15,6 +16,14 @@ In the DevOps pipeline Jenkins sits in the middle: Git is on its left (the trigg
 The vocabulary is small. A **controller** (older name: master) stores configuration, credentials and history, and schedules work. **Agents** (older name: slaves) are the machines or containers that actually run the steps. A **job** is a unit of work, a **build** is one numbered run of it, and a **pipeline** is a job defined by a `Jenkinsfile` kept in your repository. A **plugin** adds features. A **workspace** is the temporary folder a build runs in. An **executor** is a slot that runs one build at a time.
 
 After this lesson you will be able to install Jenkins on Ubuntu or in Docker, write declarative pipelines with stages, parameters, parallel steps, approvals and notifications, use ephemeral Docker agents, keep secrets in the credentials store, add Gitleaks, SonarQube and Trivy security gates, harden the server, and explain when GitHub Actions or GitLab CI is the better choice.
+
+**You will be able to:**
+- Explain controller, agents and executors, and why builds should not run on the controller.
+- Write a declarative Jenkinsfile with agent, options, stages, parameters, parallel stages and post actions.
+- Use credentials safely, run builds in Docker agents and trigger by webhook.
+- Harden and operate Jenkins: HTTPS, JCasC, backups and the GitOps hand-off.
+
+**Before you start:** You have read the CI/CD module ([CI/CD](#cicd)) and can run containers ([Docker](#docker)). You can read a short Groovy-style block.
 
 ## Why it matters
 **Before:** a developer finishes a feature, runs tests on their laptop (or forgets to), builds an image by hand, pushes it with a personal password, and tells a colleague on WhatsApp to redeploy. Bugs reach the main branch for days, nobody knows which commit is running, and the release only works on one person's machine.
@@ -43,8 +52,14 @@ flowchart LR
 ### Controller, agents and executors
 The controller is the brain: it holds the UI, job configuration, credentials, plugins and build history (all under `JENKINS_HOME`, `/var/lib/jenkins` on Ubuntu packages). Agents are the hands: they run the steps. Keep the controller light and set the built-in node to **0 executors** so nothing builds on the machine that holds your secrets. Reasons to use separate agents: tools with conflicting versions (Java 11 and Java 21, Python 2 and 3), load spreading, and security isolation. An executor is one build slot, so a node with 2 executors runs 2 builds in parallel. Labels (for example `linux` or `docker`) route a job to a capable node with `agent { label 'docker' }`.
 
+<!-- simple: The controller is the manager's office: it plans, stores secrets and history. Agents are the workers who actually do the builds. Executors are how many jobs one worker handles at once. -->
+<!-- deep: The controller holds UI, configuration, credentials, plugins and history under JENKINS_HOME. Agents run the build steps, and executors are parallel build slots on a node. Set the controller's own executors to 0 so untrusted build code never runs next to your secrets. -->
+
 ### Jobs: Freestyle versus Pipeline
 A **Freestyle** job is configured by clicking in the UI. It is fine for a 5-minute experiment, but it is not code, it cannot be reviewed in a pull request, and auditing 100 of them is painful. A **Pipeline** job is defined by a Jenkinsfile in Git, so it is versioned, diffable and reviewable. Other job types you will see: Multibranch Pipeline (one pipeline per branch and per pull request, discovered automatically), Organization Folder (scans a whole GitHub or GitLab org), and Multi-configuration. Rule of thumb: start with Pipeline, use Multibranch once you have more than one branch.
+
+<!-- simple: A Freestyle job is built by clicking, like a note on a sticky pad. A Pipeline job is a recipe written in a file, which can be reviewed, versioned and reused. -->
+<!-- deep: Freestyle jobs live only in the controller's configuration. A Pipeline is code (a Jenkinsfile), stored in Git, reviewable and rollable-back. Prefer Pipeline for anything real. -->
 
 ### Declarative pipeline skeleton
 Declarative syntax is a fixed, validated structure: `pipeline` contains `agent`, optional `environment`, `options`, `triggers`, `parameters`, `stages` and `post`. Each `stage` has `steps`. The skeleton is identical whether you have one stage or ten.
@@ -58,32 +73,62 @@ pipeline {
 ```
 **Scripted** pipelines (start with `node { ... }`) are plain Groovy with more freedom and less structure. Default to declarative. Drop into scripted only inside a `script { }` block for a loop or condition that declarative cannot express.
 
+<!-- simple: A declarative pipeline has a fixed shape, like a form: where to run, what to set, then stages with steps. -->
+<!-- deep: <code>pipeline</code> contains <code>agent</code>, optional <code>environment</code>, <code>options</code>, <code>triggers</code>, <code>parameters</code>, <code>stages</code> and <code>post</code>. The structure is validated before running, which gives clear errors. -->
+
 ### Jenkinsfile, "Pipeline script from SCM" and Script Path
 Keep the `Jenkinsfile` in the repository root so the pipeline changes together with the code and can be rolled back with Git. In the job, choose **Pipeline script from SCM**, set the Git URL, credentials (private repos only), the branch (a `main` versus `master` mismatch is a classic failure), and the **Script Path**. The file can have any name and live in any folder, which is handy in a monorepo (`services/api/Jenkinsfile`). Because Jenkins already cloned the repo to read the file, an explicit checkout stage is usually redundant (declarative does an implicit `checkout scm`); it is only needed when the script is pasted into the UI.
+
+<!-- simple: Keep the recipe card in the same box as the code, so they change together and you can roll back both. -->
+<!-- deep: Put the Jenkinsfile in the repo root, choose 'Pipeline script from SCM' and set the Script Path (default Jenkinsfile). A wrong path or branch is a common reason a job cannot find the file. -->
 
 ### Triggers: webhook versus polling
 Jenkins needs to learn that code changed. **Poll SCM** (`H/5 * * * *`) asks Git every few minutes, which wastes API calls and delays builds. A **webhook** makes Git call Jenkins the moment a push or pull request happens, which is faster and cheaper. The `H` in a cron spec means "hash": Jenkins picks a stable minute so 50 jobs do not all fire at :00. Use webhooks in real setups. Polling is acceptable on a laptop lab that has no public URL. Your Jenkins must be reachable from the Git host for a webhook (a reverse proxy, a VPN, or a tunnel such as `cloudflared` for a lab).
 
+<!-- simple: Polling is calling the shop every five minutes to ask if there is news. A webhook is the shop calling you when something changes. -->
+<!-- deep: Poll SCM (<code>H/5 * * * *</code>) wastes API calls and delays builds. A webhook (<code>githubPush()</code>) triggers instantly and needs Jenkins reachable from GitHub. A cron trigger covers scheduled builds. -->
+
 ### Environment, parameters and built-in variables
 `environment { }` sets variables for all steps. `parameters { }` adds a "Build with Parameters" form. Jenkins injects variables such as `BUILD_NUMBER`, `JOB_NAME`, `BUILD_URL`, `WORKSPACE`, `GIT_COMMIT` and `BRANCH_NAME` (multibranch). A very common tag scheme is `myapp:${BUILD_NUMBER}` or the short Git SHA. In a `sh` step, double-quoted Groovy strings interpolate `${VAR}` before the shell runs, while single-quoted strings pass `$VAR` to the shell untouched. That difference matters for secrets (see Security notes).
+
+<!-- simple: Variables are the build's name tags. Parameters are questions it asks you before it starts. -->
+<!-- deep: <code>environment { }</code> sets variables, <code>parameters { }</code> adds a Build with Parameters form, and Jenkins injects <code>BUILD_NUMBER</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code>. Credentials can be bound to environment variables safely. -->
 
 ### Docker agents (ephemeral build environments)
 With the **Docker Pipeline** plugin, a stage can run inside a throwaway container: `agent { docker { image 'node:22-alpine' } }`. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use `agent none` at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (`maven:3.9-eclipse-temurin-21`), never `:latest`, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.
 
+<!-- simple: A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away. -->
+<!-- deep: With the Docker Pipeline plugin, <code>agent { docker { image 'node:22-alpine' } }</code> runs a stage in a throwaway container. Use <code>agent none</code> at the top and choose per stage. -->
+
 ### Credentials store
 Jenkins stores secrets encrypted, shows them as masked values in logs, and gives each one an **ID** you reference in the Jenkinsfile. Common kinds: Username with password (Docker Hub, Git over HTTPS), Secret text (Sonar token, webhook URL, API token), SSH username with private key, Secret file (kubeconfig), Certificate. Scope them to a folder or a job where possible instead of Global. The ID in the Jenkinsfile must match the ID in Jenkins exactly or the step silently fails to find the credential. Use `withCredentials([...])` so a secret exists only inside the block.
+
+<!-- simple: The credentials store is a safe: Jenkins keeps secrets encrypted, hides them in logs and lets the pipeline use them by ID. -->
+<!-- deep: Kinds: username with password, secret text, SSH key, file. Reference them with <code>credentials('id')</code> or <code>withCredentials</code>. Never put secrets in the Jenkinsfile or pass them on a command line, where they show in process lists. -->
 
 ### Plugins and their cost
 Plugins add Git, Docker Pipeline, SonarQube Scanner, Slack, Kubernetes agents, and more. They are Jenkins' strength and its main maintenance burden: they are separate projects, some are abandoned, and each is attack surface. Install the minimum (Git, Pipeline, Credentials Binding, Docker Pipeline, plus what a feature needs). After installing, restart Jenkins if asked (a plugin that is installed but inactive usually needs a restart, for example `http://host:8080/safeRestart`). Pin and test plugin upgrades on a copy first. **Blue Ocean** is in maintenance mode: it appears in older tutorials, but write the Jenkinsfile by hand and use the classic Stage View or Pipeline Graph View.
 
+<!-- simple: Plugins add abilities and also add things to maintain. Each one is code that can have security fixes. -->
+<!-- deep: Install only what you need, keep plugins updated, remove unused ones and read the security advisories. Plugin sprawl is the main maintenance burden of Jenkins. -->
+
 ### Post actions, quality gates and approvals
 `post { always | success | failure | unstable | aborted | changed | cleanup }` runs after the stages and is where notifications, test report publishing and workspace cleanup belong. A **quality gate** is a pass/fail check, such as SonarQube's verdict, that aborts the pipeline. The SonarQube verdict reaches Jenkins through a webhook from the Sonar server back to `http://<jenkins>:8080/sonarqube-webhook/`, so without it the `waitForQualityGate` step hangs. An `input` step adds a manual approval, which is how **continuous delivery** (human approves release) differs from **continuous deployment** (fully automatic).
+
+<!-- simple: Post actions are the clean-up crew after the show: always, on success, on failure. A quality gate or an approval is a turnstile that holds the pipeline until someone or something says yes. -->
+<!-- deep: <code>post { always | success | failure | unstable | cleanup }</code> runs after the stages for notifications and test reports. <code>input</code> pauses for a human. A quality gate stops the pipeline on a bad analysis. -->
 
 ### Push versus pull delivery (GitOps hand-off)
 In the old model Jenkins ran Ansible or `kubectl apply` to push changes to servers, which means Jenkins holds production credentials and cannot see drift. In the GitOps model Jenkins finishes CI by pushing an image and committing the new tag into a manifest repository. A controller inside the cluster (Argo CD or Flux) pulls from Git and makes the cluster match, even reverting hand edits. Result: no cluster credentials in Jenkins, an audit trail of every deploy in Git history, and clean rollbacks with `git revert`. Typical layout: repo A holds app code, Dockerfile and Jenkinsfile; repo B holds Kubernetes manifests or a Helm chart.
 
+<!-- simple: In the old way Jenkins went out and changed servers itself. In the GitOps way it only updates a note in Git, and a separate agent in the cluster makes the change. -->
+<!-- deep: Push delivery means Jenkins holds production credentials. In pull delivery Jenkins commits a new image tag to a manifest repo and Argo CD syncs the cluster, which reduces credential exposure and adds an audit trail. -->
+
 ### Shared libraries, JCasC and scaling
 When ten repos copy the same 80 lines, move them into a **shared library** (a Git repo with a `vars/` folder, loaded with `@Library('name') _`). **Jenkins Configuration as Code** (JCasC) describes the controller itself (security realm, credentials, tools) in a `jenkins.yaml`, and `jenkins-plugin-cli` installs a pinned list of plugins, so a rebuilt server is identical. At scale you replace static agents with on-demand agents: Docker, or pods through the Kubernetes plugin. Back up `JENKINS_HOME` (jobs, credentials, secrets) and monitor disk, queue length and executor use.
+
+<!-- simple: When ten projects copy the same eighty lines, put them in one shared place. Describe the whole Jenkins setup in a file so a rebuilt server comes up the same. -->
+<!-- deep: Shared libraries (a repo with <code>vars/</code>, loaded with <code>@Library('name') _</code>) remove duplication. JCasC describes the controller in YAML. Scale with agents on demand, for example Kubernetes pod agents. -->
 
 ## Commands and examples
 ### Install Jenkins LTS on Ubuntu
@@ -105,6 +150,20 @@ systemctl status jenkins --no-pager              # should say active (running)
 sudo cat /var/lib/jenkins/secrets/initialAdminPassword   # first unlock password
 ```
 
+**Predict first.** Which Java versions does the Jenkins service need? <details><summary>Check your prediction</summary>Java 17 or 21; check the current Jenkins documentation. Not run here: it needs root, apt and network access.</details>
+
+**Trace it.**
+1. Install Java.
+2. Add the Jenkins repository.
+3. Install and start the service.
+4. Read the initial admin password.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt install -y ___-jre
+```
+<details><summary>Check the blanks</summary><code>openjdk-21</code> (or 17)</details>
+
 ### Run Jenkins in Docker (the easiest local lab)
 Best for a 16 GB laptop: isolated, one command, and the data survives in a named volume.
 ```bash
@@ -117,6 +176,20 @@ docker logs jenkins 2>&1 | grep -A2 "initialAdminPassword"   # password is print
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 Open http://localhost:8080, choose "Install suggested plugins", then create your own admin user (do not stay on the temporary password).
+
+**Predict first.** Why does the Docker run command use a named volume? <details><summary>Check your prediction</summary>So Jenkins data (JENKINS_HOME) survives container removal. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Run the container.
+2. Mount a volume at /var/jenkins_home.
+3. Publish port 8080.
+4. Read the admin password from logs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name jenkins -v jenkins_home:/var/___ -p 8080:8080 jenkins/jenkins:lts
+```
+<details><summary>Check the blanks</summary><code>jenkins_home</code></details>
 
 ### Jenkins image that can run Docker commands
 To build images from pipelines you need a Docker CLI inside Jenkins and access to the host's Docker daemon. Mounting the socket is convenient for a lab, but it gives the container root-equivalent power over the host (see Security notes).
@@ -149,6 +222,20 @@ docker run -d --name jenkins -p 8080:8080 -p 50000:50000 \
   my-jenkins:lts          # --group-add gives the jenkins user the socket's group
 ```
 
+**Predict first.** What does mounting the Docker socket give pipelines, and what does it cost? <details><summary>Check your prediction</summary>The ability to build images with the host daemon, at the cost of root-level power over the host. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Add a Docker CLI to the image.
+2. Mount the socket.
+3. Build from a pipeline.
+4. Accept the risk in a lab only.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+-v /var/run/___.sock:/var/run/docker.sock
+```
+<details><summary>Check the blanks</summary><code>docker</code></details>
+
 ### Give a package-installed Jenkins access to Docker
 If you installed Jenkins with apt and a job fails with "permission denied ... docker daemon socket", the jenkins user is not in the docker group.
 ```bash
@@ -159,6 +246,20 @@ sudo systemctl restart jenkins        # group membership is read at process star
 sudo -u jenkins docker run --rm hello-world   # proves it works as the jenkins user
 ```
 Membership of the `docker` group is effectively root on that host, so only do this on a dedicated build machine.
+
+**Predict first.** Which command fixes 'permission denied' on the Docker socket for a package install? <details><summary>Check your prediction</summary>Adding the <code>jenkins</code> user to the <code>docker</code> group and restarting Jenkins. This also grants root-equivalent power. Not run here: needs root.</details>
+
+**Trace it.**
+1. Add the user to the group.
+2. Restart the service.
+3. Re-run the build.
+4. Weigh the risk.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo usermod -aG docker ___
+```
+<details><summary>Check the blanks</summary><code>jenkins</code></details>
 
 ### Minimal declarative pipeline with options and post
 Your "hello world" for an interview whiteboard, with the options you should always set.
@@ -194,6 +295,20 @@ pipeline {
 }
 ```
 
+**Predict first.** Which option stops old builds filling the disk? <details><summary>Check your prediction</summary><code>buildDiscarder</code> in options, which keeps only the last few builds. Not run here: it needs Jenkins.</details>
+
+**Trace it.**
+1. Choose an agent.
+2. Set options.
+3. Add stages.
+4. Add a post block.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+options { ___(logRotator(numToKeepStr: '10')) }
+```
+<details><summary>Check the blanks</summary><code>buildDiscarder</code></details>
+
 ### Docker agent per stage (agent none)
 Run each stage in the right toolchain image, with nothing installed on the node itself.
 ```groovy
@@ -215,6 +330,21 @@ pipeline {
 }
 ```
 Verify the containers disappear afterwards with `docker ps -a`.
+
+**Predict first.** Why use <code>agent none</code> at the top level? <details><summary>Check your prediction</summary>So no node is reserved before a stage picks its own Docker image. Not run here: it needs Jenkins and Docker.</details>
+
+**Trace it.**
+1. Set agent none.
+2. Give each stage its own agent.
+3. Run builds in throwaway containers.
+4. Nothing installed on the node.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+pipeline {
+  agent ___
+```
+<details><summary>Check the blanks</summary><code>none</code></details>
 
 ### Parameters and a manual approval gate
 Use parameters for "which environment" and `input` for a human sign-off before production (continuous delivery).
@@ -245,6 +375,20 @@ pipeline {
 }
 ```
 
+**Predict first.** What does the <code>input</code> step do? <details><summary>Check your prediction</summary>Pauses the pipeline until a person approves, adding a manual gate before production. Not run here: needs Jenkins.</details>
+
+**Trace it.**
+1. Ask for the environment.
+2. Pause for approval.
+3. Continue on approve.
+4. Abort on reject.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+input message: 'Deploy to ___?'
+```
+<details><summary>Check the blanks</summary><code>production</code></details>
+
 ### Parallel stages and test reports
 Run independent checks side by side to shorten the pipeline, and publish JUnit results so Jenkins shows trends.
 ```groovy
@@ -261,6 +405,21 @@ stage('Checks') {
 }
 ```
 If any parallel branch fails the stage fails; `failFast true` inside the stage stops the others early.
+
+**Predict first.** Why run checks in parallel? <details><summary>Check your prediction</summary>Independent checks side by side shorten the pipeline, and publishing JUnit results gives Jenkins test trends. Not run here: needs Jenkins.</details>
+
+**Trace it.**
+1. Define a parallel block.
+2. Run lint and tests.
+3. Publish JUnit results.
+4. Fail if any fails.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+stage('Checks') {
+  ___ {
+```
+<details><summary>Check the blanks</summary><code>parallel</code></details>
 
 ### Secrets with withCredentials and docker login
 Never put passwords in the Jenkinsfile, and never pass them on a command line with `-p`.
@@ -280,6 +439,20 @@ stage('Push image') {
   }
 }
 ```
+
+**Predict first.** Why use <code>--password-stdin</code> with docker login? <details><summary>Check your prediction</summary>A password on the command line shows in the process list. Piping it via stdin keeps it out of there. Not run here: needs Docker and a registry.</details>
+
+**Trace it.**
+1. Bind the credentials.
+2. Log in via stdin.
+3. Push the image.
+4. Check the log is masked.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+echo "$PASS" | docker login -u "$USER" --___-stdin
+```
+<details><summary>Check the blanks</summary><code>password</code></details>
 
 ### Build, scan and push an image with a local registry
 Free and offline: a local `registry:2` container replaces Docker Hub. The pipeline's Docker CLI talks to the host daemon, so `localhost:5000` resolves on the host.
@@ -310,6 +483,20 @@ pipeline {
 ```
 Start the registry once with `docker run -d --name registry -p 5000:5000 --restart unless-stopped registry:2`.
 
+**Predict first.** Why does localhost:5000 work as a registry name? <details><summary>Check your prediction</summary>The pipeline's Docker CLI talks to the host daemon, so localhost resolves on the host where the registry container runs. Not run here: needs Docker.</details>
+
+**Trace it.**
+1. Start registry:2.
+2. Build and tag for localhost:5000.
+3. Push.
+4. Pull to verify.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d -p ___:5000 --name registry registry:2
+```
+<details><summary>Check the blanks</summary><code>5000</code></details>
+
 ### Secret scanning and SonarQube quality gate
 Gitleaks looks for committed secrets, Sonar finds bugs and vulnerabilities in code, and the gate stops the pipeline on a bad verdict.
 ```groovy
@@ -338,6 +525,20 @@ stage('Quality gate') {
 ```
 Run Sonar for free locally with `docker run -d --name sonar -p 9000:9000 sonarqube:lts-community` (default login admin/admin, you must change it; give Docker at least 4 GB RAM).
 
+**Predict first.** What stops the pipeline after the Sonar analysis? <details><summary>Check your prediction</summary>The quality gate step waiting for the result and aborting on failure. Gitleaks fails the build on leaked secrets. Not run here: needs the tools.</details>
+
+**Trace it.**
+1. Scan for secrets.
+2. Run the analysis.
+3. Wait for the gate.
+4. Abort if it fails.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+waitForQualityGate abortPipeline: ___
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### GitOps hand-off: bump the image tag in a manifest repo
 CI ends by committing the new tag; Argo CD does the deploy. Use a fine-grained token limited to the manifest repo.
 ```groovy
@@ -359,6 +560,20 @@ stage('Update manifest') {
 }
 ```
 
+**Predict first.** Why a fine-grained token limited to the manifest repo? <details><summary>Check your prediction</summary>If it leaks it can only change that one repo. CI commits the new tag and Argo CD deploys. Not run here: needs Git and a cluster.</details>
+
+**Trace it.**
+1. Clone the manifest repo.
+2. Change the tag.
+3. Commit and push.
+4. Argo CD syncs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+sh 'git commit -am "bump to $___"'
+```
+<details><summary>Check the blanks</summary><code>GIT_COMMIT</code></details>
+
 ### Notifications with post and a Slack webhook
 The webhook URL is a secret (anyone holding it can post to your channel), so keep it in Secret text credentials.
 ```groovy
@@ -379,6 +594,20 @@ post {
 ```
 With the Slack plugin installed you can instead write `slackSend(channel: '#ci', color: 'danger', message: "FAILED ${env.JOB_NAME} #${env.BUILD_NUMBER}")`.
 
+**Predict first.** Why store the Slack webhook as secret text? <details><summary>Check your prediction</summary>Anyone holding the URL can post to your channel. Not run here: needs Jenkins and Slack.</details>
+
+**Trace it.**
+1. Store the webhook.
+2. Bind it in post.
+3. Send on success.
+4. Send on failure.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+withCredentials([string(credentialsId: 'slack-webhook', variable: '___')])
+```
+<details><summary>Check the blanks</summary><code>HOOK</code> (any variable name)</details>
+
 ### Triggers: webhook, polling and schedule
 Declare triggers in the Jenkinsfile so they are versioned too.
 ```groovy
@@ -393,6 +622,20 @@ pipeline {
 }
 ```
 The GitHub webhook payload URL for the GitHub plugin is `http://<jenkins>:8080/github-webhook/` (content type `application/json`, event: push). Check GitHub's "Recent deliveries" for a green tick.
+
+**Predict first.** Which trigger starts a build the instant GitHub receives a push? <details><summary>Check your prediction</summary><code>githubPush()</code>, a webhook trigger; polling and cron are alternatives. Not run here: needs Jenkins.</details>
+
+**Trace it.**
+1. Declare triggers in the file.
+2. Use the webhook.
+3. Add a nightly cron.
+4. Keep polling as fallback only.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+triggers { ___() }
+```
+<details><summary>Check the blanks</summary><code>githubPush</code></details>
 
 ### Add an agent and route jobs by label
 Do this to stop building on the controller. Set the built-in node's executors to 0 under Manage Jenkins > Nodes.
@@ -411,6 +654,20 @@ docker run -d --name agent1 --init jenkins/inbound-agent \
 ```
 In a pipeline use `agent { label 'docker' }` to land on it.
 
+**Predict first.** Why set the built-in node's executors to 0? <details><summary>Check your prediction</summary>So builds run on agents, not next to the controller's secrets. Not run here: needs a second machine.</details>
+
+**Trace it.**
+1. Install Java on the agent.
+2. Connect it with a secret.
+3. Label it.
+4. Route jobs by label.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+agent { label '___' }
+```
+<details><summary>Check the blanks</summary><code>docker</code> (any label you set)</details>
+
 ### Drive Jenkins from the command line and lint a Jenkinsfile
 Use an API token (user menu > Security > Add new Token), not your password. Token-authenticated calls do not need a CSRF crumb.
 ```bash
@@ -424,6 +681,20 @@ curl -s -X POST -u admin:API_TOKEN -F "jenkinsfile=<Jenkinsfile" "$J/pipeline-mo
 ```
 A valid file answers `Jenkinsfile successfully validated.`
 
+**Predict first.** Why use an API token and not your password? <details><summary>Check your prediction</summary>A token can be revoked and scoped, and token-authenticated calls need no CSRF crumb. Not run here: needs a running Jenkins.</details>
+
+**Trace it.**
+1. Create a token.
+2. Call the API.
+3. Lint a Jenkinsfile.
+4. Revoke if leaked.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -u user:$TOKEN -X POST "$J/pipeline-model-converter/___" -F "jenkinsfile=<Jenkinsfile"
+```
+<details><summary>Check the blanks</summary><code>validate</code></details>
+
 ### Put Jenkins behind HTTPS with Caddy
 Never expose raw port 8080 to the internet. Caddy gets and renews a certificate automatically (needs a real domain pointing at the server).
 ```nginx
@@ -433,6 +704,22 @@ jenkins.example.com {
 }
 ```
 Then set Manage Jenkins > System > Jenkins URL to `https://jenkins.example.com/`, and bind Jenkins to localhost with `JENKINS_ARGS="--httpListenAddress=127.0.0.1"` (or firewall port 8080 with `sudo ufw allow from <your-ip> to any port 22` and `sudo ufw deny 8080`).
+
+**Predict first.** Why never expose raw port 8080? <details><summary>Check your prediction</summary>It carries logins and sessions in clear text. A reverse proxy such as Caddy gives HTTPS with automatic certificates. Not run here: needs a real domain.</details>
+
+**Trace it.**
+1. Point a domain at the server.
+2. Configure the proxy.
+3. Proxy to 8080.
+4. Close 8080 to the internet.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+jenkins.example.com {
+  reverse_proxy localhost:___
+}
+```
+<details><summary>Check the blanks</summary><code>8080</code></details>
 
 ### Configuration as Code (JCasC) starter
 Describe the controller in a file so a rebuilt Jenkins comes up already hardened. Set `CASC_JENKINS_CONFIG=/var/jenkins_home/casc/jenkins.yaml` and pass the secrets as environment variables.
@@ -452,6 +739,21 @@ jenkins:
       allowAnonymousRead: false         # anonymous users see nothing
 ```
 
+**Predict first.** What does JCasC give you after a rebuild? <details><summary>Check your prediction</summary>A controller that comes up already configured and hardened from a YAML file. Not run here: needs Jenkins and the plugin.</details>
+
+**Trace it.**
+1. Install the plugin.
+2. Write the YAML.
+3. Set CASC_JENKINS_CONFIG.
+4. Restart and check.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+jenkins:
+  systemMessage: "Configured by ___"
+```
+<details><summary>Check the blanks</summary><code>JCasC</code></details>
+
 ### Back up and troubleshoot a Jenkins server
 Most failures are visible in the service log or the build's Console Output.
 ```bash
@@ -462,6 +764,20 @@ df -h /var/lib/jenkins                            # full disk is a classic cause
 du -sh /var/lib/jenkins/jobs/* | sort -h | tail   # which jobs hoard build history
 ```
 Restart safely from the browser with `/safeRestart` (waits for running builds) rather than `/restart`.
+
+**Predict first.** Where do you look first when a build fails? <details><summary>Check your prediction</summary>The build's Console Output, then the service log with journalctl. Back up JENKINS_HOME. Not run here: needs a Jenkins server.</details>
+
+**Trace it.**
+1. Read Console Output.
+2. Read the service log.
+3. Check disk and memory.
+4. Restore from backup if needed.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+journalctl -u jenkins -___
+```
+<details><summary>Check the blanks</summary><code>f</code></details>
 
 ## Try it
 ### Lab 1: Jenkins up and a first pipeline
@@ -674,6 +990,27 @@ Goal: take the running project idea (a small web app) from `git push` to a deplo
 - [x] Use role-based access, HTTPS behind a proxy or VPN, patched plugins, and builds on separate agents
 - [ ] Store all secrets in the Jenkinsfile so they are versioned
 > Hardening combines authentication, network restriction, patching, isolation and proper secret handling.
+
+### Recall (CI/CD): what does 'build once, deploy many' mean?
+- [x] The same image goes through every environment
+- [ ] Build in production only
+- [ ] Rebuild per environment
+- [ ] Never tag images
+> Building once avoids drift between environments.
+
+### Recall (Docker): why is a Docker socket mount dangerous?
+- [x] It gives root-level control of the host
+- [ ] It slows builds
+- [ ] It deletes volumes
+- [ ] It exposes DNS
+> The daemon runs as root.
+
+### Recall (CI/CD): which scanner type finds leaked passwords in Git history?
+- [x] Secret scanning (Gitleaks)
+- [ ] DAST
+- [ ] Load testing
+- [ ] Linting
+> Gitleaks scans commits for secrets.
 
 ## Cheat sheet
 | Command / term | What it does |

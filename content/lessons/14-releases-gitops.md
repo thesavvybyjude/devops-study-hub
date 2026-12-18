@@ -6,6 +6,7 @@ order: 14
 level: intermediate → advanced
 time: 9h
 summary: Ship new versions to users safely with rolling, blue-green and canary releases, and let Git plus a controller like Argo CD keep the cluster exactly matching what you committed.
+clear: true
 ---
 ## Overview
 A release strategy is the plan for how a new version of your software reaches real users. The simplest plan is "stop the old version, start the new one", which causes downtime and makes a bad release hurt everyone at once. Better plans replace the old version gradually (rolling update), run two full copies and flip traffic between them (blue-green), send a small slice of users to the new version first (canary), or hide unfinished features behind switches (feature flags). Each plan trades speed, cost, safety and complexity differently, and a good engineer can pick one and justify it.
@@ -15,6 +16,14 @@ GitOps is the second half of this lesson. It is a way of doing continuous delive
 In the pipeline, this lesson sits after CI: CI has built, tested and scanned an artifact (usually a container image) and pushed it to a registry. Release strategies decide how that image replaces the running version. GitOps decides who is allowed to make that change and how it is recorded. After this lesson you will be able to: tag and version a release; run rolling, blue-green and canary releases on Kubernetes using only core objects; roll back in under a minute; explain feature flags and expand/contract database changes; install Argo CD on a local kind cluster; wire a GitHub Actions pipeline so a merged commit becomes a running pod with no manual step; and recover from a bad release with `git revert`.
 
 Everything here runs free on Ubuntu with Docker and kind (Kubernetes in Docker). With 16 GB RAM one kind cluster plus Argo CD is comfortable. No cloud account is required.
+
+**You will be able to:**
+- Separate deploying from releasing, and build once and promote the same artifact.
+- Choose between recreate, rolling, blue-green and canary, and roll back or roll forward safely.
+- Use feature flags and expand/contract database changes so releases stay reversible.
+- Explain GitOps and run Argo CD, Flux or Argo Rollouts against a Git repository.
+
+**Before you start:** You know CI/CD ([CI/CD](#cicd)) and what a Kubernetes Deployment is at a basic level ([Kubernetes](#kubernetes)).
 
 ## Why it matters
 **Before:** a release is an event. Someone logs into a server over SSH, pulls code, restarts a service, and hopes. Releases are batched into big, rare, scary drops, usually at night. Nobody can say exactly what is running in production, because people also "just fixed one thing" by hand. When it breaks, the rollback is a panicked search for the last working files, and the database may already have changed under it.
@@ -45,44 +54,80 @@ Deploying means putting a new version of the code onto production infrastructure
 
 Analogy: a restaurant can cook a new dish in the back kitchen all day (deploy) and only add it to the menu at 7 pm (release).
 
+<!-- simple: Deploying puts new code on the stage. Releasing opens the curtain to the audience. Keeping them separate lets you rehearse in production without anyone noticing. -->
+<!-- deep: Deploy means the version runs on production infrastructure. Release means users can reach it. Feature flags, canaries and blue-green all separate the two decisions. -->
+
 ### Build once, promote and version the same artifact
 Build the container image one time, then move that exact image through dev, staging and production. Do not rebuild per environment: a rebuild can pull different dependency versions, so what you tested is not what you ship. Environment differences (replica counts, URLs, secrets) belong in configuration, not in the image. Promotion means changing which environment points at an existing image, not producing a new one. Tag images by version and commit SHA, and for production pin by digest (`image@sha256:...`) so the tag can never silently change underneath you. Never deploy `latest`: you cannot tell what runs, and rollback has no target.
 
 Versioning: use Semantic Versioning, `MAJOR.MINOR.PATCH`. Patch is a bug fix, minor is a backward-compatible feature, major is a breaking change. A release is a Git tag (`v1.4.2`) on a specific commit, and CI builds the image from that tag. Annotated tags (`git tag -a`) store who tagged and why. Treat release tags as immutable: never move or reuse a tag. Keep a changelog so humans can see what changed. In a small team, tagging every merge to `main` with a build number or short SHA is also valid; the rule is that every running version maps to exactly one commit.
 
+<!-- simple: Bake the cake once and carry the same cake to every party. If you bake again at each party, it may taste different. -->
+<!-- deep: Build the image once, tag it by commit or version and promote that exact image through dev, staging and production, with configuration injected per environment. Rebuilding per environment breaks the guarantee that you tested what you ship. -->
+
 ### Environments, gates and the two meanings of CD
 A typical path is dev, staging (production-like), then production. Continuous delivery means every change is proven deployable and a human presses a button (or approves) to go to production. Continuous deployment means there is no human step: every green commit ships. Delivery is the common starting point; deployment needs strong automated tests, monitoring and fast rollback first. Gates are the checks between stages: automated tests, security scans, a manual approval, or a change window. Keep gates automated where you can, because manual approvals slow flow and rarely catch what tests would.
+
+<!-- simple: Environments are rehearsal rooms in increasing realism. Gates are doors that open only if the previous rehearsal went well. -->
+<!-- deep: dev, staging (production-like), then production. Continuous delivery proves each change deployable with a human release decision, continuous deployment removes that decision. Gates are tests, approvals and checks. -->
 
 ### Recreate and rolling updates
 **Recreate** stops all old instances, then starts new ones. It is simple and needs no spare capacity, but there is downtime. Use it for batch jobs or when two versions truly cannot run together.
 
 **Rolling update** replaces instances a few at a time, so some old and some new serve traffic during the rollout. Kubernetes Deployments do this by default. Two knobs matter: `maxSurge` (how many extra pods may exist above the desired count) and `maxUnavailable` (how many may be missing). Setting `maxUnavailable: 0` with `maxSurge: 1` means capacity never drops. A rolling update only protects you if readiness probes are correct: a pod joins the Service only when its probe passes, and if new pods never become ready the rollout stalls and the old pods keep serving. Requirement: old and new versions must be able to run side by side, including against the same database.
 
+<!-- simple: Recreate turns everything off, then on, with a gap. Rolling swaps a few at a time so service never stops. -->
+<!-- deep: Recreate has downtime but needs no spare capacity. Rolling update replaces instances gradually using maxSurge and maxUnavailable, and old and new run together for a while so they must be compatible. -->
+
 ### Blue-green
 Keep two identical production environments. Blue serves users now. Deploy the new version to green, test it privately with real infrastructure, then switch traffic from blue to green in one step (a load balancer rule, a DNS change, or in Kubernetes a Service selector change). The old blue stays running as an instant rollback: switch back. Strengths: near-zero downtime, full pre-release testing, fastest rollback. Costs: roughly double the capacity during the switch, and the database is shared, so schema changes must work for both versions. Long-lived sessions and in-flight transactions need care at the moment of switch. Note that both stacks are production-grade copies, not "development" environments.
+
+<!-- simple: Blue-green has two stages. Audience watches blue while you set up green, then you flip a switch. Flipping back is instant. -->
+<!-- deep: Two identical environments, switch traffic at the load balancer or Service selector. Rollback is a switch back, at the cost of double capacity and care with shared databases. -->
 
 ### Canary
 Send a small percentage of real traffic to the new version, watch error rate and latency, then increase (for example 5%, 25%, 50%, 100%) or abort. The name comes from the canary in the coal mine. It limits the blast radius of a bad release to a small slice of users. With plain Kubernetes you can approximate a canary by running a second Deployment with the same label the Service selects: traffic splits in proportion to pod counts, so 1 canary pod beside 9 stable pods is about 10%. That is coarse, because one canary among three pods exposes about 33% of users. For precise percentages (1%) you need weighted routing from an ingress controller, a service mesh, or Argo Rollouts. A canary is only as good as the metrics you watch; without alerts you are just doing a slow rollout.
 
+<!-- simple: A canary is a small test audience. Send a few real users to the new version and watch for trouble before everyone gets it. -->
+<!-- deep: Route a small percentage (5, 25, 50, 100) to the new version while watching error rate and latency, and abort on a bad signal. The name comes from canaries in coal mines. -->
+
 ### Feature flags and dark launches
 A feature flag is a runtime switch in the code: `if flags.enabled("new_checkout", user)`. It lets you merge unfinished work to `main` (supporting trunk-based development), deploy it turned off (a dark launch), turn it on for staff, then 5% of users, then everyone, and turn it off instantly without redeploying. The flag value can come from an environment variable, a config file, a database row or a flag service (open-source options include Unleash and Flagsmith, or OpenFeature as a vendor-neutral API). Flags are technical debt: every flag doubles the paths to test. Give each flag an owner and an expiry, remove it after full rollout, and never reuse an old flag name for a new meaning, which is exactly how the Knight Capital incident happened.
+
+<!-- simple: A feature flag is a light switch in the code. You can ship the wiring dark and turn the light on later, for some people first. -->
+<!-- deep: A runtime check such as <code>flags.enabled('new_checkout', user)</code> lets you merge unfinished work, release gradually and turn off instantly. Remove old flags to avoid clutter. -->
 
 ### Rollback, roll forward and the database
 Rollback means returning to the previous version. In Kubernetes `kubectl rollout undo` re-points the Deployment at the previous ReplicaSet in seconds. Roll forward means shipping a fix as a new release instead. Rollback is fast but only safe if the old code still works with current data. The database is the usual trap: a migration that drops a column cannot be undone by redeploying old code. Use **expand/contract** (parallel change): first expand (add the new column or table, keep the old one; both code versions work), then migrate data and switch code, and only in a later release contract (drop the old column). Every release must be rollback-compatible with the one before it. Rehearse rollback in staging; an untested rollback is a hope.
 
+<!-- simple: Rolling back means going back to the previous version. Rolling forward means shipping a fix. Databases make going back hard, so change them in safe steps. -->
+<!-- deep: <code>kubectl rollout undo</code> re-points to the previous ReplicaSet. Schema changes follow expand/contract: add, backfill, switch, then remove later, so any version can run against the schema. -->
+
 ### GitOps principles and pull versus push delivery
 GitOps rests on four ideas: the desired state is **declarative** (YAML, Helm, Kustomize), **versioned and immutable** in Git, **pulled automatically** by an agent, and **continuously reconciled** (the agent corrects drift). Compare delivery models. In push delivery, CI holds cluster credentials and runs `kubectl apply` or a deploy script. That makes your CI server a high-value target with admin keys to production, and nothing notices if someone changes the cluster by hand afterwards. In pull delivery, an agent inside the cluster reads Git and applies it, so the cluster opens no inbound access and CI needs no cluster credentials. Git becomes the audit trail (who, what, when, who approved) and a rollback is `git revert`. The catch: guarantees only hold if people cannot bypass Git, so restrict direct `kubectl` write access and protect the config branch.
 
+<!-- simple: In GitOps, Git is the single source of truth for what should be running, and an agent keeps the cluster matching it. -->
+<!-- deep: Declarative, versioned and immutable desired state in Git, pulled automatically, and continuously reconciled. Pull delivery keeps cluster credentials inside the cluster, and rollback is a Git revert. -->
+
 ### Two repositories: app code and config
 Keep application source and deployment configuration in separate repositories (or at least separate folders and review rules). The app repo holds code, Dockerfile and CI. The config repo holds Kubernetes manifests, a Helm chart or Kustomize overlays, one folder or branch per environment. CI's last job writes the new image tag into the config repo. Why separate: a config change (scale to 5 replicas, roll back) should not need a code build; the config history reads as a clean deployment log; permissions differ (developers merge code, a smaller group approves production config); and CI pushing tag commits does not trigger itself in an endless loop.
+
+<!-- simple: Keep the recipe for the app apart from the instructions for where and how to serve it, so each can have its own review rules. -->
+<!-- deep: Separate app source and deployment configuration repositories (or folders with distinct ownership). CI builds the image and commits the new tag to the config repo. -->
 
 ### Argo CD and Flux
 **Argo CD** is a Kubernetes controller with a web UI. You describe an `Application`: which Git repo, path and revision, and which cluster and namespace to deploy to. Argo CD compares the Git-rendered manifests (the desired state) with the live cluster and reports **Synced** or **OutOfSync**, plus health (**Healthy**, **Progressing**, **Degraded**, **Missing**). With automated sync it applies changes itself. **Prune** deletes cluster resources that were removed from Git. **Self-heal** reverts manual changes made to the live cluster. By default it checks Git about every 3 minutes; a webhook makes it immediate.
 
 **Flux** is the other main tool, more command-line and Git-native, built from small controllers (source, kustomize, helm, notification, image automation). It is installed with `flux bootstrap`, which commits its own components into Git. Choose Argo CD when you want a UI, a clear app view and easy multi-team RBAC. Choose Flux when you prefer a lean controller set, native SOPS secret decryption and everything-as-CRDs. Both do the same core job. Spinnaker and Octopus are older or heavier alternatives.
 
+<!-- simple: Argo CD and Flux are the robots that watch Git and make the cluster match. Argo CD has a friendly screen, Flux is more Git-native. -->
+<!-- deep: Argo CD defines an <code>Application</code> (repo, path, revision, cluster, namespace) with auto-sync, prune and self-heal. Flux bootstraps itself into a repo and reconciles Kustomizations and Helm releases. -->
+
 ### Progressive delivery with Argo Rollouts
 Plain Deployments cannot hold at 10% and wait for a metric. **Argo Rollouts** adds a `Rollout` resource, a drop-in replacement for a Deployment, with declarative canary and blue-green steps: `setWeight: 20`, `pause`, `setWeight: 50`. With a supported traffic router (NGINX Ingress, Istio, Gateway API plugin and others) the weights are exact; without one it approximates using replica counts. An `AnalysisTemplate` queries metrics (for example Prometheus error rate) and automatically aborts and rolls back if they cross a threshold. This is called progressive delivery: release gradually, measure, decide automatically. It pairs with GitOps: Argo CD syncs the Rollout, and Argo Rollouts executes the careful traffic shift.
+
+<!-- simple: A plain Deployment cannot say 'send 10 percent, check the numbers, then continue'. Argo Rollouts can. -->
+<!-- deep: A <code>Rollout</code> resource adds canary steps, pauses and metric analysis with automatic abort. It replaces a Deployment for apps that need progressive delivery. -->
 
 ## Commands and examples
 ### Tag a release
@@ -95,6 +140,21 @@ git tag -l "v1.*"                               # list release tags
 git show v1.4.0 --stat                          # see what the tag points at
 # never move a published tag; fix forward with v1.4.1 instead
 ```
+
+**Predict first.** Why tag a release instead of just using the branch name? <details><summary>Check your prediction</summary>A tag is a permanent, named point in history, and a branch moves. Not run here: it needs a Git remote.</details>
+
+**Trace it.**
+1. Switch to main and update.
+2. Create an annotated tag.
+3. Push the tag.
+4. Build from the tag.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git tag -a v1.2.0 -m "release 1.2.0"
+git push origin ___
+```
+<details><summary>Check the blanks</summary><code>v1.2.0</code></details>
 
 ### Build and push an image from a tag (GitHub Actions)
 Use to build once on tag push and publish to GitHub Container Registry, free for public images.
@@ -125,6 +185,22 @@ jobs:
           # image names must be lowercase; the tag name becomes the image tag
           tags: ghcr.io/${{ github.repository_owner }}/hello:${{ github.ref_name }}
 ```
+
+**Predict first.** What triggers this workflow? <details><summary>Check your prediction</summary>A tag push such as v1.2.0, which builds once and publishes to GHCR. Not run here: it needs GitHub Actions.</details>
+
+**Trace it.**
+1. Trigger on tags.
+2. Log in to GHCR.
+3. Build and push with the tag.
+4. Reuse the image everywhere.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+on:
+  push:
+    ___: ['v*']
+```
+<details><summary>Check the blanks</summary><code>tags</code></details>
 
 ### Rolling update strategy in a Deployment
 Use to control how fast pods are replaced and to keep capacity constant.
@@ -157,6 +233,22 @@ spec:
             periodSeconds: 3
 ```
 
+**Predict first.** What do <code>maxSurge</code> and <code>maxUnavailable</code> control? <details><summary>Check your prediction</summary>How many extra pods may exist and how many may be down during a rollout, so capacity stays constant. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Set maxSurge to 1.
+2. Set maxUnavailable to 0.
+3. Apply a new image.
+4. Watch pods replace one by one.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rollingUpdate:
+  maxSurge: 1
+  maxUnavailable: ___
+```
+<details><summary>Check the blanks</summary><code>0</code></details>
+
 ### Update, watch, inspect history and roll back
 Use these five commands for every manual rollout and for rehearsing rollback.
 ```bash
@@ -176,6 +268,20 @@ kubectl get pods -l app=web -o wide       # some pods old, some new
 kubectl rollout resume deployment/web     # continue the rollout
 # or: kubectl rollout undo deployment/web  (resume first if you undo while paused)
 ```
+
+**Predict first.** Which command reverts a bad rollout? <details><summary>Check your prediction</summary><code>kubectl rollout undo deployment/web</code>, after viewing <code>rollout history</code>. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Set a new image.
+2. Watch the rollout.
+3. Read history.
+4. Undo.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl rollout ___ deployment/web
+```
+<details><summary>Check the blanks</summary><code>undo</code></details>
 
 ### Blue-green with a Service selector
 Use to switch all traffic at once and keep the old version ready. Two Deployments, one Service.
@@ -218,6 +324,22 @@ kubectl apply -f blue-green.yaml
 kubectl patch service web -p '{"spec":{"selector":{"app":"web","version":"green"}}}'
 ```
 
+**Predict first.** How does traffic move from blue to green? <details><summary>Check your prediction</summary>By changing the Service selector from the blue label to the green label, all at once; switching back is the rollback. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Run both Deployments.
+2. Test green privately.
+3. Patch the selector.
+4. Keep blue for rollback.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+selector:
+  app: web
+  version: ___
+```
+<details><summary>Check the blanks</summary><code>green</code></details>
+
 ### Canary with two Deployments and one label
 Use to send roughly a fraction of traffic to a new version with core Kubernetes only.
 ```yaml
@@ -254,6 +376,20 @@ spec:
         - {name: web, image: "hashicorp/http-echo:1.0", args: ["-text=canary v2"], ports: [{containerPort: 5678}]}
 ```
 
+**Predict first.** What decides the traffic share in this core-Kubernetes canary? <details><summary>Check your prediction</summary>The ratio of pods: the Service selects only the app label, so traffic spreads across both Deployments in proportion to their replica counts. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Keep 9 stable pods.
+2. Add 1 canary pod.
+3. About 10 percent goes to the canary.
+4. Scale up if healthy.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+replicas: ___  # canary
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
+
 ### Weighted canary with Nginx (no Kubernetes)
 Use on a single VM or Docker Compose setup, where the proxy splits traffic by weight.
 ```nginx
@@ -268,6 +404,20 @@ server {
 }
 # promote: change to weight=5 / weight=5, then remove v1; abort: remove v2 and run nginx -s reload
 ```
+
+**Predict first.** What does the <code>weight</code> setting do? <details><summary>Check your prediction</summary>It sends a proportion of requests to each upstream, giving a canary without Kubernetes. Not run here: needs nginx.</details>
+
+**Trace it.**
+1. Define two upstreams.
+2. Give the new one a small weight.
+3. Reload.
+4. Watch errors.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+server 10.0.0.2:8080 weight=___;
+```
+<details><summary>Check the blanks</summary><code>1</code> (compared with a larger stable weight)</details>
 
 ### A simple feature flag
 Use to ship code dark and turn it on gradually without redeploying. This version needs no service at all.
@@ -288,6 +438,20 @@ def checkout(user_id):
     return "old checkout"       # kill switch: set NEW_CHECKOUT_PERCENT=0 and restart or reload
 ```
 
+**Predict first.** Why hash the user ID for a percentage rollout? <details><summary>Check your prediction</summary>The same user always lands in the same bucket, so their experience is stable as the percentage grows. I did not run this file; the logic is a hash modulo 100 compared with the rollout percentage.</details>
+
+**Trace it.**
+1. Read the flag setting.
+2. Hash the user id.
+3. Take modulo 100.
+4. Compare with the percentage.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+bucket = int(hashlib.sha256(user_id.encode()).hexdigest(), 16) % ___
+```
+<details><summary>Check the blanks</summary><code>100</code></details>
+
 ### Expand/contract database change
 Use so a release can always be rolled back. Each step ships separately.
 ```sql
@@ -301,6 +465,20 @@ UPDATE users SET full_name = first_name || ' ' || last_name WHERE full_name IS N
 ALTER TABLE users DROP COLUMN first_name, DROP COLUMN last_name;
 ```
 
+**Predict first.** Why ship expand and contract in separate releases? <details><summary>Check your prediction</summary>So at every step both old and new code work with the schema, and any release can be rolled back. Not run here: no database.</details>
+
+**Trace it.**
+1. Add the new column.
+2. Write to both.
+3. Backfill and switch reads.
+4. Drop the old column later.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ALTER TABLE users ADD COLUMN full_name ___;
+```
+<details><summary>Check the blanks</summary><code>text</code> (any suitable type)</details>
+
 ### Create a local cluster with kind
 Use as the free practice cluster for every lab here.
 ```bash
@@ -312,6 +490,20 @@ kubectl cluster-info --context kind-gitops        # confirm it answers
 kubectl get nodes                                 # expect one Ready control-plane node
 kind delete cluster --name gitops                 # clean up when finished
 ```
+
+**Predict first.** What does kind give you? <details><summary>Check your prediction</summary>A free local Kubernetes cluster in Docker for every lab here. Not run here: it needs Docker.</details>
+
+**Trace it.**
+1. Install kind and kubectl.
+2. Create the cluster.
+3. Check nodes.
+4. Delete when done.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind create ___
+```
+<details><summary>Check the blanks</summary><code>cluster</code></details>
 
 ### Install Argo CD and log in
 Use to get the controller and UI running on your kind cluster.
@@ -326,6 +518,20 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.pas
 kubectl -n argocd port-forward svc/argocd-server 8080:443    # UI at https://localhost:8080 (user: admin)
 ```
 For production, pin a release version in the URL instead of `stable`, and use SSO instead of the admin user.
+
+**Predict first.** Why use <code>--server-side</code> when applying the Argo CD manifest? <details><summary>Check your prediction</summary>Some resources are large and the client-side annotation would exceed limits. Not run here: needs a cluster and network access.</details>
+
+**Trace it.**
+1. Create the namespace.
+2. Apply the install manifest.
+3. Wait for pods.
+4. Log in.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl apply -n argocd --server-side -f ___
+```
+<details><summary>Check the blanks</summary><code>install.yaml</code> (the manifest URL)</details>
 
 ### Declare an Argo CD Application
 Use to tell Argo CD which Git path to keep in sync with which namespace.
@@ -356,6 +562,23 @@ spec:
 kubectl apply -f apps/hello.yaml           # the Application itself can also live in Git
 ```
 
+**Predict first.** What do <code>prune</code> and <code>selfHeal</code> do? <details><summary>Check your prediction</summary>Prune removes resources deleted from Git, and selfHeal undoes manual changes in the cluster. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Point at the repo and path.
+2. Choose the destination.
+3. Enable auto sync.
+4. Watch it reconcile.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: ___
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Use the argocd CLI
 Use for scripting and for inspecting diffs without the UI.
 ```bash
@@ -368,6 +591,20 @@ argocd app history hello               # deployed revisions
 argocd app get hello --refresh         # force a fresh Git check
 # note: "argocd app rollback" is refused while automated sync is on; revert in Git instead
 ```
+
+**Predict first.** When is the CLI better than the UI? <details><summary>Check your prediction</summary>For scripting and for viewing diffs between Git and the cluster. Not run here: needs Argo CD.</details>
+
+**Trace it.**
+1. Log in.
+2. List apps.
+3. Diff.
+4. Sync.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+argocd app ___ hello
+```
+<details><summary>Check the blanks</summary><code>diff</code></details>
 
 ### Kustomize overlays for environments
 Use so one base serves dev, staging and production with small per-environment patches.
@@ -391,6 +628,20 @@ YAML
 kubectl kustomize overlays/dev | head -40     # render locally to preview what Argo CD will apply
 kubectl apply -k overlays/dev                 # or apply without GitOps while experimenting
 ```
+
+**Predict first.** What does an overlay change, and what stays in the base? <details><summary>Check your prediction</summary>The overlay patches small differences such as replicas or image tag per environment, and the base holds the shared manifests. Not run here: no kustomize run.</details>
+
+**Trace it.**
+1. Write a base.
+2. Write overlays.
+3. Patch per environment.
+4. Build with kubectl -k.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl apply -___ overlays/staging
+```
+<details><summary>Check the blanks</summary><code>k</code></details>
 
 ### CI bumps the image tag in the config repo
 Use as the bridge between CI and GitOps: the pipeline commits the new tag, and Argo CD does the rest.
@@ -417,6 +668,20 @@ Use as the bridge between CI and GitOps: the pipeline commits the new tag, and A
           git push
 ```
 
+**Predict first.** Which repo does the CI job commit to? <details><summary>Check your prediction</summary>The config repo, with the new image tag, and Argo CD does the rest. Not run here: needs GitHub and a cluster.</details>
+
+**Trace it.**
+1. Build and push the image.
+2. Clone the config repo.
+3. Update the tag.
+4. Commit and push.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- run: sed -i "s|tag: .*|tag: ${{ github.___ }}|" values.yaml
+```
+<details><summary>Check the blanks</summary><code>sha</code></details>
+
 ### Gate production with an environment and serialise deploys
 Use to require a human approval for production and to stop two deploys racing.
 ```yaml
@@ -432,6 +697,20 @@ Use to require a human approval for production and to stop two deploys racing.
 ```
 Required reviewers on private repositories need a paid GitHub plan; public repositories can use them on the free plan.
 
+**Predict first.** What does <code>concurrency</code> prevent? <details><summary>Check your prediction</summary>Two deploys racing each other. The environment's required reviewers add a human gate. Not run here: needs GitHub.</details>
+
+**Trace it.**
+1. Require staging first.
+2. Add reviewers.
+3. Serialise with concurrency.
+4. Deploy.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+concurrency: ___
+```
+<details><summary>Check the blanks</summary><code>deploy-prod</code> (a group name)</details>
+
 ### Roll back in GitOps
 Use for any bad release when Argo CD or Flux manages the app. The rollback is itself a reviewed, recorded commit.
 ```bash
@@ -442,6 +721,21 @@ git push                              # Argo CD syncs the old tag within about 3
 argocd app get hello --refresh        # to skip the wait
 kubectl -n hello rollout status deploy/hello
 ```
+
+**Predict first.** What is a GitOps rollback? <details><summary>Check your prediction</summary>A Git revert commit, which Argo CD or Flux then applies, leaving a recorded, reviewable history. Not run here: needs a repo and a cluster.</details>
+
+**Trace it.**
+1. Find the bad commit.
+2. Revert it.
+3. Push.
+4. Argo CD syncs the old state.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git ___ HEAD
+git push
+```
+<details><summary>Check the blanks</summary><code>revert</code></details>
 
 ### Install Flux and bootstrap from Git
 Use if you prefer Flux. It installs itself and commits its own manifests to your repo.
@@ -454,6 +748,20 @@ flux bootstrap github --owner=YOUR_USER --repository=fleet-infra \
 flux get kustomizations                                  # sync status
 flux reconcile kustomization flux-system --with-source   # force an immediate sync
 ```
+
+**Predict first.** What does bootstrap commit to your repo? <details><summary>Check your prediction</summary>Flux's own manifests, so Flux itself is managed by Git. Not run here: needs a cluster and a token.</details>
+
+**Trace it.**
+1. Install the CLI.
+2. Check the cluster.
+3. Bootstrap into a repo.
+4. Verify.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+flux ___ github --owner=$USER --repository=fleet --path=clusters/dev
+```
+<details><summary>Check the blanks</summary><code>bootstrap</code></details>
 
 ### Canary with Argo Rollouts
 Use for stepwise, pausable canaries with automatic abort. Replaces a Deployment.
@@ -490,6 +798,22 @@ kubectl argo rollouts promote hello                  # skip the pause and contin
 kubectl argo rollouts abort hello                    # send traffic back to stable
 ```
 
+**Predict first.** What happens at each canary step? <details><summary>Check your prediction</summary>Traffic shifts by the set weight, then pauses or analyses before the next step, aborting automatically on a bad metric. Not run here: needs the Rollouts controller.</details>
+
+**Trace it.**
+1. Set steps.
+2. Update the image.
+3. Pause at a weight.
+4. Promote or abort.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+steps:
+  - setWeight: 10
+  - ___: {duration: 1m}
+```
+<details><summary>Check the blanks</summary><code>pause</code></details>
+
 ### Keep secrets out of Git (SOPS with age)
 Use to commit encrypted secrets that only the cluster or you can decrypt.
 ```bash
@@ -504,6 +828,20 @@ rm secret.yaml                                       # never commit the plaintex
 git add secret.enc.yaml                              # safe to commit
 # Flux decrypts SOPS natively; Argo CD needs a plugin such as KSOPS, or use Sealed Secrets / External Secrets instead
 ```
+
+**Predict first.** Why encrypt with SOPS and age instead of committing plain secrets? <details><summary>Check your prediction</summary>Only holders of the private key can decrypt, so the encrypted file is safe in Git. Not run here: it needs sops and age.</details>
+
+**Trace it.**
+1. Generate an age key.
+2. Encrypt the secret file.
+3. Commit the ciphertext.
+4. Decrypt in the cluster.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+age-keygen -o ___
+```
+<details><summary>Check the blanks</summary><code>key.txt</code></details>
 
 ## Try it
 ### Lab 1: Rolling update, a bad release and rollback
@@ -732,6 +1070,27 @@ Goal: take a small web app from `git push` to a running pod via CI, GitHub Conta
 - [ ] Argo CD deletes Secrets on sync
 
 > Base64 is an encoding anyone can reverse, so secrets need real encryption such as SOPS or Sealed Secrets before going into Git.
+
+### Recall (CI/CD): why build the image once?
+- [x] Every environment runs exactly what was tested
+- [ ] It is faster only
+- [ ] To save registry space
+- [ ] To hide code
+> Rebuilding can produce a different artifact.
+
+### Recall (Jenkins): which delivery style keeps cluster credentials outside CI?
+- [x] Pull (GitOps)
+- [ ] Push over SSH
+- [ ] Manual copy
+- [ ] Shared password
+> An agent inside the cluster pulls changes.
+
+### Recall (GitLab CI): which feature adds a manual approval click to a job?
+- [x] when: manual
+- [ ] needs
+- [ ] cache
+- [ ] image
+> <code>when: manual</code> pauses until someone clicks.
 
 ## Cheat sheet
 | Command / term | What it does |

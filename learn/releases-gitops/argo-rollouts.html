@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Progressive delivery with Argo Rollouts</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Plain Deployments cannot hold at 10% and wait for a metric. <strong>Argo Rollouts</strong> adds a <code>Rollout</code> resource, a drop-in replacement for a Deployment, with declarative canary and blue-green steps: <code>setWeight: 20</code>, <code>pause</code>, <code>setWeight: 50</code>. With a supported traffic router (NGINX Ingress, Istio, Gateway API plugin and others) the weights are exact; without one it approximates using replica counts. An <code>AnalysisTemplate</code> queries metrics (for example Prometheus error rate) and automatically aborts and rolls back if they cross a threshold. This is called progressive delivery: release gradually, measure, decide automatically. It pairs with GitOps: Argo CD syncs the Rollout, and Argo Rollouts executes the careful traffic shift.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A plain Deployment cannot say 'send 10 percent, check the numbers, then continue'. Argo Rollouts can.</p></div>
+<div class="lead"><p>Plain Deployments cannot hold at 10% and wait for a metric. <strong>Argo Rollouts</strong> adds a <code>Rollout</code> resource, a drop-in replacement for a Deployment, with declarative canary and blue-green steps: <code>setWeight: 20</code>, <code>pause</code>, <code>setWeight: 50</code>. With a supported traffic router (NGINX Ingress, Istio, Gateway API plugin and others) the weights are exact; without one it approximates using replica counts. An <code>AnalysisTemplate</code> queries metrics (for example Prometheus error rate) and automatically aborts and rolls back if they cross a threshold. This is called progressive delivery: release gradually, measure, decide automatically. It pairs with GitOps: Argo CD syncs the Rollout, and Argo Rollouts executes the careful traffic shift.</p>
+<!-- simple: A plain Deployment cannot say 'send 10 percent, check the numbers, then continue'. Argo Rollouts can. -->
+<!-- deep: A <code>Rollout</code> resource adds canary steps, pauses and metric analysis with automatic abort. It replaces a Deployment for apps that need progressive delivery. --></div>
 <p>Think of a careful chef who adds salt a pinch at a time, tasting after each pinch, and stops the moment it is too much. A plain Deployment pours in the whole spoon. <strong>Argo Rollouts</strong> adds the pinch-and-taste routine to Kubernetes, and this is called <strong>progressive delivery</strong>: release gradually, measure, then decide automatically.</p>
 <p>A <code>Rollout</code> is a drop-in replacement for a Deployment. Its <code>strategy</code> holds declarative canary or blue-green steps, such as <code>setWeight: 20</code>, then <code>pause</code>, then <code>setWeight: 60</code>. A pause with a duration waits for a timer, and an empty <code>pause: {}</code> waits until a human runs <code>promote</code>.</p>
 <p>With a supported traffic router, such as NGINX Ingress, Istio or the Gateway API plugin, the weights are exact. Without one, Rollouts approximates them using replica counts.</p>
 <p>An <code>AnalysisTemplate</code> queries metrics, for example the error rate from Prometheus. If the numbers cross your threshold, the rollout aborts and traffic returns to the stable version with no human involved.</p>
 <p>It pairs well with GitOps. Argo CD syncs the <code>Rollout</code> object from Git, and Argo Rollouts carries out the careful traffic shift. Use it when a bad release would be expensive and you already have trustworthy metrics.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A <code>Rollout</code> resource adds canary steps, pauses and metric analysis with automatic abort. It replaces a Deployment for apps that need progressive delivery.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → Traffic router → Stable v1 → Canary v2 → Prometheus. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Canary with Argo Rollouts</h3><p>Use for stepwise, pausable canaries with automatic abort. Replaces a Deployment.</p>
@@ -69,6 +73,18 @@ kubectl argo rollouts get rollout hello --watch      # live tree of steps and po
 kubectl argo rollouts promote hello                  # skip the pause and continue
 kubectl argo rollouts abort hello                    # send traffic back to stable
 </code></pre>
+<p><strong>Predict first.</strong> What happens at each canary step? <details><summary>Check your prediction</summary>Traffic shifts by the set weight, then pauses or analyses before the next step, aborting automatically on a bad metric. Not run here: needs the Rollouts controller.</details></p>
+<p><strong>Trace it.</strong>
+1. Set steps.
+2. Update the image.
+3. Pause at a weight.
+4. Promote or abort.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">steps:
+  - setWeight: 10
+  - ___: {duration: 1m}
+</code></pre>
+<details><summary>Check the blanks</summary><code>pause</code></details>
 <h2>Try it</h2><p>Install Argo Rollouts on kind, apply the example <code>rollout.yaml</code>, then run <code>kubectl argo rollouts get rollout hello --watch</code> and change the image. You should see the tree pause at step 2 until you run <code>promote</code>.</p>
 <h2>Exercise</h2><p>Send twenty percent of traffic to the canary in the first Rollout step.</p><pre tabindex="0"><code>- ___: 20</code></pre><p class="hint">Hint: It is camelCase: set, then the noun.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/argo-rollouts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

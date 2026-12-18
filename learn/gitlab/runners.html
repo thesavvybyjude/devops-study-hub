@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Runners and executors</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new accounts may need identity verification because free minutes were abused for crypto mining). You can also install your own runner, called a specific or project/group/instance runner. The executor decides how a job runs: <code>docker</code> (a fresh container per job, the usual choice), <code>shell</code> (directly on the host, risky), <code>kubernetes</code>, or <code>docker-autoscaler</code>. Each job starts a clean container from <code>image:</code>, so files from earlier jobs disappear unless you declare artifacts.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>GitLab the website plans the work. A runner is the worker that does it, and the executor is the way it works (shell or Docker).</p></div>
+<div class="lead"><p>GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new accounts may need identity verification because free minutes were abused for crypto mining). You can also install your own runner, called a specific or project/group/instance runner. The executor decides how a job runs: <code>docker</code> (a fresh container per job, the usual choice), <code>shell</code> (directly on the host, risky), <code>kubernetes</code>, or <code>docker-autoscaler</code>. Each job starts a clean container from <code>image:</code>, so files from earlier jobs disappear unless you declare artifacts.</p>
+<!-- simple: GitLab the website plans the work. A runner is the worker that does it, and the executor is the way it works (shell or Docker). -->
+<!-- deep: gitlab.com offers shared runners with limited free minutes. Your own runner uses an executor such as docker or shell. Runners register with an authentication token (registration tokens are deprecated). --></div>
 <p>A restaurant has a manager who takes orders and kitchen staff who cook them. The GitLab server is the manager: it reads your pipeline file and queues the jobs. The <strong>runner</strong> is the cook who picks up an order and actually does the work.</p>
 <p>When a runner takes a job, its <strong>executor</strong> decides how the work is done. With the <code>docker</code> executor, the runner starts a brand-new container from your <code>image:</code>, checks out the code, runs your script, reports back and throws the container away. That is the usual choice because every job starts clean. The <code>shell</code> executor runs commands directly on the machine, which is faster to set up but risky, because jobs can touch the host. Others include <code>kubernetes</code> and <code>docker-autoscaler</code>.</p>
 <p>On gitlab.com you get shared runners with a monthly allowance of free minutes, and new accounts may be asked to verify their identity. You can also install your own runner on an Ubuntu laptop or server and attach it to a project. Today you create the runner in the GitLab page first, copy the authentication token that starts with <code>glrt-</code>, and pass it to <code>gitlab-runner register</code>.</p>
 <p>Use your own runner when you need special hardware, a private network, or no minute limits.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>gitlab.com offers shared runners with limited free minutes. Your own runner uses an executor such as docker or shell. Runners register with an authentication token (registration tokens are deprecated).</p></div>
 <p class="flow"><b>The animation shows:</b> GitLab server → Job queue → Runner → Fresh container → Job log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install and register your own runner on Ubuntu (authentication token)</h3><p>Create the runner in the UI first (Settings &gt; CI/CD &gt; Runners &gt; New project runner), copy the <code>glrt-</code> token. Registration tokens are deprecated and disabled in current GitLab versions.</p>
@@ -54,6 +58,16 @@ sudo gitlab-runner register \
 sudo gitlab-runner status           # service running?
 sudo cat /etc/gitlab-runner/config.toml   # config; contains the token, keep it private
 </code></pre>
+<p><strong>Predict first.</strong> Which kind of token does a new runner use? <details><summary>Check your prediction</summary>An authentication token starting with <code>glrt-</code> created in the UI. Registration tokens are deprecated. Not run here: needs root and GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the runner in the UI.
+2. Install gitlab-runner.
+3. Register with the token.
+4. Start the service.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo gitlab-runner register --token ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>glrt-...</code></details>
 <h2>Try it</h2><p>If you have Ubuntu, install the runner and register it, then run <code>sudo gitlab-runner status</code>. It should print that the service is running, and the runner appears as online in Settings &gt; CI/CD &gt; Runners.</p>
 <h2>Exercise</h2><p>Attach your machine to a GitLab project using the runner command that registers it.</p><pre tabindex="0"><code>sudo gitlab-runner ___ --url https://gitlab.com --token glrt-XXXX --executor docker</code></pre><p class="hint">Hint: You are signing the runner up with GitLab.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/runners">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

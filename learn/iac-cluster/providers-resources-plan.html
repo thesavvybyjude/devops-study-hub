@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Terraform providers, resources and the plan</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>provider</strong> is a plugin that talks to one API, such as <code>hcloud</code> for Hetzner or <code>aws</code> for Amazon. A <strong>resource</strong> block declares one thing you want to exist, such as a server. <code>terraform init</code> downloads providers. <code>terraform plan</code> compares your code with the state and prints what it would create, change or destroy. <code>terraform apply</code> does it. Always read the plan: it is your last chance to see a surprise.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A provider translates Terraform into one cloud's language. A resource block says 'I want this machine'. The plan shows the change before you commit to it.</p></div>
+<div class="lead"><p>A <strong>provider</strong> is a plugin that talks to one API, such as <code>hcloud</code> for Hetzner or <code>aws</code> for Amazon. A <strong>resource</strong> block declares one thing you want to exist, such as a server. <code>terraform init</code> downloads providers. <code>terraform plan</code> compares your code with the state and prints what it would create, change or destroy. <code>terraform apply</code> does it. Always read the plan: it is your last chance to see a surprise.</p>
+<!-- simple: A provider translates Terraform into one cloud's language. A resource block says 'I want this machine'. The plan shows the change before you commit to it. -->
+<!-- deep: A provider plugin (hcloud, aws) talks to one API. Resources declare objects, and <code>terraform plan</code> compares code, state and reality. Read the plan before every apply. --></div>
 <p>A <strong>provider</strong> is a plugin that talks to one API, such as <code>hcloud</code> for Hetzner or <code>aws</code> for Amazon. A <strong>resource</strong> block declares one thing you want to exist, such as a server. <code>terraform init</code> downloads providers. <code>terraform plan</code> compares your code with the state and prints what it would create, change or destroy. <code>terraform apply</code> does it. Always read the plan: it is your last chance to see a surprise.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A provider plugin (hcloud, aws) talks to one API. Resources declare objects, and <code>terraform plan</code> compares code, state and reality. Read the plan before every apply.</p></div>
 <p class="flow"><b>The animation shows:</b> Config → terraform plan → apply → Cloud. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Terraform: three labelled machines on Hetzner</h3><p>Variables for the token and key, three servers with labels, and an output that Ansible can read.</p>
@@ -94,6 +98,18 @@ output &quot;nodes&quot; {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> How many machines does this create, and what lets Ansible find them? <details><summary>Check your prediction</summary>Three, each with labels, and an output Ansible can read. Not run here: it needs a Hetzner account and token.</details></p>
+<p><strong>Trace it.</strong>
+1. Declare variables for token and key.
+2. Declare the servers with labels.
+3. Output the IPs.
+4. Plan and apply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">resource &quot;hcloud_server&quot; &quot;node&quot; {
+  ___ = 3
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>count</code> (or a for_each over names)</details>
 <h3>Run Terraform safely</h3><p>Keep the token in an environment variable, read the plan and save outputs as JSON.</p>
 <pre tabindex="0"><code class="language-bash">cd terraform
 export TF_VAR_hcloud_token=&quot;paste-your-token-here&quot;
@@ -105,6 +121,17 @@ terraform plan -out tfplan
 terraform apply tfplan
 terraform output -json nodes &gt; ../ansible/nodes.json
 </code></pre>
+<p><strong>Predict first.</strong> Where should the token live? <details><summary>Check your prediction</summary>In an environment variable (<code>TF_VAR_hcloud_token</code>), never in code. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Export the token.
+2. Run plan.
+3. Read it.
+4. Apply and save outputs as JSON.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">export TF_VAR_hcloud_token=&quot;...&quot;
+terraform output -___ &gt; outputs.json
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command previews changes?</p><pre tabindex="0"><code>terraform ___</code></pre><p class="hint">Hint: Before apply.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/providers-resources-plan">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Declarative IaC and idempotency</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Declarative means you describe the finished house, not each hammer swing. The tool compares the plan to what exists and does only what is missing. Running it twice changes nothing the second time.</p></div>
 <div class="lead"><p>Declarative means you state the <strong>end result</strong> ("three containers exist") and the tool works out the steps. Imperative scripts list the steps ("run this, then that") and break if run twice. Declarative tools are <strong>idempotent</strong>: running them again when nothing changed does nothing. Analogy: a declarative tool is a GPS that routes you from wherever you are; an imperative script is a list of turn-by-turn directions from one fixed starting point.</p>
-<p>Related ideas: IaC tools are <strong>provisioning</strong> tools (create infrastructure: Terraform, Pulumi, CloudFormation) or <strong>configuration management</strong> tools (configure what exists: Ansible, Puppet, Chef). Infrastructure is <strong>mutable</strong> if you patch it in place and <strong>immutable</strong> if you replace it with a new version; Terraform nudges you to immutable (change the image, replace the server).</p></div>
+<p>Related ideas: IaC tools are <strong>provisioning</strong> tools (create infrastructure: Terraform, Pulumi, CloudFormation) or <strong>configuration management</strong> tools (configure what exists: Ansible, Puppet, Chef). Infrastructure is <strong>mutable</strong> if you patch it in place and <strong>immutable</strong> if you replace it with a new version; Terraform nudges you to immutable (change the image, replace the server).</p>
+<!-- simple: Declarative means you describe the finished house, not each hammer swing. The tool compares the plan to what exists and does only what is missing. Running it twice changes nothing the second time. -->
+<!-- deep: You declare the desired end state and Terraform computes the steps. Idempotency means re-running leaves a correct system unchanged, unlike an imperative script that repeats every step. --></div>
 <p>Think of a GPS. You type in where you want to end up, and it works out the route from wherever you happen to be. A paper list of turn-by-turn directions only works if you start at exactly the right corner. That is the difference between declarative and imperative.</p>
 <p>With a declarative tool such as Terraform you write down the <strong>end result</strong>: "three containers exist". Terraform looks at what is already there and does only the missing work. Run it again with nothing changed and it does nothing at all. That safe-to-repeat property is called <strong>idempotency</strong>.</p>
 <p>An imperative script lists steps: "create a container, then create another". Run it twice and you get duplicates, or an error halfway through.</p>
@@ -57,6 +60,7 @@
 </tbody>
 </table>
 <p>Two more words you will hear: <strong>provisioning</strong> tools create infrastructure (Terraform, Pulumi, CloudFormation), while <strong>configuration management</strong> tools configure what already exists (Ansible, Puppet). And infrastructure is <strong>mutable</strong> if you patch it in place, <strong>immutable</strong> if you replace it with a fresh version. Terraform nudges you toward replacing. Use declarative IaC whenever you want environments you can rebuild, review and repeat without fear.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>You declare the desired end state and Terraform computes the steps. Idempotency means re-running leaves a correct system unchanged, unlike an imperative script that repeats every step.</p></div>
 <p class="flow"><b>The animation shows:</b> main.tf → Terraform → Docker host. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Terraform on Ubuntu (HashiCorp apt repo)</h3><p>Use the signed package repository; avoid manual downloads that break your PATH.</p>
@@ -69,10 +73,30 @@ sudo apt update &amp;&amp; sudo apt install -y terraform
 terraform version                      # confirm it runs
 terraform -install-autocomplete        # optional tab completion (restart shell)
 </code></pre>
+<p><strong>Predict first.</strong> Why use the signed HashiCorp repository? <details><summary>Check your prediction</summary>Package updates stay signed and your PATH stays clean, unlike manual downloads. Not run here: needs root and network.</details></p>
+<p><strong>Trace it.</strong>
+1. Add the key and repository.
+2. Update.
+3. Install terraform.
+4. Check the version.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>version</code></details>
 <h3>Let your user talk to Docker (for the free local labs)</h3><p>The Docker provider uses the Docker socket, so your user must be in the <code>docker</code> group.</p>
 <pre tabindex="0"><code class="language-bash">sudo usermod -aG docker &quot;$USER&quot;        # log out and back in afterwards
 docker ps                              # must work without sudo
 </code></pre>
+<p><strong>Predict first.</strong> Why must your user be in the docker group? <details><summary>Check your prediction</summary>The Docker provider talks to the Docker socket. Group membership gives root-equivalent power, so this is for labs. Not run here: needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. Add the user to the group.
+2. Log out and in.
+3. Test docker ps.
+4. Run terraform.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo usermod -aG docker &quot;$___&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>USER</code></details>
 <h2>Try it</h2><p>After installing Terraform with the apt commands, run <code>terraform version</code> in your terminal. It prints a version such as <code>Terraform v1.x.x</code>, which proves the install worked.</p>
 <h2>Exercise</h2><p>Fill in the word for a tool where you state the end result and it works out the steps.</p><pre tabindex="0"><code>Terraform is a ___ tool.</code></pre><p class="hint">Hint: The opposite of imperative.</p>
 <p class="cta"><a class="btn" href="../../#terraform/declarative-and-idempotent">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

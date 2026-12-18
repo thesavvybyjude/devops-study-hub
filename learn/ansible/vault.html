@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Ansible Vault and secrets</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Vault is a locked drawer for secrets, so passwords can sit in Git safely, encrypted.</p></div>
 <div class="lead"><p>Vault encrypts variable files or single values with AES256 so secrets can live in Git safely. The file starts with <code>$ANSIBLE_VAULT;1.1;AES256</code>. You supply the password at run time (<code>--ask-vault-pass</code>) or via <code>--vault-password-file</code> (kept outside the repo, in CI as a secret). Name the encrypted file <code>vault.yml</code> and reference it from a plain vars file so searching for variable names still works.</p>
-<p>Limits: Vault protects secrets at rest in the repo, not on the control node while a play runs. Use <code>no_log: true</code> on tasks that handle secrets so they are not printed in output and logs.</p></div>
+<p>Limits: Vault protects secrets at rest in the repo, not on the control node while a play runs. Use <code>no_log: true</code> on tasks that handle secrets so they are not printed in output and logs.</p>
+<!-- simple: Vault is a locked drawer for secrets, so passwords can sit in Git safely, encrypted. -->
+<!-- deep: Ansible Vault encrypts files or single values with AES256. Encrypted files start with a header and are decrypted only at run time with a vault password. Never commit the vault password. --></div>
 <p>Vault is a safe bolted into your repository. You can leave the safe in a public hallway because only someone with the combination can read what is inside.</p>
 <p>Ansible Vault encrypts a variables file, or a single value, with AES256. The encrypted file begins with <code>$ANSIBLE_VAULT;1.1;AES256</code>, so it is safe to commit to Git. You give the password at run time with <code>--ask-vault-pass</code>, or point to a file with <code>--vault-password-file</code>. Keep that password file outside the repo, or store it as a CI secret.</p>
 <p>A tidy habit is to put the real secret in <code>vault.yml</code> under a name such as <code>vault_db_password</code>, then reference it from a plain <code>vars.yml</code>: <code>db_password: "{{ vault_db_password }}"</code>. You can still search for variable names, and only the values are hidden.</p>
 <p>Vault protects secrets at rest. While a play runs, the control node still holds the plain text, so add <code>no_log: true</code> to tasks that touch secrets. Otherwise the value can leak into the console and CI logs.</p>
 <p>Never commit <code>.vault_pass</code>. Add it to <code>.gitignore</code>, and rotate any secret that was ever committed in plain text.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ansible Vault encrypts files or single values with AES256. Encrypted files start with a header and are decrypted only at run time with a vault password. Never commit the vault password.</p></div>
 <p class="flow"><b>The animation shows:</b> You → vault.yml → Git repo → ansible-playbook → prod .env. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Secrets with Ansible Vault</h3><p>Encrypt secret variables and decrypt them only at run time.</p>
@@ -55,6 +59,16 @@ db_password: &quot;{{ vault_db_password }}&quot;
 # - ansible.builtin.template: { src: app.env.j2, dest: /opt/app/.env, mode: &quot;0600&quot; }
 #   no_log: true
 </code></pre>
+<p><strong>Predict first.</strong> Where does the vault password come from at run time? <details><summary>Check your prediction</summary>A prompt or a password file kept out of Git. Not run here: needs a vault file.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the encrypted file.
+2. Reference its variables.
+3. Run with the password.
+4. Never commit the password.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible-playbook site.yml --ask-vault-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pass</code></details>
 <h2>Try it</h2><p>Run <code>ansible-vault create vault-test.yml</code>, type a password, add <code>secret: hello</code>, and save. Run <code>head -1 vault-test.yml</code> and look for <code>$ANSIBLE_VAULT;1.1;AES256</code>.</p>
 <h2>Exercise</h2><p>Create a new encrypted secrets file.</p><pre tabindex="0"><code>ansible-vault ___ group_vars/prod/vault.yml</code></pre><p class="hint">Hint: The same verb you would use for a new file.</p>
 <p class="cta"><a class="btn" href="../../#ansible/vault">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

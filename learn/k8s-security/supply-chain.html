@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Supply chain: images, manifests and GitOps</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most attacks arrive through what you deploy. Use small pinned images, scan, sign and let only Git change production.</p></div>
 <div class="lead"><p>Most real attacks arrive through what you deploy. Use small, pinned base images (multi-stage builds, distroless; image size is a security metric because fewer packages mean fewer CVEs). Scan images with <strong>Trivy</strong> and fail the build on <code>CRITICAL,HIGH</code>. Scan manifests with <strong>Checkov, Kubescape or kubesec</strong>. Pin images by <strong>digest</strong> for production, and <strong>sign</strong> them with cosign so an admission policy can verify the signature.</p>
-<p>With <strong>GitOps</strong> (Argo CD or Flux) the cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Treat the manifest repo and the GitOps controller as high-value targets: protect the repo with branch protection, and give Argo CD only the namespaces it needs.</p></div>
+<p>With <strong>GitOps</strong> (Argo CD or Flux) the cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Treat the manifest repo and the GitOps controller as high-value targets: protect the repo with branch protection, and give Argo CD only the namespaces it needs.</p>
+<!-- simple: Most attacks arrive through what you deploy. Use small pinned images, scan, sign and let only Git change production. -->
+<!-- deep: Pinned small base images, scanning in CI, signed images with admission verification, and GitOps so changes are reviewed and auditable. --></div>
 <p>Think of cooking dinner. Even a perfect kitchen cannot save a meal made with spoiled ingredients. Most real attacks arrive through what you deploy, so check the ingredients before they reach the cluster.</p>
 <p>Start with small, pinned base images. Use multi-stage builds or distroless images. Fewer packages mean fewer CVEs, so image size is a security metric. Then add gates in CI:</p>
 <ul>
@@ -41,6 +44,7 @@
 </ul>
 <p>Watch one detail. The severity list is <code>CRITICAL,HIGH</code> with no space. A space breaks the action. Also set <code>exit-code: 1</code>, because exit code 0 means the scan can never fail the job, and it becomes decoration.</p>
 <p>Finally, deploy with <strong>GitOps</strong>, using Argo CD or Flux. The cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Protect the manifest repo with branch protection, and give Argo CD only the namespaces it needs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pinned small base images, scanning in CI, signed images with admission verification, and GitOps so changes are reviewed and auditable.</p></div>
 <p class="flow"><b>The animation shows:</b> Pull request → CI build → Trivy scan → Registry → Argo CD → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scan images and manifests (shift left)</h3><p>Trivy handles images, IaC and live clusters; it is free and works offline once its DB is cached.</p>
@@ -50,6 +54,16 @@ trivy config ./k8s/                    # misconfigurations in Kubernetes YAML an
 trivy k8s --report summary cluster     # scan the running cluster (needs a kubeconfig)
 # Alternatives: checkov -d ./k8s ; kubescape scan ./k8s ; kubesec scan deployment.yaml
 </code></pre>
+<p><strong>Predict first.</strong> What does Trivy scan besides images? <details><summary>Check your prediction</summary>Infrastructure as code and live clusters. Not run here: needs Trivy.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan an image.
+2. Scan config.
+3. Scan the cluster.
+4. Fix findings.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">trivy ___ ./k8s
+</code></pre>
+<details><summary>Check the blanks</summary><code>config</code></details>
 <h3>Scan images in CI with GitHub Actions</h3><p>Fail the build on critical and high findings. Note: no space in the severity list.</p>
 <pre tabindex="0"><code class="language-yaml">name: image-scan
 on: [pull_request]
@@ -67,6 +81,16 @@ jobs:
           exit-code: &quot;1&quot;              # 0 would make the scan &quot;security theatre&quot;: always green
           ignore-unfixed: true
 </code></pre>
+<p><strong>Predict first.</strong> Which setting makes the scan job fail the build? <details><summary>Check your prediction</summary>A non-zero exit code on critical and high severity. Not run here: needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Build.
+2. Scan.
+3. Fail on critical,high.
+4. Push only if clean.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">severity: 'CRITICAL,___'
+</code></pre>
+<details><summary>Check the blanks</summary><code>HIGH</code></details>
 <h2>Try it</h2><p>Run trivy image --severity CRITICAL,HIGH --exit-code 1 python:3.12-slim, then echo $?. A result of 1 means findings would fail your CI, and 0 means the image is clean.</p>
 <h2>Exercise</h2><p>Make the Trivy action check only the two worst severities. Remember: no space.</p><pre tabindex="0"><code>severity: ___</code></pre><p class="hint">Hint: Two words in capitals, joined by a comma.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

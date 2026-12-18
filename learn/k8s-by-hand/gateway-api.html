@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Gateway API for traffic from outside</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The <strong>Gateway API</strong> is the newer, more expressive way to bring traffic into a cluster than Ingress. A <strong>GatewayClass</strong> names the controller, a <strong>Gateway</strong> opens listeners (ports and hostnames) and <strong>HTTPRoute</strong> objects attach to a Gateway and send paths or hosts to Services. Roles are split: the platform team owns the Gateway, application teams own their routes. Gateway API objects are only definitions: you must also install a controller that implements them.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Gateway API is the newer, more expressive way to bring traffic into a cluster, with roles for who owns what.</p></div>
+<div class="lead"><p>The <strong>Gateway API</strong> is the newer, more expressive way to bring traffic into a cluster than Ingress. A <strong>GatewayClass</strong> names the controller, a <strong>Gateway</strong> opens listeners (ports and hostnames) and <strong>HTTPRoute</strong> objects attach to a Gateway and send paths or hosts to Services. Roles are split: the platform team owns the Gateway, application teams own their routes. Gateway API objects are only definitions: you must also install a controller that implements them.</p>
+<!-- simple: Gateway API is the newer, more expressive way to bring traffic into a cluster, with roles for who owns what. -->
+<!-- deep: A GatewayClass names a controller, a Gateway opens listeners and routes attach rules. It supports weights, header matching and clear ownership. --></div>
 <p>The <strong>Gateway API</strong> is the newer, more expressive way to bring traffic into a cluster than Ingress. A <strong>GatewayClass</strong> names the controller, a <strong>Gateway</strong> opens listeners (ports and hostnames) and <strong>HTTPRoute</strong> objects attach to a Gateway and send paths or hosts to Services. Roles are split: the platform team owns the Gateway, application teams own their routes. Gateway API objects are only definitions: you must also install a controller that implements them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A GatewayClass names a controller, a Gateway opens listeners and routes attach rules. It supports weights, header matching and clear ownership.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Gateway → HTTPRoute → Service. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install the Gateway API and a route</h3><p>Install the standard CRDs, then a controller of your choice. The release version is a variable; check the Gateway API project for the current one. Envoy Gateway is one controller; any conformant controller works.</p>
@@ -73,6 +77,16 @@ spec:
         - name: hello
           port: 80
 </code></pre>
+<p><strong>Predict first.</strong> What do the Gateway API CRDs add? <details><summary>Check your prediction</summary>New object kinds (Gateway, HTTPRoute) that a controller then implements. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Install the CRDs.
+2. Install a controller.
+3. Create a Gateway.
+4. Create a route.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -f ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>standard-install.yaml</code> (the Gateway API release manifest)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which resource attaches routing rules to a Gateway?</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: It is for HTTP.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/gateway-api">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

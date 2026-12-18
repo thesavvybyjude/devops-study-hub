@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Breaking it on purpose</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>You learn most by causing failures in a lab: stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate by changing the clock, remove a CNI file, change a control plane flag to something invalid. For each, write down the symptom you see first, the layer it lives in, the evidence that confirms it and the fix. That table is your troubleshooting map.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>You learn most by breaking a lab on purpose: stop things, delete things, fill the disk, and watch what you see.</p></div>
+<div class="lead"><p>You learn most by causing failures in a lab: stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate by changing the clock, remove a CNI file, change a control plane flag to something invalid. For each, write down the symptom you see first, the layer it lives in, the evidence that confirms it and the fix. That table is your troubleshooting map.</p>
+<!-- simple: You learn most by breaking a lab on purpose: stop things, delete things, fill the disk, and watch what you see. -->
+<!-- deep: Stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate. Each failure has a recognisable symptom and fix. --></div>
 <p>You learn most by causing failures in a lab: stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate by changing the clock, remove a CNI file, change a control plane flag to something invalid. For each, write down the symptom you see first, the layer it lives in, the evidence that confirms it and the fix. That table is your troubleshooting map.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate. Each failure has a recognisable symptom and fix.</p></div>
 <p class="flow"><b>The animation shows:</b> Break one thing → Observe → Repair → Notes. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Break the cluster on purpose</h3><p>Each step shows a failure, what you will notice, and the fix. Do them one at a time on the lab cluster.</p>
@@ -50,6 +54,16 @@ sudo mv /etc/cni/net.d /etc/cni/net.d.off
 kubectl run test2 --image=nginx &amp;&amp; kubectl describe pod test2 | tail -5
 sudo mv /etc/cni/net.d.off /etc/cni/net.d
 </code></pre>
+<p><strong>Predict first.</strong> What do you expect after stopping the kubelet on a worker? <details><summary>Check your prediction</summary>The node becomes NotReady after a short time, and its pods get rescheduled elsewhere eventually. Not run here: needs a lab cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Stop kubelet.
+2. Watch node status.
+3. Restart.
+4. Confirm recovery.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo systemctl ___ kubelet
+</code></pre>
+<details><summary>Check the blanks</summary><code>stop</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the first thing to write down after you break a lab cluster?</p><pre tabindex="0"><code>Write the ___ you saw before you fix it.</code></pre><p class="hint">Hint: What it looked like.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/breaking-it-on-purpose">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

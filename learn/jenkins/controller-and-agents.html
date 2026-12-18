@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Controller, agents and executors</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The controller is the brain: it holds the UI, job configuration, credentials, plugins and build history (all under <code>JENKINS_HOME</code>, <code>/var/lib/jenkins</code> on Ubuntu packages). Agents are the hands: they run the steps. Keep the controller light and set the built-in node to <strong>0 executors</strong> so nothing builds on the machine that holds your secrets. Reasons to use separate agents: tools with conflicting versions (Java 11 and Java 21, Python 2 and 3), load spreading, and security isolation. An executor is one build slot, so a node with 2 executors runs 2 builds in parallel. Labels (for example <code>linux</code> or <code>docker</code>) route a job to a capable node with <code>agent { label 'docker' }</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The controller is the manager's office: it plans, stores secrets and history. Agents are the workers who actually do the builds. Executors are how many jobs one worker handles at once.</p></div>
+<div class="lead"><p>The controller is the brain: it holds the UI, job configuration, credentials, plugins and build history (all under <code>JENKINS_HOME</code>, <code>/var/lib/jenkins</code> on Ubuntu packages). Agents are the hands: they run the steps. Keep the controller light and set the built-in node to <strong>0 executors</strong> so nothing builds on the machine that holds your secrets. Reasons to use separate agents: tools with conflicting versions (Java 11 and Java 21, Python 2 and 3), load spreading, and security isolation. An executor is one build slot, so a node with 2 executors runs 2 builds in parallel. Labels (for example <code>linux</code> or <code>docker</code>) route a job to a capable node with <code>agent { label 'docker' }</code>.</p>
+<!-- simple: The controller is the manager's office: it plans, stores secrets and history. Agents are the workers who actually do the builds. Executors are how many jobs one worker handles at once. -->
+<!-- deep: The controller holds UI, configuration, credentials, plugins and history under JENKINS_HOME. Agents run the build steps, and executors are parallel build slots on a node. Set the controller's own executors to 0 so untrusted build code never runs next to your secrets. --></div>
 <p>Think of a restaurant. The manager sits at the front desk, takes the orders, keeps the keys to the safe and writes everything in a logbook. The cooks stand in the kitchen and actually make the food. In Jenkins the manager is the <strong>controller</strong> and the cooks are the <strong>agents</strong>.</p>
 <p>The controller holds the web page you click on, the job settings, the plugins, the credentials and the history of every build. On Ubuntu packages all of that lives in <code>JENKINS_HOME</code>, which is <code>/var/lib/jenkins</code>. Agents are machines or containers that run the steps of a build.</p>
 <p>Each machine has <strong>executors</strong>. One executor is one build slot, so a node with 2 executors can run 2 builds at the same time.</p>
 <p>You keep the controller light and set the built-in node to <strong>0 executors</strong>. That way no build code ever runs on the machine that holds your secrets. You use separate agents when two tools clash (Java 11 and Java 21, for instance), when you need more capacity, or when you want isolation.</p>
 <p><strong>Labels</strong> tell Jenkins which agent suits which job. Tag a node <code>docker</code>, and a pipeline that says <code>agent { label 'docker' }</code> will land on it. Think of a label as a sticker on the kitchen door: pizza orders go to the pizza kitchen.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The controller holds UI, configuration, credentials, plugins and history under JENKINS_HOME. Agents run the build steps, and executors are parallel build slots on a node. Set the controller's own executors to 0 so untrusted build code never runs next to your secrets.</p></div>
 <p class="flow"><b>The animation shows:</b> Build queue → Controller → Credentials → Agent linux → Agent docker. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Jenkins LTS on Ubuntu</h3><p>Use this on a VM or a spare machine when you want Jenkins as a normal system service. It needs Java 17 or 21; check the Jenkins docs if the repository key has been rotated.</p>
@@ -54,6 +58,16 @@ sudo systemctl enable --now jenkins              # start now and on every boot
 systemctl status jenkins --no-pager              # should say active (running)
 sudo cat /var/lib/jenkins/secrets/initialAdminPassword   # first unlock password
 </code></pre>
+<p><strong>Predict first.</strong> Which Java versions does the Jenkins service need? <details><summary>Check your prediction</summary>Java 17 or 21; check the current Jenkins documentation. Not run here: it needs root, apt and network access.</details></p>
+<p><strong>Trace it.</strong>
+1. Install Java.
+2. Add the Jenkins repository.
+3. Install and start the service.
+4. Read the initial admin password.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt install -y ___-jre
+</code></pre>
+<details><summary>Check the blanks</summary><code>openjdk-21</code> (or 17)</details>
 <h3>Run Jenkins in Docker (the easiest local lab)</h3><p>Best for a 16 GB laptop: isolated, one command, and the data survives in a named volume.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --name jenkins --restart unless-stopped \
   -p 8080:8080 -p 50000:50000 \
@@ -64,6 +78,16 @@ docker logs jenkins 2&gt;&amp;1 | grep -A2 &quot;initialAdminPassword&quot;   # 
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 </code></pre>
 <p>Open http://localhost:8080, choose "Install suggested plugins", then create your own admin user (do not stay on the temporary password).</p>
+<p><strong>Predict first.</strong> Why does the Docker run command use a named volume? <details><summary>Check your prediction</summary>So Jenkins data (JENKINS_HOME) survives container removal. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Run the container.
+2. Mount a volume at /var/jenkins_home.
+3. Publish port 8080.
+4. Read the admin password from logs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name jenkins -v jenkins_home:/var/___ -p 8080:8080 jenkins/jenkins:lts
+</code></pre>
+<details><summary>Check the blanks</summary><code>jenkins_home</code></details>
 <h3>Add an agent and route jobs by label</h3><p>Do this to stop building on the controller. Set the built-in node's executors to 0 under Manage Jenkins &gt; Nodes.</p>
 <pre tabindex="0"><code class="language-bash"># on the agent machine (an SSH agent only needs Java and a user with SSH access)
 sudo apt install -y openjdk-21-jre git
@@ -78,6 +102,16 @@ docker run -d --name agent1 --init jenkins/inbound-agent \
   -url http://&lt;controller-ip&gt;:8080 -secret &lt;node-secret&gt; -name agent1 -workDir /home/jenkins/agent
 </code></pre>
 <p>In a pipeline use <code>agent { label 'docker' }</code> to land on it.</p>
+<p><strong>Predict first.</strong> Why set the built-in node's executors to 0? <details><summary>Check your prediction</summary>So builds run on agents, not next to the controller's secrets. Not run here: needs a second machine.</details></p>
+<p><strong>Trace it.</strong>
+1. Install Java on the agent.
+2. Connect it with a secret.
+3. Label it.
+4. Route jobs by label.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">agent { label '___' }
+</code></pre>
+<details><summary>Check the blanks</summary><code>docker</code> (any label you set)</details>
 <h2>Try it</h2><p>Start Jenkins in Docker with the command from the examples, then open Manage Jenkins &gt; Nodes. You should see the Built-In Node listed with its executor count.</p>
 <h2>Exercise</h2><p>Send this pipeline to a node that carries the label docker.</p><pre tabindex="0"><code>agent { ___ &#x27;docker&#x27; }</code></pre><p class="hint">Hint: The keyword is the same word as the sticker on the door.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/controller-and-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

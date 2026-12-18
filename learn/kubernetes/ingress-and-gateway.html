@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Ingress and Gateway API</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>NodePort and one LoadBalancer per app do not scale: odd ports, no hostnames, no TLS, one cloud bill per service. <strong>Ingress</strong> is a set of L7 rules (host and path to Service) at the cluster edge, and it does nothing without an <strong>Ingress controller</strong> (a pod such as NGINX that watches Ingress objects). One entry point, path routing, TLS termination. <strong>Gateway API</strong> is the newer, more expressive successor with three role-separated resources: <strong>GatewayClass</strong> (platform team, which controller), <strong>Gateway</strong> (infra team, listeners), <strong>HTTPRoute</strong> (app team, routing rules, weights, rewrites). Its traffic splitting (<code>weight: 8</code> and <code>weight: 2</code> for 80/20) replaces the messy per-controller annotations Ingress needed. For new work, prefer Gateway API; check the current status of the ingress-nginx project, whose retirement was announced for 2026.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Ingress is one front desk that routes visitors to many apps by hostname and path, instead of one door per app.</p></div>
+<div class="lead"><p>NodePort and one LoadBalancer per app do not scale: odd ports, no hostnames, no TLS, one cloud bill per service. <strong>Ingress</strong> is a set of L7 rules (host and path to Service) at the cluster edge, and it does nothing without an <strong>Ingress controller</strong> (a pod such as NGINX that watches Ingress objects). One entry point, path routing, TLS termination. <strong>Gateway API</strong> is the newer, more expressive successor with three role-separated resources: <strong>GatewayClass</strong> (platform team, which controller), <strong>Gateway</strong> (infra team, listeners), <strong>HTTPRoute</strong> (app team, routing rules, weights, rewrites). Its traffic splitting (<code>weight: 8</code> and <code>weight: 2</code> for 80/20) replaces the messy per-controller annotations Ingress needed. For new work, prefer Gateway API; check the current status of the ingress-nginx project, whose retirement was announced for 2026.</p>
+<!-- simple: Ingress is one front desk that routes visitors to many apps by hostname and path, instead of one door per app. -->
+<!-- deep: Ingress defines L7 rules, implemented by a controller (NGINX and others). The Gateway API is the modern, more expressive alternative with traffic weights. TLS terminates here. --></div>
 <p>A building with one front desk is better than one with a separate door and a separate guard for every office. Ingress is that front desk for your cluster. Visitors say who they want to see, and the desk sends them to the right room.</p>
 <p>Giving every app its own NodePort or cloud LoadBalancer does not scale. You get odd port numbers, no hostnames, no TLS, and a separate cloud bill for each service. <strong>Ingress</strong> is a set of layer 7 rules, host and path to Service, at the cluster edge. It does nothing on its own: you also need an <strong>Ingress controller</strong>, a pod such as NGINX that reads the rules and applies them.</p>
 <p><strong>Gateway API</strong> is the newer, more expressive successor. It splits the work by role: <strong>GatewayClass</strong> (the platform team picks the controller), <strong>Gateway</strong> (the infra team defines listeners) and <strong>HTTPRoute</strong> (the app team writes routes). Traffic splitting is built in with <code>weight</code>, so 8 and 2 gives an 80 and 20 split.</p>
@@ -56,6 +59,7 @@
 </tbody>
 </table>
 <p>For new work, prefer Gateway API, and check the current status of the ingress-nginx project.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ingress defines L7 rules, implemented by a controller (NGINX and others). The Gateway API is the modern, more expressive alternative with traffic weights. TLS terminates here.</p></div>
 <p class="flow"><b>The animation shows:</b> Visitors → Ingress ctrl → web Service → api Service → web v2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ingress with the NGINX controller on minikube</h3><p>One entry point with host and path routing.</p>
@@ -85,6 +89,16 @@ kubectl get ingress                            # ADDRESS stays empty until the c
 echo &quot;$(minikube ip) demo.local&quot; | sudo tee -a /etc/hosts   # with the docker driver run: minikube tunnel and use 127.0.0.1
 curl http://demo.local/                        # or: curl --resolve demo.local:80:$(minikube ip) http://demo.local/
 </code></pre>
+<p><strong>Predict first.</strong> What does the Ingress need in order to work? <details><summary>Check your prediction</summary>A controller such as NGINX running in the cluster. Not run here: needs minikube.</details></p>
+<p><strong>Trace it.</strong>
+1. Enable the addon.
+2. Write the Ingress.
+3. Map the host.
+4. Curl it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">minikube addons enable ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ingress</code></details>
 <h3>Gateway API with HTTPRoute and traffic weights</h3><p>The modern alternative, tried on kind. Install a controller (for example Envoy Gateway) by following its docs; it brings the Gateway API CRDs.</p>
 <pre tabindex="0"><code class="language-yaml"># gateway.yaml (names of GatewayClass depend on the controller you installed)
 apiVersion: gateway.networking.k8s.io/v1
@@ -109,6 +123,18 @@ spec:
 <pre tabindex="0"><code class="language-bash">kubectl get gatewayclass,gateway,httproute
 curl -H &quot;Host: www.example.com&quot; http://localhost:9090/    # after port-forwarding the proxy Service; send 100+ requests to see the split
 </code></pre>
+<p><strong>Predict first.</strong> What does an HTTPRoute weight do? <details><summary>Check your prediction</summary>Splits traffic between backends by proportion. Not run here: needs a Gateway controller.</details></p>
+<p><strong>Trace it.</strong>
+1. Install a controller.
+2. Create a Gateway.
+3. Create a route.
+4. Set weights.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">backendRefs:
+  - name: web-v2
+    ___: 10
+</code></pre>
+<details><summary>Check the blanks</summary><code>weight</code></details>
 <h2>Try it</h2><p>On minikube, run <code>minikube addons enable ingress</code>, then <code>kubectl get pods -n ingress-nginx</code>. When the controller pod shows Running, your cluster is ready to read Ingress rules.</p>
 <h2>Exercise</h2><p>web-v1 has weight 8. Give web-v2 a 20 percent share.</p><pre tabindex="0"><code>- { name: web-v2, port: 80, weight: ___ }</code></pre><p class="hint">Hint: Weights are relative, and 8 plus this number should make 10.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/ingress-and-gateway">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Images, services and pinned versions</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>image:</code> names the container your script runs in, for example <code>node:22-alpine</code>. <code>services:</code> starts sidecar containers on the same network, reachable by hostname; <code>alias:</code> gives the hostname. Always pin a version tag and avoid <code>latest</code>, because unannounced upstream changes break pipelines. Prefer <code>-alpine</code> or <code>-slim</code> variants: <code>node</code> full images are hundreds of MB while alpine variants are far smaller, so jobs start faster. If a command is "not found" (for example <code>yarn</code> on a bare alpine image), you picked an image that lacks the tool.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The image is the toolbox the job opens. Services are neighbours on the same table, like a database.</p></div>
+<div class="lead"><p><code>image:</code> names the container your script runs in, for example <code>node:22-alpine</code>. <code>services:</code> starts sidecar containers on the same network, reachable by hostname; <code>alias:</code> gives the hostname. Always pin a version tag and avoid <code>latest</code>, because unannounced upstream changes break pipelines. Prefer <code>-alpine</code> or <code>-slim</code> variants: <code>node</code> full images are hundreds of MB while alpine variants are far smaller, so jobs start faster. If a command is "not found" (for example <code>yarn</code> on a bare alpine image), you picked an image that lacks the tool.</p>
+<!-- simple: The image is the toolbox the job opens. Services are neighbours on the same table, like a database. -->
+<!-- deep: <code>image:</code> names the container the script runs in, <code>services:</code> starts sidecar containers on the same network. Pin versions, as <code>latest</code> changes silently. --></div>
 <p>Think of renting a fully furnished workshop. The <code>image:</code> is the workshop you walk into: it already has the tools (Node, Python, curl) on the shelves. A <code>service:</code> is a neighbouring workshop on the same street, such as a database or a web server, that your job can call by name.</p>
 <p><code>image:</code> names the container your script runs in, for example <code>node:22-alpine</code>. <code>services:</code> starts extra containers on the same network. Each one is reachable by a hostname, and <code>alias:</code> lets you choose that hostname, so a test can run <code>curl http://website</code>.</p>
 <p>Two rules save a lot of pain. <strong>Pin the version.</strong> A tag like <code>node:22-alpine</code> always means the same line of releases, while <code>latest</code> can change overnight and break a pipeline you did not touch. <strong>Prefer small variants.</strong> The <code>-alpine</code> and <code>-slim</code> images are much smaller than the full ones, so they download and start faster.</p>
 <p>Small images have a catch: they may lack tools. If a job says <code>curl: not found</code> or <code>yarn: not found</code>, the image simply does not contain that tool. Pick an image that has it, or install it first with <code>apk add --no-cache curl</code>.</p>
 <p>Use a service whenever your job needs something else running beside it, like a database for integration tests or the image you just built.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>image:</code> names the container the script runs in, <code>services:</code> starts sidecar containers on the same network. Pin versions, as <code>latest</code> changes silently.</p></div>
 <p class="flow"><b>The animation shows:</b> Registry → Job container → Website service. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Test the image you just built as a service</h3><p>Starts the new image next to a curl container and checks it answers.</p>
@@ -50,6 +54,16 @@
     - sleep 3
     - curl -sf http://website/version.html | grep &quot;$CI_PIPELINE_IID&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does this job check? <details><summary>Check your prediction</summary>That the freshly built image starts and answers a request from a curl container. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Start the image as a service.
+2. Wait.
+3. Call it with curl.
+4. Fail if no answer.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">needs: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>build image</code></details>
 <h2>Try it</h2><p>Run <code>docker pull node:22-alpine</code> and then <code>docker pull node:22</code>, and compare them with <code>docker images node</code>. The alpine image should be much smaller.</p>
 <h2>Exercise</h2><p>Pick the small, pinned Node image variant for a fast job.</p><pre tabindex="0"><code>image: node:22-___</code></pre><p class="hint">Hint: It is the tiny Linux flavour with a name like a mountain plant.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/images-and-services">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

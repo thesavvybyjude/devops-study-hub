@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Runners: hosted vs self-hosted</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A GitHub-hosted runner (<code>ubuntu-latest</code>) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker and Git, but not every language runtime, so you add <code>setup-node</code>, <code>setup-java</code> and similar. A self-hosted runner is your own VM, server or container registered to the repo; it makes outbound HTTPS calls to GitHub to fetch jobs, so it needs no inbound ports. Use self-hosted for private networks (reaching an internal SonarQube), more RAM, or special tools. Never attach a self-hosted runner to a public repository unless it is ephemeral, because a pull request from a fork can run code on your machine. Jenkins calls the same idea an agent or node.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A hosted runner is a rented, brand-new kitchen for each job, thrown away afterwards. A self-hosted runner is your own kitchen: it can reach private things but must be kept clean and safe.</p></div>
+<div class="lead"><p>A GitHub-hosted runner (<code>ubuntu-latest</code>) is a fresh virtual machine created for the job and destroyed afterwards, so nothing persists. It already has Docker and Git, but not every language runtime, so you add <code>setup-node</code>, <code>setup-java</code> and similar. A self-hosted runner is your own VM, server or container registered to the repo; it makes outbound HTTPS calls to GitHub to fetch jobs, so it needs no inbound ports. Use self-hosted for private networks (reaching an internal SonarQube), more RAM, or special tools. Never attach a self-hosted runner to a public repository unless it is ephemeral, because a pull request from a fork can run code on your machine. Jenkins calls the same idea an agent or node.</p>
+<!-- simple: A hosted runner is a rented, brand-new kitchen for each job, thrown away afterwards. A self-hosted runner is your own kitchen: it can reach private things but must be kept clean and safe. -->
+<!-- deep: GitHub-hosted runners are fresh VMs per job with common tools installed. Self-hosted runners can reach private networks and use more resources but persist between jobs, so never run untrusted pull-request code on them. --></div>
 <p>Think of renting a hotel room versus owning a flat. A GitHub-hosted runner is the hotel room: a fresh virtual machine is prepared for your job, you use it, and it is cleaned out and destroyed afterwards. Nothing you leave behind survives. It already has Git and Docker, but not every language, so you add <code>setup-node</code>, <code>setup-java</code> and similar actions.</p>
 <p>A self-hosted runner is the flat you own. It is your own VM, server or container, registered to your repository. You decide the RAM, the tools and the network it sits in. It reaches out to GitHub over HTTPS to ask for jobs, so it needs no inbound ports opened.</p>
 <table>
@@ -60,6 +63,7 @@
 </tbody>
 </table>
 <p>Use self-hosted when a job must reach something private, such as an internal SonarQube server. One rule matters a lot: never attach a self-hosted runner to a public repository unless it is ephemeral. A pull request from a fork could run its code on your machine. Jenkins calls the same idea an agent or a node. If a job sits queued forever, check that the runner is online and that its labels match <code>runs-on</code> exactly.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>GitHub-hosted runners are fresh VMs per job with common tools installed. Self-hosted runners can reach private networks and use more resources but persist between jobs, so never run untrusted pull-request code on them.</p></div>
 <p class="flow"><b>The animation shows:</b> GitHub → Hosted VM → Your VM → Private network. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Self-hosted runner on an Ubuntu VM</h3><p>Use when a job must reach a private service or needs more RAM. Get the exact commands and token from Settings, Actions, Runners, New self-hosted runner (the token is sensitive, treat it like a password).</p>
@@ -72,6 +76,16 @@ sudo ./svc.sh install &amp;&amp; sudo ./svc.sh start   # optional: run as a syst
 <pre tabindex="0"><code class="language-yaml">    runs-on: [self-hosted, lab]    # label mismatch or runner offline leaves the job queued forever
 </code></pre>
 <p>The runner only needs outbound 443 to GitHub; do not open inbound ports for it.</p>
+<p><strong>Predict first.</strong> Why is a self-hosted runner risky for public repositories? <details><summary>Check your prediction</summary>A pull request from a stranger could run arbitrary code on your machine. Use self-hosted runners only for trusted code. Not run here: needs a VM.</details></p>
+<p><strong>Trace it.</strong>
+1. Download the runner package.
+2. Register with a token.
+3. Install as a service.
+4. Use the runs-on label.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">./config.sh --url https://github.com/ORG/REPO --token ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>&lt;token&gt;</code></details>
 <h2>Try it</h2><p>On a private test repo, open Settings, Actions, Runners and read the New self-hosted runner page. Note the outbound-only design; do not register one on a public repo.</p>
 <h2>Exercise</h2><p>Send this job to your own registered runner that has the label lab.</p><pre tabindex="0"><code>runs-on: [___, lab]</code></pre><p class="hint">Hint: It is the built-in label every runner of this kind carries, written with a hyphen.</p>
 <p class="cta"><a class="btn" href="../../#cicd/runners">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

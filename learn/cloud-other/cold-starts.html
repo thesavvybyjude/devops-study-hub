@@ -30,12 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Hosting plans and cold starts</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A cold start is the pause while the platform sets up a fresh worker after it has been idle. Plans can keep some warm.</p></div>
 <div class="lead"><p>A cold start is the delay while the platform creates a fresh execution environment for the first request after idle. Mitigation options are trade-offs between cost and latency.</p>
 <ul>
 <li>Azure Functions Consumption: scales to zero, cold starts possible, pay per execution. Flex Consumption is the newer serverless plan with faster scale and optional always-ready instances; Premium keeps pre-warmed instances; Dedicated (App Service plan) reuses a VM you already pay for. Microsoft has announced the retirement of Linux Consumption in favour of Flex Consumption, so prefer Flex for new Linux apps (check current docs).</li>
 <li>AWS Lambda: provisioned concurrency pre-warms environments for a fee.</li>
 <li>Cloud Run: minimum instances keeps containers warm; default minimum is zero.</li>
-</ul></div>
+</ul>
+<!-- simple: A cold start is the pause while the platform sets up a fresh worker after it has been idle. Plans can keep some warm. -->
+<!-- deep: Mitigations: premium or provisioned concurrency, smaller packages, lighter runtimes and keeping connections outside the handler. Cost rises when you pay to keep workers warm. --></div>
 <p>Think of a food stall that closes when no one is around. The first customer after a quiet hour must wait while the cook lights the stove. Later customers are served quickly.</p>
 <p>That waiting time is a <strong>cold start</strong>: the delay while the platform creates a fresh execution environment for the first request after idle. You can reduce it, but every fix costs money, so it is a trade between cost and latency.</p>
 <ul>
@@ -45,6 +48,7 @@
 </ul>
 <p>Other helpers are smaller packages and lazy initialisation, which means loading heavy things only when needed.</p>
 <p>Use a warm setting for user facing APIs that must feel quick, and accept the delay for rare background jobs. Always check the current pricing before you choose.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Mitigations: premium or provisioned concurrency, smaller packages, lighter runtimes and keeping connections outside the handler. Cost rises when you pay to keep workers warm.</p></div>
 <p class="flow"><b>The animation shows:</b> Visitor → Platform → New instance → Latency. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Deploy a function app to Azure</h3><p>A Function App needs a storage account; if it is deleted or its key is rotated the app breaks.</p>
@@ -56,6 +60,16 @@ az functionapp create -g lab-rg -n jude-hello-fn \
 func azure functionapp publish jude-hello-fn    # zip-deploy from the project folder
 az functionapp function show -g lab-rg -n jude-hello-fn --function-name hello --query invokeUrlTemplate
 </code></pre>
+<p><strong>Predict first.</strong> Why does the Function App need a storage account? <details><summary>Check your prediction</summary>The runtime uses it for state and triggers; if it is deleted or its key rotated the app breaks. Not run here: needs Azure.</details></p>
+<p><strong>Trace it.</strong>
+1. Create storage.
+2. Create the app.
+3. Deploy.
+4. Check logs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">func azure functionapp ___ myapp
+</code></pre>
+<details><summary>Check the blanks</summary><code>publish</code></details>
 <h2>Try it</h2><p>Deploy a tiny Cloud Run or function app, wait ten minutes, then time one request with curl -w "%{time_total}\n". Repeat at once and compare the two times.</p>
 <h2>Exercise</h2><p>Keep one Cloud Run instance warm to avoid cold starts.</p><pre tabindex="0"><code>gcloud run deploy demo --source . --___ 1</code></pre><p class="hint">Hint: Think of the opposite of --max-instances.</p>
 <p class="cta"><a class="btn" href="../../#cloud-other/cold-starts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Data sources</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <code>data</code> block is a <strong>read-only query</strong> of existing things: the latest Ubuntu AMI, the available data centers, a Docker image digest. It never creates anything. Reference it with the <code>data.</code> prefix: <code>data.aws_ami.ubuntu.id</code>. Use data sources instead of hard-coding IDs that differ per region and go stale.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A data source is a read-only question: 'what is the latest Ubuntu image?'. It never builds anything.</p></div>
+<div class="lead"><p>A <code>data</code> block is a <strong>read-only query</strong> of existing things: the latest Ubuntu AMI, the available data centers, a Docker image digest. It never creates anything. Reference it with the <code>data.</code> prefix: <code>data.aws_ami.ubuntu.id</code>. Use data sources instead of hard-coding IDs that differ per region and go stale.</p>
+<!-- simple: A data source is a read-only question: 'what is the latest Ubuntu image?'. It never builds anything. -->
+<!-- deep: A <code>data</code> block queries existing things (AMIs, zones, image digests). It is evaluated at plan or apply and never creates or destroys. --></div>
 <p>A data source is like looking up a phone number in a directory. You read the number, and you do not create a new person. A <code>data</code> block asks for information about things that already exist, and it never changes anything.</p>
 <p>Typical uses are the latest Ubuntu image ID, the list of availability zones, or the digest of a Docker image. Instead of pasting an ID that differs per region and goes stale, you ask for it each time.</p>
 <p>You reference a data source with the <code>data.</code> prefix: <code>data.aws_ami.ubuntu.id</code>. The prefix is the only visible difference from a resource reference, and it is easy to forget.</p>
@@ -57,6 +60,7 @@
 </table>
 <p>When should you reach for one? When the thing you need was made by someone else, or by another Terraform project, or by the platform itself, and you want its attributes. If you find yourself copying an ID out of a console into your code, that is a sign to write a data block instead.</p>
 <p>Because data sources only read, they are safe to run in a plan at any time.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A <code>data</code> block queries existing things (AMIs, zones, image digests). It is evaluated at plan or apply and never creates or destroys.</p></div>
 <p class="flow"><b>The animation shows:</b> Terraform → data block → Registry / API → resource. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Data sources and templatefile</h3><p>Look things up and render config files.</p>
@@ -70,6 +74,17 @@ resource &quot;local_file&quot; &quot;inventory&quot; {
   content  = templatefile(&quot;${path.module}/templates/inventory.tpl&quot;, { ip = var.server_ip })
 }
 </code></pre>
+<p><strong>Predict first.</strong> Does a data source create anything? <details><summary>Check your prediction</summary>No, it only reads. <code>templatefile</code> renders a config file from variables. Not run here: no Terraform run.</details></p>
+<p><strong>Trace it.</strong>
+1. Look up the image.
+2. Render a template.
+3. Use the result.
+4. Plan.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">data &quot;docker_registry_image&quot; &quot;nginx&quot; { name = &quot;nginx:1.27-alpine&quot; }
+image = data.docker_registry_image.nginx.___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sha256_digest</code></details>
 <h2>Try it</h2><p>Run <code>terraform console</code> in a folder that has the Docker data block, then type <code>data.docker_registry_image.nginx.sha256_digest</code>. A long digest string prints after <code>terraform apply</code> has read the data source.</p>
 <h2>Exercise</h2><p>Complete the reference so the resource reads the AMI ID from a data source.</p><pre tabindex="0"><code>ami = ___.aws_ami.ubuntu.id</code></pre><p class="hint">Hint: It is the prefix that marks a read-only lookup.</p>
 <p class="cta"><a class="btn" href="../../#terraform/data-sources">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

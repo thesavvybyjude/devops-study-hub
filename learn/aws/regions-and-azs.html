@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Regions, Availability Zones and global vs regional services</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>region</strong> is a geographic area (us-east-1 N. Virginia, eu-west-1 Ireland, af-south-1 Cape Town) with several isolated <strong>Availability Zones</strong> (AZs, names like us-east-1a), each one or more data centres with their own power, linked by fast private networking. Pick a region by four factors: compliance, price (differs per region), which services exist there, and latency to your users. Spread an app over at least two AZs so one failure does not stop it. EC2, VPC and RDS are regional; IAM, Route 53 and CloudFront are global; an S3 bucket name is global but each bucket lives in one region. When "my resource vanished", check the region dropdown first.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A region is a city with several separate buildings (Availability Zones). Spread across buildings and one fire does not take you down. Some services, like IAM, are global, and most are tied to one region.</p></div>
+<div class="lead"><p>A <strong>region</strong> is a geographic area (us-east-1 N. Virginia, eu-west-1 Ireland, af-south-1 Cape Town) with several isolated <strong>Availability Zones</strong> (AZs, names like us-east-1a), each one or more data centres with their own power, linked by fast private networking. Pick a region by four factors: compliance, price (differs per region), which services exist there, and latency to your users. Spread an app over at least two AZs so one failure does not stop it. EC2, VPC and RDS are regional; IAM, Route 53 and CloudFront are global; an S3 bucket name is global but each bucket lives in one region. When "my resource vanished", check the region dropdown first.</p>
+<!-- simple: A region is a city with several separate buildings (Availability Zones). Spread across buildings and one fire does not take you down. Some services, like IAM, are global, and most are tied to one region. -->
+<!-- deep: A region (us-east-1, eu-west-1, af-south-1) has multiple AZs with separate power and networking. Choose a region by latency, price, service availability and data rules. IAM and Route 53 are global, S3 buckets and EC2 are regional. --></div>
 <p>Imagine a bakery chain. Each city has its own shop (a region), and inside each city there are several separate ovens in different buildings (Availability Zones). If one oven loses power, the others keep baking.</p>
 <p>A <strong>region</strong> is a geographic area such as us-east-1 (N. Virginia), eu-west-1 (Ireland) or af-south-1 (Cape Town). Each region holds several <strong>Availability Zones</strong>, named like us-east-1a. An AZ is one or more data centres with their own power and cooling, joined to the others by fast private links.</p>
 <p>Choose a region using four questions: does the law require your data to stay somewhere, what does it cost there, are the services you need offered, and how close is it to your users? Then spread your app across at least two AZs so one failure does not take you down.</p>
 <p>Not everything lives in one region. EC2, VPC and RDS are <strong>regional</strong>. IAM, Route 53 and CloudFront are <strong>global</strong>. An S3 bucket name is global, but the bucket itself sits in one region.</p>
 <p>When something seems to have vanished from the console, check the region dropdown in the top bar before you panic. Nine times out of ten you are simply looking in the wrong place.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A region (us-east-1, eu-west-1, af-south-1) has multiple AZs with separate power and networking. Choose a region by latency, price, service availability and data rules. IAM and Route 53 are global, S3 buckets and EC2 are regional.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → Load balancer → App in AZ a → App in AZ b → us-east-1. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Query and filter with --query and jq</h3><p><code>--query</code> uses JMESPath to cut huge JSON down; <code>--output table</code> is readable for humans.</p>
@@ -48,6 +52,16 @@ aws ec2 describe-instances \
 aws ec2 describe-instances | jq -r '.Reservations[].Instances[].InstanceId'
 aws ec2 describe-regions --query 'Regions[].RegionName' --output text    # list regions
 </code></pre>
+<p><strong>Predict first.</strong> Which flag filters the JSON and which language does it use? <details><summary>Check your prediction</summary><code>--query</code> uses JMESPath. <code>--output table</code> makes it readable. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Run a describe command.
+2. Add --query.
+3. Choose table output.
+4. Pipe to jq if needed.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ec2 describe-instances --___ 'Reservations[].Instances[].InstanceId'
+</code></pre>
+<details><summary>Check the blanks</summary><code>query</code></details>
 <h2>Try it</h2><p>Run <code>aws ec2 describe-regions --query 'Regions[].RegionName' --output text</code> and count the regions. Then open the console and switch the region dropdown to see an empty EC2 list.</p>
 <h2>Exercise</h2><p>Complete the JMESPath query that lists only the region names.</p><pre tabindex="0"><code>aws ec2 describe-regions --query &#x27;Regions[].___&#x27; --output text</code></pre><p class="hint">Hint: The JSON key has the word Region in it, in CamelCase.</p>
 <p class="cta"><a class="btn" href="../../#aws/regions-and-azs">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

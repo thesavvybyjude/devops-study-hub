@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>`needs`, DAG pipelines and fail-fast</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>By default a job waits for the whole previous stage. <code>needs: [job]</code> lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG) that skips idle waiting. Combine with the fail-fast principle: put quick, commonly failing jobs (lint, unit tests) early, and keep parallel jobs of similar duration so stages are not held up by one slow job. A broken main branch halts the team, so main must stay green.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>By default a job waits for the whole station before it. 'needs' lets it start as soon as the specific jobs it depends on finish.</p></div>
+<div class="lead"><p>By default a job waits for the whole previous stage. <code>needs: [job]</code> lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG) that skips idle waiting. Combine with the fail-fast principle: put quick, commonly failing jobs (lint, unit tests) early, and keep parallel jobs of similar duration so stages are not held up by one slow job. A broken main branch halts the team, so main must stay green.</p>
+<!-- simple: By default a job waits for the whole station before it. 'needs' lets it start as soon as the specific jobs it depends on finish. -->
+<!-- deep: <code>needs: [job]</code> builds a DAG so jobs start when their dependencies are done, shortening pipelines. Put cheap checks first so failures come fast. --></div>
 <p>Imagine a kitchen where the pasta only needs the water to boil, but the head chef makes everyone wait until the cake is out of the oven too. That waiting is wasteful. <code>needs:</code> lets the pasta start as soon as the boiling water is ready.</p>
 <p>By default a job waits for the whole previous stage to finish, even if it depends on only one job in it. With <code>needs: [build, unit tests]</code>, a job starts as soon as those named jobs succeed, and it also receives their artifacts. The jobs form a <strong>directed acyclic graph</strong>, or DAG: arrows that only point forward and never loop back.</p>
 <p>Pair this with the <strong>fail-fast</strong> habit. Put quick checks that often fail, such as lint and unit tests, early so you hear bad news in seconds. Keep parallel jobs about the same length, because a stage is only as fast as its slowest job.</p>
@@ -57,6 +60,7 @@
 </tbody>
 </table>
 <p>A broken main branch stops the whole team, so treat a green main as a shared promise. Fast, early failures make that promise easier to keep.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>needs: [job]</code> builds a DAG so jobs start when their dependencies are done, shortening pipelines. Put cheap checks first so failures come fast.</p></div>
 <p class="flow"><b>The animation shows:</b> build → unit tests → slow tests → package. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Parallel jobs, the default stage and `needs`</h3><p>Two jobs in one stage run together; <code>needs</code> skips waiting for the whole stage.</p>
@@ -80,6 +84,17 @@ package:
   needs: [build, unit tests]      # starts without waiting for slow tests
   script: [cat out/app.txt]       # artifact from build is available via needs
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>needs</code> change? <details><summary>Check your prediction</summary>A job starts as soon as the named jobs finish instead of waiting for the whole stage. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Two jobs share a stage.
+2. Add needs.
+3. Deploy waits only for what it needs.
+4. The pipeline finishes sooner.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">deploy:
+  needs: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>Run the parallel example from this page and open the pipeline graph. Switch the view to 'Job dependencies' and check that package has arrows from build and unit tests only.</p>
 <h2>Exercise</h2><p>Make the package job start as soon as the build and unit tests jobs finish.</p><pre tabindex="0"><code>package:
   ___: [build, unit tests]</code></pre><p class="hint">Hint: It lists the jobs this one depends on.</p>

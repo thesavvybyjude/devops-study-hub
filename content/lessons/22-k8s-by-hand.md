@@ -6,6 +6,7 @@ order: 22
 level: advanced
 time: 16h
 summary: Build a real cluster with kubeadm, understand certificates and static pods, install Gateway API, Helm apps and a StatefulSet, back up and restore etcd, upgrade node by node, then break the cluster on purpose and repair it.
+clear: true
 ---
 ## Overview
 Managed Kubernetes hides the control plane. This module takes the lid off. You first run a small local cluster to install an ingress layer with the Gateway API, an application with Helm, a database in a StatefulSet and a set of access rules. Then you build a real cluster with `kubeadm` on three machines you own: you prepare the nodes, run `kubeadm init` and `join`, follow how certificates and static pods work, install the Cilium network, take an etcd snapshot and restore from it, upgrade the cluster one node at a time, and finally break it on purpose and repair it.
@@ -13,6 +14,14 @@ Managed Kubernetes hides the control plane. This module takes the lid off. You f
 The aim is to be able to answer one question calmly during an outage: which layer is broken? A cluster is layers: machines, the container runtime, the kubelet, the control plane, the network, then your workloads. You learn each layer by building it and each failure by causing it.
 
 You need three Ubuntu 24.04 machines or virtual machines with 2 CPUs, 2 GB of memory and 20 GB of disk each (one control plane and two workers), able to reach each other and the internet. For the local part you need Docker, `kind`, `kubectl` and `helm` on your laptop. Version numbers change quickly, so wherever a command contains a version, check the official Kubernetes docs for the current supported one.
+
+**You will be able to:**
+- Describe the layers of a cluster, the reconcile loop, the scheduler, kubelet and static pods.
+- Bootstrap a cluster with kubeadm and add a Cilium pod network.
+- Install apps with Helm, run a StatefulSet and set RBAC.
+- Back up and restore etcd, upgrade node by node and diagnose failures you cause on purpose.
+
+**Before you start:** You know Kubernetes objects ([Kubernetes](#kubernetes)), Linux administration ([Linux for DevOps](#linux)) and certificates at a basic level ([Network Troubleshooting](#network-troubleshooting)).
 
 ## Why it matters
 **Before:** a team runs a cluster someone else built. A control plane certificate expires on a Friday, the API server stops answering, nobody knows where the certificates live, and the on-call person starts reinstalling.
@@ -47,56 +56,98 @@ The kubelet is the only component installed as a system service. It reads static
 ### The layers of a cluster
 From the bottom: the machine (kernel, swap off, clock in sync), the container runtime (containerd), the kubelet (the node agent), the control plane (API server, etcd, scheduler, controller manager), the network (a CNI plugin such as Cilium) and then add-ons and workloads. When something breaks, check from the bottom up. A pod stuck in `Pending` is a scheduler or capacity problem, but a node that is `NotReady` is almost always the kubelet, the runtime or the network.
 
+<!-- simple: A cluster is a stack: machine, container runtime, kubelet, control plane, then your apps. When something breaks, find which layer. -->
+<!-- deep: From the bottom: the machine (kernel, swap off, clock in sync), containerd, the kubelet node agent, control plane components, networking and add-ons, then workloads. -->
+
 ### The reconcile loop and operators
 Every Kubernetes controller does the same thing forever: read the desired state from the API server, look at reality, and act to make them match. A Deployment controller creates ReplicaSets, a ReplicaSet controller creates pods, the scheduler picks a node for each pod, and the kubelet on that node starts the containers. An **operator** is a controller you write or install for your own kind of object, such as a database, using a CustomResourceDefinition.
 
 This is why you do not "run" things in Kubernetes. You write down what you want and controllers keep working until it is true, including after a crash.
+
+<!-- simple: Every controller does one thing forever: look at what is wanted, look at what exists, fix the difference. Operators apply the same idea to databases and more. -->
+<!-- deep: Controllers read desired state from the API server, compare with reality and act. Operators encode operational knowledge for an application as a controller plus CRDs. -->
 
 ### Nodes, the scheduler and the kubelet
 The **scheduler** watches for pods with no node, filters out nodes that cannot run them (not enough CPU or memory, taints without tolerations, wrong labels) and scores the rest. It writes only one thing: the chosen node name. The **kubelet** on that node sees a pod assigned to it, asks the runtime to pull images and start containers, runs probes and reports status back.
 
 Because the kubelet talks to the runtime through the CRI, the same kubelet works with containerd or CRI-O.
 
+<!-- simple: The scheduler is the matchmaker between pods and nodes. The kubelet is the node's manager who starts what it is told. -->
+<!-- deep: The scheduler filters nodes that cannot run a pod, scores the rest and binds the pod. The kubelet watches for pods bound to its node and drives the runtime. -->
+
 ### Static pods and how the control plane starts
 A **static pod** is defined by a YAML file in a folder on the node, `/etc/kubernetes/manifests` by default, and is run by the kubelet itself with no help from the API server. `kubeadm` writes manifests for `kube-apiserver`, `kube-controller-manager`, `kube-scheduler` and `etcd` there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with `kubectl`.
 
 Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.
+
+<!-- simple: Static pods are started from files on the node itself, which is how the control plane starts before there is an API server. -->
+<!-- deep: The kubelet runs manifests from <code>/etc/kubernetes/manifests</code> and creates mirror pods in the API. kubeadm runs apiserver, controller-manager, scheduler and etcd this way. -->
 
 ### Certificates and the PKI
 A kubeadm cluster is held together by certificates under `/etc/kubernetes/pki`: a cluster CA, the API server's serving certificate, client certificates for the kubelet and the other components, and a separate CA for etcd. Components trust each other because the certificates chain to a CA they know. The kubeconfig files in `/etc/kubernetes` embed client certificates, including `admin.conf` for the cluster admin.
 
 Leaf certificates last one year by default and the CAs ten years. `kubeadm upgrade` renews the leaf certificates as part of the upgrade, so a cluster that is upgraded at least once a year never hits an expiry. Check with `kubeadm certs check-expiration` and renew with `kubeadm certs renew all`.
 
+<!-- simple: A cluster is held together by certificates, like ID cards signed by one authority. They expire, so renewal matters. -->
+<!-- deep: Under <code>/etc/kubernetes/pki</code>: a cluster CA, API server serving certificate, client certificates and etcd certificates. kubeadm certificates last about one year unless renewed by upgrades. -->
+
 ### Bootstrapping with kubeadm
 `kubeadm init` on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a `kubeadm join` command with a bootstrap token. On each worker, `kubeadm join` uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.
 
 Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run `kubeadm reset` before trying again.
 
+<!-- simple: kubeadm init follows a fixed recipe: checks, certificates, config files, control plane pods, then prints the join command. -->
+<!-- deep: Pre-flight checks, certificates, kubeconfigs, static pod manifests, wait for the control plane, install CoreDNS and kube-proxy, print the join command with a token. -->
+
 ### Pod networking with Cilium
 A new cluster has nodes but no pod network, so nodes stay `NotReady` and CoreDNS stays `Pending`. A CNI plugin supplies the network: every pod gets an IP, and pods on different nodes can reach each other without NAT. **Cilium** does this with eBPF programs in the kernel, replaces much of `kube-proxy` if you ask it to, and enforces NetworkPolicy. You install it with its CLI or Helm, then check with `cilium status` and its connectivity test.
+
+<!-- simple: A new cluster has machines but no pod network, so nodes stay NotReady until a network plugin such as Cilium is installed. -->
+<!-- deep: A CNI plugin supplies pod IPs and routing. Until it runs, nodes are <code>NotReady</code> and CoreDNS is <code>Pending</code>. Cilium uses eBPF and enforces NetworkPolicy. -->
 
 ### Gateway API for traffic from outside
 The **Gateway API** is the newer, more expressive way to bring traffic into a cluster than Ingress. A **GatewayClass** names the controller, a **Gateway** opens listeners (ports and hostnames) and **HTTPRoute** objects attach to a Gateway and send paths or hosts to Services. Roles are split: the platform team owns the Gateway, application teams own their routes. Gateway API objects are only definitions: you must also install a controller that implements them.
 
+<!-- simple: Gateway API is the newer, more expressive way to bring traffic into a cluster, with roles for who owns what. -->
+<!-- deep: A GatewayClass names a controller, a Gateway opens listeners and routes attach rules. It supports weights, header matching and clear ownership. -->
+
 ### Helm for applications
 **Helm** packages a set of Kubernetes manifests as a **chart** with values you can override, and tracks each install as a **release** with a revision history. `helm install` renders templates with your values and applies them, `helm upgrade` makes a new revision and `helm rollback` returns to an older one. Always read what a chart will create with `helm template` and pin the chart version.
+
+<!-- simple: Helm packages manifests as charts you can install with your own values, and tracks each install as a release you can roll back. -->
+<!-- deep: A chart plus values makes a release. <code>helm install</code>, <code>upgrade</code>, <code>history</code> and <code>rollback</code> manage it. Read what a chart will create before installing. -->
 
 ### StatefulSets and persistent data
 A **StatefulSet** runs pods that need a stable identity: names `db-0`, `db-1`, a headless Service that gives each pod a stable DNS name and a `volumeClaimTemplates` section that gives each pod its own PersistentVolumeClaim that survives restarts. Pods start and stop in order. Use one for a database or anything with local state, and remember that a StatefulSet running one database pod is not a backup strategy.
 
+<!-- simple: A StatefulSet is for pods with names that must stay the same and their own disk, like database members. -->
+<!-- deep: Stable names (db-0, db-1), a headless Service for DNS per pod and a volume claim per pod. Ordered start and stop. -->
+
 ### Access rights with RBAC
 RBAC answers "who may do what to which objects". A **Role** lists allowed verbs on resources in one namespace and a **RoleBinding** gives it to users, groups or ServiceAccounts. **ClusterRole** and **ClusterRoleBinding** work cluster-wide. You test rules with `kubectl auth can-i VERB RESOURCE --as USER -n NAMESPACE`. Start with no rights and add the smallest set.
 
+<!-- simple: RBAC answers who may do what to which objects, with roles and bindings. -->
+<!-- deep: Role plus RoleBinding in a namespace, ClusterRole plus ClusterRoleBinding cluster-wide. Verify with <code>auth can-i</code>. -->
+
 ### etcd backup and restore
 etcd holds all cluster state: every object you created. If you lose it, you lose the cluster. A **snapshot** is a point-in-time copy made with `etcdctl snapshot save`, and a **restore** with `etcdutl snapshot restore` builds a new data directory from it, which you then point the etcd static pod at. Take snapshots on a schedule, copy them off the node and rehearse a restore on a spare cluster. A backup you never restored is only a hope.
+
+<!-- simple: etcd is the cluster's memory. Without a backup, losing it loses the cluster. -->
+<!-- deep: A snapshot is a point-in-time copy of etcd. Restore to a new data directory, point the etcd manifest at it and restart. Rehearse on a lab. -->
 
 ### Upgrading a cluster node by node
 Kubernetes releases a new minor version about three times a year and supports each for roughly a year. You upgrade **one minor version at a time**: control plane first, then workers. The **version skew** rules say the kubelet may be older than the API server by a few minor versions (check the current policy), never newer, and `kubectl` may be one minor version either side.
 
 For each node: upgrade the `kubeadm` package, run `kubeadm upgrade apply` (first control plane node) or `kubeadm upgrade node` (others), **drain** the node so workloads move away, upgrade `kubelet` and `kubectl`, restart the kubelet and **uncordon** the node. Read the release notes for removed APIs first.
 
+<!-- simple: Upgrade one minor version at a time, control plane first, then nodes one by one, draining each. -->
+<!-- deep: Kubernetes supports each minor version for about a year. Use <code>kubeadm upgrade plan</code> and <code>apply</code>, then drain, upgrade packages, <code>upgrade node</code> and uncordon each worker. -->
+
 ### Breaking it on purpose
 You learn most by causing failures in a lab: stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate by changing the clock, remove a CNI file, change a control plane flag to something invalid. For each, write down the symptom you see first, the layer it lives in, the evidence that confirms it and the fix. That table is your troubleshooting map.
+
+<!-- simple: You learn most by breaking a lab on purpose: stop things, delete things, fill the disk, and watch what you see. -->
+<!-- deep: Stop the kubelet, delete a static pod manifest, fill a disk, expire a certificate. Each failure has a recognisable symptom and fix. -->
 
 ## Commands and examples
 Version placeholders are written as shell variables. Set them to a currently supported release from the Kubernetes documentation before you run a command.
@@ -123,6 +174,20 @@ kind create cluster --name lab --config kind-config.yaml
 kubectl cluster-info --context kind-lab
 kubectl get nodes -o wide
 ```
+
+**Predict first.** What does the kind config expose? <details><summary>Check your prediction</summary>Ports 80 and 443 on the control-plane node, for ingress labs. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Write the config.
+2. Create the cluster.
+3. Check nodes.
+4. Delete later.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind create cluster --config ___
+```
+<details><summary>Check the blanks</summary><code>kind.yaml</code></details>
 
 ### Install the Gateway API and a route
 Install the standard CRDs, then a controller of your choice. The release version is a variable; check the Gateway API project for the current one. Envoy Gateway is one controller; any conformant controller works.
@@ -169,6 +234,20 @@ spec:
           port: 80
 ```
 
+**Predict first.** What do the Gateway API CRDs add? <details><summary>Check your prediction</summary>New object kinds (Gateway, HTTPRoute) that a controller then implements. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Install the CRDs.
+2. Install a controller.
+3. Create a Gateway.
+4. Create a route.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl apply -f ___
+```
+<details><summary>Check the blanks</summary><code>standard-install.yaml</code> (the Gateway API release manifest)</details>
+
 ### Install an application with Helm
 Add a repository, read what it will create, install with your own values and look at the history.
 
@@ -183,6 +262,20 @@ helm upgrade web bitnami/nginx --set replicaCount=2 --set service.type=ClusterIP
 helm history web -n demo
 helm rollback web 1 -n demo
 ```
+
+**Predict first.** Why read what a chart will create before installing? <details><summary>Check your prediction</summary>A chart can create many resources and permissions, so you check them first. Not run here: needs a cluster and network.</details>
+
+**Trace it.**
+1. Add the repo.
+2. Show or template.
+3. Install with values.
+4. Look at history.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+helm ___ myrelease repo/chart
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### Run a database in a StatefulSet
 A headless Service, a StatefulSet with its own volume per pod and a Secret for the password. Use this for learning, not as your production database design.
@@ -254,6 +347,20 @@ kubectl wait --for=condition=Ready pod/db-0 --timeout=120s
 kubectl exec db-0 -- psql -U postgres -c "select * from t;"
 ```
 
+**Predict first.** Why does each database pod get its own volume? <details><summary>Check your prediction</summary>Each replica needs its own data that survives restarts, via volumeClaimTemplates. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Headless Service.
+2. StatefulSet.
+3. Secret for password.
+4. Check PVCs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+serviceName: ___
+```
+<details><summary>Check the blanks</summary><code>db</code> (the headless Service name)</details>
+
 ### Give a user read access only
 A Role that reads pods in one namespace and a binding to a user, then a test with `can-i`.
 
@@ -291,6 +398,20 @@ kubectl auth can-i delete pods -n demo --as amaka
 kubectl auth can-i list pods -n default --as amaka
 ```
 
+**Predict first.** What does can-i say for a verb the user does not have? <details><summary>Check your prediction</summary><code>no</code>. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Create the Role.
+2. Bind to the user.
+3. Test allowed verbs.
+4. Test a denied verb.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl auth can-i delete pods --as=___
+```
+<details><summary>Check the blanks</summary><code>jane</code> (the user)</details>
+
 ### Prepare every machine for kubeadm
 Run this on all three machines. It turns off swap, loads the kernel modules, sets the network sysctls and installs containerd with the systemd cgroup driver.
 
@@ -321,6 +442,20 @@ sudo systemctl restart containerd
 sudo systemctl enable containerd
 ```
 
+**Predict first.** Why turn swap off? <details><summary>Check your prediction</summary>The kubelet by default will not run with swap on. Not run here: needs root on a VM.</details>
+
+**Trace it.**
+1. Turn swap off.
+2. Load kernel modules.
+3. Set sysctls.
+4. Install containerd.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo swapoff -___
+```
+<details><summary>Check the blanks</summary><code>a</code></details>
+
 ### Install the Kubernetes packages
 The package repository is per minor version. Set the minor version you want, install and hold the packages so an unattended upgrade cannot move them.
 
@@ -338,6 +473,20 @@ sudo apt-mark hold kubelet kubeadm kubectl
 sudo systemctl enable --now kubelet
 ```
 
+**Predict first.** Why hold the Kubernetes packages? <details><summary>Check your prediction</summary>So an ordinary apt upgrade does not change versions unexpectedly. Not run here: needs root and network.</details>
+
+**Trace it.**
+1. Choose a minor version.
+2. Add the repo.
+3. Install.
+4. Hold.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt-mark ___ kubelet kubeadm kubectl
+```
+<details><summary>Check the blanks</summary><code>hold</code></details>
+
 ### Initialise the control plane
 Run only on the first machine. Use its private IP for the advertise address. Cilium does not require a pod CIDR flag in its default mode.
 
@@ -349,6 +498,20 @@ sudo chown "$(id -u):$(id -g)" $HOME/.kube/config
 kubectl get nodes
 kubectl get pods -A
 ```
+
+**Predict first.** Which address do you pass and why the private IP? <details><summary>Check your prediction</summary>The control plane's private IP as the advertise address, so nodes join over the internal network. Not run here: needs machines.</details>
+
+**Trace it.**
+1. Run init.
+2. Copy kubeconfig.
+3. Check pods.
+4. Save the join command.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo kubeadm init --apiserver-advertise-address=___
+```
+<details><summary>Check the blanks</summary><code>&lt;private-ip&gt;</code></details>
 
 ### Join the workers
 Use the exact command printed by `init`. If you lost it, make a new one on the control plane.
@@ -364,6 +527,20 @@ sudo kubeadm join <control-plane-ip>:6443 --token <token> --discovery-token-ca-c
 kubectl get nodes
 ```
 
+**Predict first.** What if you lost the join command? <details><summary>Check your prediction</summary>Create a new one on the control plane with <code>kubeadm token create --print-join-command</code>. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Run the join.
+2. Check nodes.
+3. Wait for Ready.
+4. Label workers.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubeadm token create --print-join-___
+```
+<details><summary>Check the blanks</summary><code>command</code></details>
+
 ### Install the Cilium network
 Install the Cilium CLI from its releases page, then install and wait. Nodes turn `Ready` and CoreDNS starts.
 
@@ -374,6 +551,20 @@ kubectl get nodes
 kubectl -n kube-system get pods -l k8s-app=kube-dns
 cilium connectivity test
 ```
+
+**Predict first.** What changes when Cilium is installed? <details><summary>Check your prediction</summary>Nodes turn Ready and CoreDNS starts. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Install the CLI.
+2. cilium install.
+3. cilium status --wait.
+4. Check nodes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cilium ___ --wait
+```
+<details><summary>Check the blanks</summary><code>status</code></details>
 
 ### Look at the static pods and the certificates
 See the files the kubelet runs, the mirror pods in the API and the certificate dates.
@@ -386,6 +577,20 @@ sudo kubeadm certs check-expiration
 sudo ls /etc/kubernetes/pki /etc/kubernetes/pki/etcd
 sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -dates
 ```
+
+**Predict first.** Where do static pod manifests live? <details><summary>Check your prediction</summary><code>/etc/kubernetes/manifests</code>, and the certificates in <code>/etc/kubernetes/pki</code>. Not run here: needs a control plane node.</details>
+
+**Trace it.**
+1. List manifests.
+2. List mirror pods.
+3. Check certificates.
+4. Read dates.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo kubeadm certs ___
+```
+<details><summary>Check the blanks</summary><code>check-expiration</code></details>
 
 ### Take an etcd snapshot
 Run on the control plane node. `etcdctl` can come from the `etcd-client` package or from inside the etcd pod.
@@ -400,6 +605,20 @@ sudo ETCDCTL_API=3 etcdctl snapshot save /var/backups/etcd-$(date +%F).db \
 sudo ETCDCTL_API=3 etcdctl snapshot status /var/backups/etcd-$(date +%F).db --write-out=table
 ```
 
+**Predict first.** Which tool takes the snapshot? <details><summary>Check your prediction</summary><code>etcdctl snapshot save</code> with the right certificates. Not run here: needs an etcd node.</details>
+
+**Trace it.**
+1. Find the certificates.
+2. Save a snapshot.
+3. Verify it.
+4. Copy it off the node.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+etcdctl snapshot ___ /backup/etcd.db
+```
+<details><summary>Check the blanks</summary><code>save</code></details>
+
 ### Restore etcd from a snapshot
 The cluster is down while you do this, so rehearse it on a lab cluster. Restore to a new directory, point the static pod at it and let the kubelet restart etcd.
 
@@ -412,6 +631,20 @@ sleep 30
 kubectl get nodes
 kubectl get pods -A | head
 ```
+
+**Predict first.** Why rehearse an etcd restore? <details><summary>Check your prediction</summary>The cluster is down while you do it, so practice on a lab first. Not run here: needs an etcd node.</details>
+
+**Trace it.**
+1. Restore to a new directory.
+2. Point the manifest at it.
+3. Wait for etcd.
+4. Check the API.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+etcdctl snapshot ___ /backup/etcd.db --data-dir /var/lib/etcd-new
+```
+<details><summary>Check the blanks</summary><code>restore</code></details>
 
 ### Upgrade the control plane
 One minor version at a time. Replace the version numbers with the real next version shown by `kubeadm upgrade plan`.
@@ -435,6 +668,20 @@ sudo systemctl restart kubelet
 kubectl uncordon cp1
 ```
 
+**Predict first.** What is the upgrade order? <details><summary>Check your prediction</summary>Control plane first, one minor version at a time. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Plan.
+2. Apply on the control plane.
+3. Upgrade kubelet.
+4. Restart.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo kubeadm upgrade ___ v1.31.x
+```
+<details><summary>Check the blanks</summary><code>apply</code></details>
+
 ### Upgrade a worker
 The same idea with `upgrade node`. Drain from the control plane, work on the worker, uncordon from the control plane.
 
@@ -452,6 +699,20 @@ sudo systemctl restart kubelet
 kubectl uncordon worker1
 kubectl get nodes
 ```
+
+**Predict first.** Which node commands do you run from where? <details><summary>Check your prediction</summary>Drain and uncordon from the control plane, upgrade on the worker. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Drain.
+2. Upgrade node.
+3. Restart kubelet.
+4. Uncordon.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl drain node1 --ignore-daemonsets --delete-___-data
+```
+<details><summary>Check the blanks</summary><code>emptydir</code></details>
 
 ### Break the cluster on purpose
 Each step shows a failure, what you will notice, and the fix. Do them one at a time on the lab cluster.
@@ -472,6 +733,20 @@ sudo mv /etc/cni/net.d /etc/cni/net.d.off
 kubectl run test2 --image=nginx && kubectl describe pod test2 | tail -5
 sudo mv /etc/cni/net.d.off /etc/cni/net.d
 ```
+
+**Predict first.** What do you expect after stopping the kubelet on a worker? <details><summary>Check your prediction</summary>The node becomes NotReady after a short time, and its pods get rescheduled elsewhere eventually. Not run here: needs a lab cluster.</details>
+
+**Trace it.**
+1. Stop kubelet.
+2. Watch node status.
+3. Restart.
+4. Confirm recovery.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo systemctl ___ kubelet
+```
+<details><summary>Check the blanks</summary><code>stop</code></details>
 
 ## Try it
 ### Lab 1: A local cluster with an app and a route
@@ -655,6 +930,27 @@ Goal: a troubleshooting table you wrote yourself.
 - [ ] Delete the node object
 - [ ] Reboot all workers
 > The kubelet reads the file, so fixing the file fixes the pod. That is why you copy a manifest before editing it.
+
+### Recall (Kubernetes): what does the scheduler do?
+- [x] Chooses a node for a pod
+- [ ] Stores data
+- [ ] Routes traffic
+- [ ] Builds images
+> The scheduler binds unscheduled pods to nodes.
+
+### Recall (Kubernetes Security): why back up etcd?
+- [x] It holds all cluster state
+- [ ] It holds images
+- [ ] It holds logs only
+- [ ] It speeds up pods
+> Lose etcd and you lose the cluster's objects.
+
+### Recall (Infrastructure as Code Cluster): why do upgrades use serial: 1?
+- [x] One node at a time keeps the cluster available
+- [ ] It is faster
+- [ ] It saves money
+- [ ] It skips drain
+> Rolling through nodes limits risk.
 
 ## Cheat sheet
 | Command / term | What it does |

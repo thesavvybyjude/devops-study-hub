@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Root folder: chroot and pivot_root</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>chroot tells a process that a chosen folder is the whole world. It can only name files inside that folder. It is a start, but it is easy to escape without the other fences.</p></div>
 <div class="lead"><p><code>chroot</code> changes the folder a process treats as <code>/</code>. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.</p>
-<p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p></div>
+<p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p>
+<!-- simple: chroot tells a process that a chosen folder is the whole world. It can only name files inside that folder. It is a start, but it is easy to escape without the other fences. -->
+<!-- deep: <code>chroot</code> changes the root directory for a process. Real runtimes use <code>pivot_root</code> inside a new mount namespace so the old root is detached. chroot alone does not limit processes, networking or resources. --></div>
 <p><code>chroot</code> changes the folder a process treats as <code>/</code>. If you point it at a folder that holds a small Linux filesystem, the process cannot name any file outside it. That is the second half of the box: a private filesystem.</p>
 <p><code>chroot</code> alone is weak, because a root process inside can sometimes climb out. Real runtimes combine a new mount namespace with <code>pivot_root</code>, which swaps the root and drops the old one, so there is nothing left to climb back to. For learning, <code>chroot</code> is enough.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>chroot</code> changes the root directory for a process. Real runtimes use <code>pivot_root</code> inside a new mount namespace so the old root is detached. chroot alone does not limit processes, networking or resources.</p></div>
 <p class="flow"><b>The animation shows:</b> Host root → New root → Process. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build a tiny root filesystem from an image</h3><p>Docker can hand you a ready-made filesystem. <code>docker export</code> writes a container's files as a tar.</p>
@@ -43,6 +47,17 @@ docker export rootfs-src | tar -x -C rootfs
 docker rm rootfs-src
 ls rootfs
 </code></pre>
+<p><strong>Predict first.</strong> Why use <code>docker export</code> to build a root folder? <details><summary>Check your prediction</summary>It writes a container's files as a tar, which gives you a ready root filesystem to extract and use with chroot. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a container without starting it.
+2. Export its files.
+3. Extract to rootfs.
+4. Remove the container.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker create --name rootfs-src busybox:1.36
+docker ___ rootfs-src | tar -C rootfs -xf -
+</code></pre>
+<details><summary>Check the blanks</summary><code>export</code></details>
 <h3>Enter it with chroot and then a real box</h3><p>First the weak version, then the combined box with its own PID, mount and hostname namespaces.</p>
 <pre tabindex="0"><code class="language-bash">cd ~/box
 sudo chroot rootfs /bin/sh -c 'ls /; cat /etc/os-release 2&gt;/dev/null | head -1'
@@ -50,6 +65,16 @@ sudo chroot rootfs /bin/sh -c 'ls /; cat /etc/os-release 2&gt;/dev/null | head -
 sudo unshare --fork --pid --mount --uts --ipc --net \
   chroot rootfs /bin/sh -c 'mount -t proc proc /proc; hostname boxed; ps; ip link 2&gt;/dev/null || echo &quot;no network, as expected&quot;'
 </code></pre>
+<p><strong>Predict first.</strong> What can a plain chroot shell still see that a full box hides? <details><summary>Check your prediction</summary>The host's processes, network and hostname, because chroot changes only the root folder. Adding PID, mount and UTS namespaces hides them. Not run here: it needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. chroot into the folder.
+2. List its files.
+3. Add namespaces.
+4. Compare ps output.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo chroot rootfs /bin/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sh</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command changes the apparent root directory?</p><pre tabindex="0"><code>sudo ___ ./rootfs /bin/sh</code></pre><p class="hint">Hint: It has root in the name.</p>
 <p class="cta"><a class="btn" href="../../#containers-scratch/chroot-and-pivot-root">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

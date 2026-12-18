@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Push versus pull, and testing your automation</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Push means you send changes now. Pull means each server checks in on a schedule. Test automation like code, before it touches real servers.</p></div>
 <div class="lead"><p><strong>Push</strong> (<code>ansible-playbook</code>) is instant and explicit but hosts you forget will drift. <strong>Pull</strong> (<code>ansible-pull</code>, run from cron on each node, fetching playbooks from Git) keeps a fleet converging by itself; add a <code>--sleep</code> so restarts are spread out. Use push for deploys and pull for baseline config on fleets.</p>
-<p>Test infrastructure code like code: <code>--syntax-check</code>, <code>--check --diff</code> (dry run showing file diffs), <code>ansible-lint</code>, Molecule (spins up containers or VMs, applies a role, runs it twice and checks idempotence), and a canary run on one host (<code>--limit web1</code>) before the rest. Dry run cannot simulate everything: a task that needs a package not yet installed may fail in <code>--check</code> mode, which is expected.</p></div>
+<p>Test infrastructure code like code: <code>--syntax-check</code>, <code>--check --diff</code> (dry run showing file diffs), <code>ansible-lint</code>, Molecule (spins up containers or VMs, applies a role, runs it twice and checks idempotence), and a canary run on one host (<code>--limit web1</code>) before the rest. Dry run cannot simulate everything: a task that needs a package not yet installed may fail in <code>--check</code> mode, which is expected.</p>
+<!-- simple: Push means you send changes now. Pull means each server checks in on a schedule. Test automation like code, before it touches real servers. -->
+<!-- deep: <code>ansible-playbook</code> is push, <code>ansible-pull</code> fetches from Git on a timer and self-heals. Molecule tests roles in throwaway containers and checks idempotence by running twice. --></div>
 <p>Changing a bridge needs a careful routine: inspect the plans, test on a small section, then open it to everyone. Infrastructure code deserves the same care, because one bad playbook can reach every server.</p>
 <p>A safe rollout moves in stages. First <code>--syntax-check</code> and <code>ansible-lint</code> catch mistakes in the code. Then <code>--check --diff</code> is a dry run that shows what would change, including file differences. Next, run on one host with <code>--limit web1</code>, called a canary. Only then run on the rest. For big fleets add <code>serial</code> and <code>max_fail_percentage: 0</code> to go in batches and stop on trouble. Molecule tests a role in a throwaway container and runs it twice to prove idempotence.</p>
 <p>Dry run has limits. A task that needs a package a previous task would install may fail in check mode, and that is expected on a blank host.</p>
 <p><strong>Push</strong> (<code>ansible-playbook</code>) is instant and explicit, but forgotten hosts drift. <strong>Pull</strong> (<code>ansible-pull</code>, run from cron on each node) lets every node fetch playbooks from Git and fix itself. Add <code>--sleep</code> so a whole fleet does not act at once.</p>
 <p>Use push for deploys and pull for baseline config.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>ansible-playbook</code> is push, <code>ansible-pull</code> fetches from Git on a timer and self-heals. Molecule tests roles in throwaway containers and checks idempotence by running twice.</p></div>
 <p class="flow"><b>The animation shows:</b> --check --diff → web1 canary → web2 → web3. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Dry run, diff, limit and tags</h3><p>Safe-change workflow: check first, canary on one host, then roll out.</p>
@@ -50,6 +54,16 @@ ansible-playbook site.yml --start-at-task &quot;Render site config&quot;
 ansible-playbook site.yml -K                      # -K asks the sudo password; -k asks the SSH password
 ansible-playbook site.yml -vvv                    # verbose: SSH details, Python discovery, module JSON
 </code></pre>
+<p><strong>Predict first.</strong> Which options make a run safe before real changes? <details><summary>Check your prediction</summary><code>--check --diff</code>, then <code>--limit</code> to one canary host. Not run here: needs hosts.</details></p>
+<p><strong>Trace it.</strong>
+1. Syntax check.
+2. Dry run with diff.
+3. Limit to one host.
+4. Roll out to all.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible-playbook site.yml --___ --diff
+</code></pre>
+<details><summary>Check the blanks</summary><code>check</code></details>
 <h3>Rolling updates with serial and error handling</h3><p>Update a few hosts at a time and stop if too many fail. Use <code>block/rescue</code> for real error handling.</p>
 <pre tabindex="0"><code class="language-yaml">- hosts: web
   become: true
@@ -78,6 +92,16 @@ ansible-playbook site.yml -vvv                    # verbose: SSH details, Python
         - name: Fail the host so serial stops the rollout
           ansible.builtin.fail: { msg: &quot;rolled back&quot; }
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>serial</code> control? <details><summary>Check your prediction</summary>How many hosts are updated at a time, so a bad change affects a few first. Not run here: needs hosts.</details></p>
+<p><strong>Trace it.</strong>
+1. Set serial.
+2. Set max_fail_percentage.
+3. Use block and rescue.
+4. Roll back on failure.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">serial: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>2</code> (hosts per batch)</details>
 <h3>Pull mode with ansible-pull</h3><p>Each node fetches playbooks from Git and applies them on a schedule. Good for a self-healing baseline.</p>
 <pre tabindex="0"><code class="language-bash"># on the managed node (as root)
 apt install -y git ansible
@@ -86,6 +110,16 @@ ansible-pull -U https://github.com/YOUR-USER/ansible-baseline.git local.yml -i l
 echo '*/15 * * * * root ansible-pull -U https://github.com/YOUR-USER/ansible-baseline.git local.yml -i localhost, --sleep 60 &gt;&gt; /var/log/ansible-pull.log 2&gt;&amp;1' &gt; /etc/cron.d/ansible-pull
 </code></pre>
 <p><code>local.yml</code> should start with <code>hosts: localhost</code> and <code>connection: local</code>.</p>
+<p><strong>Predict first.</strong> Who runs the playbook in pull mode? <details><summary>Check your prediction</summary>Each node, on a schedule, fetching from Git. Good for a self-healing baseline. Not run here: needs a node.</details></p>
+<p><strong>Trace it.</strong>
+1. Install ansible on the node.
+2. Add a cron entry.
+3. Pull from Git.
+4. Apply locally.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible-___ -U https://github.com/org/repo.git local.yml
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull</code></details>
 <h3>Test a role with Molecule</h3><p>Molecule applies a role in a throwaway container, runs it twice and checks nothing changes the second time.</p>
 <pre tabindex="0"><code class="language-bash">pipx install molecule --include-deps
 pipx inject molecule molecule-plugins[docker] ansible-lint   # docker driver; ansible-lint to lint
@@ -93,6 +127,16 @@ cd roles/webserver
 molecule init scenario default --driver-name docker          # scaffolds molecule/default
 molecule test                                                # create, converge, idempotence, verify, destroy
 </code></pre>
+<p><strong>Predict first.</strong> What does Molecule check on the second run? <details><summary>Check your prediction</summary>That nothing changes, proving idempotence. Not run here: needs Docker and Molecule.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a container.
+2. Converge the role.
+3. Run again.
+4. Verify.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">molecule ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h2>Try it</h2><p>Run <code>ansible-playbook local.yml --syntax-check</code>, then <code>ansible-playbook -i inventory.ini local.yml --check --diff -K</code>. You should see what would change, and nothing is actually modified.</p>
 <h2>Exercise</h2><p>Run the playbook on web1 only, as a canary.</p><pre tabindex="0"><code>ansible-playbook site.yml ___ web1</code></pre><p class="hint">Hint: The flag that restricts which hosts run.</p>
 <p class="cta"><a class="btn" href="../../#ansible/pull-and-testing">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

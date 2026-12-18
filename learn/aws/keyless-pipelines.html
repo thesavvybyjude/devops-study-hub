@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Secrets, encryption and keyless pipelines</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Long-lived access keys are the biggest practical risk. Prefer, in order: roles on AWS compute; IAM Identity Center for people; <strong>OIDC federation</strong> for CI so GitHub Actions asks STS for a 1-hour credential with no stored secret. For application secrets use <strong>SSM Parameter Store</strong> (SecureString, free standard tier) or <strong>Secrets Manager</strong> (about 0.40 USD per secret per month, with automatic rotation for databases). <strong>KMS</strong> manages the encryption keys behind S3, EBS, RDS and secrets using envelope encryption (a master key encrypts data keys, data keys encrypt data). Certificates come from <strong>ACM</strong> (free public certs, attach to load balancers and CloudFront, not directly to EC2).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A long-lived access key is a key left under the doormat. Prefer short-lived keys that expire, and best of all, keys that never exist.</p></div>
+<div class="lead"><p>Long-lived access keys are the biggest practical risk. Prefer, in order: roles on AWS compute; IAM Identity Center for people; <strong>OIDC federation</strong> for CI so GitHub Actions asks STS for a 1-hour credential with no stored secret. For application secrets use <strong>SSM Parameter Store</strong> (SecureString, free standard tier) or <strong>Secrets Manager</strong> (about 0.40 USD per secret per month, with automatic rotation for databases). <strong>KMS</strong> manages the encryption keys behind S3, EBS, RDS and secrets using envelope encryption (a master key encrypts data keys, data keys encrypt data). Certificates come from <strong>ACM</strong> (free public certs, attach to load balancers and CloudFront, not directly to EC2).</p>
+<!-- simple: A long-lived access key is a key left under the doormat. Prefer short-lived keys that expire, and best of all, keys that never exist. -->
+<!-- deep: In order of preference: roles on AWS compute, Identity Center for people, OIDC for CI, then access keys only as a last resort with rotation. Use KMS for encryption and Secrets Manager for secrets. --></div>
 <p>An old-style pipeline is like hiding a house key under the doormat and telling everyone where it is. A keyless pipeline is more like a doorman who recognises your face and lets you in for one hour. Nothing is left lying around to steal.</p>
 <p>Long-lived access keys are the biggest practical risk on AWS. Prefer these, in order: roles on AWS compute, IAM Identity Center for people, and <strong>OIDC federation</strong> for CI.</p>
 <p>With OIDC, GitHub Actions presents a signed token to STS, and STS returns credentials valid for about an hour. The role's trust policy must pin the <code>sub</code> claim to your repository and branch, for example <code>repo:YOUR_USER/YOUR_REPO:ref:refs/heads/main</code>. Otherwise any repository could assume the role. The workflow also needs <code>id-token: write</code>.</p>
 <p>For application secrets, use <strong>SSM Parameter Store</strong> (SecureString, with a free standard tier) or <strong>Secrets Manager</strong> (about 0.40 USD per secret per month, with automatic rotation for databases). <strong>KMS</strong> holds the encryption keys behind S3, EBS, RDS and secrets, using envelope encryption: a master key protects data keys, and data keys protect your data.</p>
 <p>Certificates come from <strong>ACM</strong>. Public certificates are free, and you attach them to load balancers and CloudFront, not straight to EC2.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>In order of preference: roles on AWS compute, Identity Center for people, OIDC for CI, then access keys only as a last resort with rotation. Use KMS for encryption and Secrets Manager for secrets.</p></div>
 <p class="flow"><b>The animation shows:</b> GitHub Actions → OIDC token → AWS STS → gha-deploy role → ECR and EC2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>GitHub Actions deploys to AWS with OIDC, no stored keys</h3><p>Create an IAM OIDC provider for <code>token.actions.githubusercontent.com</code> and a role whose trust policy limits it to your repo and branch, then the workflow requests a token.</p>
@@ -63,6 +67,16 @@ jobs:
           docker build -t &quot;$IMG&quot; . &amp;&amp; docker push &quot;$IMG&quot;
 </code></pre>
 <p>The role's trust policy must pin the subject, for example <code>repo:YOUR_USER/YOUR_REPO:ref:refs/heads/main</code>, or any repository could assume it.</p>
+<p><strong>Predict first.</strong> What limits which repo and branch can assume the role? <details><summary>Check your prediction</summary>The role's trust policy conditions on the OIDC subject. Not run here: needs GitHub and an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the OIDC provider.
+2. Create the role with a trust condition.
+3. Request id-token in the workflow.
+4. Assume the role.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">role-to-assume: arn:aws:iam::$ACCOUNT:role/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>github-deploy</code> (your role)</details>
 <h3>Deploy to EC2 over SSM instead of SSH</h3><p>This removes the need for port 22 and a stored <code>.pem</code> in CI. The instance needs the SSM role and the CI role needs <code>ssm:SendCommand</code>.</p>
 <pre tabindex="0"><code class="language-bash">IMG=123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:abc123    # the tag the pipeline just pushed
 aws ssm send-command --document-name AWS-RunShellScript \
@@ -72,6 +86,16 @@ aws ssm send-command --document-name AWS-RunShellScript \
 aws ssm list-command-invocations --command-id &lt;id&gt; --details   # read the output
 </code></pre>
 <p>The instance also needs <code>docker login</code> to ECR (give its role <code>AmazonEC2ContainerRegistryReadOnly</code>) before it can pull a private image.</p>
+<p><strong>Predict first.</strong> Why is deploying over SSM safer than SSH from CI? <details><summary>Check your prediction</summary>No port 22 and no stored key; access is by IAM and logged. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Instance has the SSM role.
+2. CI role has SendCommand.
+3. Send the command.
+4. Read the output.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ssm send-___ --document-name AWS-RunShellScript ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>command</code></details>
 <h2>Try it</h2><p>Open an existing GitHub workflow and add <code>permissions: id-token: write</code> and <code>contents: read</code>. It worked if the workflow file still passes <code>actionlint</code> or GitHub's editor shows no syntax errors.</p>
 <h2>Exercise</h2><p>Let the workflow request an OIDC token by finishing the permission.</p><pre tabindex="0"><code>permissions:
   ___: write</code></pre><p class="hint">Hint: It is the name of the thing the job asks GitHub for, with a dash.</p>

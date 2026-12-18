@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Authentication, authorization, admission</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Every request passes three doors: who are you, are you allowed, and does the request itself look acceptable.</p></div>
 <div class="lead"><p>Every API request passes three gates in order. <strong>Authentication</strong> answers "who are you?" (client certificate, OIDC token, ServiceAccount token). <strong>Authorization</strong> answers "may you do this?" (RBAC). <strong>Admission control</strong> answers "is this object acceptable?" (Pod Security Admission, Kyverno, OPA Gatekeeper) and can reject or modify the request. Only after all three is the object saved to etcd.</p>
-<p>Kubernetes has <strong>no user object</strong> and no <code>useradd</code>. Human identity comes from outside: OIDC and SSO providers such as Keycloak or Okta, AWS IAM on EKS, Entra ID on AKS. It is like "Login with Google": the cluster trusts the identity provider and then applies its own RBAC. Workloads use <strong>ServiceAccounts</strong>, which are plain YAML resources.</p></div>
+<p>Kubernetes has <strong>no user object</strong> and no <code>useradd</code>. Human identity comes from outside: OIDC and SSO providers such as Keycloak or Okta, AWS IAM on EKS, Entra ID on AKS. It is like "Login with Google": the cluster trusts the identity provider and then applies its own RBAC. Workloads use <strong>ServiceAccounts</strong>, which are plain YAML resources.</p>
+<!-- simple: Every request passes three doors: who are you, are you allowed, and does the request itself look acceptable. -->
+<!-- deep: Authentication (certificates, OIDC, tokens), authorization (RBAC), then admission (validating and mutating policy). A request must pass all three. --></div>
 <p>Picture an airport. First a guard checks your passport, then a second desk checks your boarding pass, and finally security checks your bag. You must clear all three before you board.</p>
 <p>Every request to the Kubernetes API passes three gates in the same order:</p>
 <ol>
@@ -42,6 +45,7 @@
 <p>Only after all three gates is the object saved in etcd.</p>
 <p>Here is a surprise for newcomers: Kubernetes has no user object and no useradd command. Human identity comes from outside, from an OIDC or SSO provider such as Keycloak or Okta, from AWS IAM on EKS, or from Entra ID on AKS. It works like Login with Google. The cluster trusts the provider, then applies its own RBAC rules. Programs inside the cluster use ServiceAccounts instead, and those are ordinary YAML resources.</p>
 <p>When something is denied, ask which gate said no. A 401 points to authentication and a 403 to authorization, while an admission message names the policy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Authentication (certificates, OIDC, tokens), authorization (RBAC), then admission (validating and mutating policy). A request must pass all three.</p></div>
 <p class="flow"><b>The animation shows:</b> kubectl → 1 Authenticate → 2 RBAC → 3 Admission → etcd. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Audit who can do what with auth can-i</h3><p>Use this to prove a permission before and after you change RBAC.</p>
@@ -53,6 +57,16 @@ kubectl auth can-i delete deployments --as=system:serviceaccount:shop:ci-deploye
 # Who am I according to the API server?
 kubectl auth whoami
 </code></pre>
+<p><strong>Predict first.</strong> Which command asks what you can do in a namespace? <details><summary>Check your prediction</summary><code>kubectl auth can-i --list -n NS</code>. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Ask for your list.
+2. Check one verb.
+3. Impersonate a service account.
+4. Compare after changes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl auth can-i --___ -n dev
+</code></pre>
+<details><summary>Check the blanks</summary><code>list</code></details>
 <h2>Try it</h2><p>Run kubectl auth whoami. The output shows the username and groups the API server associates with your kubeconfig.</p>
 <h2>Exercise</h2><p>Show which identity the API server sees for you.</p><pre tabindex="0"><code>kubectl ___ whoami</code></pre><p class="hint">Hint: It is the same subcommand that holds can-i.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/three-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

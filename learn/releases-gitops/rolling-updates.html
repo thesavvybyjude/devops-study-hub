@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Recreate and rolling updates</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Recreate turns everything off, then on, with a gap. Rolling swaps a few at a time so service never stops.</p></div>
 <div class="lead"><p><strong>Recreate</strong> stops all old instances, then starts new ones. It is simple and needs no spare capacity, but there is downtime. Use it for batch jobs or when two versions truly cannot run together.</p>
-<p><strong>Rolling update</strong> replaces instances a few at a time, so some old and some new serve traffic during the rollout. Kubernetes Deployments do this by default. Two knobs matter: <code>maxSurge</code> (how many extra pods may exist above the desired count) and <code>maxUnavailable</code> (how many may be missing). Setting <code>maxUnavailable: 0</code> with <code>maxSurge: 1</code> means capacity never drops. A rolling update only protects you if readiness probes are correct: a pod joins the Service only when its probe passes, and if new pods never become ready the rollout stalls and the old pods keep serving. Requirement: old and new versions must be able to run side by side, including against the same database.</p></div>
+<p><strong>Rolling update</strong> replaces instances a few at a time, so some old and some new serve traffic during the rollout. Kubernetes Deployments do this by default. Two knobs matter: <code>maxSurge</code> (how many extra pods may exist above the desired count) and <code>maxUnavailable</code> (how many may be missing). Setting <code>maxUnavailable: 0</code> with <code>maxSurge: 1</code> means capacity never drops. A rolling update only protects you if readiness probes are correct: a pod joins the Service only when its probe passes, and if new pods never become ready the rollout stalls and the old pods keep serving. Requirement: old and new versions must be able to run side by side, including against the same database.</p>
+<!-- simple: Recreate turns everything off, then on, with a gap. Rolling swaps a few at a time so service never stops. -->
+<!-- deep: Recreate has downtime but needs no spare capacity. Rolling update replaces instances gradually using maxSurge and maxUnavailable, and old and new run together for a while so they must be compatible. --></div>
 <p>Think of replacing the tyres on a bus while it keeps driving, one wheel at a time. The bus never stops. That is a <strong>rolling update</strong>. The older option, <strong>Recreate</strong>, is like stopping the bus, changing every tyre and starting again. It is simple, but passengers wait.</p>
 <p>Recreate stops all old instances, then starts new ones. It needs no spare capacity but causes downtime, so use it for batch jobs or when two versions truly cannot run together.</p>
 <p>A rolling update, the Kubernetes Deployment default, replaces pods a few at a time, so old and new serve traffic together for a while. Two settings control the pace:</p>
@@ -55,6 +58,7 @@
 </table>
 <p>With <code>maxSurge: 1</code> and <code>maxUnavailable: 0</code>, Kubernetes starts one new pod first, waits for it to be ready, and only then removes an old one, so capacity never drops.</p>
 <p>The safety net is the <strong>readiness probe</strong>. A pod joins the Service only when its probe passes. If new pods never become ready, the rollout stalls and the old pods keep serving users. Old and new versions must also work side by side, including with the same database.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Recreate has downtime but needs no spare capacity. Rolling update replaces instances gradually using maxSurge and maxUnavailable, and old and new run together for a while so they must be compatible.</p></div>
 <p class="flow"><b>The animation shows:</b> Service → pod v1 → pod v1 → pod v1 → pod v2 → pod v2 → pod v2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Create a local cluster with kind</h3><p>Use as the free practice cluster for every lab here.</p>
@@ -66,6 +70,16 @@ kubectl cluster-info --context kind-gitops        # confirm it answers
 kubectl get nodes                                 # expect one Ready control-plane node
 kind delete cluster --name gitops                 # clean up when finished
 </code></pre>
+<p><strong>Predict first.</strong> What does kind give you? <details><summary>Check your prediction</summary>A free local Kubernetes cluster in Docker for every lab here. Not run here: it needs Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Install kind and kubectl.
+2. Create the cluster.
+3. Check nodes.
+4. Delete when done.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kind create ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>cluster</code></details>
 <h3>Rolling update strategy in a Deployment</h3><p>Use to control how fast pods are replaced and to keep capacity constant.</p>
 <pre tabindex="0"><code class="language-yaml">apiVersion: apps/v1
 kind: Deployment
@@ -94,6 +108,18 @@ spec:
             httpGet: {path: /, port: 80}
             periodSeconds: 3
 </code></pre>
+<p><strong>Predict first.</strong> What do <code>maxSurge</code> and <code>maxUnavailable</code> control? <details><summary>Check your prediction</summary>How many extra pods may exist and how many may be down during a rollout, so capacity stays constant. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Set maxSurge to 1.
+2. Set maxUnavailable to 0.
+3. Apply a new image.
+4. Watch pods replace one by one.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rollingUpdate:
+  maxSurge: 1
+  maxUnavailable: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>0</code></details>
 <h3>Update, watch, inspect history and roll back</h3><p>Use these five commands for every manual rollout and for rehearsing rollback.</p>
 <pre tabindex="0"><code class="language-bash">kubectl set image deployment/web web=nginx:1.27          # trigger a rolling update
 kubectl rollout status deployment/web --timeout=120s     # waits; exits non-zero if it stalls
@@ -109,6 +135,16 @@ kubectl get pods -l app=web -o wide       # some pods old, some new
 kubectl rollout resume deployment/web     # continue the rollout
 # or: kubectl rollout undo deployment/web  (resume first if you undo while paused)
 </code></pre>
+<p><strong>Predict first.</strong> Which command reverts a bad rollout? <details><summary>Check your prediction</summary><code>kubectl rollout undo deployment/web</code>, after viewing <code>rollout history</code>. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Set a new image.
+2. Watch the rollout.
+3. Read history.
+4. Undo.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl rollout ___ deployment/web
+</code></pre>
+<details><summary>Check the blanks</summary><code>undo</code></details>
 <h2>Try it</h2><p>Create a kind cluster and apply the web Deployment, then run <code>kubectl set image deployment/web web=nginx:1.27</code> while <code>kubectl get pods -l app=web -w</code> runs in another terminal. You should see pods replaced one at a time and never fewer than 4 ready.</p>
 <h2>Exercise</h2><p>Keep full capacity during a rolling update by allowing no missing pods.</p><pre tabindex="0"><code>maxUnavailable: ___</code></pre><p class="hint">Hint: Zero pods may be missing.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/rolling-updates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

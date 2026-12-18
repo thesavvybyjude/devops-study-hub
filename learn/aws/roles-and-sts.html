@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Roles, STS and temporary credentials</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A role has two parts: a <strong>trust policy</strong> (who may assume it: an EC2 service, a Lambda, another account, GitHub's OIDC provider) and <strong>permission policies</strong> (what it may do). Assuming a role calls <strong>STS</strong> (Security Token Service), which returns an access key, secret and session token that expire in minutes to hours. An EC2 instance gets its role through an <strong>instance profile</strong>, so the app calls AWS with no keys on disk. This solves the "bootstrapping trust" problem: a new machine proves who it is by the platform, not by a stored password. Check who you are at any time with <code>aws sts get-caller-identity</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A role is a hat anyone trusted may wear for a while. The trust policy says who can wear it, the permissions say what it can do, and the credentials expire on their own.</p></div>
+<div class="lead"><p>A role has two parts: a <strong>trust policy</strong> (who may assume it: an EC2 service, a Lambda, another account, GitHub's OIDC provider) and <strong>permission policies</strong> (what it may do). Assuming a role calls <strong>STS</strong> (Security Token Service), which returns an access key, secret and session token that expire in minutes to hours. An EC2 instance gets its role through an <strong>instance profile</strong>, so the app calls AWS with no keys on disk. This solves the "bootstrapping trust" problem: a new machine proves who it is by the platform, not by a stored password. Check who you are at any time with <code>aws sts get-caller-identity</code>.</p>
+<!-- simple: A role is a hat anyone trusted may wear for a while. The trust policy says who can wear it, the permissions say what it can do, and the credentials expire on their own. -->
+<!-- deep: A role has a trust policy and permission policies. STS issues temporary credentials when something assumes it. EC2 instance profiles, Lambda execution roles and GitHub OIDC roles all work this way, so no long-lived key is stored. --></div>
 <p>A role is like a visitor badge at a front desk. The guard checks who you are, then hands you a badge that works for a few hours and then stops working. Nobody has to remember a permanent password.</p>
 <p>A role has two halves:</p>
 <ul>
@@ -41,6 +44,7 @@
 <p>An EC2 instance receives its role through an <strong>instance profile</strong>, which is simply the container that attaches a role to a server. The app on that server then calls AWS with temporary credentials fetched from the platform, and no keys are ever written to disk.</p>
 <p>This solves the bootstrapping problem. A brand-new machine has no secret to prove who it is, so the platform itself vouches for it.</p>
 <p>At any moment you can ask AWS who you currently are with <code>aws sts get-caller-identity</code>. It is the first command to run when something says access denied.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A role has a trust policy and permission policies. STS issues temporary credentials when something assumes it. EC2 instance profiles, Lambda execution roles and GitHub OIDC roles all work this way, so no long-lived key is stored.</p></div>
 <p class="flow"><b>The animation shows:</b> EC2 server → Instance profile → IAM role → STS → S3 bucket. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Give an EC2 instance a role (no keys on the box)</h3><p>The trust policy says who may assume the role; the instance profile attaches it to EC2.</p>
@@ -55,6 +59,16 @@ aws iam create-instance-profile --instance-profile-name lab-ec2-profile
 aws iam add-role-to-instance-profile --instance-profile-name lab-ec2-profile --role-name lab-ec2-role
 # then add --iam-instance-profile Name=lab-ec2-profile to run-instances
 </code></pre>
+<p><strong>Predict first.</strong> What is the instance profile for? <details><summary>Check your prediction</summary>It is the wrapper that attaches a role to an EC2 instance, so there are no keys on the box. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the trust policy.
+2. Create the role.
+3. Create the instance profile.
+4. Attach to the instance.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws iam create-instance-___ --instance-profile-name app
+</code></pre>
+<details><summary>Check the blanks</summary><code>profile</code></details>
 <h2>Try it</h2><p>Run <code>aws sts get-caller-identity</code> once with your SSO profile and once with no profile set. The two different answers (or an error) show how roles and profiles change who you are.</p>
 <h2>Exercise</h2><p>Complete the CLI service name that issues temporary credentials.</p><pre tabindex="0"><code>aws ___ get-caller-identity</code></pre><p class="hint">Hint: It is the Security Token Service.</p>
 <p class="cta"><a class="btn" href="../../#aws/roles-and-sts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

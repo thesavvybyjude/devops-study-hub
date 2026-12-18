@@ -30,11 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Autoscaling</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Autoscaling adds and removes pods or nodes as load changes.</p></div>
 <div class="lead"><ul>
 <li><strong>HPA</strong> (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests.</li>
 <li><strong>VPA</strong>: right-sizes pod requests.</li>
 <li><strong>Cluster Autoscaler or Karpenter</strong>: adds or removes nodes.</li>
-</ul></div>
+</ul>
+<!-- simple: Autoscaling adds and removes pods or nodes as load changes. -->
+<!-- deep: HPA scales pod counts from CPU or custom metrics and needs metrics-server and resource requests. VPA adjusts requests. Cluster autoscaler adds nodes. --></div>
 <p>Picture a supermarket with tills that open and close. When the queue grows, a manager opens more tills. When it is quiet, tills close and staff go back to the shelves. The HPA is that manager for your pods.</p>
 <p>The <strong>Horizontal Pod Autoscaler (HPA)</strong> adds or removes pods based on CPU or custom metrics. It reads numbers from <strong>metrics-server</strong>, compares them with your target, and then changes the replica count on a Deployment. It needs two things in place: metrics-server installed, and CPU <strong>requests</strong> set on the pods, because a percentage needs something to be a percentage of.</p>
 <p>There are two sibling tools. The <strong>VPA</strong> right-sizes the requests of each pod. The <strong>Cluster Autoscaler</strong> or <strong>Karpenter</strong> adds and removes whole nodes, so new pods have somewhere to land.</p>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>When you first run <code>kubectl get hpa</code>, TARGETS may show <code>&lt;unknown&gt;</code> for a minute while metrics arrive. That is normal. Keep the HPA in a manifest in Git, not only as a quick command, so the setting is not lost.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>HPA scales pod counts from CPU or custom metrics and needs metrics-server and resource requests. VPA adjusts requests. Cluster autoscaler adds nodes.</p></div>
 <p class="flow"><b>The animation shows:</b> metrics-server → HPA → Deployment → 2 pods. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Autoscaling with an HPA</h3><p>Scale on CPU. It needs metrics-server and CPU requests on the pods.</p>
@@ -69,6 +73,16 @@ kubectl autoscale deploy/web --cpu-percent=70 --min=2 --max=6   # quick form; pr
 kubectl get hpa -w                       # TARGETS shows &lt;unknown&gt; until metrics arrive
 kubectl top pods                         # live CPU and memory
 </code></pre>
+<p><strong>Predict first.</strong> Why must pods have CPU requests for an HPA? <details><summary>Check your prediction</summary>Utilisation is computed relative to the request. metrics-server provides the numbers. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Enable metrics-server.
+2. Create the HPA.
+3. Generate load.
+4. Watch replicas.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl autoscale deploy/web --cpu-percent=___ --min=2 --max=5
+</code></pre>
+<details><summary>Check the blanks</summary><code>50</code></details>
 <h2>Try it</h2><p>Run <code>minikube addons enable metrics-server</code>, wait a minute, then run <code>kubectl top pods</code>. If you see CPU and memory numbers, the HPA has the data it needs.</p>
 <h2>Exercise</h2><p>Autoscale deploy/web to keep average CPU near 70 percent.</p><pre tabindex="0"><code>kubectl autoscale deploy/web --cpu-percent=___ --min=2 --max=6</code></pre><p class="hint">Hint: The number is the target given in the page text.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/autoscaling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

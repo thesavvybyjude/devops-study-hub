@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Choosing IaC for multi-cloud</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Native tools (Bicep for Azure, CloudFormation or CDK for AWS) support new services first and are natural if you commit to one cloud. If you run hybrid or multi-cloud, Terraform (or OpenTofu) with the <code>azurerm</code>, <code>google</code> and <code>aws</code> providers lets you reuse one workflow. Pulumi lets you write infrastructure in Python or TypeScript. Do not choose a tool for popularity; match the organisation.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Native IaC tools know their own cloud best. A neutral tool lets one language cover several clouds, with extra care for each provider's differences.</p></div>
+<div class="lead"><p>Native tools (Bicep for Azure, CloudFormation or CDK for AWS) support new services first and are natural if you commit to one cloud. If you run hybrid or multi-cloud, Terraform (or OpenTofu) with the <code>azurerm</code>, <code>google</code> and <code>aws</code> providers lets you reuse one workflow. Pulumi lets you write infrastructure in Python or TypeScript. Do not choose a tool for popularity; match the organisation.</p>
+<!-- simple: Native IaC tools know their own cloud best. A neutral tool lets one language cover several clouds, with extra care for each provider's differences. -->
+<!-- deep: Bicep, CloudFormation and CDK support new services first. Terraform or OpenTofu span clouds. Pick by team skills and how many clouds you really use. --></div>
 <p>Choosing an infrastructure tool is like choosing a language to write instructions in. A local language is perfect inside one country, but a shared language lets you work in many.</p>
 <p>Native tools such as <strong>Bicep</strong> for Azure and CloudFormation or CDK for AWS support new services first, and they are natural if you commit to one cloud. If you run hybrid or multi-cloud, <strong>Terraform</strong> or its open source fork OpenTofu lets you reuse one workflow with the azurerm, google and aws providers. <strong>Pulumi</strong> lets you describe infrastructure in a general language such as Python or TypeScript.</p>
 <table>
@@ -71,6 +74,7 @@
 </table>
 <p>Whatever you pick, preview before you apply: az deployment group what-if for Bicep or terraform plan for Terraform. Keep Terraform state remote, encrypted and out of Git, and always run terraform destroy at the end of a lab.</p>
 <p>Do not choose a tool for its popularity. Match it to the organisation and its team.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Bicep, CloudFormation and CDK support new services first. Terraform or OpenTofu span clouds. Pick by team skills and how many clouds you really use.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Bicep: storage account as code</h3><p>Bicep is Azure's readable IaC language; it compiles to ARM templates.</p>
@@ -94,6 +98,18 @@ output storageName string = sa.name
 <pre tabindex="0"><code class="language-bash">az deployment group what-if -g lab-rg -f main.bicep -p prefix=jude   # preview, like terraform plan
 az deployment group create  -g lab-rg -f main.bicep -p prefix=jude   # apply
 </code></pre>
+<p><strong>Predict first.</strong> What does Bicep compile to? <details><summary>Check your prediction</summary>ARM templates. Not run here: needs the Bicep CLI and Azure.</details></p>
+<p><strong>Trace it.</strong>
+1. Declare parameters.
+2. Describe the resource.
+3. Deploy.
+4. Verify.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">resource st 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: ___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>storageName</code></details>
 <h3>Terraform: Cloud Run service and a budget guard</h3><p>A multi-cloud IaC example using the <code>google</code> provider. Keep state remote and out of Git.</p>
 <pre tabindex="0"><code class="language-hcl">terraform {
   required_version = &quot;&gt;= 1.6&quot;
@@ -126,6 +142,18 @@ output &quot;url&quot; { value = google_cloud_run_v2_service.demo.uri }
 terraform apply -var project_id=&lt;id&gt;
 terraform destroy -var project_id=&lt;id&gt;       # always clean up labs
 </code></pre>
+<p><strong>Predict first.</strong> Why keep Terraform state remote and out of Git? <details><summary>Check your prediction</summary>State can hold secrets and must be shared safely. Not run here: needs GCP and Terraform.</details></p>
+<p><strong>Trace it.</strong>
+1. Configure provider.
+2. Define the service.
+3. Add a budget guard.
+4. Plan and apply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">terraform {
+  backend &quot;gcs&quot; { bucket = &quot;___&quot; }
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>my-state-bucket</code></details>
 <h2>Try it</h2><p>Run az deployment group what-if with the Bicep file, or terraform plan with the Terraform file. Read the preview, and check that nothing is created until you run the apply step.</p>
 <h2>Exercise</h2><p>Declare the Google provider source in Terraform.</p><pre tabindex="0"><code>google = { source = &quot;hashicorp/___&quot;, version = &quot;~&gt; 6.0&quot; }</code></pre><p class="hint">Hint: It matches the name of the key on the left.</p>
 <p class="cta"><a class="btn" href="../../#cloud-other/iac-choices">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

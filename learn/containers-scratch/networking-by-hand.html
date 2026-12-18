@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Container networking by hand</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A veth pair is a virtual cable with a plug at each end. Put one plug in the container's network room and the other in the host's bridge, and they can talk.</p></div>
 <div class="lead"><p>A container's network is a <strong>network namespace</strong> plus a virtual cable. A <code>veth</code> pair is two linked virtual network cards: whatever goes into one comes out of the other. Put one end inside the container's namespace, plug the other into a <strong>bridge</strong> on the host (Docker's <code>docker0</code> is exactly that) and give each side an IP. The container reaches the internet through <strong>NAT</strong>: the host rewrites the source address with a masquerade rule, and sends replies back.</p>
-<p>Port publishing (<code>-p 8080:80</code>) is one more NAT rule, a DNAT that sends traffic for host port 8080 to the container's IP and port 80.</p></div>
+<p>Port publishing (<code>-p 8080:80</code>) is one more NAT rule, a DNAT that sends traffic for host port 8080 to the container's IP and port 80.</p>
+<!-- simple: A veth pair is a virtual cable with a plug at each end. Put one plug in the container's network room and the other in the host's bridge, and they can talk. -->
+<!-- deep: A container's network is a network namespace plus a veth pair, with one end moved into the namespace. Docker connects the host ends to a bridge, and NAT (masquerade) gives internet access. IP forwarding must be enabled. --></div>
 <p>A container's network is a <strong>network namespace</strong> plus a virtual cable. A <code>veth</code> pair is two linked virtual network cards: whatever goes into one comes out of the other. Put one end inside the container's namespace, plug the other into a <strong>bridge</strong> on the host (Docker's <code>docker0</code> is exactly that) and give each side an IP. The container reaches the internet through <strong>NAT</strong>: the host rewrites the source address with a masquerade rule, and sends replies back.</p>
 <p>Port publishing (<code>-p 8080:80</code>) is one more NAT rule, a DNAT that sends traffic for host port 8080 to the container's IP and port 80.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A container's network is a network namespace plus a veth pair, with one end moved into the namespace. Docker connects the host ends to a bridge, and NAT (masquerade) gives internet access. IP forwarding must be enabled.</p></div>
 <p class="flow"><b>The animation shows:</b> Container ns → veth pair → Bridge → Host NAT. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Connect a namespace to the host with a veth pair</h3><p>This is what Docker does for every container. The names are yours to pick.</p>
@@ -47,6 +51,16 @@ sudo ip netns exec box1 ip link set veth-box up
 sudo ip netns exec box1 ip link set lo up
 sudo ip netns exec box1 ping -c 2 10.200.0.1
 </code></pre>
+<p><strong>Predict first.</strong> What does the veth pair connect? <details><summary>Check your prediction</summary>The host side and the namespace side, like two ends of a cable. Addresses on the same subnet let them ping. Not run here: it needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a namespace.
+2. Create the veth pair.
+3. Move one end into the namespace.
+4. Assign addresses and bring both up.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ip link set veth-box netns ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>box1</code></details>
 <h3>Give it internet with NAT, then clean up</h3><p>Turn on forwarding, add a default route inside the namespace and a masquerade rule on the host. Replace <code>eth0</code> with your real outgoing interface name (see <code>ip route get 1.1.1.1</code>).</p>
 <pre tabindex="0"><code class="language-bash">sudo sysctl -w net.ipv4.ip_forward=1
 sudo ip netns exec box1 ip route add default via 10.200.0.1
@@ -57,6 +71,16 @@ sudo iptables -t nat -D POSTROUTING -s 10.200.0.0/24 -o eth0 -j MASQUERADE
 sudo ip netns del box1
 sudo ip link del veth-host 2&gt;/dev/null || true
 </code></pre>
+<p><strong>Predict first.</strong> Which two settings give the namespace internet access? <details><summary>Check your prediction</summary>IP forwarding on the host and a masquerade (NAT) rule, plus a default route inside the namespace. Not run here: it needs root and changes firewall rules.</details></p>
+<p><strong>Trace it.</strong>
+1. Enable forwarding.
+2. Add a default route in the namespace.
+3. Add a masquerade rule.
+4. Test, then clean up.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo sysctl -w net.ipv4.___=1
+</code></pre>
+<details><summary>Check the blanks</summary><code>ip_forward</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which interface type is a virtual cable with two ends?</p><pre tabindex="0"><code>ip link add a type ___ peer name b</code></pre><p class="hint">Hint: Short for virtual ethernet.</p>
 <p class="cta"><a class="btn" href="../../#containers-scratch/networking-by-hand">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

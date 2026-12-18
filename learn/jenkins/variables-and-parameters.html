@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Environment, parameters and built-in variables</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>environment { }</code> sets variables for all steps. <code>parameters { }</code> adds a "Build with Parameters" form. Jenkins injects variables such as <code>BUILD_NUMBER</code>, <code>JOB_NAME</code>, <code>BUILD_URL</code>, <code>WORKSPACE</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code> (multibranch). A very common tag scheme is <code>myapp:${BUILD_NUMBER}</code> or the short Git SHA. In a <code>sh</code> step, double-quoted Groovy strings interpolate <code>${VAR}</code> before the shell runs, while single-quoted strings pass <code>$VAR</code> to the shell untouched. That difference matters for secrets (see Security notes).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Variables are the build's name tags. Parameters are questions it asks you before it starts.</p></div>
+<div class="lead"><p><code>environment { }</code> sets variables for all steps. <code>parameters { }</code> adds a "Build with Parameters" form. Jenkins injects variables such as <code>BUILD_NUMBER</code>, <code>JOB_NAME</code>, <code>BUILD_URL</code>, <code>WORKSPACE</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code> (multibranch). A very common tag scheme is <code>myapp:${BUILD_NUMBER}</code> or the short Git SHA. In a <code>sh</code> step, double-quoted Groovy strings interpolate <code>${VAR}</code> before the shell runs, while single-quoted strings pass <code>$VAR</code> to the shell untouched. That difference matters for secrets (see Security notes).</p>
+<!-- simple: Variables are the build's name tags. Parameters are questions it asks you before it starts. -->
+<!-- deep: <code>environment { }</code> sets variables, <code>parameters { }</code> adds a Build with Parameters form, and Jenkins injects <code>BUILD_NUMBER</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code>. Credentials can be bound to environment variables safely. --></div>
 <p>A restaurant order slip has fixed printed parts, such as the date, and blanks the waiter fills in, such as the table. Jenkins variables work like that too: some are filled in for you, and some are blanks you design.</p>
 <p><code>environment { }</code> sets variables that every step can use. <code>parameters { }</code> adds a <strong>Build with Parameters</strong> form, so the person who clicks Build chooses values such as <code>ENV</code> or whether to run scans. Inside the pipeline you read them as <code>params.ENV</code>.</p>
 <p>Jenkins also injects built-in variables: <code>BUILD_NUMBER</code>, <code>JOB_NAME</code>, <code>BUILD_URL</code>, <code>WORKSPACE</code>, <code>GIT_COMMIT</code> and, in multibranch jobs, <code>BRANCH_NAME</code>. A popular image tag is <code>myapp:${BUILD_NUMBER}</code> or the short Git SHA, because each build gets a unique, traceable label.</p>
 <p>An <code>input</code> step pauses the pipeline until a person approves. That is how <strong>continuous delivery</strong> (a human approves the release) differs from <strong>continuous deployment</strong> (everything passing goes live automatically).</p>
 <p>One trap matters a lot: in a <code>sh</code> step, double quotes let Groovy replace <code>${VAR}</code> before the shell runs, while single quotes hand <code>$VAR</code> to the shell untouched. For secrets, always choose single quotes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>environment { }</code> sets variables, <code>parameters { }</code> adds a Build with Parameters form, and Jenkins injects <code>BUILD_NUMBER</code>, <code>GIT_COMMIT</code> and <code>BRANCH_NAME</code>. Credentials can be bound to environment variables safely.</p></div>
 <p class="flow"><b>The animation shows:</b> Engineer → Build with Params → Approve prod → Admin → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Parameters and a manual approval gate</h3><p>Use parameters for "which environment" and <code>input</code> for a human sign-off before production (continuous delivery).</p>
@@ -64,6 +68,16 @@
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What does the <code>input</code> step do? <details><summary>Check your prediction</summary>Pauses the pipeline until a person approves, adding a manual gate before production. Not run here: needs Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Ask for the environment.
+2. Pause for approval.
+3. Continue on approve.
+4. Abort on reject.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">input message: 'Deploy to ___?'
+</code></pre>
+<details><summary>Check the blanks</summary><code>production</code></details>
 <h2>Try it</h2><p>Add a choice parameter ENV with dev, staging and prod, then run Build with Parameters and pick staging. The console should print deploying to staging.</p>
 <h2>Exercise</h2><p>Read the pipeline parameter named ENV inside a double-quoted string.</p><pre tabindex="0"><code>echo &quot;deploying to ${___.ENV}&quot;</code></pre><p class="hint">Hint: It is the plural of the word parameter, shortened.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/variables-and-parameters">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Variables: predefined, custom, masked, protected, scoped</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Variables avoid hard-coded values. Predefined ones are free: <code>CI_COMMIT_REF_NAME</code>, <code>CI_DEFAULT_BRANCH</code>, <code>CI_PIPELINE_IID</code> (a per-project pipeline counter, handy as an app version), <code>CI_COMMIT_SHORT_SHA</code>, <code>CI_REGISTRY</code>, <code>CI_REGISTRY_IMAGE</code>, <code>CI_REGISTRY_USER</code>, <code>CI_JOB_TOKEN</code>, <code>CI_ENVIRONMENT_URL</code>. Define your own in the YAML <code>variables:</code> block or in Settings &gt; CI/CD &gt; Variables. Secrets belong in the settings UI with three switches: Masked (hidden in logs), Protected (only exposed on protected branches and tags) and an environment scope (only exposed to jobs for that environment). An empty variable such as <code>s3:///</code> usually means a protected variable was used on an unprotected branch.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Variables are labels on a clipboard so you do not write values in the recipe. Masked ones are hidden in logs, protected ones only appear on protected branches.</p></div>
+<div class="lead"><p>Variables avoid hard-coded values. Predefined ones are free: <code>CI_COMMIT_REF_NAME</code>, <code>CI_DEFAULT_BRANCH</code>, <code>CI_PIPELINE_IID</code> (a per-project pipeline counter, handy as an app version), <code>CI_COMMIT_SHORT_SHA</code>, <code>CI_REGISTRY</code>, <code>CI_REGISTRY_IMAGE</code>, <code>CI_REGISTRY_USER</code>, <code>CI_JOB_TOKEN</code>, <code>CI_ENVIRONMENT_URL</code>. Define your own in the YAML <code>variables:</code> block or in Settings &gt; CI/CD &gt; Variables. Secrets belong in the settings UI with three switches: Masked (hidden in logs), Protected (only exposed on protected branches and tags) and an environment scope (only exposed to jobs for that environment). An empty variable such as <code>s3:///</code> usually means a protected variable was used on an unprotected branch.</p>
+<!-- simple: Variables are labels on a clipboard so you do not write values in the recipe. Masked ones are hidden in logs, protected ones only appear on protected branches. -->
+<!-- deep: Predefined variables include <code>CI_COMMIT_REF_NAME</code> and <code>CI_DEFAULT_BRANCH</code>. Custom ones are set in Settings. Mask secrets, protect production ones and scope per environment. --></div>
 <p>Variables are like labels on moving boxes. Instead of writing the address on every box by hand, you write a label once and refer to it everywhere. If the address changes, you fix one label.</p>
 <p>GitLab gives you many <strong>predefined</strong> variables for free. <code>CI_PIPELINE_IID</code> is a per-project pipeline counter, ideal as an app version. <code>CI_COMMIT_SHORT_SHA</code> is a short commit ID. <code>CI_DEFAULT_BRANCH</code> names your main branch, and <code>CI_REGISTRY_IMAGE</code> is the path of your image registry. You can add your own in the <code>variables:</code> block of the YAML, using ALL_CAPS by convention.</p>
 <p>Secrets are different. Never write them in the YAML file. Put them in Settings &gt; CI/CD &gt; Variables, where three switches protect them:</p>
@@ -58,6 +61,7 @@
 </table>
 <p>If a variable is suddenly empty, such as <code>s3:///</code> in a URL, the usual cause is a protected variable used on an unprotected branch, or a scope that does not match the job's <code>environment:</code>.</p>
 <p>Masking only hides text in logs. It does not stop a script that someone can edit from sending the value elsewhere, so combine it with protected branches.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Predefined variables include <code>CI_COMMIT_REF_NAME</code> and <code>CI_DEFAULT_BRANCH</code>. Custom ones are set in Settings. Mask secrets, protect production ones and scope per environment.</p></div>
 <p class="flow"><b>The animation shows:</b> FAKE_API_KEY → main branch → feature branch → Production job → Staging job. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Stamp a version file and verify it after deploy</h3><p>Proves the deployed site is the build you just made.</p>
@@ -71,6 +75,16 @@
 <pre tabindex="0"><code class="language-bash"># the check, run inside the deploy job after upload
 curl -sf &quot;$CI_ENVIRONMENT_URL/version.html&quot; | grep &quot;$CI_PIPELINE_IID&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What proves the deployed site is the build you made? <details><summary>Check your prediction</summary>A version file stamped at build time with the commit SHA and checked after deploy. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the SHA into a file.
+2. Deploy.
+3. Fetch the file.
+4. Compare.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- echo &quot;$___&quot; &gt; dist/version.txt
+</code></pre>
+<details><summary>Check the blanks</summary><code>CI_COMMIT_SHA</code></details>
 <h2>Try it</h2><p>Add <code>script: [echo "Pipeline $CI_PIPELINE_IID on $CI_COMMIT_REF_NAME"]</code> to a job and push. The job log shows the real number and branch name.</p>
 <h2>Exercise</h2><p>Print the project-level pipeline number, which makes a handy app version.</p><pre tabindex="0"><code>echo &quot;Pipeline $___&quot;</code></pre><p class="hint">Hint: It starts with CI and ends with IID.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/variables">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

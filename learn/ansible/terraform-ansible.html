@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Provisioning versus configuration management (Terraform plus Ansible)</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Terraform builds the house, Ansible furnishes it. Terraform decides what exists, and Ansible configures what runs on it.</p></div>
 <div class="lead"><p>Terraform answers "what should exist?" (VPS, network, DNS, firewall) by calling cloud APIs and keeping state. Ansible answers "how should it be set up inside?" (packages, files, services) over SSH. Terraform's output (the IP) becomes Ansible's input (the inventory). Each can technically do a bit of the other's job, like booking a ticket by phone or app, but use the specialist. Related tooling: Terraform is declarative and agentless; Ansible is agentless and can be written declaratively or imperatively; Puppet is declarative with an agent; Chef is imperative with an agent. Combining Vagrant (create local VMs) with Ansible (configure them) is a classic local-lab pattern.</p>
-<p>Mutable versus immutable: Ansible usually manages <strong>mutable</strong>, long-lived servers (update in place). <strong>Immutable</strong> infrastructure replaces servers with fresh images instead (Packer plus Terraform, or containers). Stateless apps suit immutable; a patched database server is often mutable because rebuilding is risky. Ansible also fits inside immutable flows: it can build the image.</p></div>
+<p>Mutable versus immutable: Ansible usually manages <strong>mutable</strong>, long-lived servers (update in place). <strong>Immutable</strong> infrastructure replaces servers with fresh images instead (Packer plus Terraform, or containers). Stateless apps suit immutable; a patched database server is often mutable because rebuilding is risky. Ansible also fits inside immutable flows: it can build the image.</p>
+<!-- simple: Terraform builds the house, Ansible furnishes it. Terraform decides what exists, and Ansible configures what runs on it. -->
+<!-- deep: Terraform provisions infrastructure through cloud APIs and keeps state. Ansible configures operating systems and applications. Hand off with <code>terraform output</code> into an inventory. --></div>
 <p>Building a house and furnishing it are two different jobs. A builder pours the foundation and puts up the walls. An interior team then brings the beds and hangs the curtains. Each is a specialist.</p>
 <p>Terraform is the builder. It answers: what should exist? A VPS, a network, DNS, a firewall. It calls cloud APIs and keeps a state file. Ansible is the interior team. It answers: how should the inside be set up? Packages, files, users and services, over SSH.</p>
 <p>They connect through one value. Terraform creates the server and outputs its IP address. Ansible reads that IP as its inventory and configures the machine. Each can do a little of the other's job, but use the specialist.</p>
@@ -67,6 +70,7 @@
 </tbody>
 </table>
 <p>Ansible usually manages <strong>mutable</strong> servers that you update in place. <strong>Immutable</strong> setups replace the server from a fresh image instead. Stateless apps suit immutable; a database server is often mutable.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Terraform provisions infrastructure through cloud APIs and keeps state. Ansible configures operating systems and applications. Hand off with <code>terraform output</code> into an inventory.</p></div>
 <p class="flow"><b>The animation shows:</b> Terraform → New VPS → Inventory → Ansible. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Terraform output to Ansible inventory</h3><p>Hand off the IP Terraform created without copy-pasting.</p>
@@ -78,6 +82,16 @@ INV
 ansible prod -m ansible.builtin.ping                        # confirm reachable
 ansible-playbook bootstrap.yml deploy.yml                   # run both in order
 </code></pre>
+<p><strong>Predict first.</strong> Why read the IP from Terraform instead of typing it? <details><summary>Check your prediction</summary>No copy-paste mistakes, and the inventory always matches what was created. Not run here: needs applied Terraform.</details></p>
+<p><strong>Trace it.</strong>
+1. Read the output.
+2. Write an inventory.
+3. Run the playbook.
+4. Check the host.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">IP=$(terraform -chdir=infra output -___ vps_ip)
+</code></pre>
+<details><summary>Check the blanks</summary><code>raw</code></details>
 <h3>Deploy an app with Compose</h3><p>Run on every release: copy files, write the env file from vault values, bring the stack up.</p>
 <pre tabindex="0"><code class="language-yaml"># deploy.yml
 - name: Deploy statusboard
@@ -110,6 +124,18 @@ ansible-playbook bootstrap.yml deploy.yml                   # run both in order
 # fallback without the collection: command: docker compose up -d --build   (always reports changed)
 </code></pre>
 <p>Gotcha: file names must match exactly. A playbook that references <code>compose.yaml</code> fails if the file is <code>compose.yml</code>.</p>
+<p><strong>Predict first.</strong> Where do the secret values in the env file come from? <details><summary>Check your prediction</summary>From Vault variables, written by a template at deploy time. Not run here: needs a server.</details></p>
+<p><strong>Trace it.</strong>
+1. Copy the compose file.
+2. Write the env file from vault values.
+3. Bring the stack up.
+4. Check health.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">community.docker.docker_compose_v2:
+  project_src: /opt/app
+  state: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>present</code></details>
 <h2>Try it</h2><p>Without any cloud account, write <code>inventory.ini</code> by hand with <code>[prod]</code> and one host line. Then run <code>ansible-inventory -i inventory.ini --graph</code> to confirm Ansible reads it.</p>
 <h2>Exercise</h2><p>Read the vps_ip Terraform output as plain text, without quotes.</p><pre tabindex="0"><code>terraform -chdir=infra output ___ vps_ip</code></pre><p class="hint">Hint: A flag that prints the value with no formatting.</p>
 <p class="cta"><a class="btn" href="../../#ansible/terraform-ansible">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

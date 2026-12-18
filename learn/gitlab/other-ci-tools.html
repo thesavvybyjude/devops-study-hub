@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Other pipeline tools: Jenkins, Azure Pipelines, GitHub Actions</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>All CI tools share the same ideas: trigger, agent, steps, artifacts, stages, secrets, approvals. Jenkins is a self-hosted server with a huge plugin ecosystem; its pipeline-as-code file is a <code>Jenkinsfile</code> (Groovy), and its builds run on agents. Azure Pipelines uses <code>azure-pipelines.yml</code> with stages, jobs and steps, runs on Microsoft-hosted or self-hosted agents, and uses service connections for cloud credentials. GitHub Actions uses workflow files in <code>.github/workflows/</code> with events, jobs and reusable actions. A tool that is configured only by clicking in a UI is hard to rebuild; prefer tools that keep configuration in files.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>All CI tools share the same ideas under different names: a trigger, a worker, steps, artifacts, stages, secrets and approvals.</p></div>
+<div class="lead"><p>All CI tools share the same ideas: trigger, agent, steps, artifacts, stages, secrets, approvals. Jenkins is a self-hosted server with a huge plugin ecosystem; its pipeline-as-code file is a <code>Jenkinsfile</code> (Groovy), and its builds run on agents. Azure Pipelines uses <code>azure-pipelines.yml</code> with stages, jobs and steps, runs on Microsoft-hosted or self-hosted agents, and uses service connections for cloud credentials. GitHub Actions uses workflow files in <code>.github/workflows/</code> with events, jobs and reusable actions. A tool that is configured only by clicking in a UI is hard to rebuild; prefer tools that keep configuration in files.</p>
+<!-- simple: All CI tools share the same ideas under different names: a trigger, a worker, steps, artifacts, stages, secrets and approvals. -->
+<!-- deep: Jenkins uses a Jenkinsfile, Azure Pipelines uses <code>azure-pipelines.yml</code> and GitHub Actions uses workflows. Learn the shared concepts and you can switch tools. --></div>
 <p>Cars from different makers look different, yet each has a steering wheel, pedals and an engine. CI tools are the same. Once you understand GitLab CI, the others are mostly new names for the same parts.</p>
 <p>All of them share the same ideas: a <strong>trigger</strong> starts a run, an <strong>agent</strong> or runner does the work, <strong>steps</strong> are the commands, <strong>artifacts</strong> pass files along, <strong>stages</strong> order the work, <strong>secrets</strong> hold credentials, and <strong>approvals</strong> guard production.</p>
 <p>Here is how the words map across the four tools:</p>
@@ -70,6 +73,7 @@
 </table>
 <p>Jenkins is a self-hosted server with a huge plugin ecosystem, written in Groovy. Azure Pipelines lives inside Azure DevOps and uses service connections for cloud credentials. GitHub Actions uses events, jobs and reusable actions.</p>
 <p>Prefer tools that keep their configuration in files. A pipeline that exists only in someone's clicks in a web page is very hard to rebuild or review.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Jenkins uses a Jenkinsfile, Azure Pipelines uses <code>azure-pipelines.yml</code> and GitHub Actions uses workflows. Learn the shared concepts and you can switch tools.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>The same pipeline in Jenkins (Jenkinsfile)</h3><p>Declarative pipeline; the agent label picks which node runs it.</p>
@@ -87,6 +91,16 @@
   post { always { archiveArtifacts artifacts: 'build/**', allowEmptyArchive: true } }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Which Jenkins field chooses the machine? <details><summary>Check your prediction</summary>The agent (label or Docker image). Same pipeline, different syntax. Not run here: needs Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Pick the agent.
+2. Define stages.
+3. Run steps.
+4. Add post.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">agent { ___ { image 'node:22-alpine' } }
+</code></pre>
+<details><summary>Check the blanks</summary><code>docker</code></details>
 <h3>The same pipeline in Azure Pipelines and GitHub Actions</h3><p>Same ideas, different keywords. Azure first, then Actions.</p>
 <pre tabindex="0"><code class="language-yaml"># azure-pipelines.yml
 trigger: [main]
@@ -125,6 +139,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: site, path: build }
 </code></pre>
+<p><strong>Predict first.</strong> What are Azure's trigger and pool equivalents in Actions? <details><summary>Check your prediction</summary><code>on:</code> and <code>runs-on:</code>. Not run here: needs the services.</details></p>
+<p><strong>Trace it.</strong>
+1. Match trigger to on.
+2. Match pool to runs-on.
+3. Match steps.
+4. Compare artifacts.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">runs-on: ubuntu-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>latest</code></details>
 <h2>Try it</h2><p>Take the two-job pipeline from Lab 1 and rewrite it as a GitHub Actions workflow with <code>build</code> and <code>test</code> jobs. Compare the two files and list which keyword in GitHub matches <code>stage</code>, <code>script</code> and <code>image</code>.</p>
 <h2>Exercise</h2><p>Finish the folder where GitHub Actions looks for workflow files.</p><pre tabindex="0"><code>.github/___/ci.yml</code></pre><p class="hint">Hint: It is the plural of the thing each file describes.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/other-ci-tools">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Kubernetes workload hardening</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The same ideas appear in a pod's <code>securityContext</code>: <code>runAsNonRoot: true</code>, <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile.type: RuntimeDefault</code>. <strong>Pod Security Standards</strong> define three levels (privileged, baseline, restricted) and the built-in <strong>Pod Security Admission</strong> controller enforces them per namespace using labels; try <code>restricted</code> first and fall back to <code>baseline</code> only with a reason. (PodSecurityPolicy was removed in Kubernetes 1.25; ignore old blog posts about it.) Also set <code>automountServiceAccountToken: false</code> for pods that never call the API.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Kubernetes has the same locks, set in the pod's securityContext instead of docker flags.</p></div>
+<div class="lead"><p>The same ideas appear in a pod's <code>securityContext</code>: <code>runAsNonRoot: true</code>, <code>runAsUser</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem: true</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile.type: RuntimeDefault</code>. <strong>Pod Security Standards</strong> define three levels (privileged, baseline, restricted) and the built-in <strong>Pod Security Admission</strong> controller enforces them per namespace using labels; try <code>restricted</code> first and fall back to <code>baseline</code> only with a reason. (PodSecurityPolicy was removed in Kubernetes 1.25; ignore old blog posts about it.) Also set <code>automountServiceAccountToken: false</code> for pods that never call the API.</p>
+<!-- simple: Kubernetes has the same locks, set in the pod's securityContext instead of docker flags. -->
+<!-- deep: <code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Pod Security Admission can enforce the restricted standard per namespace. --></div>
 <p>Think of a school with a rulebook at the gate. Instead of asking every teacher to remember the rules, the gate checks each visitor against the book and turns away those who do not comply.</p>
 <p>In Kubernetes, a pod carries its own rules in a <code>securityContext</code>. The same ideas from Docker appear here:</p>
 <ul>
@@ -44,6 +47,7 @@
 <p>Set <code>automountServiceAccountToken: false</code> on pods that never call the Kubernetes API, so a stolen pod has no token to steal.</p>
 <p>Old blog posts mention PodSecurityPolicy. It was removed in Kubernetes 1.25, so ignore them.</p>
 <p>If you must debug a distroless pod, attach a temporary <code>kubectl debug</code> container rather than adding a shell to the image.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Pod Security Admission can enforce the restricted standard per namespace.</p></div>
 <p class="flow"><b>The animation shows:</b> kubectl apply → Pod Security → Root pod → Hardened pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Kubernetes: hardened pod securityContext</h3><p>Add to every Deployment; this passes the <code>restricted</code> Pod Security level.</p>
@@ -77,6 +81,18 @@ spec:
         - name: tmp
           emptyDir: {}                      # the only writable path
 </code></pre>
+<p><strong>Predict first.</strong> Which setting blocks a container from gaining more privileges than its parent? <details><summary>Check your prediction</summary><code>allowPrivilegeEscalation: false</code>. With runAsNonRoot, a read-only root filesystem, dropped capabilities and RuntimeDefault seccomp it meets the restricted level. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Require non-root.
+2. Block privilege escalation.
+3. Read-only root filesystem.
+4. Drop all capabilities.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>false</code></details>
 <h3>Kubernetes: Pod Security Admission labels</h3><p>Enforce a standard for a whole namespace with labels, no extra software.</p>
 <pre tabindex="0"><code class="language-bash">kubectl create namespace shop
 kubectl label namespace shop \
@@ -86,11 +102,31 @@ kubectl label namespace shop \
 # test: a root pod must be rejected
 kubectl -n shop run bad --image=nginx:1.27 --restart=Never    # Error: violates PodSecurity &quot;restricted&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the difference between enforce and warn labels? <details><summary>Check your prediction</summary>Enforce rejects violating pods, warn only shows a warning to the user. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the namespace.
+2. Label with enforce=restricted.
+3. Label with warn=restricted.
+4. Try a bad pod.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl label namespace shop pod-security.kubernetes.io/enforce=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>restricted</code></details>
 <h3>Debug a distroless pod without adding a shell to the image</h3><p>Attach a temporary debug container instead of baking tools in.</p>
 <pre tabindex="0"><code class="language-bash">kubectl -n shop debug -it pod/&lt;api-pod&gt; --image=busybox:1.36 --target=api   # ephemeral container shares the process namespace
 kubectl -n shop get pod &lt;api-pod&gt; -o jsonpath='{.spec.containers[0].securityContext}'
 # in plain Docker: run the :debug distroless tag once, locally, never in production
 </code></pre>
+<p><strong>Predict first.</strong> Why attach a debug container instead of adding a shell to the image? <details><summary>Check your prediction</summary>The image stays minimal, and the temporary container shares the process namespace for the investigation only. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Start an ephemeral container.
+2. Target the app container.
+3. Investigate.
+4. Exit; the pod keeps its minimal image.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl -n shop debug -it pod/&lt;api-pod&gt; --image=busybox:1.36 --___=api
+</code></pre>
+<details><summary>Check the blanks</summary><code>target</code></details>
 <h2>Try it</h2><p>On a kind cluster, run <code>kubectl create namespace shop</code> and label it <code>pod-security.kubernetes.io/enforce=restricted</code>. Then try <code>kubectl -n shop run bad --image=nginx:1.27 --restart=Never</code>. You should see an error mentioning PodSecurity.</p>
 <h2>Exercise</h2><p>Set the pod&#x27;s container setting that blocks writing to the root filesystem.</p><pre tabindex="0"><code>readOnlyRootFilesystem: ___</code></pre><p class="hint">Hint: A yes or no value: you want it on.</p>
 <p class="cta"><a class="btn" href="../../#container-security/hardening-pods">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

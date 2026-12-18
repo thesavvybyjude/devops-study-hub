@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Caching, matrices and artifacts</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Caching skips repeated downloads: <code>actions/setup-node@v4</code> with <code>cache: npm</code> caches by lock file. A <strong>matrix</strong> runs the same job over combinations (Node 20 and 22, or Python 3.11 and 3.12) in parallel, so you test what you support. <strong>Artifacts</strong> (<code>actions/upload-artifact@v4</code>, <code>download-artifact@v4</code>) keep outputs such as a built bundle or a test report after the runner disappears. Docker layer caching works because you copy the dependency file first, install, then copy source, so unchanged dependencies reuse the cached layer.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Caching reuses downloads, a matrix runs one job many ways at once, and artifacts carry files from one job's machine to the next.</p></div>
+<div class="lead"><p>Caching skips repeated downloads: <code>actions/setup-node@v4</code> with <code>cache: npm</code> caches by lock file. A <strong>matrix</strong> runs the same job over combinations (Node 20 and 22, or Python 3.11 and 3.12) in parallel, so you test what you support. <strong>Artifacts</strong> (<code>actions/upload-artifact@v4</code>, <code>download-artifact@v4</code>) keep outputs such as a built bundle or a test report after the runner disappears. Docker layer caching works because you copy the dependency file first, install, then copy source, so unchanged dependencies reuse the cached layer.</p>
+<!-- simple: Caching reuses downloads, a matrix runs one job many ways at once, and artifacts carry files from one job's machine to the next. -->
+<!-- deep: <code>setup-node</code> with <code>cache: npm</code> caches by lock file. A matrix runs the same job over version or OS combinations. Artifacts are uploaded by one job and downloaded by another because each job has its own machine. --></div>
 <p>Imagine a cook who, every morning, walks to the market for the same flour. Caching is keeping a bag of flour in the pantry. In a workflow, <code>actions/setup-node@v4</code> with <code>cache: npm</code> stores your downloaded packages, keyed by the lock file. If the lock file has not changed, the next run restores them in seconds instead of downloading again.</p>
 <p>A <strong>matrix</strong> is like testing one recipe in two ovens at once. You list the versions you support, for example Node 20 and 22 or Python 3.11 and 3.12, and GitHub starts one parallel job per combination. Set <code>fail-fast: false</code> if you want every combination to finish even when one breaks, which shows you the full picture.</p>
 <p>A runner is deleted when its job ends, so files vanish with it. <strong>Artifacts</strong> are how you keep them. <code>actions/upload-artifact@v4</code> saves a build bundle or test report, and <code>actions/download-artifact@v4</code> fetches it in a later job. Set <code>retention-days</code> so storage stays small.</p>
 <p>Docker uses the same cache idea with layers. Copy the dependency file first, install, then copy your source, so a code edit does not force a reinstall. Use cache for things you can rebuild, and artifacts for results you want to keep.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>setup-node</code> with <code>cache: npm</code> caches by lock file. A matrix runs the same job over version or OS combinations. Artifacts are uploaded by one job and downloaded by another because each job has its own machine.</p></div>
 <p class="flow"><b>The animation shows:</b> package-lock → Cache → Node 20 → Node 22 → Artifact. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Node CI with cache, lint and test</h3><p>Run this on every pull request to a Node project. <code>npm ci</code> installs exactly what the lock file says.</p>
@@ -67,6 +71,16 @@ jobs:
       - run: npm run lint
       - run: npm test --if-present
 </code></pre>
+<p><strong>Predict first.</strong> Why use <code>npm ci</code> instead of <code>npm install</code> in CI? <details><summary>Check your prediction</summary>It installs exactly what the lock file says and fails if the lock and package.json disagree. Not run here: it needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Check out the code.
+2. Set up Node with cache.
+3. Install from the lock file.
+4. Lint and test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: npm ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ci</code></details>
 <h3>Matrix build across versions</h3><p>Use a matrix to prove the code works on every version you claim to support.</p>
 <pre tabindex="0"><code class="language-yaml">jobs:
   test:
@@ -84,6 +98,16 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -q
 </code></pre>
+<p><strong>Predict first.</strong> How many jobs does a matrix of three Node versions create? <details><summary>Check your prediction</summary>Three, one per version, running in parallel; <code>fail-fast</code> controls whether the others stop on the first failure. Not run here: GitHub Actions needed.</details></p>
+<p><strong>Trace it.</strong>
+1. Define the versions.
+2. Reference the matrix value.
+3. Run in parallel.
+4. Read the results per version.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">node-version: ${{ ___.node }}
+</code></pre>
+<details><summary>Check the blanks</summary><code>matrix</code></details>
 <h3>Pass files between jobs with artifacts</h3><p>Jobs run on different machines, so upload what the next job needs.</p>
 <pre tabindex="0"><code class="language-yaml">  build:
     runs-on: ubuntu-latest
@@ -104,6 +128,16 @@ jobs:
           name: report
       - run: cat report.txt
 </code></pre>
+<p><strong>Predict first.</strong> Why do you need artifacts if both jobs belong to the same workflow? <details><summary>Check your prediction</summary>Each job runs on a different machine, so files do not carry over without upload and download. Not run here: GitHub Actions needed.</details></p>
+<p><strong>Trace it.</strong>
+1. Upload at the end of the first job.
+2. Download in the second.
+3. Use the files.
+4. Set a retention period.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- uses: actions/upload-___@v4
+</code></pre>
+<details><summary>Check the blanks</summary><code>artifact</code></details>
 <h2>Try it</h2><p>Add <code>cache: npm</code> to a Node workflow, push twice, and compare the install step times in the two runs. The second run is usually clearly faster and the log says the cache was restored.</p>
 <h2>Exercise</h2><p>Tell setup-node to cache npm downloads.</p><pre tabindex="0"><code>cache: ___</code></pre><p class="hint">Hint: It is the name of the package manager, in lowercase.</p>
 <p class="cta"><a class="btn" href="../../#cicd/cache-and-matrix">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

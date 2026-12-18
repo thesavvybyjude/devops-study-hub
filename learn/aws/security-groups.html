@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Security groups vs network ACLs</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>security group</strong> (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic automatically allowed. A rule's source can be a CIDR or <strong>another security group</strong>, which is the clean way to say "only the app tier may reach the database on 5432" without caring about IPs. A <strong>network ACL</strong> sits on the subnet, is stateless (open both directions), supports Allow and Deny, and evaluates numbered rules in order. Use SGs for almost everything and an NACL only as an extra layer such as blocking a bad IP range. Never leave SSH (22) open to <code>0.0.0.0/0</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A security group is a bouncer at each instance's door who remembers who went in. A network ACL is a gate at the street entrance that checks each person in and out separately.</p></div>
+<div class="lead"><p>A <strong>security group</strong> (SG) is a stateful firewall on the instance's network interface: allow rules only, inbound denied by default, return traffic automatically allowed. A rule's source can be a CIDR or <strong>another security group</strong>, which is the clean way to say "only the app tier may reach the database on 5432" without caring about IPs. A <strong>network ACL</strong> sits on the subnet, is stateless (open both directions), supports Allow and Deny, and evaluates numbered rules in order. Use SGs for almost everything and an NACL only as an extra layer such as blocking a bad IP range. Never leave SSH (22) open to <code>0.0.0.0/0</code>.</p>
+<!-- simple: A security group is a bouncer at each instance's door who remembers who went in. A network ACL is a gate at the street entrance that checks each person in and out separately. -->
+<!-- deep: Security groups are stateful, allow-only and attached to interfaces. NACLs are stateless, ordered, allow and deny rules on subnets. Default: SG inbound denied, outbound allowed. --></div>
 <p>A security group is like a bouncer standing at the door of one particular flat. He only has a guest list (allow rules), and anyone who left through the door is let back in without a second check. A network ACL is more like the gate guard for the whole street, who checks both directions and can also turn named people away.</p>
 <p>A <strong>security group</strong> (SG) attaches to the instance's network interface. It is <strong>stateful</strong>, so reply traffic is allowed automatically. It has <strong>allow rules only</strong>, and inbound traffic is denied by default.</p>
 <p>A rule's source can be a CIDR range or <strong>another security group</strong>. That second option is the clean way to say "only the app tier may reach the database on port 5432", and it keeps working when instances are replaced and IPs change.</p>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>Use security groups for almost everything. Add an NACL only as an extra layer, for example to block a bad IP range. And never leave SSH on port 22 open to <code>0.0.0.0/0</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Security groups are stateful, allow-only and attached to interfaces. NACLs are stateless, ordered, allow and deny rules on subnets. Default: SG inbound denied, outbound allowed.</p></div>
 <p class="flow"><b>The animation shows:</b> Your laptop → Unknown host → Security group → Web server → Database. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Security group that allows only your IP</h3><p>Open SSH to a single /32, and a web port to the world only if the app is meant to be public.</p>
@@ -72,6 +76,16 @@ aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol t
 # Tier-to-tier rule: DB group accepts 5432 only from the app group, not from IPs
 # aws ec2 authorize-security-group-ingress --group-id sg-DB --protocol tcp --port 5432 --source-group sg-APP
 </code></pre>
+<p><strong>Predict first.</strong> Why open SSH to a /32? <details><summary>Check your prediction</summary>A /32 is a single IP address, so only your address can try. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Find your IP.
+2. Create the group.
+3. Allow port 22 from you only.
+4. Allow 80 only if the app is public.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">--cidr $MYIP/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>32</code></details>
 <h2>Try it</h2><p>Open your default security group in the console and read its inbound rules. It worked if you can say, in one sentence, who is allowed in and on which port.</p>
 <h2>Exercise</h2><p>Allow SSH from exactly one address by finishing the CIDR.</p><pre tabindex="0"><code>aws ec2 authorize-security-group-ingress --group-id &quot;$SG&quot; --protocol tcp --port 22 --cidr &quot;$MYIP/___&quot;</code></pre><p class="hint">Hint: A single IPv4 address uses all of its bits.</p>
 <p class="cta"><a class="btn" href="../../#aws/security-groups">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

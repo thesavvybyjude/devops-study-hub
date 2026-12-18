@@ -35,6 +35,12 @@
 <p>In this module you set the box up yourself with five kernel features: namespaces (what the process can see), <code>chroot</code> or <code>pivot_root</code> (which folder is its root), cgroups (how much it may use), <code>veth</code> pairs (its network cable) and overlayfs (how image layers stack). Then you look at the chain of programs that runs after <code>docker run</code>: the Docker daemon, containerd and runc.</p>
 <p>Once you have built one by hand, every container failure becomes readable. An exit code 137 means the kernel killed the process for using too much memory. A container that cannot reach the internet has a broken veth or a missing NAT rule. A "permission denied" on a volume is a user ID mismatch. You will recognise the cause from the box instead of guessing.</p>
 <p>Everything here runs on a Linux machine where you have <code>sudo</code>: a virtual machine, a WSL 2 Ubuntu, or a spare laptop. Use a throwaway machine for the network and cgroup labs, because you change kernel settings.</p>
+<p><strong>You will be able to:</strong>
+- Explain a container as an ordinary process fenced by namespaces, cgroups, capabilities and a root filesystem.
+- Build a tiny box by hand with unshare, chroot, cgroup files and a veth pair.
+- Describe image layers and overlayfs, and the runtime chain from docker to runc.
+- Map a container failure such as exit code 137 to the part of the box that caused it.</p>
+<p><strong>Before you start:</strong> You have used Docker (<a href="#docker">Docker</a>) and the Linux shell (<a href="#linux">Linux for DevOps</a>). You can start a container and read its logs.</p>
 <h2>Why it matters</h2><p><strong>Before:</strong> a team runs a container with no memory limit. A memory leak grows until the whole node runs out of memory, and the kernel kills a random process, sometimes the database on the same machine. Nobody knows why because "the container looked fine".</p>
 <p><strong>After:</strong> the engineer knows a container's memory is a cgroup file. They set <code>--memory=512m</code>, the leaking container alone is killed with exit code 137 and a clear <code>OOMKilled</code> flag, and the node and the database stay up.</p>
 <p><strong>Real-world example:</strong> many "container escape" security reports are about the box having a gap, such as a shared kernel bug, a mounted Docker socket or too many capabilities. You can only reason about those if you know what the box is made of.</p>

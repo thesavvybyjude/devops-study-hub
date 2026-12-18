@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Roles, collections and Galaxy</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A role is a tidy folder for one job, such as nginx. Collections and Galaxy are libraries of ready-made roles and modules.</p></div>
 <div class="lead"><p>A <strong>role</strong> splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: <code>tasks/main.yml</code>, <code>handlers/main.yml</code>, <code>templates/</code>, <code>files/</code>, <code>defaults/main.yml</code>, <code>vars/main.yml</code>, <code>meta/main.yml</code> (metadata, dependencies, licence), <code>tests/</code>, <code>README.md</code>. Create a skeleton with <code>ansible-galaxy role init nginx</code>. A top-level <code>site.yml</code> then only names hosts and roles. Role task files can branch by OS (<code>apt.yml</code> for Debian, <code>dnf.yml</code> for Red Hat) using <code>when: ansible_os_family == "Debian"</code>.</p>
-<p><strong>Ansible Galaxy</strong> is the public hub for sharing roles and collections: <code>ansible-galaxy collection install community.docker</code>. Pin versions in a <code>requirements.yml</code> and read third-party roles before running them as root.</p></div>
+<p><strong>Ansible Galaxy</strong> is the public hub for sharing roles and collections: <code>ansible-galaxy collection install community.docker</code>. Pin versions in a <code>requirements.yml</code> and read third-party roles before running them as root.</p>
+<!-- simple: A role is a tidy folder for one job, such as nginx. Collections and Galaxy are libraries of ready-made roles and modules. -->
+<!-- deep: A role has a fixed layout (<code>tasks/main.yml</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>). Install shared content from Galaxy with <code>ansible-galaxy</code> and pin versions. --></div>
 <p>A role is a labelled moving box. Instead of one giant pile of kitchen items, you pack the plates, the cups and the pans in their own box with a fixed layout, so anyone can find things and reuse the box in a new home.</p>
 <p>When a playbook grows past a few dozen tasks, split it into roles. A role has a fixed folder layout that Ansible understands automatically. Create one with <code>ansible-galaxy role init webserver</code>. A top-level <code>site.yml</code> then only names hosts and roles.</p>
 <table>
@@ -74,6 +77,7 @@
 </table>
 <p><strong>Collections</strong> are the packaging unit for modules, plugins and roles, such as <code>community.docker</code>. <strong>Galaxy</strong> is the public hub where you share and download them: <code>ansible-galaxy collection install community.docker</code>.</p>
 <p>Pin third-party versions in a <code>requirements.yml</code>, and read a role before you run it as root.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A role has a fixed layout (<code>tasks/main.yml</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>). Install shared content from Galaxy with <code>ansible-galaxy</code> and pin versions.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Create and use a role</h3><p>Roles make logic reusable. Scaffold, fill in, call from a site playbook.</p>
@@ -98,6 +102,16 @@ web_port: 80
     - role: webserver
       vars: { web_port: 8080 }      # override a default
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>ansible-galaxy role init</code> create? <details><summary>Check your prediction</summary>The standard role folder layout with tasks, handlers, templates and defaults. Not run here: shows commands only.</details></p>
+<p><strong>Trace it.</strong>
+1. Scaffold.
+2. Fill tasks.
+3. Call from site.yml.
+4. Run.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible-galaxy role ___ roles/nginx
+</code></pre>
+<details><summary>Check the blanks</summary><code>init</code></details>
 <h2>Try it</h2><p>Run <code>mkdir -p roles &amp;&amp; ansible-galaxy role init roles/webserver</code>, then <code>ls roles/webserver</code>. You should see tasks, handlers, templates, defaults and meta.</p>
 <h2>Exercise</h2><p>Create a skeleton for a role called webserver.</p><pre tabindex="0"><code>ansible-galaxy role ___ roles/webserver</code></pre><p class="hint">Hint: A word for starting something new.</p>
 <p class="cta"><a class="btn" href="../../#ansible/roles">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

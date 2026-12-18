@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Playbooks, plays and tasks</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A playbook is a script written as a list. Each play picks hosts and runs a list of named tasks on them in order.</p></div>
 <div class="lead"><p>A <strong>playbook</strong> is a YAML list of <strong>plays</strong>. A play maps hosts to tasks. A <strong>task</strong> is one module call with a name.</p>
 <pre tabindex="0"><code class="language-yaml">- name: Web servers
   hosts: web          # which inventory group
@@ -40,7 +41,9 @@
         name: nginx
         state: present
 </code></pre>
-<p>Run order: load inventory, select hosts, gather facts, run tasks top to bottom on each host (in parallel across hosts, 5 at a time by default via <code>forks</code>), print a recap. Task colours: green <code>ok</code> (already correct), yellow <code>changed</code> (modified), red <code>failed</code>, cyan <code>skipped</code>. <code>become: true</code> is privilege escalation (sudo) and defaults to off, which is why <code>apt</code> fails with a permissions or dpkg lock error without it.</p></div>
+<p>Run order: load inventory, select hosts, gather facts, run tasks top to bottom on each host (in parallel across hosts, 5 at a time by default via <code>forks</code>), print a recap. Task colours: green <code>ok</code> (already correct), yellow <code>changed</code> (modified), red <code>failed</code>, cyan <code>skipped</code>. <code>become: true</code> is privilege escalation (sudo) and defaults to off, which is why <code>apt</code> fails with a permissions or dpkg lock error without it.</p>
+<!-- simple: A playbook is a script written as a list. Each play picks hosts and runs a list of named tasks on them in order. -->
+<!-- deep: A playbook is a YAML list of plays. A play maps hosts to tasks and a task is one module call. Name every task so the output is readable. --></div>
 <p>A playbook is a recipe card. It lists the dishes (plays), each dish has numbered steps (tasks), and the card says which kitchen to cook in (hosts).</p>
 <p>Technically, a playbook is a YAML list of <strong>plays</strong>. A play maps a host group to a list of <strong>tasks</strong>. A task is one module call with a human name. Because it is YAML, indentation matters: use spaces, never tabs.</p>
 <p>When you run <code>ansible-playbook</code>, this happens in order: load the inventory, pick the hosts, gather facts, then run tasks top to bottom on each host. Different hosts run in parallel, five at a time by default (<code>forks</code>). At the end you get a recap.</p>
@@ -77,6 +80,7 @@
 </tbody>
 </table>
 <p><code>become: true</code> means use sudo. It is off by default, which is why <code>apt</code> fails with a permission error until you add it. Run a playbook twice. If the second recap shows <code>changed=0</code>, your play is idempotent.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A playbook is a YAML list of plays. A play maps hosts to tasks and a task is one module call. Name every task so the output is readable.</p></div>
 <p class="flow"><b>The animation shows:</b> first.yml → Install nginx → Start service → web1. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A first playbook: install and start nginx</h3><p>The smallest useful playbook. Run it twice: the second run should show <code>changed=0</code>.</p>
@@ -101,6 +105,19 @@
 ansible-playbook first.yml            # second run: ok everywhere, changed=0 means idempotent
 curl -I http://203.0.113.10           # expect HTTP/1.1 200 OK
 </code></pre>
+<p><strong>Predict first.</strong> What should the second run report? <details><summary>Check your prediction</summary><code>changed=0</code>, because nothing needs changing. Not run here: needs a target host.</details></p>
+<p><strong>Trace it.</strong>
+1. Install nginx.
+2. Start and enable it.
+3. Run again.
+4. Expect changed=0.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>present</code></details>
 <h3>Bootstrap a server with Docker</h3><p>Run once on a fresh Ubuntu server: base packages, Docker repo and engine, service enabled, app directory.</p>
 <pre tabindex="0"><code class="language-yaml"># bootstrap.yml
 - name: Prepare server
@@ -135,6 +152,19 @@ curl -I http://203.0.113.10           # expect HTTP/1.1 200 OK
       ansible.builtin.file: { path: /opt/statusboard, state: directory, mode: &quot;0755&quot; }
 </code></pre>
 <p>(If the keyrings folder is missing on an old image, add a <code>file</code> task for <code>/etc/apt/keyrings</code> with <code>state: directory</code>.)</p>
+<p><strong>Predict first.</strong> What does the bootstrap play do once? <details><summary>Check your prediction</summary>Installs base packages, the Docker repository and engine, enables the service and creates the app directory. Not run here: needs a fresh server.</details></p>
+<p><strong>Trace it.</strong>
+1. Update packages.
+2. Add the Docker repo.
+3. Install Docker.
+4. Enable the service.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- name: Enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>started</code></details>
 <h2>Try it</h2><p>Write <code>local.yml</code> with <code>hosts: localhost</code>, <code>become: true</code>, and an apt task for <code>tree</code>. Run it with <code>ansible-playbook -i inventory.ini local.yml -K</code> twice and compare the recap lines.</p>
 <h2>Exercise</h2><p>Run this play with sudo so apt can install packages.</p><pre tabindex="0"><code>hosts: web
 ___: true</code></pre><p class="hint">Hint: The keyword for privilege escalation.</p>

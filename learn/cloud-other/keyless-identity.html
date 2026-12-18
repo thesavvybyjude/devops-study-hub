@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Identity without passwords</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource; user-assigned is reusable). GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or instance. Scope permissions with RBAC or IAM roles at the smallest level (one resource group, one bucket). For CI/CD, use workload identity federation (OIDC): GitHub proves who it is with a short-lived token, and the cloud trusts it, so no long-lived key sits in repository secrets.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Give the app its own identity instead of a password. The cloud checks who the app is, so nothing secret is stored.</p></div>
+<div class="lead"><p>Prefer an identity attached to the workload over stored keys. Azure calls it a managed identity (system-assigned lives and dies with the resource; user-assigned is reusable). GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or instance. Scope permissions with RBAC or IAM roles at the smallest level (one resource group, one bucket). For CI/CD, use workload identity federation (OIDC): GitHub proves who it is with a short-lived token, and the cloud trusts it, so no long-lived key sits in repository secrets.</p>
+<!-- simple: Give the app its own identity instead of a password. The cloud checks who the app is, so nothing secret is stored. -->
+<!-- deep: Managed identities on Azure (system-assigned dies with the resource), service accounts and workload identity federation on GCP, roles on AWS. Prefer them to downloaded JSON keys. --></div>
 <p>Think of a hotel key card. A guest receives a card that opens one room and stops working at checkout, instead of being given a master key to keep for ever. Workload identity works the same way.</p>
 <p>Prefer an identity attached to the workload over stored passwords or keys. Azure calls it a <strong>managed identity</strong>: a system-assigned one lives and dies with its resource, while a user-assigned one is reusable. GCP attaches a service account to a Cloud Run service or VM. AWS attaches an IAM role to a Lambda or an instance. Grant permissions at the smallest scope, such as one resource group, one bucket or one secret.</p>
 <p>For CI/CD, use <strong>workload identity federation</strong>, which uses OpenID Connect (OIDC). Your GitHub Actions job proves who it is with a short lived token, and the cloud trusts that proof, so no long lived key is stored in repository secrets. You can restrict trust to one repository and branch. In the workflow, the permission id-token: write lets the job request that token.</p>
 <p>Use this pattern for every pipeline you build, and keep secrets in Key Vault, Secret Manager or Secrets Manager rather than in code, environment files or logs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Managed identities on Azure (system-assigned dies with the resource), service accounts and workload identity federation on GCP, roles on AWS. Prefer them to downloaded JSON keys.</p></div>
 <p class="flow"><b>The animation shows:</b> GitHub job → Short token → Cloud trust → Cloud Run → Stored JSON key. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Managed identity for a function</h3><p>Give the app an identity and read a secret from Key Vault without storing credentials.</p>
@@ -48,6 +52,16 @@ az role assignment create --assignee $PID \
 az functionapp config appsettings set -g lab-rg -n jude-hello-fn \
   --settings &quot;API_KEY=@Microsoft.KeyVault(SecretUri=https://&lt;vault&gt;.vault.azure.net/secrets/api-key/)&quot;
 </code></pre>
+<p><strong>Predict first.</strong> How does the function read a secret without a stored password? <details><summary>Check your prediction</summary>It authenticates to Key Vault with its managed identity. Not run here: needs Azure.</details></p>
+<p><strong>Trace it.</strong>
+1. Assign an identity.
+2. Grant it access to the vault.
+3. Reference the secret.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">az functionapp identity ___ -g lab-rg -n myapp
+</code></pre>
+<details><summary>Check the blanks</summary><code>assign</code></details>
 <h3>Keyless GitHub Actions to GCP (workload identity federation)</h3><p>Replaces a downloaded JSON key. Set up the pool and provider once, then the workflow gets a short-lived token.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/deploy.yml
 name: deploy
@@ -71,6 +85,17 @@ jobs:
           source: .
 </code></pre>
 <p>The same pattern works for Azure (<code>azure/login@v2</code> with <code>client-id</code>, <code>tenant-id</code>, <code>subscription-id</code> and a federated credential) and AWS (<code>aws-actions/configure-aws-credentials@v4</code> with <code>role-to-assume</code>).</p>
+<p><strong>Predict first.</strong> What replaces the downloaded JSON key? <details><summary>Check your prediction</summary>Workload identity federation: a short-lived token exchange. Not run here: needs GCP and GitHub.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a pool.
+2. Create a provider.
+3. Allow the repo.
+4. Authenticate in the workflow.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">permissions:
+  id-token: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>write</code></details>
 <h2>Try it</h2><p>Open a repository's Settings, Secrets and variables page and check that no service account key is stored there. Run az functionapp identity show on a function app to see its principal ID.</p>
 <h2>Exercise</h2><p>Allow the GitHub job to request an OIDC token.</p><pre tabindex="0"><code>permissions:
   id-token: ___</code></pre><p class="hint">Hint: The job must be allowed to create a token, not just read one.</p>

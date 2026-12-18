@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Post actions, quality gates and approvals</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>post { always | success | failure | unstable | aborted | changed | cleanup }</code> runs after the stages and is where notifications, test report publishing and workspace cleanup belong. A <strong>quality gate</strong> is a pass/fail check, such as SonarQube's verdict, that aborts the pipeline. The SonarQube verdict reaches Jenkins through a webhook from the Sonar server back to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code>, so without it the <code>waitForQualityGate</code> step hangs. An <code>input</code> step adds a manual approval, which is how <strong>continuous delivery</strong> (human approves release) differs from <strong>continuous deployment</strong> (fully automatic).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Post actions are the clean-up crew after the show: always, on success, on failure. A quality gate or an approval is a turnstile that holds the pipeline until someone or something says yes.</p></div>
+<div class="lead"><p><code>post { always | success | failure | unstable | aborted | changed | cleanup }</code> runs after the stages and is where notifications, test report publishing and workspace cleanup belong. A <strong>quality gate</strong> is a pass/fail check, such as SonarQube's verdict, that aborts the pipeline. The SonarQube verdict reaches Jenkins through a webhook from the Sonar server back to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code>, so without it the <code>waitForQualityGate</code> step hangs. An <code>input</code> step adds a manual approval, which is how <strong>continuous delivery</strong> (human approves release) differs from <strong>continuous deployment</strong> (fully automatic).</p>
+<!-- simple: Post actions are the clean-up crew after the show: always, on success, on failure. A quality gate or an approval is a turnstile that holds the pipeline until someone or something says yes. -->
+<!-- deep: <code>post { always | success | failure | unstable | cleanup }</code> runs after the stages for notifications and test reports. <code>input</code> pauses for a human. A quality gate stops the pipeline on a bad analysis. --></div>
 <p>Think of closing time at a shop. Whatever kind of day it was, someone locks up and sweeps. If sales were great, someone also tells the owner. If something broke, someone writes a report. The <code>post</code> block is closing time for your pipeline.</p>
 <p><code>post { always | success | failure | unstable | aborted | changed | cleanup }</code> runs after the stages, depending on the result. Put notifications, test report publishing and workspace cleanup here. For tests, <code>junit 'junit.xml'</code> publishes results so Jenkins can show trends, and running independent checks in a <code>parallel</code> block shortens the whole pipeline.</p>
 <p>A <strong>quality gate</strong> is a pass or fail check that can stop the pipeline. SonarQube's verdict is the typical one. The verdict reaches Jenkins through a webhook from the Sonar server to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code>. Without that webhook, <code>waitForQualityGate</code> waits forever, so wrap it in <code>timeout</code>.</p>
 <p>Place Gitleaks before Sonar and Trivy in the line. Gitleaks finds committed secrets, Sonar studies your source code, and Trivy checks dependencies and images. Slack alerts go in <code>post</code>, with the webhook URL stored as a secret.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>post { always | success | failure | unstable | cleanup }</code> runs after the stages for notifications and test reports. <code>input</code> pauses for a human. A quality gate stops the pipeline on a bad analysis.</p></div>
 <p class="flow"><b>The animation shows:</b> Gitleaks → Sonar gate → Push image → post failure → Slack alert. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Notifications with post and a Slack webhook</h3><p>The webhook URL is a secret (anyone holding it can post to your channel), so keep it in Secret text credentials.</p>
@@ -54,6 +58,16 @@
 }
 </code></pre>
 <p>With the Slack plugin installed you can instead write <code>slackSend(channel: '#ci', color: 'danger', message: "FAILED ${env.JOB_NAME} #${env.BUILD_NUMBER}")</code>.</p>
+<p><strong>Predict first.</strong> Why store the Slack webhook as secret text? <details><summary>Check your prediction</summary>Anyone holding the URL can post to your channel. Not run here: needs Jenkins and Slack.</details></p>
+<p><strong>Trace it.</strong>
+1. Store the webhook.
+2. Bind it in post.
+3. Send on success.
+4. Send on failure.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">withCredentials([string(credentialsId: 'slack-webhook', variable: '___')])
+</code></pre>
+<details><summary>Check the blanks</summary><code>HOOK</code> (any variable name)</details>
 <h3>Parallel stages and test reports</h3><p>Run independent checks side by side to shorten the pipeline, and publish JUnit results so Jenkins shows trends.</p>
 <pre tabindex="0"><code class="language-groovy">stage('Checks') {
   parallel {
@@ -68,6 +82,17 @@
 }
 </code></pre>
 <p>If any parallel branch fails the stage fails; <code>failFast true</code> inside the stage stops the others early.</p>
+<p><strong>Predict first.</strong> Why run checks in parallel? <details><summary>Check your prediction</summary>Independent checks side by side shorten the pipeline, and publishing JUnit results gives Jenkins test trends. Not run here: needs Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Define a parallel block.
+2. Run lint and tests.
+3. Publish JUnit results.
+4. Fail if any fails.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">stage('Checks') {
+  ___ {
+</code></pre>
+<details><summary>Check the blanks</summary><code>parallel</code></details>
 <h3>Secret scanning and SonarQube quality gate</h3><p>Gitleaks looks for committed secrets, Sonar finds bugs and vulnerabilities in code, and the gate stops the pipeline on a bad verdict.</p>
 <pre tabindex="0"><code class="language-groovy">stage('Gitleaks') {
   steps {
@@ -93,6 +118,16 @@ stage('Quality gate') {
 }
 </code></pre>
 <p>Run Sonar for free locally with <code>docker run -d --name sonar -p 9000:9000 sonarqube:lts-community</code> (default login admin/admin, you must change it; give Docker at least 4 GB RAM).</p>
+<p><strong>Predict first.</strong> What stops the pipeline after the Sonar analysis? <details><summary>Check your prediction</summary>The quality gate step waiting for the result and aborting on failure. Gitleaks fails the build on leaked secrets. Not run here: needs the tools.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan for secrets.
+2. Run the analysis.
+3. Wait for the gate.
+4. Abort if it fails.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">waitForQualityGate abortPipeline: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Add a post block with success and failure messages to your hello pipeline, then change a step to <code>sh 'exit 1'</code> and build. The console should print red and the build should end in FAILURE.</p>
 <h2>Exercise</h2><p>Run this block only when the build fails.</p><pre tabindex="0"><code>post { ___ { echo &#x27;red&#x27; } }</code></pre><p class="hint">Hint: It is the opposite of success.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/post-and-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Push versus pull delivery (GitOps hand-off)</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>In the old model Jenkins ran Ansible or <code>kubectl apply</code> to push changes to servers, which means Jenkins holds production credentials and cannot see drift. In the GitOps model Jenkins finishes CI by pushing an image and committing the new tag into a manifest repository. A controller inside the cluster (Argo CD or Flux) pulls from Git and makes the cluster match, even reverting hand edits. Result: no cluster credentials in Jenkins, an audit trail of every deploy in Git history, and clean rollbacks with <code>git revert</code>. Typical layout: repo A holds app code, Dockerfile and Jenkinsfile; repo B holds Kubernetes manifests or a Helm chart.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>In the old way Jenkins went out and changed servers itself. In the GitOps way it only updates a note in Git, and a separate agent in the cluster makes the change.</p></div>
+<div class="lead"><p>In the old model Jenkins ran Ansible or <code>kubectl apply</code> to push changes to servers, which means Jenkins holds production credentials and cannot see drift. In the GitOps model Jenkins finishes CI by pushing an image and committing the new tag into a manifest repository. A controller inside the cluster (Argo CD or Flux) pulls from Git and makes the cluster match, even reverting hand edits. Result: no cluster credentials in Jenkins, an audit trail of every deploy in Git history, and clean rollbacks with <code>git revert</code>. Typical layout: repo A holds app code, Dockerfile and Jenkinsfile; repo B holds Kubernetes manifests or a Helm chart.</p>
+<!-- simple: In the old way Jenkins went out and changed servers itself. In the GitOps way it only updates a note in Git, and a separate agent in the cluster makes the change. -->
+<!-- deep: Push delivery means Jenkins holds production credentials. In pull delivery Jenkins commits a new image tag to a manifest repo and Argo CD syncs the cluster, which reduces credential exposure and adds an audit trail. --></div>
 <p>Imagine two ways to restock a shop. In the push way, a delivery driver holds a key to every shop and loads the shelves himself. In the pull way, each shop has its own manager who checks the order sheet and restocks from the warehouse. If the driver loses his keys, every shop is at risk.</p>
 <p>In the old <strong>push</strong> model, Jenkins ran Ansible or <code>kubectl apply</code> against servers. That means Jenkins holds production credentials and cannot tell when someone has changed the cluster by hand.</p>
 <p>In the <strong>GitOps pull</strong> model, Jenkins finishes CI by pushing an image to the registry and committing the new tag into a manifest repository. A controller inside the cluster, such as Argo CD or Flux, pulls from Git and makes the cluster match, even reverting hand edits.</p>
@@ -66,6 +69,7 @@
 </tbody>
 </table>
 <p>A typical layout uses repo A for app code, Dockerfile and Jenkinsfile, and repo B for the Kubernetes manifests or Helm chart.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Push delivery means Jenkins holds production credentials. In pull delivery Jenkins commits a new image tag to a manifest repo and Argo CD syncs the cluster, which reduces credential exposure and adds an audit trail.</p></div>
 <p class="flow"><b>The animation shows:</b> Jenkins → Registry → Manifest repo → Argo CD → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build, scan and push an image with a local registry</h3><p>Free and offline: a local <code>registry:2</code> container replaces Docker Hub. The pipeline's Docker CLI talks to the host daemon, so <code>localhost:5000</code> resolves on the host.</p>
@@ -94,6 +98,16 @@
 }
 </code></pre>
 <p>Start the registry once with <code>docker run -d --name registry -p 5000:5000 --restart unless-stopped registry:2</code>.</p>
+<p><strong>Predict first.</strong> Why does localhost:5000 work as a registry name? <details><summary>Check your prediction</summary>The pipeline's Docker CLI talks to the host daemon, so localhost resolves on the host where the registry container runs. Not run here: needs Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Start registry:2.
+2. Build and tag for localhost:5000.
+3. Push.
+4. Pull to verify.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d -p ___:5000 --name registry registry:2
+</code></pre>
+<details><summary>Check the blanks</summary><code>5000</code></details>
 <h3>GitOps hand-off: bump the image tag in a manifest repo</h3><p>CI ends by committing the new tag; Argo CD does the deploy. Use a fine-grained token limited to the manifest repo.</p>
 <pre tabindex="0"><code class="language-groovy">stage('Update manifest') {
   steps {
@@ -112,6 +126,16 @@
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Why a fine-grained token limited to the manifest repo? <details><summary>Check your prediction</summary>If it leaks it can only change that one repo. CI commits the new tag and Argo CD deploys. Not run here: needs Git and a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Clone the manifest repo.
+2. Change the tag.
+3. Commit and push.
+4. Argo CD syncs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">sh 'git commit -am &quot;bump to $___&quot;'
+</code></pre>
+<details><summary>Check the blanks</summary><code>GIT_COMMIT</code></details>
 <h2>Try it</h2><p>Start a local registry with <code>docker run -d --name registry -p 5000:5000 registry:2</code>, push an image tagged localhost:5000/myapp:1, and run <code>curl -s http://localhost:5000/v2/myapp/tags/list</code>. The reply lists tag 1.</p>
 <h2>Exercise</h2><p>Undo a bad deploy by reversing the commit in the manifest repo.</p><pre tabindex="0"><code>git ___ &lt;commit&gt;</code></pre><p class="hint">Hint: It makes a new commit that cancels an old one.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/push-vs-pull">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

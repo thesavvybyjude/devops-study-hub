@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Desired state and the control loop</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Everything in Kubernetes is an <strong>object</strong> with a <code>spec</code> (what you want) and a <code>status</code> (what exists). A <strong>controller</strong> is a loop that compares the two and acts until they match. If you ask for 3 replicas and one pod dies, the loop notices 2 is not 3 and creates one more. Analogy: a thermostat. You set 21 degrees; it keeps heating or cooling without you pressing anything. This is why you edit YAML and re-apply instead of running commands one by one: the file is the single source of truth.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>You tell Kubernetes what you want, like ordering three of something. Controllers are loops that keep checking, and fix any difference between wanted and actual.</p></div>
+<div class="lead"><p>Everything in Kubernetes is an <strong>object</strong> with a <code>spec</code> (what you want) and a <code>status</code> (what exists). A <strong>controller</strong> is a loop that compares the two and acts until they match. If you ask for 3 replicas and one pod dies, the loop notices 2 is not 3 and creates one more. Analogy: a thermostat. You set 21 degrees; it keeps heating or cooling without you pressing anything. This is why you edit YAML and re-apply instead of running commands one by one: the file is the single source of truth.</p>
+<!-- simple: You tell Kubernetes what you want, like ordering three of something. Controllers are loops that keep checking, and fix any difference between wanted and actual. -->
+<!-- deep: Every object has a <code>spec</code> (desired) and <code>status</code> (observed). A controller watches and reconciles, creating or deleting things until status matches spec. This is why you declare, not command. --></div>
 <p>Think of a thermostat. You set the room to 21 degrees and walk away. The thermostat keeps checking the real temperature and switches the heater on or off until the two numbers match. Kubernetes works the same way.</p>
 <p>Every thing in the cluster is an <strong>object</strong>. Each object has a <code>spec</code>, which is what you want, and a <code>status</code>, which is what exists right now. A <strong>controller</strong> is a small loop that reads both, spots a difference and acts to close it. Then it checks again, forever.</p>
 <p>Suppose your spec says <code>replicas: 3</code> and one pod crashes. The status now says 2. The controller sees that 2 is not 3 and creates one more pod. Nobody typed a command and nobody was paged.</p>
 <p>This is why you work with YAML files and run <code>kubectl apply</code> again and again, instead of starting containers one by one. The file is the single source of truth. Change the file, apply it, and the controllers do the rest.</p>
 <p>Use this idea every time you work with Kubernetes: describe the end result, not the steps. If something drifts away from your file, the loop pulls it back.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Every object has a <code>spec</code> (desired) and <code>status</code> (observed). A controller watches and reconciles, creating or deleting things until status matches spec. This is why you declare, not command.</p></div>
 <p class="flow"><b>The animation shows:</b> deploy.yaml → Controller → Pod 1 → Pod 2 → Pod 3 → Replacement. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Declarative workflow: diff, dry-run, apply, prune</h3><p>Make the file the source of truth and validate before changing the cluster.</p>
@@ -47,6 +51,16 @@ kubectl get deploy web -o yaml                   # live object including status
 kubectl create deployment demo --image=nginx:1.27 --dry-run=client -o yaml &gt; demo.yaml   # generate YAML to edit
 kubectl explain deployment.spec.strategy         # built-in field documentation
 </code></pre>
+<p><strong>Predict first.</strong> What does server-side dry-run check? <details><summary>Check your prediction</summary>That the API server would accept the manifests, without changing anything; diff shows what would change. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. dry-run.
+2. diff.
+3. apply.
+4. prune.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -f k8s/ --dry-run=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>server</code></details>
 <h2>Try it</h2><p>Run <code>kubectl diff -f deploy.yaml</code> before applying a file. If it prints lines starting with + or -, that is the gap the controller is about to close.</p>
 <h2>Exercise</h2><p>Create or update the objects described in deploy.yaml.</p><pre tabindex="0"><code>kubectl ___ -f deploy.yaml</code></pre><p class="hint">Hint: The same verb works for the first run and for every later change.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/control-loop">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

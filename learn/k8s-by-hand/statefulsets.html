@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>StatefulSets and persistent data</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>StatefulSet</strong> runs pods that need a stable identity: names <code>db-0</code>, <code>db-1</code>, a headless Service that gives each pod a stable DNS name and a <code>volumeClaimTemplates</code> section that gives each pod its own PersistentVolumeClaim that survives restarts. Pods start and stop in order. Use one for a database or anything with local state, and remember that a StatefulSet running one database pod is not a backup strategy.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A StatefulSet is for pods with names that must stay the same and their own disk, like database members.</p></div>
+<div class="lead"><p>A <strong>StatefulSet</strong> runs pods that need a stable identity: names <code>db-0</code>, <code>db-1</code>, a headless Service that gives each pod a stable DNS name and a <code>volumeClaimTemplates</code> section that gives each pod its own PersistentVolumeClaim that survives restarts. Pods start and stop in order. Use one for a database or anything with local state, and remember that a StatefulSet running one database pod is not a backup strategy.</p>
+<!-- simple: A StatefulSet is for pods with names that must stay the same and their own disk, like database members. -->
+<!-- deep: Stable names (db-0, db-1), a headless Service for DNS per pod and a volume claim per pod. Ordered start and stop. --></div>
 <p>A <strong>StatefulSet</strong> runs pods that need a stable identity: names <code>db-0</code>, <code>db-1</code>, a headless Service that gives each pod a stable DNS name and a <code>volumeClaimTemplates</code> section that gives each pod its own PersistentVolumeClaim that survives restarts. Pods start and stop in order. Use one for a database or anything with local state, and remember that a StatefulSet running one database pod is not a backup strategy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Stable names (db-0, db-1), a headless Service for DNS per pod and a volume claim per pod. Ordered start and stop.</p></div>
 <p class="flow"><b>The animation shows:</b> StatefulSet → Pod db-0 → Volume claim. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a database in a StatefulSet</h3><p>A headless Service, a StatefulSet with its own volume per pod and a Secret for the password. Use this for learning, not as your production database design.</p>
@@ -98,6 +102,16 @@ kubectl delete pod db-0
 kubectl wait --for=condition=Ready pod/db-0 --timeout=120s
 kubectl exec db-0 -- psql -U postgres -c &quot;select * from t;&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Why does each database pod get its own volume? <details><summary>Check your prediction</summary>Each replica needs its own data that survives restarts, via volumeClaimTemplates. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Headless Service.
+2. StatefulSet.
+3. Secret for password.
+4. Check PVCs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">serviceName: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>db</code> (the headless Service name)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which StatefulSet field creates one volume per Pod?</p><pre tabindex="0"><code>___Templates</code></pre><p class="hint">Hint: volumeClaimTemplates.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/statefulsets">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

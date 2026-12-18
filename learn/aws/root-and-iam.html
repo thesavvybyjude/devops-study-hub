@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>The account, root user and IAM</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The <strong>root user</strong> (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then stop using it. Day to day you use <strong>IAM</strong> (Identity and Access Management): <strong>users</strong> (people or, legacy, machines), <strong>groups</strong> (sets of users), <strong>roles</strong> (an identity that is assumed temporarily, with no password or permanent keys) and <strong>policies</strong> (JSON documents that allow or deny actions). Current best practice for humans is <strong>IAM Identity Center</strong> (SSO) which hands out short-lived credentials; for machines it is roles. Attach policies to groups and roles, not to individual users. Example: a developer group gets EC2 only, QA gets read-only S3.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The root user is the master key to the whole building. Lock it away with MFA and use ordinary staff accounts for daily work.</p></div>
+<div class="lead"><p>The <strong>root user</strong> (the email you signed up with) can do everything including closing the account. Enable MFA on it, never create access keys for it, and then stop using it. Day to day you use <strong>IAM</strong> (Identity and Access Management): <strong>users</strong> (people or, legacy, machines), <strong>groups</strong> (sets of users), <strong>roles</strong> (an identity that is assumed temporarily, with no password or permanent keys) and <strong>policies</strong> (JSON documents that allow or deny actions). Current best practice for humans is <strong>IAM Identity Center</strong> (SSO) which hands out short-lived credentials; for machines it is roles. Attach policies to groups and roles, not to individual users. Example: a developer group gets EC2 only, QA gets read-only S3.</p>
+<!-- simple: The root user is the master key to the whole building. Lock it away with MFA and use ordinary staff accounts for daily work. -->
+<!-- deep: Root can do everything including closing the account. Enable MFA, create no access keys for it, and use IAM Identity Center or IAM users and roles for daily tasks. --></div>
 <p>The root user is like the master key to a whole building: it opens every door, including the one that closes the business down. You keep it in a safe, lock it with a second factor, and use a lesser key for daily work.</p>
 <p>The root user is the email address you signed up with. Turn on MFA for it straight away, never create access keys for it, and then stop using it except for the few tasks only root can do.</p>
 <p>For everyday work you use <strong>IAM</strong>, which has four building blocks:</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>Current best practice for people is <strong>IAM Identity Center</strong> (single sign-on), which hands out short-lived credentials. For machines and services, use roles. Attach policies to groups and roles, not to single users, so permissions are easy to review. For example, a developers group gets EC2 only, while QA gets read-only S3.</p>
 <p>If you must create an IAM user with a key for a throwaway lab, treat it like a loan: rotate it, and delete it when the demo is over.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Root can do everything including closing the account. Enable MFA, create no access keys for it, and use IAM Identity Center or IAM users and roles for daily tasks.</p></div>
 <p class="flow"><b>The animation shows:</b> You → Root user → Identity Center → AWS CLI → AWS account. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install AWS CLI v2 on Ubuntu</h3><p>The CLI is how you script everything. Use the v2 installer, not the old <code>pip install awscli</code> from some tutorials.</p>
@@ -51,12 +55,32 @@ unzip -q awscliv2.zip                 # sudo apt install unzip if missing
 sudo ./aws/install                    # installs to /usr/local/aws-cli
 aws --version                         # expect aws-cli/2.x
 </code></pre>
+<p><strong>Predict first.</strong> Why use the v2 installer rather than <code>pip install awscli</code>? <details><summary>Check your prediction</summary>v2 is the maintained version, installed from AWS's own bundle. Not run here: it needs network access to AWS and root.</details></p>
+<p><strong>Trace it.</strong>
+1. Download the installer.
+2. Unzip.
+3. Run install.
+4. Check aws --version.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>--version</code></details>
 <h3>Sign in without long-lived keys (IAM Identity Center)</h3><p>Use SSO for your own CLI access so credentials expire. Set up Identity Center in the console first, then:</p>
 <pre tabindex="0"><code class="language-bash">aws configure sso                     # prompts: start URL, region, account, role; names the profile
 aws sso login --profile dev           # opens browser, caches a short-lived token
 aws sts get-caller-identity --profile dev     # shows account ID and role ARN you are using
 export AWS_PROFILE=dev                # make this profile the default for the shell
 </code></pre>
+<p><strong>Predict first.</strong> Why prefer SSO over an access key for your own CLI? <details><summary>Check your prediction</summary>SSO credentials expire, so a leaked laptop does not hold a permanent key. Not run here: it needs an AWS account.</details></p>
+<p><strong>Trace it.</strong>
+1. Set up Identity Center.
+2. Configure an SSO profile.
+3. Log in.
+4. Use the profile.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws configure ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sso</code></details>
 <h3>Classic credentials (lab only) and profiles</h3><p>If you must use an access key (a throwaway lab user), keep it in a named profile and rotate it. Never use root keys.</p>
 <pre tabindex="0"><code class="language-bash">aws configure --profile lab           # access key id, secret, default region, output json
 cat ~/.aws/config                     # region and output live here
@@ -64,6 +88,16 @@ chmod 600 ~/.aws/credentials          # secret lives here, plain text, so lock i
 aws s3 ls --profile lab               # use a profile per command
 aws iam list-access-keys --user-name labuser    # audit keys; delete unused ones
 </code></pre>
+<p><strong>Predict first.</strong> Where does a lab access key go, and what must you never use? <details><summary>Check your prediction</summary>In a named profile, rotated, and never root keys. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a throwaway user.
+2. Configure a named profile.
+3. Use --profile.
+4. Rotate.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws configure --profile ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>lab</code></details>
 <h2>Try it</h2><p>Run <code>aws sts get-caller-identity</code>. It worked if you see your account ID and an ARN that does not end in <code>:root</code>.</p>
 <h2>Exercise</h2><p>Check which account and identity your dev profile is using.</p><pre tabindex="0"><code>aws sts ___ --profile dev</code></pre><p class="hint">Hint: It asks STS who the caller is.</p>
 <p class="cta"><a class="btn" href="../../#aws/root-and-iam">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

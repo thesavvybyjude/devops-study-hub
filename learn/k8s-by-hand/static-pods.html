@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Static pods and how the control plane starts</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Static pods are started from files on the node itself, which is how the control plane starts before there is an API server.</p></div>
 <div class="lead"><p>A <strong>static pod</strong> is defined by a YAML file in a folder on the node, <code>/etc/kubernetes/manifests</code> by default, and is run by the kubelet itself with no help from the API server. <code>kubeadm</code> writes manifests for <code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code> and <code>etcd</code> there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with <code>kubectl</code>.</p>
-<p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p></div>
+<p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p>
+<!-- simple: Static pods are started from files on the node itself, which is how the control plane starts before there is an API server. -->
+<!-- deep: The kubelet runs manifests from <code>/etc/kubernetes/manifests</code> and creates mirror pods in the API. kubeadm runs apiserver, controller-manager, scheduler and etcd this way. --></div>
 <p>A <strong>static pod</strong> is defined by a YAML file in a folder on the node, <code>/etc/kubernetes/manifests</code> by default, and is run by the kubelet itself with no help from the API server. <code>kubeadm</code> writes manifests for <code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code> and <code>etcd</code> there. The kubelet starts them, and then it registers read-only "mirror pods" in the API so you can see them with <code>kubectl</code>.</p>
 <p>Two consequences matter. To change a control plane flag you edit the manifest file, not a Deployment, and the kubelet restarts the pod. And if you move a manifest out of the folder, the component stops.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The kubelet runs manifests from <code>/etc/kubernetes/manifests</code> and creates mirror pods in the API. kubeadm runs apiserver, controller-manager, scheduler and etcd this way.</p></div>
 <p class="flow"><b>The animation shows:</b> Manifest file → Kubelet → Control plane pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Look at the static pods and the certificates</h3><p>See the files the kubelet runs, the mirror pods in the API and the certificate dates.</p>
@@ -44,6 +48,16 @@ sudo kubeadm certs check-expiration
 sudo ls /etc/kubernetes/pki /etc/kubernetes/pki/etcd
 sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -dates
 </code></pre>
+<p><strong>Predict first.</strong> Where do static pod manifests live? <details><summary>Check your prediction</summary><code>/etc/kubernetes/manifests</code>, and the certificates in <code>/etc/kubernetes/pki</code>. Not run here: needs a control plane node.</details></p>
+<p><strong>Trace it.</strong>
+1. List manifests.
+2. List mirror pods.
+3. Check certificates.
+4. Read dates.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo kubeadm certs ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>check-expiration</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which folder holds static pod manifests?</p><pre tabindex="0"><code>ls /etc/kubernetes/___</code></pre><p class="hint">Hint: Plural.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/static-pods">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

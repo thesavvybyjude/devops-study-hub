@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Configuration management and idempotency</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Configuration management is a checklist that fixes only what is wrong. If the right software is already installed, the step does nothing. That safe repeatability is idempotency.</p></div>
 <div class="lead"><p>CM keeps many servers in the same declared state. The key property is <strong>idempotency</strong>: running the same automation once or ten times gives the same end result, and the tool only does the steps still needed. Analogy: a thermostat. You say "21 degrees"; it heats only if the room is colder. A shell script saying "append this line to a file" breaks that rule (the line is added every run); the Ansible <code>lineinfile</code> module checks first.</p>
 <p>Tiny example: <code>state: present</code> on a package means "make sure it is installed". If it already is, the task reports <code>ok</code>, not <code>changed</code>.</p>
-<p>Related ideas: <strong>configuration drift</strong> (servers slowly diverging because of hand edits), <strong>snowflake servers</strong> (unique, unrepeatable machines), and <strong>convergence</strong> (moving a system from wherever it is toward the desired state, as opposed to rebuilding from blank).</p></div>
+<p>Related ideas: <strong>configuration drift</strong> (servers slowly diverging because of hand edits), <strong>snowflake servers</strong> (unique, unrepeatable machines), and <strong>convergence</strong> (moving a system from wherever it is toward the desired state, as opposed to rebuilding from blank).</p>
+<!-- simple: Configuration management is a checklist that fixes only what is wrong. If the right software is already installed, the step does nothing. That safe repeatability is idempotency. -->
+<!-- deep: CM keeps many servers in a declared state. Idempotent modules change only when needed, so a second run reports <code>changed=0</code>. Beware raw <code>command</code> and <code>shell</code> tasks, which are not idempotent unless guarded. --></div>
 <p>Think of a thermostat. You set it to 21 degrees and walk away. If the room is already warm, it does nothing. If the room is cold, it heats until it reaches 21. You never tell it how many minutes to run. You only describe the end state.</p>
 <p>Configuration management (CM) works the same way for servers. You describe what should be true: nginx installed, a user present, a file with certain content. The tool looks at the machine and does only the steps still needed. That property is called <strong>idempotency</strong>: run the automation once or ten times and the end result is identical.</p>
 <p>A plain shell script that appends a line to a file is not idempotent, because the line is added again on every run. Ansible's <code>lineinfile</code> module checks first, so the line exists exactly once.</p>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>Use CM whenever you have more than one server, or one server you might need to rebuild.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CM keeps many servers in a declared state. Idempotent modules change only when needed, so a second run reports <code>changed=0</code>. Beware raw <code>command</code> and <code>shell</code> tasks, which are not idempotent unless guarded.</p></div>
 <p class="flow"><b>The animation shows:</b> Playbook → Server → Recap → Hand edit. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Ansible on Ubuntu</h3><p>The distro package is fine for learning; use pipx for the newest version.</p>
@@ -71,6 +75,16 @@ pipx install --include-deps ansible                # full ansible package
 ansible --version                                  # shows version, config file, python
 pip install ansible-lint 2&gt;/dev/null || pipx install ansible-lint   # linter used later
 </code></pre>
+<p><strong>Predict first.</strong> When would you use pipx instead of apt? <details><summary>Check your prediction</summary>When you want the newest version, since the distro package can lag. Not run here: it needs root and network access.</details></p>
+<p><strong>Trace it.</strong>
+1. Update apt.
+2. Install the package.
+3. Check the version.
+4. Or use pipx.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ansible ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>--version</code></details>
 <h2>Try it</h2><p>Run <code>sudo apt update &amp;&amp; sudo apt install -y ansible</code>, then <code>ansible --version</code>. If you see a version number and a config file line, Ansible is ready.</p>
 <h2>Exercise</h2><p>Make sure nginx is installed, and report ok if it already is.</p><pre tabindex="0"><code>ansible.builtin.apt: { name: nginx, state: ___ }</code></pre><p class="hint">Hint: It means: make sure it exists.</p>
 <p class="cta"><a class="btn" href="../../#ansible/idempotency">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

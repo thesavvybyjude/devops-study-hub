@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Pin and verify what you pull</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>latest</code> moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust builds pin to the <strong>digest</strong> (<code>image@sha256:...</code>), which cannot change. Prefer official or verified-publisher images, read the Dockerfile of anything unfamiliar, check layers with <code>dive</code> or <code>docker history</code>, and scan before you trust. Keep a small set of approved base images and rebuild them on a schedule, because new CVEs appear against old images even when you change nothing.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>'latest' is a moving target. A version tag is a name that can still be re-pointed. A digest is the fingerprint of the exact contents, which cannot change.</p></div>
+<div class="lead"><p><code>latest</code> moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust builds pin to the <strong>digest</strong> (<code>image@sha256:...</code>), which cannot change. Prefer official or verified-publisher images, read the Dockerfile of anything unfamiliar, check layers with <code>dive</code> or <code>docker history</code>, and scan before you trust. Keep a small set of approved base images and rebuild them on a schedule, because new CVEs appear against old images even when you change nothing.</p>
+<!-- simple: 'latest' is a moving target. A version tag is a name that can still be re-pointed. A digest is the fingerprint of the exact contents, which cannot change. -->
+<!-- deep: Pin to a version tag for readability and to the digest (<code>image@sha256:...</code>) for high-trust builds. Update pins deliberately with a bot so updates are reviewed. --></div>
 <p>Ordering "the daily special" is fun, but if you need the same meal every time, you order dish number 12 by name. The word <code>latest</code> is the daily special. It changes without warning.</p>
 <p>When a Dockerfile says <code>FROM node:latest</code>, two builds on two days can give two different images. A new vulnerability, or even a malicious update, can arrive without anyone noticing.</p>
 <p>Here is how pinning gets stronger:</p>
@@ -60,6 +63,7 @@
 <p>Also verify what you pull. Prefer official or verified publisher images. Read the Dockerfile of anything unfamiliar. Look inside with <code>docker history</code> or <code>dive</code>. Scan before you trust.</p>
 <p>Finally, keep a short approved list of base images and rebuild them on a schedule. New vulnerabilities appear against old images even when you change nothing.</p>
 <p>Use tags while learning, and digests when the image will run in production.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pin to a version tag for readability and to the digest (<code>image@sha256:...</code>) for high-trust builds. Update pins deliberately with a bot so updates are reviewed.</p></div>
 <p class="flow"><b>The animation shows:</b> node:latest → node@sha256 → Registry → New content → Exact content. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pin a base image by digest</h3><p>Use for production builds so the base cannot change under you.</p>
@@ -69,12 +73,32 @@ docker inspect --format '{{index .RepoDigests 0}}' node:22-slim   # prints node@
 # let Dependabot or Renovate open PRs to bump it when a new digest ships
 docker buildx imagetools inspect node:22-slim                      # shows digests per platform
 </code></pre>
+<p><strong>Predict first.</strong> What does pinning by digest guarantee? <details><summary>Check your prediction</summary>That the base image content cannot change under you, unlike a tag. Not run here: it needs Docker and a registry.</details></p>
+<p><strong>Trace it.</strong>
+1. Pull the image.
+2. Read its repo digest.
+3. Put it after the tag in FROM.
+4. Update with a bot.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker inspect --format '{{index .___ 0}}' node:22-slim
+</code></pre>
+<details><summary>Check the blanks</summary><code>RepoDigests</code></details>
 <h3>Inspect layers and audit a third-party image</h3><p>Use before you trust an unfamiliar image.</p>
 <pre tabindex="0"><code class="language-bash">docker history --no-trunc nginx:1.27 | head -20        # every Dockerfile step, including ARG and ENV values
 dive nginx:1.27                                        # interactive layer explorer (install the binary from its releases page)
 # red flags: useradd + sudoers, curl|sh, unknown binaries, ports you did not expect, unpinned base
 </code></pre>
 <p>Prefer the installed <code>dive</code> binary over running dive as a container: the container version needs the Docker socket mounted, which this lesson tells you to avoid.</p>
+<p><strong>Predict first.</strong> Where do ARG and ENV values appear for a third-party image? <details><summary>Check your prediction</summary>In the output of <code>docker history --no-trunc</code>, so check them before trusting an image. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Read the history.
+2. Browse layers with dive.
+3. Look for secrets.
+4. Decide whether to trust it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker history --no-___ nginx:1.27 | head -20
+</code></pre>
+<details><summary>Check the blanks</summary><code>trunc</code></details>
 <h2>Try it</h2><p>Run <code>docker pull node:22-slim</code> and then <code>docker inspect --format '{{index .RepoDigests 0}}' node:22-slim</code>. If you see a name followed by <code>@sha256:</code> and a long hash, you have found the digest.</p>
 <h2>Exercise</h2><p>Fill in the separator that pins a Dockerfile base image to a digest.</p><pre tabindex="0"><code>FROM node:22-slim___sha256:&lt;digest&gt;</code></pre><p class="hint">Hint: It is the same symbol used in email addresses.</p>
 <p class="cta"><a class="btn" href="../../#container-security/pin-and-verify">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

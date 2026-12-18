@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>The Docker daemon and socket are root</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code> (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why <strong>adding a user to the <code>docker</code> group is equivalent to giving them root</strong>, why <strong>mounting the socket into a container is almost never acceptable</strong> (a classic CI shortcut), and why the plain-text API port <strong>2375 must never be exposed</strong>. If remote access is needed use an SSH context (<code>docker context create ... host=ssh://user@host</code>) or TLS with client certificates on <strong>2376</strong>, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The Docker socket is the master control panel. Whoever can press its buttons can start a container with the host's disk mounted, which means they are root on the host.</p></div>
+<div class="lead"><p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code> (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why <strong>adding a user to the <code>docker</code> group is equivalent to giving them root</strong>, why <strong>mounting the socket into a container is almost never acceptable</strong> (a classic CI shortcut), and why the plain-text API port <strong>2375 must never be exposed</strong>. If remote access is needed use an SSH context (<code>docker context create ... host=ssh://user@host</code>) or TLS with client certificates on <strong>2376</strong>, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.</p>
+<!-- simple: The Docker socket is the master control panel. Whoever can press its buttons can start a container with the host's disk mounted, which means they are root on the host. -->
+<!-- deep: Access to <code>/var/run/docker.sock</code> equals root. Never mount it into containers, never expose the daemon on TCP without TLS, limit the docker group, and consider rootless mode. --></div>
 <p>Imagine a hotel desk clerk who will cut a master key for anyone who asks politely. You do not need to be the manager. You only need to reach the desk.</p>
 <p>The Docker client talks to the daemon through <code>/var/run/docker.sock</code>, a Unix socket, or through a TCP port. The daemon runs as root. Anyone who can use that socket can start a container with the whole host filesystem mounted, which is the same as being root on the host.</p>
 <p>Three rules follow from that:</p>
@@ -42,6 +45,7 @@
 <p>For CI builds, prefer daemonless or rootless builders such as Kaniko, Buildah or rootless BuildKit, instead of a shared privileged daemon.</p>
 <p>You can measure your host against the CIS Docker Benchmark with Docker Bench for Security, which prints PASS, WARN and INFO lines.</p>
 <p>Use SSH contexts for remote work, keep the daemon off the network, and treat group membership as a privileged decision.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Access to <code>/var/run/docker.sock</code> equals root. Never mount it into containers, never expose the daemon on TCP without TLS, limit the docker group, and consider rootless mode.</p></div>
 <p class="flow"><b>The animation shows:</b> CI container → docker.sock → Docker daemon → Host files → SSH context. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Docker daemon hardening on Ubuntu</h3><p>Host-level settings; always keep the daemon off the network.</p>
@@ -61,11 +65,32 @@ docker context create prod --docker &quot;host=ssh://deploy@203.0.113.10&quot;
 docker --context prod ps
 # ufw does not control published Docker ports by default; bind to 127.0.0.1 or put a reverse proxy in front
 </code></pre>
+<p><strong>Predict first.</strong> Why keep the daemon off the network? <details><summary>Check your prediction</summary>A reachable Docker API is remote root. daemon.json can also set no-new-privileges and log options. Not run here: it edits system files and needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. Create /etc/docker.
+2. Write daemon.json.
+3. Restart the daemon.
+4. Check docker info.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo mkdir -p /etc/docker
+sudo tee /etc/docker/___ &gt;/dev/null &lt;&lt;'EOF'
+</code></pre>
+<details><summary>Check the blanks</summary><code>daemon.json</code></details>
 <h3>Docker Bench for Security (CIS check of a host)</h3><p>Benchmark your own machine against CIS recommendations.</p>
 <pre tabindex="0"><code class="language-bash">git clone https://github.com/docker/docker-bench-security.git
 cd docker-bench-security &amp;&amp; sudo sh docker-bench-security.sh   # PASS, WARN, INFO lines per CIS item
 # read WARN lines first; fix, rerun, and keep the result as evidence
 </code></pre>
+<p><strong>Predict first.</strong> What do PASS, WARN and INFO lines in Docker Bench mean? <details><summary>Check your prediction</summary>Each CIS item is checked: PASS is met, WARN needs attention, INFO is informational. Not run here: it needs Docker on a host and network access to clone.</details></p>
+<p><strong>Trace it.</strong>
+1. Clone the benchmark.
+2. Run it as root.
+3. Read WARN lines.
+4. Fix and rerun.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git clone https://github.com/docker/___.git
+</code></pre>
+<details><summary>Check the blanks</summary><code>docker-bench-security</code></details>
 <h2>Try it</h2><p>Run <code>ss -tlnp | grep -E ':2375|:2376' || echo "daemon not listening on TCP: good"</code>. If you see the message with the word good, your daemon is not reachable over the network.</p>
 <h2>Exercise</h2><p>Which port is the unauthenticated plain-text Docker API that must never be exposed?</p><pre tabindex="0"><code>Never expose port ___ on the Docker daemon.</code></pre><p class="hint">Hint: The TLS version is one number higher, at 2376.</p>
 <p class="cta"><a class="btn" href="../../#container-security/daemon-and-socket">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

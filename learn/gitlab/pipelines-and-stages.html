@@ -30,17 +30,21 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Pipeline, stages and jobs</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A pipeline is an assembly line. Stages are the stations in order, and jobs are the tasks at each station. Tasks at the same station run side by side.</p></div>
 <div class="lead"><p>A pipeline is the whole run triggered by an event such as a push. It is made of jobs, and jobs are grouped into stages. Stages run one after another; jobs inside the same stage run in parallel. If any job fails, later stages do not start. Think of a laptop factory: case, mainboard and keyboard are fitted at the same time (one stage), then quality assurance, then boxing, then shipping. A job with no <code>stage:</code> key lands in the <code>test</code> stage by default, which can surprise you.</p>
 <pre tabindex="0"><code class="language-yaml">stages: [build, test, deploy]
 build app:
   stage: build
   script: [echo &quot;building&quot;]
-</code></pre></div>
+</code></pre>
+<!-- simple: A pipeline is an assembly line. Stages are the stations in order, and jobs are the tasks at each station. Tasks at the same station run side by side. -->
+<!-- deep: A pipeline is the whole run triggered by an event. Jobs belong to stages, stages run one after another and jobs in a stage run in parallel. If a job fails, later stages normally do not run. --></div>
 <p>Picture a laptop factory. The case, the mainboard and the keyboard are fitted at the same time by different workers. Only when all three are done does the laptop move to quality checking, and only after that does it get boxed and shipped. A GitLab pipeline works the same way.</p>
 <p>A <strong>pipeline</strong> is one whole run, started by an event such as a push or a merge request. Inside it, the work is split into <strong>jobs</strong>, and jobs are grouped into <strong>stages</strong>. GitLab runs the stages in the order you list them. Jobs that share a stage run at the same moment, as long as runners are free. The next stage starts only when every job in the current stage has passed.</p>
 <p>This gives you a safety net. If a test job fails, the deploy stage never starts, so broken code cannot ship. It also gives you speed: lint and unit tests can run side by side instead of one after the other.</p>
 <p>One trap catches almost everyone. A job with no <code>stage:</code> key is placed in the <code>test</code> stage by default. If you forget the key on a build job, it may run next to your tests instead of before them.</p>
 <p>Use stages whenever one piece of work truly depends on the finished result of another, such as build before test and test before deploy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A pipeline is the whole run triggered by an event. Jobs belong to stages, stages run one after another and jobs in a stage run in parallel. If a job fails, later stages normally do not run.</p></div>
 <p class="flow"><b>The animation shows:</b> Push → Build → Lint → Unit tests → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Minimal first pipeline (assembly line)</h3><p>Use this to learn jobs, stages and artifacts without any real app. Commit it as <code>.gitlab-ci.yml</code>.</p>
@@ -67,6 +71,16 @@ test laptop:
     - test -f build/$BUILD_FILE_NAME           # fails if the file is missing
     - grep &quot;Mainboard&quot; build/$BUILD_FILE_NAME  # exit 1 if text not found
 </code></pre>
+<p><strong>Predict first.</strong> In which order do the jobs run? <details><summary>Check your prediction</summary>Stages run in the order listed and jobs in the same stage run in parallel. Not run here: it needs a GitLab project and runner.</details></p>
+<p><strong>Trace it.</strong>
+1. Define stages.
+2. Add a build job that makes an artifact.
+3. Add a test job.
+4. Check the pipeline view.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">stages: [build, ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>test</code></details>
 <h2>Try it</h2><p>Create a new folder, add a <code>.gitlab-ci.yml</code> with <code>stages: [build, test]</code> and one job in each stage, and push it to a private GitLab project. Open Build &gt; Pipelines and check that you see two stages with a green tick on each.</p>
 <h2>Exercise</h2><p>Name the middle stage. GitLab also uses it as the default stage for jobs without a stage key.</p><pre tabindex="0"><code>stages: [build, ___, deploy]</code></pre><p class="hint">Hint: It is where checks usually happen.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/pipelines-and-stages">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

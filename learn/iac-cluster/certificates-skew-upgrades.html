@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Certificate lifetimes, version skew and upgrades, as code</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with <code>serial: 1</code>, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run <code>kubeadm certs check-expiration</code> as a task and fail the play if a certificate has less than thirty days left.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Upgrades are the same careful steps, one node at a time, written as a playbook. Certificates have lifetimes and versions can only differ by so much.</p></div>
+<div class="lead"><p>The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with <code>serial: 1</code>, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run <code>kubeadm certs check-expiration</code> as a task and fail the play if a certificate has less than thirty days left.</p>
+<!-- simple: Upgrades are the same careful steps, one node at a time, written as a playbook. Certificates have lifetimes and versions can only differ by so much. -->
+<!-- deep: A playbook with <code>serial: 1</code> drains, upgrades and uncordons each node. Respect version skew limits between control plane and kubelets, and renew certificates before they expire. --></div>
 <p>The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with <code>serial: 1</code>, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run <code>kubeadm certs check-expiration</code> as a task and fail the play if a certificate has less than thirty days left.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A playbook with <code>serial: 1</code> drains, upgrades and uncordons each node. Respect version skew limits between control plane and kubelets, and renew certificates before they expire.</p></div>
 <p class="flow"><b>The animation shows:</b> Cert expiry → Version skew rules → Upgrade playbook. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Kubernetes certificates created by kubeadm expire after about how many year(s) by default?</p><pre tabindex="0"><code>default lifetime: ___ year</code></pre><p class="hint">Hint: Check with kubeadm certs check-expiration.</p>

@@ -6,6 +6,7 @@ order: 13
 level: intermediate
 time: 10h
 summary: Write a .gitlab-ci.yml that builds, tests, scans and deploys your app on every push, then see how the same ideas look in Jenkins, Azure Pipelines and GitHub Actions.
+clear: true
 ---
 ## Overview
 GitLab CI/CD is the pipeline engine built into GitLab. You describe your pipeline in one YAML file named `.gitlab-ci.yml` at the root of the repository. The GitLab server reads it, splits it into jobs, and hands each job to a worker called a runner. The runner starts a fresh container, checks out your code, runs your shell commands, reports the result, and throws the container away. Because the pipeline definition lives next to the code, it is versioned, reviewed in merge requests and rebuilt from scratch anywhere.
@@ -15,6 +16,14 @@ In the DevOps pipeline this sits between version control and deployment. A push 
 After this lesson you will be able to write a multi-stage pipeline from scratch, pass files between jobs with artifacts, speed it up with caching and `needs`, deploy with manual approval to staging and production environments, build and push Docker images, add free security scanning, register your own runner on Ubuntu, and translate a pipeline between GitLab CI, Jenkins, Azure Pipelines and GitHub Actions.
 
 Study note: the course videos behind this lesson use older versions (Node 16, Docker 20.10, registration tokens for runners). This lesson uses current practice: newer image tags, `rules:` instead of `only/except`, and runner authentication tokens.
+
+**You will be able to:**
+- Read and write a .gitlab-ci.yml with stages, jobs, artifacts, cache, variables and rules.
+- Explain runners and executors, and build and push an image to the GitLab registry.
+- Add security scanning to a pipeline and protect runners and secrets.
+- Map GitLab CI ideas to Jenkins, Azure Pipelines and GitHub Actions.
+
+**Before you start:** You know CI/CD basics ([CI/CD](#cicd)), YAML and Git branches ([Git](#git)).
 
 ## Why it matters
 **Before:** a developer builds on their laptop, copies files to the server by hand, and forgets one step. Tests run "when someone remembers". A broken change lands on main and the whole team is blocked. Nobody knows which version is live, and the deploy credentials sit in somebody's shell history.
@@ -50,17 +59,32 @@ build app:
   script: [echo "building"]
 ```
 
+<!-- simple: A pipeline is an assembly line. Stages are the stations in order, and jobs are the tasks at each station. Tasks at the same station run side by side. -->
+<!-- deep: A pipeline is the whole run triggered by an event. Jobs belong to stages, stages run one after another and jobs in a stage run in parallel. If a job fails, later stages normally do not run. -->
+
 ### The `.gitlab-ci.yml` file and YAML basics
 The file must be named exactly `.gitlab-ci.yml` and sit at the repository root, or no pipeline is created. YAML uses indentation for structure, `key: value` for mappings and `- ` (dash then a space) for list items. Job names are free text; keys like `stage`, `script`, `image` and `rules` are reserved and cannot be renamed. YAML is a superset of JSON, so `[a, b]` is a valid list. Use the CI Lint tool (CI/CD > Editor > Validate) before committing.
+
+<!-- simple: The pipeline file has an exact name and place, and YAML cares about indentation like Python does. -->
+<!-- deep: <code>.gitlab-ci.yml</code> at the repository root, or no pipeline is created. YAML uses spaces (never tabs), colons for keys and dashes for lists. A lint tool catches mistakes before you push. -->
 
 ### Jobs are shell commands and exit codes
 A job is a list of shell commands in `script:`. Each command returns an exit code: 0 means success, 1-255 means failure. The first failing command stops the job and marks it red. This is why `test -f build/app.txt` or `grep "text" file` make real tests: they fail the job when the check fails. A test that can never fail is useless, so break it on purpose once to see it go red. When debugging, read the log top-down and find the last command that ran.
 
+<!-- simple: A job is a list of commands. The first command that fails stops the job and marks it red. -->
+<!-- deep: Each command in <code>script:</code> returns an exit code: 0 passes and 1 to 255 fails. The job fails on the first non-zero code. Background servers must be started carefully so the job does not hang. -->
+
 ### Runners and executors
 GitLab the server only orchestrates; runners execute. gitlab.com provides shared runners (free minutes, limited per month on the free plan, and new accounts may need identity verification because free minutes were abused for crypto mining). You can also install your own runner, called a specific or project/group/instance runner. The executor decides how a job runs: `docker` (a fresh container per job, the usual choice), `shell` (directly on the host, risky), `kubernetes`, or `docker-autoscaler`. Each job starts a clean container from `image:`, so files from earlier jobs disappear unless you declare artifacts.
 
+<!-- simple: GitLab the website plans the work. A runner is the worker that does it, and the executor is the way it works (shell or Docker). -->
+<!-- deep: gitlab.com offers shared runners with limited free minutes. Your own runner uses an executor such as docker or shell. Runners register with an authentication token (registration tokens are deprecated). -->
+
 ### Images, services and pinned versions
 `image:` names the container your script runs in, for example `node:22-alpine`. `services:` starts sidecar containers on the same network, reachable by hostname; `alias:` gives the hostname. Always pin a version tag and avoid `latest`, because unannounced upstream changes break pipelines. Prefer `-alpine` or `-slim` variants: `node` full images are hundreds of MB while alpine variants are far smaller, so jobs start faster. If a command is "not found" (for example `yarn` on a bare alpine image), you picked an image that lacks the tool.
+
+<!-- simple: The image is the toolbox the job opens. Services are neighbours on the same table, like a database. -->
+<!-- deep: <code>image:</code> names the container the script runs in, <code>services:</code> starts sidecar containers on the same network. Pin versions, as <code>latest</code> changes silently. -->
 
 ### Artifacts and cache
 Artifacts are job outputs that GitLab stores and passes to later-stage jobs; you can also download them from the job page. Use them for build results (`dist/`, `build/`) and reports. Cache is different: it keeps downloaded dependencies (like `node_modules` or the npm cache) between pipelines to save time, and is best-effort, not guaranteed. Rule of thumb: artifact = "result I need later in this pipeline", cache = "speed-up I would like next pipeline".
@@ -69,8 +93,14 @@ artifacts: { paths: [dist], expire_in: 1 week }
 cache: { key: { files: [package-lock.json] }, paths: [.npm] }
 ```
 
+<!-- simple: Artifacts are the finished parts passed down the line. Cache is a shelf of tools kept to save time, which may not always be there. -->
+<!-- deep: Artifacts are stored job outputs that later stages download. Cache stores dependencies between runs and is best effort. Key the cache by the lock file. -->
+
 ### Variables: predefined, custom, masked, protected, scoped
 Variables avoid hard-coded values. Predefined ones are free: `CI_COMMIT_REF_NAME`, `CI_DEFAULT_BRANCH`, `CI_PIPELINE_IID` (a per-project pipeline counter, handy as an app version), `CI_COMMIT_SHORT_SHA`, `CI_REGISTRY`, `CI_REGISTRY_IMAGE`, `CI_REGISTRY_USER`, `CI_JOB_TOKEN`, `CI_ENVIRONMENT_URL`. Define your own in the YAML `variables:` block or in Settings > CI/CD > Variables. Secrets belong in the settings UI with three switches: Masked (hidden in logs), Protected (only exposed on protected branches and tags) and an environment scope (only exposed to jobs for that environment). An empty variable such as `s3:///` usually means a protected variable was used on an unprotected branch.
+
+<!-- simple: Variables are labels on a clipboard so you do not write values in the recipe. Masked ones are hidden in logs, protected ones only appear on protected branches. -->
+<!-- deep: Predefined variables include <code>CI_COMMIT_REF_NAME</code> and <code>CI_DEFAULT_BRANCH</code>. Custom ones are set in Settings. Mask secrets, protect production ones and scope per environment. -->
 
 ### `rules`, `when` and `workflow`
 `rules:` decides whether a job is created and how. `if:` compares variables, `changes:` checks which files changed, and `when: manual` turns the job into a button (continuous delivery). `workflow:rules` does the same for the whole pipeline, which is how you stop duplicate branch and merge-request pipelines. The old `only/except` keywords still work but are legacy; use `rules`.
@@ -80,28 +110,52 @@ rules:
     when: manual
 ```
 
+<!-- simple: Rules are the 'should this job even run?' question. A workflow rule asks it for the whole pipeline. -->
+<!-- deep: <code>rules: if:</code> compares variables, <code>changes:</code> checks files, and <code>when: manual</code> adds a click. <code>workflow: rules</code> decides if the pipeline is created, replacing <code>only/except</code>. -->
+
 ### `needs`, DAG pipelines and fail-fast
 By default a job waits for the whole previous stage. `needs: [job]` lets a job start as soon as the named jobs finish, giving a directed acyclic graph (DAG) that skips idle waiting. Combine with the fail-fast principle: put quick, commonly failing jobs (lint, unit tests) early, and keep parallel jobs of similar duration so stages are not held up by one slow job. A broken main branch halts the team, so main must stay green.
+
+<!-- simple: By default a job waits for the whole station before it. 'needs' lets it start as soon as the specific jobs it depends on finish. -->
+<!-- deep: <code>needs: [job]</code> builds a DAG so jobs start when their dependencies are done, shortening pipelines. Put cheap checks first so failures come fast. -->
 
 ### Templates, `extends`, `include` and hidden jobs
 A job whose name starts with a dot (`.deploy`) is hidden: never run, but usable as a template via `extends: .deploy`. `include:` pulls YAML from other files, other projects or GitLab's maintained templates (for example security scanning). YAML anchors (`&name`, `*name`) also work inside one file. This keeps staging and production deploy jobs short and identical except for their differences.
 
+<!-- simple: Templates are cookie cutters. A hidden job starting with a dot is never run, only copied by others. -->
+<!-- deep: Hidden jobs (<code>.deploy</code>) are used via <code>extends</code>. <code>include</code> pulls in shared files or maintained GitLab templates. -->
+
 ### Environments, deployments and approvals
 `environment:` ties a job to a named target such as `staging` or `production`, with a URL. GitLab then records every deployment on Deploy > Environments, lets you roll back to an earlier deployment, and lets you scope variables and approvals per environment. Continuous delivery means every merge auto-deploys to staging and production needs a manual click. Continuous deployment means every green merge reaches production automatically.
+
+<!-- simple: An environment is a named place like staging or production. GitLab keeps a record of every deployment and can ask for approval first. -->
+<!-- deep: <code>environment:</code> ties a job to a target with a URL, GitLab records deployments and can roll back. Combine with <code>when: manual</code> and protected environments for approvals. -->
 
 ### Merge requests and protected branches
 The feature-branch workflow is: branch, push (pipeline runs on the branch), open a merge request, review, merge when green, pipeline runs again on main. In Settings > Merge requests enable "Pipelines must succeed", fast-forward or squash merges, and in Settings > Repository protect main with "No one" allowed to push and Maintainers allowed to merge. Require approvals from someone other than the author (the two-person rule). A written policy that no tool enforces is not a control.
 
 **Reviewing a merge request well.** A merge request (MR) is a conversation about a change, so keep it small: one idea, a short description of why, and a link to the issue. Open it as a Draft while you are still working, so nobody reviews half-finished code. As a reviewer, read the description first, then the tests, then the code. Ask questions instead of giving orders, comment on the code and not the person, and mark each thread as resolved only when it is answered. Tell the difference between must-fix, should-fix and nit. A `CODEOWNERS` file asks the right people to review the files they own. Squash the commits on merge if the history is noisy, and delete the branch afterwards. The pipeline is the first reviewer: a red pipeline means the human review has not started yet.
 
+<!-- simple: Merge requests are the place where change is discussed. Protected branches stop anyone pushing straight to main. -->
+<!-- deep: Feature-branch workflow: branch, push (pipeline runs), merge request, review, merge when green. Protected branches and required approvals enforce it. -->
+
 ### Docker builds, registry and Docker-in-Docker
 GitLab includes a private container registry per project, authenticated inside jobs by `CI_REGISTRY_USER` and `CI_REGISTRY_PASSWORD`. To build an image inside a job running in a container, the usual pattern is a `docker` client image plus a `docker:dind` service that acts as the daemon. Tag images with a version (`$CI_PIPELINE_IID` or `$CI_COMMIT_SHORT_SHA`), not just `latest`. Daemonless builders such as Buildah are an alternative that avoids privileged mode.
+
+<!-- simple: Building an image in a pipeline needs a Docker daemon. Docker-in-Docker gives the job its own, and the project's built-in registry stores the result. -->
+<!-- deep: Authenticate with <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>, build with a docker client container plus a dind service, and tag with the commit SHA. dind typically needs a privileged runner, which has risks. -->
 
 ### Runner security and DevSecOps in the pipeline
 A pipeline runs code with deploy rights, so the runner is a high-value target (the SolarWinds build-chain compromise of 2020 is the standard example). Use separate runners per environment selected by tags, ephemeral runners, protected environments for production, and short-lived credentials via OIDC (`id_tokens`) instead of stored cloud keys. Add scanners (secret detection, SAST, dependency, container scanning) as gates that fail the pipeline, and treat `.gitlab-ci.yml` changes as high-risk code that needs review (CODEOWNERS).
 
+<!-- simple: The pipeline has deploy rights, so the runner is a prime target. Give runners little, keep them clean, and scan in the pipeline. -->
+<!-- deep: Use ephemeral runners, avoid privileged mode where possible, protect variables, pin includes and add SAST, secret detection and dependency and image scanning. The 2020 SolarWinds build compromise shows the stakes. -->
+
 ### Other pipeline tools: Jenkins, Azure Pipelines, GitHub Actions
 All CI tools share the same ideas: trigger, agent, steps, artifacts, stages, secrets, approvals. Jenkins is a self-hosted server with a huge plugin ecosystem; its pipeline-as-code file is a `Jenkinsfile` (Groovy), and its builds run on agents. Azure Pipelines uses `azure-pipelines.yml` with stages, jobs and steps, runs on Microsoft-hosted or self-hosted agents, and uses service connections for cloud credentials. GitHub Actions uses workflow files in `.github/workflows/` with events, jobs and reusable actions. A tool that is configured only by clicking in a UI is hard to rebuild; prefer tools that keep configuration in files.
+
+<!-- simple: All CI tools share the same ideas under different names: a trigger, a worker, steps, artifacts, stages, secrets and approvals. -->
+<!-- deep: Jenkins uses a Jenkinsfile, Azure Pipelines uses <code>azure-pipelines.yml</code> and GitHub Actions uses workflows. Learn the shared concepts and you can switch tools. -->
 
 ## Commands and examples
 ### Minimal first pipeline (assembly line)
@@ -131,6 +185,20 @@ test laptop:
     - grep "Mainboard" build/$BUILD_FILE_NAME  # exit 1 if text not found
 ```
 
+**Predict first.** In which order do the jobs run? <details><summary>Check your prediction</summary>Stages run in the order listed and jobs in the same stage run in parallel. Not run here: it needs a GitLab project and runner.</details>
+
+**Trace it.**
+1. Define stages.
+2. Add a build job that makes an artifact.
+3. Add a test job.
+4. Check the pipeline view.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+stages: [build, ___]
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
+
 ### Parallel jobs, the default stage and `needs`
 Two jobs in one stage run together; `needs` skips waiting for the whole stage.
 ```yaml
@@ -154,6 +222,21 @@ package:
   needs: [build, unit tests]      # starts without waiting for slow tests
   script: [cat out/app.txt]       # artifact from build is available via needs
 ```
+
+**Predict first.** What does <code>needs</code> change? <details><summary>Check your prediction</summary>A job starts as soon as the named jobs finish instead of waiting for the whole stage. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Two jobs share a stage.
+2. Add needs.
+3. Deploy waits only for what it needs.
+4. The pipeline finishes sooner.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+deploy:
+  needs: [___]
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
 
 ### Node.js build, lint and test with cache
 A typical front-end CI. Node 16 in older tutorials is end-of-life; use a current LTS tag.
@@ -196,6 +279,21 @@ unit tests:
       junit: junit.xml              # shows test results in the merge request
 ```
 
+**Predict first.** Why use a current LTS Node tag rather than Node 16? <details><summary>Check your prediction</summary>Node 16 is end-of-life and no longer gets security fixes. Cache is keyed by the lock file. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Set the default image.
+2. Cache node_modules by lock file.
+3. Install, lint, test.
+4. Pin the version.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+default:
+  image: node:___-alpine
+```
+<details><summary>Check the blanks</summary><code>22</code></details>
+
 ### Smoke test a built site with a background server
 Never run a server in the foreground: the job hangs until the 1 hour timeout.
 ```yaml
@@ -210,6 +308,20 @@ test website:
     - apk add --no-cache curl
     - curl -sf http://localhost:3000 | grep "<title>My App</title>"   # static text, not JS-rendered text
 ```
+
+**Predict first.** Why must the server run in the background? <details><summary>Check your prediction</summary>A foreground server never exits, so the job hangs until the one hour timeout. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Start the server with &.
+2. Wait a moment.
+3. Request the page.
+4. Stop the server.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- npx serve -s dist ___
+```
+<details><summary>Check the blanks</summary><code>&amp;</code></details>
 
 ### Run jobs only on certain branches (rules)
 Replace the old `only/except`. Merge-request pipelines test; the default branch deploys.
@@ -229,6 +341,21 @@ deploy:
     - changes: [docs/**/*]
       when: never                                    # skip when only docs changed
 ```
+
+**Predict first.** Which pipelines test and which deploy? <details><summary>Check your prediction</summary>Merge-request pipelines test, and the default branch deploys. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Set workflow rules.
+2. Run tests on merge requests.
+3. Deploy on the default branch.
+4. Skip otherwise.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+rules:
+  - if: $CI_COMMIT_BRANCH == $___
+```
+<details><summary>Check the blanks</summary><code>CI_DEFAULT_BRANCH</code></details>
 
 ### Staging and production with a hidden template job
 Same deploy logic twice; production needs a manual click. Variable `AWS_S3_BUCKET` is defined twice in Settings > CI/CD > Variables with different environment scopes.
@@ -261,6 +388,25 @@ deploy production:
       when: manual                         # continuous delivery: click to ship
 ```
 
+**Predict first.** How does production differ from staging? <details><summary>Check your prediction</summary>Production needs a manual click, and each environment uses its own variable value. Both share a hidden template. Not run here: needs GitLab and a bucket.</details>
+
+**Trace it.**
+1. Write a hidden .deploy job.
+2. Extend it twice.
+3. Add when: manual for production.
+4. Scope variables per environment.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+.deploy:
+  script: ...
+
+production:
+  extends: ___
+  when: manual
+```
+<details><summary>Check the blanks</summary><code>.deploy</code></details>
+
 ### Stamp a version file and verify it after deploy
 Proves the deployed site is the build you just made.
 ```yaml
@@ -275,6 +421,20 @@ build website:
 # the check, run inside the deploy job after upload
 curl -sf "$CI_ENVIRONMENT_URL/version.html" | grep "$CI_PIPELINE_IID"
 ```
+
+**Predict first.** What proves the deployed site is the build you made? <details><summary>Check your prediction</summary>A version file stamped at build time with the commit SHA and checked after deploy. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Write the SHA into a file.
+2. Deploy.
+3. Fetch the file.
+4. Compare.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- echo "$___" > dist/version.txt
+```
+<details><summary>Check the blanks</summary><code>CI_COMMIT_SHA</code></details>
 
 ### Build and push a Docker image to the GitLab registry
 Docker client container plus a dind daemon service.
@@ -297,6 +457,21 @@ FROM nginx:1.27-alpine
 COPY build /usr/share/nginx/html
 ```
 
+**Predict first.** Why does the job need a docker client and a dind service? <details><summary>Check your prediction</summary>The client sends commands, and the dind service is the daemon that does the build. Not run here: needs a runner with Docker.</details>
+
+**Trace it.**
+1. Log in to the registry.
+2. Build.
+3. Tag by commit.
+4. Push.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+services:
+  - docker:27-___
+```
+<details><summary>Check the blanks</summary><code>dind</code></details>
+
 ### Test the image you just built as a service
 Starts the new image next to a curl container and checks it answers.
 ```yaml
@@ -312,6 +487,20 @@ test image:
     - curl -sf http://website/version.html | grep "$CI_PIPELINE_IID"
 ```
 
+**Predict first.** What does this job check? <details><summary>Check your prediction</summary>That the freshly built image starts and answers a request from a curl container. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Start the image as a service.
+2. Wait.
+3. Call it with curl.
+4. Fail if no answer.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+needs: [___]
+```
+<details><summary>Check the blanks</summary><code>build image</code></details>
+
 ### Include GitLab's free security scanners
 Maintained templates add jobs with one line each. Which scanners work depends on your plan; secret detection and basic SAST are available on free.
 ```yaml
@@ -325,6 +514,21 @@ stages: [build, test, scan, deploy]   # scanners default to the test stage
 variables:
   SECRET_DETECTION_HISTORIC_SCAN: "false"   # set "true" once to scan full history
 ```
+
+**Predict first.** Which scanners are available depends on what? <details><summary>Check your prediction</summary>On your GitLab plan: secret detection and basic SAST are typically available broadly. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Include the template.
+2. A scan job appears.
+3. Read the report.
+4. Fix findings.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+include:
+  - template: Security/___.gitlab-ci.yml
+```
+<details><summary>Check the blanks</summary><code>SAST</code></details>
 
 ### Open-source scanners as plain jobs (works on any plan)
 Use Trivy for images and Gitleaks for secrets when a template is not available.
@@ -350,6 +554,21 @@ gitleaks:
     - gitleaks detect --source . --redact --verbose   # exit 1 when a secret is found
 ```
 
+**Predict first.** Why use Trivy and Gitleaks as plain jobs? <details><summary>Check your prediction</summary>They work on any plan, with no template needed. Not run here: needs GitLab.</details>
+
+**Trace it.**
+1. Run Trivy on the image.
+2. Run Gitleaks on history.
+3. Fail on findings.
+4. Review.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+script:
+  - trivy image --exit-code ___ $IMAGE
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
+
 ### Install and register your own runner on Ubuntu (authentication token)
 Create the runner in the UI first (Settings > CI/CD > Runners > New project runner), copy the `glrt-` token. Registration tokens are deprecated and disabled in current GitLab versions.
 ```bash
@@ -370,6 +589,20 @@ sudo gitlab-runner status           # service running?
 sudo cat /etc/gitlab-runner/config.toml   # config; contains the token, keep it private
 ```
 
+**Predict first.** Which kind of token does a new runner use? <details><summary>Check your prediction</summary>An authentication token starting with <code>glrt-</code> created in the UI. Registration tokens are deprecated. Not run here: needs root and GitLab.</details>
+
+**Trace it.**
+1. Create the runner in the UI.
+2. Install gitlab-runner.
+3. Register with the token.
+4. Start the service.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo gitlab-runner register --token ___
+```
+<details><summary>Check the blanks</summary><code>glrt-...</code></details>
+
 ### The same pipeline in Jenkins (Jenkinsfile)
 Declarative pipeline; the agent label picks which node runs it.
 ```groovy
@@ -387,6 +620,20 @@ pipeline {
   post { always { archiveArtifacts artifacts: 'build/**', allowEmptyArchive: true } }
 }
 ```
+
+**Predict first.** Which Jenkins field chooses the machine? <details><summary>Check your prediction</summary>The agent (label or Docker image). Same pipeline, different syntax. Not run here: needs Jenkins.</details>
+
+**Trace it.**
+1. Pick the agent.
+2. Define stages.
+3. Run steps.
+4. Add post.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+agent { ___ { image 'node:22-alpine' } }
+```
+<details><summary>Check the blanks</summary><code>docker</code></details>
 
 ### The same pipeline in Azure Pipelines and GitHub Actions
 Same ideas, different keywords. Azure first, then Actions.
@@ -430,6 +677,20 @@ jobs:
         with: { name: site, path: build }
 ```
 
+**Predict first.** What are Azure's trigger and pool equivalents in Actions? <details><summary>Check your prediction</summary><code>on:</code> and <code>runs-on:</code>. Not run here: needs the services.</details>
+
+**Trace it.**
+1. Match trigger to on.
+2. Match pool to runs-on.
+3. Match steps.
+4. Compare artifacts.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+runs-on: ubuntu-___
+```
+<details><summary>Check the blanks</summary><code>latest</code></details>
+
 ### Validate and debug a pipeline locally
 Catch YAML mistakes before pushing.
 ```bash
@@ -442,6 +703,20 @@ curl --silent --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
 yamllint .gitlab-ci.yml             # pip install yamllint; finds indentation and syntax problems
 git diff --check                    # catches stray whitespace in the YAML
 ```
+
+**Predict first.** Why lint the file before you push? <details><summary>Check your prediction</summary>A YAML or keyword mistake costs a full failed pipeline. The API lint call or the editor's validator catches it. Not run here: needs a GitLab token.</details>
+
+**Trace it.**
+1. Post the file to the lint API.
+2. Read the errors.
+3. Fix.
+4. Push.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl --header "PRIVATE-TOKEN: $TOKEN" "https://gitlab.com/api/v4/projects/$ID/ci/___"
+```
+<details><summary>Check the blanks</summary><code>lint</code></details>
 
 ## Try it
 ### Lab 1: Assembly-line pipeline
@@ -646,6 +921,27 @@ Goal: take one app (your portfolio site or the bakery demo) through the whole pi
 - [ ] Copy `config.toml` from another machine
 - [ ] Runners cannot be self-hosted
 > Registration tokens are deprecated; runners are created in the UI and registered with an authentication token.
+
+### Recall (CI/CD): what does a quality gate do?
+- [x] Stops a change that fails checks
+- [ ] Speeds up builds
+- [ ] Stores secrets
+- [ ] Starts runners
+> Gates keep failing changes out of later stages.
+
+### Recall (Jenkins): what runs the build steps in Jenkins?
+- [x] An agent
+- [ ] The plugin list
+- [ ] The webhook
+- [ ] The credentials store
+> Agents (nodes) execute builds; the controller coordinates.
+
+### Recall (Git): which branches should be protected?
+- [x] The main branch
+- [ ] Every feature branch
+- [ ] No branch
+- [ ] Only tags
+> Protection on main stops direct pushes and enforces review.
 
 ## Cheat sheet
 | Command / term | What it does |

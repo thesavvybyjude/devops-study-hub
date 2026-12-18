@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Docker agents (ephemeral build environments)</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use <code>agent none</code> at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (<code>maven:3.9-eclipse-temurin-21</code>), never <code>:latest</code>, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away.</p></div>
+<div class="lead"><p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins starts the container, runs the steps, and deletes it. There is nothing to patch, no idle VM, and upgrading Node is a one-word tag change. Use <code>agent none</code> at the top and give each stage its own agent when stages need different toolchains (Maven for the API, Node for the UI). Pin tags (<code>maven:3.9-eclipse-temurin-21</code>), never <code>:latest</code>, or builds stop being reproducible. Docker is not ideal for heavy stateful workloads such as a production database.</p>
+<!-- simple: A Docker agent is a disposable workbench: each stage gets a fresh container with exactly the tools it needs, then it is thrown away. -->
+<!-- deep: With the Docker Pipeline plugin, <code>agent { docker { image 'node:22-alpine' } }</code> runs a stage in a throwaway container. Use <code>agent none</code> at the top and choose per stage. --></div>
 <p>Picture a paper cup at a water dispenser. You use it once and bin it, so you never wash up and the next person gets a clean cup. A Docker agent is a clean cup for your build.</p>
 <p>With the <strong>Docker Pipeline</strong> plugin, a stage can run inside a throwaway container: <code>agent { docker { image 'node:22-alpine' } }</code>. Jenkins pulls the image, starts a container, runs your steps and deletes the container afterwards. There is nothing to patch, no idle virtual machine, and upgrading Node is a one-word change in the tag.</p>
 <p>Put <code>agent none</code> at the top of the pipeline when stages need different toolchains, then give each stage its own agent: Maven for the API and Node for the UI. Writing <code>agent any</code> at the top and a Docker agent per stage can make Jenkins behave oddly.</p>
 <p>Always pin the tag, as in <code>maven:3.9-eclipse-temurin-21</code>. The word <code>latest</code> changes over time, and your builds stop being reproducible.</p>
 <p>Docker agents suit builds and tests. They are not ideal for heavy, stateful workloads such as a production database. Afterwards, run <code>docker ps -a</code> to confirm the build containers are gone.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>With the Docker Pipeline plugin, <code>agent { docker { image 'node:22-alpine' } }</code> runs a stage in a throwaway container. Use <code>agent none</code> at the top and choose per stage.</p></div>
 <p class="flow"><b>The animation shows:</b> Jenkins → node:22-alpine → Agent container → Build output → docker ps -a. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Docker agent per stage (agent none)</h3><p>Run each stage in the right toolchain image, with nothing installed on the node itself.</p>
@@ -57,6 +61,17 @@
 }
 </code></pre>
 <p>Verify the containers disappear afterwards with <code>docker ps -a</code>.</p>
+<p><strong>Predict first.</strong> Why use <code>agent none</code> at the top level? <details><summary>Check your prediction</summary>So no node is reserved before a stage picks its own Docker image. Not run here: it needs Jenkins and Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Set agent none.
+2. Give each stage its own agent.
+3. Run builds in throwaway containers.
+4. Nothing installed on the node.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">pipeline {
+  agent ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>none</code></details>
 <h3>Jenkins image that can run Docker commands</h3><p>To build images from pipelines you need a Docker CLI inside Jenkins and access to the host's Docker daemon. Mounting the socket is convenient for a lab, but it gives the container root-equivalent power over the host (see Security notes).</p>
 <pre tabindex="0"><code class="language-dockerfile"># Dockerfile.jenkins
 FROM jenkins/jenkins:lts-jdk21
@@ -84,6 +99,16 @@ docker run -d --name jenkins -p 8080:8080 -p 50000:50000 \
   --group-add &quot;$(stat -c '%g' /var/run/docker.sock)&quot; \
   my-jenkins:lts          # --group-add gives the jenkins user the socket's group
 </code></pre>
+<p><strong>Predict first.</strong> What does mounting the Docker socket give pipelines, and what does it cost? <details><summary>Check your prediction</summary>The ability to build images with the host daemon, at the cost of root-level power over the host. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Add a Docker CLI to the image.
+2. Mount the socket.
+3. Build from a pipeline.
+4. Accept the risk in a lab only.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">-v /var/run/___.sock:/var/run/docker.sock
+</code></pre>
+<details><summary>Check the blanks</summary><code>docker</code></details>
 <h3>Give a package-installed Jenkins access to Docker</h3><p>If you installed Jenkins with apt and a job fails with "permission denied ... docker daemon socket", the jenkins user is not in the docker group.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt install -y docker.io
 sudo usermod -aG docker jenkins       # add the service user to the docker group
@@ -92,6 +117,16 @@ sudo systemctl restart jenkins        # group membership is read at process star
 sudo -u jenkins docker run --rm hello-world   # proves it works as the jenkins user
 </code></pre>
 <p>Membership of the <code>docker</code> group is effectively root on that host, so only do this on a dedicated build machine.</p>
+<p><strong>Predict first.</strong> Which command fixes 'permission denied' on the Docker socket for a package install? <details><summary>Check your prediction</summary>Adding the <code>jenkins</code> user to the <code>docker</code> group and restarting Jenkins. This also grants root-equivalent power. Not run here: needs root.</details></p>
+<p><strong>Trace it.</strong>
+1. Add the user to the group.
+2. Restart the service.
+3. Re-run the build.
+4. Weigh the risk.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo usermod -aG docker ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>jenkins</code></details>
 <h2>Try it</h2><p>Build a pipeline whose agent is <code>docker { image 'node:22-alpine' }</code> and whose step runs <code>node --version</code>. The console shows a version like v22.x.x, and <code>docker ps -a --filter ancestor=node:22-alpine</code> lists nothing afterwards.</p>
 <h2>Exercise</h2><p>Run this stage inside the node:22-alpine container.</p><pre tabindex="0"><code>agent { docker { ___ &#x27;node:22-alpine&#x27; } }</code></pre><p class="hint">Hint: Docker calls the packaged filesystem an ... .</p>
 <p class="cta"><a class="btn" href="../../#jenkins/docker-agents">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

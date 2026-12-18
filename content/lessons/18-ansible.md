@@ -6,6 +6,7 @@ order: 18
 level: intermediate
 time: 9h
 summary: Ansible lets you describe how servers should be set up in YAML and then applies it safely over SSH to one machine or a thousand, as many times as you like.
+clear: true
 ---
 ## Overview
 Configuration management (CM) means keeping the inside of your servers (packages, users, config files, services, firewall, app folders) in a known, repeatable state, from one place, instead of logging into each box and typing commands. Ansible is the most widely used CM tool. You write playbooks in YAML, list your machines in an inventory, and Ansible connects over plain SSH and runs small programs called modules. Nothing is installed on the target except Python and an SSH server, which is why it is called agentless.
@@ -15,6 +16,14 @@ In the DevOps pipeline Ansible sits right after provisioning. Terraform (or a cl
 After this lesson you will be able to: install Ansible on Ubuntu; write inventories (INI and YAML) and `ansible.cfg`; run ad hoc commands; write idempotent playbooks using variables, facts, loops, conditionals, templates and handlers; organise work into roles; protect secrets with Ansible Vault; lint and dry-run changes; and automate a full server bootstrap and app deploy for your own project.
 
 Note on versions: this lesson targets current Ansible (ansible-core 2.16 or newer) and uses fully qualified collection names such as `ansible.builtin.apt`. Older books and videos use short names (`apt`), `--sudo`, `include:` and `with_items`; these still often work, but `--sudo` and `include:` were removed or deprecated, so use `become` and `include_tasks`/`import_tasks`.
+
+**You will be able to:**
+- Explain idempotency, agentless push and the roles of control and managed nodes.
+- Write an inventory, ad hoc commands and a playbook with variables, loops, conditions, templates and handlers.
+- Organise automation into roles, protect secrets with Vault and roll out safely with check, diff, limit and serial.
+- Combine Terraform and Ansible, and test automation with Molecule.
+
+**Before you start:** You can use SSH and a Linux shell ([Linux for DevOps](#linux)) and have seen Terraform ([Terraform](#terraform)). You can read YAML.
 
 ## Why it matters
 **Before:** a developer SSHes into a new VPS and follows a wiki page: apt update, install Docker, make a folder, paste a config, restart a service. Step order matters, someone forgets the firewall rule, the second server differs slightly from the first ("snowflake" servers), and when the one person who knew the steps leaves, nobody can rebuild. A 2 a.m. rebuild after a disk failure takes hours and is a guess.
@@ -48,10 +57,16 @@ Tiny example: `state: present` on a package means "make sure it is installed". I
 
 Related ideas: **configuration drift** (servers slowly diverging because of hand edits), **snowflake servers** (unique, unrepeatable machines), and **convergence** (moving a system from wherever it is toward the desired state, as opposed to rebuilding from blank).
 
+<!-- simple: Configuration management is a checklist that fixes only what is wrong. If the right software is already installed, the step does nothing. That safe repeatability is idempotency. -->
+<!-- deep: CM keeps many servers in a declared state. Idempotent modules change only when needed, so a second run reports <code>changed=0</code>. Beware raw <code>command</code> and <code>shell</code> tasks, which are not idempotent unless guarded. -->
+
 ### Agentless push: control node and managed nodes
 The **control node** is where Ansible is installed and your playbooks live (your Ubuntu laptop, or a CI runner). **Managed nodes** are the targets. Ansible pushes work over SSH (WinRM for Windows), runs a module, collects the JSON result and cleans up. Needs on the target: SSH access, Python 3, and a user who can `sudo` if you need admin tasks.
 
 Compare agent-based tools (Puppet, Chef, Salt): an agent on each node pulls from a master. Agents work even when the control side is offline and give finer control, but they must be installed, updated, and listen on ports (bigger attack surface). Agentless is simpler and suits changing fleets. Ansible's weaknesses: Windows support is less mature, errors can be hard to read, and very large fleets (tens of thousands of hosts) need tuning of `forks` or a pull model.
+
+<!-- simple: Ansible works from one control computer, reaching the others over SSH. Nothing needs installing on them except Python. -->
+<!-- deep: The control node holds Ansible and your playbooks, the managed nodes are reached over SSH with keys and need Python. No agent runs on them, which keeps them simple. -->
 
 ### Inventory
 The inventory lists targets and groups them. Group by role (`web`, `db`) and by environment (`prod`, `stage`). Never hard-code IPs inside playbooks.
@@ -68,10 +83,16 @@ db
 ```
 The `:children` suffix makes `prod` a group of groups. Range patterns: `web[01:04]` means web01 to web04 (not `web01:04`). Built-in groups: `all` (everything) and `ungrouped`. The same inventory can be YAML. For cloud fleets, **dynamic inventory** plugins (for example `amazon.aws.aws_ec2`) discover hosts from the provider API so you do not edit files when you scale. Default location is `/etc/ansible/hosts`, but keeping an `inventory` file next to your playbooks (and pointing `ansible.cfg` at it) is better.
 
+<!-- simple: The inventory is the address book of your servers, sorted into groups like web and db. -->
+<!-- deep: INI or YAML files list hosts and groups (by role and environment). Never hard-code IPs in playbooks. Group variables attach settings to groups. -->
+
 ### Modules and ad hoc commands
 A **module** is a small, packaged action: `apt`, `copy`, `service`, `user`, `template`, `file`, `git`, `docker_compose_v2`. Ansible ships thousands, organised in **collections** (`ansible.builtin`, `community.general`, `community.docker`). **Ad hoc** commands call one module from the CLI: `ansible web -m ansible.builtin.ping`. Rule of thumb: one or two throwaway tasks go ad hoc (reboot, check disk, restart a service); anything you will repeat belongs in a playbook. If you patch something ad hoc, also update the playbook, or state drifts.
 
 Prefer purpose-built modules over `command`/`shell`: they are idempotent, portable and report change correctly. `ping` here is an SSH plus Python check, not ICMP.
+
+<!-- simple: A module is a ready-made action, like 'install this package' or 'copy this file'. Ad hoc commands run one module on many hosts right now. -->
+<!-- deep: Modules such as <code>apt</code>, <code>copy</code>, <code>service</code>, <code>user</code>, <code>template</code> and <code>file</code> declare a state. Ad hoc: <code>ansible all -m ping</code>. Prefer modules to shell commands. -->
 
 ### Playbooks, plays and tasks
 A **playbook** is a YAML list of **plays**. A play maps hosts to tasks. A **task** is one module call with a name.
@@ -88,10 +109,16 @@ A **playbook** is a YAML list of **plays**. A play maps hosts to tasks. A **task
 ```
 Run order: load inventory, select hosts, gather facts, run tasks top to bottom on each host (in parallel across hosts, 5 at a time by default via `forks`), print a recap. Task colours: green `ok` (already correct), yellow `changed` (modified), red `failed`, cyan `skipped`. `become: true` is privilege escalation (sudo) and defaults to off, which is why `apt` fails with a permissions or dpkg lock error without it.
 
+<!-- simple: A playbook is a script written as a list. Each play picks hosts and runs a list of named tasks on them in order. -->
+<!-- deep: A playbook is a YAML list of plays. A play maps hosts to tasks and a task is one module call. Name every task so the output is readable. -->
+
 ### Variables, facts and precedence
 Variables make playbooks reusable: `{{ app_port }}` is replaced at run time. Put values in `group_vars/<group>.yml` and `host_vars/<host>.yml` (data) and keep playbooks (code) generic, so one playbook serves dev, stage and prod. **Facts** are variables Ansible discovers about each host during the automatic "Gathering Facts" step: `ansible_distribution`, `ansible_os_family`, `ansible_default_ipv4.address`, `ansible_memtotal_mb`. Dump them with `ansible host -m ansible.builtin.setup`.
 
 Precedence (simplified, low to high): role `defaults/` < inventory and group_vars < host_vars < play `vars` < `-e` extra vars on the CLI (always wins). Put sensible defaults in a role's `defaults/main.yml` so users can override them easily; put fixed internals in `vars/main.yml`. An undefined variable fails the task, so define it or give a default: `{{ port | default(8080) }}`.
+
+<!-- simple: Variables are fill-in-the-blanks, and facts are information Ansible collects about each machine. When the same name is set twice, a stronger place wins. -->
+<!-- deep: Use <code>{{ app_port }}</code> and put values in <code>group_vars/</code> and <code>host_vars/</code>. Facts such as <code>ansible_distribution</code> are gathered automatically. Precedence runs from role defaults (weakest) to extra vars (strongest). -->
 
 ### Conditionals, loops and register
 `when` runs a task only if an expression is true; `loop` repeats a task; `register` saves a task result for later.
@@ -106,6 +133,9 @@ Precedence (simplified, low to high): role `defaults/` < inventory and group_var
 ```
 `when` takes raw Jinja without braces. Use `register` plus `when: result.changed` or `result.rc == 0` to react to outcomes, and `failed_when` / `changed_when` to tell Ansible what counts as failure or change for `command` tasks. Old filter syntax like `result|failed` was removed; use `result is failed`.
 
+<!-- simple: When means only if, loop means for each, register means remember the result. -->
+<!-- deep: <code>when</code> conditions on expressions, <code>loop</code> repeats a task over a list and <code>register</code> stores a result for later tasks. -->
+
 ### Templates (Jinja2)
 A template is a config file with placeholders, rendered per host. Use the `template` module with a `.j2` file. It is the standard way to produce nginx, systemd or `.env` files from variables, with one source of truth for values.
 
@@ -116,6 +146,9 @@ APP_ENV={{ env_name }}
 SERVER_NAME={{ inventory_hostname }}
 ```
 Templates support `{% if %}` and `{% for %}` blocks and filters such as `| upper`, `| default`, `| join`. Add `# Managed by Ansible` at the top so humans know not to hand-edit.
+
+<!-- simple: A template is a form letter. Ansible fills in each server's own details and writes the finished file. -->
+<!-- deep: Jinja2 <code>.j2</code> files with <code>{{ variable }}</code> are rendered by the <code>template</code> module, per host. They are the standard way to produce config files. -->
 
 ### Handlers
 A **handler** is a task that runs only when another task reports `changed` and notifies it, and it runs once at the end of the play even if notified several times. Classic use: restart nginx after its config changed, and not otherwise. This is how idempotent automation avoids needless restarts.
@@ -131,25 +164,40 @@ handlers:
 ```
 Correction to a common mix-up: handlers are not error handlers. Error handling is `block` / `rescue` / `always`. If a play fails before the end, pending handlers are skipped unless you use `force_handlers: true` or `meta: flush_handlers`.
 
+<!-- simple: A handler is a task that waits and runs only if something told it a change happened, once at the end. That is how you restart a service only when its config changed. -->
+<!-- deep: Tasks <code>notify</code> a handler when they report changed, and the handler runs once at the end of the play even if notified many times. Use <code>meta: flush_handlers</code> to run earlier. -->
+
 ### Roles, collections and Galaxy
 A **role** splits a big playbook (50 tasks becomes unmanageable) into a reusable unit with a fixed layout: `tasks/main.yml`, `handlers/main.yml`, `templates/`, `files/`, `defaults/main.yml`, `vars/main.yml`, `meta/main.yml` (metadata, dependencies, licence), `tests/`, `README.md`. Create a skeleton with `ansible-galaxy role init nginx`. A top-level `site.yml` then only names hosts and roles. Role task files can branch by OS (`apt.yml` for Debian, `dnf.yml` for Red Hat) using `when: ansible_os_family == "Debian"`.
 
 **Ansible Galaxy** is the public hub for sharing roles and collections: `ansible-galaxy collection install community.docker`. Pin versions in a `requirements.yml` and read third-party roles before running them as root.
+
+<!-- simple: A role is a tidy folder for one job, such as nginx. Collections and Galaxy are libraries of ready-made roles and modules. -->
+<!-- deep: A role has a fixed layout (<code>tasks/main.yml</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>). Install shared content from Galaxy with <code>ansible-galaxy</code> and pin versions. -->
 
 ### Ansible Vault and secrets
 Vault encrypts variable files or single values with AES256 so secrets can live in Git safely. The file starts with `$ANSIBLE_VAULT;1.1;AES256`. You supply the password at run time (`--ask-vault-pass`) or via `--vault-password-file` (kept outside the repo, in CI as a secret). Name the encrypted file `vault.yml` and reference it from a plain vars file so searching for variable names still works.
 
 Limits: Vault protects secrets at rest in the repo, not on the control node while a play runs. Use `no_log: true` on tasks that handle secrets so they are not printed in output and logs.
 
+<!-- simple: Vault is a locked drawer for secrets, so passwords can sit in Git safely, encrypted. -->
+<!-- deep: Ansible Vault encrypts files or single values with AES256. Encrypted files start with a header and are decrypted only at run time with a vault password. Never commit the vault password. -->
+
 ### Provisioning versus configuration management (Terraform plus Ansible)
 Terraform answers "what should exist?" (VPS, network, DNS, firewall) by calling cloud APIs and keeping state. Ansible answers "how should it be set up inside?" (packages, files, services) over SSH. Terraform's output (the IP) becomes Ansible's input (the inventory). Each can technically do a bit of the other's job, like booking a ticket by phone or app, but use the specialist. Related tooling: Terraform is declarative and agentless; Ansible is agentless and can be written declaratively or imperatively; Puppet is declarative with an agent; Chef is imperative with an agent. Combining Vagrant (create local VMs) with Ansible (configure them) is a classic local-lab pattern.
 
 Mutable versus immutable: Ansible usually manages **mutable**, long-lived servers (update in place). **Immutable** infrastructure replaces servers with fresh images instead (Packer plus Terraform, or containers). Stateless apps suit immutable; a patched database server is often mutable because rebuilding is risky. Ansible also fits inside immutable flows: it can build the image.
 
+<!-- simple: Terraform builds the house, Ansible furnishes it. Terraform decides what exists, and Ansible configures what runs on it. -->
+<!-- deep: Terraform provisions infrastructure through cloud APIs and keeps state. Ansible configures operating systems and applications. Hand off with <code>terraform output</code> into an inventory. -->
+
 ### Push versus pull, and testing your automation
 **Push** (`ansible-playbook`) is instant and explicit but hosts you forget will drift. **Pull** (`ansible-pull`, run from cron on each node, fetching playbooks from Git) keeps a fleet converging by itself; add a `--sleep` so restarts are spread out. Use push for deploys and pull for baseline config on fleets.
 
 Test infrastructure code like code: `--syntax-check`, `--check --diff` (dry run showing file diffs), `ansible-lint`, Molecule (spins up containers or VMs, applies a role, runs it twice and checks idempotence), and a canary run on one host (`--limit web1`) before the rest. Dry run cannot simulate everything: a task that needs a package not yet installed may fail in `--check` mode, which is expected.
+
+<!-- simple: Push means you send changes now. Pull means each server checks in on a schedule. Test automation like code, before it touches real servers. -->
+<!-- deep: <code>ansible-playbook</code> is push, <code>ansible-pull</code> fetches from Git on a timer and self-heals. Molecule tests roles in throwaway containers and checks idempotence by running twice. -->
 
 ## Commands and examples
 ### Install Ansible on Ubuntu
@@ -163,6 +211,20 @@ ansible --version                                  # shows version, config file,
 pip install ansible-lint 2>/dev/null || pipx install ansible-lint   # linter used later
 ```
 
+**Predict first.** When would you use pipx instead of apt? <details><summary>Check your prediction</summary>When you want the newest version, since the distro package can lag. Not run here: it needs root and network access.</details>
+
+**Trace it.**
+1. Update apt.
+2. Install the package.
+3. Check the version.
+4. Or use pipx.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible ___
+```
+<details><summary>Check the blanks</summary><code>--version</code></details>
+
 ### Set up passwordless SSH to a target
 Ansible needs key-based SSH. Use a dedicated key and never share the private half.
 ```bash
@@ -171,6 +233,20 @@ ssh-copy-id -i ~/.ssh/ansible_lab.pub ubuntu@203.0.113.10       # installs publi
 ssh -i ~/.ssh/ansible_lab ubuntu@203.0.113.10 'echo ok'         # test plain SSH before Ansible
 # if ssh-copy-id fails, paste the .pub line into ~/.ssh/authorized_keys on the target (chmod 600)
 ```
+
+**Predict first.** Why use a dedicated key for Ansible? <details><summary>Check your prediction</summary>If it is compromised, only Ansible access is affected, and the private half is never shared. Not run here: needs a target host.</details>
+
+**Trace it.**
+1. Generate an ed25519 key.
+2. Copy the public key.
+3. Test SSH.
+4. Never share the private key.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ssh-copy-___ -i ~/.ssh/ansible_key.pub user@host
+```
+<details><summary>Check the blanks</summary><code>id</code></details>
 
 ### Project layout and ansible.cfg
 Commit `ansible.cfg` with the project so everyone runs with the same defaults.
@@ -188,6 +264,21 @@ interpreter_python = auto_silent
 become = False
 ```
 Config precedence: `ANSIBLE_CONFIG` env var, then `./ansible.cfg`, then `~/.ansible.cfg`, then `/etc/ansible/ansible.cfg`. Ansible ignores a `./ansible.cfg` in a world-writable directory (for example WSL `/mnt` paths) for safety: set `export ANSIBLE_CONFIG=$PWD/ansible.cfg`.
+
+**Predict first.** Why commit ansible.cfg with the project? <details><summary>Check your prediction</summary>So everyone runs with the same defaults, such as the inventory path. Not run here: just configuration.</details>
+
+**Trace it.**
+1. Set the inventory path.
+2. Set the remote user.
+3. Set host key checking deliberately.
+4. Commit it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+[defaults]
+inventory = ___
+```
+<details><summary>Check the blanks</summary><code>inventory.ini</code></details>
 
 ### INI and YAML inventory
 Same hosts in both formats; groups of groups; per-group variables.
@@ -227,6 +318,22 @@ ansible-inventory -i inventory.ini --graph      # tree of groups and hosts
 ansible-inventory -i inventory.ini --host web1  # all variables for one host
 ```
 
+**Predict first.** What does a group of groups let you do? <details><summary>Check your prediction</summary>Target several groups at once, for example all production servers. Not run here: just inventory text.</details>
+
+**Trace it.**
+1. List hosts in groups.
+2. Create a parent group.
+3. Set group variables.
+4. Verify with ansible-inventory.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+[prod:children]
+___
+db
+```
+<details><summary>Check the blanks</summary><code>web</code></details>
+
 ### Ad hoc commands
 Quick one-off checks and fixes across hosts. `-m` module, `-a` arguments, `-b` become, `-i` inventory.
 ```bash
@@ -240,6 +347,21 @@ ansible all -m ansible.builtin.setup -a "filter=ansible_distribution*"   # show 
 ansible-doc ansible.builtin.apt                                  # offline module docs
 ansible web -b -a "reboot" -f 1                                  # -f 1 = one host at a time
 ```
+
+**Predict first.** What do <code>-m</code>, <code>-a</code> and <code>-b</code> mean? <details><summary>Check your prediction</summary>Module, module arguments and become (sudo). Not run here: needs hosts.</details>
+
+**Trace it.**
+1. Ping all.
+2. Run a command.
+3. Install with become.
+4. Check results.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible all -m ping
+ansible web -b -m apt -a "name=nginx state=___"
+```
+<details><summary>Check the blanks</summary><code>present</code></details>
 
 ### A first playbook: install and start nginx
 The smallest useful playbook. Run it twice: the second run should show `changed=0`.
@@ -267,6 +389,23 @@ ansible-playbook first.yml            # second run: ok everywhere, changed=0 mea
 curl -I http://203.0.113.10           # expect HTTP/1.1 200 OK
 ```
 
+**Predict first.** What should the second run report? <details><summary>Check your prediction</summary><code>changed=0</code>, because nothing needs changing. Not run here: needs a target host.</details>
+
+**Trace it.**
+1. Install nginx.
+2. Start and enable it.
+3. Run again.
+4. Expect changed=0.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: ___
+```
+<details><summary>Check the blanks</summary><code>present</code></details>
+
 ### Variables, group_vars and facts
 Keep data out of tasks. One playbook, different values per group.
 ```yaml
@@ -287,6 +426,20 @@ app_port: 9090                         # overrides the group value for web2 only
 ```bash
 ansible-playbook vars-demo.yml -e app_port=7777   # -e beats every other source
 ```
+
+**Predict first.** Where do per-group settings live? <details><summary>Check your prediction</summary>In <code>group_vars/&lt;group&gt;.yml</code>, so one playbook gives different values per group. Not run here: just files.</details>
+
+**Trace it.**
+1. Write group_vars.
+2. Reference variables.
+3. Use facts.
+4. Override with extra vars.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+app_port: ___
+```
+<details><summary>Check the blanks</summary><code>8080</code></details>
 
 ### Loops, conditions and register
 Common patterns for packages, users and reacting to command output.
@@ -315,6 +468,21 @@ Common patterns for packages, users and reacting to command output.
       register: disk
       changed_when: false                         # read-only command is never a change
 ```
+
+**Predict first.** What does <code>register</code> store? <details><summary>Check your prediction</summary>The result of a task, which a later task can test with <code>when</code>. Not run here: needs hosts.</details>
+
+**Trace it.**
+1. Run a command.
+2. Register the result.
+3. Check the result.
+4. Act conditionally.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+register: ___
+when: result.rc != 0
+```
+<details><summary>Check the blanks</summary><code>result</code></details>
 
 ### Templates and handlers together
 Render a config from variables and restart the service only when the file really changed.
@@ -355,6 +523,20 @@ server {
 ```
 Note: `validate` runs the command on a temp copy and the `%s` placeholder is required for tools that take a file path; for nginx it is often simpler to add a separate `command: nginx -t` task with `changed_when: false`.
 
+**Predict first.** When does the restart handler run? <details><summary>Check your prediction</summary>Only if the template task reports changed, once at the end of the play. Not run here: needs hosts.</details>
+
+**Trace it.**
+1. Render the template.
+2. Notify the handler.
+3. Handler runs if changed.
+4. No change means no restart.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+notify: ___
+```
+<details><summary>Check the blanks</summary><code>Restart nginx</code> (the handler name)</details>
+
 ### Create and use a role
 Roles make logic reusable. Scaffold, fill in, call from a site playbook.
 ```bash
@@ -382,6 +564,20 @@ web_port: 80
       vars: { web_port: 8080 }      # override a default
 ```
 
+**Predict first.** What does <code>ansible-galaxy role init</code> create? <details><summary>Check your prediction</summary>The standard role folder layout with tasks, handlers, templates and defaults. Not run here: shows commands only.</details>
+
+**Trace it.**
+1. Scaffold.
+2. Fill tasks.
+3. Call from site.yml.
+4. Run.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible-galaxy role ___ roles/nginx
+```
+<details><summary>Check the blanks</summary><code>init</code></details>
+
 ### Secrets with Ansible Vault
 Encrypt secret variables and decrypt them only at run time.
 ```bash
@@ -402,6 +598,20 @@ db_password: "{{ vault_db_password }}"
 #   no_log: true
 ```
 
+**Predict first.** Where does the vault password come from at run time? <details><summary>Check your prediction</summary>A prompt or a password file kept out of Git. Not run here: needs a vault file.</details>
+
+**Trace it.**
+1. Create the encrypted file.
+2. Reference its variables.
+3. Run with the password.
+4. Never commit the password.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible-playbook site.yml --ask-vault-___
+```
+<details><summary>Check the blanks</summary><code>pass</code></details>
+
 ### Dry run, diff, limit and tags
 Safe-change workflow: check first, canary on one host, then roll out.
 ```bash
@@ -415,6 +625,20 @@ ansible-playbook site.yml --start-at-task "Render site config"
 ansible-playbook site.yml -K                      # -K asks the sudo password; -k asks the SSH password
 ansible-playbook site.yml -vvv                    # verbose: SSH details, Python discovery, module JSON
 ```
+
+**Predict first.** Which options make a run safe before real changes? <details><summary>Check your prediction</summary><code>--check --diff</code>, then <code>--limit</code> to one canary host. Not run here: needs hosts.</details>
+
+**Trace it.**
+1. Syntax check.
+2. Dry run with diff.
+3. Limit to one host.
+4. Roll out to all.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible-playbook site.yml --___ --diff
+```
+<details><summary>Check the blanks</summary><code>check</code></details>
 
 ### Rolling updates with serial and error handling
 Update a few hosts at a time and stop if too many fail. Use `block/rescue` for real error handling.
@@ -447,6 +671,20 @@ Update a few hosts at a time and stop if too many fail. Use `block/rescue` for r
           ansible.builtin.fail: { msg: "rolled back" }
 ```
 
+**Predict first.** What does <code>serial</code> control? <details><summary>Check your prediction</summary>How many hosts are updated at a time, so a bad change affects a few first. Not run here: needs hosts.</details>
+
+**Trace it.**
+1. Set serial.
+2. Set max_fail_percentage.
+3. Use block and rescue.
+4. Roll back on failure.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+serial: ___
+```
+<details><summary>Check the blanks</summary><code>2</code> (hosts per batch)</details>
+
 ### Harden SSH safely
 A standard baseline. Validate the file before reloading so a typo cannot lock you out. Keep a second SSH session open while testing.
 ```yaml
@@ -471,6 +709,20 @@ A standard baseline. Validate the file before reloading so a typo cannot lock yo
     - name: Reload ssh
       ansible.builtin.service: { name: ssh, state: reloaded }    # service is "ssh" on Ubuntu
 ```
+
+**Predict first.** Why validate sshd config before reloading? <details><summary>Check your prediction</summary>A typo could lock you out, so check it with <code>sshd -t</code> first and keep a second session open. Not run here: it changes a real server.</details>
+
+**Trace it.**
+1. Edit the config.
+2. Validate.
+3. Reload only if valid.
+4. Test from a second session.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+validate: /usr/sbin/sshd -t -f ___
+```
+<details><summary>Check the blanks</summary><code>%s</code></details>
 
 ### Bootstrap a server with Docker
 Run once on a fresh Ubuntu server: base packages, Docker repo and engine, service enabled, app directory.
@@ -509,6 +761,23 @@ Run once on a fresh Ubuntu server: base packages, Docker repo and engine, servic
 ```
 (If the keyrings folder is missing on an old image, add a `file` task for `/etc/apt/keyrings` with `state: directory`.)
 
+**Predict first.** What does the bootstrap play do once? <details><summary>Check your prediction</summary>Installs base packages, the Docker repository and engine, enables the service and creates the app directory. Not run here: needs a fresh server.</details>
+
+**Trace it.**
+1. Update packages.
+2. Add the Docker repo.
+3. Install Docker.
+4. Enable the service.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: Enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: ___
+```
+<details><summary>Check the blanks</summary><code>started</code></details>
+
 ### Deploy an app with Compose
 Run on every release: copy files, write the env file from vault values, bring the stack up.
 ```yaml
@@ -545,6 +814,22 @@ ansible-galaxy collection install community.docker ansible.posix community.gener
 ```
 Gotcha: file names must match exactly. A playbook that references `compose.yaml` fails if the file is `compose.yml`.
 
+**Predict first.** Where do the secret values in the env file come from? <details><summary>Check your prediction</summary>From Vault variables, written by a template at deploy time. Not run here: needs a server.</details>
+
+**Trace it.**
+1. Copy the compose file.
+2. Write the env file from vault values.
+3. Bring the stack up.
+4. Check health.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+community.docker.docker_compose_v2:
+  project_src: /opt/app
+  state: ___
+```
+<details><summary>Check the blanks</summary><code>present</code></details>
+
 ### Terraform output to Ansible inventory
 Hand off the IP Terraform created without copy-pasting.
 ```bash
@@ -557,6 +842,20 @@ ansible prod -m ansible.builtin.ping                        # confirm reachable
 ansible-playbook bootstrap.yml deploy.yml                   # run both in order
 ```
 
+**Predict first.** Why read the IP from Terraform instead of typing it? <details><summary>Check your prediction</summary>No copy-paste mistakes, and the inventory always matches what was created. Not run here: needs applied Terraform.</details>
+
+**Trace it.**
+1. Read the output.
+2. Write an inventory.
+3. Run the playbook.
+4. Check the host.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+IP=$(terraform -chdir=infra output -___ vps_ip)
+```
+<details><summary>Check the blanks</summary><code>raw</code></details>
+
 ### Pull mode with ansible-pull
 Each node fetches playbooks from Git and applies them on a schedule. Good for a self-healing baseline.
 ```bash
@@ -568,6 +867,20 @@ echo '*/15 * * * * root ansible-pull -U https://github.com/YOUR-USER/ansible-bas
 ```
 `local.yml` should start with `hosts: localhost` and `connection: local`.
 
+**Predict first.** Who runs the playbook in pull mode? <details><summary>Check your prediction</summary>Each node, on a schedule, fetching from Git. Good for a self-healing baseline. Not run here: needs a node.</details>
+
+**Trace it.**
+1. Install ansible on the node.
+2. Add a cron entry.
+3. Pull from Git.
+4. Apply locally.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible-___ -U https://github.com/org/repo.git local.yml
+```
+<details><summary>Check the blanks</summary><code>pull</code></details>
+
 ### Test a role with Molecule
 Molecule applies a role in a throwaway container, runs it twice and checks nothing changes the second time.
 ```bash
@@ -577,6 +890,20 @@ cd roles/webserver
 molecule init scenario default --driver-name docker          # scaffolds molecule/default
 molecule test                                                # create, converge, idempotence, verify, destroy
 ```
+
+**Predict first.** What does Molecule check on the second run? <details><summary>Check your prediction</summary>That nothing changes, proving idempotence. Not run here: needs Docker and Molecule.</details>
+
+**Trace it.**
+1. Create a container.
+2. Converge the role.
+3. Run again.
+4. Verify.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+molecule ___
+```
+<details><summary>Check the blanks</summary><code>test</code></details>
 
 ## Try it
 ### Lab 1: Your first playbook on localhost
@@ -804,6 +1131,27 @@ Goal: take one app through the pipeline: Terraform or a VM creates the server, A
 - [ ] It deletes known_hosts
 
 > Skipping host key verification means a spoofed server would be trusted; use `accept-new` or a prepared `known_hosts` instead.
+
+### Recall (Terraform): what does Terraform manage that Ansible usually does not?
+- [x] Infrastructure lifecycle and state
+- [ ] Package installs
+- [ ] Config files
+- [ ] Users
+> Terraform provisions infrastructure and tracks it in state.
+
+### Recall (Shell Scripting): why are raw shell commands less safe than modules?
+- [x] They are not idempotent by default
+- [ ] They are faster
+- [ ] They need no SSH
+- [ ] They hide errors
+> Modules declare a state, so they only change what is needed.
+
+### Recall (Linux for DevOps): what protocol does Ansible use to reach hosts?
+- [x] SSH
+- [ ] FTP
+- [ ] Telnet
+- [ ] SNMP
+> Ansible is agentless over SSH.
 
 ## Cheat sheet
 | Command / term | What it does |

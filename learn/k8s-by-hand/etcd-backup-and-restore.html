@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>etcd backup and restore</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>etcd holds all cluster state: every object you created. If you lose it, you lose the cluster. A <strong>snapshot</strong> is a point-in-time copy made with <code>etcdctl snapshot save</code>, and a <strong>restore</strong> with <code>etcdutl snapshot restore</code> builds a new data directory from it, which you then point the etcd static pod at. Take snapshots on a schedule, copy them off the node and rehearse a restore on a spare cluster. A backup you never restored is only a hope.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>etcd is the cluster's memory. Without a backup, losing it loses the cluster.</p></div>
+<div class="lead"><p>etcd holds all cluster state: every object you created. If you lose it, you lose the cluster. A <strong>snapshot</strong> is a point-in-time copy made with <code>etcdctl snapshot save</code>, and a <strong>restore</strong> with <code>etcdutl snapshot restore</code> builds a new data directory from it, which you then point the etcd static pod at. Take snapshots on a schedule, copy them off the node and rehearse a restore on a spare cluster. A backup you never restored is only a hope.</p>
+<!-- simple: etcd is the cluster's memory. Without a backup, losing it loses the cluster. -->
+<!-- deep: A snapshot is a point-in-time copy of etcd. Restore to a new data directory, point the etcd manifest at it and restart. Rehearse on a lab. --></div>
 <p>etcd holds all cluster state: every object you created. If you lose it, you lose the cluster. A <strong>snapshot</strong> is a point-in-time copy made with <code>etcdctl snapshot save</code>, and a <strong>restore</strong> with <code>etcdutl snapshot restore</code> builds a new data directory from it, which you then point the etcd static pod at. Take snapshots on a schedule, copy them off the node and rehearse a restore on a spare cluster. A backup you never restored is only a hope.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A snapshot is a point-in-time copy of etcd. Restore to a new data directory, point the etcd manifest at it and restart. Rehearse on a lab.</p></div>
 <p class="flow"><b>The animation shows:</b> etcd → Snapshot → Restore. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Take an etcd snapshot</h3><p>Run on the control plane node. <code>etcdctl</code> can come from the <code>etcd-client</code> package or from inside the etcd pod.</p>
@@ -43,6 +47,16 @@ sudo ETCDCTL_API=3 etcdctl snapshot save /var/backups/etcd-$(date +%F).db \
   --key=/etc/kubernetes/pki/etcd/server.key
 sudo ETCDCTL_API=3 etcdctl snapshot status /var/backups/etcd-$(date +%F).db --write-out=table
 </code></pre>
+<p><strong>Predict first.</strong> Which tool takes the snapshot? <details><summary>Check your prediction</summary><code>etcdctl snapshot save</code> with the right certificates. Not run here: needs an etcd node.</details></p>
+<p><strong>Trace it.</strong>
+1. Find the certificates.
+2. Save a snapshot.
+3. Verify it.
+4. Copy it off the node.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">etcdctl snapshot ___ /backup/etcd.db
+</code></pre>
+<details><summary>Check the blanks</summary><code>save</code></details>
 <h3>Restore etcd from a snapshot</h3><p>The cluster is down while you do this, so rehearse it on a lab cluster. Restore to a new directory, point the static pod at it and let the kubelet restart etcd.</p>
 <pre tabindex="0"><code class="language-bash">sudo mv /etc/kubernetes/manifests/etcd.yaml /tmp/etcd.yaml      # stops etcd
 sudo etcdutl snapshot restore /var/backups/etcd-2026-12-12.db --data-dir /var/lib/etcd-restored
@@ -52,6 +66,16 @@ sleep 30
 kubectl get nodes
 kubectl get pods -A | head
 </code></pre>
+<p><strong>Predict first.</strong> Why rehearse an etcd restore? <details><summary>Check your prediction</summary>The cluster is down while you do it, so practice on a lab first. Not run here: needs an etcd node.</details></p>
+<p><strong>Trace it.</strong>
+1. Restore to a new directory.
+2. Point the manifest at it.
+3. Wait for etcd.
+4. Check the API.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">etcdctl snapshot ___ /backup/etcd.db --data-dir /var/lib/etcd-new
+</code></pre>
+<details><summary>Check the blanks</summary><code>restore</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which etcdctl subcommand saves a backup?</p><pre tabindex="0"><code>etcdctl snapshot ___ backup.db</code></pre><p class="hint">Hint: Opposite of restore.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/etcd-backup-and-restore">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

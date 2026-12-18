@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Resources and references</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A resource block declares one real object: <code>resource "TYPE" "NAME" { ... }</code>. The type is fixed by the provider (<code>docker_container</code>); the name is a label only Terraform knows. You reference other resources as <code>TYPE.NAME.ATTRIBUTE</code> without quotes, for example <code>docker_network.app.name</code>. Those references are how Terraform learns <strong>dependencies</strong>: if B uses an attribute of A, A is created first and destroyed last. Arguments sit one per line with <code>=</code>; there are no commas between them. Types: string, number, bool, list <code>[80, 443]</code>, map <code>{ env = "prod" }</code>. Do not memorise resource arguments: copy the example from the provider's registry page and adapt it.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A resource block says 'I want one of these'. You name it, and other blocks can point at it by that name instead of copying values.</p></div>
+<div class="lead"><p>A resource block declares one real object: <code>resource "TYPE" "NAME" { ... }</code>. The type is fixed by the provider (<code>docker_container</code>); the name is a label only Terraform knows. You reference other resources as <code>TYPE.NAME.ATTRIBUTE</code> without quotes, for example <code>docker_network.app.name</code>. Those references are how Terraform learns <strong>dependencies</strong>: if B uses an attribute of A, A is created first and destroyed last. Arguments sit one per line with <code>=</code>; there are no commas between them. Types: string, number, bool, list <code>[80, 443]</code>, map <code>{ env = "prod" }</code>. Do not memorise resource arguments: copy the example from the provider's registry page and adapt it.</p>
+<!-- simple: A resource block says 'I want one of these'. You name it, and other blocks can point at it by that name instead of copying values. -->
+<!-- deep: <code>resource "TYPE" "NAME" { ... }</code>: the type comes from the provider and the name is local. Referencing <code>docker_container.web.name</code> creates a dependency so order is worked out automatically. --></div>
 <p>A resource block is a single order on a shopping list: "one container, please". You write <code>resource "TYPE" "NAME" { ... }</code>. The type, such as <code>docker_container</code>, is fixed by the provider. The name is just a label that only Terraform sees.</p>
 <p>To use something from another resource you write a reference without quotes: <code>docker_network.app.name</code>, which reads TYPE.NAME.ATTRIBUTE. A reference does a second job too. It tells Terraform that B depends on A. So A is created first and destroyed last, and you never write the order yourself.</p>
 <p>Arguments go one per line using <code>=</code>, with no commas. Common value types are string, number, bool, list such as <code>[80, 443]</code>, and map such as <code>{ env = "prod" }</code>.</p>
 <p>When should you use a resource? Whenever you want Terraform to create and manage a real object. Do not try to memorise every argument. Open the provider's registry page, copy the example, and adapt it.</p>
 <p>When the plan runs, independent resources are built in parallel, and anything with a reference waits for what it needs. That dependency graph is what makes Terraform fast and safe at the same time.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>resource "TYPE" "NAME" { ... }</code>: the type comes from the provider and the name is local. Referencing <code>docker_container.web.name</code> creates a dependency so order is worked out automatically.</p></div>
 <p class="flow"><b>The animation shows:</b> docker_image → docker_network → docker_container. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Minimal project: a container with the Docker provider</h3><p>A complete first config; no cloud account needed.</p>
@@ -63,6 +67,18 @@ resource &quot;docker_container&quot; &quot;web&quot; {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is created by this first project? <details><summary>Check your prediction</summary>A Docker image and container running nginx on a host port, with no cloud account needed. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Pin Terraform and provider versions.
+2. Pull the image resource.
+3. Create the container.
+4. Output the URL.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">resource &quot;docker_container&quot; &quot;web&quot; {
+  image = docker_image.nginx.___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>image_id</code></details>
 <h2>Try it</h2><p>In a new folder, save the minimal project as <code>main.tf</code> and run <code>terraform init</code> then <code>terraform plan</code>. The plan lists the image and the container, with the image first.</p>
 <h2>Exercise</h2><p>Reference the image resource named nginx by its type, then the name and attribute.</p><pre tabindex="0"><code>image = ___.nginx.image_id</code></pre><p class="hint">Hint: A reference is TYPE.NAME.ATTRIBUTE, and the type is the first part.</p>
 <p class="cta"><a class="btn" href="../../#terraform/resources">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

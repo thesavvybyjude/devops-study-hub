@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Persistent storage</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A container's filesystem dies with it. <code>emptyDir</code> lives as long as the pod. For data that must survive, a pod requests storage with a <strong>PersistentVolumeClaim (PVC)</strong>; Kubernetes binds it to a <strong>PersistentVolume (PV)</strong>, usually created automatically by a <strong>StorageClass</strong> (dynamic provisioning). Access mode <code>ReadWriteOnce</code> means one node at a time, so several replicas cannot share it. Use a <strong>StatefulSet</strong> for per-replica stable names (<code>db-0</code>, <code>db-1</code>) and one PVC each (<code>volumeClaimTemplates</code>), with a headless Service for DNS. Recommended practice: use a managed database instead of running your own in the cluster.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A container's disk disappears with it. A PersistentVolumeClaim is a request for disk that outlives the pod.</p></div>
+<div class="lead"><p>A container's filesystem dies with it. <code>emptyDir</code> lives as long as the pod. For data that must survive, a pod requests storage with a <strong>PersistentVolumeClaim (PVC)</strong>; Kubernetes binds it to a <strong>PersistentVolume (PV)</strong>, usually created automatically by a <strong>StorageClass</strong> (dynamic provisioning). Access mode <code>ReadWriteOnce</code> means one node at a time, so several replicas cannot share it. Use a <strong>StatefulSet</strong> for per-replica stable names (<code>db-0</code>, <code>db-1</code>) and one PVC each (<code>volumeClaimTemplates</code>), with a headless Service for DNS. Recommended practice: use a managed database instead of running your own in the cluster.</p>
+<!-- simple: A container's disk disappears with it. A PersistentVolumeClaim is a request for disk that outlives the pod. -->
+<!-- deep: <code>emptyDir</code> lasts as long as the pod. A PVC binds to a PersistentVolume, often provisioned by a StorageClass. StatefulSets give each replica its own PVC. --></div>
 <p>A container's own disk is like a whiteboard in a meeting room. When the meeting ends, the board is wiped. If you need notes to last, you must write them in a notebook that stays on the shelf.</p>
 <p>That notebook is a <strong>PersistentVolume (PV)</strong>. A pod does not pick a notebook directly. It submits a request, called a <strong>PersistentVolumeClaim (PVC)</strong>, such as 'one gibibyte please'. Kubernetes binds the claim to a matching PV. Usually a <strong>StorageClass</strong> creates that PV automatically, which is called dynamic provisioning.</p>
 <p>A simple <code>emptyDir</code> volume lives only as long as the pod. A PVC outlives it: delete the pod, create a new one with the same claim, and the old files are there.</p>
 <p><code>ReadWriteOnce</code> means one node at a time can mount the volume, so several replicas on different nodes cannot all share it. For databases that need a stable name and one disk each, use a <strong>StatefulSet</strong>. It gives pods names like <code>db-0</code> and <code>db-1</code>, one PVC per pod through <code>volumeClaimTemplates</code>, and a headless Service for DNS.</p>
 <p>In production, a managed database is often safer than running your own inside the cluster.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>emptyDir</code> lasts as long as the pod. A PVC binds to a PersistentVolume, often provisioned by a StorageClass. StatefulSets give each replica its own PVC.</p></div>
 <p class="flow"><b>The animation shows:</b> writer pod → PVC data → PV 1Gi → StorageClass → new writer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Persistent storage with a PVC</h3><p>Data that survives pod deletion.</p>
@@ -64,6 +68,16 @@ spec:
 kubectl get pvc,pv                       # STATUS Bound
 kubectl get sc                           # StorageClasses available (standard on minikube)
 </code></pre>
+<p><strong>Predict first.</strong> What happens to the data if the pod is deleted? <details><summary>Check your prediction</summary>It survives because the PVC and volume are separate from the pod. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the PVC.
+2. Mount it.
+3. Delete the pod.
+4. Check the data.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">accessModes: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>ReadWriteOnce</code></details>
 <h2>Try it</h2><p>Apply pvc.yaml and run <code>kubectl get pvc,pv</code>. When STATUS reads Bound, delete the writer pod, apply it again and read /data/log.txt to see both dated lines.</p>
 <h2>Exercise</h2><p>Request one gibibyte in the claim&#x27;s resources.</p><pre tabindex="0"><code>resources: { requests: { ___: 1Gi } }</code></pre><p class="hint">Hint: Name the thing you are asking for, as you would say it about a disk.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/storage">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

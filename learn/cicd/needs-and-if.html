@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Dependencies between jobs, and conditions</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>needs: [build]</code> makes a job wait for another and skip itself if that one fails. <code>if:</code> adds conditions, for example <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code> so deploys never run for pull requests. Jobs do not share a filesystem; pass files with artifacts and small values with job <code>outputs</code>. Beware <code>continue-on-error: true</code>: fine in a demo that wants to show every job, but in production it silently turns failures into green ticks.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Jobs normally run side by side. 'needs' says wait for that one, and 'if' says only when this condition is true.</p></div>
+<div class="lead"><p><code>needs: [build]</code> makes a job wait for another and skip itself if that one fails. <code>if:</code> adds conditions, for example <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code> so deploys never run for pull requests. Jobs do not share a filesystem; pass files with artifacts and small values with job <code>outputs</code>. Beware <code>continue-on-error: true</code>: fine in a demo that wants to show every job, but in production it silently turns failures into green ticks.</p>
+<!-- simple: Jobs normally run side by side. 'needs' says wait for that one, and 'if' says only when this condition is true. -->
+<!-- deep: <code>needs: [build]</code> orders jobs and skips the dependent if the needed job fails. <code>if:</code> adds conditions such as running deploy only on main. Job <code>outputs</code> pass small values between jobs. --></div>
 <p>Think of a relay race. The second runner cannot start until the first one hands over the baton, and if the first runner falls, the team does not carry on. In a workflow, <code>needs:</code> is that baton hand-off.</p>
 <p>By default every job starts at the same moment, in parallel. Writing <code>needs: [build]</code> on the deploy job makes it wait for build, and if build fails, deploy is skipped. That single line is what stops a broken build from being deployed.</p>
 <p>Add <code>if:</code> for conditions. The classic one is <code>if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'</code>, which makes sure deploys run only after a push to main and never for a pull request.</p>
@@ -40,6 +43,7 @@
 <li><strong>Artifacts</strong> pass whole files.</li>
 </ul>
 <p>Beware <code>continue-on-error: true</code>. It is handy in a demo that wants to show every job, but in a real pipeline it quietly turns a failure into a green tick. If you ever see tests fail and deploy still run, look for this flag, or for a missing <code>needs:</code>, before you look anywhere else.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>needs: [build]</code> orders jobs and skips the dependent if the needed job fails. <code>if:</code> adds conditions such as running deploy only on main. Job <code>outputs</code> pass small values between jobs.</p></div>
 <p class="flow"><b>The animation shows:</b> test → build → deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Job dependencies, outputs and conditions</h3><p>Use <code>needs</code> to order jobs and <code>outputs</code> to pass a small value between them.</p>
@@ -59,6 +63,17 @@
     steps:
       - run: echo &quot;Deploying tag ${{ needs.build.outputs.tag }}&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What happens to the deploy job if the build job fails? <details><summary>Check your prediction</summary>It is skipped because <code>needs: [build]</code> requires success. Outputs pass the tag value forward. Not run here: GitHub Actions needed.</details></p>
+<p><strong>Trace it.</strong>
+1. Build sets an output.
+2. Deploy needs build.
+3. Condition on the branch.
+4. Read the output.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">deploy:
+  needs: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>build</code></details>
 <h2>Try it</h2><p>In a test workflow, add a second job without needs and push. In the run graph both jobs start together. Add <code>needs: first-job</code> and push again to see them run in sequence.</p>
 <h2>Exercise</h2><p>Make the deploy job wait for the build and test jobs.</p><pre tabindex="0"><code>___: [build, test]</code></pre><p class="hint">Hint: The key is a verb that says what the job requires first.</p>
 <p class="cta"><a class="btn" href="../../#cicd/needs-and-if">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

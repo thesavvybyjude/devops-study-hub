@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Idempotence and the `creates` guard</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>An operation is <strong>idempotent</strong> if running it twice gives the same result as running it once. Most modules are: <code>apt: name=containerd state=present</code> does nothing the second time. The <code>command</code> and <code>shell</code> modules are not, so you guard them. <code>creates: /etc/kubernetes/admin.conf</code> skips <code>kubeadm init</code> if the file already exists, and <code>removes:</code> does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Idempotent means doing it twice is the same as doing it once. For a command that is not, a guard such as 'only if this file is missing' makes it safe.</p></div>
+<div class="lead"><p>An operation is <strong>idempotent</strong> if running it twice gives the same result as running it once. Most modules are: <code>apt: name=containerd state=present</code> does nothing the second time. The <code>command</code> and <code>shell</code> modules are not, so you guard them. <code>creates: /etc/kubernetes/admin.conf</code> skips <code>kubeadm init</code> if the file already exists, and <code>removes:</code> does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.</p>
+<!-- simple: Idempotent means doing it twice is the same as doing it once. For a command that is not, a guard such as 'only if this file is missing' makes it safe. -->
+<!-- deep: Most modules are idempotent. <code>command</code> is not, unless you add <code>creates:</code> or a condition. Cluster initialisation must run once, so guard it. --></div>
 <p>An operation is <strong>idempotent</strong> if running it twice gives the same result as running it once. Most modules are: <code>apt: name=containerd state=present</code> does nothing the second time. The <code>command</code> and <code>shell</code> modules are not, so you guard them. <code>creates: /etc/kubernetes/admin.conf</code> skips <code>kubeadm init</code> if the file already exists, and <code>removes:</code> does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Most modules are idempotent. <code>command</code> is not, unless you add <code>creates:</code> or a condition. Cluster initialisation must run once, so guard it.</p></div>
 <p class="flow"><b>The animation shows:</b> Task → Check creates file → Skip or run. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Role: control plane with a creates guard</h3><p>The <code>creates</code> argument makes the task safe to run again.</p>
@@ -60,6 +64,17 @@
     dest: ./kubeconfig-{{ inventory_hostname }}
     flat: true
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>creates</code> do? <details><summary>Check your prediction</summary>It skips the command if the named file already exists, so init runs only once. Not run here: needs a control plane node.</details></p>
+<p><strong>Trace it.</strong>
+1. Check the guard file.
+2. Run kubeadm init if missing.
+3. Skip next time.
+4. Copy kubeconfig.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">args:
+  ___: /etc/kubernetes/admin.conf
+</code></pre>
+<details><summary>Check the blanks</summary><code>creates</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which keyword stops a command task when a file exists?</p><pre tabindex="0"><code>args: ___: /etc/kubernetes/admin.conf</code></pre><p class="hint">Hint: It names what the task creates.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/idempotence-and-creates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 21
 level: advanced
 time: 9h
 summary: Lock down a Kubernetes cluster with RBAC, Secrets handling, NetworkPolicies, Pod Security and admission policies so one mistake cannot become a full compromise.
+clear: true
 ---
 ## Overview
 A default Kubernetes cluster is built to be easy to use, not hard to attack. Every pod can talk to every other pod, containers run as root unless you say otherwise, Secrets are only base64-encoded, and anyone who gets a powerful credential can do anything. **Kubernetes security** is the set of controls you add so that a single bug, leaked token or sloppy manifest stays a small problem instead of a cluster takeover.
@@ -15,6 +16,14 @@ In the DevOps pipeline this topic sits at the **Run** stage, but it only works i
 The mental model has four layers, often called the 4Cs: **Cloud/infrastructure, Cluster, Container, Code**. Each layer assumes the one inside it can fail. This lesson focuses on the cluster and container layers, with enough on supply chain, secrets and monitoring to connect them.
 
 After this lesson you will be able to: audit and write least-privilege RBAC and verify it with `kubectl auth can-i`; handle Secrets without leaking them; apply default-deny NetworkPolicies; enforce the Pod Security "restricted" profile; write a Kyverno policy that blocks bad manifests; scan images and manifests in CI; and explain each control in an interview.
+
+**You will be able to:**
+- Explain the 4Cs and the three gates every API request passes: authentication, authorization, admission.
+- Write least-privilege RBAC and ServiceAccounts, and audit over-privileged bindings.
+- Handle Secrets honestly, and harden pods with securityContext, Pod Security Admission and NetworkPolicy.
+- Enforce policy at admission, scan images and manifests, and detect with audit logs and runtime tools.
+
+**Before you start:** You know Pods, Deployments and RBAC basics ([Kubernetes](#kubernetes)) and container hardening ([Container Security](#container-security)).
 
 ## Why it matters
 **Before:** a team ships fast. The CI service account is bound to `cluster-admin` "because the deploy failed once". The database password sits in plain text in the Deployment YAML. Every pod runs as root and can reach the database. Dashboards are green, pods are `Running`, and nobody notices that the app prints its environment variables on its home page.
@@ -43,25 +52,40 @@ Think of the cluster as a building. The **API server** is the front desk: every 
 
 The 4Cs layer your defence: **Cloud** (VPC, IAM, private API endpoint), **Cluster** (RBAC, admission, network policy), **Container** (non-root, minimal image, scanned), **Code** (no hardcoded secrets, dependency scanning). You cannot skip a layer because the others exist. Also remember **shared responsibility**: on EKS, AKS or GKE the provider secures the control plane, you secure workloads, RBAC and config.
 
+<!-- simple: The cluster is a building. The API server is the front desk, etcd is the records room, nodes are the offices. Defend each layer: cloud, cluster, container and code. -->
+<!-- deep: The 4Cs: Cloud, Cluster, Container, Code, each layer building on the one outside it. The API server and etcd are the crown jewels: everything goes through one and all state lives in the other. -->
+
 ### Authentication, authorization, admission
 Every API request passes three gates in order. **Authentication** answers "who are you?" (client certificate, OIDC token, ServiceAccount token). **Authorization** answers "may you do this?" (RBAC). **Admission control** answers "is this object acceptable?" (Pod Security Admission, Kyverno, OPA Gatekeeper) and can reject or modify the request. Only after all three is the object saved to etcd.
 
 Kubernetes has **no user object** and no `useradd`. Human identity comes from outside: OIDC and SSO providers such as Keycloak or Okta, AWS IAM on EKS, Entra ID on AKS. It is like "Login with Google": the cluster trusts the identity provider and then applies its own RBAC. Workloads use **ServiceAccounts**, which are plain YAML resources.
+
+<!-- simple: Every request passes three doors: who are you, are you allowed, and does the request itself look acceptable. -->
+<!-- deep: Authentication (certificates, OIDC, tokens), authorization (RBAC), then admission (validating and mutating policy). A request must pass all three. -->
 
 ### RBAC: subject, role, binding
 RBAC has three parts. A **subject** (user, group or ServiceAccount) is the who. A **Role** is a list of allowed verbs on resources inside one namespace; a **ClusterRole** is the same cluster-wide (and covers non-namespaced things like nodes). A **RoleBinding** or **ClusterRoleBinding** attaches the role to the subject. A Role without a binding grants nothing. Think of the Role as an IAM policy and the binding as attaching it.
 
 RBAC is **allow-only and default-deny**: there are no deny rules, so you grant the minimum. A ClusterRole bound by a RoleBinding only applies in that namespace, which is a tidy way to reuse common roles. Tiny example: `verbs: [get, list]` on `pods` lets you read pods and nothing else.
 
+<!-- simple: RBAC is who (subject), what they can do (role) and the glue (binding). Roles are lists of verbs on resources. -->
+<!-- deep: Subjects are users, groups and ServiceAccounts. A Role is namespaced, a ClusterRole cluster-wide, and bindings attach them. Permissions are additive. -->
+
 ### Least privilege and the cluster-admin trap
 The classic root cause of cluster-wide compromise is a "temporary" `cluster-admin` binding added to make a deploy work and never removed. If CI holds it, anyone who steals the CI token can read all Secrets, delete workloads and change any namespace. That is the **blast radius**: how much damage one stolen identity can do.
 
 The fix is a narrow Role (for example, `get/list/watch/create/update/patch` on `deployments` in one namespace) plus regular audits. Watch for dangerous verbs and resources: `*` wildcards, `secrets` with `get/list`, `pods/exec`, `escalate`, `bind`, `impersonate`, and anything that can create pods (creating a pod is a way to reach Secrets and nodes).
 
+<!-- simple: The classic disaster is a 'temporary' cluster-admin handed out to make something work and never removed. -->
+<!-- deep: Grant the smallest namespaced role, review bindings regularly, and treat cluster-admin outside system components as a finding. -->
+
 ### ServiceAccounts and tokens
 Every pod gets the `default` ServiceAccount of its namespace unless you set `serviceAccountName`. Its token is mounted at `/var/run/secrets/kubernetes.io/serviceaccount`. Two habits fix most problems: create a **dedicated ServiceAccount per app** with only the permissions it needs, and set `automountServiceAccountToken: false` when the pod never calls the API.
 
 Since Kubernetes 1.24, tokens are short-lived, audience-bound **projected tokens** issued through the TokenRequest API, not never-expiring Secrets. If you need a token for a tool, use `kubectl create token <sa>` and give it an expiry. Older books show the SA's Secret being read for CI; that pattern is outdated.
+
+<!-- simple: Every pod carries an identity card (ServiceAccount token). By default it is the namespace's default one, which is more than most apps need. -->
+<!-- deep: Set <code>serviceAccountName</code>, use <code>automountServiceAccountToken: false</code> where no API access is needed, and prefer short-lived bound tokens over old Secret tokens. -->
 
 ### Secrets: what they are and are not
 A Secret is an API object for sensitive values (passwords, tokens, TLS keys, registry credentials). It is consumed as env vars (`secretKeyRef`) or mounted files. The value is **base64-encoded, not encrypted**: `echo <value> | base64 -d` reveals it, and anyone with `get secret` or access to etcd or to the Git repo can do the same. Some course material loosely calls base64 "encryption"; it is encoding.
@@ -70,34 +94,58 @@ Real protection comes in layers: (1) **RBAC** so only the right identities can `
 
 Env vars are fixed at container start (restart pods after a change); mounted files refresh in tens of seconds, except `subPath` mounts which never update. Files are generally safer than env vars because env vars leak into crash dumps, `docker inspect`-style tooling and child processes.
 
+<!-- simple: A Secret is a labelled envelope, not a safe. By default it is only encoded, so anyone who can read it can read the value. -->
+<!-- deep: Secrets are base64, not encryption. Enable encryption at rest (KMS on managed clusters), restrict RBAC on secrets, and sync from an external store with the External Secrets Operator. -->
+
 ### Pod Security: securityContext and Pod Security Admission
 A container is just a Linux process, and a weak pod spec can hand it the node. The **securityContext** tightens it: `runAsNonRoot: true`, a numeric `runAsUser`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]` and `seccompProfile: RuntimeDefault`. Avoid `privileged: true`, `hostNetwork`, `hostPID`, and `hostPath` mounts, which break the container boundary.
 
 **PodSecurityPolicy was removed in Kubernetes 1.25.** Its built-in replacement is **Pod Security Admission (PSA)**, switched on per namespace with labels. Three standard profiles: `privileged` (no limits), `baseline` (blocks known escalations) and `restricted` (current hardening best practice). Three modes: `enforce` (reject), `audit` (log) and `warn` (tell the user). Roll out with `warn` and `audit` first, then `enforce`.
+
+<!-- simple: A weak pod spec can hand the whole machine to an attacker. securityContext and Pod Security Admission close those doors. -->
+<!-- deep: <code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, read-only root filesystem, dropped capabilities and RuntimeDefault seccomp. Namespace labels enforce baseline or restricted levels. -->
 
 ### NetworkPolicy: a firewall between pods
 By default **every pod can reach every pod**. A NetworkPolicy selects pods by label and lists allowed ingress and egress. Policies are **additive allow-lists**: once any policy selects a pod for a direction, everything not allowed in that direction is denied. The standard pattern is a **default-deny** policy per namespace, then small allow policies (frontend to backend, backend to database, and DNS egress).
 
 NetworkPolicy is enforced by the **CNI plugin**, not by Kubernetes itself. Calico, Cilium and Weave enforce it; a plain bridge or flannel setup silently ignores it. If a policy "does nothing", check the CNI first. Also remember policies are layer 3/4 and do not encrypt traffic: use TLS or a service mesh (mTLS) for that.
 
+<!-- simple: By default every pod can talk to every pod. A NetworkPolicy is a firewall that starts at 'deny all' and opens only listed paths. -->
+<!-- deep: Policies select pods by label and list allowed ingress and egress. Start with default-deny. They need a CNI that enforces them. -->
+
 ### Admission control and policy as code
 Admission controllers can stop bad objects before they are stored. **Validating** webhooks reject; **mutating** webhooks change objects (for example, adding a default securityContext). **Kyverno** writes policies as plain Kubernetes YAML (no Go controller needed), **OPA Gatekeeper** uses the Rego language, and Kubernetes now has built-in **ValidatingAdmissionPolicy** using CEL expressions. Typical rules: no `:latest` tags, images only from your registry, required resource limits, no privileged pods, required labels.
 
 Kubernetes itself happily accepts a Deployment with a plaintext password. Nothing validates security unless you add a policy or scanner. This is why you run the same rules both in CI (shift left) and in the cluster (last line of defence).
 
+<!-- simple: Admission control is a bouncer who checks the request before it is stored. Policy as code writes the bouncer's rules in YAML. -->
+<!-- deep: Validating webhooks reject, mutating ones change. Kyverno and OPA Gatekeeper express rules such as no latest tag, required limits, trusted registries. -->
+
 ### Namespaces, quotas and multi-tenancy
 A **namespace** is a logical boundary for names, RBAC, quotas and policy, not a hard security wall on its own. Combine it with RBAC, NetworkPolicy and PSA labels to get real isolation. A **ResourceQuota** caps total CPU, memory and object counts per namespace; a **LimitRange** sets per-pod defaults. Limits stop one team (or one compromised pod mining crypto) from starving the node. Never deploy apps into `kube-system`.
+
+<!-- simple: A namespace is a room with its own rules, not a vault. Combine it with quotas, RBAC and network policy for real separation. -->
+<!-- deep: Namespaces scope names, RBAC, quotas and policy. For strong multi-tenancy add node isolation and policy; for hostile tenants use separate clusters. -->
 
 ### Supply chain: images, manifests and GitOps
 Most real attacks arrive through what you deploy. Use small, pinned base images (multi-stage builds, distroless; image size is a security metric because fewer packages mean fewer CVEs). Scan images with **Trivy** and fail the build on `CRITICAL,HIGH`. Scan manifests with **Checkov, Kubescape or kubesec**. Pin images by **digest** for production, and **sign** them with cosign so an admission policy can verify the signature.
 
 With **GitOps** (Argo CD or Flux) the cluster pulls its desired state from Git, so every change is a reviewed pull request with an audit trail, and manual edits are reverted. Treat the manifest repo and the GitOps controller as high-value targets: protect the repo with branch protection, and give Argo CD only the namespaces it needs.
 
+<!-- simple: Most attacks arrive through what you deploy. Use small pinned images, scan, sign and let only Git change production. -->
+<!-- deep: Pinned small base images, scanning in CI, signed images with admission verification, and GitOps so changes are reviewed and auditable. -->
+
 ### Hardening the control plane and nodes
 On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with `--authorization-mode=Node,RBAC` and `--anonymous-auth=false`; the API endpoint private or IP-restricted; etcd reachable only by the API server over mutual TLS and encrypted at rest; kubelet with anonymous auth disabled and the read-only port off; supported Kubernetes versions only (end-of-support versions get no security fixes); minimal node OS patched regularly. Benchmark with **CIS Kubernetes Benchmark** using `kube-bench`.
 
+<!-- simple: The control plane and nodes need locking down too, unless a provider does it for you. -->
+<!-- deep: Restrict API server access, protect etcd with TLS and encryption, secure kubelet, and benchmark nodes with CIS checks (kube-bench). Managed services cover much of this. -->
+
 ### Detection: audit logs and runtime security
 Prevention fails sometimes, so you also detect. Enable the **audit log** (an audit policy chooses what to record: who did what, when, to which object). Ship logs to Loki or ELK and alert on odd events such as a new ClusterRoleBinding, `exec` into a pod, or a Secret read from an unexpected identity. **Falco** (CNCF) watches syscalls at runtime and flags shells in containers or writes to sensitive paths. For stronger isolation, sandboxed runtimes (gVisor, Kata) add another wall between container and kernel.
+
+<!-- simple: Prevention sometimes fails, so keep records and a smoke alarm: audit logs for API actions and runtime tools for odd behaviour. -->
+<!-- deep: An audit policy chooses what to record. Falco or similar watches syscalls. Ship logs off-cluster and alert on high-signal events like exec into pods or secret reads. -->
 
 ## Commands and examples
 ### Install the local toolkit on Ubuntu
@@ -111,6 +159,20 @@ kubectl get nodes                       # STATUS should be Ready
 kubectl -n kube-system get pods | grep calico   # confirm the CNI is running
 ```
 
+**Predict first.** Why use minikube for practice? <details><summary>Check your prediction</summary>It is free and fits a 16 GB laptop, avoiding paid cloud clusters. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Install kubectl.
+2. Install minikube.
+3. Start.
+4. Check nodes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+minikube ___
+```
+<details><summary>Check the blanks</summary><code>start</code></details>
+
 ### Audit who can do what with auth can-i
 Use this to prove a permission before and after you change RBAC.
 ```bash
@@ -123,6 +185,20 @@ kubectl auth can-i delete deployments --as=system:serviceaccount:shop:ci-deploye
 kubectl auth whoami
 ```
 
+**Predict first.** Which command asks what you can do in a namespace? <details><summary>Check your prediction</summary><code>kubectl auth can-i --list -n NS</code>. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Ask for your list.
+2. Check one verb.
+3. Impersonate a service account.
+4. Compare after changes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl auth can-i --___ -n dev
+```
+<details><summary>Check the blanks</summary><code>list</code></details>
+
 ### Find over-privileged bindings
 Run this regularly; anything bound to cluster-admin outside the system should be justified.
 ```bash
@@ -133,6 +209,20 @@ kubectl get clusterrolebindings -o json \
 kubectl get clusterroles -o json \
   | jq -r '.items[] | select(.rules[]? | (.verbs[]? == "*") or (.resources[]? == "*")) | .metadata.name'
 ```
+
+**Predict first.** What do you look for in the bindings list? <details><summary>Check your prediction</summary>Anything bound to cluster-admin outside system components, which needs justification. Not run here: no cluster.</details>
+
+**Trace it.**
+1. List ClusterRoleBindings.
+2. Filter cluster-admin.
+3. Check subjects.
+4. Remove or justify.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl get clusterrolebindings -o json | jq '.items[] | select(.roleRef.name=="___")'
+```
+<details><summary>Check the blanks</summary><code>cluster-admin</code></details>
 
 ### Least-privilege RBAC for CI
 A dedicated ServiceAccount with a namespaced Role instead of cluster-admin.
@@ -163,6 +253,21 @@ roleRef:
   name: deployment-manager
 ```
 
+**Predict first.** Why a namespaced Role instead of a ClusterRole for CI? <details><summary>Check your prediction</summary>It limits what the account can touch to one namespace. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create the service account.
+2. Create the Role.
+3. Bind them.
+4. Test with can-i.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind: ___
+metadata: { name: deployer, namespace: dev }
+```
+<details><summary>Check the blanks</summary><code>Role</code></details>
+
 ### Create a short-lived token for a ServiceAccount
 For CI or debugging. Tokens expire, unlike old Secret-based tokens.
 ```bash
@@ -172,6 +277,20 @@ kubectl -n shop create token ci-deployer --duration=1h
 TOKEN=$(kubectl -n shop create token ci-deployer --duration=15m)
 kubectl --token="$TOKEN" -n shop get deployments
 ```
+
+**Predict first.** Why prefer a short-lived token? <details><summary>Check your prediction</summary>It expires, unlike an old Secret-based token that lasts until deleted. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create a token for one hour.
+2. Use it.
+3. It expires.
+4. No cleanup needed.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl create ___ ci-deployer -n dev --duration=1h
+```
+<details><summary>Check the blanks</summary><code>token</code></details>
 
 ### Use a Secret safely (not hardcoded)
 Create the Secret from the command line, consume it with `secretKeyRef`.
@@ -193,6 +312,23 @@ kubectl -n shop describe secret db-secret
                 key: DB_PASSWORD
 ```
 
+**Predict first.** Why create the Secret from the command line? <details><summary>Check your prediction</summary>So the value is not written in a YAML file that could be committed. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create from literal.
+2. Reference with secretKeyRef.
+3. Check env.
+4. Restrict RBAC.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+valueFrom:
+  ___:
+    name: db
+    key: password
+```
+<details><summary>Check the blanks</summary><code>secretKeyRef</code></details>
+
 ### Encrypt Secrets at rest in etcd (self-managed clusters)
 On EKS, AKS and GKE enable the provider's KMS option instead. On kubeadm clusters you pass this file to the API server.
 ```yaml
@@ -211,6 +347,21 @@ resources:
 # After enabling, rewrite existing Secrets so they get encrypted:
 #   kubectl get secrets -A -o json | kubectl replace -f -
 ```
+
+**Predict first.** What does the encryption config protect? <details><summary>Check your prediction</summary>Secrets stored in etcd, which would otherwise be readable by anyone with etcd access. Not run here: needs a self-managed cluster.</details>
+
+**Trace it.**
+1. Create a key.
+2. Write the config.
+3. Point the API server to it.
+4. Re-encrypt existing secrets.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+providers:
+  - ___: {}
+```
+<details><summary>Check the blanks</summary><code>aescbc</code> (or <code>kms</code>)</details>
 
 ### Sync secrets from an external store with External Secrets Operator
 Git holds only the reference; the operator creates the real Secret in the cluster.
@@ -231,6 +382,20 @@ spec:
     - secretKey: DB_PASSWORD
       remoteRef: { key: shop/db, property: password }
 ```
+
+**Predict first.** What does the operator store in Git and what does it create in the cluster? <details><summary>Check your prediction</summary>Git holds only a reference, and the operator creates the real Secret. Not run here: needs a cluster and a secret store.</details>
+
+**Trace it.**
+1. Install the operator.
+2. Define a SecretStore.
+3. Define an ExternalSecret.
+4. Check the created Secret.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+helm repo add ___ https://charts.external-secrets.io
+```
+<details><summary>Check the blanks</summary><code>external-secrets</code></details>
 
 ### Harden a pod with securityContext
 A restricted-profile-compatible Deployment. Every field here is a common interview point.
@@ -266,6 +431,22 @@ spec:
           emptyDir: {}                       # writable scratch space despite read-only root
 ```
 
+**Predict first.** Which fields make this pod compatible with the restricted profile? <details><summary>Check your prediction</summary>Non-root, no privilege escalation, dropped capabilities, RuntimeDefault seccomp and a read-only root filesystem. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Set runAsNonRoot.
+2. Block escalation.
+3. Drop capabilities.
+4. Set seccomp.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+securityContext:
+  capabilities:
+    drop: [___]
+```
+<details><summary>Check the blanks</summary><code>ALL</code></details>
+
 ### Enforce Pod Security Admission on a namespace
 Start in warn and audit mode, then enforce. Labels only; no extra install needed.
 ```bash
@@ -280,6 +461,20 @@ kubectl label namespace shop --overwrite pod-security.kubernetes.io/enforce=rest
 kubectl -n shop run bad --image=nginx:1.27 --privileged
 # Expected: Error ... violates PodSecurity "restricted:latest"
 ```
+
+**Predict first.** Why start in warn and audit mode before enforce? <details><summary>Check your prediction</summary>You see what would break without blocking anything, then enforce when clean. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Label with warn.
+2. Label with audit.
+3. Fix violations.
+4. Label with enforce.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl label ns shop pod-security.kubernetes.io/___=restricted
+```
+<details><summary>Check the blanks</summary><code>warn</code></details>
 
 ### Default-deny and allow-list NetworkPolicies
 Deny everything first, then open only the paths you need. Needs a CNI that enforces policy.
@@ -331,6 +526,21 @@ spec:
       ports: [{ protocol: TCP, port: 5432 }]
 ```
 
+**Predict first.** What does a policy with an empty podSelector deny? <details><summary>Check your prediction</summary>All traffic to every pod in the namespace until an allow rule exists. Not run here: needs an enforcing CNI.</details>
+
+**Trace it.**
+1. Deny all.
+2. Allow ingress from the frontend.
+3. Allow DNS egress.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+podSelector: {}
+policyTypes: [___, Egress]
+```
+<details><summary>Check the blanks</summary><code>Ingress</code></details>
+
 ### Block bad manifests with a Kyverno policy
 Admission policy as YAML: reject the `latest` tag and missing limits.
 ```bash
@@ -362,6 +572,20 @@ kubectl run bad --image=nginx:latest   # rejected with the policy message
 kubectl run ok  --image=nginx:1.27     # admitted by this policy
 ```
 
+**Predict first.** What does the Kyverno policy reject? <details><summary>Check your prediction</summary>Images using the latest tag and containers with no limits. Not run here: needs Kyverno.</details>
+
+**Trace it.**
+1. Install Kyverno.
+2. Apply the policy.
+3. Try a bad pod.
+4. Read the denial.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl run bad --image=nginx:___
+```
+<details><summary>Check the blanks</summary><code>latest</code></details>
+
 ### Scan images and manifests (shift left)
 Trivy handles images, IaC and live clusters; it is free and works offline once its DB is cached.
 ```bash
@@ -371,6 +595,20 @@ trivy config ./k8s/                    # misconfigurations in Kubernetes YAML an
 trivy k8s --report summary cluster     # scan the running cluster (needs a kubeconfig)
 # Alternatives: checkov -d ./k8s ; kubescape scan ./k8s ; kubesec scan deployment.yaml
 ```
+
+**Predict first.** What does Trivy scan besides images? <details><summary>Check your prediction</summary>Infrastructure as code and live clusters. Not run here: needs Trivy.</details>
+
+**Trace it.**
+1. Scan an image.
+2. Scan config.
+3. Scan the cluster.
+4. Fix findings.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy ___ ./k8s
+```
+<details><summary>Check the blanks</summary><code>config</code></details>
 
 ### Scan images in CI with GitHub Actions
 Fail the build on critical and high findings. Note: no space in the severity list.
@@ -392,6 +630,20 @@ jobs:
           ignore-unfixed: true
 ```
 
+**Predict first.** Which setting makes the scan job fail the build? <details><summary>Check your prediction</summary>A non-zero exit code on critical and high severity. Not run here: needs GitHub Actions.</details>
+
+**Trace it.**
+1. Build.
+2. Scan.
+3. Fail on critical,high.
+4. Push only if clean.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+severity: 'CRITICAL,___'
+```
+<details><summary>Check the blanks</summary><code>HIGH</code></details>
+
 ### Benchmark a node with kube-bench and read the audit trail
 CIS checks for self-managed clusters; use the provider's tools on managed ones.
 ```bash
@@ -402,6 +654,20 @@ kubectl delete job kube-bench
 # Handy audit-style questions from kubectl events
 kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail
 ```
+
+**Predict first.** What does kube-bench check? <details><summary>Check your prediction</summary>A node against CIS Kubernetes benchmarks, for self-managed clusters. Not run here: needs a cluster node.</details>
+
+**Trace it.**
+1. Run kube-bench.
+2. Read FAIL lines.
+3. Fix.
+4. Read audit logs.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kube-___ run --targets node
+```
+<details><summary>Check the blanks</summary><code>bench</code></details>
 
 ## Try it
 ### Lab 1: Prove base64 is not encryption
@@ -607,6 +873,27 @@ Goal: take the running project app (a small frontend, backend and Mongo or Postg
 - [x] `automountServiceAccountToken: false`
 - [ ] `runAsNonRoot: true`
 > Disabling the auto-mount removes the mounted ServiceAccount token, so a compromised pod cannot use it against the API.
+
+### Recall (Kubernetes): what does RBAC decide?
+- [x] What an identity may do
+- [ ] Which node a pod runs on
+- [ ] How fast a pod is
+- [ ] Image size
+> Authorization decides allowed verbs on resources.
+
+### Recall (Container Security): which pod setting drops all Linux capabilities?
+- [x] capabilities.drop: [ALL]
+- [ ] hostPID: true
+- [ ] privileged: true
+- [ ] replicas: 0
+> Dropping ALL then adding back what is needed is least privilege.
+
+### Recall (Git): why is a Secret committed to Git a problem?
+- [x] History keeps it even after deletion
+- [ ] Git is slow
+- [ ] It uses disk
+- [ ] It breaks branches
+> A leaked secret must be rotated.
 
 ## Cheat sheet
 | Command / term | What it does |

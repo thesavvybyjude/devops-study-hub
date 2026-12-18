@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>count, for_each, dynamic blocks and expressions</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>count = 3</code> makes N copies indexed by number; removing the middle one shifts indexes and can destroy the wrong things. <strong>Prefer <code>for_each</code></strong>, which keys instances by a string (<code>docker_container.web["a"]</code>), so adding or removing one item touches only that item. <code>dynamic</code> blocks generate repeated nested blocks (like several <code>ingress</code> rules) from a list. Useful functions: <code>file()</code>, <code>templatefile()</code>, <code>join()</code>, <code>merge()</code>, <code>lookup()</code>, <code>cidrsubnet()</code>, and the conditional <code>condition ? a : b</code>. Try them in <code>terraform console</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>count makes numbered copies, and removing the middle one renumbers the rest, which can destroy the wrong thing. for_each uses names, which is safer.</p></div>
+<div class="lead"><p><code>count = 3</code> makes N copies indexed by number; removing the middle one shifts indexes and can destroy the wrong things. <strong>Prefer <code>for_each</code></strong>, which keys instances by a string (<code>docker_container.web["a"]</code>), so adding or removing one item touches only that item. <code>dynamic</code> blocks generate repeated nested blocks (like several <code>ingress</code> rules) from a list. Useful functions: <code>file()</code>, <code>templatefile()</code>, <code>join()</code>, <code>merge()</code>, <code>lookup()</code>, <code>cidrsubnet()</code>, and the conditional <code>condition ? a : b</code>. Try them in <code>terraform console</code>.</p>
+<!-- simple: count makes numbered copies, and removing the middle one renumbers the rest, which can destroy the wrong thing. for_each uses names, which is safer. -->
+<!-- deep: <code>count</code> indexes by number, so deleting an item shifts indexes. <code>for_each</code> keys by name or map key. Dynamic blocks and expressions (<code>for</code>, conditionals, <code>merge</code>) generate repeated settings. --></div>
 <p>Think of seats in a cinema. With <code>count</code>, seats are numbered 0, 1, 2. If person 1 leaves, everyone behind slides down a seat, and Terraform thinks all of them changed. With <code>for_each</code>, seats have names, such as "blog" and "docs". If one leaves, only that seat is affected.</p>
 <p><code>count = 3</code> creates three copies indexed by number. Remove the middle item from your list and every later index shifts, which can destroy the wrong things. <strong>Prefer <code>for_each</code></strong>. It loops over a map or a set, and each instance is keyed by a string, like <code>docker_container.site["blog"]</code>. Inside the block you use <code>each.key</code> and <code>each.value</code>.</p>
 <p>Two related tools:</p>
@@ -40,6 +43,7 @@
 </ul>
 <p>Try every expression in <code>terraform console</code> before you put it in code. It is a safe playground that never changes infrastructure.</p>
 <p>Use <code>for_each</code> whenever the list of items can change over time.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>count</code> indexes by number, so deleting an item shifts indexes. <code>for_each</code> keys by name or map key. Dynamic blocks and expressions (<code>for</code>, conditionals, <code>merge</code>) generate repeated settings.</p></div>
 <p class="flow"><b>The animation shows:</b> var.sites → blog :8081 → docs :8082 → wiki :8083. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>for_each: several similar resources</h3><p>Keyed instances are safer than <code>count</code>.</p>
@@ -60,6 +64,16 @@ resource &quot;docker_container&quot; &quot;site&quot; {
 
 output &quot;site_ports&quot; { value = { for k, c in docker_container.site : k =&gt; c.ports[0].external } }
 </code></pre>
+<p><strong>Predict first.</strong> Why is for_each safer than count here? <details><summary>Check your prediction</summary>Each site is keyed by name, so deleting one does not shift the others. Not run here: no Terraform run.</details></p>
+<p><strong>Trace it.</strong>
+1. Define a map of sites.
+2. Iterate with for_each.
+3. Use each.key and each.value.
+4. Remove one safely.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">for_each = var.___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sites</code></details>
 <h2>Try it</h2><p>Use the <code>for_each</code> example with <code>blog = 8081</code> and <code>docs = 8082</code>, then run <code>terraform output site_ports</code>. It prints both names with their ports.</p>
 <h2>Exercise</h2><p>Use the current map key to name each container.</p><pre tabindex="0"><code>name = &quot;site-${___.key}&quot;</code></pre><p class="hint">Hint: The object that for_each gives you inside the block.</p>
 <p class="cta"><a class="btn" href="../../#terraform/count-and-for-each">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

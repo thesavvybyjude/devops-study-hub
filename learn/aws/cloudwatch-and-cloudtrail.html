@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Observability and audit: CloudWatch, CloudTrail, Config</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Do not confuse these. <strong>CloudWatch</strong> is monitoring: metrics (CPU), logs (log groups and streams with retention), alarms that notify through <strong>SNS</strong> (email, SMS, webhook) and dashboards. <strong>CloudTrail</strong> records who called which AWS API and when (management events are viewable for 90 days; create a trail to S3 for longer), the audit log for investigations. <strong>AWS Config</strong> records resource configuration over time and flags drift against rules, such as an unencrypted volume or a bucket without versioning. Alert on symptoms that need a human, not on every cause. Graph p95 or p99 latency, not the average.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>CloudWatch watches how things run, CloudTrail records who did what, and Config records how things are set up and changed.</p></div>
+<div class="lead"><p>Do not confuse these. <strong>CloudWatch</strong> is monitoring: metrics (CPU), logs (log groups and streams with retention), alarms that notify through <strong>SNS</strong> (email, SMS, webhook) and dashboards. <strong>CloudTrail</strong> records who called which AWS API and when (management events are viewable for 90 days; create a trail to S3 for longer), the audit log for investigations. <strong>AWS Config</strong> records resource configuration over time and flags drift against rules, such as an unencrypted volume or a bucket without versioning. Alert on symptoms that need a human, not on every cause. Graph p95 or p99 latency, not the average.</p>
+<!-- simple: CloudWatch watches how things run, CloudTrail records who did what, and Config records how things are set up and changed. -->
+<!-- deep: CloudWatch is metrics, logs and alarms. CloudTrail logs API calls for audit. AWS Config tracks resource configuration and compliance over time. Do not confuse them. --></div>
 <p>Picture a hospital. CloudWatch is the heart monitor beside the bed, showing how the patient is doing right now. CloudTrail is the visitor log at the front desk, recording who came in and what they did. AWS Config is the chart of the patient's condition over time, flagging anything that drifts from the rules.</p>
 <p>They answer different questions, so do not mix them up.</p>
 <ul>
@@ -40,6 +43,7 @@
 </ul>
 <p>Alert on symptoms that need a human, such as errors reaching users, not on every possible cause. And graph p95 or p99 latency instead of the average, because averages hide the slow requests your users actually feel.</p>
 <p>If an SNS email never arrives, check that you clicked the confirmation link in the first message.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CloudWatch is metrics, logs and alarms. CloudTrail logs API calls for audit. AWS Config tracks resource configuration and compliance over time. Do not confuse them.</p></div>
 <p class="flow"><b>The animation shows:</b> EC2 server → CloudWatch → Alarm: CPU 80 → SNS topic → Your inbox. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>CloudWatch alarm with an SNS email</h3><p>Alert when CPU stays high. The SNS subscription must be confirmed by clicking the email link.</p>
@@ -52,6 +56,16 @@ aws cloudwatch put-metric-alarm --alarm-name web-cpu-high \
   --comparison-operator GreaterThanThreshold --alarm-actions &quot;$TOPIC&quot;
 aws logs tail /myapp/prod --follow            # live-tail a log group
 </code></pre>
+<p><strong>Predict first.</strong> What must you do before the alarm email arrives? <details><summary>Check your prediction</summary>Confirm the SNS subscription by clicking the link in the email. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a topic.
+2. Subscribe your email.
+3. Create the alarm.
+4. Confirm the email.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws sns ___ --topic-arn $TOPIC --protocol email --notification-endpoint you@example.com
+</code></pre>
+<details><summary>Check the blanks</summary><code>subscribe</code></details>
 <h2>Try it</h2><p>Run <code>aws sns create-topic --name ops-alerts</code> and subscribe your email. It worked once you click the confirm link and <code>aws sns list-subscriptions</code> shows a subscription ARN instead of PendingConfirmation.</p>
 <h2>Exercise</h2><p>Create the SNS topic that will receive the alarm.</p><pre tabindex="0"><code>aws sns ___ --name ops-alerts</code></pre><p class="hint">Hint: A verb, a dash, then the thing you are making.</p>
 <p class="cta"><a class="btn" href="../../#aws/cloudwatch-and-cloudtrail">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Image scanning and the gate</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A scanner (Trivy, Grype, Docker Scout) compares the packages in an image to vulnerability databases (CVE records scored with CVSS: 0.1-3.9 low, 4-6.9 medium, 7-8.9 high, 9-10 critical). Scanning is not enforcement: a scanner that exits 0 is just a report. A <strong>gate</strong> means a non-zero exit code on a chosen severity (<code>--exit-code 1 --severity HIGH,CRITICAL</code>) in a step that runs <strong>before</strong> the push and deploy steps. Use <code>--ignore-unfixed</code> so you are not blocked by CVEs that have no fix yet, keep an exceptions file for accepted risks, and give every exception an expiry date, because "temporary" exceptions become permanent. The cheapest way to cut findings is to update or slim the base image and rebuild. Scan the whole image (all layers) and also scan Dockerfiles, Compose files and Kubernetes manifests for misconfiguration (<code>trivy config</code>).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A scanner checks the packages in your image against a database of known problems. It only advises; a gate in the pipeline makes the build fail when the result is too bad.</p></div>
+<div class="lead"><p>A scanner (Trivy, Grype, Docker Scout) compares the packages in an image to vulnerability databases (CVE records scored with CVSS: 0.1-3.9 low, 4-6.9 medium, 7-8.9 high, 9-10 critical). Scanning is not enforcement: a scanner that exits 0 is just a report. A <strong>gate</strong> means a non-zero exit code on a chosen severity (<code>--exit-code 1 --severity HIGH,CRITICAL</code>) in a step that runs <strong>before</strong> the push and deploy steps. Use <code>--ignore-unfixed</code> so you are not blocked by CVEs that have no fix yet, keep an exceptions file for accepted risks, and give every exception an expiry date, because "temporary" exceptions become permanent. The cheapest way to cut findings is to update or slim the base image and rebuild. Scan the whole image (all layers) and also scan Dockerfiles, Compose files and Kubernetes manifests for misconfiguration (<code>trivy config</code>).</p>
+<!-- simple: A scanner checks the packages in your image against a database of known problems. It only advises; a gate in the pipeline makes the build fail when the result is too bad. -->
+<!-- deep: Scanners such as Trivy, Grype and Docker Scout match packages to CVEs with CVSS severity (critical 9 to 10). Enforcement means a non-zero exit code on a threshold. Different databases catch different things and unfixed vulnerabilities need a documented decision, not silence. --></div>
 <p>A smoke detector that never makes a sound is just a plastic box on the ceiling. A scanner that never fails your build is the same thing: a report that nobody has to act on.</p>
 <p>A scanner such as Trivy, Grype or Docker Scout compares the packages inside an image with a database of known vulnerabilities. Each CVE has a CVSS score: 0.1 to 3.9 is low, 4 to 6.9 medium, 7 to 8.9 high and 9 to 10 critical.</p>
 <p>Scanning only becomes protection when you add a <strong>gate</strong>. A gate is a pipeline step that exits with a non-zero code when it finds a chosen severity, for example <code>--exit-code 1 --severity HIGH,CRITICAL</code>. It must run before the push and deploy steps.</p>
@@ -42,6 +45,7 @@
 <li>Scan Dockerfiles, Compose files and manifests for misconfiguration with <code>trivy config</code>.</li>
 </ul>
 <p>Use a gate in CI on every build, and run a scheduled scan too, because new CVEs appear against unchanged images.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Scanners such as Trivy, Grype and Docker Scout match packages to CVEs with CVSS severity (critical 9 to 10). Enforcement means a non-zero exit code on a threshold. Different databases catch different things and unfixed vulnerabilities need a documented decision, not silence.</p></div>
 <p class="flow"><b>The animation shows:</b> Build image → Trivy gate → Push → Deploy → Build fails. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Lint the Dockerfile with hadolint</h3><p>Catches unpinned versions, <code>latest</code>, root user and bad apt usage before the build.</p>
@@ -49,6 +53,16 @@
 docker run --rm -i hadolint/hadolint hadolint --failure-threshold warning - &lt; Dockerfile
 # exit code is non-zero on findings, so it works as a CI gate
 </code></pre>
+<p><strong>Predict first.</strong> What do rule IDs like DL3006 flag? <details><summary>Check your prediction</summary>A Dockerfile lint finding, for example an unpinned or latest base image. hadolint runs before the build. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Pipe the Dockerfile in.
+2. Read the rule IDs.
+3. Fix the issues.
+4. Fail CI on warnings.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm -i hadolint/hadolint &lt; ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>Dockerfile</code></details>
 <h3>Scan an image with Trivy</h3><p>Install Trivy from its apt repository (see the Trivy docs for the current key and repo lines), then scan.</p>
 <pre tabindex="0"><code class="language-bash">trivy --version
 trivy image node:22-slim                                       # table of CVEs by severity
@@ -57,18 +71,49 @@ trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 myorg/api:1.
 echo $?                                                        # 1 means the gate would fail the build
 trivy image --format json -o report.json myorg/api:1.0.0       # machine-readable output
 </code></pre>
+<p><strong>Predict first.</strong> Which Trivy option makes the command return failure for serious findings? <details><summary>Check your prediction</summary><code>--exit-code 1</code> together with a severity filter turns the scan into a gate. Not run here: it needs Trivy and a vulnerability database download.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan the image.
+2. Filter by severity.
+3. Set the exit code.
+4. Use the result in CI.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">trivy image --severity HIGH,CRITICAL --exit-code ___ node:22-slim
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h3>Scan Dockerfiles, Compose and Kubernetes manifests, and Git for secrets</h3><p>Misconfiguration scanning and secret scanning, no image needed.</p>
 <pre tabindex="0"><code class="language-bash">trivy config .                                  # flags root user, latest tag, privileged, missing limits in IaC and manifests
 trivy fs --scanners vuln,secret,misconfig .     # one pass over the project folder
 # secrets in Git history (also run as a pre-commit hook and in CI)
 docker run --rm -v &quot;$PWD:/repo&quot; zricethezav/gitleaks:latest detect --source /repo
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>trivy config .</code> check that image scanning does not? <details><summary>Check your prediction</summary>Misconfiguration in Dockerfiles, Compose files and Kubernetes manifests, such as root user, latest tags and privileged mode, with no image needed. Not run here: no Trivy.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan configuration.
+2. Scan the filesystem for vulnerabilities.
+3. Scan for secrets.
+4. Fix findings.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">trivy ___ .
+trivy fs --scanners vuln,secret .
+</code></pre>
+<details><summary>Check the blanks</summary><code>config</code></details>
 <h3>Scan with Grype and Docker Scout</h3><p>A second opinion; different databases catch different things.</p>
 <pre tabindex="0"><code class="language-bash">grype myorg/api:1.0.0 --scope all-layers --fail-on high   # non-zero exit on high or above
 docker save myorg/api:1.0.0 -o api.tar &amp;&amp; grype api.tar   # scan an exported image tarball
 docker scout quickview myorg/api:1.0.0                    # needs Docker login; summary of CVEs and base-image advice
 docker scout cves local://myorg/api:1.0.0
 </code></pre>
+<p><strong>Predict first.</strong> Why use a second scanner? <details><summary>Check your prediction</summary>Different databases catch different things. Grype's <code>--fail-on high</code> gives a non-zero exit at high or above. Not run here: no Grype.</details></p>
+<p><strong>Trace it.</strong>
+1. Scan with Grype.
+2. Fail on high.
+3. Scan an exported tarball.
+4. Compare findings.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">grype myorg/api:1.0.0 --fail-on ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>high</code></details>
 <h3>GitHub Actions: build, scan gate, push</h3><p>A minimal secure pipeline. Pin third-party actions to a release tag or, better, a commit SHA.</p>
 <pre tabindex="0"><code class="language-yaml">name: image
 on: { push: { branches: [main] }, pull_request: {} }
@@ -96,6 +141,16 @@ jobs:
           echo &quot;${{ secrets.GITHUB_TOKEN }}&quot; | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker push ghcr.io/${{ github.repository }}:${{ github.sha }}
 </code></pre>
+<p><strong>Predict first.</strong> Why set <code>permissions: contents: read</code> in the workflow? <details><summary>Check your prediction</summary>Least privilege: a compromised step then cannot write to the repository. Pipeline order is build, scan gate, push. Not run here: it needs GitHub Actions.</details></p>
+<p><strong>Trace it.</strong>
+1. Check out the code.
+2. Build the image.
+3. Scan and fail on high.
+4. Push only if the gate passes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">permissions: { contents: ___ }
+</code></pre>
+<details><summary>Check the blanks</summary><code>read</code></details>
 <h2>Try it</h2><p>Run <code>trivy image --severity HIGH,CRITICAL --ignore-unfixed node:22-slim; echo "exit=$?"</code>, then run it again with <code>--exit-code 1</code>. The first prints <code>exit=0</code> even with findings, while the second prints <code>exit=1</code> if any are found.</p>
 <h2>Exercise</h2><p>Make Trivy fail the build when it finds a serious vulnerability.</p><pre tabindex="0"><code>trivy image --severity HIGH,CRITICAL --exit-code ___ myorg/api:1.0.0</code></pre><p class="hint">Hint: Zero means success, so use the next number.</p>
 <p class="cta"><a class="btn" href="../../#container-security/scanning-and-gate">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Bootstrapping with kubeadm</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>kubeadm init follows a fixed recipe: checks, certificates, config files, control plane pods, then prints the join command.</p></div>
 <div class="lead"><p><code>kubeadm init</code> on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a <code>kubeadm join</code> command with a bootstrap token. On each worker, <code>kubeadm join</code> uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.</p>
-<p>Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run <code>kubeadm reset</code> before trying again.</p></div>
+<p>Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run <code>kubeadm reset</code> before trying again.</p>
+<!-- simple: kubeadm init follows a fixed recipe: checks, certificates, config files, control plane pods, then prints the join command. -->
+<!-- deep: Pre-flight checks, certificates, kubeconfigs, static pod manifests, wait for the control plane, install CoreDNS and kube-proxy, print the join command with a token. --></div>
 <p><code>kubeadm init</code> on the first node does the following in order: pre-flight checks, creates the certificates, writes kubeconfigs and static pod manifests, starts the kubelet, waits for the API server, stores the configuration in a ConfigMap and prints a <code>kubeadm join</code> command with a bootstrap token. On each worker, <code>kubeadm join</code> uses that token to find the API server, verifies the CA with a hash, asks for a client certificate through a certificate signing request and starts its kubelet.</p>
 <p>Pre-flight is where most failures happen: swap enabled, the runtime not running, missing kernel modules or ports in use. Read the error, fix the machine and run <code>kubeadm reset</code> before trying again.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pre-flight checks, certificates, kubeconfigs, static pod manifests, wait for the control plane, install CoreDNS and kube-proxy, print the join command with a token.</p></div>
 <p class="flow"><b>The animation shows:</b> Prepare nodes → kubeadm init → Join workers → Ready cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Prepare every machine for kubeadm</h3><p>Run this on all three machines. It turns off swap, loads the kernel modules, sets the network sysctls and installs containerd with the systemd cgroup driver.</p>
@@ -62,6 +66,16 @@ sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/conf
 sudo systemctl restart containerd
 sudo systemctl enable containerd
 </code></pre>
+<p><strong>Predict first.</strong> Why turn swap off? <details><summary>Check your prediction</summary>The kubelet by default will not run with swap on. Not run here: needs root on a VM.</details></p>
+<p><strong>Trace it.</strong>
+1. Turn swap off.
+2. Load kernel modules.
+3. Set sysctls.
+4. Install containerd.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo swapoff -___
+</code></pre>
+<details><summary>Check the blanks</summary><code>a</code></details>
 <h3>Install the Kubernetes packages</h3><p>The package repository is per minor version. Set the minor version you want, install and hold the packages so an unattended upgrade cannot move them.</p>
 <pre tabindex="0"><code class="language-bash">K8S_MINOR=v1.34   # choose a supported minor from kubernetes.io/releases
 sudo apt-get install -y apt-transport-https ca-certificates curl gpg
@@ -75,6 +89,16 @@ sudo apt-get install -y kubelet kubeadm kubectl
 sudo apt-mark hold kubelet kubeadm kubectl
 sudo systemctl enable --now kubelet
 </code></pre>
+<p><strong>Predict first.</strong> Why hold the Kubernetes packages? <details><summary>Check your prediction</summary>So an ordinary apt upgrade does not change versions unexpectedly. Not run here: needs root and network.</details></p>
+<p><strong>Trace it.</strong>
+1. Choose a minor version.
+2. Add the repo.
+3. Install.
+4. Hold.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt-mark ___ kubelet kubeadm kubectl
+</code></pre>
+<details><summary>Check the blanks</summary><code>hold</code></details>
 <h3>Initialise the control plane</h3><p>Run only on the first machine. Use its private IP for the advertise address. Cilium does not require a pod CIDR flag in its default mode.</p>
 <pre tabindex="0"><code class="language-bash">sudo kubeadm init --apiserver-advertise-address=&lt;control-plane-ip&gt; --node-name=cp1
 mkdir -p $HOME/.kube
@@ -83,6 +107,16 @@ sudo chown &quot;$(id -u):$(id -g)&quot; $HOME/.kube/config
 kubectl get nodes
 kubectl get pods -A
 </code></pre>
+<p><strong>Predict first.</strong> Which address do you pass and why the private IP? <details><summary>Check your prediction</summary>The control plane's private IP as the advertise address, so nodes join over the internal network. Not run here: needs machines.</details></p>
+<p><strong>Trace it.</strong>
+1. Run init.
+2. Copy kubeconfig.
+3. Check pods.
+4. Save the join command.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo kubeadm init --apiserver-advertise-address=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>&lt;private-ip&gt;</code></details>
 <h3>Join the workers</h3><p>Use the exact command printed by <code>init</code>. If you lost it, make a new one on the control plane.</p>
 <pre tabindex="0"><code class="language-bash"># on the control plane
 sudo kubeadm token create --print-join-command
@@ -93,6 +127,16 @@ sudo kubeadm join &lt;control-plane-ip&gt;:6443 --token &lt;token&gt; --discover
 # back on the control plane
 kubectl get nodes
 </code></pre>
+<p><strong>Predict first.</strong> What if you lost the join command? <details><summary>Check your prediction</summary>Create a new one on the control plane with <code>kubeadm token create --print-join-command</code>. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Run the join.
+2. Check nodes.
+3. Wait for Ready.
+4. Label workers.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubeadm token create --print-join-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>command</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command creates the first control-plane node?</p><pre tabindex="0"><code>sudo kubeadm ___</code></pre><p class="hint">Hint: The opposite of join.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/bootstrapping-with-kubeadm">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

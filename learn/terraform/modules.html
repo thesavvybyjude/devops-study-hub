@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Modules</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A module is a folder of <code>.tf</code> files you call like a function: <code>module "app" { source = "./modules/app" ... }</code>. It takes variables, returns outputs, and lets you stamp out the same stack for dev, stage and prod. Always point <code>source</code> at a <strong>directory</strong> (a local path, a registry address such as <code>terraform-aws-modules/vpc/aws</code>, or a Git URL), never at a single <code>.tf</code> file. Pin registry module versions and use well-known modules (the official <code>terraform-aws-modules</code> family) rather than random ones. Good modules are small, have clear inputs and outputs, and do one job.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A module is a function for infrastructure: inputs in, resources out, reused many times.</p></div>
+<div class="lead"><p>A module is a folder of <code>.tf</code> files you call like a function: <code>module "app" { source = "./modules/app" ... }</code>. It takes variables, returns outputs, and lets you stamp out the same stack for dev, stage and prod. Always point <code>source</code> at a <strong>directory</strong> (a local path, a registry address such as <code>terraform-aws-modules/vpc/aws</code>, or a Git URL), never at a single <code>.tf</code> file. Pin registry module versions and use well-known modules (the official <code>terraform-aws-modules</code> family) rather than random ones. Good modules are small, have clear inputs and outputs, and do one job.</p>
+<!-- simple: A module is a function for infrastructure: inputs in, resources out, reused many times. -->
+<!-- deep: A folder of <code>.tf</code> files called with <code>module "app" { source = ... }</code>. It takes variables and returns outputs. Keep modules small and versioned. --></div>
 <p>A module is a recipe card. You write the recipe once, and then cook it for dev, for stage and for prod, changing only the quantities.</p>
 <p>Technically, a module is a folder of <code>.tf</code> files that you call like a function: <code>module "app" { source = "./modules/app" env = "dev" }</code>. It takes variables as inputs and returns outputs. The folder you run Terraform in is the <strong>root module</strong>, and everything it calls is a child module.</p>
 <p>The <code>source</code> must always point at a <strong>directory</strong>: a local path, a registry address such as <code>terraform-aws-modules/vpc/aws</code>, or a Git URL. Never point it at a single <code>.tf</code> file. Whenever you add a module, run <code>terraform init</code> again so Terraform can load it.</p>
@@ -41,6 +44,7 @@
 <li>Prefer well-known modules, such as the official <code>terraform-aws-modules</code> family, over random ones. A module runs with your credentials, so trust matters.</li>
 </ul>
 <p>Use a module when you copy the same block twice. If you find yourself pasting a stack between environments, wrap it once and call it with different inputs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A folder of <code>.tf</code> files called with <code>module "app" { source = ... }</code>. It takes variables and returns outputs. Keep modules small and versioned.</p></div>
 <p class="flow"><b>The animation shows:</b> Root main.tf → modules/app → app-dev :8081 → app-stage :8082. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A reusable module</h3><p>Same code, different inputs.</p>
@@ -65,6 +69,18 @@ output &quot;name&quot; { value = docker_container.app.name }
 module &quot;dev&quot;   { source = &quot;./modules/app&quot;  env = &quot;dev&quot;   port = 8081 }
 module &quot;stage&quot; { source = &quot;./modules/app&quot;  env = &quot;stage&quot; port = 8082 }
 </code></pre>
+<p><strong>Predict first.</strong> What changes per call of the module? <details><summary>Check your prediction</summary>The inputs (env and port), producing differently named copies of the same resources. Not run here: no Terraform run.</details></p>
+<p><strong>Trace it.</strong>
+1. Write module variables.
+2. Write resources.
+3. Call it twice.
+4. Read outputs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">module &quot;dev&quot; {
+  source = &quot;./modules/___&quot;
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>app</code></details>
 <h2>Try it</h2><p>Call your module twice (dev on 8081, stage on 8082), run <code>terraform init</code> and <code>terraform apply</code>. Then <code>terraform state list</code> shows <code>module.dev.docker_container.app</code> and <code>module.stage.docker_container.app</code>.</p>
 <h2>Exercise</h2><p>Name the module argument that tells Terraform where the module&#x27;s folder is.</p><pre tabindex="0"><code>module &quot;dev&quot; { ___ = &quot;./modules/app&quot; }</code></pre><p class="hint">Hint: Where the code comes from.</p>
 <p class="cta"><a class="btn" href="../../#terraform/modules">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

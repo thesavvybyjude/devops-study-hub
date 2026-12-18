@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Providers</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A provider is a translator between Terraform's language and one platform's API, like an interpreter for AWS or Docker.</p></div>
 <div class="lead"><p>A provider is a plugin that translates your HCL into one platform's API calls: <code>aws</code>, <code>azurerm</code>, <code>google</code>, <code>docker</code>, <code>kubernetes</code>, <code>cloudflare</code>, and hundreds more (also SaaS tools). <code>terraform init</code> downloads providers from the registry and records exact versions and checksums in <code>.terraform.lock.hcl</code>. <strong>Commit the lock file</strong> (like <code>package-lock.json</code>) so every machine and CI run uses the same provider build. Pin versions with <code>required_providers</code> because behaviour changes between releases.</p>
 <pre tabindex="0"><code class="language-hcl">terraform {
   required_version = &quot;&gt;= 1.6.0, &lt; 2.0.0&quot;   # fail fast on old CLIs
@@ -37,7 +38,9 @@
     docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }
   }
 }
-</code></pre></div>
+</code></pre>
+<!-- simple: A provider is a translator between Terraform's language and one platform's API, like an interpreter for AWS or Docker. -->
+<!-- deep: Providers (aws, azurerm, google, docker, kubernetes, cloudflare and hundreds more) are plugins downloaded by <code>init</code>. Pin versions in <code>required_providers</code> and keep credentials out of the code. --></div>
 <p>A provider is like a travel adapter. Your laptop plug (HCL) stays the same, and the adapter turns it into whatever socket the country uses. In the same way, a provider turns your HCL into the API calls of one platform, such as AWS, Docker, Cloudflare or Kubernetes.</p>
 <p>Terraform itself knows nothing about clouds. When you run <code>terraform init</code>, it reads the <code>required_providers</code> block, downloads each plugin from the registry, and writes the exact versions and checksums into <code>.terraform.lock.hcl</code>. Commit that lock file, just as you would commit <code>package-lock.json</code>, so your laptop and your CI job use the identical provider build.</p>
 <p>Always pin versions. Providers change between releases, and an unpinned upgrade can quietly change your plan.</p>
@@ -68,6 +71,7 @@
 </tbody>
 </table>
 <p>Use a provider whenever you want Terraform to manage something on a new platform. Search the registry, copy the usage example, and adapt it. You do not need to memorise arguments.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Providers (aws, azurerm, google, docker, kubernetes, cloudflare and hundreds more) are plugins downloaded by <code>init</code>. Pin versions in <code>required_providers</code> and keep credentials out of the code.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Provider example from the course: Hostinger VPS</h3><p>Pin the provider and keep the token in an env var. Attribute names vary by provider version, so check the registry docs.</p>
@@ -92,6 +96,18 @@ output &quot;vps_ip&quot; { value = hostinger_vps.prod.ipv4_address }   # feeds 
 rm -rf .terraform .terraform.lock.hcl &amp;&amp; terraform init -upgrade
 terraform import hostinger_vps.prod &lt;vps-id&gt;
 </code></pre>
+<p><strong>Predict first.</strong> Where does the provider token come from? <details><summary>Check your prediction</summary>An environment variable, not the code. Attribute names vary by provider version, so check the registry docs. Not run here: needs a Hostinger account.</details></p>
+<p><strong>Trace it.</strong>
+1. Pin the provider.
+2. Read the token from env.
+3. Describe the VPS.
+4. Output the IP.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">provider &quot;hostinger&quot; {
+  api_token = var.___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>api_token</code></details>
 <h3>AWS provider with a safe starter (free-tier aware)</h3><p>Only use real cloud after the local labs. Credentials come from your CLI profile or SSO, never from the code.</p>
 <pre tabindex="0"><code class="language-hcl">provider &quot;aws&quot; {
   region  = &quot;us-east-1&quot;
@@ -115,6 +131,18 @@ resource &quot;aws_instance&quot; &quot;dev&quot; {
 }
 # Always run terraform destroy when finished: running instances cost money.
 </code></pre>
+<p><strong>Predict first.</strong> Where do AWS credentials come from in this starter? <details><summary>Check your prediction</summary>Your CLI profile or SSO, never the code. Use real cloud only after the local labs. Not run here: no account.</details></p>
+<p><strong>Trace it.</strong>
+1. Set the region.
+2. Rely on the profile.
+3. Tag everything.
+4. Plan first.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">provider &quot;aws&quot; {
+  region = &quot;___&quot;
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>us-east-1</code></details>
 <h2>Try it</h2><p>Open registry.terraform.io, search for <code>kreuzwerker/docker</code> and find its Usage Example. You will see the same <code>required_providers</code> block that this lesson uses.</p>
 <h2>Exercise</h2><p>Name the Docker provider&#x27;s source address in the required_providers block.</p><pre tabindex="0"><code>docker = { source = &quot;___&quot;, version = &quot;~&gt; 3.0&quot; }</code></pre><p class="hint">Hint: Publisher name, a slash, then the provider name.</p>
 <p class="cta"><a class="btn" href="../../#terraform/providers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,11 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>State</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>State is Terraform's notebook of what it built. Lose the notebook and it forgets what is yours. Never edit it by hand and never commit it.</p></div>
 <div class="lead"><p>The state file (<code>terraform.tfstate</code>) is Terraform's memory: a JSON map from each resource block in your code to the real object (IDs, IPs, attributes). Terraform diffs config against state to plan. Lose it and Terraform no longer knows what it owns and will try to create duplicates. Rules:
 - It often contains secrets and sensitive infrastructure detail, so never commit it to Git; add <code>*.tfstate*</code> and <code>.terraform/</code> to <code>.gitignore</code>.
 - Never hand-edit the JSON; use <code>terraform state</code> subcommands.
 - Two people with local copies will diverge and states cannot be merged. Teams use a <strong>remote backend</strong>.
-- Give humans read-only access; only the pipeline identity writes.</p></div>
+- Give humans read-only access; only the pipeline identity writes.</p>
+<!-- simple: State is Terraform's notebook of what it built. Lose the notebook and it forgets what is yours. Never edit it by hand and never commit it. -->
+<!-- deep: <code>terraform.tfstate</code> maps each resource block to a real object ID and attributes. It can contain secrets. Use <code>terraform state list/show</code> to inspect and <code>mv/rm</code> to refactor. --></div>
 <p>State is Terraform's address book. It lists every resource block in your code next to the real object it created: the ID, the IP, the attributes. Without it Terraform has no idea which things belong to it.</p>
 <p>When you plan, Terraform compares three things: your code, the state, and what actually exists. Lose the state and Terraform forgets what it owns, so it tries to create duplicates.</p>
 <p>The state file <code>terraform.tfstate</code> is plain JSON, and that makes it sensitive. Follow these rules:</p>
@@ -46,6 +49,7 @@
 </ul>
 <p>Use <code>terraform state list</code> to see what Terraform manages and <code>terraform state show ADDRESS</code> to read one resource. Use <code>state mv</code> to rename an address and <code>state rm</code> to forget something without deleting it.</p>
 <p>Treat state like a password file, because in practice it is close to one.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>terraform.tfstate</code> maps each resource block to a real object ID and attributes. It can contain secrets. Use <code>terraform state list/show</code> to inspect and <code>mv/rm</code> to refactor.</p></div>
 <p class="flow"><b>The animation shows:</b> Your .tf code → Terraform → terraform.tfstate → tf-web → Git repo. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Inspect and query state</h3><p>Use the CLI, never edit the JSON.</p>
@@ -56,6 +60,16 @@ terraform state mv docker_container.web docker_container.site   # rename in stat
 terraform state rm docker_container.web          # forget it without destroying it
 terraform console                                # REPL: try expressions and functions
 </code></pre>
+<p><strong>Predict first.</strong> Why use the CLI instead of editing the state JSON? <details><summary>Check your prediction</summary>The CLI keeps the state consistent and locked, while hand edits can corrupt it. Not run here: no state exists.</details></p>
+<p><strong>Trace it.</strong>
+1. List resources.
+2. Show one.
+3. Move or remove with the CLI.
+4. Never edit JSON.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform state ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>list</code></details>
 <h3>Keep secrets and state out of Git</h3><p>Do this before your first commit.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt;&gt; .gitignore &lt;&lt;'EOF'
 .terraform/
@@ -70,6 +84,19 @@ EOF
 git add .terraform.lock.hcl                      # DO commit the provider lock file
 pip install --user pre-commit &amp;&amp; pre-commit install   # add gitleaks hook in .pre-commit-config.yaml
 </code></pre>
+<p><strong>Predict first.</strong> Which files must never be committed? <details><summary>Check your prediction</summary>State files, <code>.terraform/</code> and tfvars that hold secrets. Not run here: only edits .gitignore.</details></p>
+<p><strong>Trace it.</strong>
+1. Edit .gitignore first.
+2. Ignore .terraform and state.
+3. Ignore tfvars.
+4. Keep an example file.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cat &gt;&gt; .gitignore &lt;&lt;'EOF'
+.terraform/
+*.___
+EOF
+</code></pre>
+<details><summary>Check the blanks</summary><code>tfstate</code></details>
 <h2>Try it</h2><p>After an apply in your lab, run <code>terraform state list</code>. It prints <code>docker_container.web</code> and <code>docker_image.nginx</code>, the two things Terraform owns.</p>
 <h2>Exercise</h2><p>Add a line to .gitignore that ignores every state file.</p><pre tabindex="0"><code>echo &#x27;___&#x27; &gt;&gt; .gitignore</code></pre><p class="hint">Hint: A wildcard, then the file extension.</p>
 <p class="cta"><a class="btn" href="../../#terraform/state">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

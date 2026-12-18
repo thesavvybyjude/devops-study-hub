@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Extending Kubernetes: CRDs, operators, Helm, GitOps</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>CustomResourceDefinition (CRD)</strong> registers a new object type (for example Istio <code>VirtualService</code>, Argo CD <code>Application</code>); a <strong>custom controller</strong> or <strong>operator</strong> watches those objects and acts, exactly like built-in controllers. A custom resource with no controller does nothing. Install CRDs before the objects that use them (otherwise "no matches for kind"). <strong>Helm</strong> packages manifests as charts with <code>values.yaml</code>; an installed chart is a release. <strong>Kustomize</strong> (<code>kubectl apply -k</code>) layers overlays on a base. <strong>GitOps</strong> (Argo CD, Flux) keeps manifests in Git and the cluster continuously syncs to it.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>You can teach Kubernetes new object types (CRDs), package apps (Helm), customise them (Kustomize) and let Git drive the cluster (GitOps).</p></div>
+<div class="lead"><p>A <strong>CustomResourceDefinition (CRD)</strong> registers a new object type (for example Istio <code>VirtualService</code>, Argo CD <code>Application</code>); a <strong>custom controller</strong> or <strong>operator</strong> watches those objects and acts, exactly like built-in controllers. A custom resource with no controller does nothing. Install CRDs before the objects that use them (otherwise "no matches for kind"). <strong>Helm</strong> packages manifests as charts with <code>values.yaml</code>; an installed chart is a release. <strong>Kustomize</strong> (<code>kubectl apply -k</code>) layers overlays on a base. <strong>GitOps</strong> (Argo CD, Flux) keeps manifests in Git and the cluster continuously syncs to it.</p>
+<!-- simple: You can teach Kubernetes new object types (CRDs), package apps (Helm), customise them (Kustomize) and let Git drive the cluster (GitOps). -->
+<!-- deep: CRDs register new kinds, operators act on them. Helm templates charts, Kustomize patches overlays and GitOps tools reconcile from Git. --></div>
 <p>Kubernetes is like a phone with an app store. The built-in apps cover the basics, and you can add new ones that behave as if they had always been there. Four tools make that possible.</p>
 <p>A <strong>CustomResourceDefinition (CRD)</strong> teaches the API server a new kind of object, such as an Argo CD <code>Application</code>. A <strong>custom controller</strong>, or <strong>operator</strong>, watches those objects and acts on them using the same control loop as the built-in controllers. A custom resource with no controller does nothing, and you must install the CRD before any object that uses it, or apply fails with 'no matches for kind'.</p>
 <p><strong>Helm</strong> packages manifests as a chart with a <code>values.yaml</code> file. One install of a chart is a <strong>release</strong>, and <code>helm upgrade --install</code> handles both the first install and later changes. <strong>Kustomize</strong>, run with <code>kubectl apply -k</code>, layers overlays on a shared base, so prod can have five replicas and dev only one.</p>
 <p><strong>GitOps</strong> tools such as Argo CD and Flux keep manifests in Git and sync the cluster to match. Git becomes the source of truth.</p>
 <p>Before installing a chart or operator, read the permissions it asks for and pin its version.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CRDs register new kinds, operators act on them. Helm templates charts, Kustomize patches overlays and GitOps tools reconcile from Git.</p></div>
 <p class="flow"><b>The animation shows:</b> Helm chart → Git repo → Argo CD → Cluster → CRD → Operator. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Helm: install monitoring from a chart</h3><p>Packaged install for third-party software. Always <code>helm repo update</code> first.</p>
@@ -50,6 +54,16 @@ kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-pa
 helm list -A                                     # releases
 helm uninstall monitoring -n monitoring          # clean removal
 </code></pre>
+<p><strong>Predict first.</strong> Why run <code>helm repo update</code> first? <details><summary>Check your prediction</summary>So you install the latest chart versions listed in the repository. Not run here: needs network and a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Add repo.
+2. Update.
+3. Install.
+4. List releases.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">helm repo ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code></details>
 <h3>Kustomize overlays</h3><p>Same base manifests, different settings per environment, without templating.</p>
 <pre tabindex="0"><code class="language-yaml"># overlays/prod/kustomization.yaml
 resources:
@@ -64,6 +78,16 @@ images:
 <pre tabindex="0"><code class="language-bash">kubectl kustomize overlays/prod        # preview the rendered YAML
 kubectl apply -k overlays/prod         # apply it
 </code></pre>
+<p><strong>Predict first.</strong> What does an overlay change? <details><summary>Check your prediction</summary>Settings for one environment on top of shared base manifests. Not run here: no kustomize run.</details></p>
+<p><strong>Trace it.</strong>
+1. Base manifests.
+2. Overlay patches.
+3. Build.
+4. Apply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -___ overlays/prod
+</code></pre>
+<details><summary>Check the blanks</summary><code>k</code></details>
 <h2>Try it</h2><p>Run <code>kubectl get crd</code> and <code>kubectl api-resources | head -20</code>. Count how many resource kinds your API server knows. Fresh clusters usually have few CRDs, and each Helm chart you add may bring more.</p>
 <h2>Exercise</h2><p>Preview the rendered YAML for the prod overlay without applying it.</p><pre tabindex="0"><code>kubectl ___ overlays/prod</code></pre><p class="hint">Hint: It is the name of the tool, written in lowercase.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/extending">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

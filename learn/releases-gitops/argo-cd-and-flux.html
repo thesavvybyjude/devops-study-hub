@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Argo CD and Flux</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Argo CD and Flux are the robots that watch Git and make the cluster match. Argo CD has a friendly screen, Flux is more Git-native.</p></div>
 <div class="lead"><p><strong>Argo CD</strong> is a Kubernetes controller with a web UI. You describe an <code>Application</code>: which Git repo, path and revision, and which cluster and namespace to deploy to. Argo CD compares the Git-rendered manifests (the desired state) with the live cluster and reports <strong>Synced</strong> or <strong>OutOfSync</strong>, plus health (<strong>Healthy</strong>, <strong>Progressing</strong>, <strong>Degraded</strong>, <strong>Missing</strong>). With automated sync it applies changes itself. <strong>Prune</strong> deletes cluster resources that were removed from Git. <strong>Self-heal</strong> reverts manual changes made to the live cluster. By default it checks Git about every 3 minutes; a webhook makes it immediate.</p>
-<p><strong>Flux</strong> is the other main tool, more command-line and Git-native, built from small controllers (source, kustomize, helm, notification, image automation). It is installed with <code>flux bootstrap</code>, which commits its own components into Git. Choose Argo CD when you want a UI, a clear app view and easy multi-team RBAC. Choose Flux when you prefer a lean controller set, native SOPS secret decryption and everything-as-CRDs. Both do the same core job. Spinnaker and Octopus are older or heavier alternatives.</p></div>
+<p><strong>Flux</strong> is the other main tool, more command-line and Git-native, built from small controllers (source, kustomize, helm, notification, image automation). It is installed with <code>flux bootstrap</code>, which commits its own components into Git. Choose Argo CD when you want a UI, a clear app view and easy multi-team RBAC. Choose Flux when you prefer a lean controller set, native SOPS secret decryption and everything-as-CRDs. Both do the same core job. Spinnaker and Octopus are older or heavier alternatives.</p>
+<!-- simple: Argo CD and Flux are the robots that watch Git and make the cluster match. Argo CD has a friendly screen, Flux is more Git-native. -->
+<!-- deep: Argo CD defines an <code>Application</code> (repo, path, revision, cluster, namespace) with auto-sync, prune and self-heal. Flux bootstraps itself into a repo and reconciles Kustomizations and Helm releases. --></div>
 <p>Picture a building caretaker with a blueprint. Every few minutes the caretaker walks the building, compares each room to the blueprint and puts anything out of place back. <strong>Argo CD</strong> and <strong>Flux</strong> are two popular caretakers for Kubernetes, and both are CNCF graduated projects.</p>
 <p><strong>Argo CD</strong> is a controller with a web UI. You write an <code>Application</code> that names a Git repo, path and revision, plus the cluster and namespace to deploy to. Argo CD compares the Git-rendered manifests with the live cluster and reports <strong>Synced</strong> or <strong>OutOfSync</strong>, plus health: Healthy, Progressing, Degraded or Missing. With automated sync it applies changes itself. <strong>Prune</strong> deletes resources removed from Git, and <strong>self-heal</strong> reverts manual edits. It checks Git about every 3 minutes, and a webhook makes it immediate.</p>
 <p><strong>Flux</strong> is more command-line and Git-native, built from small controllers. <code>flux bootstrap</code> installs it and commits its own manifests into Git.</p>
@@ -57,6 +60,7 @@
 </tbody>
 </table>
 <p>Choose Argo CD if you want a UI, and Flux if you prefer a lean setup. Both do the same core job.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Argo CD defines an <code>Application</code> (repo, path, revision, cluster, namespace) with auto-sync, prune and self-heal. Flux bootstraps itself into a repo and reconciles Kustomizations and Helm releases.</p></div>
 <p class="flow"><b>The animation shows:</b> Git repo → Argo CD → Flux → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Argo CD and log in</h3><p>Use to get the controller and UI running on your kind cluster.</p>
@@ -70,6 +74,16 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=&quot;{.dat
 kubectl -n argocd port-forward svc/argocd-server 8080:443    # UI at https://localhost:8080 (user: admin)
 </code></pre>
 <p>For production, pin a release version in the URL instead of <code>stable</code>, and use SSO instead of the admin user.</p>
+<p><strong>Predict first.</strong> Why use <code>--server-side</code> when applying the Argo CD manifest? <details><summary>Check your prediction</summary>Some resources are large and the client-side annotation would exceed limits. Not run here: needs a cluster and network access.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the namespace.
+2. Apply the install manifest.
+3. Wait for pods.
+4. Log in.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl apply -n argocd --server-side -f ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>install.yaml</code> (the manifest URL)</details>
 <h3>Declare an Argo CD Application</h3><p>Use to tell Argo CD which Git path to keep in sync with which namespace.</p>
 <pre tabindex="0"><code class="language-yaml"># apps/hello.yaml
 apiVersion: argoproj.io/v1alpha1
@@ -95,6 +109,19 @@ spec:
 </code></pre>
 <pre tabindex="0"><code class="language-bash">kubectl apply -f apps/hello.yaml           # the Application itself can also live in Git
 </code></pre>
+<p><strong>Predict first.</strong> What do <code>prune</code> and <code>selfHeal</code> do? <details><summary>Check your prediction</summary>Prune removes resources deleted from Git, and selfHeal undoes manual changes in the cluster. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Point at the repo and path.
+2. Choose the destination.
+3. Enable auto sync.
+4. Watch it reconcile.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">syncPolicy:
+  automated:
+    prune: true
+    selfHeal: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h3>Use the argocd CLI</h3><p>Use for scripting and for inspecting diffs without the UI.</p>
 <pre tabindex="0"><code class="language-bash"># download the CLI from the Argo CD releases page, then:
 argocd login localhost:8080 --username admin --password &quot;$ARGO_PW&quot; --insecure   # --insecure only for local self-signed TLS
@@ -105,6 +132,16 @@ argocd app history hello               # deployed revisions
 argocd app get hello --refresh         # force a fresh Git check
 # note: &quot;argocd app rollback&quot; is refused while automated sync is on; revert in Git instead
 </code></pre>
+<p><strong>Predict first.</strong> When is the CLI better than the UI? <details><summary>Check your prediction</summary>For scripting and for viewing diffs between Git and the cluster. Not run here: needs Argo CD.</details></p>
+<p><strong>Trace it.</strong>
+1. Log in.
+2. List apps.
+3. Diff.
+4. Sync.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">argocd app ___ hello
+</code></pre>
+<details><summary>Check the blanks</summary><code>diff</code></details>
 <h3>Install Flux and bootstrap from Git</h3><p>Use if you prefer Flux. It installs itself and commits its own manifests to your repo.</p>
 <pre tabindex="0"><code class="language-bash">curl -s https://fluxcd.io/install.sh | sudo bash        # installs the flux CLI
 export GITHUB_TOKEN=&lt;fine-grained token with contents write on the repo&gt;
@@ -114,6 +151,16 @@ flux bootstrap github --owner=YOUR_USER --repository=fleet-infra \
 flux get kustomizations                                  # sync status
 flux reconcile kustomization flux-system --with-source   # force an immediate sync
 </code></pre>
+<p><strong>Predict first.</strong> What does bootstrap commit to your repo? <details><summary>Check your prediction</summary>Flux's own manifests, so Flux itself is managed by Git. Not run here: needs a cluster and a token.</details></p>
+<p><strong>Trace it.</strong>
+1. Install the CLI.
+2. Check the cluster.
+3. Bootstrap into a repo.
+4. Verify.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">flux ___ github --owner=$USER --repository=fleet --path=clusters/dev
+</code></pre>
+<details><summary>Check the blanks</summary><code>bootstrap</code></details>
 <h2>Try it</h2><p>Install Argo CD on kind with the commands from this module and open <code>https://localhost:8080</code>. You should see the login page, and after signing in as admin, an empty Applications screen.</p>
 <h2>Exercise</h2><p>In the Application&#x27;s automated sync policy, turn on reverting of manual changes to the live cluster.</p><pre tabindex="0"><code>automated:
   prune: true

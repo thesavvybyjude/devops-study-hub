@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Runner security and DevSecOps in the pipeline</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A pipeline runs code with deploy rights, so the runner is a high-value target (the SolarWinds build-chain compromise of 2020 is the standard example). Use separate runners per environment selected by tags, ephemeral runners, protected environments for production, and short-lived credentials via OIDC (<code>id_tokens</code>) instead of stored cloud keys. Add scanners (secret detection, SAST, dependency, container scanning) as gates that fail the pipeline, and treat <code>.gitlab-ci.yml</code> changes as high-risk code that needs review (CODEOWNERS).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The pipeline has deploy rights, so the runner is a prime target. Give runners little, keep them clean, and scan in the pipeline.</p></div>
+<div class="lead"><p>A pipeline runs code with deploy rights, so the runner is a high-value target (the SolarWinds build-chain compromise of 2020 is the standard example). Use separate runners per environment selected by tags, ephemeral runners, protected environments for production, and short-lived credentials via OIDC (<code>id_tokens</code>) instead of stored cloud keys. Add scanners (secret detection, SAST, dependency, container scanning) as gates that fail the pipeline, and treat <code>.gitlab-ci.yml</code> changes as high-risk code that needs review (CODEOWNERS).</p>
+<!-- simple: The pipeline has deploy rights, so the runner is a prime target. Give runners little, keep them clean, and scan in the pipeline. -->
+<!-- deep: Use ephemeral runners, avoid privileged mode where possible, protect variables, pin includes and add SAST, secret detection and dependency and image scanning. The 2020 SolarWinds build compromise shows the stakes. --></div>
 <p>A pipeline is like a courier who carries the keys to every building. If a stranger can talk to the courier, the stranger can reach every door. That is why runners and pipeline files deserve the same care as production servers.</p>
 <p>A pipeline runs code with deploy rights, so the runner is a high-value target. The 2020 SolarWinds build compromise is the standard example of an attack on a build chain. Defences are practical and defensive. Use separate runners for each environment and select them with <code>tags:</code>, so a dev job never runs on a machine that holds production access. Prefer ephemeral docker runners that vanish after a job. Make production a protected environment, and use short-lived credentials through OIDC (<code>id_tokens</code>) instead of storing cloud keys.</p>
 <p>Then add <strong>gates</strong>. Scanners for secret detection, SAST, dependencies and container images run in the pipeline and fail it when they find high or critical problems. GitLab offers templates for several of them, and Trivy and Gitleaks work as plain jobs on any plan.</p>
 <p>Finally, treat <code>.gitlab-ci.yml</code> as high-risk code. Put it under CODEOWNERS so that changes need review from someone responsible.</p>
 <p>If you ever commit a secret, rotate it first, because it stays in git history.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use ephemeral runners, avoid privileged mode where possible, protect variables, pin includes and add SAST, secret detection and dependency and image scanning. The 2020 SolarWinds build compromise shows the stakes.</p></div>
 <p class="flow"><b>The animation shows:</b> Dev pipeline → Dev runner → Prod pipeline → Prod runner → Image scan → Deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Include GitLab&#x27;s free security scanners</h3><p>Maintained templates add jobs with one line each. Which scanners work depends on your plan; secret detection and basic SAST are available on free.</p>
@@ -49,6 +53,17 @@ stages: [build, test, scan, deploy]   # scanners default to the test stage
 variables:
   SECRET_DETECTION_HISTORIC_SCAN: &quot;false&quot;   # set &quot;true&quot; once to scan full history
 </code></pre>
+<p><strong>Predict first.</strong> Which scanners are available depends on what? <details><summary>Check your prediction</summary>On your GitLab plan: secret detection and basic SAST are typically available broadly. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Include the template.
+2. A scan job appears.
+3. Read the report.
+4. Fix findings.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">include:
+  - template: Security/___.gitlab-ci.yml
+</code></pre>
+<details><summary>Check the blanks</summary><code>SAST</code></details>
 <h3>Open-source scanners as plain jobs (works on any plan)</h3><p>Use Trivy for images and Gitleaks for secrets when a template is not available.</p>
 <pre tabindex="0"><code class="language-yaml">trivy image scan:
   stage: scan
@@ -70,6 +85,17 @@ gitleaks:
   script:
     - gitleaks detect --source . --redact --verbose   # exit 1 when a secret is found
 </code></pre>
+<p><strong>Predict first.</strong> Why use Trivy and Gitleaks as plain jobs? <details><summary>Check your prediction</summary>They work on any plan, with no template needed. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Run Trivy on the image.
+2. Run Gitleaks on history.
+3. Fail on findings.
+4. Review.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">script:
+  - trivy image --exit-code ___ $IMAGE
+</code></pre>
+<details><summary>Check the blanks</summary><code>1</code></details>
 <h2>Try it</h2><p>On a branch, commit a file containing the fake key <code>AKIAIOSFODNN7EXAMPLE</code>, with the secret detection template included. The Secret Detection job reports a finding. Then delete the file and treat the key as leaked.</p>
 <h2>Exercise</h2><p>Make Trivy fail the job only for the two most serious severity levels.</p><pre tabindex="0"><code>trivy image --exit-code 1 --severity ___ IMAGE</code></pre><p class="hint">Hint: Two words, separated by a comma, no spaces.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/pipeline-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

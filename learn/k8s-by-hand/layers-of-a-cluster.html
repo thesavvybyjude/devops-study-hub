@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>The layers of a cluster</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>From the bottom: the machine (kernel, swap off, clock in sync), the container runtime (containerd), the kubelet (the node agent), the control plane (API server, etcd, scheduler, controller manager), the network (a CNI plugin such as Cilium) and then add-ons and workloads. When something breaks, check from the bottom up. A pod stuck in <code>Pending</code> is a scheduler or capacity problem, but a node that is <code>NotReady</code> is almost always the kubelet, the runtime or the network.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A cluster is a stack: machine, container runtime, kubelet, control plane, then your apps. When something breaks, find which layer.</p></div>
+<div class="lead"><p>From the bottom: the machine (kernel, swap off, clock in sync), the container runtime (containerd), the kubelet (the node agent), the control plane (API server, etcd, scheduler, controller manager), the network (a CNI plugin such as Cilium) and then add-ons and workloads. When something breaks, check from the bottom up. A pod stuck in <code>Pending</code> is a scheduler or capacity problem, but a node that is <code>NotReady</code> is almost always the kubelet, the runtime or the network.</p>
+<!-- simple: A cluster is a stack: machine, container runtime, kubelet, control plane, then your apps. When something breaks, find which layer. -->
+<!-- deep: From the bottom: the machine (kernel, swap off, clock in sync), containerd, the kubelet node agent, control plane components, networking and add-ons, then workloads. --></div>
 <p>From the bottom: the machine (kernel, swap off, clock in sync), the container runtime (containerd), the kubelet (the node agent), the control plane (API server, etcd, scheduler, controller manager), the network (a CNI plugin such as Cilium) and then add-ons and workloads. When something breaks, check from the bottom up. A pod stuck in <code>Pending</code> is a scheduler or capacity problem, but a node that is <code>NotReady</code> is almost always the kubelet, the runtime or the network.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>From the bottom: the machine (kernel, swap off, clock in sync), containerd, the kubelet node agent, control plane components, networking and add-ons, then workloads.</p></div>
 <p class="flow"><b>The animation shows:</b> Hardware → OS and runtime → Control plane → Workloads. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Local cluster for the add-on labs</h3><p><code>kind</code> runs a cluster in Docker containers on your laptop. This config opens ports 80 and 443 on one control-plane node.</p>
@@ -51,6 +55,16 @@ nodes:
 kubectl cluster-info --context kind-lab
 kubectl get nodes -o wide
 </code></pre>
+<p><strong>Predict first.</strong> What does the kind config expose? <details><summary>Check your prediction</summary>Ports 80 and 443 on the control-plane node, for ingress labs. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the config.
+2. Create the cluster.
+3. Check nodes.
+4. Delete later.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kind create cluster --config ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>kind.yaml</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which component stores all cluster state?</p><pre tabindex="0"><code>The key-value store named ___</code></pre><p class="hint">Hint: It is the cluster&#x27;s database.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/layers-of-a-cluster">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

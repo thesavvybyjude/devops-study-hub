@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>Docker builds, registry and Docker-in-Docker</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>GitLab includes a private container registry per project, authenticated inside jobs by <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>. To build an image inside a job running in a container, the usual pattern is a <code>docker</code> client image plus a <code>docker:dind</code> service that acts as the daemon. Tag images with a version (<code>$CI_PIPELINE_IID</code> or <code>$CI_COMMIT_SHORT_SHA</code>), not just <code>latest</code>. Daemonless builders such as Buildah are an alternative that avoids privileged mode.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Building an image in a pipeline needs a Docker daemon. Docker-in-Docker gives the job its own, and the project's built-in registry stores the result.</p></div>
+<div class="lead"><p>GitLab includes a private container registry per project, authenticated inside jobs by <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>. To build an image inside a job running in a container, the usual pattern is a <code>docker</code> client image plus a <code>docker:dind</code> service that acts as the daemon. Tag images with a version (<code>$CI_PIPELINE_IID</code> or <code>$CI_COMMIT_SHORT_SHA</code>), not just <code>latest</code>. Daemonless builders such as Buildah are an alternative that avoids privileged mode.</p>
+<!-- simple: Building an image in a pipeline needs a Docker daemon. Docker-in-Docker gives the job its own, and the project's built-in registry stores the result. -->
+<!-- deep: Authenticate with <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>, build with a docker client container plus a dind service, and tag with the commit SHA. dind typically needs a privileged runner, which has risks. --></div>
 <p>Picture a shipping container being packed. Your job needs a crane (the Docker daemon) to build and lift it, but your job itself is already inside a container with only the crane's remote control (the Docker client). The <code>docker:dind</code> service is the crane that the remote control talks to.</p>
 <p>Every GitLab project can hold its own private container registry. Inside a job, you log in with the predefined variables <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>. Pipe the password with <code>--password-stdin</code> so it never shows up in a process list.</p>
 <p>To build an image inside a container, the usual pattern is a <code>docker</code> client image plus a <code>docker:dind</code> service (Docker-in-Docker) that acts as the daemon. Set <code>DOCKER_TLS_CERTDIR</code> so the two talk over TLS. This needs a runner in privileged mode, which weakens isolation, so run it only on dedicated runners. A daemonless builder such as Buildah avoids this problem.</p>
 <p>Tag every image with a version like <code>$CI_PIPELINE_IID</code> or <code>$CI_COMMIT_SHORT_SHA</code>, not just <code>latest</code>. That way you always know which build is running, and you can deploy exactly the image that you tested.</p>
 <p>A common error, <code>requires exactly 1 argument</code>, simply means you forgot the final dot of <code>docker build</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Authenticate with <code>CI_REGISTRY_USER</code> and <code>CI_REGISTRY_PASSWORD</code>, build with a docker client container plus a dind service, and tag with the commit SHA. dind typically needs a privileged runner, which has risks.</p></div>
 <p class="flow"><b>The animation shows:</b> Dockerfile → Docker client → dind daemon → Image :7 → Registry. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build and push a Docker image to the GitLab registry</h3><p>Docker client container plus a dind daemon service.</p>
@@ -55,6 +59,17 @@
 <pre tabindex="0"><code class="language-dockerfile">FROM nginx:1.27-alpine
 COPY build /usr/share/nginx/html
 </code></pre>
+<p><strong>Predict first.</strong> Why does the job need a docker client and a dind service? <details><summary>Check your prediction</summary>The client sends commands, and the dind service is the daemon that does the build. Not run here: needs a runner with Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Log in to the registry.
+2. Build.
+3. Tag by commit.
+4. Push.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">services:
+  - docker:27-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>dind</code></details>
 <h2>Try it</h2><p>Locally, create a folder with a one-line Dockerfile <code>FROM nginx:1.27-alpine</code> and run <code>docker build -t demo:1 .</code> then <code>docker images demo</code>. You should see the demo image with the tag 1.</p>
 <h2>Exercise</h2><p>Finish the build command by adding the build context, the current folder.</p><pre tabindex="0"><code>docker build -t &quot;$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID&quot; ___</code></pre><p class="hint">Hint: It is a single dot.</p>
 <p class="cta"><a class="btn" href="../../#gitlab/docker-builds">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

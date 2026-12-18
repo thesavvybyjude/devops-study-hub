@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Pod networking with Cilium</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A new cluster has nodes but no pod network, so nodes stay <code>NotReady</code> and CoreDNS stays <code>Pending</code>. A CNI plugin supplies the network: every pod gets an IP, and pods on different nodes can reach each other without NAT. <strong>Cilium</strong> does this with eBPF programs in the kernel, replaces much of <code>kube-proxy</code> if you ask it to, and enforces NetworkPolicy. You install it with its CLI or Helm, then check with <code>cilium status</code> and its connectivity test.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A new cluster has machines but no pod network, so nodes stay NotReady until a network plugin such as Cilium is installed.</p></div>
+<div class="lead"><p>A new cluster has nodes but no pod network, so nodes stay <code>NotReady</code> and CoreDNS stays <code>Pending</code>. A CNI plugin supplies the network: every pod gets an IP, and pods on different nodes can reach each other without NAT. <strong>Cilium</strong> does this with eBPF programs in the kernel, replaces much of <code>kube-proxy</code> if you ask it to, and enforces NetworkPolicy. You install it with its CLI or Helm, then check with <code>cilium status</code> and its connectivity test.</p>
+<!-- simple: A new cluster has machines but no pod network, so nodes stay NotReady until a network plugin such as Cilium is installed. -->
+<!-- deep: A CNI plugin supplies pod IPs and routing. Until it runs, nodes are <code>NotReady</code> and CoreDNS is <code>Pending</code>. Cilium uses eBPF and enforces NetworkPolicy. --></div>
 <p>A new cluster has nodes but no pod network, so nodes stay <code>NotReady</code> and CoreDNS stays <code>Pending</code>. A CNI plugin supplies the network: every pod gets an IP, and pods on different nodes can reach each other without NAT. <strong>Cilium</strong> does this with eBPF programs in the kernel, replaces much of <code>kube-proxy</code> if you ask it to, and enforces NetworkPolicy. You install it with its CLI or Helm, then check with <code>cilium status</code> and its connectivity test.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A CNI plugin supplies pod IPs and routing. Until it runs, nodes are <code>NotReady</code> and CoreDNS is <code>Pending</code>. Cilium uses eBPF and enforces NetworkPolicy.</p></div>
 <p class="flow"><b>The animation shows:</b> Pod A → Cilium → Pod B. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install the Cilium network</h3><p>Install the Cilium CLI from its releases page, then install and wait. Nodes turn <code>Ready</code> and CoreDNS starts.</p>
@@ -41,6 +45,16 @@ kubectl get nodes
 kubectl -n kube-system get pods -l k8s-app=kube-dns
 cilium connectivity test
 </code></pre>
+<p><strong>Predict first.</strong> What changes when Cilium is installed? <details><summary>Check your prediction</summary>Nodes turn Ready and CoreDNS starts. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Install the CLI.
+2. cilium install.
+3. cilium status --wait.
+4. Check nodes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cilium ___ --wait
+</code></pre>
+<details><summary>Check the blanks</summary><code>status</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does CNI stand for?</p><pre tabindex="0"><code>Container ___ Interface</code></pre><p class="hint">Hint: It is about connections.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/pod-networking-with-cilium">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

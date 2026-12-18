@@ -30,14 +30,18 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">16. Azure, GCP &amp; Serverless</a></nav>
 <article><h1>Azure building blocks</h1>
 <p class="meta">Module 16 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An Azure VM arrives with a family of companions: network card, public address, virtual network, firewall and disk. Putting everything in one resource group means one delete cleans up the lot.</p></div>
 <div class="lead"><p>A VM on Azure silently creates companions: a network interface, a public IP, a virtual network and subnet, a network security group (NSG, the virtual firewall attached to the NIC or subnet) and managed disks. When you delete only the VM, some of these stay behind and keep billing, especially public IPs. Put everything in one resource group and delete the group.</p>
 <p>Access: SSH on port 22 with a key pair for Linux, RDP on 3389 for Windows, or Azure Bastion, a browser-based jump service that avoids exposing 22 or 3389 publicly (its subnet must be named exactly <code>AzureBastionSubnet</code>, at least /27). Bastion is a paid service, so for cheap labs prefer an NSG rule limited to your own IP.</p>
-<p>Bootstrapping: a Linux VM runs cloud-init on first boot; Azure labels this field "Custom data". Same idea as EC2 user data.</p></div>
+<p>Bootstrapping: a Linux VM runs cloud-init on first boot; Azure labels this field "Custom data". Same idea as EC2 user data.</p>
+<!-- simple: An Azure VM arrives with a family of companions: network card, public address, virtual network, firewall and disk. Putting everything in one resource group means one delete cleans up the lot. -->
+<!-- deep: A VM creates a NIC, public IP, VNet and subnet, NSG and disk. Resource groups are the lifecycle boundary. Bicep is Azure's readable IaC and compiles to ARM templates. --></div>
 <p>Ordering a pizza also gets you a box, a receipt and a delivery slot. If you cancel only the pizza, the box and slot still sit on your account. Azure virtual machines behave a little like that.</p>
 <p>When you create a VM, Azure quietly creates companions: a network interface, a public IP, a virtual network with a subnet, a <strong>network security group</strong> (NSG, a virtual firewall on the NIC or subnet) and managed disks. If you delete only the VM, some of these can stay behind and keep billing, public IPs especially.</p>
 <p>The cure is the habit from the first page: put everything in one resource group and delete the group.</p>
 <p>For access, Linux uses SSH on port 22 with a key pair, and Windows uses RDP on port 3389. <strong>Azure Bastion</strong> is a browser based jump service that avoids opening those ports to the internet, but it is paid, so for cheap labs use an NSG rule limited to your own IP. A Linux VM also runs cloud-init on first boot, which Azure shows as the Custom data field, much like EC2 user data.</p>
 <p>Use SSH keys rather than passwords, choose a small burstable size for labs, and check for stray public IPs after cleanup.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A VM creates a NIC, public IP, VNet and subnet, NSG and disk. Resource groups are the lifecycle boundary. Bicep is Azure's readable IaC and compiles to ARM templates.</p></div>
 <p class="flow"><b>The animation shows:</b> Linux VM → Network card → Public IP → NSG firewall → Managed disk. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install Azure CLI and sign in</h3><p>Use this to start any Azure work on Ubuntu; the Microsoft script adds its apt repository.</p>
@@ -49,6 +53,16 @@ az account show -o table        # which subscription am I using
 az account list -o table        # list subscriptions
 az account set --subscription &quot;&lt;name-or-id&gt;&quot;   # pick one explicitly
 </code></pre>
+<p><strong>Predict first.</strong> What does the script install on Ubuntu? <details><summary>Check your prediction</summary>The Azure CLI, from Microsoft's apt repository. Not run here: needs network access and root.</details></p>
+<p><strong>Trace it.</strong>
+1. Run the install script.
+2. Check az version.
+3. Log in.
+4. Choose a subscription.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">az ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>login</code></details>
 <h3>Create a small Linux VM on Azure</h3><p>A cheap burstable size is enough for a lab. SSH keys, not passwords.</p>
 <pre tabindex="0"><code class="language-bash">az vm create \
   -g lab-rg -n vm1 \
@@ -60,6 +74,16 @@ az vm open-port -g lab-rg -n vm1 --port 80      # adds an NSG rule
 az vm show -d -g lab-rg -n vm1 --query publicIps -o tsv
 ssh azureuser@&lt;public-ip&gt;                        # port 22
 </code></pre>
+<p><strong>Predict first.</strong> Why use SSH keys rather than a password for the VM? <details><summary>Check your prediction</summary>A key cannot be guessed over the network like a password. Not run here: creates billable resources.</details></p>
+<p><strong>Trace it.</strong>
+1. Choose a small size.
+2. Generate SSH keys.
+3. Create the VM.
+4. Connect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">--generate-ssh-___
+</code></pre>
+<details><summary>Check the blanks</summary><code>keys</code></details>
 <h2>Try it</h2><p>After a VM lab, run az network public-ip list -o table. An empty list means nothing is left to bill you.</p>
 <h2>Exercise</h2><p>Create the VM using SSH keys instead of a password.</p><pre tabindex="0"><code>az vm create -g lab-rg -n vm1 --image Ubuntu2204 ___</code></pre><p class="hint">Hint: The flag name says what it does: generate keys.</p>
 <p class="cta"><a class="btn" href="../../#cloud-other/azure-blocks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

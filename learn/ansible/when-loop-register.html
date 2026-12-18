@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Conditionals, loops and register</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>When means only if, loop means for each, register means remember the result.</p></div>
 <div class="lead"><p><code>when</code> runs a task only if an expression is true; <code>loop</code> repeats a task; <code>register</code> saves a task result for later.</p>
 <pre tabindex="0"><code class="language-yaml">- name: Install web packages
   ansible.builtin.apt:
@@ -38,7 +39,9 @@
   loop: [nginx, curl, ufw]
   when: ansible_os_family == &quot;Debian&quot;
 </code></pre>
-<p><code>when</code> takes raw Jinja without braces. Use <code>register</code> plus <code>when: result.changed</code> or <code>result.rc == 0</code> to react to outcomes, and <code>failed_when</code> / <code>changed_when</code> to tell Ansible what counts as failure or change for <code>command</code> tasks. Old filter syntax like <code>result|failed</code> was removed; use <code>result is failed</code>.</p></div>
+<p><code>when</code> takes raw Jinja without braces. Use <code>register</code> plus <code>when: result.changed</code> or <code>result.rc == 0</code> to react to outcomes, and <code>failed_when</code> / <code>changed_when</code> to tell Ansible what counts as failure or change for <code>command</code> tasks. Old filter syntax like <code>result|failed</code> was removed; use <code>result is failed</code>.</p>
+<!-- simple: When means only if, loop means for each, register means remember the result. -->
+<!-- deep: <code>when</code> conditions on expressions, <code>loop</code> repeats a task over a list and <code>register</code> stores a result for later tasks. --></div>
 <p>Picture a checklist at a front desk. For each visitor on the list you do the same steps (a loop). You only hand out a parking pass if they came by car (a condition). And you write the car's plate on a sticky note so you can use it later (register).</p>
 <p>In Ansible, <code>loop</code> repeats one task over a list, and the current item is <code>{{ item }}</code>. <code>when</code> runs a task only if an expression is true. It takes raw Jinja with no curly braces, for example <code>when: ansible_os_family == "Debian"</code>. <code>register</code> saves a task's result in a variable for later tasks.</p>
 <p>A classic pattern is to check first and act later:</p>
@@ -48,6 +51,7 @@
 </ol>
 <p>For <code>command</code> tasks, tell Ansible the truth about what counts as success: <code>changed_when: false</code> for read-only commands, and <code>failed_when</code> for custom failure tests.</p>
 <p>Old syntax such as <code>result|failed</code> was removed. Write <code>result is failed</code> instead. Use these three tools together and one playbook can safely handle many different servers.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>when</code> conditions on expressions, <code>loop</code> repeats a task over a list and <code>register</code> stores a result for later tasks.</p></div>
 <p class="flow"><b>The animation shows:</b> stat task → app_file → when: not exists → First setup → Skipped. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Loops, conditions and register</h3><p>Common patterns for packages, users and reacting to command output.</p>
@@ -75,6 +79,17 @@
       register: disk
       changed_when: false                         # read-only command is never a change
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>register</code> store? <details><summary>Check your prediction</summary>The result of a task, which a later task can test with <code>when</code>. Not run here: needs hosts.</details></p>
+<p><strong>Trace it.</strong>
+1. Run a command.
+2. Register the result.
+3. Check the result.
+4. Act conditionally.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">register: ___
+when: result.rc != 0
+</code></pre>
+<details><summary>Check the blanks</summary><code>result</code></details>
 <h2>Try it</h2><p>Add a loop that installs <code>tree</code> and <code>htop</code> in one task with <code>loop: [tree, htop]</code>. Run it twice. The second run should report ok for both items.</p>
 <h2>Exercise</h2><p>Run this task only when the registered file does not exist.</p><pre tabindex="0"><code>when: not app_file.___.exists</code></pre><p class="hint">Hint: The module that produced the result.</p>
 <p class="cta"><a class="btn" href="../../#ansible/when-loop-register">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

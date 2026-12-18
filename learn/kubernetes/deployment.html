@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>ReplicaSet and Deployment</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>ReplicaSet</strong> keeps N identical pods running, chosen by label selector. A <strong>Deployment</strong> owns ReplicaSets and adds rolling updates, rollbacks and revision history. The chain is Deployment, ReplicaSet, Pods, and you only write the Deployment. Delete a pod and the ReplicaSet creates a replacement at once. Changing only <code>replicas</code> scales; changing the <strong>pod template</strong> (image, env) creates a new ReplicaSet and triggers a rollout.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A ReplicaSet keeps N copies running. A Deployment manages ReplicaSets and gives you rolling updates and rollback.</p></div>
+<div class="lead"><p>A <strong>ReplicaSet</strong> keeps N identical pods running, chosen by label selector. A <strong>Deployment</strong> owns ReplicaSets and adds rolling updates, rollbacks and revision history. The chain is Deployment, ReplicaSet, Pods, and you only write the Deployment. Delete a pod and the ReplicaSet creates a replacement at once. Changing only <code>replicas</code> scales; changing the <strong>pod template</strong> (image, env) creates a new ReplicaSet and triggers a rollout.</p>
+<!-- simple: A ReplicaSet keeps N copies running. A Deployment manages ReplicaSets and gives you rolling updates and rollback. -->
+<!-- deep: A ReplicaSet selects pods by label and maintains the count. A Deployment owns ReplicaSets, performs rolling updates and keeps revision history for <code>rollout undo</code>. --></div>
 <p>A ReplicaSet is a shift supervisor with one rule: always keep exactly N workers on the floor. A Deployment is the site manager above that supervisor. The manager can swap in a whole new crew without closing the shop.</p>
 <p>A <strong>ReplicaSet</strong> keeps N identical pods running and finds them with a label selector. If you delete one pod, it makes another at once. A <strong>Deployment</strong> owns ReplicaSets and adds rolling updates, rollbacks and a revision history. The chain is Deployment, then ReplicaSet, then Pods. You only write the Deployment.</p>
 <p>What you change decides what happens:</p>
@@ -54,6 +57,7 @@
 </table>
 <p>The old ReplicaSet is kept with zero pods. That is what makes <code>kubectl rollout undo</code> fast, because the old crew is still on the books.</p>
 <p>The selector must match the labels in the pod template, or the Deployment is rejected. In the hardened example you also see probes, resource requests and a securityContext. These make the stateless app safe to run as the standard way to deploy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A ReplicaSet selects pods by label and maintains the count. A Deployment owns ReplicaSets, performs rolling updates and keeps revision history for <code>rollout undo</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> Deployment → ReplicaSet v1 → ReplicaSet v2 → v1 pods → v2 pods. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Deployment with probes, resources and a hardened container</h3><p>The standard way to run a stateless app.</p>
@@ -104,6 +108,17 @@ spec:
 kubectl get deploy,rs,pods               # shows the Deployment, ReplicaSet, Pods chain
 kubectl get pods -w                      # watch live; delete one pod in another terminal
 </code></pre>
+<p><strong>Predict first.</strong> What happens to traffic while the readiness probe fails? <details><summary>Check your prediction</summary>The pod is removed from the Service endpoints, so no traffic reaches it. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Set replicas.
+2. Add probes.
+3. Set requests and limits.
+4. Harden the container.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">readinessProbe:
+  httpGet: { path: /, port: ___ }
+</code></pre>
+<details><summary>Check the blanks</summary><code>80</code> (the container port)</details>
 <h2>Try it</h2><p>Apply deploy.yaml, then run <code>kubectl get deploy,rs,pods</code>. You should see one Deployment, one ReplicaSet and three pods whose names start with the same prefix.</p>
 <h2>Exercise</h2><p>Scale the web Deployment to five copies.</p><pre tabindex="0"><code>kubectl scale deploy/web ___=5</code></pre><p class="hint">Hint: It is a long flag whose name is the field you would edit in YAML.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/deployment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

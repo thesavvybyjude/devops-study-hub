@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>The threat model: what an attacker wants</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Typical goals are: run code inside your container (via a vulnerable library or app bug), steal secrets (env vars, mounted files, cloud metadata credentials), <strong>escape to the host</strong>, move sideways to other containers or hosts, and use your CPU (cryptominers). Almost every container breakout in practice is not a clever kernel exploit but a <strong>configuration choice</strong>: privileged mode, a mounted Docker socket, shared host namespaces, extra capabilities, or an exposed Docker API. Hardening means removing those choices and shrinking the blast radius.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Before defending, think like the burglar: get a foothold, steal keys, break into the host, move room to room, or just burn your electricity.</p></div>
+<div class="lead"><p>Typical goals are: run code inside your container (via a vulnerable library or app bug), steal secrets (env vars, mounted files, cloud metadata credentials), <strong>escape to the host</strong>, move sideways to other containers or hosts, and use your CPU (cryptominers). Almost every container breakout in practice is not a clever kernel exploit but a <strong>configuration choice</strong>: privileged mode, a mounted Docker socket, shared host namespaces, extra capabilities, or an exposed Docker API. Hardening means removing those choices and shrinking the blast radius.</p>
+<!-- simple: Before defending, think like the burglar: get a foothold, steal keys, break into the host, move room to room, or just burn your electricity. -->
+<!-- deep: Typical goals: run code through a vulnerable library, steal secrets from env vars, mounted files or cloud metadata, escape to the host, move sideways, or abuse resources (crypto mining). Each defence in this module blocks one of these steps. --></div>
 <p>A locksmith thinks about doors before buying locks. A threat model does the same for your containers: it asks what a bad actor would want, so you know which doors to close.</p>
 <p>The usual goals are simple:</p>
 <ol>
@@ -43,6 +46,7 @@
 <p>The surprise is how most escapes happen. They rarely use a clever kernel trick. They use a choice that someone made: privileged mode, a mounted Docker socket, shared host namespaces, extra capabilities, or a Docker API port left open to the network.</p>
 <p>That is good news, because choices can be changed. Hardening means removing those choices one by one and shrinking the <strong>blast radius</strong>, the amount of damage a single compromise can cause.</p>
 <p>Use this thinking whenever you review a Dockerfile, a Compose file or a pod spec. Ask: if an attacker got a shell here, what could they reach? Every answer that worries you is a control you still need to add.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typical goals: run code through a vulnerable library, steal secrets from env vars, mounted files or cloud metadata, escape to the host, move sideways, or abuse resources (crypto mining). Each defence in this module blocks one of these steps.</p></div>
 <p class="flow"><b>The animation shows:</b> Attacker → Web app → Hardening → Secrets → Host. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Open any Dockerfile or Compose file you own and write down three things an attacker could reach if they got a shell in that container. Keep the list, because you will cross items off as you go through this module.</p>
 <h2>Exercise</h2><p>Fill in the term for the amount of damage one compromise can cause.</p><pre tabindex="0"><code>Hardening shrinks the blast ___.</code></pre><p class="hint">Hint: Think of how far an explosion reaches.</p>

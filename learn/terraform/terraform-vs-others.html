@@ -30,13 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Terraform vs Ansible vs Pulumi vs CloudFormation vs CDK</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Terraform describes what should exist, Ansible configures what runs on it, and tools like Pulumi, CloudFormation and CDK are alternatives with different trade-offs.</p></div>
 <div class="lead"><ul>
 <li><strong>Terraform / OpenTofu:</strong> declarative, agentless, multi-cloud, HCL, keeps state. Talks to cloud APIs.</li>
 <li><strong>Ansible:</strong> agentless over SSH, configures inside machines, uses inventory and playbooks. Pair it with Terraform (Terraform output feeds the Ansible inventory); avoid making the two overlap.</li>
 <li><strong>Pulumi:</strong> same declarative model but written in real languages (Python, TypeScript, Go), so you get loops, classes and unit tests.</li>
 <li><strong>CloudFormation:</strong> AWS-only, JSON or YAML templates, stacks and change sets, state kept by AWS. <strong>AWS CDK</strong> writes imperative code that generates CloudFormation. Bicep/ARM is the Azure equivalent.
 Known Terraform weaknesses: state is a single point of failure, drift is not auto-corrected, it is not natively GitOps (no Argo CD support), large stacks get complex, and provider upgrades can bring breaking changes.</li>
-</ul></div>
+</ul>
+<!-- simple: Terraform describes what should exist, Ansible configures what runs on it, and tools like Pulumi, CloudFormation and CDK are alternatives with different trade-offs. -->
+<!-- deep: Terraform and OpenTofu are declarative and multi-cloud with state. Ansible is agentless and procedural for configuration. Pulumi and CDK use general-purpose languages. CloudFormation is AWS-native. --></div>
 <p>Think of a building project. Terraform is the crew that builds the rooms and the wiring. Ansible is the crew that moves in the furniture and sets up the equipment. They work well in that order, and should not fight over the same job.</p>
 <p>Terraform (or OpenTofu) is declarative, agentless, multi-cloud, written in HCL, and keeps state. It talks to cloud APIs. Ansible connects over SSH and configures things inside machines. The output of Terraform, such as the server IP, feeds Ansible's inventory.</p>
 <table>
@@ -77,6 +80,7 @@ Known Terraform weaknesses: state is a single point of failure, drift is not aut
 </table>
 <p>Bicep and ARM templates are the Azure equivalents.</p>
 <p>Known Terraform weaknesses are worth knowing too: state is a single point of failure, drift is not auto-corrected, it is not natively GitOps, large stacks get complex, and provider upgrades can break things. Since 2023 Terraform uses the Business Source License, and OpenTofu is the open-source fork with almost the same commands.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Terraform and OpenTofu are declarative and multi-cloud with state. Ansible is agentless and procedural for configuration. Pulumi and CDK use general-purpose languages. CloudFormation is AWS-native.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Hand Terraform outputs to Ansible</h3><p>Terraform creates the server; Ansible configures it.</p>
@@ -86,6 +90,16 @@ printf '[prod]\nstatusboard ansible_host=%s\n\n[prod:vars]\nansible_user=root\n'
 ansible prod -m ping                               # expect &quot;pong&quot;
 ansible-playbook ../ansible/bootstrap.yml          # then deploy.yml for each release
 </code></pre>
+<p><strong>Predict first.</strong> Why output the IP with <code>-raw</code>? <details><summary>Check your prediction</summary>Raw prints the value with no quotes, so scripts can use it directly. Not run here: needs applied state.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the server.
+2. Read the IP.
+3. Write an inventory.
+4. Run Ansible.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform output -___ vps_ip
+</code></pre>
+<details><summary>Check the blanks</summary><code>raw</code></details>
 <h2>Try it</h2><p>Run <code>printf '[prod]\nstatusboard ansible_host=%s\n' 127.0.0.1 &gt; inventory.ini</code> and then <code>cat inventory.ini</code>. You see a <code>[prod]</code> group with one host line, the shape Ansible reads.</p>
 <h2>Exercise</h2><p>Print only the IP output with no quotes, ready for a script.</p><pre tabindex="0"><code>terraform output ___ vps_ip</code></pre><p class="hint">Hint: It prints the plain value, not quoted JSON.</p>
 <p class="cta"><a class="btn" href="../../#terraform/terraform-vs-others">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

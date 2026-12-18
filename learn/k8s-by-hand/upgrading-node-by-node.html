@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Upgrading a cluster node by node</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Upgrade one minor version at a time, control plane first, then nodes one by one, draining each.</p></div>
 <div class="lead"><p>Kubernetes releases a new minor version about three times a year and supports each for roughly a year. You upgrade <strong>one minor version at a time</strong>: control plane first, then workers. The <strong>version skew</strong> rules say the kubelet may be older than the API server by a few minor versions (check the current policy), never newer, and <code>kubectl</code> may be one minor version either side.</p>
-<p>For each node: upgrade the <code>kubeadm</code> package, run <code>kubeadm upgrade apply</code> (first control plane node) or <code>kubeadm upgrade node</code> (others), <strong>drain</strong> the node so workloads move away, upgrade <code>kubelet</code> and <code>kubectl</code>, restart the kubelet and <strong>uncordon</strong> the node. Read the release notes for removed APIs first.</p></div>
+<p>For each node: upgrade the <code>kubeadm</code> package, run <code>kubeadm upgrade apply</code> (first control plane node) or <code>kubeadm upgrade node</code> (others), <strong>drain</strong> the node so workloads move away, upgrade <code>kubelet</code> and <code>kubectl</code>, restart the kubelet and <strong>uncordon</strong> the node. Read the release notes for removed APIs first.</p>
+<!-- simple: Upgrade one minor version at a time, control plane first, then nodes one by one, draining each. -->
+<!-- deep: Kubernetes supports each minor version for about a year. Use <code>kubeadm upgrade plan</code> and <code>apply</code>, then drain, upgrade packages, <code>upgrade node</code> and uncordon each worker. --></div>
 <p>Kubernetes releases a new minor version about three times a year and supports each for roughly a year. You upgrade <strong>one minor version at a time</strong>: control plane first, then workers. The <strong>version skew</strong> rules say the kubelet may be older than the API server by a few minor versions (check the current policy), never newer, and <code>kubectl</code> may be one minor version either side.</p>
 <p>For each node: upgrade the <code>kubeadm</code> package, run <code>kubeadm upgrade apply</code> (first control plane node) or <code>kubeadm upgrade node</code> (others), <strong>drain</strong> the node so workloads move away, upgrade <code>kubelet</code> and <code>kubectl</code>, restart the kubelet and <strong>uncordon</strong> the node. Read the release notes for removed APIs first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Kubernetes supports each minor version for about a year. Use <code>kubeadm upgrade plan</code> and <code>apply</code>, then drain, upgrade packages, <code>upgrade node</code> and uncordon each worker.</p></div>
 <p class="flow"><b>The animation shows:</b> Control plane → Drain node → Upgrade kubelet → Uncordon. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Upgrade the control plane</h3><p>One minor version at a time. Replace the version numbers with the real next version shown by <code>kubeadm upgrade plan</code>.</p>
@@ -54,6 +58,16 @@ sudo systemctl daemon-reload
 sudo systemctl restart kubelet
 kubectl uncordon cp1
 </code></pre>
+<p><strong>Predict first.</strong> What is the upgrade order? <details><summary>Check your prediction</summary>Control plane first, one minor version at a time. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Plan.
+2. Apply on the control plane.
+3. Upgrade kubelet.
+4. Restart.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo kubeadm upgrade ___ v1.31.x
+</code></pre>
+<details><summary>Check the blanks</summary><code>apply</code></details>
 <h3>Upgrade a worker</h3><p>The same idea with <code>upgrade node</code>. Drain from the control plane, work on the worker, uncordon from the control plane.</p>
 <pre tabindex="0"><code class="language-bash"># on the control plane
 kubectl drain worker1 --ignore-daemonsets --delete-emptydir-data
@@ -68,6 +82,16 @@ sudo systemctl restart kubelet
 kubectl uncordon worker1
 kubectl get nodes
 </code></pre>
+<p><strong>Predict first.</strong> Which node commands do you run from where? <details><summary>Check your prediction</summary>Drain and uncordon from the control plane, upgrade on the worker. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Drain.
+2. Upgrade node.
+3. Restart kubelet.
+4. Uncordon.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl drain node1 --ignore-daemonsets --delete-___-data
+</code></pre>
+<details><summary>Check the blanks</summary><code>emptydir</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command moves Pods off a node?</p><pre tabindex="0"><code>kubectl ___ node1 --ignore-daemonsets</code></pre><p class="hint">Hint: Then uncordon.</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/upgrading-node-by-node">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

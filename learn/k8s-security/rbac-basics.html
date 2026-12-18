@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>RBAC: subject, role, binding</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>RBAC is who (subject), what they can do (role) and the glue (binding). Roles are lists of verbs on resources.</p></div>
 <div class="lead"><p>RBAC has three parts. A <strong>subject</strong> (user, group or ServiceAccount) is the who. A <strong>Role</strong> is a list of allowed verbs on resources inside one namespace; a <strong>ClusterRole</strong> is the same cluster-wide (and covers non-namespaced things like nodes). A <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> attaches the role to the subject. A Role without a binding grants nothing. Think of the Role as an IAM policy and the binding as attaching it.</p>
-<p>RBAC is <strong>allow-only and default-deny</strong>: there are no deny rules, so you grant the minimum. A ClusterRole bound by a RoleBinding only applies in that namespace, which is a tidy way to reuse common roles. Tiny example: <code>verbs: [get, list]</code> on <code>pods</code> lets you read pods and nothing else.</p></div>
+<p>RBAC is <strong>allow-only and default-deny</strong>: there are no deny rules, so you grant the minimum. A ClusterRole bound by a RoleBinding only applies in that namespace, which is a tidy way to reuse common roles. Tiny example: <code>verbs: [get, list]</code> on <code>pods</code> lets you read pods and nothing else.</p>
+<!-- simple: RBAC is who (subject), what they can do (role) and the glue (binding). Roles are lists of verbs on resources. -->
+<!-- deep: Subjects are users, groups and ServiceAccounts. A Role is namespaced, a ClusterRole cluster-wide, and bindings attach them. Permissions are additive. --></div>
 <p>Imagine a hotel. A key card is useless until it is programmed for certain doors, and then handed to a guest. RBAC works the same way, with three parts.</p>
 <p>The <strong>subject</strong> is the guest: a user, a group or a ServiceAccount. A <strong>Role</strong> is the list of doors, written as verbs on resources inside one namespace. A <strong>ClusterRole</strong> is the same list across the whole cluster, and it also covers things that belong to no namespace, like nodes. A <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> hands the card to the guest. A Role with no binding grants nothing at all, which is the most common reason a new Role seems to do nothing.</p>
 <p>RBAC only allows. There are no deny rules, so you start from nothing and add the smallest set of permissions. A ClusterRole attached through a RoleBinding only works in that one namespace, so you can reuse common roles safely.</p>
 <p>A tiny rule shows the shape: <code>verbs: [get, list]</code> on <code>pods</code> lets someone read pods and nothing else. When you write a ServiceAccount subject, remember to include its namespace. In the roleRef, the apiGroup must be rbac.authorization.k8s.io.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Subjects are users, groups and ServiceAccounts. A Role is namespaced, a ClusterRole cluster-wide, and bindings attach them. Permissions are additive.</p></div>
 <p class="flow"><b>The animation shows:</b> ci-deployer → RoleBinding → Role → deployments. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Least-privilege RBAC for CI</h3><p>A dedicated ServiceAccount with a namespaced Role instead of cluster-admin.</p>
@@ -64,6 +68,17 @@ roleRef:
   kind: Role
   name: deployment-manager
 </code></pre>
+<p><strong>Predict first.</strong> Why a namespaced Role instead of a ClusterRole for CI? <details><summary>Check your prediction</summary>It limits what the account can touch to one namespace. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the service account.
+2. Create the Role.
+3. Bind them.
+4. Test with can-i.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kind: ___
+metadata: { name: deployer, namespace: dev }
+</code></pre>
+<details><summary>Check the blanks</summary><code>Role</code></details>
 <h2>Try it</h2><p>Run kubectl get roles,rolebindings -A. Pick one binding and check that its subjects and roleRef match what you expect.</p>
 <h2>Exercise</h2><p>Which kind attaches a namespaced Role to a ServiceAccount? Fill in the kind.</p><pre tabindex="0"><code>kind: ___</code></pre><p class="hint">Hint: The name has the word Role and the word for attaching.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/rbac-basics">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

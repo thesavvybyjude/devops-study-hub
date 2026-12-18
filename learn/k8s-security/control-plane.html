@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Hardening the control plane and nodes</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with <code>--authorization-mode=Node,RBAC</code> and <code>--anonymous-auth=false</code>; the API endpoint private or IP-restricted; etcd reachable only by the API server over mutual TLS and encrypted at rest; kubelet with anonymous auth disabled and the read-only port off; supported Kubernetes versions only (end-of-support versions get no security fixes); minimal node OS patched regularly. Benchmark with <strong>CIS Kubernetes Benchmark</strong> using <code>kube-bench</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The control plane and nodes need locking down too, unless a provider does it for you.</p></div>
+<div class="lead"><p>On managed clusters (EKS, AKS, GKE) the provider handles most of this; on self-built clusters you own it. Key controls: API server with <code>--authorization-mode=Node,RBAC</code> and <code>--anonymous-auth=false</code>; the API endpoint private or IP-restricted; etcd reachable only by the API server over mutual TLS and encrypted at rest; kubelet with anonymous auth disabled and the read-only port off; supported Kubernetes versions only (end-of-support versions get no security fixes); minimal node OS patched regularly. Benchmark with <strong>CIS Kubernetes Benchmark</strong> using <code>kube-bench</code>.</p>
+<!-- simple: The control plane and nodes need locking down too, unless a provider does it for you. -->
+<!-- deep: Restrict API server access, protect etcd with TLS and encryption, secure kubelet, and benchmark nodes with CIS checks (kube-bench). Managed services cover much of this. --></div>
 <p>On a managed cluster such as EKS, AKS or GKE, the provider looks after most of the control plane. If you build the cluster yourself, you own every lock on the front desk, the vault and the caretaker's keys. It helps to walk through them one component at a time.</p>
 <table>
 <thead>
@@ -69,6 +72,7 @@
 <p>Supported versions matter because end-of-support releases receive no security fixes. A cluster that is a year behind is collecting known holes.</p>
 <p>How do you know your cluster follows good practice? Benchmark it. The <strong>CIS Kubernetes Benchmark</strong> is a long checklist from the security community, and <strong>kube-bench</strong> runs it for you on a node. It prints PASS, WARN and FAIL lines, which gives you a to-do list in priority order.</p>
 <p>On managed clusters, use the provider's own tools for the same job, and keep practice clusters on minikube so nothing is exposed to the internet.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Restrict API server access, protect etcd with TLS and encryption, secure kubelet, and benchmark nodes with CIS checks (kube-bench). Managed services cover much of this.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Benchmark a node with kube-bench and read the audit trail</h3><p>CIS checks for self-managed clusters; use the provider's tools on managed ones.</p>
@@ -79,6 +83,16 @@ kubectl delete job kube-bench
 # Handy audit-style questions from kubectl events
 kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail
 </code></pre>
+<p><strong>Predict first.</strong> What does kube-bench check? <details><summary>Check your prediction</summary>A node against CIS Kubernetes benchmarks, for self-managed clusters. Not run here: needs a cluster node.</details></p>
+<p><strong>Trace it.</strong>
+1. Run kube-bench.
+2. Read FAIL lines.
+3. Fix.
+4. Read audit logs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kube-___ run --targets node
+</code></pre>
+<details><summary>Check the blanks</summary><code>bench</code></details>
 <h2>Try it</h2><p>On minikube, run kubectl version and check your server version against the list of supported Kubernetes releases at kubernetes.io. Note how many minor versions old it is, if any.</p>
 <h2>Exercise</h2><p>Turn off anonymous requests to the API server.</p><pre tabindex="0"><code>--anonymous-auth=___</code></pre><p class="hint">Hint: You want the setting to be switched off.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/control-plane">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

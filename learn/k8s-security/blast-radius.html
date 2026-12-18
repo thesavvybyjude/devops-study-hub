@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Least privilege and the cluster-admin trap</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The classic disaster is a 'temporary' cluster-admin handed out to make something work and never removed.</p></div>
 <div class="lead"><p>The classic root cause of cluster-wide compromise is a "temporary" <code>cluster-admin</code> binding added to make a deploy work and never removed. If CI holds it, anyone who steals the CI token can read all Secrets, delete workloads and change any namespace. That is the <strong>blast radius</strong>: how much damage one stolen identity can do.</p>
-<p>The fix is a narrow Role (for example, <code>get/list/watch/create/update/patch</code> on <code>deployments</code> in one namespace) plus regular audits. Watch for dangerous verbs and resources: <code>*</code> wildcards, <code>secrets</code> with <code>get/list</code>, <code>pods/exec</code>, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and anything that can create pods (creating a pod is a way to reach Secrets and nodes).</p></div>
+<p>The fix is a narrow Role (for example, <code>get/list/watch/create/update/patch</code> on <code>deployments</code> in one namespace) plus regular audits. Watch for dangerous verbs and resources: <code>*</code> wildcards, <code>secrets</code> with <code>get/list</code>, <code>pods/exec</code>, <code>escalate</code>, <code>bind</code>, <code>impersonate</code>, and anything that can create pods (creating a pod is a way to reach Secrets and nodes).</p>
+<!-- simple: The classic disaster is a 'temporary' cluster-admin handed out to make something work and never removed. -->
+<!-- deep: Grant the smallest namespaced role, review bindings regularly, and treat cluster-admin outside system components as a finding. --></div>
 <p>Imagine giving the building's master key to a delivery driver because one door was stuck. If they lose it, every room is open. That is the cluster-admin trap. A pipeline fails once, someone binds cluster-admin to the CI account so it will work, and nobody ever removes it.</p>
 <p>Now the CI token is a master key. Anyone who steals it can read every Secret, delete workloads and change any namespace. The size of that damage is called the <strong>blast radius</strong>: how much harm one stolen identity can do. Least privilege means keeping the radius as small as the job allows.</p>
 <p>The fix has two parts. First, replace the broad binding with a narrow Role, for example get, list, watch, create, update and patch on <code>deployments</code> in a single namespace. Second, audit on a schedule, so a temporary shortcut cannot become permanent.</p>
@@ -66,6 +69,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Grant the smallest namespaced role, review bindings regularly, and treat cluster-admin outside system components as a finding.</p></div>
 <p class="flow"><b>The animation shows:</b> CI token → cluster-admin → Role → All Secrets → shop deploys. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Find over-privileged bindings</h3><p>Run this regularly; anything bound to cluster-admin outside the system should be justified.</p>
@@ -76,6 +80,16 @@ kubectl get clusterrolebindings -o json \
 kubectl get clusterroles -o json \
   | jq -r '.items[] | select(.rules[]? | (.verbs[]? == &quot;*&quot;) or (.resources[]? == &quot;*&quot;)) | .metadata.name'
 </code></pre>
+<p><strong>Predict first.</strong> What do you look for in the bindings list? <details><summary>Check your prediction</summary>Anything bound to cluster-admin outside system components, which needs justification. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. List ClusterRoleBindings.
+2. Filter cluster-admin.
+3. Check subjects.
+4. Remove or justify.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get clusterrolebindings -o json | jq '.items[] | select(.roleRef.name==&quot;___&quot;)'
+</code></pre>
+<details><summary>Check the blanks</summary><code>cluster-admin</code></details>
 <h2>Try it</h2><p>Run the jq command from the example to list cluster-admin bindings. Each one outside the system should have a reason you can say out loud.</p>
 <h2>Exercise</h2><p>Remove the over-privileged binding named cicd-bad.</p><pre tabindex="0"><code>kubectl delete ___ cicd-bad</code></pre><p class="hint">Hint: It was created as a cluster-wide binding, not a namespaced one.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/blast-radius">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

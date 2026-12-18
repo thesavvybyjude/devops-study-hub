@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Branch flow and quality gates</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A common flow is <code>main</code> (production), <code>dev</code> (integration) and short-lived <code>feature/*</code> branches. A developer branches from <code>dev</code>, opens a pull request, CI runs, and merge is allowed only when checks are green and someone else approved. At release time a PR from <code>dev</code> to <code>main</code> runs CI again, then deploys. A <strong>gate</strong> is any checkpoint that must pass before code moves forward: quality (tests, coverage), security (scans), release (versioning, approvals) and environment validation. Gates must be technically enforced (branch protection, required checks), because a written policy alone does not stop a mistake or an attacker.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Quality gates are turnstiles. Code must pass tests and review before it can enter the next area, so mistakes are caught where they are cheap to fix.</p></div>
+<div class="lead"><p>A common flow is <code>main</code> (production), <code>dev</code> (integration) and short-lived <code>feature/*</code> branches. A developer branches from <code>dev</code>, opens a pull request, CI runs, and merge is allowed only when checks are green and someone else approved. At release time a PR from <code>dev</code> to <code>main</code> runs CI again, then deploys. A <strong>gate</strong> is any checkpoint that must pass before code moves forward: quality (tests, coverage), security (scans), release (versioning, approvals) and environment validation. Gates must be technically enforced (branch protection, required checks), because a written policy alone does not stop a mistake or an attacker.</p>
+<!-- simple: Quality gates are turnstiles. Code must pass tests and review before it can enter the next area, so mistakes are caught where they are cheap to fix. -->
+<!-- deep: A typical flow: short-lived feature branches, pull request, CI checks, review, merge to the integration branch, then release to main. Branch protection requires passing checks and reviews so the gate cannot be skipped. --></div>
 <p>Think of a security door at an office. You can walk up to it, but it opens only when your badge is valid. A quality gate is that door for your code: a checkpoint that must pass before a change moves forward.</p>
 <p>A common branch flow has three kinds of branch. <code>main</code> is production. <code>dev</code> is where finished work is combined. Short-lived <code>feature/*</code> branches hold one piece of work each. A developer branches from <code>dev</code>, opens a pull request, and CI runs. The merge button unlocks only when the checks are green and another person has approved. At release time, a pull request from <code>dev</code> to <code>main</code> runs CI once more, and then the deploy begins.</p>
 <p>Gates come in four flavours: quality (tests and coverage), security (scans), release (version numbers and approvals) and environment checks (is staging healthy?). The important word is enforced. A rule written in a wiki does not stop a tired developer or an attacker. A rule set in branch protection, or in a ruleset with required status checks, does.</p>
 <p>You can protect an environment such as <code>production</code> the same way, by naming required reviewers. The job then pauses and waits for a human to click Approve. Use gates wherever a mistake would be expensive: merging to <code>main</code>, pushing an image, and deploying.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A typical flow: short-lived feature branches, pull request, CI checks, review, merge to the integration branch, then release to main. Branch protection requires passing checks and reviews so the gate cannot be skipped.</p></div>
 <p class="flow"><b>The animation shows:</b> feature/login → Pull request → Required checks → Reviewer → main. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Environments with required reviewers</h3><p>Protect production with a manual approval and environment-scoped secrets. Configure in Settings, Environments, then reference by name.</p>
@@ -47,6 +51,16 @@
     steps:
       - run: echo &quot;Approved, deploying&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What does a required reviewer on an environment do? <details><summary>Check your prediction</summary>The job pauses until an approved person approves, and environment secrets are available only to that job. Not run here: needs GitHub settings.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the environment.
+2. Add reviewers.
+3. Reference it in the job.
+4. Approve in the UI.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">environment: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>production</code></details>
 <h2>Try it</h2><p>In a test repo, open Settings, Branches (or Rulesets) and add a rule for the exact branch name <code>main</code> that requires a pull request. Try pushing straight to main and see that it is refused.</p>
 <h2>Exercise</h2><p>Show the status checks of the current pull request from your terminal.</p><pre tabindex="0"><code>gh pr ___</code></pre><p class="hint">Hint: It is a plural noun, and it is exactly what the gate waits for.</p>
 <p class="cta"><a class="btn" href="../../#cicd/branches-and-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

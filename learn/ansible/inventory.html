@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Inventory</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The inventory is the address book of your servers, sorted into groups like web and db.</p></div>
 <div class="lead"><p>The inventory lists targets and groups them. Group by role (<code>web</code>, <code>db</code>) and by environment (<code>prod</code>, <code>stage</code>). Never hard-code IPs inside playbooks.</p>
 <pre tabindex="0"><code class="language-ini">[web]
 web1 ansible_host=203.0.113.10
@@ -40,7 +41,9 @@ db1  ansible_host=203.0.113.20
 web
 db
 </code></pre>
-<p>The <code>:children</code> suffix makes <code>prod</code> a group of groups. Range patterns: <code>web[01:04]</code> means web01 to web04 (not <code>web01:04</code>). Built-in groups: <code>all</code> (everything) and <code>ungrouped</code>. The same inventory can be YAML. For cloud fleets, <strong>dynamic inventory</strong> plugins (for example <code>amazon.aws.aws_ec2</code>) discover hosts from the provider API so you do not edit files when you scale. Default location is <code>/etc/ansible/hosts</code>, but keeping an <code>inventory</code> file next to your playbooks (and pointing <code>ansible.cfg</code> at it) is better.</p></div>
+<p>The <code>:children</code> suffix makes <code>prod</code> a group of groups. Range patterns: <code>web[01:04]</code> means web01 to web04 (not <code>web01:04</code>). Built-in groups: <code>all</code> (everything) and <code>ungrouped</code>. The same inventory can be YAML. For cloud fleets, <strong>dynamic inventory</strong> plugins (for example <code>amazon.aws.aws_ec2</code>) discover hosts from the provider API so you do not edit files when you scale. Default location is <code>/etc/ansible/hosts</code>, but keeping an <code>inventory</code> file next to your playbooks (and pointing <code>ansible.cfg</code> at it) is better.</p>
+<!-- simple: The inventory is the address book of your servers, sorted into groups like web and db. -->
+<!-- deep: INI or YAML files list hosts and groups (by role and environment). Never hard-code IPs in playbooks. Group variables attach settings to groups. --></div>
 <p>An inventory is your address book. You do not write a phone number inside every letter. You keep one book, group the people, and say who to write to.</p>
 <p>In Ansible the inventory lists your servers and sorts them into groups such as <code>web</code> and <code>db</code>, or <code>prod</code> and <code>stage</code>. Playbooks then say <code>hosts: web</code> and never contain an IP address. When a server moves, you edit one line in the inventory and nothing else.</p>
 <p>Two built-in groups always exist: <code>all</code> (every host) and <code>ungrouped</code>. A group can hold other groups. In an INI file you write that with the <code>:children</code> suffix, so <code>[prod:children]</code> means a group made of groups. Use <code>:vars</code> to attach variables to a group. Ranges save typing: <code>web[01:04]</code> expands to web01 through web04.</p>
@@ -67,6 +70,7 @@ db
 </tbody>
 </table>
 <p>Keep an <code>inventory.ini</code> next to your playbooks and point <code>ansible.cfg</code> at it. Check your work with <code>ansible-inventory --graph</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>INI or YAML files list hosts and groups (by role and environment). Never hard-code IPs in playbooks. Group variables attach settings to groups.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Project layout and ansible.cfg</h3><p>Commit <code>ansible.cfg</code> with the project so everyone runs with the same defaults.</p>
@@ -83,6 +87,17 @@ interpreter_python = auto_silent
 become = False
 </code></pre>
 <p>Config precedence: <code>ANSIBLE_CONFIG</code> env var, then <code>./ansible.cfg</code>, then <code>~/.ansible.cfg</code>, then <code>/etc/ansible/ansible.cfg</code>. Ansible ignores a <code>./ansible.cfg</code> in a world-writable directory (for example WSL <code>/mnt</code> paths) for safety: set <code>export ANSIBLE_CONFIG=$PWD/ansible.cfg</code>.</p>
+<p><strong>Predict first.</strong> Why commit ansible.cfg with the project? <details><summary>Check your prediction</summary>So everyone runs with the same defaults, such as the inventory path. Not run here: just configuration.</details></p>
+<p><strong>Trace it.</strong>
+1. Set the inventory path.
+2. Set the remote user.
+3. Set host key checking deliberately.
+4. Commit it.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">[defaults]
+inventory = ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>inventory.ini</code></details>
 <h3>INI and YAML inventory</h3><p>Same hosts in both formats; groups of groups; per-group variables.</p>
 <pre tabindex="0"><code class="language-ini"># inventory.ini
 [web]
@@ -116,6 +131,18 @@ all:
 <pre tabindex="0"><code class="language-bash">ansible-inventory -i inventory.ini --graph      # tree of groups and hosts
 ansible-inventory -i inventory.ini --host web1  # all variables for one host
 </code></pre>
+<p><strong>Predict first.</strong> What does a group of groups let you do? <details><summary>Check your prediction</summary>Target several groups at once, for example all production servers. Not run here: just inventory text.</details></p>
+<p><strong>Trace it.</strong>
+1. List hosts in groups.
+2. Create a parent group.
+3. Set group variables.
+4. Verify with ansible-inventory.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">[prod:children]
+___
+db
+</code></pre>
+<details><summary>Check the blanks</summary><code>web</code></details>
 <h2>Try it</h2><p>Write a tiny <code>inventory.ini</code> with a <code>[web]</code> group holding <code>localhost ansible_connection=local</code>. Run <code>ansible-inventory -i inventory.ini --graph</code> and look for the tree showing web and localhost.</p>
 <h2>Exercise</h2><p>Turn the prod group into a group made of other groups.</p><pre tabindex="0"><code>[prod___]
 web

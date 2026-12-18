@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Roles and variable precedence</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>role</strong> is a folder with a standard layout (<code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>, <code>vars</code>, <code>files</code>) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with <code>-e</code>, which always win. Put sensible defaults in <code>defaults/main.yml</code> so users can override them, and keep <code>vars/main.yml</code> for values that should not change.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A role is a tidy folder for one job. Where the same setting appears in several places, the stronger place wins.</p></div>
+<div class="lead"><p>A <strong>role</strong> is a folder with a standard layout (<code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>, <code>vars</code>, <code>files</code>) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with <code>-e</code>, which always win. Put sensible defaults in <code>defaults/main.yml</code> so users can override them, and keep <code>vars/main.yml</code> for values that should not change.</p>
+<!-- simple: A role is a tidy folder for one job. Where the same setting appears in several places, the stronger place wins. -->
+<!-- deep: Roles have <code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code> and <code>vars</code>. Defaults are weakest, and <code>-e</code> extra vars beat role defaults. --></div>
 <p>A <strong>role</strong> is a folder with a standard layout (<code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code>, <code>vars</code>, <code>files</code>) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with <code>-e</code>, which always win. Put sensible defaults in <code>defaults/main.yml</code> so users can override them, and keep <code>vars/main.yml</code> for values that should not change.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Roles have <code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code> and <code>vars</code>. Defaults are weakest, and <code>-e</code> extra vars beat role defaults.</p></div>
 <p class="flow"><b>The animation shows:</b> Role defaults → Inventory vars → Extra vars. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Role: prepare the nodes</h3><p>The role has defaults you can override, a task file and a handler that restarts containerd only when its config changed.</p>
@@ -73,6 +77,16 @@ k8s_minor: &quot;v1.34&quot;
     - { key: net.bridge.bridge-nf-call-ip6tables, value: &quot;1&quot; }
     - { key: net.ipv4.ip_forward, value: &quot;1&quot; }
 </code></pre>
+<p><strong>Predict first.</strong> When does the containerd restart handler run? <details><summary>Check your prediction</summary>Only when the config task reports a change. Not run here: needs machines.</details></p>
+<p><strong>Trace it.</strong>
+1. Turn swap off.
+2. Load modules.
+3. Set sysctl.
+4. Notify the handler on changes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">notify: ___ containerd
+</code></pre>
+<details><summary>Check the blanks</summary><code>restart</code></details>
 <h3>Role: containerd and the Kubernetes packages</h3><p>A handler restarts containerd only when its config file changes.</p>
 <pre tabindex="0"><code class="language-yaml"># roles/containerd/tasks/main.yml
 - name: Install containerd
@@ -105,6 +119,19 @@ k8s_minor: &quot;v1.34&quot;
     name: containerd
     state: restarted
 </code></pre>
+<p><strong>Predict first.</strong> Why restart containerd with a handler rather than a task? <details><summary>Check your prediction</summary>A task would restart it every run, while a handler only runs when the config changed. Not run here: needs machines.</details></p>
+<p><strong>Trace it.</strong>
+1. Install containerd.
+2. Write config.
+3. Notify.
+4. Restart once at the end.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">handlers:
+  - name: restart containerd
+    ansible.builtin.service:
+      state: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>restarted</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which kind of variable has the highest precedence?</p><pre tabindex="0"><code>-___ vars on the command line</code></pre><p class="hint">Hint: ansible-playbook -e.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/roles-and-precedence">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>IAM policies and least privilege</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A policy statement has <code>Effect</code> (Allow or Deny), <code>Action</code> (such as <code>s3:GetObject</code>), <code>Resource</code> (an ARN) and optional <code>Condition</code>. <strong>Everything is denied by default; an explicit Deny always beats any Allow.</strong> Least privilege means granting only the actions on only the resources needed. An ARN looks like <code>arn:aws:s3:::my-bucket/*</code> (format <code>arn:partition:service:region:account:resource</code>). AWS managed policies like <code>AdministratorAccess</code> are convenient in a lab and dangerous in real life. Use the policy simulator and IAM Access Analyzer to check what a policy really allows.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A policy is a permission slip: who may do what to which thing. Least privilege means giving the smallest slip that still lets the job get done.</p></div>
+<div class="lead"><p>A policy statement has <code>Effect</code> (Allow or Deny), <code>Action</code> (such as <code>s3:GetObject</code>), <code>Resource</code> (an ARN) and optional <code>Condition</code>. <strong>Everything is denied by default; an explicit Deny always beats any Allow.</strong> Least privilege means granting only the actions on only the resources needed. An ARN looks like <code>arn:aws:s3:::my-bucket/*</code> (format <code>arn:partition:service:region:account:resource</code>). AWS managed policies like <code>AdministratorAccess</code> are convenient in a lab and dangerous in real life. Use the policy simulator and IAM Access Analyzer to check what a policy really allows.</p>
+<!-- simple: A policy is a permission slip: who may do what to which thing. Least privilege means giving the smallest slip that still lets the job get done. -->
+<!-- deep: A statement has Effect, Action (<code>s3:GetObject</code>), Resource (an ARN) and optional Condition. An explicit Deny always wins, and anything not allowed is denied. Start narrow and widen from access logs. --></div>
 <p>Imagine a hotel key card. A cleaner's card opens the rooms on one floor, nothing else, and only during the shift. That is least privilege: give exactly the access a job needs.</p>
 <p>An IAM policy is a JSON document made of statements. Each statement has:</p>
 <ul>
@@ -43,6 +46,7 @@
 <p>An ARN follows the pattern <code>arn:partition:service:region:account:resource</code>. For S3 it looks like <code>arn:aws:s3:::my-bucket/*</code>.</p>
 <p>Managed policies such as <code>AdministratorAccess</code> are handy in a lab and risky in real life, so never give them to apps or CI. Start narrow and widen only when something genuinely fails.</p>
 <p>You do not have to guess what a policy allows. The IAM policy simulator lets you test a role against an action and a resource, and IAM Access Analyzer points out access that is wider than you intended. Use both before you ship a policy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A statement has Effect, Action (<code>s3:GetObject</code>), Resource (an ARN) and optional Condition. An explicit Deny always wins, and anything not allowed is denied. Start narrow and widen from access logs.</p></div>
 <p class="flow"><b>The animation shows:</b> App role → Policy check → prod/ files → Other buckets. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Write and attach a least-privilege policy</h3><p>This policy lets a role read one bucket prefix and nothing else.</p>
@@ -65,6 +69,16 @@
 aws iam simulate-principal-policy --policy-source-arn &lt;role-arn&gt; \
   --action-names s3:GetObject --resource-arns arn:aws:s3:::my-app-config/prod/a.txt
 </code></pre>
+<p><strong>Predict first.</strong> Which parts make this policy least-privilege? <details><summary>Check your prediction</summary>It allows one action on one bucket prefix and nothing else. I did not run it; I read the JSON shape only.</details></p>
+<p><strong>Trace it.</strong>
+1. Choose Effect.
+2. Choose Action.
+3. Choose the Resource ARN.
+4. Attach to the role.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;Resource&quot;: &quot;arn:aws:s3:::___/reports/*&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>BUCKET</code> (your bucket name)</details>
 <h2>Try it</h2><p>Save the policy from the lesson as policy.json and run <code>aws iam simulate-principal-policy</code> against a role. It worked if the result shows <code>allowed</code> for the prod file and <code>implicitDeny</code> for anything else.</p>
 <h2>Exercise</h2><p>Fill in the action that lets a role download one object from S3.</p><pre tabindex="0"><code>&quot;Action&quot;: [&quot;___&quot;]</code></pre><p class="hint">Hint: The service name, a colon, then Get plus the thing you want.</p>
 <p class="cta"><a class="btn" href="../../#aws/least-privilege">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

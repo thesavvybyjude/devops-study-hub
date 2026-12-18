@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Declarative pipeline skeleton</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A declarative pipeline has a fixed shape, like a form: where to run, what to set, then stages with steps.</p></div>
 <div class="lead"><p>Declarative syntax is a fixed, validated structure: <code>pipeline</code> contains <code>agent</code>, optional <code>environment</code>, <code>options</code>, <code>triggers</code>, <code>parameters</code>, <code>stages</code> and <code>post</code>. Each <code>stage</code> has <code>steps</code>. The skeleton is identical whether you have one stage or ten.</p>
 <pre tabindex="0"><code class="language-groovy">pipeline {
   agent any
@@ -38,7 +39,9 @@
   }
 }
 </code></pre>
-<p><strong>Scripted</strong> pipelines (start with <code>node { ... }</code>) are plain Groovy with more freedom and less structure. Default to declarative. Drop into scripted only inside a <code>script { }</code> block for a loop or condition that declarative cannot express.</p></div>
+<p><strong>Scripted</strong> pipelines (start with <code>node { ... }</code>) are plain Groovy with more freedom and less structure. Default to declarative. Drop into scripted only inside a <code>script { }</code> block for a loop or condition that declarative cannot express.</p>
+<!-- simple: A declarative pipeline has a fixed shape, like a form: where to run, what to set, then stages with steps. -->
+<!-- deep: <code>pipeline</code> contains <code>agent</code>, optional <code>environment</code>, <code>options</code>, <code>triggers</code>, <code>parameters</code>, <code>stages</code> and <code>post</code>. The structure is validated before running, which gives clear errors. --></div>
 <p>A declarative pipeline is like a form with labelled boxes. You do not invent the layout, you just fill in the boxes. That is why Jenkins can check the whole thing before it runs.</p>
 <p>The outer box is <code>pipeline</code>. Inside it you can place <code>agent</code> (where to run), <code>environment</code> (variables), <code>options</code> (retention, timeouts), <code>triggers</code>, <code>parameters</code>, <code>stages</code> and <code>post</code>. Only <code>agent</code> and <code>stages</code> are required.</p>
 <p>Inside <code>stages</code> sit one or more <code>stage</code> blocks. Each stage has a name and a <code>steps</code> block with the real work, such as <code>echo</code> or <code>sh</code>. The skeleton looks the same with one stage or with ten, so a pipeline is easy to read even when it grows.</p>
@@ -50,6 +53,7 @@
 }
 </code></pre>
 <p>There is a second style called <strong>scripted</strong>, which begins with <code>node { ... }</code>. It is plain Groovy and gives you more freedom, but with less structure and fewer safety checks. Default to declarative. If you need a loop or an <code>if</code> that declarative cannot express, open a <code>script { }</code> block inside a step and keep the clever code small.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>pipeline</code> contains <code>agent</code>, optional <code>environment</code>, <code>options</code>, <code>triggers</code>, <code>parameters</code>, <code>stages</code> and <code>post</code>. The structure is validated before running, which gives clear errors.</p></div>
 <p class="flow"><b>The animation shows:</b> pipeline → agent any → stages → stage Build → stage Test → post. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Minimal declarative pipeline with options and post</h3><p>Your "hello world" for an interview whiteboard, with the options you should always set.</p>
@@ -83,6 +87,16 @@
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Which option stops old builds filling the disk? <details><summary>Check your prediction</summary><code>buildDiscarder</code> in options, which keeps only the last few builds. Not run here: it needs Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Choose an agent.
+2. Set options.
+3. Add stages.
+4. Add a post block.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">options { ___(logRotator(numToKeepStr: '10')) }
+</code></pre>
+<details><summary>Check the blanks</summary><code>buildDiscarder</code></details>
 <h2>Try it</h2><p>Create a Pipeline job named hello, paste the skeleton from this page into the script box and click Build Now. The build turns green and Console Output prints hello.</p>
 <h2>Exercise</h2><p>Fill in the block that contains the list of stage blocks.</p><pre tabindex="0"><code>pipeline {
   agent any

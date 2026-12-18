@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Infrastructure as Code on AWS: CloudFormation, CDK, Terraform</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The automation ladder is console, then CLI, then SDK, then IaC. <strong>CloudFormation</strong> is AWS-native declarative YAML/JSON: a <strong>stack</strong> owns a set of resources, <strong>change sets</strong> preview an update, and deleting the stack deletes the resources. <strong>CDK</strong> lets you write TypeScript or Python that synthesises CloudFormation (constructs at L1 raw, L2 curated, L3 patterns; needs a one-time <code>cdk bootstrap</code>). <strong>Terraform</strong> (HashiCorp, with the open-source fork OpenTofu) is cloud-neutral and uses a state file. Choose by organisation: all-in on AWS means CloudFormation or CDK get new features first; multi-cloud or a mixed toolbox points to Terraform. This lesson uses Terraform because it is the most common in job ads.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The automation ladder goes console, then CLI, then SDK, then code that describes the whole setup (IaC) so it can be reviewed and repeated.</p></div>
+<div class="lead"><p>The automation ladder is console, then CLI, then SDK, then IaC. <strong>CloudFormation</strong> is AWS-native declarative YAML/JSON: a <strong>stack</strong> owns a set of resources, <strong>change sets</strong> preview an update, and deleting the stack deletes the resources. <strong>CDK</strong> lets you write TypeScript or Python that synthesises CloudFormation (constructs at L1 raw, L2 curated, L3 patterns; needs a one-time <code>cdk bootstrap</code>). <strong>Terraform</strong> (HashiCorp, with the open-source fork OpenTofu) is cloud-neutral and uses a state file. Choose by organisation: all-in on AWS means CloudFormation or CDK get new features first; multi-cloud or a mixed toolbox points to Terraform. This lesson uses Terraform because it is the most common in job ads.</p>
+<!-- simple: The automation ladder goes console, then CLI, then SDK, then code that describes the whole setup (IaC) so it can be reviewed and repeated. -->
+<!-- deep: CloudFormation is AWS-native, CDK generates it from code and Terraform is multi-cloud. IaC gives review, repeatability and drift detection. Keep state remote and encrypted. --></div>
 <p>Clicking in the console is like cooking from memory: it works once, and nobody can repeat it exactly. Infrastructure as code is the written recipe. Anyone can follow it and get the same dish, and you can review changes before you cook.</p>
 <p>The automation ladder goes console, then CLI, then SDK, then IaC. At the top you describe the end result in files, keep them in Git and let a pipeline apply them.</p>
 <p>Three tools are common on AWS:</p>
@@ -62,6 +65,7 @@
 </table>
 <p>All-in-AWS teams get new AWS features first from CloudFormation and CDK. Terraform appears in the most job adverts, which is why this course uses it.</p>
 <p>Whichever tool you choose, the habit is the same: preview, review, apply, and destroy when a test is over so you stop paying.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CloudFormation is AWS-native, CDK generates it from code and Terraform is multi-cloud. IaC gives review, repeatability and drift detection. Keep state remote and encrypted.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Terraform: provider, VPC and EC2 in one file</h3><p>Terraform 1.x with the AWS provider. Keep it small, tag everything, and run <code>plan</code> before <code>apply</code>.</p>
@@ -142,6 +146,16 @@ terraform plan -var=&quot;my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32
 terraform apply -var=&quot;my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32&quot;
 terraform destroy -var=&quot;my_ip_cidr=0.0.0.0/32&quot;     # destroy still needs the variable; value does not matter
 </code></pre>
+<p><strong>Predict first.</strong> Why run <code>terraform plan</code> before <code>apply</code>? <details><summary>Check your prediction</summary>To see what will change before it happens. Not run here: no cloud account.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the provider.
+2. Describe the VPC and EC2.
+3. Run plan.
+4. Apply.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">terraform ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>plan</code></details>
 <h3>Remote Terraform state in S3</h3><p>Local state on a laptop is lost or leaked; keep it in an encrypted, versioned bucket. Terraform 1.10 and newer supports native S3 locking.</p>
 <pre tabindex="0"><code class="language-hcl">terraform {
   backend &quot;s3&quot; {
@@ -153,6 +167,18 @@ terraform destroy -var=&quot;my_ip_cidr=0.0.0.0/32&quot;     # destroy still nee
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Why keep state in an encrypted, versioned bucket? <details><summary>Check your prediction</summary>A laptop copy can be lost or leaked, and state can hold secrets. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the bucket.
+2. Enable versioning.
+3. Configure the backend.
+4. Migrate state.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">backend &quot;s3&quot; {
+  encrypt = ___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Copy the Terraform file from the lesson into an empty folder and run <code>terraform init &amp;&amp; terraform validate</code>. It worked if you see 'Success! The configuration is valid.'</p>
 <h2>Exercise</h2><p>Turn on S3-native state locking in the Terraform backend.</p><pre tabindex="0"><code>use_lockfile = ___</code></pre><p class="hint">Hint: It is a boolean, and you want it switched on.</p>
 <p class="cta"><a class="btn" href="../../#aws/infrastructure-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,17 +30,21 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">13. GitLab CI &amp; Other Pipelines</a></nav>
 <article><h1>`rules`, `when` and `workflow`</h1>
 <p class="meta">Module 13 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Rules are the 'should this job even run?' question. A workflow rule asks it for the whole pipeline.</p></div>
 <div class="lead"><p><code>rules:</code> decides whether a job is created and how. <code>if:</code> compares variables, <code>changes:</code> checks which files changed, and <code>when: manual</code> turns the job into a button (continuous delivery). <code>workflow:rules</code> does the same for the whole pipeline, which is how you stop duplicate branch and merge-request pipelines. The old <code>only/except</code> keywords still work but are legacy; use <code>rules</code>.</p>
 <pre tabindex="0"><code class="language-yaml">rules:
   - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     when: manual
-</code></pre></div>
+</code></pre>
+<!-- simple: Rules are the 'should this job even run?' question. A workflow rule asks it for the whole pipeline. -->
+<!-- deep: <code>rules: if:</code> compares variables, <code>changes:</code> checks files, and <code>when: manual</code> adds a click. <code>workflow: rules</code> decides if the pipeline is created, replacing <code>only/except</code>. --></div>
 <p>Think of a bouncer with a clipboard. Before a job is allowed into the pipeline, the bouncer checks the list: is this the main branch, did these files change, is this a merge request? Only then does the job get in, and the bouncer can also say 'wait for a human to wave you through'.</p>
 <p><code>rules:</code> decides whether a job is created and how it behaves. Inside a rule, <code>if:</code> compares variables, <code>changes:</code> looks at which files were touched, and <code>when:</code> sets the timing. <code>when: manual</code> turns the job into a button that a person must click, which is the heart of continuous delivery. <code>when: never</code> removes the job entirely.</p>
 <p>Rules are checked from top to bottom, and the first one that matches wins. If none match, the job is not added.</p>
 <p><code>workflow:rules</code> does the same for the whole pipeline. Its best use is stopping duplicate pipelines, where a push to a branch and its open merge request both start a run.</p>
 <p>You may still see the older <code>only</code> and <code>except</code> keywords in tutorials. They work, but they are legacy, so write new pipelines with <code>rules</code>.</p>
 <p>Use rules to make sure deploy jobs run only on the default branch and never on a random feature branch.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>rules: if:</code> compares variables, <code>changes:</code> checks files, and <code>when: manual</code> adds a click. <code>workflow: rules</code> decides if the pipeline is created, replacing <code>only/except</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> Push to feature → Push to main → rules: if → deploy job. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run jobs only on certain branches (rules)</h3><p>Replace the old <code>only/except</code>. Merge-request pipelines test; the default branch deploys.</p>
@@ -59,6 +63,17 @@ deploy:
     - changes: [docs/**/*]
       when: never                                    # skip when only docs changed
 </code></pre>
+<p><strong>Predict first.</strong> Which pipelines test and which deploy? <details><summary>Check your prediction</summary>Merge-request pipelines test, and the default branch deploys. Not run here: needs GitLab.</details></p>
+<p><strong>Trace it.</strong>
+1. Set workflow rules.
+2. Run tests on merge requests.
+3. Deploy on the default branch.
+4. Skip otherwise.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">rules:
+  - if: $CI_COMMIT_BRANCH == $___
+</code></pre>
+<details><summary>Check the blanks</summary><code>CI_DEFAULT_BRANCH</code></details>
 <h2>Try it</h2><p>Add a job with <code>rules: [{if: '$CI_COMMIT_BRANCH == "main"'}]</code> and push from a feature branch. The pipeline should not contain that job, and it appears after you merge to main.</p>
 <h2>Exercise</h2><p>Run the job only when the branch is the project&#x27;s default branch.</p><pre tabindex="0"><code>rules:
   - if: $CI_COMMIT_BRANCH == $___</code></pre><p class="hint">Hint: The variable name says which branch is the default.</p>

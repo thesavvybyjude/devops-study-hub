@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">22. Kubernetes by Hand: kubeadm, etcd and Upgrades</a></nav>
 <article><h1>Access rights with RBAC</h1>
 <p class="meta">Module 22 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>RBAC answers "who may do what to which objects". A <strong>Role</strong> lists allowed verbs on resources in one namespace and a <strong>RoleBinding</strong> gives it to users, groups or ServiceAccounts. <strong>ClusterRole</strong> and <strong>ClusterRoleBinding</strong> work cluster-wide. You test rules with <code>kubectl auth can-i VERB RESOURCE --as USER -n NAMESPACE</code>. Start with no rights and add the smallest set.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>RBAC answers who may do what to which objects, with roles and bindings.</p></div>
+<div class="lead"><p>RBAC answers "who may do what to which objects". A <strong>Role</strong> lists allowed verbs on resources in one namespace and a <strong>RoleBinding</strong> gives it to users, groups or ServiceAccounts. <strong>ClusterRole</strong> and <strong>ClusterRoleBinding</strong> work cluster-wide. You test rules with <code>kubectl auth can-i VERB RESOURCE --as USER -n NAMESPACE</code>. Start with no rights and add the smallest set.</p>
+<!-- simple: RBAC answers who may do what to which objects, with roles and bindings. -->
+<!-- deep: Role plus RoleBinding in a namespace, ClusterRole plus ClusterRoleBinding cluster-wide. Verify with <code>auth can-i</code>. --></div>
 <p>RBAC answers "who may do what to which objects". A <strong>Role</strong> lists allowed verbs on resources in one namespace and a <strong>RoleBinding</strong> gives it to users, groups or ServiceAccounts. <strong>ClusterRole</strong> and <strong>ClusterRoleBinding</strong> work cluster-wide. You test rules with <code>kubectl auth can-i VERB RESOURCE --as USER -n NAMESPACE</code>. Start with no rights and add the smallest set.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Role plus RoleBinding in a namespace, ClusterRole plus ClusterRoleBinding cluster-wide. Verify with <code>auth can-i</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> User → RoleBinding → Role → Allowed verbs. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Give a user read access only</h3><p>A Role that reads pods in one namespace and a binding to a user, then a test with <code>can-i</code>.</p>
@@ -65,6 +69,16 @@ kubectl auth can-i list pods -n demo --as amaka
 kubectl auth can-i delete pods -n demo --as amaka
 kubectl auth can-i list pods -n default --as amaka
 </code></pre>
+<p><strong>Predict first.</strong> What does can-i say for a verb the user does not have? <details><summary>Check your prediction</summary><code>no</code>. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the Role.
+2. Bind to the user.
+3. Test allowed verbs.
+4. Test a denied verb.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl auth can-i delete pods --as=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>jane</code> (the user)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command checks what a user may do?</p><pre tabindex="0"><code>kubectl auth ___ get pods --as dev</code></pre><p class="hint">Hint: Can I?</p>
 <p class="cta"><a class="btn" href="../../#k8s-by-hand/rbac">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

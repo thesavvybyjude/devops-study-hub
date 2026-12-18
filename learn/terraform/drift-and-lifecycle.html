@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Lifecycle, drift and changing existing infrastructure</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>Drift</strong> is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. <code>terraform plan</code> detects it (it refreshes first) and proposes to revert it; Terraform is not bidirectional and never rewrites your code to match reality. <code>lifecycle</code> meta-arguments tune behaviour: <code>prevent_destroy</code> blocks deletion of precious resources, <code>create_before_destroy</code> avoids downtime on replacement, <code>ignore_changes</code> skips attributes managed elsewhere. To adopt existing resources use an <code>import</code> block (1.5+); to rename or move a block without destroying it use a <code>moved</code> block (1.1+); to stop managing something without deleting it use a <code>removed</code> block (1.7+). Force a rebuild with <code>apply -replace=ADDRESS</code> (this replaces the old <code>taint</code>). <code>terraform refresh</code> is deprecated: use <code>apply -refresh-only</code> to record real values in state without changing infrastructure.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Drift is when someone changes the real thing by hand and the notebook is now wrong. Terraform notices on the next plan and offers to put things back.</p></div>
+<div class="lead"><p><strong>Drift</strong> is when real infrastructure no longer matches the state, usually because someone changed it by hand in the console. <code>terraform plan</code> detects it (it refreshes first) and proposes to revert it; Terraform is not bidirectional and never rewrites your code to match reality. <code>lifecycle</code> meta-arguments tune behaviour: <code>prevent_destroy</code> blocks deletion of precious resources, <code>create_before_destroy</code> avoids downtime on replacement, <code>ignore_changes</code> skips attributes managed elsewhere. To adopt existing resources use an <code>import</code> block (1.5+); to rename or move a block without destroying it use a <code>moved</code> block (1.1+); to stop managing something without deleting it use a <code>removed</code> block (1.7+). Force a rebuild with <code>apply -replace=ADDRESS</code> (this replaces the old <code>taint</code>). <code>terraform refresh</code> is deprecated: use <code>apply -refresh-only</code> to record real values in state without changing infrastructure.</p>
+<!-- simple: Drift is when someone changes the real thing by hand and the notebook is now wrong. Terraform notices on the next plan and offers to put things back. -->
+<!-- deep: Plans detect drift by refreshing state. <code>lifecycle</code> rules (<code>prevent_destroy</code>, <code>ignore_changes</code>, <code>create_before_destroy</code>) control sensitive changes. Import brings existing objects under management. --></div>
 <p>Imagine you tidy a shelf and write down where every item sits. Later someone moves a book. Your list is now out of date. That gap is <strong>drift</strong>: real infrastructure no longer matches the state, usually because someone clicked in the console.</p>
 <p><code>terraform plan</code> refreshes first and finds drift. It then proposes to put things back, so your code stays the source of truth. Terraform never rewrites your code to match reality.</p>
 <p>Tools for changing existing infrastructure:</p>
@@ -70,6 +73,7 @@
 </table>
 <p><code>terraform refresh</code> is deprecated, and <code>taint</code> has been replaced by <code>-replace</code>.</p>
 <p>Use <code>prevent_destroy</code> on anything precious, like a data volume. If the console change was right, update your code and then apply. If it was wrong, apply to revert it, and restrict console write access so it does not keep happening.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Plans detect drift by refreshing state. <code>lifecycle</code> rules (<code>prevent_destroy</code>, <code>ignore_changes</code>, <code>create_before_destroy</code>) control sensitive changes. Import brings existing objects under management.</p></div>
 <p class="flow"><b>The animation shows:</b> Your .tf code → terraform plan → tf-web → Someone. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Detect and fix drift</h3><p>Change something by hand, then let Terraform notice.</p>
@@ -78,6 +82,16 @@ terraform plan                                   # shows 1 to add: Terraform wan
 terraform apply -refresh-only                    # accept real-world values into state only
 terraform apply -replace=docker_container.web    # force a clean rebuild of one resource
 </code></pre>
+<p><strong>Predict first.</strong> What does the next plan show after the container is removed by hand? <details><summary>Check your prediction</summary>A proposed creation of the missing container, because the real world no longer matches the code. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Remove the container manually.
+2. Run plan.
+3. Read the diff.
+4. Apply to fix.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ -f tf-web
+</code></pre>
+<details><summary>Check the blanks</summary><code>rm</code></details>
 <h3>Import existing resources and move code safely</h3><p>Config-driven import and refactor blocks (Terraform 1.5+).</p>
 <pre tabindex="0"><code class="language-hcl">import {
   to = docker_container.web                      # address in your code
@@ -92,6 +106,19 @@ moved {
 <pre tabindex="0"><code class="language-bash">terraform plan -generate-config-out=generated.tf   # draft HCL for the imported object
 # Old CLI form still works: terraform import hostinger_vps.prod &lt;vps-id&gt;
 </code></pre>
+<p><strong>Predict first.</strong> What does an import block do? <details><summary>Check your prediction</summary>It adopts an existing real object into state without recreating it, and moved blocks rename addresses safely. Not run here: no Terraform run.</details></p>
+<p><strong>Trace it.</strong>
+1. Write the resource.
+2. Add an import block.
+3. Plan shows no create.
+4. Apply the import.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import {
+  to = docker_container.web
+  id = &quot;___&quot;
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>container-id</code></details>
 <h2>Try it</h2><p>With your lab running, run <code>docker rm -f tf-web</code>, then <code>terraform plan</code>. It says <code>Plan: 1 to add, 0 to change, 0 to destroy</code>, which is Terraform noticing the drift.</p>
 <h2>Exercise</h2><p>Record real-world values into state without changing any infrastructure.</p><pre tabindex="0"><code>terraform apply -___-only</code></pre><p class="hint">Hint: It replaces the deprecated terraform refresh command.</p>
 <p class="cta"><a class="btn" href="../../#terraform/drift-and-lifecycle">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

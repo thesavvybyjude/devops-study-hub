@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>Namespaces: what the process can see</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A namespace gives a process its own private view of one thing, like a hotel guest who sees only their own room numbers. Inside, the process thinks it is PID 1 and sees only its own network cards.</p></div>
 <div class="lead"><p>A <strong>namespace</strong> gives a process its own private view of one kind of system resource. Linux has several: <code>pid</code> (process IDs), <code>mnt</code> (mounts), <code>net</code> (network devices and routes), <code>uts</code> (hostname), <code>ipc</code> (shared memory), <code>user</code> (user IDs) and <code>cgroup</code>. A process in a new <code>pid</code> namespace sees itself as PID 1 and cannot see the host's processes at all.</p>
-<p>You create namespaces with the <code>unshare</code> command or the <code>clone</code> system call. See what a process belongs to with <code>ls -l /proc/&lt;pid&gt;/ns</code>: each entry is a namespace, and two processes sharing the same number share that view.</p></div>
+<p>You create namespaces with the <code>unshare</code> command or the <code>clone</code> system call. See what a process belongs to with <code>ls -l /proc/&lt;pid&gt;/ns</code>: each entry is a namespace, and two processes sharing the same number share that view.</p>
+<!-- simple: A namespace gives a process its own private view of one thing, like a hotel guest who sees only their own room numbers. Inside, the process thinks it is PID 1 and sees only its own network cards. -->
+<!-- deep: Namespaces exist for pid, mnt, net, uts (hostname), ipc, user and cgroup. <code>unshare</code> starts a command in new ones and <code>/proc/PID/ns</code> shows which a process belongs to. Two processes sharing a namespace id share that view. --></div>
 <p>A <strong>namespace</strong> gives a process its own private view of one kind of system resource. Linux has several: <code>pid</code> (process IDs), <code>mnt</code> (mounts), <code>net</code> (network devices and routes), <code>uts</code> (hostname), <code>ipc</code> (shared memory), <code>user</code> (user IDs) and <code>cgroup</code>. A process in a new <code>pid</code> namespace sees itself as PID 1 and cannot see the host's processes at all.</p>
 <p>You create namespaces with the <code>unshare</code> command or the <code>clone</code> system call. See what a process belongs to with <code>ls -l /proc/&lt;pid&gt;/ns</code>: each entry is a namespace, and two processes sharing the same number share that view.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Namespaces exist for pid, mnt, net, uts (hostname), ipc, user and cgroup. <code>unshare</code> starts a command in new ones and <code>/proc/PID/ns</code> shows which a process belongs to. Two processes sharing a namespace id share that view.</p></div>
 <p class="flow"><b>The animation shows:</b> Host view → New namespace → Own PIDs and hostname. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Make a new process tree and hostname</h3><p><code>unshare</code> runs a command in new namespaces. This gives you a shell that thinks it is PID 1 and has its own hostname.</p>
@@ -45,6 +49,16 @@
 '
 hostname   # your real hostname is unchanged
 </code></pre>
+<p><strong>Predict first.</strong> What PID does the shell report for itself after <code>unshare --pid</code>? <details><summary>Check your prediction</summary>PID 1 inside the new namespace, because it is the first process in a fresh PID namespace. Not run here: it needs root and kernel namespace support.</details></p>
+<p><strong>Trace it.</strong>
+1. Create new PID, mount and UTS namespaces.
+2. Mount a fresh /proc.
+3. Set a hostname.
+4. Look at ps.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo unshare --fork --___ --mount-proc --uts bash
+</code></pre>
+<details><summary>Check the blanks</summary><code>pid</code></details>
 <h3>Inspect the namespaces of a running container</h3><p>Start a container and compare its namespace numbers with your shell's.</p>
 <pre tabindex="0"><code class="language-bash">docker run -d --rm --name ns-demo busybox:1.36 sleep 300
 PID=$(docker inspect -f '{{.State.Pid}}' ns-demo)
@@ -54,6 +68,16 @@ ls -l /proc/$$/ns/pid        # a different number: different PID namespace
 sudo nsenter -t &quot;$PID&quot; -n ip addr
 docker stop ns-demo
 </code></pre>
+<p><strong>Predict first.</strong> If your shell and the container share a namespace id, what does that mean? <details><summary>Check your prediction</summary>They share that view of the system. The container's pid, mnt and net namespace numbers should differ from your shell's. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Start a container.
+2. Find its host PID.
+3. List /proc/PID/ns.
+4. Compare with your shell.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ls -l /proc/$PID/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ns</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which file lists a process&#x27;s namespaces?</p><pre tabindex="0"><code>ls -l /proc/$$/___</code></pre><p class="hint">Hint: Each link is one namespace.</p>
 <p class="cta"><a class="btn" href="../../#containers-scratch/namespaces">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

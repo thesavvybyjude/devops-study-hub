@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>The workflow: init, plan, apply, destroy</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><code>init</code> prepares the folder (downloads providers and modules, configures the backend). <code>plan</code> computes the difference between your code, the state and the real world, and <strong>executes nothing</strong>. <code>apply</code> runs that plan through the provider APIs and updates the state. <code>destroy</code> deletes everything in the state. Read plan symbols: <code>+</code> create, <code>-</code> destroy, <code>~</code> change in place, <code>-/+</code> replace (destroy and create, often a surprise). Best practice: save the plan with <code>-out</code> and apply exactly that file so what you reviewed is what runs. Terraform builds a <strong>dependency graph</strong> and creates independent resources in parallel (<code>terraform graph</code> prints it).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>The four steps: init gets your tools, plan shows the change, apply does it, destroy tears it down. Always read the plan.</p></div>
+<div class="lead"><p><code>init</code> prepares the folder (downloads providers and modules, configures the backend). <code>plan</code> computes the difference between your code, the state and the real world, and <strong>executes nothing</strong>. <code>apply</code> runs that plan through the provider APIs and updates the state. <code>destroy</code> deletes everything in the state. Read plan symbols: <code>+</code> create, <code>-</code> destroy, <code>~</code> change in place, <code>-/+</code> replace (destroy and create, often a surprise). Best practice: save the plan with <code>-out</code> and apply exactly that file so what you reviewed is what runs. Terraform builds a <strong>dependency graph</strong> and creates independent resources in parallel (<code>terraform graph</code> prints it).</p>
+<!-- simple: The four steps: init gets your tools, plan shows the change, apply does it, destroy tears it down. Always read the plan. -->
+<!-- deep: <code>init</code> downloads providers and configures the backend. <code>plan</code> diffs code against state and reality. <code>apply</code> executes it. <code>destroy</code> removes everything it manages. Save plans with <code>-out</code> for CI. --></div>
 <p>Building with Terraform is like ordering furniture. First you gather the tools (<code>init</code>), then you read the assembly preview (<code>plan</code>), then you build (<code>apply</code>), and finally, if you must, you take it all apart (<code>destroy</code>).</p>
 <p><code>terraform init</code> prepares the folder: it downloads providers and modules and sets up the backend. <code>terraform plan</code> compares your code, the state and the real world, then prints what would change. It <strong>executes nothing</strong>. <code>terraform apply</code> carries out the plan through the provider APIs and updates the state. <code>terraform destroy</code> deletes everything in the state.</p>
 <p>Read the plan symbols carefully:</p>
@@ -63,6 +66,7 @@
 <p>The replace line is the one that surprises people, so always look for it.</p>
 <p>Good habit: save the plan with <code>-out=tfplan</code> and apply that exact file. Then what you reviewed is precisely what runs, even if someone changes the code in between.</p>
 <p>Use this loop for every change. Terraform builds a dependency graph and creates independent resources in parallel, and <code>terraform graph</code> prints it if you are curious.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p><code>init</code> downloads providers and configures the backend. <code>plan</code> diffs code against state and reality. <code>apply</code> executes it. <code>destroy</code> removes everything it manages. Save plans with <code>-out</code> for CI.</p></div>
 <p class="flow"><b>The animation shows:</b> Your .tf code → terraform plan → terraform apply → Real world → State file. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Core workflow</h3><p>The four commands you will type all day.</p>
@@ -73,6 +77,18 @@ terraform plan -out=tfplan             # preview and save the exact plan
 terraform apply tfplan                 # apply the saved plan (no extra prompt)
 terraform destroy                      # delete everything in state (asks to confirm)
 </code></pre>
+<p><strong>Predict first.</strong> Which command shows what would change without changing it? <details><summary>Check your prediction</summary><code>terraform plan</code>. <code>apply</code> executes and <code>destroy</code> removes. Not run here: no providers are installed.</details></p>
+<p><strong>Trace it.</strong>
+1. init.
+2. plan.
+3. apply.
+4. destroy.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform ___
+terraform plan
+terraform apply
+</code></pre>
+<details><summary>Check the blanks</summary><code>init</code></details>
 <h2>Try it</h2><p>In your lab folder run <code>terraform init</code>, then <code>terraform plan -out=tfplan</code>. The last lines say <code>Plan: 2 to add, 0 to change, 0 to destroy</code> and nothing is created yet.</p>
 <h2>Exercise</h2><p>Save the plan to a file called tfplan.</p><pre tabindex="0"><code>terraform plan ___=tfplan</code></pre><p class="hint">Hint: The flag means send the plan out to a file.</p>
 <p class="cta"><a class="btn" href="../../#terraform/init-plan-apply">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

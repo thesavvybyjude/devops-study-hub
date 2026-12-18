@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Shared libraries, JCasC and scaling</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>When ten repos copy the same 80 lines, move them into a <strong>shared library</strong> (a Git repo with a <code>vars/</code> folder, loaded with <code>@Library('name') _</code>). <strong>Jenkins Configuration as Code</strong> (JCasC) describes the controller itself (security realm, credentials, tools) in a <code>jenkins.yaml</code>, and <code>jenkins-plugin-cli</code> installs a pinned list of plugins, so a rebuilt server is identical. At scale you replace static agents with on-demand agents: Docker, or pods through the Kubernetes plugin. Back up <code>JENKINS_HOME</code> (jobs, credentials, secrets) and monitor disk, queue length and executor use.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>When ten projects copy the same eighty lines, put them in one shared place. Describe the whole Jenkins setup in a file so a rebuilt server comes up the same.</p></div>
+<div class="lead"><p>When ten repos copy the same 80 lines, move them into a <strong>shared library</strong> (a Git repo with a <code>vars/</code> folder, loaded with <code>@Library('name') _</code>). <strong>Jenkins Configuration as Code</strong> (JCasC) describes the controller itself (security realm, credentials, tools) in a <code>jenkins.yaml</code>, and <code>jenkins-plugin-cli</code> installs a pinned list of plugins, so a rebuilt server is identical. At scale you replace static agents with on-demand agents: Docker, or pods through the Kubernetes plugin. Back up <code>JENKINS_HOME</code> (jobs, credentials, secrets) and monitor disk, queue length and executor use.</p>
+<!-- simple: When ten projects copy the same eighty lines, put them in one shared place. Describe the whole Jenkins setup in a file so a rebuilt server comes up the same. -->
+<!-- deep: Shared libraries (a repo with <code>vars/</code>, loaded with <code>@Library('name') _</code>) remove duplication. JCasC describes the controller in YAML. Scale with agents on demand, for example Kubernetes pod agents. --></div>
 <p>If ten classrooms all photocopy the same 80-line rule sheet, one typo gets copied ten times. Pin the sheet on a shared notice board and everyone reads the same, up-to-date version. A <strong>shared library</strong> is that notice board for pipeline code.</p>
 <p>It is a Git repository with a <code>vars/</code> folder. You load it in a Jenkinsfile with <code>@Library('name') _</code> and call its functions like built-in steps. Fix a bug once and every repo gets the fix.</p>
 <p><strong>Jenkins Configuration as Code (JCasC)</strong> does the same for the server itself. A <code>jenkins.yaml</code> file describes the security realm, credentials and tools, for example <code>numExecutors: 0</code> and <code>allowAnonymousRead: false</code>. Set <code>CASC_JENKINS_CONFIG</code> to its path and pass secrets as environment variables. With <code>jenkins-plugin-cli</code> installing a pinned plugin list, a rebuilt server comes up identical and already hardened.</p>
 <p>As the queue grows, swap static agents for on-demand ones: Docker agents, or pods through the Kubernetes plugin. Keep Jenkins healthy by backing up <code>JENKINS_HOME</code> (jobs, credentials and secrets) and watching disk space, queue length and executor use. A full disk is a classic cause of odd failures.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Shared libraries (a repo with <code>vars/</code>, loaded with <code>@Library('name') _</code>) remove duplication. JCasC describes the controller in YAML. Scale with agents on demand, for example Kubernetes pod agents.</p></div>
 <p class="flow"><b>The animation shows:</b> Shared library → Repo A → Repo B → Repo C → jenkins.yaml → Controller. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Configuration as Code (JCasC) starter</h3><p>Describe the controller in a file so a rebuilt Jenkins comes up already hardened. Set <code>CASC_JENKINS_CONFIG=/var/jenkins_home/casc/jenkins.yaml</code> and pass the secrets as environment variables.</p>
@@ -52,6 +56,17 @@ jenkins:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false         # anonymous users see nothing
 </code></pre>
+<p><strong>Predict first.</strong> What does JCasC give you after a rebuild? <details><summary>Check your prediction</summary>A controller that comes up already configured and hardened from a YAML file. Not run here: needs Jenkins and the plugin.</details></p>
+<p><strong>Trace it.</strong>
+1. Install the plugin.
+2. Write the YAML.
+3. Set CASC_JENKINS_CONFIG.
+4. Restart and check.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">jenkins:
+  systemMessage: &quot;Configured by ___&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>JCasC</code></details>
 <h3>Back up and troubleshoot a Jenkins server</h3><p>Most failures are visible in the service log or the build's Console Output.</p>
 <pre tabindex="0"><code class="language-bash">journalctl -u jenkins -f                          # live service log (package install)
 sudo tar czf jenkins-backup-$(date +%F).tgz -C /var/lib/jenkins \
@@ -60,6 +75,16 @@ df -h /var/lib/jenkins                            # full disk is a classic cause
 du -sh /var/lib/jenkins/jobs/* | sort -h | tail   # which jobs hoard build history
 </code></pre>
 <p>Restart safely from the browser with <code>/safeRestart</code> (waits for running builds) rather than <code>/restart</code>.</p>
+<p><strong>Predict first.</strong> Where do you look first when a build fails? <details><summary>Check your prediction</summary>The build's Console Output, then the service log with journalctl. Back up JENKINS_HOME. Not run here: needs a Jenkins server.</details></p>
+<p><strong>Trace it.</strong>
+1. Read Console Output.
+2. Read the service log.
+3. Check disk and memory.
+4. Restore from backup if needed.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">journalctl -u jenkins -___
+</code></pre>
+<details><summary>Check the blanks</summary><code>f</code></details>
 <h3>Put Jenkins behind HTTPS with Caddy</h3><p>Never expose raw port 8080 to the internet. Caddy gets and renews a certificate automatically (needs a real domain pointing at the server).</p>
 <pre tabindex="0"><code class="language-nginx"># /etc/caddy/Caddyfile
 jenkins.example.com {
@@ -67,6 +92,18 @@ jenkins.example.com {
 }
 </code></pre>
 <p>Then set Manage Jenkins &gt; System &gt; Jenkins URL to <code>https://jenkins.example.com/</code>, and bind Jenkins to localhost with <code>JENKINS_ARGS="--httpListenAddress=127.0.0.1"</code> (or firewall port 8080 with <code>sudo ufw allow from &lt;your-ip&gt; to any port 22</code> and <code>sudo ufw deny 8080</code>).</p>
+<p><strong>Predict first.</strong> Why never expose raw port 8080? <details><summary>Check your prediction</summary>It carries logins and sessions in clear text. A reverse proxy such as Caddy gives HTTPS with automatic certificates. Not run here: needs a real domain.</details></p>
+<p><strong>Trace it.</strong>
+1. Point a domain at the server.
+2. Configure the proxy.
+3. Proxy to 8080.
+4. Close 8080 to the internet.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">jenkins.example.com {
+  reverse_proxy localhost:___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>8080</code></details>
 <h2>Try it</h2><p>Run <code>docker exec jenkins ls /var/jenkins_home</code> and note the jobs, secrets and plugins folders. Those are what a backup of JENKINS_HOME must protect.</p>
 <h2>Exercise</h2><p>Set the number of build slots on the controller so nothing builds there.</p><pre tabindex="0"><code>numExecutors: ___</code></pre><p class="hint">Hint: A number that means none at all.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/libraries-and-jcasc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

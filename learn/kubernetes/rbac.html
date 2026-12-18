@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>RBAC</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Authentication proves who you are (Kubernetes has no user objects; it uses certificates, OIDC and cloud IAM). Authorization (RBAC) decides what you may do. A <strong>Role</strong> (namespaced) or <strong>ClusterRole</strong> lists allowed verbs on resources; a <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> attaches it to a user, group or <strong>ServiceAccount</strong> (the identity of a pod). RBAC is allow-only and default-deny. A Role without a binding does nothing. Every request passes: authentication (fail gives 401), authorization (403), then admission controllers.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Authentication proves who you are. RBAC decides what you may do, using roles and bindings.</p></div>
+<div class="lead"><p>Authentication proves who you are (Kubernetes has no user objects; it uses certificates, OIDC and cloud IAM). Authorization (RBAC) decides what you may do. A <strong>Role</strong> (namespaced) or <strong>ClusterRole</strong> lists allowed verbs on resources; a <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> attaches it to a user, group or <strong>ServiceAccount</strong> (the identity of a pod). RBAC is allow-only and default-deny. A Role without a binding does nothing. Every request passes: authentication (fail gives 401), authorization (403), then admission controllers.</p>
+<!-- simple: Authentication proves who you are. RBAC decides what you may do, using roles and bindings. -->
+<!-- deep: Kubernetes has no user objects: it uses certificates, OIDC and cloud IAM. Roles list verbs on resources, RoleBindings attach them to subjects. Prefer least privilege and test with <code>auth can-i</code>. --></div>
 <p>RBAC is like the key cards in an office. Your card proves who you are at the door. A separate list says which rooms that card opens. If a room is not on the list, the door stays shut.</p>
 <p>First comes <strong>authentication</strong>, which proves who you are. Kubernetes has no user objects of its own. It uses certificates, OIDC or cloud IAM for people, and a <strong>ServiceAccount</strong> for a pod. Then comes <strong>authorization</strong>, which is RBAC: what may you do? A failed login gives 401, and a refused action gives 403.</p>
 <p>A <strong>Role</strong> lists allowed verbs on resources inside one namespace, such as <code>create</code> on <code>deployments</code>. A <strong>ClusterRole</strong> does the same cluster-wide. A <strong>RoleBinding</strong> or <strong>ClusterRoleBinding</strong> attaches the role to a user, group or ServiceAccount. A Role without a binding does nothing.</p>
@@ -62,6 +65,7 @@
 </tbody>
 </table>
 <p>Test it with <code>kubectl auth can-i</code>. Never give CI the <code>cluster-admin</code> role. A narrow Role limited to one namespace is enough for a deploy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Kubernetes has no user objects: it uses certificates, OIDC and cloud IAM. Roles list verbs on resources, RoleBindings attach them to subjects. Prefer least privilege and test with <code>auth can-i</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> ci-deployer → RoleBinding → Role → API server → Deployments → Secrets. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>RBAC: a least-privilege ServiceAccount</h3><p>Let a CI job only manage Deployments in one namespace.</p>
@@ -75,6 +79,16 @@ kubectl auth can-i create deployments -n dev --as=system:serviceaccount:dev:ci-d
 kubectl auth can-i get secrets -n dev --as=system:serviceaccount:dev:ci-deployer          # no
 kubectl auth can-i --list -n dev --as=system:serviceaccount:dev:ci-deployer               # everything it may do
 </code></pre>
+<p><strong>Predict first.</strong> How do you prove the deployer cannot do more than intended? <details><summary>Check your prediction</summary><code>kubectl auth can-i</code> with <code>--as</code>. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a service account.
+2. Create a role.
+3. Bind it.
+4. Test.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl auth ___ delete secrets --as=system:serviceaccount:dev:ci-deployer -n dev
+</code></pre>
+<details><summary>Check the blanks</summary><code>can-i</code></details>
 <h2>Try it</h2><p>Create the ServiceAccount, Role and RoleBinding from the example, then run the two <code>kubectl auth can-i</code> checks. You should see yes for creating deployments and no for getting secrets.</p>
 <h2>Exercise</h2><p>Test whether ci-deployer may create deployments in dev.</p><pre tabindex="0"><code>kubectl auth ___ create deployments -n dev --as=system:serviceaccount:dev:ci-deployer</code></pre><p class="hint">Hint: It reads like the question &#x27;can I?&#x27;, joined with a hyphen.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/rbac">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

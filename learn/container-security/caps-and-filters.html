@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Capabilities, seccomp and AppArmor</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>Capabilities</strong> split root's power into about forty small pieces, for example <code>NET_BIND_SERVICE</code> (bind ports below 1024) or <code>SYS_ADMIN</code> (mount, many admin calls, very broad). Docker gives containers a default subset. Best practice: drop all, add back only what you need (<code>--cap-drop=ALL --cap-add=NET_BIND_SERVICE</code>). <strong>Seccomp</strong> filters which system calls a process may make (a guard at the door); Docker and Kubernetes (<code>RuntimeDefault</code>) have a sensible default profile, so never disable it with <code>seccomp=unconfined</code>. <strong>AppArmor</strong> (Ubuntu) is mandatory access control on files, network and capabilities per program. Seccomp answers "which calls", AppArmor answers "which resources"; use both layers. <code>--privileged</code> switches all of this off and gives the container nearly full host access, so avoid it outside special tooling (and treat that tooling as host-level trusted).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Root's power is a ring of forty keys. Capabilities let a container carry only the few keys it needs. Seccomp and AppArmor are the rulebook of what it may ask the kernel to do.</p></div>
+<div class="lead"><p><strong>Capabilities</strong> split root's power into about forty small pieces, for example <code>NET_BIND_SERVICE</code> (bind ports below 1024) or <code>SYS_ADMIN</code> (mount, many admin calls, very broad). Docker gives containers a default subset. Best practice: drop all, add back only what you need (<code>--cap-drop=ALL --cap-add=NET_BIND_SERVICE</code>). <strong>Seccomp</strong> filters which system calls a process may make (a guard at the door); Docker and Kubernetes (<code>RuntimeDefault</code>) have a sensible default profile, so never disable it with <code>seccomp=unconfined</code>. <strong>AppArmor</strong> (Ubuntu) is mandatory access control on files, network and capabilities per program. Seccomp answers "which calls", AppArmor answers "which resources"; use both layers. <code>--privileged</code> switches all of this off and gives the container nearly full host access, so avoid it outside special tooling (and treat that tooling as host-level trusted).</p>
+<!-- simple: Root's power is a ring of forty keys. Capabilities let a container carry only the few keys it needs. Seccomp and AppArmor are the rulebook of what it may ask the kernel to do. -->
+<!-- deep: Drop all capabilities and add back only what is needed, such as NET_BIND_SERVICE. SYS_ADMIN is very broad and nearly equal to root. Docker's default seccomp profile blocks dozens of risky syscalls and AppArmor confines file and network access. Keep them on. --></div>
 <p>Think of a big ring of keys that opens every door in a school. Giving the whole ring to one student is risky. Giving only the one key they need is safe. Linux capabilities do exactly this for root's power.</p>
 <p>Root's authority is split into about forty small pieces. <code>NET_BIND_SERVICE</code> lets a program use ports below 1024. <code>SYS_ADMIN</code> allows mounting and many other admin calls, so it is very broad. Docker hands containers a default subset, but the best practice is to drop all of them and add back only what you need:</p>
 <p><code>--cap-drop=ALL --cap-add=NET_BIND_SERVICE</code></p>
@@ -56,6 +59,7 @@
 <p>Docker and Kubernetes ship a sensible default seccomp profile, called <code>RuntimeDefault</code> in Kubernetes. Never switch it off with <code>seccomp=unconfined</code>.</p>
 <p>The <code>--privileged</code> flag turns almost all of this off and gives the container close to full host access. Avoid it, and if a tool truly needs it, treat that tool as trusted at host level.</p>
 <p>Use all three layers together, because each one catches what the others miss.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drop all capabilities and add back only what is needed, such as NET_BIND_SERVICE. SYS_ADMIN is very broad and nearly equal to root. Docker's default seccomp profile blocks dozens of risky syscalls and AppArmor confines file and network access. Keep them on.</p></div>
 <p class="flow"><b>The animation shows:</b> Container → Capabilities → Seccomp → AppArmor → Host kernel. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check and tighten seccomp and AppArmor</h3><p>Use when a profile must be tightened for a specific app.</p>
@@ -68,6 +72,16 @@ sudo apparmor_parser -r -W ./my-profile
 docker run --rm --security-opt apparmor=my-profile alpine true
 # never in production: --security-opt seccomp=unconfined, apparmor=unconfined, --privileged
 </code></pre>
+<p><strong>Predict first.</strong> Where do you see which seccomp and AppArmor profiles are in use? <details><summary>Check your prediction</summary><code>docker info</code> lists the security options, and <code>aa-status</code> lists loaded AppArmor profiles. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Check docker info.
+2. Check AppArmor status.
+3. Identify the profile.
+4. Tighten it for the app.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker info --format '{{.___}}'
+</code></pre>
+<details><summary>Check the blanks</summary><code>SecurityOptions</code></details>
 <h2>Try it</h2><p>Run <code>docker run --rm alpine sh -c 'grep CapEff /proc/self/status'</code> and then the same command with <code>--cap-drop=ALL</code>. The second one should print <code>0000000000000000</code>, which means no capabilities.</p>
 <h2>Exercise</h2><p>Drop every Linux capability from a container.</p><pre tabindex="0"><code>docker run --rm --cap-drop=___ alpine id</code></pre><p class="hint">Hint: Drop them all, then add back only what you need.</p>
 <p class="cta"><a class="btn" href="../../#container-security/caps-and-filters">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

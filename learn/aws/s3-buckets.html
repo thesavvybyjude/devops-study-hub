@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>S3 and object storage</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>S3</strong> stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique. Key features: versioning, lifecycle rules (move to cheaper classes, expire), encryption (on by default with S3-managed keys since 2023), and <strong>Block Public Access</strong> (on by default for new buckets, keep it on). It also hosts static websites, stores Terraform state, CI artifacts and logs. S3 is object storage, not a file system or database; for a shared disk use EFS, for a block disk use EBS.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>S3 is an endless filing cabinet of files (objects) in labelled drawers (buckets). Block public access by default, and open only what you mean to.</p></div>
+<div class="lead"><p><strong>S3</strong> stores objects (files up to 5 TB) in buckets, replicated across AZs, priced by GB stored plus requests and data out. Bucket names are globally unique. Key features: versioning, lifecycle rules (move to cheaper classes, expire), encryption (on by default with S3-managed keys since 2023), and <strong>Block Public Access</strong> (on by default for new buckets, keep it on). It also hosts static websites, stores Terraform state, CI artifacts and logs. S3 is object storage, not a file system or database; for a shared disk use EFS, for a block disk use EBS.</p>
+<!-- simple: S3 is an endless filing cabinet of files (objects) in labelled drawers (buckets). Block public access by default, and open only what you mean to. -->
+<!-- deep: Objects up to 5 TB in globally unique bucket names, replicated across AZs, billed by storage, requests and data out. Use Block Public Access, versioning and encryption. A static site is the one case for public read. --></div>
 <p>S3 is like a huge left-luggage office. You hand over a file, get a label (the key), and can collect it later from anywhere. You cannot open the file halfway and edit one line, because it stores whole objects, not a disk.</p>
 <p>S3 keeps objects of up to 5 TB in <strong>buckets</strong>. Data is copied across several AZs, and you pay for the GB stored, the requests and the data that leaves AWS. Bucket names are unique across every AWS account, so add a random suffix if you get <code>BucketAlreadyExists</code>.</p>
 <p>Features worth knowing:</p>
@@ -42,6 +45,7 @@
 </ul>
 <p>S3 can host a static website, hold Terraform state, CI artifacts and logs. For a public site, put CloudFront with Origin Access Control in front of a private bucket instead of switching Block Public Access off.</p>
 <p>S3 is not a file system or a database. For a shared disk use EFS, and for a single server's block disk use EBS.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Objects up to 5 TB in globally unique bucket names, replicated across AZs, billed by storage, requests and data out. Use Block Public Access, versioning and encryption. A static site is the one case for public read.</p></div>
 <p class="flow"><b>The animation shows:</b> You → S3 bucket → Anyone → Presigned URL. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>S3 basics and a static website</h3><p>S3 is the cheapest way to host a static site. Use <code>s3</code> for everyday copy and sync, <code>s3api</code> for settings.</p>
@@ -54,6 +58,16 @@ aws s3 presign s3://$BUCKET/index.html --expires-in 300   # temporary private li
 aws s3 rm s3://$BUCKET --recursive &amp;&amp; aws s3 rb s3://$BUCKET   # teardown
 </code></pre>
 <p>For a public website, front a private bucket with CloudFront and Origin Access Control rather than turning off Block Public Access.</p>
+<p><strong>Predict first.</strong> Which command family handles everyday copy, and which handles settings? <details><summary>Check your prediction</summary><code>aws s3</code> for copy and sync, <code>aws s3api</code> for settings. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a bucket.
+2. Sync files.
+3. Set website config.
+4. Review public access.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws s3 ___ ./site s3://$BUCKET
+</code></pre>
+<details><summary>Check the blanks</summary><code>sync</code></details>
 <h2>Try it</h2><p>Create a bucket with a random suffix, upload one file, and run <code>aws s3 presign</code> with <code>--expires-in 120</code>. It worked if the link opens now and gives an error after two minutes. Delete the bucket afterwards.</p>
 <h2>Exercise</h2><p>Make the bucket match your local folder, deleting extra files.</p><pre tabindex="0"><code>aws s3 ___ ./site s3://$BUCKET --delete</code></pre><p class="hint">Hint: It keeps two places in step with each other.</p>
 <p class="cta"><a class="btn" href="../../#aws/s3-buckets">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

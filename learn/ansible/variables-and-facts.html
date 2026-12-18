@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">18. Ansible &amp; Configuration Management</a></nav>
 <article><h1>Variables, facts and precedence</h1>
 <p class="meta">Module 18 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Variables are fill-in-the-blanks, and facts are information Ansible collects about each machine. When the same name is set twice, a stronger place wins.</p></div>
 <div class="lead"><p>Variables make playbooks reusable: <code>{{ app_port }}</code> is replaced at run time. Put values in <code>group_vars/&lt;group&gt;.yml</code> and <code>host_vars/&lt;host&gt;.yml</code> (data) and keep playbooks (code) generic, so one playbook serves dev, stage and prod. <strong>Facts</strong> are variables Ansible discovers about each host during the automatic "Gathering Facts" step: <code>ansible_distribution</code>, <code>ansible_os_family</code>, <code>ansible_default_ipv4.address</code>, <code>ansible_memtotal_mb</code>. Dump them with <code>ansible host -m ansible.builtin.setup</code>.</p>
-<p>Precedence (simplified, low to high): role <code>defaults/</code> &lt; inventory and group_vars &lt; host_vars &lt; play <code>vars</code> &lt; <code>-e</code> extra vars on the CLI (always wins). Put sensible defaults in a role's <code>defaults/main.yml</code> so users can override them easily; put fixed internals in <code>vars/main.yml</code>. An undefined variable fails the task, so define it or give a default: <code>{{ port | default(8080) }}</code>.</p></div>
+<p>Precedence (simplified, low to high): role <code>defaults/</code> &lt; inventory and group_vars &lt; host_vars &lt; play <code>vars</code> &lt; <code>-e</code> extra vars on the CLI (always wins). Put sensible defaults in a role's <code>defaults/main.yml</code> so users can override them easily; put fixed internals in <code>vars/main.yml</code>. An undefined variable fails the task, so define it or give a default: <code>{{ port | default(8080) }}</code>.</p>
+<!-- simple: Variables are fill-in-the-blanks, and facts are information Ansible collects about each machine. When the same name is set twice, a stronger place wins. -->
+<!-- deep: Use <code>{{ app_port }}</code> and put values in <code>group_vars/</code> and <code>host_vars/</code>. Facts such as <code>ansible_distribution</code> are gathered automatically. Precedence runs from role defaults (weakest) to extra vars (strongest). --></div>
 <p>A variable is a name tag on a box. The playbook says <code>{{ app_port }}</code>, and at run time Ansible opens the box and puts the value in. One playbook can then serve dev, stage and prod, because only the data changes.</p>
 <p>Keep data in <code>group_vars/&lt;group&gt;.yml</code> and <code>host_vars/&lt;host&gt;.yml</code>. Keep playbooks generic. <strong>Facts</strong> are variables Ansible discovers itself during the Gathering Facts step: <code>ansible_distribution</code>, <code>ansible_default_ipv4.address</code>, <code>ansible_memtotal_mb</code>. See them all with <code>ansible host -m ansible.builtin.setup</code>.</p>
 <p>When the same name is set in several places, the highest source wins. A simplified order, low to high:</p>
@@ -44,6 +47,7 @@
 </ol>
 <p>Put friendly defaults in a role's <code>defaults/</code> so users can override them easily. An undefined variable stops the task, so define it or give a fallback such as <code>{{ port | default(8080) }}</code>.</p>
 <p>When a value looks wrong, run <code>ansible-inventory --host web2</code> to see what Ansible actually knows about that host.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use <code>{{ app_port }}</code> and put values in <code>group_vars/</code> and <code>host_vars/</code>. Facts such as <code>ansible_distribution</code> are gathered automatically. Precedence runs from role defaults (weakest) to extra vars (strongest).</p></div>
 <p class="flow"><b>The animation shows:</b> group_vars/web → host_vars/web2 → -e on CLI → Playbook → web2. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Variables, group_vars and facts</h3><p>Keep data out of tasks. One playbook, different values per group.</p>
@@ -62,6 +66,16 @@ app_port: 9090                         # overrides the group value for web2 only
 </code></pre>
 <pre tabindex="0"><code class="language-bash">ansible-playbook vars-demo.yml -e app_port=7777   # -e beats every other source
 </code></pre>
+<p><strong>Predict first.</strong> Where do per-group settings live? <details><summary>Check your prediction</summary>In <code>group_vars/&lt;group&gt;.yml</code>, so one playbook gives different values per group. Not run here: just files.</details></p>
+<p><strong>Trace it.</strong>
+1. Write group_vars.
+2. Reference variables.
+3. Use facts.
+4. Override with extra vars.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">app_port: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>8080</code></details>
 <h2>Try it</h2><p>Create <code>group_vars/all.yml</code> with <code>app_port: 8080</code>, then run a debug task that prints it. Re-run with <code>-e app_port=7777</code> and see the output change.</p>
 <h2>Exercise</h2><p>Override app_port from the command line for one run.</p><pre tabindex="0"><code>ansible-playbook vars-demo.yml ___ app_port=7777</code></pre><p class="hint">Hint: Short flag for extra.</p>
 <p class="cta"><a class="btn" href="../../#ansible/variables-and-facts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

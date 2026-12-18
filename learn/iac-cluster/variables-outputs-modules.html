@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>Variables, outputs and modules</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>Variables</strong> make code reusable: they have types, defaults and a <code>sensitive</code> flag for tokens. <strong>Outputs</strong> print or export values, such as the machines' IP addresses, so other tools can use them. A <strong>module</strong> is a folder of Terraform code that you call with arguments, so "three machines with these labels" becomes one block you can reuse. Keep modules small and give them clear inputs.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Variables are knobs, outputs are the results you pass on, and modules are reusable bundles.</p></div>
+<div class="lead"><p><strong>Variables</strong> make code reusable: they have types, defaults and a <code>sensitive</code> flag for tokens. <strong>Outputs</strong> print or export values, such as the machines' IP addresses, so other tools can use them. A <strong>module</strong> is a folder of Terraform code that you call with arguments, so "three machines with these labels" becomes one block you can reuse. Keep modules small and give them clear inputs.</p>
+<!-- simple: Variables are knobs, outputs are the results you pass on, and modules are reusable bundles. -->
+<!-- deep: Typed variables with <code>sensitive</code> for tokens, outputs such as machine IPs, and modules to avoid copy-paste. Outputs feed Ansible as JSON. --></div>
 <p><strong>Variables</strong> make code reusable: they have types, defaults and a <code>sensitive</code> flag for tokens. <strong>Outputs</strong> print or export values, such as the machines' IP addresses, so other tools can use them. A <strong>module</strong> is a folder of Terraform code that you call with arguments, so "three machines with these labels" becomes one block you can reuse. Keep modules small and give them clear inputs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typed variables with <code>sensitive</code> for tokens, outputs such as machine IPs, and modules to avoid copy-paste. Outputs feed Ansible as JSON.</p></div>
 <p class="flow"><b>The animation shows:</b> Variables → Module → Outputs. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Ansible: inventory from Terraform&#x27;s output</h3><p>A small script turns the JSON output into an inventory, so there is only one source of truth.</p>
@@ -54,6 +58,16 @@ cd ansible
 ansible -i inventory.py all -m ping
 ansible-inventory -i inventory.py --graph
 </code></pre>
+<p><strong>Predict first.</strong> Why generate the inventory from Terraform's output? <details><summary>Check your prediction</summary>One source of truth, no copy-paste of IPs. I have not run this script here; it reads the JSON output and prints an inventory.</details></p>
+<p><strong>Trace it.</strong>
+1. Read the JSON.
+2. Build groups.
+3. Print inventory JSON.
+4. Use with -i.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">inventory = {&quot;k8s&quot;: {&quot;hosts&quot;: ips}, &quot;_meta&quot;: {&quot;___&quot;: {}}}
+</code></pre>
+<details><summary>Check the blanks</summary><code>hostvars</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which Terraform block hands a value to other tools?</p><pre tabindex="0"><code>___ &quot;ips&quot; { value = hcloud_server.n[*].ipv4_address }</code></pre><p class="hint">Hint: Opposite of variable.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/variables-outputs-modules">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

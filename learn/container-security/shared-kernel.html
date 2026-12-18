@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Containers share the host kernel</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A VM has its own kernel; a container does not. Isolation comes from three Linux features: <strong>namespaces</strong> (what a process can see: PIDs, mounts, network, hostname), <strong>cgroups</strong> (how much CPU, memory and process count it may use) and <strong>security modules</strong> (capabilities, seccomp, AppArmor/SELinux). Analogy: containers are rooms in one office building; namespaces are the walls, cgroups are the electricity meter per room, and the other controls are the door locks. A kernel bug or a badly configured room can let someone walk through the walls, so we harden each layer. For extra isolation (untrusted code, multi-tenant clusters) look at sandboxed runtimes such as gVisor or Kata Containers.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A virtual machine is a separate house. A container is a locked room inside a shared house: the walls (namespaces and cgroups) hide and limit what is inside, but the foundations (the kernel) are shared.</p></div>
+<div class="lead"><p>A VM has its own kernel; a container does not. Isolation comes from three Linux features: <strong>namespaces</strong> (what a process can see: PIDs, mounts, network, hostname), <strong>cgroups</strong> (how much CPU, memory and process count it may use) and <strong>security modules</strong> (capabilities, seccomp, AppArmor/SELinux). Analogy: containers are rooms in one office building; namespaces are the walls, cgroups are the electricity meter per room, and the other controls are the door locks. A kernel bug or a badly configured room can let someone walk through the walls, so we harden each layer. For extra isolation (untrusted code, multi-tenant clusters) look at sandboxed runtimes such as gVisor or Kata Containers.</p>
+<!-- simple: A virtual machine is a separate house. A container is a locked room inside a shared house: the walls (namespaces and cgroups) hide and limit what is inside, but the foundations (the kernel) are shared. -->
+<!-- deep: Containers share the host kernel. Namespaces limit what a process can see (PIDs, mounts, network, hostname), cgroups limit how much it can use (CPU, memory, process count), and capabilities and seccomp limit what it can ask the kernel to do. A kernel bug can therefore affect every container. --></div>
 <p>Picture an office building. Every company rents its own room, but all the rooms sit inside one building with one foundation and one set of pipes. A container is a room, and the host kernel is the building.</p>
 <p>A virtual machine brings its own kernel. A container does not. It is an ordinary Linux process that the host kernel fences in with three tools:</p>
 <ul>
@@ -41,6 +44,7 @@
 <p>Because the kernel is shared, a kernel bug or a careless setting can let a process walk through a wall. That is why we harden every layer instead of trusting one.</p>
 <p>You can see the shared kernel yourself. Run <code>uname -r</code> on the host, then run it inside a container. Both print the same version.</p>
 <p>When you run code you do not trust, or share a cluster between customers, add a stronger wall such as gVisor or Kata Containers, or use a real virtual machine.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Containers share the host kernel. Namespaces limit what a process can see (PIDs, mounts, network, hostname), cgroups limit how much it can use (CPU, memory, process count), and capabilities and seccomp limit what it can ask the kernel to do. A kernel bug can therefore affect every container.</p></div>
 <p class="flow"><b>The animation shows:</b> Container A → Container B → Namespaces → Cgroups → Host kernel. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check who you are and what a container can do</h3><p>Run this to see the default (weak) posture of any container before you harden it.</p>
@@ -50,6 +54,17 @@ docker run --rm --cap-drop=ALL alpine sh -c 'grep CapEff /proc/self/status'   # 
 docker inspect --format 'Mem={{.HostConfig.Memory}} CPU={{.HostConfig.NanoCpus}} PIDs={{.HostConfig.PidsLimit}}' &lt;container&gt;
 # 0 or &lt;nil&gt; means unlimited: Docker sets no limits by default
 </code></pre>
+<p><strong>Predict first.</strong> Which user will <code>id</code> report in a default Alpine container? <details><summary>Check your prediction</summary><code>uid=0(root)</code>: the default is root, and the capability line shows the default capability set. Not run here: Docker is not available in this workspace.</details></p>
+<p><strong>Trace it.</strong>
+1. Run id in a fresh container.
+2. Read the capability bits in /proc.
+3. Compare after hardening.
+4. Note the root default.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm alpine ___
+docker run --rm alpine sh -c 'grep ___ /proc/self/status'
+</code></pre>
+<details><summary>Check the blanks</summary><code>id</code>, <code>Cap</code></details>
 <h2>Try it</h2><p>Run <code>uname -r</code> on your Ubuntu host, then <code>docker run --rm alpine uname -r</code>. If both lines show the same kernel version, you have proved that the container shares the host kernel.</p>
 <h2>Exercise</h2><p>Name the Linux feature that limits how much memory and CPU a container may use.</p><pre tabindex="0"><code>Containers are limited by ___ and isolated by namespaces.</code></pre><p class="hint">Hint: Think of the electricity meter in each room.</p>
 <p class="cta"><a class="btn" href="../../#container-security/shared-kernel">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

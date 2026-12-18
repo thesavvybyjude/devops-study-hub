@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Runtime hardening checklist</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>For each container: non-root user; <code>--read-only</code> root filesystem with <code>--tmpfs /tmp</code> for scratch space; <code>--cap-drop=ALL</code>; <code>--security-opt no-new-privileges</code> (blocks setuid privilege gain); default seccomp and AppArmor kept on; memory, CPU and PID limits; no <code>--privileged</code>, no <code>--pid=host</code>, no <code>--network=host</code>, no socket mount; publish only the ports that must be public and bind internal ones to <code>127.0.0.1</code>; secrets as files or from a manager, not baked in; a health check; and logs sent somewhere central with size limits. Immutable containers (never patch a running one, rebuild instead) fit this model.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A hardening checklist turns the ideas into flags: run as a normal user, make the disk read-only, drop all capabilities, block privilege gain, set limits, publish only locally.</p></div>
+<div class="lead"><p>For each container: non-root user; <code>--read-only</code> root filesystem with <code>--tmpfs /tmp</code> for scratch space; <code>--cap-drop=ALL</code>; <code>--security-opt no-new-privileges</code> (blocks setuid privilege gain); default seccomp and AppArmor kept on; memory, CPU and PID limits; no <code>--privileged</code>, no <code>--pid=host</code>, no <code>--network=host</code>, no socket mount; publish only the ports that must be public and bind internal ones to <code>127.0.0.1</code>; secrets as files or from a manager, not baked in; a health check; and logs sent somewhere central with size limits. Immutable containers (never patch a running one, rebuild instead) fit this model.</p>
+<!-- simple: A hardening checklist turns the ideas into flags: run as a normal user, make the disk read-only, drop all capabilities, block privilege gain, set limits, publish only locally. -->
+<!-- deep: Non-root user, <code>--read-only</code> with <code>--tmpfs /tmp</code>, <code>--cap-drop=ALL</code>, <code>no-new-privileges</code>, limits, localhost-only ports, default seccomp and AppArmor. Test that the app still works after each change. --></div>
 <p>A pilot runs through a checklist before every flight, even after thousands of flights. The list works because it does not rely on memory. Container hardening deserves the same habit.</p>
 <p>For each container, check these items:</p>
 <ul>
@@ -47,6 +50,7 @@
 </ul>
 <p>The same list works in Docker Compose, using keys such as <code>read_only</code>, <code>cap_drop</code> and <code>security_opt</code>.</p>
 <p>Treat containers as <strong>immutable</strong>. Do not patch a running one. Rebuild the image and redeploy, so what you tested is exactly what runs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Non-root user, <code>--read-only</code> with <code>--tmpfs /tmp</code>, <code>--cap-drop=ALL</code>, <code>no-new-privileges</code>, limits, localhost-only ports, default seccomp and AppArmor. Test that the app still works after each change.</p></div>
 <p class="flow"><b>The animation shows:</b> api container → Non-root user → Read-only fs → Caps dropped → Limits set. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a container with least privilege</h3><p>The runtime checklist as one command.</p>
@@ -64,6 +68,16 @@ docker exec api id          # uid=10001: not root
 docker exec api sh -c 'echo x &gt; /etc/test'   # fails: read-only file system
 </code></pre>
 <p>Add back only what is needed, for example <code>--cap-add=NET_BIND_SERVICE</code> to bind port 80 without root.</p>
+<p><strong>Predict first.</strong> Which flag makes the root filesystem read-only, and which gives scratch space? <details><summary>Check your prediction</summary><code>--read-only</code> and <code>--tmpfs /tmp</code>. With <code>--cap-drop=ALL</code>, no-new-privileges, cgroup limits and a non-root user the container has far less power. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Make root read-only.
+2. Provide an in-memory /tmp.
+3. Drop capabilities.
+4. Limit memory, CPU and pids.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d --name api --read-only --tmpfs /tmp --cap-drop=___ --security-opt no-new-privileges myorg/api:1.0.0
+</code></pre>
+<details><summary>Check the blanks</summary><code>ALL</code></details>
 <h3>Hardened Docker Compose service</h3><p>Same controls in Compose v2 (<code>docker compose</code>). The top-level <code>version:</code> key is obsolete; omit it.</p>
 <pre tabindex="0"><code class="language-yaml">services:
   api:
@@ -96,6 +110,19 @@ secrets:
   db_password:
     file: ./secrets/db_password.txt         # chmod 600, in .gitignore, never committed
 </code></pre>
+<p><strong>Predict first.</strong> What does the obsolete <code>version:</code> key tell you about Compose files? <details><summary>Check your prediction</summary>Compose v2 ignores it, so omit it. The service keeps the same hardening as the docker run flags. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Pin the image tag.
+2. Set a numeric user.
+3. Make the filesystem read-only.
+4. Drop capabilities and set limits.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">services:
+  api:
+    read_only: ___
+    cap_drop: [ALL]
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Start <code>docker run -d --name api --read-only --tmpfs /tmp --cap-drop=ALL alpine sleep 300</code>, then run <code>docker exec api sh -c 'echo x &gt; /etc/test'</code>. You should see <code>Read-only file system</code>, which proves the control works.</p>
 <h2>Exercise</h2><p>Make the container&#x27;s root filesystem read-only.</p><pre tabindex="0"><code>docker run -d ___ --tmpfs /tmp myorg/api:1.0.0</code></pre><p class="hint">Hint: It says exactly what the filesystem becomes.</p>
 <p class="cta"><a class="btn" href="../../#container-security/runtime-checklist">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

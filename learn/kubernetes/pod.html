@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">20. Kubernetes</a></nav>
 <article><h1>Pod</h1>
 <p class="meta">Module 20 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>The smallest deployable unit: one or more containers that share one IP address, <code>localhost</code> and optional volumes. Most pods hold one container; extra ones are <strong>sidecars</strong> (log shipper, service-mesh proxy) or <strong>init containers</strong> (run to completion before the app starts, for example to wait for a database). The pod, not the container, gets the IP, and that IP changes whenever the pod is replaced. A <strong>bare pod</strong> that dies stays dead, so you almost never create pods directly.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A pod is the smallest unit: one or more containers sharing one address, like housemates sharing a front door.</p></div>
+<div class="lead"><p>The smallest deployable unit: one or more containers that share one IP address, <code>localhost</code> and optional volumes. Most pods hold one container; extra ones are <strong>sidecars</strong> (log shipper, service-mesh proxy) or <strong>init containers</strong> (run to completion before the app starts, for example to wait for a database). The pod, not the container, gets the IP, and that IP changes whenever the pod is replaced. A <strong>bare pod</strong> that dies stays dead, so you almost never create pods directly.</p>
+<!-- simple: A pod is the smallest unit: one or more containers sharing one address, like housemates sharing a front door. -->
+<!-- deep: Containers in a pod share an IP, localhost and volumes. Most pods hold one container. Bare pods are not recreated if they die, so use a controller. --></div>
 <p>A pod is like a small flat that a few housemates share. They have one street address, they can talk across the hall without going outside, and they can share a cupboard. In Kubernetes, a pod is one or more containers that share one IP address, <code>localhost</code> and optional volumes.</p>
 <p>Most pods hold a single container. Extra containers have clear jobs. A <strong>sidecar</strong> runs beside the app for something like shipping logs or proxying traffic. An <strong>init container</strong> runs first and must finish before the app starts, for example to wait until the database answers.</p>
 <p>Two facts matter a lot. First, the pod gets the IP address, not the container, and that address changes every time the pod is replaced. Never hard-code a pod IP. Second, a <strong>bare pod</strong>, one you create directly, has no owner. If it dies or its node fails, nothing brings it back.</p>
 <p>That is why you use pods to learn and debug, and use a Deployment for real work. The Deployment is the owner that replaces pods when they die.</p>
 <p>Pin a version in the image, such as <code>nginx:1.27</code>, and never use <code>:latest</code>, so every copy of your pod runs the same thing.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Containers in a pod share an IP, localhost and volumes. Most pods hold one container. Bare pods are not recreated if they die, so use a controller.</p></div>
 <p class="flow"><b>The animation shows:</b> app → log shipper → Shared volume → Other pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run a first pod and meet its limits</h3><p>A pod is a declarative <code>docker run</code>. Good for learning; never use bare pods in production.</p>
@@ -58,6 +62,16 @@ kubectl describe pod web                 # events at the bottom explain failures
 kubectl logs web                         # container stdout
 kubectl delete pod web                   # it stays deleted: no controller owns it
 </code></pre>
+<p><strong>Predict first.</strong> Why avoid bare pods in production? <details><summary>Check your prediction</summary>Nothing recreates them if they die or the node fails. Not run here: no cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Write pod.yaml.
+2. Apply.
+3. Describe.
+4. Delete.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kind: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>Pod</code></details>
 <h2>Try it</h2><p>Apply the pod.yaml from the examples, run <code>kubectl get pods -o wide</code> to see its IP, then delete it. If <code>kubectl get pod web</code> says NotFound and stays that way, you have seen a bare pod stay dead.</p>
 <h2>Exercise</h2><p>Declare that the container listens on port 80.</p><pre tabindex="0"><code>- ___: 80</code></pre><p class="hint">Hint: It sits under ports: in the container spec and starts with the word container.</p>
 <p class="cta"><a class="btn" href="../../#kubernetes/pod">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

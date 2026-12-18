@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Deployment strategies: push, pull and GitOps</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Push-based CD means the pipeline reaches out (SSH, <code>kubectl</code>, Ansible) and changes the server. It is simple but couples build to deploy and requires cluster credentials inside CI. Pull-based CD (GitOps) means a controller inside the cluster, such as Argo CD or Flux, watches a Git repo of manifests and makes the cluster match it. CI's last step only updates the image tag in the manifest repo. Benefits: Git is the single source of truth, config changes are reviewed and auditable, rollback is <code>git revert</code>, and hand edits to the cluster are reverted (drift correction). Release patterns: rolling update (default in Kubernetes), blue-green (two environments, switch traffic) and canary (a small percentage first).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Push deploys are a courier who goes out and changes the server. GitOps is a server that watches a recipe in Git and makes itself match.</p></div>
+<div class="lead"><p>Push-based CD means the pipeline reaches out (SSH, <code>kubectl</code>, Ansible) and changes the server. It is simple but couples build to deploy and requires cluster credentials inside CI. Pull-based CD (GitOps) means a controller inside the cluster, such as Argo CD or Flux, watches a Git repo of manifests and makes the cluster match it. CI's last step only updates the image tag in the manifest repo. Benefits: Git is the single source of truth, config changes are reviewed and auditable, rollback is <code>git revert</code>, and hand edits to the cluster are reverted (drift correction). Release patterns: rolling update (default in Kubernetes), blue-green (two environments, switch traffic) and canary (a small percentage first).</p>
+<!-- simple: Push deploys are a courier who goes out and changes the server. GitOps is a server that watches a recipe in Git and makes itself match. -->
+<!-- deep: Push-based CD (SSH, kubectl, Ansible) is simple but needs credentials to production in CI. In GitOps CI updates an image tag in a manifest repo and an in-cluster agent such as Argo CD pulls and syncs, giving an audit trail and easy rollback. --></div>
 <p>Imagine two ways to keep a shop shelf stocked. In the push way, a delivery driver walks in with a key and places goods wherever he likes. In the pull way, the shopkeeper checks a shared list every few minutes and fills the shelf to match it. Push and pull are the same two choices for deployment.</p>
 <p><strong>Push-based CD</strong> means the pipeline reaches out, using SSH, <code>kubectl</code> or Ansible, and changes the server. It is simple and works well for a single VM, but it ties build to deploy and puts server or cluster credentials inside CI.</p>
 <p><strong>Pull-based CD</strong>, called GitOps, places a controller such as Argo CD or Flux inside the cluster. It watches a Git repo of manifests and makes the cluster match it. CI's last step only edits the image tag in that manifest repo and never touches the cluster.</p>
 <p>GitOps gives you four gifts. Git is the single source of truth. Every config change is reviewed and auditable. Rollback is a <code>git revert</code>. And hand edits to the cluster are reverted automatically, which is called drift correction.</p>
 <p>Release patterns sit on top: a rolling update (the Kubernetes default), blue-green (two environments, switch traffic) and canary (send a small percentage first).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Push-based CD (SSH, kubectl, Ansible) is simple but needs credentials to production in CI. In GitOps CI updates an image tag in a manifest repo and an in-cluster agent such as Argo CD pulls and syncs, giving an audit trail and easy rollback.</p></div>
 <p class="flow"><b>The animation shows:</b> CI bot → Manifest repo → Argo CD → Cluster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Deploy over SSH (simple push CD)</h3><p>Good for a single VM. The key is a deploy-only key, and the host key is pinned rather than blindly accepted.</p>
@@ -56,6 +60,16 @@
             &quot;cd /opt/app &amp;&amp; git fetch origin &amp;&amp; git reset --hard origin/main &amp;&amp; docker compose up -d --build&quot;
 </code></pre>
 <p>Older tutorials run <code>ssh-keyscan</code> inside the pipeline to skip the "continue connecting?" prompt; that is convenient but trusts whatever answers, so pin the host key once as above. Alternatively use <code>appleboy/ssh-action@v1</code> with <code>host</code>, <code>username</code>, <code>key</code> and a <code>script:</code> that does <code>docker stop app || true; docker rm app || true; docker pull ...; docker run -d --name app ...</code>. The <code>|| true</code> keeps the first deploy from failing, and <code>--name</code> lets the next deploy find the old container.</p>
+<p><strong>Predict first.</strong> Why pin the SSH host key instead of accepting any? <details><summary>Check your prediction</summary>Accepting any host key lets an attacker in the middle impersonate the server. A deploy-only key limits damage if leaked. Not run here: needs a server.</details></p>
+<p><strong>Trace it.</strong>
+1. Store a deploy key as a secret.
+2. Add the pinned host key.
+3. Run the remote command.
+4. Verify the deployment.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">needs: [___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>build-and-push</code></details>
 <h3>GitOps hand-off: update the image tag in a manifest</h3><p>CI's last job edits the manifest repo; Argo CD (running in the cluster) notices and syncs.</p>
 <pre tabindex="0"><code class="language-bash"># in CI, after the image was pushed with the commit SHA as tag
 git clone https://x-access-token:${MANIFEST_PAT}@github.com/OWNER/app-manifests.git
@@ -74,6 +88,16 @@ spec:
   destination: { server: https://kubernetes.default.svc, namespace: default }
   syncPolicy: { automated: { prune: true, selfHeal: true } }   # revert manual edits
 </code></pre>
+<p><strong>Predict first.</strong> Who actually deploys in the GitOps hand-off? <details><summary>Check your prediction</summary>Argo CD, running in the cluster, notices the changed manifest and syncs. CI only edits the manifest repo. Not run here: needs a cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Clone the manifest repo.
+2. Change the image tag.
+3. Commit and push.
+4. Argo CD syncs.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sed -i &quot;s|image: .*|image: ghcr.io/org/app:$___|&quot; deploy.yaml
+</code></pre>
+<details><summary>Check the blanks</summary><code>GITHUB_SHA</code></details>
 <h2>Try it</h2><p>Look at the Argo CD Application YAML in the lesson and find the three places that point to Git: <code>repoURL</code>, <code>targetRevision</code> and <code>path</code>. Say aloud which one is the branch.</p>
 <h2>Exercise</h2><p>Make Argo CD revert any manual edits made to the cluster.</p><pre tabindex="0"><code>syncPolicy: { automated: { prune: true, ___: true } }</code></pre><p class="hint">Hint: The cluster heals itself, written in camelCase.</p>
 <p class="cta"><a class="btn" href="../../#cicd/push-pull-gitops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

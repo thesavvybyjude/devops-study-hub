@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Jenkins essentials</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Jenkins is a self-hosted automation server. Vocabulary: <strong>job</strong> (unit of work: freestyle or pipeline), <strong>build</strong> (one run, numbered), <strong>pipeline</strong> (stages in code, in a <code>Jenkinsfile</code>), <strong>controller</strong> and <strong>agent</strong> (node that executes), <strong>executor</strong> (a slot for one build), <strong>plugin</strong>, <strong>workspace</strong> and <strong>credentials</strong>. Declarative pipelines (<code>pipeline { agent ... stages { ... } }</code>) are structured and the default choice; scripted pipelines are raw Groovy for special cases. Trigger with a webhook (instant, no wasted polling) rather than Poll SCM (a build can wait for the next poll, hours in a bad schedule). Plugin-installed tools (NodeJS, Sonar scanner) must be declared with <code>tools {}</code>; tools installed on the host (Trivy, Gitleaks) can be called straight from <code>sh</code>.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Jenkins is a self-hosted automation server: you run and maintain it, and in return you control everything.</p></div>
+<div class="lead"><p>Jenkins is a self-hosted automation server. Vocabulary: <strong>job</strong> (unit of work: freestyle or pipeline), <strong>build</strong> (one run, numbered), <strong>pipeline</strong> (stages in code, in a <code>Jenkinsfile</code>), <strong>controller</strong> and <strong>agent</strong> (node that executes), <strong>executor</strong> (a slot for one build), <strong>plugin</strong>, <strong>workspace</strong> and <strong>credentials</strong>. Declarative pipelines (<code>pipeline { agent ... stages { ... } }</code>) are structured and the default choice; scripted pipelines are raw Groovy for special cases. Trigger with a webhook (instant, no wasted polling) rather than Poll SCM (a build can wait for the next poll, hours in a bad schedule). Plugin-installed tools (NodeJS, Sonar scanner) must be declared with <code>tools {}</code>; tools installed on the host (Trivy, Gitleaks) can be called straight from <code>sh</code>.</p>
+<!-- simple: Jenkins is a self-hosted automation server: you run and maintain it, and in return you control everything. -->
+<!-- deep: Jobs, builds, pipelines (Jenkinsfile), agents, plugins and credentials. A Jenkinsfile defines stages as code. Mounting the Docker socket into Jenkins gives it root-level power over the host. --></div>
 <p>Jenkins is like an older, very flexible factory that you build and run yourself. GitHub Actions rents you a clean workbench; Jenkins gives you the whole building. It is a self-hosted automation server, still common in companies, so you must be able to read its pipelines.</p>
 <p>Learn the vocabulary. A <strong>job</strong> is a unit of work. A <strong>build</strong> is one numbered run of a job. A <strong>pipeline</strong> is a set of stages written as code in a file called <code>Jenkinsfile</code>. The <strong>controller</strong> is the brain that schedules work, and an <strong>agent</strong> (or node) is the machine that executes it. An <strong>executor</strong> is one slot for one build. <strong>Plugins</strong> add features, and <strong>credentials</strong> store secrets safely.</p>
 <p>There are two pipeline styles. Declarative (<code>pipeline { agent ... stages { ... } }</code>) has a fixed, readable shape and is the default choice. Scripted is free-form Groovy for special cases.</p>
 <p>For triggers, prefer a webhook, which starts the build the instant you push. Poll SCM asks the repo on a timer, so a build can wait for the next poll. Tools installed by plugins, like NodeJS or the Sonar scanner, must be declared in <code>tools {}</code>. Tools already on the host, like Trivy and Gitleaks, can be called straight from <code>sh</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Jobs, builds, pipelines (Jenkinsfile), agents, plugins and credentials. A Jenkinsfile defines stages as code. Mounting the Docker socket into Jenkins gives it root-level power over the host.</p></div>
 <p class="flow"><b>The animation shows:</b> Webhook → Controller → Jenkinsfile → Agent → Quality gate. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Jenkins in Docker, and its first pipeline</h3><p>Jenkins is useful to know even if you prefer Actions. This runs it locally; mounting the Docker socket gives containers root-level power over the host, so use it only on a lab machine.</p>
@@ -56,6 +60,16 @@ pipeline {
   post { failure { echo 'Build failed, notify the team' } }   // add mail or Slack here
 }
 </code></pre>
+<p><strong>Predict first.</strong> What risk does mounting the Docker socket into Jenkins create? <details><summary>Check your prediction</summary>Containers get root-level power over the host. Not run here: it needs Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Run Jenkins in a container.
+2. Open the unlock page.
+3. Create a pipeline job.
+4. Run a build.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run -d -p ___:8080 jenkins/jenkins:lts
+</code></pre>
+<details><summary>Check the blanks</summary><code>8080</code></details>
 <h3>Jenkins quality gate and secrets</h3><p>Plugin-installed tools need <code>tools {}</code>. The Sonar server must send a webhook back to <code>http://&lt;jenkins&gt;:8080/sonarqube-webhook/</code> (no extra trailing slash) or the gate step hangs.</p>
 <pre tabindex="0"><code class="language-groovy">pipeline {
   agent any
@@ -74,6 +88,16 @@ pipeline {
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> Why must the SonarQube webhook point back at Jenkins? <details><summary>Check your prediction</summary>So Jenkins learns the quality gate result and can fail the build. Not run here: needs Jenkins and SonarQube.</details></p>
+<p><strong>Trace it.</strong>
+1. Register tools in the Jenkinsfile.
+2. Use credentials, not inline tokens.
+3. Run the analysis.
+4. Wait for the gate.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">waitForQualityGate abortPipeline: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>Run Jenkins in Docker on a lab machine as shown, then run <code>docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword</code>. The long string it prints is your first unlock password.</p>
 <h2>Exercise</h2><p>Let a declarative pipeline run on any available agent.</p><pre tabindex="0"><code>pipeline {
   ___ any

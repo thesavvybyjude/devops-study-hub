@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">11. CI/CD &amp; GitHub Actions</a></nav>
 <article><h1>Build once, tag by commit, push to a registry</h1>
 <p class="meta">Module 11 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A registry is to images what GitHub is to code: build once, pull anywhere. Docker Hub, GitHub Container Registry (GHCR) and Amazon ECR are common. Tag images with the commit SHA (and optionally a release version) so every running container maps to exactly one commit; avoid relying on <code>latest</code>, which cannot be traced or rolled back. Authenticate CI with a scoped access token or the built-in <code>GITHUB_TOKEN</code> (for GHCR), never your account password.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Build the image once, tag it with the commit so you can always tell what it is, and put it in a registry. Every environment then pulls the same image.</p></div>
+<div class="lead"><p>A registry is to images what GitHub is to code: build once, pull anywhere. Docker Hub, GitHub Container Registry (GHCR) and Amazon ECR are common. Tag images with the commit SHA (and optionally a release version) so every running container maps to exactly one commit; avoid relying on <code>latest</code>, which cannot be traced or rolled back. Authenticate CI with a scoped access token or the built-in <code>GITHUB_TOKEN</code> (for GHCR), never your account password.</p>
+<!-- simple: Build the image once, tag it with the commit so you can always tell what it is, and put it in a registry. Every environment then pulls the same image. -->
+<!-- deep: Registries such as GHCR, Docker Hub and ECR store images. Tag with the commit SHA (and a version) and never rebuild per environment. The built-in <code>GITHUB_TOKEN</code> can push to GHCR with <code>packages: write</code>. --></div>
 <p>A registry is to images what GitHub is to code. You build once, upload once, and anyone with permission can pull the same bytes anywhere. Docker Hub, GitHub Container Registry (GHCR) and Amazon ECR are the common ones.</p>
 <p>The tag is the label on the box. If every box says <code>latest</code>, you can never tell which code is inside, and you cannot roll back, because <code>latest</code> moves every time you push. Tag with the commit SHA instead, and optionally a release version as well. Now every running container points at exactly one commit, one reviewer and one pipeline run.</p>
 <p>How does CI log in? Never use your own account password. Use a scoped access token, or for GHCR use the built-in <code>GITHUB_TOKEN</code>, which needs no stored secret as long as the job has <code>permissions: packages: write</code>. For Docker Hub, the image name must be <code>username/image:tag</code>, or the push is rejected.</p>
 <p>The flow is simple. CI builds the image one time. It tags it with the SHA and pushes it to the registry. Then staging and production both pull that same image, so what you tested is what you run. Build once, deploy many times, and never rebuild the image for each environment.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Registries such as GHCR, Docker Hub and ECR store images. Tag with the commit SHA (and a version) and never rebuild per environment. The built-in <code>GITHUB_TOKEN</code> can push to GHCR with <code>packages: write</code>.</p></div>
 <p class="flow"><b>The animation shows:</b> CI build → App image → GHCR → Staging → Production. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Build and push an image to GHCR</h3><p>GHCR needs no extra account: the built-in <code>GITHUB_TOKEN</code> can push if the job has <code>packages: write</code>.</p>
@@ -67,6 +71,18 @@ jobs:
           cache-to: type=gha,mode=max
 </code></pre>
 <p>Note: older tutorials push to Docker Hub with <code>DOCKERHUB_USERNAME</code> and a Docker Hub access token. That works the same way; the image name must be <code>username/image:tag</code> or the push is rejected.</p>
+<p><strong>Predict first.</strong> Which permission lets the job push to GHCR? <details><summary>Check your prediction</summary><code>packages: write</code> on the job. The image is tagged with the commit SHA. Not run here: needs GitHub.</details></p>
+<p><strong>Trace it.</strong>
+1. Log in with GITHUB_TOKEN.
+2. Build the image.
+3. Tag by commit.
+4. Push.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">permissions:
+  contents: read
+  packages: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>write</code></details>
 <h2>Try it</h2><p>Run <code>git rev-parse --short HEAD</code> in any repo and use that value as a tag: <code>docker tag myapp:dev myapp:$(git rev-parse --short HEAD)</code>. Then <code>docker images myapp</code> lists both tags on one image id.</p>
 <h2>Exercise</h2><p>Tag the image with the full commit id using the github context.</p><pre tabindex="0"><code>ghcr.io/${{ github.repository }}:${{ github.___ }}</code></pre><p class="hint">Hint: It is the three-letter name of a Git commit hash.</p>
 <p class="cta"><a class="btn" href="../../#cicd/registry-and-tags">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

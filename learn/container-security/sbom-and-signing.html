@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Supply chain: SBOM, signing and admission</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>An <strong>SBOM</strong> (software bill of materials, from Syft or Trivy in SPDX or CycloneDX format) lists every package in an image, so when a new CVE drops you can search what you run. <strong>Signing</strong> (Sigstore <strong>cosign</strong>) proves an image came from your pipeline and was not changed; keyless signing uses your CI's OIDC identity instead of a long-lived key. <strong>Admission control</strong> closes the loop: a policy engine (Kyverno, OPA Gatekeeper, or Pod Security Admission) rejects pods that run as root, use <code>:latest</code>, pull from the wrong registry, or have no valid signature. Follow benchmarks to measure yourself: the <strong>CIS Docker Benchmark</strong> (checked by Docker Bench for Security or OpenSCAP) and <strong>NIST SP 800-190</strong> (application container security guide) are the standard references.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>An SBOM is the ingredients list on the packet. Signing is the tamper seal. Admission control is the shop assistant who refuses packets without a seal.</p></div>
+<div class="lead"><p>An <strong>SBOM</strong> (software bill of materials, from Syft or Trivy in SPDX or CycloneDX format) lists every package in an image, so when a new CVE drops you can search what you run. <strong>Signing</strong> (Sigstore <strong>cosign</strong>) proves an image came from your pipeline and was not changed; keyless signing uses your CI's OIDC identity instead of a long-lived key. <strong>Admission control</strong> closes the loop: a policy engine (Kyverno, OPA Gatekeeper, or Pod Security Admission) rejects pods that run as root, use <code>:latest</code>, pull from the wrong registry, or have no valid signature. Follow benchmarks to measure yourself: the <strong>CIS Docker Benchmark</strong> (checked by Docker Bench for Security or OpenSCAP) and <strong>NIST SP 800-190</strong> (application container security guide) are the standard references.</p>
+<!-- simple: An SBOM is the ingredients list on the packet. Signing is the tamper seal. Admission control is the shop assistant who refuses packets without a seal. -->
+<!-- deep: SBOMs (SPDX or CycloneDX, from Syft or Trivy) let you search what you run when a new CVE appears. cosign signs images and verifies them by digest. An admission policy (Kyverno, Gatekeeper) rejects unsigned or latest-tag images in the cluster. --></div>
 <p>Think of a packaged food item. The ingredients list tells you what is inside. The tamper seal tells you it has not been opened. The shop's checkout rule says no seal, no sale. Container supply chain security has all three.</p>
 <p>An <strong>SBOM</strong>, a software bill of materials, is the ingredients list. Syft or Trivy can produce one in SPDX or CycloneDX format. When a new CVE is announced, you search your stored SBOMs and know straight away which images are affected.</p>
 <p><strong>Signing</strong> is the tamper seal. With Sigstore <strong>cosign</strong> you sign an image digest, which proves it came from your pipeline and has not changed. Sign the digest, never a moving tag. In CI you can use keyless signing, where the job's OIDC identity replaces a long-lived key file.</p>
 <p><strong>Admission control</strong> is the checkout rule. A policy engine such as Kyverno or OPA Gatekeeper rejects pods that run as root, use <code>:latest</code>, come from the wrong registry or have no valid signature.</p>
 <p>To measure how you are doing, use the CIS Docker Benchmark and NIST SP 800-190 as references.</p>
 <p>Use all three together: list it, seal it, and check the seal at the door.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SBOMs (SPDX or CycloneDX, from Syft or Trivy) let you search what you run when a new CVE appears. cosign signs images and verifies them by digest. An admission policy (Kyverno, Gatekeeper) rejects unsigned or latest-tag images in the cluster.</p></div>
 <p class="flow"><b>The animation shows:</b> Image digest → SBOM → cosign sign → Registry → Admission. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>SBOM with Syft</h3><p>Produce an inventory you can store and search later.</p>
@@ -44,6 +48,16 @@
 grype sbom:sbom.spdx.json                              # scan the SBOM instead of the image
 trivy image --format cyclonedx -o sbom.cdx.json myorg/api:1.0.0   # Trivy can emit one too
 </code></pre>
+<p><strong>Predict first.</strong> Why produce an SBOM when you already scan? <details><summary>Check your prediction</summary>It is a stored inventory, so when a new CVE appears you can search what you run without rescanning every image. Not run here: no Syft.</details></p>
+<p><strong>Trace it.</strong>
+1. Generate the SBOM.
+2. Store it.
+3. Scan the SBOM.
+4. Search it when a CVE drops.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">syft myorg/api:1.0.0 -o spdx-json=___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sbom.spdx.json</code></details>
 <h3>Sign and verify an image with cosign</h3><p>Use after the scan passes, before the image is trusted anywhere.</p>
 <pre tabindex="0"><code class="language-bash">cosign generate-key-pair                                # cosign.key (keep secret) and cosign.pub; local lab option
 docker push ghcr.io/myorg/api:1.0.0
@@ -54,6 +68,16 @@ cosign verify --key cosign.pub &quot;$DIGEST&quot;                # prints the s
 #   cosign sign &quot;$DIGEST&quot;
 #   cosign verify &quot;$DIGEST&quot; --certificate-identity-regexp 'https://github.com/myorg/.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
 </code></pre>
+<p><strong>Predict first.</strong> What does cosign sign, the tag or the digest? <details><summary>Check your prediction</summary>The digest, since a tag can be moved. The private key stays secret and the public key verifies. Not run here: it needs a registry and keys.</details></p>
+<p><strong>Trace it.</strong>
+1. Generate a key pair.
+2. Push the image.
+3. Sign by digest.
+4. Verify with the public key.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">cosign sign --key cosign.key ghcr.io/myorg/api@___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sha256:...</code> digest</details>
 <h2>Try it</h2><p>Run <code>syft node:22-slim -o spdx-json=sbom.spdx.json</code>, then <code>ls -lh sbom.spdx.json</code>. A file with a few hundred kilobytes or more means you now have a searchable inventory of every package.</p>
 <h2>Exercise</h2><p>Verify an image digest with the public key.</p><pre tabindex="0"><code>cosign ___ --key cosign.pub &quot;$DIGEST&quot;</code></pre><p class="hint">Hint: After signing, you do the opposite check.</p>
 <p class="cta"><a class="btn" href="../../#container-security/sbom-and-signing">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

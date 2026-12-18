@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Minimal images shrink the attack surface</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Every package in an image is code that can have a CVE and a tool an attacker can use. The ladder from fat to tiny is: full OS image (about 1 GB) → <code>-slim</code> or Alpine (tens of MB) → <strong>distroless</strong> (just the language runtime, no shell, no package manager) → <code>scratch</code> (empty, for static Go or Rust binaries). In one demo from the course material a naive Node image of 401 MB became 79.5 MB with multi-stage plus slim, and 52 MB with distroless. Trade-offs: distroless has no shell so debugging needs a <code>:debug</code> tag or <code>kubectl debug</code>, and its runtime versions can lag the newest release. Alpine uses musl instead of glibc, which occasionally breaks native modules. Note: some source notes use odd-numbered Node (25) or Node 20; prefer a current <strong>LTS</strong> (even-numbered) version, and check that your runtime has not reached end of life.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Everything in an image is something that can have a vulnerability or be used by an attacker. Pack only what the app needs.</p></div>
+<div class="lead"><p>Every package in an image is code that can have a CVE and a tool an attacker can use. The ladder from fat to tiny is: full OS image (about 1 GB) → <code>-slim</code> or Alpine (tens of MB) → <strong>distroless</strong> (just the language runtime, no shell, no package manager) → <code>scratch</code> (empty, for static Go or Rust binaries). In one demo from the course material a naive Node image of 401 MB became 79.5 MB with multi-stage plus slim, and 52 MB with distroless. Trade-offs: distroless has no shell so debugging needs a <code>:debug</code> tag or <code>kubectl debug</code>, and its runtime versions can lag the newest release. Alpine uses musl instead of glibc, which occasionally breaks native modules. Note: some source notes use odd-numbered Node (25) or Node 20; prefer a current <strong>LTS</strong> (even-numbered) version, and check that your runtime has not reached end of life.</p>
+<!-- simple: Everything in an image is something that can have a vulnerability or be used by an attacker. Pack only what the app needs. -->
+<!-- deep: From full OS image to slim or Alpine to distroless (runtime only, no shell) to scratch (nothing). Fewer packages means fewer CVEs and fewer tools for an attacker. The trade-off is harder debugging, solved with ephemeral debug containers. --></div>
 <p>Think of packing for a day trip. A small backpack has less to lose, less to carry and less for a thief to use. Every extra package in an image is like an extra item: it can hide a known flaw, and it can become a tool in the wrong hands.</p>
 <p>Images come in a ladder from fat to tiny:</p>
 <table>
@@ -67,6 +70,7 @@
 <p>In the course demo a naive Node image of 401 MB became 79.5 MB with a multi-stage build on a slim base, and 52 MB with distroless.</p>
 <p>There are trade-offs. Distroless has no shell, so you debug with a <code>:debug</code> tag or <code>kubectl debug</code>. Alpine uses musl instead of glibc, which can break some native modules. Choose a current even-numbered Node LTS release and check that your runtime is still supported.</p>
 <p>Use <code>scratch</code> for static Go or Rust programs, distroless for most other services, and slim when you need a shell while learning.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>From full OS image to slim or Alpine to distroless (runtime only, no shell) to scratch (nothing). Fewer packages means fewer CVEs and fewer tools for an attacker. The trade-off is harder debugging, solved with ephemeral debug containers.</p></div>
 <p class="flow"><b>The animation shows:</b> Full image → Slim image → Distroless → Scratch. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Distroless runtime stage</h3><p>Use when the app needs only a runtime and you want no shell at all.</p>
@@ -86,6 +90,16 @@ CMD [&quot;src/index.js&quot;]
 # debugging: use the :debug-nonroot tag once, or kubectl debug (see below)
 </code></pre>
 <p>Check the distroless README for the exact current tags before you copy the name.</p>
+<p><strong>Predict first.</strong> Why can an attacker not open a shell in the distroless image? <details><summary>Check your prediction</summary>There is no shell binary in the image, so there is nothing to run. The nonroot tag already uses UID 65532. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Build in the builder stage.
+2. Copy into a distroless base.
+3. Use the nonroot tag.
+4. Debug with an ephemeral container.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">FROM gcr.io/distroless/nodejs22-debian12:___
+</code></pre>
+<details><summary>Check the blanks</summary><code>nonroot</code></details>
 <h3>Static Go binary on scratch</h3><p>The smallest possible image, for compiled languages.</p>
 <pre tabindex="0"><code class="language-dockerfile">FROM golang:1.23 AS build
 WORKDIR /src
@@ -100,6 +114,19 @@ COPY --from=build /app /app
 USER 10001:10001
 ENTRYPOINT [&quot;/app&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>CGO_ENABLED=0</code> do for the scratch image? <details><summary>Check your prediction</summary>It makes a static binary with no libc dependency, which is why it can run on an empty image. Not run here: no Go toolchain or Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Compile statically.
+2. Strip debug info.
+3. Copy the binary to scratch.
+4. Set a non-root user.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">FROM scratch
+COPY --from=build /app /app
+USER ___
+ENTRYPOINT [&quot;/app&quot;]
+</code></pre>
+<details><summary>Check the blanks</summary><code>10001</code> (any non-root UID)</details>
 <h2>Try it</h2><p>Run <code>docker pull node:22</code> and <code>docker pull node:22-slim</code>, then <code>docker images node</code>. Compare the SIZE column. The slim tag should be several times smaller.</p>
 <h2>Exercise</h2><p>Write the base image line for the smallest possible image, used with static Go binaries.</p><pre tabindex="0"><code>FROM ___</code></pre><p class="hint">Hint: It means an empty image.</p>
 <p class="cta"><a class="btn" href="../../#container-security/minimal-images">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

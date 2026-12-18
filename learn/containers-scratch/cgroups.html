@@ -30,10 +30,14 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">10. Containers from Scratch: Namespaces, cgroups and Layers</a></nav>
 <article><h1>cgroups: what the process may use</h1>
 <p class="meta">Module 10 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>cgroups are the meter and the fuse box. You write a limit into a file and the kernel enforces it, killing the process if it goes over its memory.</p></div>
 <div class="lead"><p><strong>Control groups</strong> (cgroups) limit and count resources. The version 2 hierarchy lives in <code>/sys/fs/cgroup</code>. You make a folder, write limits into files such as <code>memory.max</code>, <code>cpu.max</code> and <code>pids.max</code>, and move a process in by writing its PID to <code>cgroup.procs</code>. The kernel enforces the limits: a process over <code>memory.max</code> is killed by the out-of-memory killer, and a process over its <code>cpu.max</code> is slowed down, not killed.</p>
-<p>Docker flags are just these files: <code>--memory=256m</code> writes <code>memory.max</code>, <code>--cpus=0.5</code> writes <code>cpu.max</code> and <code>--pids-limit=100</code> writes <code>pids.max</code>. Kubernetes resource limits end up in the same place.</p></div>
+<p>Docker flags are just these files: <code>--memory=256m</code> writes <code>memory.max</code>, <code>--cpus=0.5</code> writes <code>cpu.max</code> and <code>--pids-limit=100</code> writes <code>pids.max</code>. Kubernetes resource limits end up in the same place.</p>
+<!-- simple: cgroups are the meter and the fuse box. You write a limit into a file and the kernel enforces it, killing the process if it goes over its memory. -->
+<!-- deep: cgroup v2 lives under <code>/sys/fs/cgroup</code>. You create a folder, write values to files such as <code>memory.max</code> and <code>cpu.max</code>, and add a PID to <code>cgroup.procs</code>. Exceeding memory.max triggers the OOM killer. --></div>
 <p><strong>Control groups</strong> (cgroups) limit and count resources. The version 2 hierarchy lives in <code>/sys/fs/cgroup</code>. You make a folder, write limits into files such as <code>memory.max</code>, <code>cpu.max</code> and <code>pids.max</code>, and move a process in by writing its PID to <code>cgroup.procs</code>. The kernel enforces the limits: a process over <code>memory.max</code> is killed by the out-of-memory killer, and a process over its <code>cpu.max</code> is slowed down, not killed.</p>
 <p>Docker flags are just these files: <code>--memory=256m</code> writes <code>memory.max</code>, <code>--cpus=0.5</code> writes <code>cpu.max</code> and <code>--pids-limit=100</code> writes <code>pids.max</code>. Kubernetes resource limits end up in the same place.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>cgroup v2 lives under <code>/sys/fs/cgroup</code>. You create a folder, write values to files such as <code>memory.max</code> and <code>cpu.max</code>, and add a PID to <code>cgroup.procs</code>. Exceeding memory.max triggers the OOM killer.</p></div>
 <p class="flow"><b>The animation shows:</b> Process → cgroup → Limit hit. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Limit memory and see the OOM kill</h3><p>The kernel enforces the limit. This container asks for more memory than it is allowed and dies with 137.</p>
@@ -41,6 +45,16 @@
   python -c &quot;x = bytearray(200 * 1024 * 1024); print('allocated')&quot;
 echo &quot;exit code: $?&quot;
 </code></pre>
+<p><strong>Predict first.</strong> Which exit code do you expect and why? <details><summary>Check your prediction</summary>137, because the kernel kills a process that exceeds its memory limit (SIGKILL is 9, and 128 + 9 is 137). Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Set a 64 MB limit with no extra swap.
+2. Allocate more than that.
+3. The kernel kills it.
+4. Check the exit code and OOMKilled.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker run --rm --memory=64m --memory-swap=___ python:3 ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>64m</code></details>
 <h3>Write cgroup limits by hand (cgroup v2)</h3><p>Check that you have cgroup v2 with <code>stat -fc %T /sys/fs/cgroup</code> (it prints <code>cgroup2fs</code>). Then make a group and limit a process.</p>
 <pre tabindex="0"><code class="language-bash">stat -fc %T /sys/fs/cgroup
 sudo sh -c '
@@ -55,6 +69,17 @@ sudo sh -c '
 '
 sudo rmdir /sys/fs/cgroup/lab 2&gt;/dev/null || true
 </code></pre>
+<p><strong>Predict first.</strong> Which file do you write to set the memory limit, and which to add a process? <details><summary>Check your prediction</summary><code>memory.max</code> sets the limit and <code>cgroup.procs</code> takes the PID. Not run here: it needs root and cgroup v2.</details></p>
+<p><strong>Trace it.</strong>
+1. Check for cgroup2fs.
+2. Make a folder.
+3. Write the limit.
+4. Add the PID.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">stat -fc %T /sys/fs/cgroup
+echo 50M | sudo tee /sys/fs/cgroup/demo/___
+</code></pre>
+<details><summary>Check the blanks</summary><code>memory.max</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which exit code means the process was killed with SIGKILL, often by the OOM killer?</p><pre tabindex="0"><code>echo 128+9 = ___</code></pre><p class="hint">Hint: 128 plus the signal number.</p>
 <p class="cta"><a class="btn" href="../../#containers-scratch/cgroups">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

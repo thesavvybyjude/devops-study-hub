@@ -6,6 +6,7 @@ order: 09
 level: intermediate → advanced
 time: 8h
 summary: How to build, scan, sign, run and orchestrate containers so that a bug in one app does not become a breach of the whole host or cluster.
+clear: true
 ---
 ## Overview
 A container is just a Linux process with a restricted view of the system (namespaces), a resource budget (cgroups) and a trimmed set of powers (capabilities, seccomp, AppArmor). It is not a virtual machine: every container shares the host kernel. That makes containers fast and light, and it also means the safety of your host depends on how you configure each container. Container security is the habit of removing everything an attacker could use, at every stage from the Dockerfile to the running pod.
@@ -13,6 +14,14 @@ A container is just a Linux process with a restricted view of the system (namesp
 In the DevOps pipeline this topic sits on top of the Docker and Kubernetes lessons and touches every stage: **Build** (small, pinned, non-root images, no secrets in layers), **CI** (lint the Dockerfile, scan the image, fail the build, produce an SBOM, sign the image), **Deploy** (admission rules that only allow signed or compliant workloads), and **Run** (read-only filesystems, dropped capabilities, resource limits, network policies, least-privilege RBAC). The DevSecOps idea is "shift left": a problem found in the Dockerfile costs minutes, the same problem found in production costs an incident.
 
 After this lesson you will be able to: explain why root in a container is dangerous and which settings turn a container into a host-level risk; write a hardened multi-stage Dockerfile; run containers with least-privilege flags in Docker and Compose; scan images with Trivy and Grype and make a scanner block a pipeline; keep secrets out of images; apply `securityContext`, Pod Security Admission, NetworkPolicy and RBAC in Kubernetes (on a local kind cluster); and describe image signing and SBOMs. Everything runs free on Ubuntu with Docker, kind and open-source tools.
+
+**You will be able to:**
+- Explain why containers share the host kernel and what namespaces, cgroups and capabilities each limit.
+- Build a small, non-root, multi-stage image that holds no secrets in its layers.
+- Scan, pin, sign and inventory (SBOM) an image and gate a pipeline on the result.
+- Apply the same hardening in Docker flags, Compose and Kubernetes securityContext, NetworkPolicy and RBAC.
+
+**Before you start:** You can build and run containers: [Docker](#docker). You can read a Dockerfile and use a Linux shell ([Linux for DevOps](#linux)).
 
 ## Why it matters
 **Before:** you copy a Dockerfile from a tutorial. It uses `FROM node:latest`, runs as root, ships compilers and `curl`, bakes an `.env` into a layer, and the CI step "scans" the image but always exits 0. A vulnerable library in the base image is exploited, the attacker lands as root inside the container, finds the mounted Docker socket (added "to make CI work"), and now controls every container on the machine.
@@ -41,50 +50,98 @@ flowchart LR
 ### Containers share the host kernel
 A VM has its own kernel; a container does not. Isolation comes from three Linux features: **namespaces** (what a process can see: PIDs, mounts, network, hostname), **cgroups** (how much CPU, memory and process count it may use) and **security modules** (capabilities, seccomp, AppArmor/SELinux). Analogy: containers are rooms in one office building; namespaces are the walls, cgroups are the electricity meter per room, and the other controls are the door locks. A kernel bug or a badly configured room can let someone walk through the walls, so we harden each layer. For extra isolation (untrusted code, multi-tenant clusters) look at sandboxed runtimes such as gVisor or Kata Containers.
 
+<!-- simple: A virtual machine is a separate house. A container is a locked room inside a shared house: the walls (namespaces and cgroups) hide and limit what is inside, but the foundations (the kernel) are shared. -->
+<!-- deep: Containers share the host kernel. Namespaces limit what a process can see (PIDs, mounts, network, hostname), cgroups limit how much it can use (CPU, memory, process count), and capabilities and seccomp limit what it can ask the kernel to do. A kernel bug can therefore affect every container. -->
+
 ### The threat model: what an attacker wants
 Typical goals are: run code inside your container (via a vulnerable library or app bug), steal secrets (env vars, mounted files, cloud metadata credentials), **escape to the host**, move sideways to other containers or hosts, and use your CPU (cryptominers). Almost every container breakout in practice is not a clever kernel exploit but a **configuration choice**: privileged mode, a mounted Docker socket, shared host namespaces, extra capabilities, or an exposed Docker API. Hardening means removing those choices and shrinking the blast radius.
+
+<!-- simple: Before defending, think like the burglar: get a foothold, steal keys, break into the host, move room to room, or just burn your electricity. -->
+<!-- deep: Typical goals: run code through a vulnerable library, steal secrets from env vars, mounted files or cloud metadata, escape to the host, move sideways, or abuse resources (crypto mining). Each defence in this module blocks one of these steps. -->
 
 ### Why root in a container is dangerous
 By default the process inside a container runs as UID 0. That UID 0 is the same root number as on the host, only fenced in. With any extra weakness (a writable host bind mount, a granted capability, a kernel bug) container root can become host root. Root also lets an attacker install tools, change files and spawn processes to starve the host. The fix is cheap: run as a non-root numeric user (`USER 10001`). Even better, use **rootless Docker** or **user namespace remapping** so that "root in the container" maps to an unprivileged UID on the host.
 
+<!-- simple: Root inside a container is a master key to a room, but with the right extra weakness the same key opens the house, because UID 0 is the same number on the host. -->
+<!-- deep: The container process runs as UID 0 by default, the same UID as host root. With a writable host bind mount, an extra capability or a kernel bug, that can become host root. Run as a non-root user and drop what you do not need. -->
+
 ### Minimal images shrink the attack surface
 Every package in an image is code that can have a CVE and a tool an attacker can use. The ladder from fat to tiny is: full OS image (about 1 GB) → `-slim` or Alpine (tens of MB) → **distroless** (just the language runtime, no shell, no package manager) → `scratch` (empty, for static Go or Rust binaries). In one demo from the course material a naive Node image of 401 MB became 79.5 MB with multi-stage plus slim, and 52 MB with distroless. Trade-offs: distroless has no shell so debugging needs a `:debug` tag or `kubectl debug`, and its runtime versions can lag the newest release. Alpine uses musl instead of glibc, which occasionally breaks native modules. Note: some source notes use odd-numbered Node (25) or Node 20; prefer a current **LTS** (even-numbered) version, and check that your runtime has not reached end of life.
+
+<!-- simple: Everything in an image is something that can have a vulnerability or be used by an attacker. Pack only what the app needs. -->
+<!-- deep: From full OS image to slim or Alpine to distroless (runtime only, no shell) to scratch (nothing). Fewer packages means fewer CVEs and fewer tools for an attacker. The trade-off is harder debugging, solved with ephemeral debug containers. -->
 
 ### Multi-stage builds
 A Dockerfile can have several `FROM` lines. Early stages hold compilers, dev dependencies and source; only the last stage becomes the image, and you copy just the artifact across with `COPY --from=builder`. Result: smaller image, no build tools in production. It is pointless if the last stage copies the whole previous stage anyway. Order instructions for layer caching: copy `package*.json` first, install, then copy source, so a code change does not redo `npm ci`.
 
+<!-- simple: A multi-stage build is a workshop and a shop window. You build in the workshop with all the tools, then move only the finished product into the shop window. -->
+<!-- deep: Several <code>FROM</code> lines. Only the last stage becomes the image, and <code>COPY --from=builder</code> carries the artifact across. Compilers, dev dependencies and source stay behind. -->
+
 ### Image layers remember everything
 Each Dockerfile instruction is an immutable layer. If you `COPY .env .` and then `RUN rm .env`, the file is only hidden in the top layer; anyone who pulls the image can read it from the earlier layer. The same goes for tokens passed with `ARG` (visible in `docker history`). Rules: never copy secrets in, use BuildKit secret mounts for build-time secrets, use a `.dockerignore` to keep `.git`, `.env` and `node_modules` out of the build context, and inject runtime secrets at run time from a secret manager or orchestrator.
+
+<!-- simple: Image layers are like a stack of transparent sheets. Draw a secret on one sheet, and a later sheet that wipes it still sits on top of the old one, which anyone can lift off. -->
+<!-- deep: Each instruction creates an immutable layer. A file added in one layer and deleted in the next is still in the earlier layer, and ARG and ENV values show in <code>docker history</code>. Use BuildKit secrets and keep secrets out of the build context. -->
 
 ### Pin and verify what you pull
 `latest` moves, so builds are not reproducible and a new CVE (or a malicious update) can arrive silently. Pin to a specific version tag, and for high-trust builds pin to the **digest** (`image@sha256:...`), which cannot change. Prefer official or verified-publisher images, read the Dockerfile of anything unfamiliar, check layers with `dive` or `docker history`, and scan before you trust. Keep a small set of approved base images and rebuild them on a schedule, because new CVEs appear against old images even when you change nothing.
 
+<!-- simple: 'latest' is a moving target. A version tag is a name that can still be re-pointed. A digest is the fingerprint of the exact contents, which cannot change. -->
+<!-- deep: Pin to a version tag for readability and to the digest (<code>image@sha256:...</code>) for high-trust builds. Update pins deliberately with a bot so updates are reviewed. -->
+
 ### Image scanning and the gate
 A scanner (Trivy, Grype, Docker Scout) compares the packages in an image to vulnerability databases (CVE records scored with CVSS: 0.1-3.9 low, 4-6.9 medium, 7-8.9 high, 9-10 critical). Scanning is not enforcement: a scanner that exits 0 is just a report. A **gate** means a non-zero exit code on a chosen severity (`--exit-code 1 --severity HIGH,CRITICAL`) in a step that runs **before** the push and deploy steps. Use `--ignore-unfixed` so you are not blocked by CVEs that have no fix yet, keep an exceptions file for accepted risks, and give every exception an expiry date, because "temporary" exceptions become permanent. The cheapest way to cut findings is to update or slim the base image and rebuild. Scan the whole image (all layers) and also scan Dockerfiles, Compose files and Kubernetes manifests for misconfiguration (`trivy config`).
+
+<!-- simple: A scanner checks the packages in your image against a database of known problems. It only advises; a gate in the pipeline makes the build fail when the result is too bad. -->
+<!-- deep: Scanners such as Trivy, Grype and Docker Scout match packages to CVEs with CVSS severity (critical 9 to 10). Enforcement means a non-zero exit code on a threshold. Different databases catch different things and unfixed vulnerabilities need a documented decision, not silence. -->
 
 ### Capabilities, seccomp and AppArmor
 **Capabilities** split root's power into about forty small pieces, for example `NET_BIND_SERVICE` (bind ports below 1024) or `SYS_ADMIN` (mount, many admin calls, very broad). Docker gives containers a default subset. Best practice: drop all, add back only what you need (`--cap-drop=ALL --cap-add=NET_BIND_SERVICE`). **Seccomp** filters which system calls a process may make (a guard at the door); Docker and Kubernetes (`RuntimeDefault`) have a sensible default profile, so never disable it with `seccomp=unconfined`. **AppArmor** (Ubuntu) is mandatory access control on files, network and capabilities per program. Seccomp answers "which calls", AppArmor answers "which resources"; use both layers. `--privileged` switches all of this off and gives the container nearly full host access, so avoid it outside special tooling (and treat that tooling as host-level trusted).
 
+<!-- simple: Root's power is a ring of forty keys. Capabilities let a container carry only the few keys it needs. Seccomp and AppArmor are the rulebook of what it may ask the kernel to do. -->
+<!-- deep: Drop all capabilities and add back only what is needed, such as NET_BIND_SERVICE. SYS_ADMIN is very broad and nearly equal to root. Docker's default seccomp profile blocks dozens of risky syscalls and AppArmor confines file and network access. Keep them on. -->
+
 ### Resource limits (cgroups)
 Docker sets **no limits by default**; a value of 0 in `docker inspect` means unlimited. One runaway or malicious container can eat all RAM or fork until the host dies. Set `--memory`, `--cpus` and `--pids-limit` (fork-bomb protection) for every container, and in Kubernetes set `requests` and `limits` plus a `ResourceQuota` and `LimitRange` per namespace. Limits turn "the whole server died" into "one container was OOM-killed and restarted".
+
+<!-- simple: Without limits, one noisy tenant can use all the electricity. Cgroups set the cap on memory, CPU and number of processes. -->
+<!-- deep: Docker sets no limits by default. Use <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (stops fork bombs). In Kubernetes use requests and limits and ResourceQuotas. -->
 
 ### The Docker daemon and socket are root
 The Docker client talks to the daemon through `/var/run/docker.sock` (a Unix socket) or a TCP port. Anyone who can use that socket can start a container with the host filesystem mounted, which equals root on the host. This is why **adding a user to the `docker` group is equivalent to giving them root**, why **mounting the socket into a container is almost never acceptable** (a classic CI shortcut), and why the plain-text API port **2375 must never be exposed**. If remote access is needed use an SSH context (`docker context create ... host=ssh://user@host`) or TLS with client certificates on **2376**, plus a firewall. For CI, prefer daemonless or rootless builders (Kaniko, Buildah, rootless BuildKit) over a shared privileged daemon.
 
+<!-- simple: The Docker socket is the master control panel. Whoever can press its buttons can start a container with the host's disk mounted, which means they are root on the host. -->
+<!-- deep: Access to <code>/var/run/docker.sock</code> equals root. Never mount it into containers, never expose the daemon on TCP without TLS, limit the docker group, and consider rootless mode. -->
+
 ### Runtime hardening checklist
 For each container: non-root user; `--read-only` root filesystem with `--tmpfs /tmp` for scratch space; `--cap-drop=ALL`; `--security-opt no-new-privileges` (blocks setuid privilege gain); default seccomp and AppArmor kept on; memory, CPU and PID limits; no `--privileged`, no `--pid=host`, no `--network=host`, no socket mount; publish only the ports that must be public and bind internal ones to `127.0.0.1`; secrets as files or from a manager, not baked in; a health check; and logs sent somewhere central with size limits. Immutable containers (never patch a running one, rebuild instead) fit this model.
+
+<!-- simple: A hardening checklist turns the ideas into flags: run as a normal user, make the disk read-only, drop all capabilities, block privilege gain, set limits, publish only locally. -->
+<!-- deep: Non-root user, <code>--read-only</code> with <code>--tmpfs /tmp</code>, <code>--cap-drop=ALL</code>, <code>no-new-privileges</code>, limits, localhost-only ports, default seccomp and AppArmor. Test that the app still works after each change. -->
 
 ### Kubernetes workload hardening
 The same ideas appear in a pod's `securityContext`: `runAsNonRoot: true`, `runAsUser`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]` and `seccompProfile.type: RuntimeDefault`. **Pod Security Standards** define three levels (privileged, baseline, restricted) and the built-in **Pod Security Admission** controller enforces them per namespace using labels; try `restricted` first and fall back to `baseline` only with a reason. (PodSecurityPolicy was removed in Kubernetes 1.25; ignore old blog posts about it.) Also set `automountServiceAccountToken: false` for pods that never call the API.
 
+<!-- simple: Kubernetes has the same locks, set in the pod's securityContext instead of docker flags. -->
+<!-- deep: <code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, <code>readOnlyRootFilesystem</code>, <code>capabilities.drop: [ALL]</code> and <code>seccompProfile: RuntimeDefault</code>. Pod Security Admission can enforce the restricted standard per namespace. -->
+
 ### Kubernetes network and identity controls
 By default every pod can talk to every pod. A **NetworkPolicy** selects pods by label and allows only listed traffic; start with a **default-deny** policy per namespace, then allow frontend → backend → database explicitly and allow DNS egress. Policies only work if the CNI plugin enforces them (Calico or Cilium do; check your cluster). **RBAC** is ServiceAccount (identity) + Role (allowed verbs on resources, namespaced) + RoleBinding (the link). Never give CI `cluster-admin` "to make it work": its blast radius is the cluster. Test with `kubectl auth can-i ... --as system:serviceaccount:<ns>:<sa>`. Kubernetes Secrets are only base64, not encryption, so enable encryption at rest and prefer an external store (External Secrets Operator, Vault, cloud secret managers, or SOPS for Git).
+
+<!-- simple: By default every pod can talk to every pod, like an office with no internal doors. A default-deny NetworkPolicy closes all doors, and then you open only the ones needed. -->
+<!-- deep: NetworkPolicies select pods by label and allow listed traffic. Start with default-deny in each namespace, then allow frontend to backend to database. They need a CNI plugin that enforces them. RBAC and ServiceAccounts give each workload only the API access it needs. -->
 
 ### Supply chain: SBOM, signing and admission
 An **SBOM** (software bill of materials, from Syft or Trivy in SPDX or CycloneDX format) lists every package in an image, so when a new CVE drops you can search what you run. **Signing** (Sigstore **cosign**) proves an image came from your pipeline and was not changed; keyless signing uses your CI's OIDC identity instead of a long-lived key. **Admission control** closes the loop: a policy engine (Kyverno, OPA Gatekeeper, or Pod Security Admission) rejects pods that run as root, use `:latest`, pull from the wrong registry, or have no valid signature. Follow benchmarks to measure yourself: the **CIS Docker Benchmark** (checked by Docker Bench for Security or OpenSCAP) and **NIST SP 800-190** (application container security guide) are the standard references.
 
+<!-- simple: An SBOM is the ingredients list on the packet. Signing is the tamper seal. Admission control is the shop assistant who refuses packets without a seal. -->
+<!-- deep: SBOMs (SPDX or CycloneDX, from Syft or Trivy) let you search what you run when a new CVE appears. cosign signs images and verifies them by digest. An admission policy (Kyverno, Gatekeeper) rejects unsigned or latest-tag images in the cluster. -->
+
 ### Runtime detection and incident response
 Prevention fails sometimes. Falco (eBPF-based) watches syscalls and alerts on odd behaviour such as a shell spawning in a web container or a write under `/etc`. Ship container logs and Kubernetes audit logs to a central place, alert on crash loops and unusual egress, and keep a runbook: isolate (network policy or scale to zero, do not delete evidence yet), capture logs and the image digest, rotate any secret the pod could read, rebuild from a clean image, and write down the lesson. Rebuild-and-redeploy beats patching a live container.
+
+<!-- simple: Prevention sometimes fails, so you also need a smoke alarm. Runtime detection watches for odd behaviour such as a shell starting inside a web container. -->
+<!-- deep: Falco watches syscalls through eBPF and alerts on events such as a shell in a container or a write under /etc. Ship container and Kubernetes audit logs to central storage. Have a plan: isolate, preserve evidence, rotate secrets, rebuild from a clean image. -->
 
 ## Commands and examples
 ### Check who you are and what a container can do
@@ -96,6 +153,21 @@ docker run --rm --cap-drop=ALL alpine sh -c 'grep CapEff /proc/self/status'   # 
 docker inspect --format 'Mem={{.HostConfig.Memory}} CPU={{.HostConfig.NanoCpus}} PIDs={{.HostConfig.PidsLimit}}' <container>
 # 0 or <nil> means unlimited: Docker sets no limits by default
 ```
+
+**Predict first.** Which user will <code>id</code> report in a default Alpine container? <details><summary>Check your prediction</summary><code>uid=0(root)</code>: the default is root, and the capability line shows the default capability set. Not run here: Docker is not available in this workspace.</details>
+
+**Trace it.**
+1. Run id in a fresh container.
+2. Read the capability bits in /proc.
+3. Compare after hardening.
+4. Note the root default.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm alpine ___
+docker run --rm alpine sh -c 'grep ___ /proc/self/status'
+```
+<details><summary>Check the blanks</summary><code>id</code>, <code>Cap</code></details>
 
 ### Hardened multi-stage Dockerfile (Node, slim runtime)
 Use when you want a small image with a non-root user and reproducible install.
@@ -126,6 +198,24 @@ CMD ["node", "src/index.js"]
 ```
 Debian-based images use `groupadd`/`useradd`; Alpine uses `addgroup -S` / `adduser -S`. Match the command to the base image.
 
+**Predict first.** Which stage ends up in the final image, and which user runs the app? <details><summary>Check your prediction</summary>Only the last (runtime) stage, with a non-root user; the builder with compilers is discarded. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Build in a fat stage.
+2. Install only production dependencies.
+3. Copy artifacts across.
+4. Switch to a non-root user.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM node:22-slim AS builder
+...
+FROM node:22-slim
+COPY --___=builder /build /app
+USER ___
+```
+<details><summary>Check the blanks</summary><code>from</code>, <code>node</code> (or a numeric non-root UID)</details>
+
 ### Distroless runtime stage
 Use when the app needs only a runtime and you want no shell at all.
 ```dockerfile
@@ -146,6 +236,20 @@ CMD ["src/index.js"]
 ```
 Check the distroless README for the exact current tags before you copy the name.
 
+**Predict first.** Why can an attacker not open a shell in the distroless image? <details><summary>Check your prediction</summary>There is no shell binary in the image, so there is nothing to run. The nonroot tag already uses UID 65532. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Build in the builder stage.
+2. Copy into a distroless base.
+3. Use the nonroot tag.
+4. Debug with an ephemeral container.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM gcr.io/distroless/nodejs22-debian12:___
+```
+<details><summary>Check the blanks</summary><code>nonroot</code></details>
+
 ### Static Go binary on scratch
 The smallest possible image, for compiled languages.
 ```dockerfile
@@ -163,6 +267,23 @@ USER 10001:10001
 ENTRYPOINT ["/app"]
 ```
 
+**Predict first.** What does <code>CGO_ENABLED=0</code> do for the scratch image? <details><summary>Check your prediction</summary>It makes a static binary with no libc dependency, which is why it can run on an empty image. Not run here: no Go toolchain or Docker.</details>
+
+**Trace it.**
+1. Compile statically.
+2. Strip debug info.
+3. Copy the binary to scratch.
+4. Set a non-root user.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM scratch
+COPY --from=build /app /app
+USER ___
+ENTRYPOINT ["/app"]
+```
+<details><summary>Check the blanks</summary><code>10001</code> (any non-root UID)</details>
+
 ### .dockerignore
 Keep secrets and junk out of the build context so `COPY . .` cannot leak them.
 ```bash
@@ -179,6 +300,24 @@ coverage
 EOF
 ```
 
+**Predict first.** Why list <code>.env</code> and <code>*.pem</code> in .dockerignore? <details><summary>Check your prediction</summary>So <code>COPY . .</code> cannot put them into the build context and then a layer. I did not build an image here; this only writes a text file.</details>
+
+**Trace it.**
+1. Create the file at the project root.
+2. List secrets and keys.
+3. List junk like node_modules.
+4. Build and check.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cat > .dockerignore <<'EOF'
+.git
+___
+*.pem
+EOF
+```
+<details><summary>Check the blanks</summary><code>.env</code></details>
+
 ### Pin a base image by digest
 Use for production builds so the base cannot change under you.
 ```bash
@@ -188,6 +327,20 @@ docker inspect --format '{{index .RepoDigests 0}}' node:22-slim   # prints node@
 # let Dependabot or Renovate open PRs to bump it when a new digest ships
 docker buildx imagetools inspect node:22-slim                      # shows digests per platform
 ```
+
+**Predict first.** What does pinning by digest guarantee? <details><summary>Check your prediction</summary>That the base image content cannot change under you, unlike a tag. Not run here: it needs Docker and a registry.</details>
+
+**Trace it.**
+1. Pull the image.
+2. Read its repo digest.
+3. Put it after the tag in FROM.
+4. Update with a bot.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker inspect --format '{{index .___ 0}}' node:22-slim
+```
+<details><summary>Check the blanks</summary><code>RepoDigests</code></details>
 
 ### Run a container with least privilege
 The runtime checklist as one command.
@@ -206,6 +359,20 @@ docker exec api id          # uid=10001: not root
 docker exec api sh -c 'echo x > /etc/test'   # fails: read-only file system
 ```
 Add back only what is needed, for example `--cap-add=NET_BIND_SERVICE` to bind port 80 without root.
+
+**Predict first.** Which flag makes the root filesystem read-only, and which gives scratch space? <details><summary>Check your prediction</summary><code>--read-only</code> and <code>--tmpfs /tmp</code>. With <code>--cap-drop=ALL</code>, no-new-privileges, cgroup limits and a non-root user the container has far less power. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Make root read-only.
+2. Provide an in-memory /tmp.
+3. Drop capabilities.
+4. Limit memory, CPU and pids.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run -d --name api --read-only --tmpfs /tmp --cap-drop=___ --security-opt no-new-privileges myorg/api:1.0.0
+```
+<details><summary>Check the blanks</summary><code>ALL</code></details>
 
 ### Hardened Docker Compose service
 Same controls in Compose v2 (`docker compose`). The top-level `version:` key is obsolete; omit it.
@@ -242,6 +409,23 @@ secrets:
     file: ./secrets/db_password.txt         # chmod 600, in .gitignore, never committed
 ```
 
+**Predict first.** What does the obsolete <code>version:</code> key tell you about Compose files? <details><summary>Check your prediction</summary>Compose v2 ignores it, so omit it. The service keeps the same hardening as the docker run flags. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Pin the image tag.
+2. Set a numeric user.
+3. Make the filesystem read-only.
+4. Drop capabilities and set limits.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+services:
+  api:
+    read_only: ___
+    cap_drop: [ALL]
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Build with a BuildKit secret (never ARG or ENV)
 Use when a build needs a private registry token; the secret never lands in a layer.
 ```dockerfile
@@ -257,6 +441,20 @@ docker build --secret id=npmrc,src=$HOME/.npmrc -t myorg/api:1.0.0 .
 docker history --no-trunc myorg/api:1.0.0 | grep -i npmrc || echo "no secret in history"
 ```
 
+**Predict first.** Why does a BuildKit secret never land in an image layer? <details><summary>Check your prediction</summary>It is mounted only for the one RUN step and is not written to a layer, unlike ARG or ENV. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Pass the secret at build time.
+2. Mount it for one RUN.
+3. Use it.
+4. Check that docker history shows no value.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+RUN --mount=type=___,id=npmrc,target=/root/.npmrc npm ci
+```
+<details><summary>Check the blanks</summary><code>secret</code></details>
+
 ### Lint the Dockerfile with hadolint
 Catches unpinned versions, `latest`, root user and bad apt usage before the build.
 ```bash
@@ -264,6 +462,20 @@ docker run --rm -i hadolint/hadolint < Dockerfile              # prints rule ids
 docker run --rm -i hadolint/hadolint hadolint --failure-threshold warning - < Dockerfile
 # exit code is non-zero on findings, so it works as a CI gate
 ```
+
+**Predict first.** What do rule IDs like DL3006 flag? <details><summary>Check your prediction</summary>A Dockerfile lint finding, for example an unpinned or latest base image. hadolint runs before the build. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Pipe the Dockerfile in.
+2. Read the rule IDs.
+3. Fix the issues.
+4. Fail CI on warnings.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker run --rm -i hadolint/hadolint < ___
+```
+<details><summary>Check the blanks</summary><code>Dockerfile</code></details>
 
 ### Scan an image with Trivy
 Install Trivy from its apt repository (see the Trivy docs for the current key and repo lines), then scan.
@@ -276,6 +488,20 @@ echo $?                                                        # 1 means the gat
 trivy image --format json -o report.json myorg/api:1.0.0       # machine-readable output
 ```
 
+**Predict first.** Which Trivy option makes the command return failure for serious findings? <details><summary>Check your prediction</summary><code>--exit-code 1</code> together with a severity filter turns the scan into a gate. Not run here: it needs Trivy and a vulnerability database download.</details>
+
+**Trace it.**
+1. Scan the image.
+2. Filter by severity.
+3. Set the exit code.
+4. Use the result in CI.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy image --severity HIGH,CRITICAL --exit-code ___ node:22-slim
+```
+<details><summary>Check the blanks</summary><code>1</code></details>
+
 ### Scan Dockerfiles, Compose and Kubernetes manifests, and Git for secrets
 Misconfiguration scanning and secret scanning, no image needed.
 ```bash
@@ -284,6 +510,21 @@ trivy fs --scanners vuln,secret,misconfig .     # one pass over the project fold
 # secrets in Git history (also run as a pre-commit hook and in CI)
 docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo
 ```
+
+**Predict first.** What does <code>trivy config .</code> check that image scanning does not? <details><summary>Check your prediction</summary>Misconfiguration in Dockerfiles, Compose files and Kubernetes manifests, such as root user, latest tags and privileged mode, with no image needed. Not run here: no Trivy.</details>
+
+**Trace it.**
+1. Scan configuration.
+2. Scan the filesystem for vulnerabilities.
+3. Scan for secrets.
+4. Fix findings.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+trivy ___ .
+trivy fs --scanners vuln,secret .
+```
+<details><summary>Check the blanks</summary><code>config</code></details>
 
 ### Scan with Grype and Docker Scout
 A second opinion; different databases catch different things.
@@ -294,6 +535,20 @@ docker scout quickview myorg/api:1.0.0                    # needs Docker login; 
 docker scout cves local://myorg/api:1.0.0
 ```
 
+**Predict first.** Why use a second scanner? <details><summary>Check your prediction</summary>Different databases catch different things. Grype's <code>--fail-on high</code> gives a non-zero exit at high or above. Not run here: no Grype.</details>
+
+**Trace it.**
+1. Scan with Grype.
+2. Fail on high.
+3. Scan an exported tarball.
+4. Compare findings.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+grype myorg/api:1.0.0 --fail-on ___
+```
+<details><summary>Check the blanks</summary><code>high</code></details>
+
 ### Inspect layers and audit a third-party image
 Use before you trust an unfamiliar image.
 ```bash
@@ -303,6 +558,20 @@ dive nginx:1.27                                        # interactive layer explo
 ```
 Prefer the installed `dive` binary over running dive as a container: the container version needs the Docker socket mounted, which this lesson tells you to avoid.
 
+**Predict first.** Where do ARG and ENV values appear for a third-party image? <details><summary>Check your prediction</summary>In the output of <code>docker history --no-trunc</code>, so check them before trusting an image. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Read the history.
+2. Browse layers with dive.
+3. Look for secrets.
+4. Decide whether to trust it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker history --no-___ nginx:1.27 | head -20
+```
+<details><summary>Check the blanks</summary><code>trunc</code></details>
+
 ### SBOM with Syft
 Produce an inventory you can store and search later.
 ```bash
@@ -310,6 +579,20 @@ syft myorg/api:1.0.0 -o spdx-json=sbom.spdx.json       # list every package and 
 grype sbom:sbom.spdx.json                              # scan the SBOM instead of the image
 trivy image --format cyclonedx -o sbom.cdx.json myorg/api:1.0.0   # Trivy can emit one too
 ```
+
+**Predict first.** Why produce an SBOM when you already scan? <details><summary>Check your prediction</summary>It is a stored inventory, so when a new CVE appears you can search what you run without rescanning every image. Not run here: no Syft.</details>
+
+**Trace it.**
+1. Generate the SBOM.
+2. Store it.
+3. Scan the SBOM.
+4. Search it when a CVE drops.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+syft myorg/api:1.0.0 -o spdx-json=___
+```
+<details><summary>Check the blanks</summary><code>sbom.spdx.json</code></details>
 
 ### Sign and verify an image with cosign
 Use after the scan passes, before the image is trusted anywhere.
@@ -323,6 +606,20 @@ cosign verify --key cosign.pub "$DIGEST"                # prints the signature p
 #   cosign sign "$DIGEST"
 #   cosign verify "$DIGEST" --certificate-identity-regexp 'https://github.com/myorg/.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+**Predict first.** What does cosign sign, the tag or the digest? <details><summary>Check your prediction</summary>The digest, since a tag can be moved. The private key stays secret and the public key verifies. Not run here: it needs a registry and keys.</details>
+
+**Trace it.**
+1. Generate a key pair.
+2. Push the image.
+3. Sign by digest.
+4. Verify with the public key.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+cosign sign --key cosign.key ghcr.io/myorg/api@___
+```
+<details><summary>Check the blanks</summary><code>sha256:...</code> digest</details>
 
 ### GitHub Actions: build, scan gate, push
 A minimal secure pipeline. Pin third-party actions to a release tag or, better, a commit SHA.
@@ -354,6 +651,20 @@ jobs:
           docker push ghcr.io/${{ github.repository }}:${{ github.sha }}
 ```
 
+**Predict first.** Why set <code>permissions: contents: read</code> in the workflow? <details><summary>Check your prediction</summary>Least privilege: a compromised step then cannot write to the repository. Pipeline order is build, scan gate, push. Not run here: it needs GitHub Actions.</details>
+
+**Trace it.**
+1. Check out the code.
+2. Build the image.
+3. Scan and fail on high.
+4. Push only if the gate passes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+permissions: { contents: ___ }
+```
+<details><summary>Check the blanks</summary><code>read</code></details>
+
 ### Docker daemon hardening on Ubuntu
 Host-level settings; always keep the daemon off the network.
 ```bash
@@ -374,6 +685,21 @@ docker --context prod ps
 # ufw does not control published Docker ports by default; bind to 127.0.0.1 or put a reverse proxy in front
 ```
 
+**Predict first.** Why keep the daemon off the network? <details><summary>Check your prediction</summary>A reachable Docker API is remote root. daemon.json can also set no-new-privileges and log options. Not run here: it edits system files and needs root.</details>
+
+**Trace it.**
+1. Create /etc/docker.
+2. Write daemon.json.
+3. Restart the daemon.
+4. Check docker info.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo mkdir -p /etc/docker
+sudo tee /etc/docker/___ >/dev/null <<'EOF'
+```
+<details><summary>Check the blanks</summary><code>daemon.json</code></details>
+
 ### Rootless Docker (optional, strongest local isolation)
 Daemon and containers run as your normal user, so container root is not host root.
 ```bash
@@ -384,6 +710,20 @@ docker info --format '{{.SecurityOptions}}'            # should include rootless
 # limits: ports below 1024 and some network features need extra config
 ```
 
+**Predict first.** In rootless Docker, what is container root on the host? <details><summary>Check your prediction</summary>An unprivileged user, so a container escape gives much less. Not run here: it needs uidmap and the Docker apt repo.</details>
+
+**Trace it.**
+1. Install uidmap and extras.
+2. Run the setup tool.
+3. Point DOCKER_HOST at the user socket.
+4. Test a container.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+dockerd-rootless-setuptool.sh ___
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
+
 ### Docker Bench for Security (CIS check of a host)
 Benchmark your own machine against CIS recommendations.
 ```bash
@@ -391,6 +731,20 @@ git clone https://github.com/docker/docker-bench-security.git
 cd docker-bench-security && sudo sh docker-bench-security.sh   # PASS, WARN, INFO lines per CIS item
 # read WARN lines first; fix, rerun, and keep the result as evidence
 ```
+
+**Predict first.** What do PASS, WARN and INFO lines in Docker Bench mean? <details><summary>Check your prediction</summary>Each CIS item is checked: PASS is met, WARN needs attention, INFO is informational. Not run here: it needs Docker on a host and network access to clone.</details>
+
+**Trace it.**
+1. Clone the benchmark.
+2. Run it as root.
+3. Read WARN lines.
+4. Fix and rerun.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git clone https://github.com/docker/___.git
+```
+<details><summary>Check the blanks</summary><code>docker-bench-security</code></details>
 
 ### Check and tighten seccomp and AppArmor
 Use when a profile must be tightened for a specific app.
@@ -404,6 +758,20 @@ sudo apparmor_parser -r -W ./my-profile
 docker run --rm --security-opt apparmor=my-profile alpine true
 # never in production: --security-opt seccomp=unconfined, apparmor=unconfined, --privileged
 ```
+
+**Predict first.** Where do you see which seccomp and AppArmor profiles are in use? <details><summary>Check your prediction</summary><code>docker info</code> lists the security options, and <code>aa-status</code> lists loaded AppArmor profiles. Not run here: no Docker.</details>
+
+**Trace it.**
+1. Check docker info.
+2. Check AppArmor status.
+3. Identify the profile.
+4. Tighten it for the app.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker info --format '{{.___}}'
+```
+<details><summary>Check the blanks</summary><code>SecurityOptions</code></details>
 
 ### Kubernetes: hardened pod securityContext
 Add to every Deployment; this passes the `restricted` Pod Security level.
@@ -439,6 +807,22 @@ spec:
           emptyDir: {}                      # the only writable path
 ```
 
+**Predict first.** Which setting blocks a container from gaining more privileges than its parent? <details><summary>Check your prediction</summary><code>allowPrivilegeEscalation: false</code>. With runAsNonRoot, a read-only root filesystem, dropped capabilities and RuntimeDefault seccomp it meets the restricted level. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Require non-root.
+2. Block privilege escalation.
+3. Read-only root filesystem.
+4. Drop all capabilities.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: ___
+```
+<details><summary>Check the blanks</summary><code>false</code></details>
+
 ### Kubernetes: Pod Security Admission labels
 Enforce a standard for a whole namespace with labels, no extra software.
 ```bash
@@ -450,6 +834,20 @@ kubectl label namespace shop \
 # test: a root pod must be rejected
 kubectl -n shop run bad --image=nginx:1.27 --restart=Never    # Error: violates PodSecurity "restricted"
 ```
+
+**Predict first.** What is the difference between enforce and warn labels? <details><summary>Check your prediction</summary>Enforce rejects violating pods, warn only shows a warning to the user. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create the namespace.
+2. Label with enforce=restricted.
+3. Label with warn=restricted.
+4. Try a bad pod.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl label namespace shop pod-security.kubernetes.io/enforce=___
+```
+<details><summary>Check the blanks</summary><code>restricted</code></details>
 
 ### Kubernetes: default-deny NetworkPolicy and an allow rule
 Zero trust for pod traffic: deny everything, then allow what is needed.
@@ -482,6 +880,22 @@ spec:
       ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
 ```
 
+**Predict first.** What does an empty <code>podSelector: {}</code> select? <details><summary>Check your prediction</summary>Every pod in the namespace, so the default-deny policy blocks all traffic until an allow rule is added. Not run here: it needs a cluster with a CNI that enforces policies.</details>
+
+**Trace it.**
+1. Select all pods.
+2. Deny all ingress and egress.
+3. Add an allow rule for the frontend.
+4. Test connectivity.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, ___]
+```
+<details><summary>Check the blanks</summary><code>Egress</code></details>
+
 ### Kubernetes: least-privilege RBAC for CI, verified
 A deployer that can only manage Deployments in one namespace.
 ```bash
@@ -493,6 +907,20 @@ kubectl auth can-i get secrets      -n shop --as system:serviceaccount:shop:ci-d
 kubectl auth can-i delete deployments -n shop --as system:serviceaccount:shop:ci-deployer  # no
 kubectl auth can-i '*' '*' --as system:serviceaccount:shop:ci-deployer                     # no: never cluster-admin
 ```
+
+**Predict first.** How do you prove the deployer account cannot do more than intended? <details><summary>Check your prediction</summary>With <code>kubectl auth can-i</code> using the service account, which should say no for things like deleting secrets. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create a service account.
+2. Create a narrow role.
+3. Bind them.
+4. Check with auth can-i.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl -n shop auth ___ delete secrets --as=system:serviceaccount:shop:ci-deployer
+```
+<details><summary>Check the blanks</summary><code>can-i</code></details>
 
 ### Kubernetes: secrets, and a Kyverno policy against latest
 Create a secret without a YAML file in Git, and block bad images at admission.
@@ -520,6 +948,20 @@ EOF
 kubectl run bad --image=nginx:latest --restart=Never   # denied by the policy
 ```
 
+**Predict first.** Why create the secret from a command instead of a YAML file? <details><summary>Check your prediction</summary>So the secret value never sits in a file that could be committed to Git. Kyverno then blocks images using the latest tag. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Generate a random value.
+2. Create the secret.
+3. Apply a policy against latest.
+4. Test with a latest image.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl -n shop create secret generic db-secret --from-literal=password="$(openssl rand -base64 ___)"
+```
+<details><summary>Check the blanks</summary><code>24</code></details>
+
 ### Debug a distroless pod without adding a shell to the image
 Attach a temporary debug container instead of baking tools in.
 ```bash
@@ -527,6 +969,20 @@ kubectl -n shop debug -it pod/<api-pod> --image=busybox:1.36 --target=api   # ep
 kubectl -n shop get pod <api-pod> -o jsonpath='{.spec.containers[0].securityContext}'
 # in plain Docker: run the :debug distroless tag once, locally, never in production
 ```
+
+**Predict first.** Why attach a debug container instead of adding a shell to the image? <details><summary>Check your prediction</summary>The image stays minimal, and the temporary container shares the process namespace for the investigation only. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Start an ephemeral container.
+2. Target the app container.
+3. Investigate.
+4. Exit; the pod keeps its minimal image.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl -n shop debug -it pod/<api-pod> --image=busybox:1.36 --___=api
+```
+<details><summary>Check the blanks</summary><code>target</code></details>
 
 ## Try it
 ### Lab 1: Shrink and harden a Node container
@@ -761,6 +1217,27 @@ Goal: connect the running project idea (a small three-tier app: web UI, Node API
 - [x] Syft (an SBOM generator)
 - [ ] Docker Bench
 > An SBOM from Syft or Trivy lists every package and version, so you can query what is affected by a new vulnerability.
+
+### Recall (Docker): what is the difference between an image and a container?
+- [x] An image is the template, a container is a running instance
+- [ ] They are the same
+- [ ] A container is the file, an image is the process
+- [ ] An image runs only on Linux
+> Images are read-only templates and containers are running instances of them.
+
+### Recall (Docker): why is a mounted /var/run/docker.sock dangerous?
+- [x] It gives control of the Docker daemon, which is root on the host
+- [ ] It slows the host
+- [ ] It deletes images
+- [ ] It exposes DNS
+> Anyone who can talk to the daemon can start a privileged container.
+
+### Recall (Linux for DevOps): which Linux feature limits how much memory a process may use?
+- [x] cgroups
+- [ ] namespaces
+- [ ] chmod
+- [ ] cron
+> Cgroups limit resources; namespaces limit visibility.
 
 ## Cheat sheet
 | Command / term | What it does |

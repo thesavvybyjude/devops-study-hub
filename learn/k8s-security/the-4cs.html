@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>The shared attack surface and the 4Cs</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The cluster is a building. The API server is the front desk, etcd is the records room, nodes are the offices. Defend each layer: cloud, cluster, container and code.</p></div>
 <div class="lead"><p>Think of the cluster as a building. The <strong>API server</strong> is the front desk: every action goes through it. <strong>etcd</strong> is the vault holding all state, including Secrets. The <strong>kubelet</strong> on each node is the caretaker with a master key to that floor. If an attacker reaches the desk with a strong badge, the vault, or a node, the rest falls fast.</p>
-<p>The 4Cs layer your defence: <strong>Cloud</strong> (VPC, IAM, private API endpoint), <strong>Cluster</strong> (RBAC, admission, network policy), <strong>Container</strong> (non-root, minimal image, scanned), <strong>Code</strong> (no hardcoded secrets, dependency scanning). You cannot skip a layer because the others exist. Also remember <strong>shared responsibility</strong>: on EKS, AKS or GKE the provider secures the control plane, you secure workloads, RBAC and config.</p></div>
+<p>The 4Cs layer your defence: <strong>Cloud</strong> (VPC, IAM, private API endpoint), <strong>Cluster</strong> (RBAC, admission, network policy), <strong>Container</strong> (non-root, minimal image, scanned), <strong>Code</strong> (no hardcoded secrets, dependency scanning). You cannot skip a layer because the others exist. Also remember <strong>shared responsibility</strong>: on EKS, AKS or GKE the provider secures the control plane, you secure workloads, RBAC and config.</p>
+<!-- simple: The cluster is a building. The API server is the front desk, etcd is the records room, nodes are the offices. Defend each layer: cloud, cluster, container and code. -->
+<!-- deep: The 4Cs: Cloud, Cluster, Container, Code, each layer building on the one outside it. The API server and etcd are the crown jewels: everything goes through one and all state lives in the other. --></div>
 <p>Think of a cluster as an office building. The API server is the front desk, because every request goes through it. etcd is the vault behind the desk, and it holds all the cluster's state, Secrets included. Each node has a caretaker, the kubelet, who holds a master key for that floor. Good security does not rely on one locked door. It adds a lock at every layer.</p>
 <p>Kubernetes security people call those layers the <strong>4Cs</strong>:</p>
 <ul>
@@ -42,6 +45,7 @@
 </ul>
 <p>Each layer assumes the one inside it can fail. A leaked password in your code should not become a stolen cluster, because the layers around it still hold. You cannot skip a layer just because another one exists.</p>
 <p>Remember shared responsibility too. On EKS, AKS or GKE the provider secures the control plane. You still secure your workloads, your RBAC and your configuration. Use this idea whenever you plan a defence: ask which layer a mistake would land in, and which layer would catch it next.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The 4Cs: Cloud, Cluster, Container, Code, each layer building on the one outside it. The API server and etcd are the crown jewels: everything goes through one and all state lives in the other.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Cloud → Cluster → Container → Code. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Install the local toolkit on Ubuntu</h3><p>Use minikube (free, fits 16 GB RAM) for all hands-on work; avoid paid cloud clusters for practice.</p>
@@ -52,6 +56,16 @@ minikube start --driver=docker --cni=calico --cpus=2 --memory=4096
 kubectl get nodes                       # STATUS should be Ready
 kubectl -n kube-system get pods | grep calico   # confirm the CNI is running
 </code></pre>
+<p><strong>Predict first.</strong> Why use minikube for practice? <details><summary>Check your prediction</summary>It is free and fits a 16 GB laptop, avoiding paid cloud clusters. Not run here: no Docker.</details></p>
+<p><strong>Trace it.</strong>
+1. Install kubectl.
+2. Install minikube.
+3. Start.
+4. Check nodes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">minikube ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>start</code></details>
 <h2>Try it</h2><p>Run kubectl version --client and minikube version in a terminal. If both print a version, your practice toolkit is ready.</p>
 <h2>Exercise</h2><p>Name the missing layer of the 4Cs, the one between Cluster and Code.</p><pre tabindex="0"><code>Cloud, Cluster, ___, Code</code></pre><p class="hint">Hint: It is the packaged process that runs your app.</p>
 <p class="cta"><a class="btn" href="../../#k8s-security/the-4cs">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

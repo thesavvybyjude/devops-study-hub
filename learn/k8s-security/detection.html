@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">21. Kubernetes Security</a></nav>
 <article><h1>Detection: audit logs and runtime security</h1>
 <p class="meta">Module 21 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Prevention fails sometimes, so you also detect. Enable the <strong>audit log</strong> (an audit policy chooses what to record: who did what, when, to which object). Ship logs to Loki or ELK and alert on odd events such as a new ClusterRoleBinding, <code>exec</code> into a pod, or a Secret read from an unexpected identity. <strong>Falco</strong> (CNCF) watches syscalls at runtime and flags shells in containers or writes to sensitive paths. For stronger isolation, sandboxed runtimes (gVisor, Kata) add another wall between container and kernel.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Prevention sometimes fails, so keep records and a smoke alarm: audit logs for API actions and runtime tools for odd behaviour.</p></div>
+<div class="lead"><p>Prevention fails sometimes, so you also detect. Enable the <strong>audit log</strong> (an audit policy chooses what to record: who did what, when, to which object). Ship logs to Loki or ELK and alert on odd events such as a new ClusterRoleBinding, <code>exec</code> into a pod, or a Secret read from an unexpected identity. <strong>Falco</strong> (CNCF) watches syscalls at runtime and flags shells in containers or writes to sensitive paths. For stronger isolation, sandboxed runtimes (gVisor, Kata) add another wall between container and kernel.</p>
+<!-- simple: Prevention sometimes fails, so keep records and a smoke alarm: audit logs for API actions and runtime tools for odd behaviour. -->
+<!-- deep: An audit policy chooses what to record. Falco or similar watches syscalls. Ship logs off-cluster and alert on high-signal events like exec into pods or secret reads. --></div>
 <p>Locks do not make a building safe on their own. You also want cameras and an alarm, because prevention sometimes fails. In Kubernetes, the cameras are the <strong>audit log</strong> and the alarm is runtime security.</p>
 <p>The audit log records who did what, when, and to which object. An audit policy chooses how much detail to keep. Ship those logs to a place like Loki or ELK, then alert on events that should be rare:</p>
 <ul>
@@ -41,6 +44,7 @@
 <p><strong>Falco</strong>, a CNCF project, works inside the node. It watches system calls as they happen and flags a shell starting inside a container, or a write to a sensitive path. That catches problems that RBAC and admission could not see, because they only look at API calls.</p>
 <p>For stronger isolation, sandboxed runtimes such as gVisor and Kata Containers add one more wall between the container and the host kernel.</p>
 <p>A good habit is to write a short incident runbook before you need one. Include who gets paged, how to rotate credentials fast, and where the audit logs live.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>An audit policy chooses what to record. Falco or similar watches syscalls. Ship logs off-cluster and alert on high-signal events like exec into pods or secret reads.</p></div>
 <p class="flow"><b>The animation shows:</b> Unusual action → API server → Audit log → Loki / ELK → Pod → Falco → Alert. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Run kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail. Read the newest warnings and decide which one you would want an alert for.</p>
 <h2>Exercise</h2><p>Name the CNCF tool that watches syscalls at runtime and flags shells in containers.</p><pre tabindex="0"><code>tool: ___</code></pre><p class="hint">Hint: It is named after a bird of prey with sharp eyes.</p>

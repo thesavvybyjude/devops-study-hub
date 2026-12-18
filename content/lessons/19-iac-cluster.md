@@ -6,6 +6,7 @@ order: 19
 level: advanced
 time: 14h
 summary: Order three labelled machines with Terraform, prepare them with Ansible roles, build the cluster with one command sequence, ship an app from Git with Argo CD, and learn the deeper Terraform and Ansible features this needs.
+clear: true
 ---
 ## Overview
 In Module 22 you built a cluster by typing commands on three machines. In this project you build the same cluster from code, so it can be destroyed and rebuilt in minutes. Terraform creates the three labelled machines. Ansible roles prepare them, run `kubeadm`, join the workers and install the network. Argo CD then deploys an application from a Git repository. At the end you rebuild everything from scratch with one sequence of commands and clean up so you are not charged for idle machines.
@@ -13,6 +14,14 @@ In Module 22 you built a cluster by typing commands on three machines. In this p
 Along the way you learn the parts of Terraform and Ansible that real projects need beyond the basics: variables, outputs and modules, `moved` and `import` blocks, refresh-only plans and drift, handlers, check mode, roles, the order of variable precedence, and the `creates` guard that makes a command safe to run twice.
 
 You need an account with a cloud provider (the examples use Hetzner Cloud because it is cheap and simple, and everything transfers to AWS, Azure or DigitalOcean), or free local machines made with Multipass. You also need Terraform or OpenTofu, Ansible, `git`, an SSH key pair and a Git repository you can push to. Machines cost money while they exist, so delete them when you stop for the day.
+
+**You will be able to:**
+- Provision three labelled machines with Terraform and read plans, state and drift.
+- Turn manual node setup into idempotent Ansible roles with handlers and creates guards.
+- Build a Kubernetes cluster from code, and release an app from Git with Argo CD.
+- Rebuild and clean up everything, watching cost.
+
+**Before you start:** You have seen [Terraform](#terraform), [Ansible](#ansible) and the cluster steps done by hand ([Kubernetes by Hand](#k8s-by-hand)).
 
 ## Why it matters
 **Before:** a cluster built by hand is a pet. It works until it breaks, nobody remembers every step, and rebuilding takes a weekend.
@@ -42,38 +51,74 @@ Terraform answers "which machines exist". Ansible answers "what is on them". Arg
 ### Terraform providers, resources and the plan
 A **provider** is a plugin that talks to one API, such as `hcloud` for Hetzner or `aws` for Amazon. A **resource** block declares one thing you want to exist, such as a server. `terraform init` downloads providers. `terraform plan` compares your code with the state and prints what it would create, change or destroy. `terraform apply` does it. Always read the plan: it is your last chance to see a surprise.
 
+<!-- simple: A provider translates Terraform into one cloud's language. A resource block says 'I want this machine'. The plan shows the change before you commit to it. -->
+<!-- deep: A provider plugin (hcloud, aws) talks to one API. Resources declare objects, and <code>terraform plan</code> compares code, state and reality. Read the plan before every apply. -->
+
 ### State, drift and refresh-only plans
 Terraform keeps a **state** file that maps your code to real objects. If someone changes a machine in the cloud console, reality has **drifted** from the state. `terraform plan` shows the difference. A **refresh-only** plan (`terraform plan -refresh-only`) updates the state to match reality without changing anything real, which is how you accept a change you decided to keep. Store state in a remote backend with locking when more than one person works, and never commit it to Git because it can contain secrets.
+
+<!-- simple: State is Terraform's notebook. If someone changes a machine in the web console, the notebook is out of date. A refresh-only plan updates the notebook without touching anything. -->
+<!-- deep: Drift means reality differs from state. <code>terraform plan -refresh-only</code> shows and can accept real-world changes into state without changing infrastructure. -->
 
 ### Variables, outputs and modules
 **Variables** make code reusable: they have types, defaults and a `sensitive` flag for tokens. **Outputs** print or export values, such as the machines' IP addresses, so other tools can use them. A **module** is a folder of Terraform code that you call with arguments, so "three machines with these labels" becomes one block you can reuse. Keep modules small and give them clear inputs.
 
+<!-- simple: Variables are knobs, outputs are the results you pass on, and modules are reusable bundles. -->
+<!-- deep: Typed variables with <code>sensitive</code> for tokens, outputs such as machine IPs, and modules to avoid copy-paste. Outputs feed Ansible as JSON. -->
+
 ### Replacing, moving and importing resources
 Changing some arguments, such as the image, forces a **replacement**: destroy then create. Use `terraform apply -replace=ADDRESS` to force a rebuild of one resource on purpose. When you rename a resource in code, Terraform sees a delete and a create unless you add a **`moved` block** that says the old address is the new one. When a resource already exists outside Terraform, an **`import` block** brings it under management with no manual state editing. Both are code you can review in a pull request.
+
+<!-- simple: Some changes cannot be done in place, so the machine must be rebuilt. You can force that, rename things without rebuilding, or adopt something that already exists. -->
+<!-- deep: Some argument changes force replacement. <code>apply -replace=ADDRESS</code> forces it, <code>moved</code> blocks rename addresses safely and <code>import</code> adopts existing objects. -->
 
 ### Ansible inventory, modules and playbooks
 An **inventory** lists the machines and groups them. A **module** does one job idempotently, such as `apt`, `copy`, `service` or `command`. A **playbook** is a YAML file that says which modules to run on which hosts in what order. Ansible connects over SSH and needs nothing installed on the machines except Python.
 
+<!-- simple: The inventory lists machines. Modules do single jobs safely. A playbook strings them together for the machines. -->
+<!-- deep: Inventory groups hosts, modules (<code>apt</code>, <code>copy</code>, <code>service</code>, <code>command</code>) are idempotent where they declare state, and playbooks list plays and tasks. -->
+
 ### Idempotence and the `creates` guard
 An operation is **idempotent** if running it twice gives the same result as running it once. Most modules are: `apt: name=containerd state=present` does nothing the second time. The `command` and `shell` modules are not, so you guard them. `creates: /etc/kubernetes/admin.conf` skips `kubeadm init` if the file already exists, and `removes:` does the reverse. Without a guard, a rerun would try to initialise a cluster that already exists.
+
+<!-- simple: Idempotent means doing it twice is the same as doing it once. For a command that is not, a guard such as 'only if this file is missing' makes it safe. -->
+<!-- deep: Most modules are idempotent. <code>command</code> is not, unless you add <code>creates:</code> or a condition. Cluster initialisation must run once, so guard it. -->
 
 ### Handlers, check mode and diff
 A **handler** is a task that runs only when another task reports a change, and only once at the end of the play: "restart containerd, but only if the config file changed". **Check mode** (`--check`) shows what would change without changing it, and `--diff` shows file differences. Together they are your plan for Ansible. Not every module supports check mode, so read the output with care.
 
+<!-- simple: A handler is a 'do this afterwards, only if something changed' task. Check mode and diff let you preview a run. -->
+<!-- deep: Handlers run once at the end if notified. <code>--check --diff</code> previews changes. Restart a service only when its config changed. -->
+
 ### Roles and variable precedence
 A **role** is a folder with a standard layout (`tasks`, `handlers`, `templates`, `defaults`, `vars`, `files`) that packages one job, so a playbook is a short list of roles. Variables can come from many places. From weakest to strongest, the main ones are: role defaults, inventory variables, play variables, role vars and finally extra variables on the command line with `-e`, which always win. Put sensible defaults in `defaults/main.yml` so users can override them, and keep `vars/main.yml` for values that should not change.
+
+<!-- simple: A role is a tidy folder for one job. Where the same setting appears in several places, the stronger place wins. -->
+<!-- deep: Roles have <code>tasks</code>, <code>handlers</code>, <code>templates</code>, <code>defaults</code> and <code>vars</code>. Defaults are weakest, and <code>-e</code> extra vars beat role defaults. -->
 
 ### From VMs to a cluster, once by hand and then as roles
 Do each step once by hand first, so you understand it, then turn it into tasks. The sequence is: prepare nodes (swap, modules, sysctl), install containerd, install the Kubernetes packages, `kubeadm init` on the control plane with a `creates` guard, fetch the join command, `kubeadm join` on workers with a `creates` guard on `kubelet.conf`, install Cilium, and copy the kubeconfig to your laptop.
 
+<!-- simple: Do each step by hand once so you understand it, then write it as roles. That is the order a cluster is built in. -->
+<!-- deep: Prepare nodes (swap off, kernel modules, sysctl), install containerd and Kubernetes packages, initialise the control plane, join workers, add the network plugin. -->
+
 ### Releasing an app from Git with Argo CD
 **Argo CD** runs in the cluster and watches a Git repository. An **Application** object says "this repository path should be deployed to this namespace". If the cluster differs from Git, Argo CD shows it as out of sync, and with automated sync it fixes it. To release, you change a version in Git and merge. To roll back, you revert the commit. This is the pull model: the cluster pulls its desired state, so your laptop and your CI system never need cluster admin credentials.
+
+<!-- simple: Argo CD sits in the cluster and watches a Git folder. Change Git and the app changes. Revert Git and it rolls back. -->
+<!-- deep: An <code>Application</code> points at a repo path and a destination namespace, with automated sync, prune and self-heal. A release is a commit. -->
 
 ### Certificate lifetimes, version skew and upgrades, as code
 The upgrade steps from Module 22 become an Ansible playbook that works through the nodes with `serial: 1`, drains, upgrades, restarts the kubelet and uncordons. Put the target version in one variable. Run `kubeadm certs check-expiration` as a task and fail the play if a certificate has less than thirty days left.
 
+<!-- simple: Upgrades are the same careful steps, one node at a time, written as a playbook. Certificates have lifetimes and versions can only differ by so much. -->
+<!-- deep: A playbook with <code>serial: 1</code> drains, upgrades and uncordons each node. Respect version skew limits between control plane and kubelets, and renew certificates before they expire. -->
+
 ### Cost and cleanup
 Cloud machines bill by the hour. `terraform destroy` removes everything Terraform created, and you must check the provider console for anything left, such as volumes, IPs and snapshots. Put a calendar reminder to destroy lab clusters, and set a billing alert. The cleanup is part of the project, not an afterthought.
+
+<!-- simple: Cloud machines bill by the hour. Destroy what you built, then check the console for anything left over. -->
+<!-- deep: <code>terraform destroy</code> removes what Terraform created. Check the provider console for leftover volumes, IPs and snapshots, and set a budget alert. -->
 
 ## Commands and examples
 Files are shown with their names in the first line as a comment. Put them in a repository with a `terraform/` and an `ansible/` folder.
@@ -142,6 +187,22 @@ output "nodes" {
 }
 ```
 
+**Predict first.** How many machines does this create, and what lets Ansible find them? <details><summary>Check your prediction</summary>Three, each with labels, and an output Ansible can read. Not run here: it needs a Hetzner account and token.</details>
+
+**Trace it.**
+1. Declare variables for token and key.
+2. Declare the servers with labels.
+3. Output the IPs.
+4. Plan and apply.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+resource "hcloud_server" "node" {
+  ___ = 3
+}
+```
+<details><summary>Check the blanks</summary><code>count</code> (or a for_each over names)</details>
+
 ### Run Terraform safely
 Keep the token in an environment variable, read the plan and save outputs as JSON.
 
@@ -156,6 +217,21 @@ terraform plan -out tfplan
 terraform apply tfplan
 terraform output -json nodes > ../ansible/nodes.json
 ```
+
+**Predict first.** Where should the token live? <details><summary>Check your prediction</summary>In an environment variable (<code>TF_VAR_hcloud_token</code>), never in code. Not run here: needs an account.</details>
+
+**Trace it.**
+1. Export the token.
+2. Run plan.
+3. Read it.
+4. Apply and save outputs as JSON.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+export TF_VAR_hcloud_token="..."
+terraform output -___ > outputs.json
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### Handle drift, replace, move and import
 Four small tools you will meet in every project.
@@ -182,6 +258,20 @@ import {
 }
 ```
 
+**Predict first.** What does <code>plan -refresh-only</code> change in the real world? <details><summary>Check your prediction</summary>Nothing. It only updates state to match reality. Not run here: needs state.</details>
+
+**Trace it.**
+1. Refresh-only plan.
+2. Accept.
+3. Force a replacement.
+4. Move or import.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform apply -___ aws_instance.web
+```
+<details><summary>Check the blanks</summary><code>replace</code> (as <code>-replace=ADDRESS</code>)</details>
+
 ### Ansible: inventory from Terraform's output
 A small script turns the JSON output into an inventory, so there is only one source of truth.
 
@@ -207,6 +297,20 @@ cd ansible
 ansible -i inventory.py all -m ping
 ansible-inventory -i inventory.py --graph
 ```
+
+**Predict first.** Why generate the inventory from Terraform's output? <details><summary>Check your prediction</summary>One source of truth, no copy-paste of IPs. I have not run this script here; it reads the JSON output and prints an inventory.</details>
+
+**Trace it.**
+1. Read the JSON.
+2. Build groups.
+3. Print inventory JSON.
+4. Use with -i.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+inventory = {"k8s": {"hosts": ips}, "_meta": {"___": {}}}
+```
+<details><summary>Check the blanks</summary><code>hostvars</code></details>
 
 ### Role: prepare the nodes
 The role has defaults you can override, a task file and a handler that restarts containerd only when its config changed.
@@ -251,6 +355,20 @@ k8s_minor: "v1.34"
     - { key: net.ipv4.ip_forward, value: "1" }
 ```
 
+**Predict first.** When does the containerd restart handler run? <details><summary>Check your prediction</summary>Only when the config task reports a change. Not run here: needs machines.</details>
+
+**Trace it.**
+1. Turn swap off.
+2. Load modules.
+3. Set sysctl.
+4. Notify the handler on changes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+notify: ___ containerd
+```
+<details><summary>Check the blanks</summary><code>restart</code></details>
+
 ### Role: containerd and the Kubernetes packages
 A handler restarts containerd only when its config file changes.
 
@@ -287,6 +405,23 @@ A handler restarts containerd only when its config file changes.
     state: restarted
 ```
 
+**Predict first.** Why restart containerd with a handler rather than a task? <details><summary>Check your prediction</summary>A task would restart it every run, while a handler only runs when the config changed. Not run here: needs machines.</details>
+
+**Trace it.**
+1. Install containerd.
+2. Write config.
+3. Notify.
+4. Restart once at the end.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+handlers:
+  - name: restart containerd
+    ansible.builtin.service:
+      state: ___
+```
+<details><summary>Check the blanks</summary><code>restarted</code></details>
+
 ### Role: control plane with a creates guard
 The `creates` argument makes the task safe to run again.
 
@@ -317,6 +452,21 @@ The `creates` argument makes the task safe to run again.
     flat: true
 ```
 
+**Predict first.** What does <code>creates</code> do? <details><summary>Check your prediction</summary>It skips the command if the named file already exists, so init runs only once. Not run here: needs a control plane node.</details>
+
+**Trace it.**
+1. Check the guard file.
+2. Run kubeadm init if missing.
+3. Skip next time.
+4. Copy kubeconfig.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+args:
+  ___: /etc/kubernetes/admin.conf
+```
+<details><summary>Check the blanks</summary><code>creates</code></details>
+
 ### Role: workers join once
 Each worker reads the join command from the control plane's facts.
 
@@ -327,6 +477,21 @@ Each worker reads the join command from the control plane's facts.
   args:
     creates: /etc/kubernetes/kubelet.conf
 ```
+
+**Predict first.** Where do workers get the join command? <details><summary>Check your prediction</summary>From the control plane's facts, then run it once with a guard. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Read the join command.
+2. Run it on workers.
+3. Guard with creates.
+4. Check nodes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+args:
+  creates: /etc/kubernetes/___.conf
+```
+<details><summary>Check the blanks</summary><code>kubelet</code></details>
 
 ### The playbook and variable precedence
 One playbook lists the roles in order. The `-e` flag shows that command-line variables beat role defaults.
@@ -359,6 +524,20 @@ ansible-playbook -i inventory.py site.yml -e k8s_minor=v1.35   # beats role defa
 ansible-playbook -i inventory.py site.yml                       # second run: mostly "ok", no "changed"
 ```
 
+**Predict first.** Which wins, a role default or <code>-e</code> on the command line? <details><summary>Check your prediction</summary>The <code>-e</code> extra variable. Not run here: needs machines.</details>
+
+**Trace it.**
+1. List roles in order.
+2. Set a default.
+3. Override with -e.
+4. Observe the result.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ansible-playbook site.yml -e ___=1.31
+```
+<details><summary>Check the blanks</summary><code>k8s_version</code> (any variable name)</details>
+
 ### Install Cilium and Argo CD
 Run these from your laptop with the kubeconfig that Ansible copied.
 
@@ -372,6 +551,20 @@ kubectl -n argocd rollout status deploy/argocd-server
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl -n argocd port-forward svc/argocd-server 8443:443
 ```
+
+**Predict first.** What does <code>cilium status --wait</code> wait for? <details><summary>Check your prediction</summary>The network plugin pods to become ready. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Use the kubeconfig.
+2. Install Cilium.
+3. Wait.
+4. Install Argo CD.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+export KUBECONFIG=$PWD/___
+```
+<details><summary>Check the blanks</summary><code>kubeconfig-cp1</code></details>
 
 ### Release an app from Git
 An Argo CD Application points at a folder in your repository. Change the image tag in Git to release, revert to roll back.
@@ -400,6 +593,21 @@ spec:
       - CreateNamespace=true
 ```
 
+**Predict first.** How do you release and roll back? <details><summary>Check your prediction</summary>Change the image tag in Git to release, revert the commit to roll back. Not run here: needs a cluster.</details>
+
+**Trace it.**
+1. Edit the tag.
+2. Commit.
+3. Argo CD syncs.
+4. Revert to undo.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+syncPolicy:
+  automated: { prune: true, selfHeal: ___ }
+```
+<details><summary>Check the blanks</summary><code>true</code></details>
+
 ### Rebuild everything and clean up
 One sequence from nothing to a running app, and one to remove it all.
 
@@ -414,6 +622,20 @@ cd ../terraform && terraform destroy
 terraform state list      # should print nothing
 ```
 
+**Predict first.** What do you check after destroy? <details><summary>Check your prediction</summary>The provider console for leftover volumes or IPs, since they can still cost money. Not run here: needs an account.</details>
+
+**Trace it.**
+1. Apply everything.
+2. Use the app.
+3. Destroy.
+4. Check the console.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___ -auto-approve
+```
+<details><summary>Check the blanks</summary><code>destroy</code></details>
+
 ### Local alternative with Multipass
 No cloud account? Three local virtual machines work with the same Ansible roles. Use `ansible_user: ubuntu` and each machine's IP from `multipass list`.
 
@@ -425,6 +647,20 @@ multipass list
 multipass exec cp1 -- sudo mkdir -p /root/.ssh
 multipass delete cp1 worker1 worker2 && multipass purge
 ```
+
+**Predict first.** What do local VMs change in the Ansible setup? <details><summary>Check your prediction</summary>Only the inventory (user and IPs); the same roles run. Not run here: needs Multipass.</details>
+
+**Trace it.**
+1. Launch three VMs.
+2. Get their IPs.
+3. Write the inventory.
+4. Run the playbook.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+multipass ___ --name cp1
+```
+<details><summary>Check the blanks</summary><code>launch</code></details>
 
 ## Try it
 ### Lab 1: Three machines from code
@@ -606,6 +842,27 @@ Goal: leave nothing that bills.
 - [ ] Only stop the servers
 - [ ] Delete the Git repository
 > Stopped servers and orphaned volumes or IPs can still cost money, so destroy and then verify.
+
+### Recall (Terraform): what does terraform plan show?
+- [x] The changes that apply would make
+- [ ] The state file
+- [ ] Logs
+- [ ] Passwords
+> Plan compares code, state and reality.
+
+### Recall (Ansible): why guard a command with creates?
+- [x] To make it safe to run twice
+- [ ] To make it faster
+- [ ] To hide output
+- [ ] To use sudo
+> The guard skips the command if its result already exists.
+
+### Recall (Releases and GitOps): how do you roll back in GitOps?
+- [x] Revert the Git commit
+- [ ] Edit the cluster
+- [ ] Reboot
+- [ ] Delete the repo
+> Git is the source of truth.
 
 ## Cheat sheet
 | Command / term | What it does |

@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">9. Container Security</a></nav>
 <article><h1>Resource limits (cgroups)</h1>
 <p class="meta">Module 9 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Docker sets <strong>no limits by default</strong>; a value of 0 in <code>docker inspect</code> means unlimited. One runaway or malicious container can eat all RAM or fork until the host dies. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (fork-bomb protection) for every container, and in Kubernetes set <code>requests</code> and <code>limits</code> plus a <code>ResourceQuota</code> and <code>LimitRange</code> per namespace. Limits turn "the whole server died" into "one container was OOM-killed and restarted".</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Without limits, one noisy tenant can use all the electricity. Cgroups set the cap on memory, CPU and number of processes.</p></div>
+<div class="lead"><p>Docker sets <strong>no limits by default</strong>; a value of 0 in <code>docker inspect</code> means unlimited. One runaway or malicious container can eat all RAM or fork until the host dies. Set <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (fork-bomb protection) for every container, and in Kubernetes set <code>requests</code> and <code>limits</code> plus a <code>ResourceQuota</code> and <code>LimitRange</code> per namespace. Limits turn "the whole server died" into "one container was OOM-killed and restarted".</p>
+<!-- simple: Without limits, one noisy tenant can use all the electricity. Cgroups set the cap on memory, CPU and number of processes. -->
+<!-- deep: Docker sets no limits by default. Use <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (stops fork bombs). In Kubernetes use requests and limits and ResourceQuotas. --></div>
 <p>Picture a shared flat with one kitchen and no rules. One housemate cooks all night, uses all the gas and nobody else can eat. A budget per person keeps the peace.</p>
 <p>Docker sets <strong>no limits by default</strong>. In <code>docker inspect</code>, a value of 0 means unlimited. A single runaway or malicious container can use all the memory, burn every CPU core or fork processes until the host stops responding.</p>
 <p>Set three limits on every container:</p>
@@ -59,6 +62,7 @@
 <p>In Kubernetes, give each container <code>requests</code> and <code>limits</code>, and add a <code>ResourceQuota</code> and a <code>LimitRange</code> to every namespace.</p>
 <p>The benefit is simple. A limit changes the story from "the whole server died" to "one container was killed for using too much memory and was restarted". That is a small, boring incident, which is exactly what you want.</p>
 <p>Choose limits from real measurements: run the app, watch <code>docker stats</code>, and then set the limit a little above normal peak use.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Docker sets no limits by default. Use <code>--memory</code>, <code>--cpus</code> and <code>--pids-limit</code> (stops fork bombs). In Kubernetes use requests and limits and ResourceQuotas.</p></div>
 <p class="flow"><b>The animation shows:</b> Healthy app → Runaway app → Memory limit → Host. Open the interactive page to watch it move.</p>
 <h2>Try it</h2><p>Run <code>docker run -d --name lim --memory 128m --cpus 0.5 --pids-limit 50 nginx:1.27</code>, then <code>docker stats --no-stream lim</code>. The MEM USAGE / LIMIT column should show a limit of 128MiB.</p>
 <h2>Exercise</h2><p>Limit a container to at most 100 processes to stop fork bombs.</p><pre tabindex="0"><code>docker run -d ___ 100 nginx:1.27</code></pre><p class="hint">Hint: The name says what is limited: process IDs.</p>

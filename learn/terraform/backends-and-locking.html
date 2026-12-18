@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">17. Terraform &amp; Infrastructure as Code</a></nav>
 <article><h1>Backends, locking and environments</h1>
 <p class="meta">Module 17 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A backend decides where state lives. Local is fine for learning. For teams use a remote backend (S3, Azure Storage, GCS, HCP Terraform, a Postgres or Kubernetes backend) that gives sharing, encryption, versioning and <strong>locking</strong> so two applies cannot run at once. For S3, Terraform 1.10+ supports native locking with <code>use_lockfile = true</code>; the older DynamoDB lock table still works but is deprecated. Backend blocks cannot use variables, so pass values with <code>terraform init -backend-config=...</code>. Isolate state per environment and per component (dev, stage, prod, network, app): a smaller blast radius means a mistake cannot take down everything. Two patterns: separate folders or separate backend keys per environment (explicit, recommended), or <strong>workspaces</strong> (<code>terraform workspace</code>), which share one config with separate state files and are easy to forget which one you are in.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Local state is fine for learning. A team needs one shared notebook with a lock so two people do not write at once.</p></div>
+<div class="lead"><p>A backend decides where state lives. Local is fine for learning. For teams use a remote backend (S3, Azure Storage, GCS, HCP Terraform, a Postgres or Kubernetes backend) that gives sharing, encryption, versioning and <strong>locking</strong> so two applies cannot run at once. For S3, Terraform 1.10+ supports native locking with <code>use_lockfile = true</code>; the older DynamoDB lock table still works but is deprecated. Backend blocks cannot use variables, so pass values with <code>terraform init -backend-config=...</code>. Isolate state per environment and per component (dev, stage, prod, network, app): a smaller blast radius means a mistake cannot take down everything. Two patterns: separate folders or separate backend keys per environment (explicit, recommended), or <strong>workspaces</strong> (<code>terraform workspace</code>), which share one config with separate state files and are easy to forget which one you are in.</p>
+<!-- simple: Local state is fine for learning. A team needs one shared notebook with a lock so two people do not write at once. -->
+<!-- deep: Remote backends (S3, Azure Storage, GCS, HCP Terraform) give shared state, locking, versioning and encryption. Separate states per environment limit blast radius. --></div>
 <p>Imagine a shared document that only one person may edit at a time. A backend is where the document lives, and the lock is the sign that says "someone is editing".</p>
 <p>A backend decides where state is stored. Local is fine for learning. Teams use a remote backend such as S3, Azure Storage, GCS or HCP Terraform, which gives sharing, encryption, versioning and <strong>locking</strong>, so two applies cannot run at once. For S3 with Terraform 1.10 or newer, turn on native locking with <code>use_lockfile = true</code>. The older DynamoDB lock table still works but is deprecated.</p>
 <p>Backend blocks cannot read variables. Pass values at init time with <code>terraform init -backend-config=...</code>.</p>
 <p>Keep state small and separate: one per environment and per component, such as dev, stage, prod, network and app. A smaller blast radius means one mistake cannot take everything down.</p>
 <p>You have two ways to separate environments. Separate folders or backend keys are explicit and recommended. <strong>Workspaces</strong> share one config with separate state files, which is handy but easy to misuse because you can forget which workspace is selected.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Remote backends (S3, Azure Storage, GCS, HCP Terraform) give shared state, locking, versioning and encryption. Separate states per environment limit blast radius.</p></div>
 <p class="flow"><b>The animation shows:</b> Ana → Ben → State lock → S3 state. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Remote backend on AWS S3 with native locking</h3><p>Do this once per team; create the bucket first (enable versioning and encryption).</p>
@@ -52,6 +56,18 @@
 <pre tabindex="0"><code class="language-bash">terraform init -migrate-state                    # copies local state into the new backend
 terraform init -backend-config=&quot;key=stage/network/terraform.tfstate&quot;   # per-env override
 </code></pre>
+<p><strong>Predict first.</strong> What does native locking in the S3 backend protect against? <details><summary>Check your prediction</summary>Two people applying at once and corrupting state. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Create the bucket.
+2. Enable versioning and encryption.
+3. Configure the backend.
+4. Run init.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">backend &quot;s3&quot; {
+  use_lockfile = ___
+}
+</code></pre>
+<details><summary>Check the blanks</summary><code>true</code></details>
 <h2>Try it</h2><p>After an apply in your local lab, run <code>ls</code>. You will see <code>terraform.tfstate</code> in the folder, which proves you are using the local backend.</p>
 <h2>Exercise</h2><p>Turn on S3 native state locking (Terraform 1.10+).</p><pre tabindex="0"><code>use_lockfile = ___</code></pre><p class="hint">Hint: A boolean, not a table name.</p>
 <p class="cta"><a class="btn" href="../../#terraform/backends-and-locking">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

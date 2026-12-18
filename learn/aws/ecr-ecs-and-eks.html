@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>Containers on AWS: ECR, ECS, Fargate, EKS</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>ECR</strong> is the private Docker registry (the AWS Docker Hub). <strong>ECS</strong> is AWS's own orchestrator: a task definition describes containers, a service keeps N copies running. <strong>Fargate</strong> runs ECS (or EKS) tasks without you managing servers and bills per second for vCPU and memory. <strong>EKS</strong> is managed Kubernetes: AWS runs the control plane (about 0.10 USD/hour just for that), and you run nodes yourself, on managed node groups, with Fargate, or with <strong>EKS Auto Mode</strong> where nodes appear on demand. If you know Kubernetes, EKS adds mainly IAM, networking and load-balancer integration. ECS is simpler but AWS-only; EKS is portable but more work. Security groups and IAM roles attach at the task level in ECS.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>ECR is the image shelf, ECS and EKS are the managers that run containers, and Fargate means you do not manage the machines under them.</p></div>
+<div class="lead"><p><strong>ECR</strong> is the private Docker registry (the AWS Docker Hub). <strong>ECS</strong> is AWS's own orchestrator: a task definition describes containers, a service keeps N copies running. <strong>Fargate</strong> runs ECS (or EKS) tasks without you managing servers and bills per second for vCPU and memory. <strong>EKS</strong> is managed Kubernetes: AWS runs the control plane (about 0.10 USD/hour just for that), and you run nodes yourself, on managed node groups, with Fargate, or with <strong>EKS Auto Mode</strong> where nodes appear on demand. If you know Kubernetes, EKS adds mainly IAM, networking and load-balancer integration. ECS is simpler but AWS-only; EKS is portable but more work. Security groups and IAM roles attach at the task level in ECS.</p>
+<!-- simple: ECR is the image shelf, ECS and EKS are the managers that run containers, and Fargate means you do not manage the machines under them. -->
+<!-- deep: ECR stores images, ECS runs task definitions on EC2 or Fargate, and EKS is managed Kubernetes. Choose ECS for simplicity on AWS, EKS for Kubernetes portability. --></div>
 <p>Think of a shipping port. ECR is the warehouse that stores your sealed containers. ECS or EKS is the crane operator who decides where each container is placed and keeps the right number running. Fargate is a service that supplies the ground and the crane, so you never maintain either.</p>
 <p><strong>ECR</strong> is the private Docker registry, a bit like Docker Hub that only you can see. You log in with a token from the CLI that lasts 12 hours, so no password is stored.</p>
 <p><strong>ECS</strong> is AWS's own orchestrator. A task definition describes your containers and a service keeps N copies running. <strong>Fargate</strong> runs ECS or EKS tasks with no servers for you to manage and bills per second for vCPU and memory.</p>
 <p><strong>EKS</strong> is managed Kubernetes. AWS runs the control plane, which costs about 0.10 USD per hour on its own. You supply nodes through managed node groups, Fargate, or <strong>EKS Auto Mode</strong>, where nodes appear on demand.</p>
 <p>Choose ECS when you want simple and AWS-only. Choose EKS when you already know Kubernetes or need a portable setup. Either way, tear down EKS clusters after a lab, because that hourly charge keeps running.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>ECR stores images, ECS runs task definitions on EC2 or Fargate, and EKS is managed Kubernetes. Choose ECS for simplicity on AWS, EKS for Kubernetes portability.</p></div>
 <p class="flow"><b>The animation shows:</b> Dockerfile → myapp:1.0 → Login token → ECR repo → ECS or EKS. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Push a Docker image to ECR</h3><p>ECR is a private registry. Login uses a 12-hour token from the CLI, so no password is stored.</p>
@@ -48,6 +52,16 @@ docker build -t myapp:1.0 .
 docker tag myapp:1.0 $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0   # tag must include the registry host
 docker push $ACCOUNT.dkr.ecr.$REGION.amazonaws.com/myapp:1.0
 </code></pre>
+<p><strong>Predict first.</strong> Why is no password stored when logging in to ECR? <details><summary>Check your prediction</summary>The CLI gets a 12-hour token and pipes it to docker login. Not run here: needs Docker and an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Get a login password.
+2. Log in.
+3. Tag the image.
+4. Push.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ecr get-login-___ --region $REGION | docker login --username AWS --password-stdin ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>password</code></details>
 <h3>Connect kubectl to EKS</h3><p>Once an EKS cluster exists (for example from the Terraform EKS module), this writes the kubeconfig entry.</p>
 <pre tabindex="0"><code class="language-bash">aws eks update-kubeconfig --name journey-eks --region us-east-1
 kubectl get nodes                      # with EKS Auto Mode this can be empty until pods are scheduled
@@ -55,6 +69,16 @@ kubectl create deployment nginx --image=nginx
 kubectl get pods -w                    # first pod can take around 2 minutes while a node is created
 # teardown matters: terraform destroy, EKS control plane bills about 0.10 USD per hour
 </code></pre>
+<p><strong>Predict first.</strong> What does this command change on your machine? <details><summary>Check your prediction</summary>It writes a kubeconfig entry so kubectl can talk to the cluster. Not run here: needs an EKS cluster.</details></p>
+<p><strong>Trace it.</strong>
+1. Cluster exists.
+2. Update kubeconfig.
+3. Run kubectl get nodes.
+4. Check context.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws eks update-___ --name demo
+</code></pre>
+<details><summary>Check the blanks</summary><code>kubeconfig</code></details>
 <h2>Try it</h2><p>Create an ECR repository with <code>aws ecr create-repository --repository-name myapp</code>. It worked if <code>aws ecr describe-repositories</code> lists it. Delete it with <code>aws ecr delete-repository --repository-name myapp --force</code> when done.</p>
 <h2>Exercise</h2><p>Finish the Docker login that uses the ECR token. The user name is fixed.</p><pre tabindex="0"><code>aws ecr get-login-password --region $REGION | docker login --username ___ --password-stdin $ACCOUNT.dkr.ecr.$REGION.amazonaws.com</code></pre><p class="hint">Hint: It is the name of the cloud itself, in capitals.</p>
 <p class="cta"><a class="btn" href="../../#aws/ecr-ecs-and-eks">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

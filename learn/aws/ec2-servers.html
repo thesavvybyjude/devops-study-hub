@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">15. AWS for DevOps</a></nav>
 <article><h1>EC2: servers, AMIs, EBS and user data</h1>
 <p class="meta">Module 15 of 74 · beginner → intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p><strong>EC2</strong> rents virtual servers. You choose an <strong>AMI</strong> (the OS image: Ubuntu, Amazon Linux 2023), an <strong>instance type</strong> (family and size, such as t3.micro for burstable general use, c for compute, r for memory), a key pair or, better, SSM access, a security group and storage. <strong>EBS</strong> volumes are network disks that survive a stop; the root volume is deleted on terminate by default. <strong>User data</strong> is a script that runs once at first boot, which is how you bootstrap Docker without logging in. <strong>Stop</strong> halts compute billing but keeps the disk (still billed) and the instance can restart; <strong>terminate</strong> deletes it for good. Public IPs change on stop/start unless you attach an Elastic IP. Default login users: <code>ubuntu</code> on Ubuntu, <code>ec2-user</code> on Amazon Linux (which uses <code>dnf</code>, not the old <code>yum</code> of Amazon Linux 1).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>EC2 rents a virtual computer. The AMI is the disk image to start from, the instance type is the size, EBS is the disk, and user data is a script that runs on first boot.</p></div>
+<div class="lead"><p><strong>EC2</strong> rents virtual servers. You choose an <strong>AMI</strong> (the OS image: Ubuntu, Amazon Linux 2023), an <strong>instance type</strong> (family and size, such as t3.micro for burstable general use, c for compute, r for memory), a key pair or, better, SSM access, a security group and storage. <strong>EBS</strong> volumes are network disks that survive a stop; the root volume is deleted on terminate by default. <strong>User data</strong> is a script that runs once at first boot, which is how you bootstrap Docker without logging in. <strong>Stop</strong> halts compute billing but keeps the disk (still billed) and the instance can restart; <strong>terminate</strong> deletes it for good. Public IPs change on stop/start unless you attach an Elastic IP. Default login users: <code>ubuntu</code> on Ubuntu, <code>ec2-user</code> on Amazon Linux (which uses <code>dnf</code>, not the old <code>yum</code> of Amazon Linux 1).</p>
+<!-- simple: EC2 rents a virtual computer. The AMI is the disk image to start from, the instance type is the size, EBS is the disk, and user data is a script that runs on first boot. -->
+<!-- deep: Choose AMI, instance family and size, key or SSM access, security group and storage. User data runs at first boot. Stopping saves compute cost but EBS still bills, and terminating deletes. --></div>
 <p>Renting an EC2 instance is like hiring a furnished flat by the hour. The AMI is the furniture package, the instance type is the size of the flat, and the disk is the cupboard space that stays put when you step out.</p>
 <p>For each server you choose:</p>
 <ul>
@@ -42,6 +45,7 @@
 <p><strong>EBS</strong> volumes are network disks. They survive a stop, but the root volume is deleted on terminate by default. <strong>User data</strong> is a script that runs once at first boot, which is how you install Docker without ever logging in.</p>
 <p>Know the difference between stopping and terminating. <strong>Stop</strong> ends compute billing, but the disk is still billed and the instance can start again, usually with a new public IP unless you attach an Elastic IP. <strong>Terminate</strong> deletes it for good.</p>
 <p>The default login is <code>ubuntu</code> on Ubuntu and <code>ec2-user</code> on Amazon Linux. If SSH says permission denied, the wrong user name is the first thing to check.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Choose AMI, instance family and size, key or SSM access, security group and storage. User data runs at first boot. Stopping saves compute cost but EBS still bills, and terminating deletes.</p></div>
 <p class="flow"><b>The animation shows:</b> Ubuntu AMI → EC2 t3.micro → User data → SSM session → You. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Launch an Ubuntu EC2 instance with Docker via user data</h3><p>Look up the current Ubuntu AMI from the public SSM parameter instead of hard-coding an ID.</p>
@@ -62,12 +66,32 @@ aws ec2 run-instances --image-id &quot;$AMI&quot; --instance-type t3.micro --key
   --metadata-options HttpTokens=required \
   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lab-web}]'
 </code></pre>
+<p><strong>Predict first.</strong> Why look up the AMI via an SSM parameter? <details><summary>Check your prediction</summary>AMI IDs change per region and over time, so hard-coding one goes stale. Not run here: needs an account.</details></p>
+<p><strong>Trace it.</strong>
+1. Look up the AMI.
+2. Write user data.
+3. Run instances.
+4. Wait until running.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ssm get-parameter --name ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>/aws/service/canonical/ubuntu/server/...</code> (the public parameter path)</details>
 <h3>Connect: SSH, then SSM Session Manager</h3><p>SSH needs the key and the right user; the <code>chmod</code> avoids "UNPROTECTED PRIVATE KEY FILE". Session Manager needs no open port or key, only an instance role with <code>AmazonSSMManagedInstanceCore</code> and the Session Manager plugin installed locally.</p>
 <pre tabindex="0"><code class="language-bash">ssh -i lab-key.pem ubuntu@&lt;public-ip&gt;          # Ubuntu AMI user is ubuntu (Amazon Linux: ec2-user)
 ssh -vvv -i lab-key.pem ubuntu@&lt;public-ip&gt;     # verbose output when it fails
 aws ssm start-session --target i-0123456789abcdef0   # shell with port 22 closed
 aws ec2 describe-instance-status --instance-ids i-0123456789abcdef0   # wait for 2/2 checks
 </code></pre>
+<p><strong>Predict first.</strong> What advantage does Session Manager have over SSH? <details><summary>Check your prediction</summary>No open port and no key to manage; access is logged and controlled by IAM. Not run here: needs an instance.</details></p>
+<p><strong>Trace it.</strong>
+1. chmod the key.
+2. SSH as the right user.
+3. Or use SSM.
+4. Prefer SSM.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">chmod ___ key.pem
+</code></pre>
+<details><summary>Check the blanks</summary><code>400</code></details>
 <h3>Stop, start, terminate</h3><p>Stopping saves compute cost, terminating ends everything. Clean up when a lab is done.</p>
 <pre tabindex="0"><code class="language-bash">aws ec2 stop-instances --instance-ids i-0123456789abcdef0
 aws ec2 start-instances --instance-ids i-0123456789abcdef0   # public IP will change
@@ -75,6 +99,16 @@ aws ec2 terminate-instances --instance-ids i-0123456789abcdef0
 aws ec2 describe-volumes --filters Name=status,Values=available \
   --query 'Volumes[].VolumeId'               # unattached EBS volumes still cost money
 </code></pre>
+<p><strong>Predict first.</strong> What is the difference between stop and terminate? <details><summary>Check your prediction</summary>Stop pauses compute billing but the disk remains and costs; terminate deletes the instance. Not run here: needs an instance.</details></p>
+<p><strong>Trace it.</strong>
+1. Stop.
+2. Start again.
+3. Terminate when done.
+4. Check for leftover volumes.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws ec2 ___-instances --instance-ids $ID
+</code></pre>
+<details><summary>Check the blanks</summary><code>terminate</code></details>
 <h2>Try it</h2><p>In the console open EC2 and click Launch instance. Read the form, without launching, and find the AMI, instance type, key pair and security group fields.</p>
 <h2>Exercise</h2><p>Require the safer IMDSv2 tokens when you launch the instance.</p><pre tabindex="0"><code>aws ec2 run-instances --image-id &quot;$AMI&quot; --instance-type t3.micro --metadata-options HttpTokens=___</code></pre><p class="hint">Hint: The opposite of &#x27;optional&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#aws/ec2-servers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

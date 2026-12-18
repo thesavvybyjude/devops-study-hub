@@ -6,6 +6,7 @@ order: 20
 level: intermediate → advanced
 time: 14h
 summary: Kubernetes runs your containers across many machines and keeps them healthy, scaled and reachable by continuously matching the state you declare in YAML.
+clear: true
 ---
 ## Overview
 Kubernetes (K8s, started at Google, now a CNCF project) is a container orchestrator. Docker answers "how do I build and run one container on one machine". Kubernetes answers "how do I run hundreds of containers across many machines, replace the ones that die, add more when traffic grows, update them without downtime, and let them find each other". You describe the **desired state** in YAML (for example "3 copies of this image, reachable on port 80") and a set of controllers works non-stop to make reality match.
@@ -13,6 +14,14 @@ Kubernetes (K8s, started at Google, now a CNCF project) is a container orchestra
 In the DevOps pipeline it sits at the end of the delivery chain: code is committed, CI builds and scans an image, the image goes to a registry, and a deploy step (a pipeline running `kubectl apply`, Helm, or a GitOps tool such as Argo CD) tells the cluster to run the new version. Monitoring (Prometheus, Grafana) then watches the cluster. Terraform or a cloud provider creates the cluster itself; Kubernetes runs what is inside it.
 
 After this lesson you will be able to explain the architecture and trace what happens when you create a pod, write Deployments, Services, ConfigMaps, Secrets, Ingress and PersistentVolumeClaims by hand, run a full app on a free local cluster (minikube or kind on your 16 GB Ubuntu machine), debug the common failure states, and apply the basic security controls (RBAC, securityContext, NetworkPolicy, Secret handling) that every production cluster needs.
+
+**You will be able to:**
+- Explain desired state, controllers and the control plane and worker node components.
+- Run an app with Pods, Deployments, Services, ConfigMaps, Secrets, probes and resource limits.
+- Expose, store, scale and secure workloads with Ingress, PVCs, HPA, RBAC and NetworkPolicy.
+- Debug a broken workload in order: status, events, logs, shell.
+
+**Before you start:** You can run and build containers ([Docker](#docker)) and know basic YAML. Container isolation ideas from [Containers From Scratch](#containers-scratch) help.
 
 ## Why it matters
 **Before:** your app is a handful of containers started with `docker compose` or `docker run` on one server. The backend crashes at night and the site stays down until a person notices and restarts it. Traffic grows from 1,000 to 50,000 users and someone has to start more copies and put a load balancer in front by hand. Services hard-code IPs and ports, one memory-hungry container can starve its neighbours on the same host, and a deploy means downtime.
@@ -43,6 +52,9 @@ flowchart LR
 ### Desired state and the control loop
 Everything in Kubernetes is an **object** with a `spec` (what you want) and a `status` (what exists). A **controller** is a loop that compares the two and acts until they match. If you ask for 3 replicas and one pod dies, the loop notices 2 is not 3 and creates one more. Analogy: a thermostat. You set 21 degrees; it keeps heating or cooling without you pressing anything. This is why you edit YAML and re-apply instead of running commands one by one: the file is the single source of truth.
 
+<!-- simple: You tell Kubernetes what you want, like ordering three of something. Controllers are loops that keep checking, and fix any difference between wanted and actual. -->
+<!-- deep: Every object has a <code>spec</code> (desired) and <code>status</code> (observed). A controller watches and reconciles, creating or deleting things until status matches spec. This is why you declare, not command. -->
+
 ### Architecture: control plane and worker nodes
 The **control plane** decides; the **worker nodes** execute.
 - **kube-apiserver**: the front door. Every request (kubectl, controllers, kubelets) goes through it, and it is where authentication, authorization and admission checks happen. Only it talks to etcd.
@@ -56,14 +68,26 @@ The **control plane** decides; the **worker nodes** execute.
 
 Trace one pod creation to remember it: kubectl, API server, etcd stores it, scheduler picks a node, kubelet asks the runtime to start it, kubelet reports status back.
 
+<!-- simple: The control plane is the management office and the nodes are the workshops. The API server is the only front door. -->
+<!-- deep: Control plane: kube-apiserver (front door), etcd (data store), scheduler (places pods), controller-manager (loops). Nodes: kubelet (runs pods), a container runtime and kube-proxy or equivalent networking. -->
+
 ### Pod
 The smallest deployable unit: one or more containers that share one IP address, `localhost` and optional volumes. Most pods hold one container; extra ones are **sidecars** (log shipper, service-mesh proxy) or **init containers** (run to completion before the app starts, for example to wait for a database). The pod, not the container, gets the IP, and that IP changes whenever the pod is replaced. A **bare pod** that dies stays dead, so you almost never create pods directly.
+
+<!-- simple: A pod is the smallest unit: one or more containers sharing one address, like housemates sharing a front door. -->
+<!-- deep: Containers in a pod share an IP, localhost and volumes. Most pods hold one container. Bare pods are not recreated if they die, so use a controller. -->
 
 ### ReplicaSet and Deployment
 A **ReplicaSet** keeps N identical pods running, chosen by label selector. A **Deployment** owns ReplicaSets and adds rolling updates, rollbacks and revision history. The chain is Deployment, ReplicaSet, Pods, and you only write the Deployment. Delete a pod and the ReplicaSet creates a replacement at once. Changing only `replicas` scales; changing the **pod template** (image, env) creates a new ReplicaSet and triggers a rollout.
 
+<!-- simple: A ReplicaSet keeps N copies running. A Deployment manages ReplicaSets and gives you rolling updates and rollback. -->
+<!-- deep: A ReplicaSet selects pods by label and maintains the count. A Deployment owns ReplicaSets, performs rolling updates and keeps revision history for <code>rollout undo</code>. -->
+
 ### Labels, selectors and annotations
 **Labels** are key-value tags on objects (`app: payments`). **Selectors** are queries over labels, and they are how a Service finds pods and a ReplicaSet counts them. **Annotations** are non-identifying metadata read by tools (for example ingress rewrite rules). A selector that is off by one character matches nothing, which is the number one cause of "my Service has no endpoints".
+
+<!-- simple: Labels are sticky notes on objects. Selectors are searches over those notes, and they are how things find each other. -->
+<!-- deep: Labels are key-value tags (<code>app: payments</code>). Services, ReplicaSets and policies use selectors. A mismatched label is the most common reason a Service has no endpoints. -->
 
 ### Service
 A stable virtual IP and DNS name in front of a changing set of pods, found by selector. It does three jobs: load balancing, discovery, exposure. Types:
@@ -74,11 +98,20 @@ A stable virtual IP and DNS name in front of a changing set of pods, found by se
 - **ExternalName**: a DNS alias to something outside the cluster, such as a managed database.
 Inside the cluster the name is `<service>.<namespace>.svc.cluster.local` (short form `<service>` inside the same namespace). Default to ClusterIP; every wider type is an exposure decision.
 
+<!-- simple: A Service is a stable phone number in front of a changing set of pods. Pods come and go, the number stays. -->
+<!-- deep: A virtual IP and DNS name selecting pods by label. Types: ClusterIP (internal), NodePort, LoadBalancer. It load-balances and provides discovery. <code>port</code> is what clients use, <code>targetPort</code> the container port. -->
+
 ### Namespace
 A virtual cluster inside the cluster: it scopes names, RBAC, quotas and network policies. Defaults: `default`, `kube-system` (cluster components, do not deploy apps there), `kube-public`, `kube-node-lease`. Pods, Services, ConfigMaps and Secrets are namespaced; nodes and PersistentVolumes are not. Namespaces share the physical nodes, so on their own they are not a security boundary; combine with RBAC, ResourceQuota and NetworkPolicy.
 
+<!-- simple: A namespace is a separate room inside the cluster, with its own names, access rules and quotas. -->
+<!-- deep: Namespaces scope names, RBAC, quotas and network policies. Defaults: <code>default</code> and <code>kube-system</code>. They are not a hard security boundary on their own. -->
+
 ### ConfigMap and Secret
 Config outside the image so one image runs in dev, staging and prod. A **ConfigMap** holds non-sensitive values; a **Secret** holds passwords, tokens and certificates. Both are consumed as environment variables or as mounted files. Env vars are fixed at container start, so a changed ConfigMap needs a pod restart (`kubectl rollout restart`); mounted files refresh in running pods after about a minute (not for `subPath` mounts). Important: a Secret is only base64-encoded, which is trivially reversible, not encrypted.
+
+<!-- simple: Keep settings outside the image so the same image runs everywhere. A ConfigMap is for ordinary settings, a Secret for sensitive ones. -->
+<!-- deep: ConfigMaps and Secrets mount as files or environment variables. Secrets are only base64-encoded by default, so restrict access with RBAC and consider encryption at rest and an external secret store. -->
 
 ### Probes and resources
 - **readinessProbe**: while failing, the pod is removed from Service endpoints (no traffic).
@@ -86,28 +119,52 @@ Config outside the image so one image runs in dev, staging and prod. A **ConfigM
 - **startupProbe**: holds off the other two for slow-starting apps.
 - **requests** drive scheduling (the node must have that much free); **limits** cap usage. Exceed the memory limit and the container is `OOMKilled`; exceed the CPU limit and it is throttled. QoS classes follow: Guaranteed (requests equal limits), Burstable, BestEffort (none set, evicted first).
 
+<!-- simple: Readiness asks 'are you ready for visitors?' and liveness asks 'are you stuck?'. Resources say how much the pod needs and may use. -->
+<!-- deep: A failing readiness probe removes the pod from Service endpoints. A failing liveness probe makes the kubelet restart the container. Requests drive scheduling, limits cap usage (memory over limit means OOMKilled). -->
+
 ### Ingress and Gateway API
 NodePort and one LoadBalancer per app do not scale: odd ports, no hostnames, no TLS, one cloud bill per service. **Ingress** is a set of L7 rules (host and path to Service) at the cluster edge, and it does nothing without an **Ingress controller** (a pod such as NGINX that watches Ingress objects). One entry point, path routing, TLS termination. **Gateway API** is the newer, more expressive successor with three role-separated resources: **GatewayClass** (platform team, which controller), **Gateway** (infra team, listeners), **HTTPRoute** (app team, routing rules, weights, rewrites). Its traffic splitting (`weight: 8` and `weight: 2` for 80/20) replaces the messy per-controller annotations Ingress needed. For new work, prefer Gateway API; check the current status of the ingress-nginx project, whose retirement was announced for 2026.
+
+<!-- simple: Ingress is one front desk that routes visitors to many apps by hostname and path, instead of one door per app. -->
+<!-- deep: Ingress defines L7 rules, implemented by a controller (NGINX and others). The Gateway API is the modern, more expressive alternative with traffic weights. TLS terminates here. -->
 
 ### Persistent storage
 A container's filesystem dies with it. `emptyDir` lives as long as the pod. For data that must survive, a pod requests storage with a **PersistentVolumeClaim (PVC)**; Kubernetes binds it to a **PersistentVolume (PV)**, usually created automatically by a **StorageClass** (dynamic provisioning). Access mode `ReadWriteOnce` means one node at a time, so several replicas cannot share it. Use a **StatefulSet** for per-replica stable names (`db-0`, `db-1`) and one PVC each (`volumeClaimTemplates`), with a headless Service for DNS. Recommended practice: use a managed database instead of running your own in the cluster.
 
+<!-- simple: A container's disk disappears with it. A PersistentVolumeClaim is a request for disk that outlives the pod. -->
+<!-- deep: <code>emptyDir</code> lasts as long as the pod. A PVC binds to a PersistentVolume, often provisioned by a StorageClass. StatefulSets give each replica its own PVC. -->
+
 ### Other workload types
 **DaemonSet**: one pod per node (log agents, node exporters). **Job**: run to completion with retries. **CronJob**: a Job on a schedule. **StatefulSet**: see above.
+
+<!-- simple: Different jobs need different shapes: one per node, run once, run on a schedule, or stable identity. -->
+<!-- deep: DaemonSet (one per node), Job (run to completion), CronJob (scheduled), StatefulSet (stable names and storage). -->
 
 ### Autoscaling
 - **HPA** (Horizontal Pod Autoscaler): adds or removes pods from CPU or custom metrics; needs metrics-server and resource requests.
 - **VPA**: right-sizes pod requests.
 - **Cluster Autoscaler or Karpenter**: adds or removes nodes.
 
+<!-- simple: Autoscaling adds and removes pods or nodes as load changes. -->
+<!-- deep: HPA scales pod counts from CPU or custom metrics and needs metrics-server and resource requests. VPA adjusts requests. Cluster autoscaler adds nodes. -->
+
 ### Rollout strategies
 **RollingUpdate** (default): replaces pods gradually, tuned by `maxSurge` and `maxUnavailable` (default 25 percent each). **Recreate**: stop all, then start all (downtime, simple). **Blue/green** and **canary** are built on top with two Deployments plus Service or Gateway weights, or tools like Argo Rollouts.
+
+<!-- simple: Rolling update swaps pods gradually. Recreate stops all then starts. You can tune how many extra or missing pods are allowed. -->
+<!-- deep: RollingUpdate uses <code>maxSurge</code> and <code>maxUnavailable</code> (default 25 percent). Recreate has downtime. Blue-green and canary need extra tooling or labels. -->
 
 ### RBAC
 Authentication proves who you are (Kubernetes has no user objects; it uses certificates, OIDC and cloud IAM). Authorization (RBAC) decides what you may do. A **Role** (namespaced) or **ClusterRole** lists allowed verbs on resources; a **RoleBinding** or **ClusterRoleBinding** attaches it to a user, group or **ServiceAccount** (the identity of a pod). RBAC is allow-only and default-deny. A Role without a binding does nothing. Every request passes: authentication (fail gives 401), authorization (403), then admission controllers.
 
+<!-- simple: Authentication proves who you are. RBAC decides what you may do, using roles and bindings. -->
+<!-- deep: Kubernetes has no user objects: it uses certificates, OIDC and cloud IAM. Roles list verbs on resources, RoleBindings attach them to subjects. Prefer least privilege and test with <code>auth can-i</code>. -->
+
 ### Extending Kubernetes: CRDs, operators, Helm, GitOps
 A **CustomResourceDefinition (CRD)** registers a new object type (for example Istio `VirtualService`, Argo CD `Application`); a **custom controller** or **operator** watches those objects and acts, exactly like built-in controllers. A custom resource with no controller does nothing. Install CRDs before the objects that use them (otherwise "no matches for kind"). **Helm** packages manifests as charts with `values.yaml`; an installed chart is a release. **Kustomize** (`kubectl apply -k`) layers overlays on a base. **GitOps** (Argo CD, Flux) keeps manifests in Git and the cluster continuously syncs to it.
+
+<!-- simple: You can teach Kubernetes new object types (CRDs), package apps (Helm), customise them (Kustomize) and let Git drive the cluster (GitOps). -->
+<!-- deep: CRDs register new kinds, operators act on them. Helm templates charts, Kustomize patches overlays and GitOps tools reconcile from Git. -->
 
 ## Commands and examples
 ### Install kubectl and a local cluster on Ubuntu
@@ -127,6 +184,20 @@ kubectl get nodes                                       # STATUS should be Ready
 echo 'alias k=kubectl' >> ~/.bashrc                     # optional shortcut
 ```
 
+**Predict first.** What is the difference between minikube and kind? <details><summary>Check your prediction</summary>minikube is feature-rich, and kind runs Kubernetes inside Docker, which suits CI and multi-node tests. Not run here: no Docker or cluster.</details>
+
+**Trace it.**
+1. Install kubectl.
+2. Install a local cluster.
+3. Start it.
+4. Check nodes.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl get ___
+```
+<details><summary>Check the blanks</summary><code>nodes</code></details>
+
 ### Inspect the cluster
 Your first look at any cluster.
 ```bash
@@ -137,6 +208,20 @@ kubectl get all -n default                # pods, services, deployments, replica
 kubectl config get-contexts               # which cluster and namespace kubectl talks to
 kubectl config set-context --current --namespace=demo   # default to a namespace
 ```
+
+**Predict first.** Which commands give your first look at any cluster? <details><summary>Check your prediction</summary><code>kubectl cluster-info</code>, <code>get nodes</code> and <code>get pods -A</code>. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Cluster info.
+2. Nodes.
+3. All pods.
+4. Events.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl get pods ___
+```
+<details><summary>Check the blanks</summary><code>-A</code></details>
 
 ### Run a first pod and meet its limits
 A pod is a declarative `docker run`. Good for learning; never use bare pods in production.
@@ -161,6 +246,20 @@ kubectl describe pod web                 # events at the bottom explain failures
 kubectl logs web                         # container stdout
 kubectl delete pod web                   # it stays deleted: no controller owns it
 ```
+
+**Predict first.** Why avoid bare pods in production? <details><summary>Check your prediction</summary>Nothing recreates them if they die or the node fails. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Write pod.yaml.
+2. Apply.
+3. Describe.
+4. Delete.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind: ___
+```
+<details><summary>Check the blanks</summary><code>Pod</code></details>
 
 ### Deployment with probes, resources and a hardened container
 The standard way to run a stateless app.
@@ -214,6 +313,21 @@ kubectl get deploy,rs,pods               # shows the Deployment, ReplicaSet, Pod
 kubectl get pods -w                      # watch live; delete one pod in another terminal
 ```
 
+**Predict first.** What happens to traffic while the readiness probe fails? <details><summary>Check your prediction</summary>The pod is removed from the Service endpoints, so no traffic reaches it. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Set replicas.
+2. Add probes.
+3. Set requests and limits.
+4. Harden the container.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+readinessProbe:
+  httpGet: { path: /, port: ___ }
+```
+<details><summary>Check the blanks</summary><code>80</code> (the container port)</details>
+
 ### Expose a Deployment with a Service
 Stable name and load balancing; port is what clients use, targetPort is the container port.
 ```yaml
@@ -237,6 +351,22 @@ kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http:
 minikube service web --url                      # for NodePort Services on minikube
 ```
 
+**Predict first.** Which field is the client port and which is the container port? <details><summary>Check your prediction</summary><code>port</code> is what clients use and <code>targetPort</code> is the container port. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Select pods by label.
+2. Set port.
+3. Set targetPort.
+4. Check endpoints.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ports:
+  - port: 80
+    ___: 8080
+```
+<details><summary>Check the blanks</summary><code>targetPort</code></details>
+
 ### Scale, update and roll back
 Day-to-day delivery operations.
 ```bash
@@ -249,6 +379,20 @@ kubectl rollout undo deploy/web --to-revision=1       # back to a specific one
 kubectl rollout restart deploy/web                    # rolling restart (picks up changed ConfigMap env)
 ```
 
+**Predict first.** Does <code>kubectl scale</code> change the YAML file? <details><summary>Check your prediction</summary>No, it is a live change only; update the file too or the next apply reverts it. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Scale.
+2. Set a new image.
+3. Watch rollout.
+4. Undo.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl rollout ___ deploy/web
+```
+<details><summary>Check the blanks</summary><code>undo</code></details>
+
 ### Namespaces and quotas
 Separate environments and cap what a team can use.
 ```bash
@@ -259,6 +403,20 @@ kubectl -n dev get all
 kubectl create quota dev-quota -n dev --hard=pods=10,requests.cpu=2,requests.memory=2Gi
 kubectl delete namespace dev            # deletes everything inside it
 ```
+
+**Predict first.** What do quotas do? <details><summary>Check your prediction</summary>Cap what a namespace can use. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create namespaces.
+2. Apply a quota.
+3. Try to exceed it.
+4. Read the error.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl create ___ dev
+```
+<details><summary>Check the blanks</summary><code>namespace</code></details>
 
 ### ConfigMap and Secret
 Keep config and credentials out of the image.
@@ -293,6 +451,20 @@ kubectl get secret app-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 -d   # 
 kubectl exec deploy/web -- env | grep LOG_LEVEL          # check what the container sees
 ```
 
+**Predict first.** Is a Secret encrypted? <details><summary>Check your prediction</summary>By default it is only base64-encoded, so restrict access and consider encryption at rest. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create the ConfigMap.
+2. Create the Secret.
+3. Mount or inject.
+4. Restrict access.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+kind: ___
+```
+<details><summary>Check the blanks</summary><code>Secret</code></details>
+
 ### Ingress with the NGINX controller on minikube
 One entry point with host and path routing.
 ```bash
@@ -325,6 +497,20 @@ echo "$(minikube ip) demo.local" | sudo tee -a /etc/hosts   # with the docker dr
 curl http://demo.local/                        # or: curl --resolve demo.local:80:$(minikube ip) http://demo.local/
 ```
 
+**Predict first.** What does the Ingress need in order to work? <details><summary>Check your prediction</summary>A controller such as NGINX running in the cluster. Not run here: needs minikube.</details>
+
+**Trace it.**
+1. Enable the addon.
+2. Write the Ingress.
+3. Map the host.
+4. Curl it.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+minikube addons enable ___
+```
+<details><summary>Check the blanks</summary><code>ingress</code></details>
+
 ### Gateway API with HTTPRoute and traffic weights
 The modern alternative, tried on kind. Install a controller (for example Envoy Gateway) by following its docs; it brings the Gateway API CRDs.
 ```yaml
@@ -352,6 +538,22 @@ spec:
 kubectl get gatewayclass,gateway,httproute
 curl -H "Host: www.example.com" http://localhost:9090/    # after port-forwarding the proxy Service; send 100+ requests to see the split
 ```
+
+**Predict first.** What does an HTTPRoute weight do? <details><summary>Check your prediction</summary>Splits traffic between backends by proportion. Not run here: needs a Gateway controller.</details>
+
+**Trace it.**
+1. Install a controller.
+2. Create a Gateway.
+3. Create a route.
+4. Set weights.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+backendRefs:
+  - name: web-v2
+    ___: 10
+```
+<details><summary>Check the blanks</summary><code>weight</code></details>
 
 ### Persistent storage with a PVC
 Data that survives pod deletion.
@@ -383,6 +585,20 @@ kubectl get pvc,pv                       # STATUS Bound
 kubectl get sc                           # StorageClasses available (standard on minikube)
 ```
 
+**Predict first.** What happens to the data if the pod is deleted? <details><summary>Check your prediction</summary>It survives because the PVC and volume are separate from the pod. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create the PVC.
+2. Mount it.
+3. Delete the pod.
+4. Check the data.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+accessModes: [___]
+```
+<details><summary>Check the blanks</summary><code>ReadWriteOnce</code></details>
+
 ### Autoscaling with an HPA
 Scale on CPU. It needs metrics-server and CPU requests on the pods.
 ```bash
@@ -391,6 +607,20 @@ kubectl autoscale deploy/web --cpu-percent=70 --min=2 --max=6   # quick form; pr
 kubectl get hpa -w                       # TARGETS shows <unknown> until metrics arrive
 kubectl top pods                         # live CPU and memory
 ```
+
+**Predict first.** Why must pods have CPU requests for an HPA? <details><summary>Check your prediction</summary>Utilisation is computed relative to the request. metrics-server provides the numbers. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Enable metrics-server.
+2. Create the HPA.
+3. Generate load.
+4. Watch replicas.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl autoscale deploy/web --cpu-percent=___ --min=2 --max=5
+```
+<details><summary>Check the blanks</summary><code>50</code></details>
 
 ### RBAC: a least-privilege ServiceAccount
 Let a CI job only manage Deployments in one namespace.
@@ -405,6 +635,20 @@ kubectl auth can-i create deployments -n dev --as=system:serviceaccount:dev:ci-d
 kubectl auth can-i get secrets -n dev --as=system:serviceaccount:dev:ci-deployer          # no
 kubectl auth can-i --list -n dev --as=system:serviceaccount:dev:ci-deployer               # everything it may do
 ```
+
+**Predict first.** How do you prove the deployer cannot do more than intended? <details><summary>Check your prediction</summary><code>kubectl auth can-i</code> with <code>--as</code>. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create a service account.
+2. Create a role.
+3. Bind it.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl auth ___ delete secrets --as=system:serviceaccount:dev:ci-deployer -n dev
+```
+<details><summary>Check the blanks</summary><code>can-i</code></details>
 
 ### NetworkPolicy: allow only the frontend to reach the backend
 By default all pods talk to all pods. The cluster needs a CNI that enforces policies (Calico, Cilium); minikube can use `--cni=calico`.
@@ -423,6 +667,23 @@ spec:
         - { protocol: TCP, port: 5000 }
 ```
 
+**Predict first.** What must the cluster have for NetworkPolicy to work? <details><summary>Check your prediction</summary>A CNI that enforces policies, such as Calico or Cilium. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Select backend pods.
+2. Allow from frontend.
+3. Everything else is denied.
+4. Test.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ingress:
+  - from:
+      - podSelector:
+          matchLabels: { app: ___ }
+```
+<details><summary>Check the blanks</summary><code>frontend</code></details>
+
 ### Debugging a broken workload
 Follow this order: status, events, logs, then a shell.
 ```bash
@@ -437,6 +698,20 @@ kubectl run dbg --rm -it --image=busybox:1.36 --restart=Never -- nslookup web   
 kubectl debug -it <pod> --image=busybox:1.36 --target=web   # ephemeral debug container
 ```
 
+**Predict first.** In what order do you debug? <details><summary>Check your prediction</summary>Status, events, logs, then a shell. Not run here: no cluster.</details>
+
+**Trace it.**
+1. get pods.
+2. describe.
+3. logs.
+4. exec.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl ___ pod/web-1
+```
+<details><summary>Check the blanks</summary><code>describe</code></details>
+
 ### Declarative workflow: diff, dry-run, apply, prune
 Make the file the source of truth and validate before changing the cluster.
 ```bash
@@ -448,6 +723,20 @@ kubectl get deploy web -o yaml                   # live object including status
 kubectl create deployment demo --image=nginx:1.27 --dry-run=client -o yaml > demo.yaml   # generate YAML to edit
 kubectl explain deployment.spec.strategy         # built-in field documentation
 ```
+
+**Predict first.** What does server-side dry-run check? <details><summary>Check your prediction</summary>That the API server would accept the manifests, without changing anything; diff shows what would change. Not run here: no cluster.</details>
+
+**Trace it.**
+1. dry-run.
+2. diff.
+3. apply.
+4. prune.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl apply -f k8s/ --dry-run=___
+```
+<details><summary>Check the blanks</summary><code>server</code></details>
 
 ### Helm: install monitoring from a chart
 Packaged install for third-party software. Always `helm repo update` first.
@@ -463,6 +752,20 @@ kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-pa
 helm list -A                                     # releases
 helm uninstall monitoring -n monitoring          # clean removal
 ```
+
+**Predict first.** Why run <code>helm repo update</code> first? <details><summary>Check your prediction</summary>So you install the latest chart versions listed in the repository. Not run here: needs network and a cluster.</details>
+
+**Trace it.**
+1. Add repo.
+2. Update.
+3. Install.
+4. List releases.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+helm repo ___
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
 
 ### Kustomize overlays
 Same base manifests, different settings per environment, without templating.
@@ -482,6 +785,20 @@ kubectl kustomize overlays/prod        # preview the rendered YAML
 kubectl apply -k overlays/prod         # apply it
 ```
 
+**Predict first.** What does an overlay change? <details><summary>Check your prediction</summary>Settings for one environment on top of shared base manifests. Not run here: no kustomize run.</details>
+
+**Trace it.**
+1. Base manifests.
+2. Overlay patches.
+3. Build.
+4. Apply.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl apply -___ overlays/prod
+```
+<details><summary>Check the blanks</summary><code>k</code></details>
+
 ### Jobs, CronJobs and CRDs
 Batch work and a look at API extensions.
 ```bash
@@ -492,6 +809,20 @@ kubectl get crd                          # custom resource types installed in th
 kubectl api-resources | head -20         # every kind the API server knows
 ```
 
+**Predict first.** What does a CronJob create on schedule? <details><summary>Check your prediction</summary>A Job, which runs pods to completion. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Create a Job.
+2. Create a CronJob.
+3. List CRDs.
+4. Clean up.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kubectl create ___ hello --image=busybox:1.36 -- echo Hello
+```
+<details><summary>Check the blanks</summary><code>job</code></details>
+
 ### Production clusters and cleanup
 minikube, kind, k3s and MicroK8s are for learning and CI. Real clusters are managed (EKS, GKE, AKS) or built with kOps or kubeadm. Cloud clusters cost money every hour, so always delete them.
 ```bash
@@ -500,6 +831,20 @@ aws eks update-kubeconfig --name demo --region eu-west-1         # point kubectl
 eksctl delete cluster --name demo --region eu-west-1             # stop the charges (also check load balancers and volumes)
 minikube delete --all                                            # local cleanup, frees RAM and disk
 ```
+
+**Predict first.** Why are minikube and kind not for production? <details><summary>Check your prediction</summary>They are for learning and CI; real clusters are managed (EKS, GKE, AKS) or built with tools like kOps. Not run here: no cluster.</details>
+
+**Trace it.**
+1. Learn locally.
+2. Choose managed.
+3. Harden.
+4. Clean up.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+kind delete ___
+```
+<details><summary>Check the blanks</summary><code>cluster</code></details>
 
 ## Try it
 ### Lab 1: Self-healing in five minutes
@@ -735,6 +1080,27 @@ Goal: run your running-project app (a small API plus database) from Git commit t
 - [ ] Whether the Secret is base64-encoded
 - [ ] Whether the PVC is Bound
 > An Ingress resource is only rules; a controller must watch and implement them.
+
+### Recall (Docker): what does a Kubernetes Pod run?
+- [x] One or more containers
+- [ ] A VM
+- [ ] A database only
+- [ ] A load balancer
+> A Pod wraps containers sharing a network and volumes.
+
+### Recall (Container Security): which pod setting blocks gaining extra privileges?
+- [x] allowPrivilegeEscalation: false
+- [ ] replicas: 1
+- [ ] hostNetwork: true
+- [ ] privileged: true
+> It is part of the restricted securityContext.
+
+### Recall (Releases and GitOps): which tool rolls back a Deployment revision?
+- [x] kubectl rollout undo
+- [ ] docker rm
+- [ ] git blame
+- [ ] ping
+> The Deployment keeps revision history.
 
 ## Cheat sheet
 | Command / term | What it does |

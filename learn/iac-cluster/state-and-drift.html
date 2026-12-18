@@ -30,8 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">19. Project: A Cluster with Terraform and Ansible</a></nav>
 <article><h1>State, drift and refresh-only plans</h1>
 <p class="meta">Module 19 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Terraform keeps a <strong>state</strong> file that maps your code to real objects. If someone changes a machine in the cloud console, reality has <strong>drifted</strong> from the state. <code>terraform plan</code> shows the difference. A <strong>refresh-only</strong> plan (<code>terraform plan -refresh-only</code>) updates the state to match reality without changing anything real, which is how you accept a change you decided to keep. Store state in a remote backend with locking when more than one person works, and never commit it to Git because it can contain secrets.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>State is Terraform's notebook. If someone changes a machine in the web console, the notebook is out of date. A refresh-only plan updates the notebook without touching anything.</p></div>
+<div class="lead"><p>Terraform keeps a <strong>state</strong> file that maps your code to real objects. If someone changes a machine in the cloud console, reality has <strong>drifted</strong> from the state. <code>terraform plan</code> shows the difference. A <strong>refresh-only</strong> plan (<code>terraform plan -refresh-only</code>) updates the state to match reality without changing anything real, which is how you accept a change you decided to keep. Store state in a remote backend with locking when more than one person works, and never commit it to Git because it can contain secrets.</p>
+<!-- simple: State is Terraform's notebook. If someone changes a machine in the web console, the notebook is out of date. A refresh-only plan updates the notebook without touching anything. -->
+<!-- deep: Drift means reality differs from state. <code>terraform plan -refresh-only</code> shows and can accept real-world changes into state without changing infrastructure. --></div>
 <p>Terraform keeps a <strong>state</strong> file that maps your code to real objects. If someone changes a machine in the cloud console, reality has <strong>drifted</strong> from the state. <code>terraform plan</code> shows the difference. A <strong>refresh-only</strong> plan (<code>terraform plan -refresh-only</code>) updates the state to match reality without changing anything real, which is how you accept a change you decided to keep. Store state in a remote backend with locking when more than one person works, and never commit it to Git because it can contain secrets.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drift means reality differs from state. <code>terraform plan -refresh-only</code> shows and can accept real-world changes into state without changing infrastructure.</p></div>
 <p class="flow"><b>The animation shows:</b> State file → Real world → Drift. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Handle drift, replace, move and import</h3><p>Four small tools you will meet in every project.</p>
@@ -53,6 +57,16 @@ import {
   id = &quot;1234567&quot;   # the key's ID in the provider console
 }
 </code></pre>
+<p><strong>Predict first.</strong> What does <code>plan -refresh-only</code> change in the real world? <details><summary>Check your prediction</summary>Nothing. It only updates state to match reality. Not run here: needs state.</details></p>
+<p><strong>Trace it.</strong>
+1. Refresh-only plan.
+2. Accept.
+3. Force a replacement.
+4. Move or import.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">terraform apply -___ aws_instance.web
+</code></pre>
+<details><summary>Check the blanks</summary><code>replace</code> (as <code>-replace=ADDRESS</code>)</details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which flag compares state with reality without proposing changes to config?</p><pre tabindex="0"><code>terraform plan -___-only</code></pre><p class="hint">Hint: refresh-only.</p>
 <p class="cta"><a class="btn" href="../../#iac-cluster/state-and-drift">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

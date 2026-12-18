@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">14. Release Strategies &amp; GitOps</a></nav>
 <article><h1>Feature flags and dark launches</h1>
 <p class="meta">Module 14 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A feature flag is a runtime switch in the code: <code>if flags.enabled("new_checkout", user)</code>. It lets you merge unfinished work to <code>main</code> (supporting trunk-based development), deploy it turned off (a dark launch), turn it on for staff, then 5% of users, then everyone, and turn it off instantly without redeploying. The flag value can come from an environment variable, a config file, a database row or a flag service (open-source options include Unleash and Flagsmith, or OpenFeature as a vendor-neutral API). Flags are technical debt: every flag doubles the paths to test. Give each flag an owner and an expiry, remove it after full rollout, and never reuse an old flag name for a new meaning, which is exactly how the Knight Capital incident happened.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A feature flag is a light switch in the code. You can ship the wiring dark and turn the light on later, for some people first.</p></div>
+<div class="lead"><p>A feature flag is a runtime switch in the code: <code>if flags.enabled("new_checkout", user)</code>. It lets you merge unfinished work to <code>main</code> (supporting trunk-based development), deploy it turned off (a dark launch), turn it on for staff, then 5% of users, then everyone, and turn it off instantly without redeploying. The flag value can come from an environment variable, a config file, a database row or a flag service (open-source options include Unleash and Flagsmith, or OpenFeature as a vendor-neutral API). Flags are technical debt: every flag doubles the paths to test. Give each flag an owner and an expiry, remove it after full rollout, and never reuse an old flag name for a new meaning, which is exactly how the Knight Capital incident happened.</p>
+<!-- simple: A feature flag is a light switch in the code. You can ship the wiring dark and turn the light on later, for some people first. -->
+<!-- deep: A runtime check such as <code>flags.enabled('new_checkout', user)</code> lets you merge unfinished work, release gradually and turn off instantly. Remove old flags to avoid clutter. --></div>
 <p>A feature flag is like a light switch on the wall for one lamp in your house. The wiring is already installed, and you decide when the lamp turns on. In code it looks like <code>if flags.enabled("new_checkout", user)</code>.</p>
 <p>With flags you can merge unfinished work into <code>main</code> every day, which supports trunk-based development. You deploy it switched off (a <strong>dark launch</strong>), turn it on for staff, then for 5 percent of users, then for everyone. If it misbehaves, you switch it off instantly without a redeploy.</p>
 <p>The value can come from an environment variable, a config file, a database row or a flag service. Unleash and Flagsmith are open-source services, and OpenFeature is a vendor-neutral API.</p>
 <p>A good percentage rollout is <em>sticky</em>: hash the user id so the same person always gets the same answer. Otherwise a user would see the new checkout on one click and the old one on the next.</p>
 <p>Flags are also debt. Every flag doubles the paths you must test. Give each flag an owner and an expiry date, and delete it after full rollout. Never reuse an old flag name for a new meaning. That mistake woke up dead code at Knight Capital in 2012 and helped cost the firm about 440 million US dollars in 45 minutes.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A runtime check such as <code>flags.enabled('new_checkout', user)</code> lets you merge unfinished work, release gradually and turn off instantly. Remove old flags to avoid clutter.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → App v2 → Flag → Old checkout → New checkout. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A simple feature flag</h3><p>Use to ship code dark and turn it on gradually without redeploying. This version needs no service at all.</p>
@@ -54,6 +58,16 @@ def checkout(user_id):
         return &quot;new checkout&quot;
     return &quot;old checkout&quot;       # kill switch: set NEW_CHECKOUT_PERCENT=0 and restart or reload
 </code></pre>
+<p><strong>Predict first.</strong> Why hash the user ID for a percentage rollout? <details><summary>Check your prediction</summary>The same user always lands in the same bucket, so their experience is stable as the percentage grows. I did not run this file; the logic is a hash modulo 100 compared with the rollout percentage.</details></p>
+<p><strong>Trace it.</strong>
+1. Read the flag setting.
+2. Hash the user id.
+3. Take modulo 100.
+4. Compare with the percentage.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">bucket = int(hashlib.sha256(user_id.encode()).hexdigest(), 16) % ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>100</code></details>
 <h2>Try it</h2><p>Save the flag example as <code>flag.py</code>, run it with <code>NEW_CHECKOUT_PERCENT=0</code> and then <code>NEW_CHECKOUT_PERCENT=100</code> after adding a <code>print(checkout("amina"))</code> line. It should print the old checkout first and the new checkout second.</p>
 <h2>Exercise</h2><p>Complete the comparison so a user is in the rollout when their bucket is below the percentage.</p><pre tabindex="0"><code>return bucket ___ flag_percent</code></pre><p class="hint">Hint: Bucket numbers 0 up to the percentage minus one are in.</p>
 <p class="cta"><a class="btn" href="../../#releases-gitops/feature-flags">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

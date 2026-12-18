@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Triggers: webhook versus polling</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Jenkins needs to learn that code changed. <strong>Poll SCM</strong> (<code>H/5 * * * *</code>) asks Git every few minutes, which wastes API calls and delays builds. A <strong>webhook</strong> makes Git call Jenkins the moment a push or pull request happens, which is faster and cheaper. The <code>H</code> in a cron spec means "hash": Jenkins picks a stable minute so 50 jobs do not all fire at :00. Use webhooks in real setups. Polling is acceptable on a laptop lab that has no public URL. Your Jenkins must be reachable from the Git host for a webhook (a reverse proxy, a VPN, or a tunnel such as <code>cloudflared</code> for a lab).</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Polling is calling the shop every five minutes to ask if there is news. A webhook is the shop calling you when something changes.</p></div>
+<div class="lead"><p>Jenkins needs to learn that code changed. <strong>Poll SCM</strong> (<code>H/5 * * * *</code>) asks Git every few minutes, which wastes API calls and delays builds. A <strong>webhook</strong> makes Git call Jenkins the moment a push or pull request happens, which is faster and cheaper. The <code>H</code> in a cron spec means "hash": Jenkins picks a stable minute so 50 jobs do not all fire at :00. Use webhooks in real setups. Polling is acceptable on a laptop lab that has no public URL. Your Jenkins must be reachable from the Git host for a webhook (a reverse proxy, a VPN, or a tunnel such as <code>cloudflared</code> for a lab).</p>
+<!-- simple: Polling is calling the shop every five minutes to ask if there is news. A webhook is the shop calling you when something changes. -->
+<!-- deep: Poll SCM (<code>H/5 * * * *</code>) wastes API calls and delays builds. A webhook (<code>githubPush()</code>) triggers instantly and needs Jenkins reachable from GitHub. A cron trigger covers scheduled builds. --></div>
 <p>Waiting for a parcel can go two ways. You can walk to the gate every five minutes to check, or the courier can ring your bell the moment they arrive. <strong>Polling</strong> is the walk to the gate. A <strong>webhook</strong> is the doorbell.</p>
 <p><strong>Poll SCM</strong> uses a cron-style schedule such as <code>H/5 * * * *</code>. Jenkins asks Git every few minutes whether anything changed. It works anywhere, but it wastes API calls and delays builds by up to five minutes.</p>
 <p>A <strong>webhook</strong> reverses the flow. Git calls Jenkins the moment a push or pull request happens, so builds start at once and nobody asks pointless questions. The price is that Jenkins must be reachable from the Git host. In a real setup use a reverse proxy or a VPN. On a lab laptop a tunnel such as <code>cloudflared</code> can work.</p>
@@ -61,6 +64,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Poll SCM (<code>H/5 * * * *</code>) wastes API calls and delays builds. A webhook (<code>githubPush()</code>) triggers instantly and needs Jenkins reachable from GitHub. A cron trigger covers scheduled builds.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → Git host → Jenkins → Every 5 min → Build starts. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Triggers: webhook, polling and schedule</h3><p>Declare triggers in the Jenkinsfile so they are versioned too.</p>
@@ -75,6 +79,16 @@
 }
 </code></pre>
 <p>The GitHub webhook payload URL for the GitHub plugin is <code>http://&lt;jenkins&gt;:8080/github-webhook/</code> (content type <code>application/json</code>, event: push). Check GitHub's "Recent deliveries" for a green tick.</p>
+<p><strong>Predict first.</strong> Which trigger starts a build the instant GitHub receives a push? <details><summary>Check your prediction</summary><code>githubPush()</code>, a webhook trigger; polling and cron are alternatives. Not run here: needs Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Declare triggers in the file.
+2. Use the webhook.
+3. Add a nightly cron.
+4. Keep polling as fallback only.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">triggers { ___() }
+</code></pre>
+<details><summary>Check the blanks</summary><code>githubPush</code></details>
 <h2>Try it</h2><p>In a lab job, tick Poll SCM with <code>H/2 * * * *</code>, push a small change to your repo and wait. Build 2 should start on its own without you clicking anything.</p>
 <h2>Exercise</h2><p>Start a build on every GitHub push using the webhook trigger.</p><pre tabindex="0"><code>triggers { ___() }</code></pre><p class="hint">Hint: It is the word github followed by the word push, in camelCase.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/triggers">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

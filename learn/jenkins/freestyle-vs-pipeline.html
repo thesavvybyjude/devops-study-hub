@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">12. Jenkins</a></nav>
 <article><h1>Jobs: Freestyle versus Pipeline</h1>
 <p class="meta">Module 12 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A <strong>Freestyle</strong> job is configured by clicking in the UI. It is fine for a 5-minute experiment, but it is not code, it cannot be reviewed in a pull request, and auditing 100 of them is painful. A <strong>Pipeline</strong> job is defined by a Jenkinsfile in Git, so it is versioned, diffable and reviewable. Other job types you will see: Multibranch Pipeline (one pipeline per branch and per pull request, discovered automatically), Organization Folder (scans a whole GitHub or GitLab org), and Multi-configuration. Rule of thumb: start with Pipeline, use Multibranch once you have more than one branch.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A Freestyle job is built by clicking, like a note on a sticky pad. A Pipeline job is a recipe written in a file, which can be reviewed, versioned and reused.</p></div>
+<div class="lead"><p>A <strong>Freestyle</strong> job is configured by clicking in the UI. It is fine for a 5-minute experiment, but it is not code, it cannot be reviewed in a pull request, and auditing 100 of them is painful. A <strong>Pipeline</strong> job is defined by a Jenkinsfile in Git, so it is versioned, diffable and reviewable. Other job types you will see: Multibranch Pipeline (one pipeline per branch and per pull request, discovered automatically), Organization Folder (scans a whole GitHub or GitLab org), and Multi-configuration. Rule of thumb: start with Pipeline, use Multibranch once you have more than one branch.</p>
+<!-- simple: A Freestyle job is built by clicking, like a note on a sticky pad. A Pipeline job is a recipe written in a file, which can be reviewed, versioned and reused. -->
+<!-- deep: Freestyle jobs live only in the controller's configuration. A Pipeline is code (a Jenkinsfile), stored in Git, reviewable and rollable-back. Prefer Pipeline for anything real. --></div>
 <p>A Freestyle job is like cooking from memory while someone clicks buttons for you. A Pipeline job is like cooking from a written recipe that everyone can read, correct and improve.</p>
 <p>A <strong>Freestyle</strong> job is built by ticking boxes in the web page. That is quick for a five-minute experiment. The trouble is that the settings live inside Jenkins, not in your code. Nobody can review them in a pull request, and checking 100 jobs by hand is painful.</p>
 <p>A <strong>Pipeline</strong> job is described by a <code>Jenkinsfile</code> stored in Git. It is versioned, you can diff two versions, and teammates review changes like any other code.</p>
@@ -62,6 +65,7 @@
 </tbody>
 </table>
 <p>The rule of thumb is simple. Start with Pipeline. Move to Multibranch as soon as your project has more than one branch, so every branch gets its own build without any extra clicking.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Freestyle jobs live only in the controller's configuration. A Pipeline is code (a Jenkinsfile), stored in Git, reviewable and rollable-back. Prefer Pipeline for anything real.</p></div>
 
 <h2>Commands and examples</h2>
 <h3>Drive Jenkins from the command line and lint a Jenkinsfile</h3><p>Use an API token (user menu &gt; Security &gt; Add new Token), not your password. Token-authenticated calls do not need a CSRF crumb.</p>
@@ -74,6 +78,16 @@ curl -s -u admin:API_TOKEN &quot;$J/job/myapp/lastBuild/api/json?tree=number,res
 curl -s -X POST -u admin:API_TOKEN -F &quot;jenkinsfile=&lt;Jenkinsfile&quot; &quot;$J/pipeline-model-converter/validate&quot;
 </code></pre>
 <p>A valid file answers <code>Jenkinsfile successfully validated.</code></p>
+<p><strong>Predict first.</strong> Why use an API token and not your password? <details><summary>Check your prediction</summary>A token can be revoked and scoped, and token-authenticated calls need no CSRF crumb. Not run here: needs a running Jenkins.</details></p>
+<p><strong>Trace it.</strong>
+1. Create a token.
+2. Call the API.
+3. Lint a Jenkinsfile.
+4. Revoke if leaked.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -u user:$TOKEN -X POST &quot;$J/pipeline-model-converter/___&quot; -F &quot;jenkinsfile=&lt;Jenkinsfile&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>validate</code></details>
 <h2>Try it</h2><p>In Jenkins click New Item and look at the list of job types. Find Freestyle project, Pipeline and Multibranch Pipeline, and say which one you would pick for a project with three branches.</p>
 <h2>Exercise</h2><p>Name the job type that builds every branch and pull request automatically.</p><pre tabindex="0"><code>___ Pipeline</code></pre><p class="hint">Hint: Many branches, one job type.</p>
 <p class="cta"><a class="btn" href="../../#jenkins/freestyle-vs-pipeline">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
