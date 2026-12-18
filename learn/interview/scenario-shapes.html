@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Interview Prep</a></nav>
 <article><h1>Scenario round: a small catalogue of shapes</h1>
 <p class="meta">Module 44 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most scenarios are variations of a few shapes.</p></div>
 <div class="lead"><p>Most scenarios are variations of a few shapes, and each has a short ordered path. Memorise the path, not a script.</p>
 <ul>
 <li><strong>Pod Running but 503:</strong> Ingress, Service, EndpointSlices (empty means selector or readiness), pod logs, <code>targetPort</code>, app listening on <code>0.0.0.0</code>, NetworkPolicy.</li>
@@ -40,12 +41,15 @@
 <li><strong>Image grew from 200 MB to 2 GB:</strong> <code>docker history</code>, build tools in the final stage, missing <code>.dockerignore</code>, caches not cleaned in the same layer.</li>
 <li><strong>Certificate expired overnight:</strong> nothing renewed it; use automatic renewal (Caddy, cert-manager) plus an expiry alert.</li>
 </ul>
-<p>The deeper versions of these live in the Linux, Kubernetes, SRE and CI/CD lessons; here you practise saying them out loud.</p></div>
+<p>The deeper versions of these live in the Linux, Kubernetes, SRE and CI/CD lessons; here you practise saying them out loud.</p>
+<!-- simple: Most scenarios are variations of a few shapes. -->
+<!-- deep: Down, slow, broken after deploy, full disk, access denied. --></div>
 <p>Chess players do not invent every opening; they learn a handful of lines and recognise them. Scenario questions work the same way. Most are variations of a few shapes, and each has a short ordered path. Memorise the path, not a script.</p>
 <p>The lesson lists seven shapes: a pod that is Running but returns 503, a CrashLoopBackOff, SSH that stopped working, a disk at 100% where du does not add up, a pipeline that works locally but fails on the agent, an image that grew from 200 MB to 2 GB, and a certificate that expired overnight.</p>
 <p>Take the 503. Running does not mean ready, so you follow the request path: Ingress, Service, EndpointSlices, then the pod. An empty endpoints list means the Service selector does not match, or the readiness probe is failing. Only after that do you read pod logs and check targetPort and NetworkPolicy.</p>
 <p>For CrashLoopBackOff, exit code 137 means SIGKILL, commonly the out-of-memory killer, so prove it with describe before raising limits. For the expired certificate, the fix is automatic renewal such as Caddy or cert-manager, plus an expiry alert.</p>
 <p>Practise saying each path in one breath.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Down, slow, broken after deploy, full disk, access denied.</p></div>
 <p class="flow"><b>The animation shows:</b> User → Ingress → Service → Endpoints → Pod. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Trace a 503 through Kubernetes</h3><p>Use this when a pod is Running but users see errors. It follows the request path in order.</p>
@@ -58,6 +62,16 @@ kubectl describe ingress web -n demo                     # host, path and backen
 kubectl exec -n demo deploy/api -- wget -qO- localhost:8080/health   # test from inside the pod (if the image has wget)
 kubectl get networkpolicy -n demo                        # a policy may be blocking ingress traffic to the pod
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Trace a 503 through Kubernetes? <details><summary>Check your prediction</summary>Use this when a pod is Running but users see errors. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl get pods,svc,ingress -n demo                     # is every...</code>
+2. Read: <code>kubectl get endpointslices -n demo -l kubernetes.io/service-name=ap...</code>
+3. Read: <code>kubectl describe svc api -n demo                         # check se...</code>
+4. Read: <code>kubectl get pod -n demo -l app=api --show-labels         # do the l...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl get ___,svc,ingress -n demo                     # is everything present, and is the pod READY (1/1)?
+</code></pre>
+<details><summary>Check the blanks</summary><code>pods</code></details>
 <h3>Debug CrashLoopBackOff and exit code 137</h3><p>Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer. Prove it before you raise limits.</p>
 <pre tabindex="0"><code class="language-bash">kubectl describe pod api-7d9f -n demo | grep -A6 'Last State'   # reason (OOMKilled?) and exit code
 kubectl logs api-7d9f -n demo --previous                        # logs from the crashed container, not the new one
@@ -65,6 +79,16 @@ kubectl get pod api-7d9f -n demo -o jsonpath='{.spec.containers[0].resources}'  
 kubectl top pod -n demo                                         # needs metrics-server; shows actual usage
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' myapp   # same check for a plain Docker container
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Debug CrashLoopBackOff and exit code 137? <details><summary>Check your prediction</summary>Exit code 137 means the process received SIGKILL, commonly from the out-of-memory killer. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>kubectl describe pod api-7d9f -n demo | grep -A6 &#x27;Last State&#x27;   # r...</code>
+2. Read: <code>kubectl logs api-7d9f -n demo --previous                        # l...</code>
+3. Read: <code>kubectl get pod api-7d9f -n demo -o jsonpath=&#x27;{.spec.containers[0]....</code>
+4. Read: <code>kubectl top pod -n demo                                         # n...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">kubectl ___ pod api-7d9f -n demo | grep -A6 'Last State'   # reason (OOMKilled?) and exit code
+</code></pre>
+<details><summary>Check the blanks</summary><code>describe</code></details>
 <h3>Find what is eating the disk (including deleted-but-open files)</h3><p>When <code>du</code> and <code>df</code> disagree, a process is usually holding a deleted file open.</p>
 <pre tabindex="0"><code class="language-bash">sudo du -xh --max-depth=1 / 2&gt;/dev/null | sort -h | tail -n 8   # biggest top-level dirs on this filesystem only (-x)
 sudo lsof +L1 | head                    # files with link count 0: deleted but still open
@@ -73,12 +97,32 @@ sudo journalctl --vacuum-size=200M      # cap the journal size
 # fix a held-open log without a restart: truncate through the file descriptor
 # sudo truncate -s 0 /proc/&lt;pid&gt;/fd/&lt;fd&gt;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Find what is eating the disk (including deleted-but-open files)? <details><summary>Check your prediction</summary>When <code>du</code> and <code>df</code> disagree, a process is usually holding a deleted file open. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo du -xh --max-depth=1 / 2&gt;/dev/null | sort -h | tail -n 8   # b...</code>
+2. Read: <code>sudo lsof +L1 | head                    # files with link count 0: ...</code>
+3. Read: <code>docker system df                        # space used by images, con...</code>
+4. Read: <code>sudo journalctl --vacuum-size=200M      # cap the journal size</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo du -xh --max-depth=1 / 2&gt;/dev/null | ___ -h | tail -n 8   # biggest top-level dirs on this filesystem only (-x)
+</code></pre>
+<details><summary>Check the blanks</summary><code>sort</code></details>
 <h3>Check certificate expiry (a classic &quot;overnight outage&quot; prevention)</h3><p>Use this to show you monitor expiry instead of trusting renewal blindly.</p>
 <pre tabindex="0"><code class="language-bash"># days until the certificate expires
 end=$(echo | openssl s_client -servername example.com -connect example.com:443 2&gt;/dev/null \
   | openssl x509 -noout -enddate | cut -d= -f2)      # e.g. &quot;Mar  1 12:00:00 2027 GMT&quot;
 echo $(( ( $(date -d &quot;$end&quot; +%s) - $(date +%s) ) / 86400 )) days left
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check certificate expiry (a classic "overnight outage" prevention)? <details><summary>Check your prediction</summary>Use this to show you monitor expiry instead of trusting renewal blindly. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>end=$(echo | openssl s_client -servername example.com -connect exam...</code>
+2. Read: <code>echo $(( ( $(date -d &quot;$end&quot; +%s) - $(date +%s) ) / 86400 )) days left</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Check certificate expiry (a classic &quot;overnight outage&quot; prevention)&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Run the Lab 2 container: docker run -d --name sick --memory 20m --restart no python:3.12-slim python -c "a=bytearray(200_000_000)". Then run docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' sick and look for true 137.</p>
 <h2>Exercise</h2><p>List the endpoint slices for the Service named api.</p><pre tabindex="0"><code>kubectl get ___ -n demo -l kubernetes.io/service-name=api</code></pre><p class="hint">Hint: It is the object that lists the pod addresses behind a Service.</p>
 <p class="cta"><a class="btn" href="../../#interview/scenario-shapes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

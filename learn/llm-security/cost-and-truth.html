@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Unbounded consumption and misinformation (LLM10 and LLM09)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Model calls cost money and time. An attacker or a buggy loop can burn your budget ("denial of wallet") or exhaust capacity. Cap input size, <code>max_tokens</code>, agent steps, tool calls per request, and spend per user per day; add timeouts and rate limits at the gateway. Misinformation (LLM09) is the model stating false things with confidence, which matters when users act on answers. Ground answers in retrieved sources, require citations, say "I don't know" when retrieval is weak, and label AI content. Verify security findings with a deterministic scanner before acting.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Models cost money and can be wrong with confidence.</p></div>
+<div class="lead"><p>Model calls cost money and time. An attacker or a buggy loop can burn your budget ("denial of wallet") or exhaust capacity. Cap input size, <code>max_tokens</code>, agent steps, tool calls per request, and spend per user per day; add timeouts and rate limits at the gateway. Misinformation (LLM09) is the model stating false things with confidence, which matters when users act on answers. Ground answers in retrieved sources, require citations, say "I don't know" when retrieval is weak, and label AI content. Verify security findings with a deterministic scanner before acting.</p>
+<!-- simple: Models cost money and can be wrong with confidence. -->
+<!-- deep: Rate limits, budgets and fact checks (LLM10, LLM09). --></div>
 <p>Think of an all-you-can-eat buffet with no limit on trips: one hungry guest, or a buggy robot, can empty the kitchen. Model calls cost money and time, and an agent stuck in a loop can burn a month's budget in a night. This is called <strong>denial of wallet</strong>, and OWASP lists it as unbounded consumption.</p>
 <p>Put limits in code. Cap the input size and the output with max tokens. Cap agent steps and tool calls per request. Add timeouts and rate limits at the gateway. Track spend per user per day and refuse when it is over. Alert when token use jumps.</p>
 <p>Misinformation is the other half of the page. A model can state false things in a confident voice, and users may act on them. Ground answers in retrieved sources and ask for citations. When retrieval is weak, answer "I don't know" and hand off to a person. Label AI-written content. For security findings, confirm with a deterministic scanner before acting.</p>
@@ -56,6 +59,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Rate limits, budgets and fact checks (LLM10, LLM09).</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Budget gate → LLM → Token meter → Alert. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Budget and rate limits (unbounded consumption)</h3><p>Stop runaway loops and denial of wallet in code, not by hope.</p>
@@ -81,6 +85,16 @@ def check_request(user: str, text: str, est_tokens: int) -&gt; None:
 
 # when calling a model, also cap the output:  max_tokens=500, timeout=30
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Budget and rate limits (unbounded consumption)? <details><summary>Check your prediction</summary>Stop runaway loops and denial of wallet in code, not by hope. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import time</code>
+2. Read: <code>from collections import defaultdict</code>
+3. Read: <code>MAX_INPUT_CHARS = 8000</code>
+4. Read: <code>MAX_STEPS = 6                       # agent loop iterations per req...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>time</code></details>
 <h2>Try it</h2><p>Call check_request twice in a Python shell with a very large token estimate. The second call should raise a ValueError that says the daily budget is exceeded.</p>
 <h2>Exercise</h2><p>Which constant caps how many agent loop iterations are allowed per request?</p><pre tabindex="0"><code>___ = 6  # agent loop iterations per request</code></pre><p class="hint">Hint: All capitals, words joined by an underscore, as defined in limits.py.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/cost-and-truth">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

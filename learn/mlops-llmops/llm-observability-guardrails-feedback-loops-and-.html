@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>LLM observability, guardrails, feedback loops and governance</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>LLM apps need tracing, guardrails and feedback loops.</p></div>
 <div class="lead"><p><strong>Tracing</strong> captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can <strong>replay</strong> a failing run, <strong>build test cases</strong> from real failures and <strong>score live traffic</strong>. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).</p>
 <p><strong>Guardrails</strong> run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and <strong>action</strong> checks for agents (module 60). Measure their <strong>false-positive and false-negative rates</strong>; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the <strong>feedback loop</strong>: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track <strong>cost per successful task</strong>, <strong>latency percentiles</strong>, cache hit rates and the <strong>model-upgrade process</strong>: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.</p>
 <p><strong>Governance</strong> ties it together: model and prompt inventory, owners, risk classification, documented intended use, approvals for high-risk changes, data-protection impact assessments where personal data is involved (the Nigeria Data Protection Act, and rules such as the EU AI Act for systems serving those markets), incident response and retention policies. Keep the paperwork light but real: a model card, an evaluation report and an audit trail per release.</p>
@@ -43,9 +44,13 @@
 <!-- flow: Trace each request:eye|Score and sample:chart|Review failures:users|Add to golden set:check -->
 <!-- say: Trace every request with prompt version, tokens and cost. | Score a sample of live traffic. | Review failures and add them to the golden set. -->
 <!-- ex: 8 -->
-<!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. --></div>
+<!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. -->
+
+<!-- simple: LLM apps need tracing, guardrails and feedback loops. -->
+<!-- deep: Traces, safety checks, user feedback and governance. --></div>
 <p><strong>Tracing</strong> captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can <strong>replay</strong> a failing run, <strong>build test cases</strong> from real failures and <strong>score live traffic</strong>. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).</p>
 <p><strong>Guardrails</strong> run before and after the model: input checks (length, language, injection patterns, topic limits, personal-data detection), output checks (schema validity, citation validity, toxicity and policy classifiers, personal-data leakage, refusal consistency) and <strong>action</strong> checks for agents (module 60). Measure their <strong>false-positive and false-negative rates</strong>; a guardrail that blocks good answers or misses bad ones needs its own evaluation set. Close the <strong>feedback loop</strong>: collect thumbs, edits and escalation outcomes; route low-confidence and flagged cases to human review; turn confirmed failures into golden-set cases. Track <strong>cost per successful task</strong>, <strong>latency percentiles</strong>, cache hit rates and the <strong>model-upgrade process</strong>: when a provider releases or retires a model, run the golden set against the new one, compare cost and quality, roll out gradually and keep the old pinned until the evidence is in.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Traces, safety checks, user feedback and governance.</p></div>
 <p class="flow"><b>The animation shows:</b> Trace each request → Score and sample → Review failures → Add to golden set. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>MLflow, DVC and a CI evaluation gate (not run here)</h3><p>Written from the tools' documentation; commands and APIs change, so check the current docs.</p>
@@ -82,6 +87,16 @@ jobs:
       - uses: actions/upload-artifact@&lt;pinned-commit-sha&gt;
         with: { name: eval-report, path: evals/report.json }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: MLflow, DVC and a CI evaluation gate (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; commands and APIs change, so check the current docs. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .g...</code>
+2. Read: <code>dvc remote add -d storage s3://&lt;your-bucket&gt;/dvc          # any obj...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .gitignore &amp;&amp; git ___ -m &quot;track dataset v1&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>commit</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do traces let you do with a failing production run?</p><pre tabindex="0"><code>trace_store.___(run_id)  # re-run it for debugging</code></pre><p class="hint">Hint: They make failures reproducible.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/llm-observability-guardrails-feedback-loops-and-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

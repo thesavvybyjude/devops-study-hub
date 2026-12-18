@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">61. AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)</a></nav>
 <article><h1>Agent middleware: fallback, call limits and trimming</h1>
 <p class="meta">Module 61 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Some behaviour belongs around the agent loop.</p></div>
 <div class="lead"><p>Some behaviour belongs around every model call and not inside your agent's logic: switching to a backup model when the main one is down, stopping after too many calls, trimming a long message list. <strong>Middleware</strong> wraps the model call so each concern is a small, separate layer. Each layer takes a function that calls the model and returns a new function with the same shape, so you can stack them in any order, test each one alone and swap them without touching the agent loop. Frameworks such as LangChain ship ready-made versions of these layers; writing one yourself shows what they do.</p>
 <p>Order matters. The first layer in your list is the outermost, so it sees the request first and the response last. In the example the call limit counts every attempt, the trimmer shortens the message list to four (keeping the system message), and the fallback is innermost, trying the backup model only when the primary raises a connection error. The fourth call raises an error that stops the run, and when every model fails the error reaches the caller instead of being swallowed. This is different from the pipe-style chain earlier in this module, which composes steps in a pipeline; middleware wraps one call with policy.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Agent loop:robot|Call limit:shield|Trim messages:box|Fallback:gear|Model call:server -->
 <!-- say: Middleware wraps the model call. | Each layer does one job. | The first layer in the list is the outermost. | Errors that nothing can handle still reach the caller. -->
 <!-- ex: 8 -->
-<!-- q: Which layer should raise an error after too many model calls? | A ___ limit | call | It caps how many calls a run may make. --></div>
+<!-- q: Which layer should raise an error after too many model calls? | A ___ limit | call | It caps how many calls a run may make. -->
+
+<!-- simple: Some behaviour belongs around the agent loop. -->
+<!-- deep: Middleware for fallback, call limits and trimming. --></div>
 <p>Some behaviour belongs around every model call and not inside your agent's logic: switching to a backup model when the main one is down, stopping after too many calls, trimming a long message list. <strong>Middleware</strong> wraps the model call so each concern is a small, separate layer. Each layer takes a function that calls the model and returns a new function with the same shape, so you can stack them in any order, test each one alone and swap them without touching the agent loop. Frameworks such as LangChain ship ready-made versions of these layers; writing one yourself shows what they do.</p>
 <p>Order matters. The first layer in your list is the outermost, so it sees the request first and the response last. In the example the call limit counts every attempt, the trimmer shortens the message list to four (keeping the system message), and the fallback is innermost, trying the backup model only when the primary raises a connection error. The fourth call raises an error that stops the run, and when every model fails the error reaches the caller instead of being swallowed. This is different from the pipe-style chain earlier in this module, which composes steps in a pipeline; middleware wraps one call with policy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Middleware for fallback, call limits and trimming.</p></div>
 <p class="flow"><b>The animation shows:</b> Agent loop → Call limit → Trim messages → Fallback → Model call. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Agent middleware: fallback, call limit and message trimming</h3><p>Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Save it as <code>middleware.py</code>.</p>
@@ -114,6 +119,16 @@ all_down = build(primary, fallback(dead))
 try: all_down([&quot;hi&quot;])
 except ConnectionError: print(&quot;every model failed: the error reaches the caller&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Agent middleware: fallback, call limit and message trimming? <details><summary>Check your prediction</summary>Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Agent middleware: small wrappers around a model call that add a ...</code>
+2. Read: <code>without touching the agent loop. The &#x27;models&#x27; are stand-ins so the ...</code>
+3. Read: <code>class CallLimitExceeded(Exception): pass</code>
+4. Read: <code>return call(messages)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Agent middleware: ___ wrappers around a model call that add a fallback, a call limit and message trimming
+</code></pre>
+<details><summary>Check the blanks</summary><code>small</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which layer should raise an error after too many model calls?</p><pre tabindex="0"><code>A ___ limit</code></pre><p class="hint">Hint: It caps how many calls a run may make.</p>
 <p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/agent-middleware-fallback-call-limits-and-trimmi">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

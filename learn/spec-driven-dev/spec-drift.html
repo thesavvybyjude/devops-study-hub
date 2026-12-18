@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">48. Bonus: Spec-Driven Development with AI Agents</a></nav>
 <article><h1>Change and spec drift</h1>
 <p class="meta">Module 48 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Specs rot when code changes alone.</p></div>
 <div class="lead"><p>Specs rot when code changes and the spec does not. <strong>Drift</strong> is the gap between what the spec says and what the system does. It starts small (a status code changes from 302 to 301) and ends with a spec nobody trusts.</p>
 <p>The rule that prevents it: <strong>spec first, code second</strong>. A change starts as a spec diff (a new or edited requirement, an updated OpenAPI file, perhaps a new ADR), then the tests change, then the code. In git history the spec commit comes before the code commit, and a reviewer can see the intent separately from the implementation.</p>
-<p>Back it with automation. CI runs the contract tests, the traceability script and the OpenAPI lint, so a code change that breaks the contract fails the build. When code and spec disagree, decide which one is wrong. Sometimes the spec was incomplete, and you fix the spec. Sometimes the code is wrong, and you fix the code. Never leave the disagreement standing.</p></div>
+<p>Back it with automation. CI runs the contract tests, the traceability script and the OpenAPI lint, so a code change that breaks the contract fails the build. When code and spec disagree, decide which one is wrong. Sometimes the spec was incomplete, and you fix the spec. Sometimes the code is wrong, and you fix the code. Never leave the disagreement standing.</p>
+<!-- simple: Specs rot when code changes alone. -->
+<!-- deep: Detect drift and update both together. --></div>
 <p>A map that nobody updates is worse than no map, because people trust it and get lost. A spec nobody updates behaves the same way. <strong>Drift</strong> is the growing gap between what the spec says and what the system does. It starts small, perhaps a 302 redirect becomes a 301, and ends with a spec nobody believes.</p>
 <p>One rule prevents it: <strong>spec first, code second</strong>. A change starts as a spec diff (a new or edited requirement, an updated OpenAPI file, maybe a new ADR). Then the tests change. Then the code changes. In git history the spec commit comes before the code commit, so a reviewer sees the intent separately from the implementation.</p>
 <p>Back the rule with automation so it does not depend on memory:</p>
@@ -63,6 +66,7 @@
 </tbody>
 </table>
 <p>When the code and the spec disagree, decide which one is wrong. Sometimes the spec was incomplete, so you fix the spec and add an ADR. Sometimes the code is wrong, so you fix the code. Never leave the disagreement standing. A <strong>change drill</strong>, such as adding alias expiry, is the best way to practise this loop.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Detect drift and update both together.</p></div>
 <p class="flow"><b>The animation shows:</b> Spec commit → Test commit → Code commit → CI checks → Drift. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Show that the spec changed before the code</h3><p>In git history, the spec commit should come first on a change branch. These commands show the order.</p>
@@ -74,6 +78,16 @@ git log --reverse --format='%h %ad %s' --date=short -- app.py
 
 # The first line of the first list should come before the first line of the second
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Show that the spec changed before the code? <details><summary>Check your prediction</summary>In git history, the spec commit should come first on a change branch. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- specs/ opena...</code>
+2. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- app.py</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Show that the spec changed before the code&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h3>Fail CI when the spec and code drift</h3><p>Run the contract lint, the traceability check and the tests on every pull request.</p>
 <pre tabindex="0"><code class="language-yaml">name: spec-check
 on:
@@ -95,6 +109,16 @@ jobs:
       - run: python3 tools/trace.py                 # every requirement has a test
       - run: python3 -m pytest -q tests             # tests and contract checks pass
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Fail CI when the spec and code drift? <details><summary>Check your prediction</summary>Run the contract lint, the traceability check and the tests on every pull request. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: spec-check</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>contents: read</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: pip install ___ pytest pyyaml jsonschema openapi-spec-validator
+</code></pre>
+<details><summary>Check the blanks</summary><code>flask</code></details>
 <h2>Try it</h2><p>Add alias expiry to your Savvy Links spec and contract, commit that, then write the tests, then the code. You know it worked when git log shows the spec commit first.</p>
 <h2>Exercise</h2><p>What is the rule that prevents spec drift? Complete it: spec first, ___ second.</p><pre tabindex="0"><code>Spec first, ___ second.</code></pre><p class="hint">Hint: It is the thing the spec describes.</p>
 <p class="cta"><a class="btn" href="../../#spec-driven-dev/spec-drift">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>Error analysis first: read traces, name the failures, then build checks</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Read real traces, name the failures, then build checks.</p></div>
 <div class="lead"><p>The most common mistake in LLM evaluation is to start with a metric. Practitioners who have built many evaluation setups, such as Hamel Husain and Shreya Shankar, describe the opposite order. Read real <strong>traces</strong> (the full record of an input, the steps taken and the output) before writing any check. Take notes on anything that looks wrong without a fixed list of categories; this is called <strong>open coding</strong>. Then group the notes into a small <strong>failure taxonomy</strong> with counts, which is <strong>axial coding</strong>. The counts tell you which failures to fix and which to turn into a test. Their guidance is to review on the order of a hundred diverse traces, annotate the first thirty or so yourself, and stop when new traces stop showing new kinds of failure, which is called <strong>saturation</strong>. Repeat after major changes, and in between look at a handful of traces each week.</p>
 <p>From the taxonomy you build checks. If a rule can detect the failure, write a code check. If it needs judgment, write one <strong>LLM judge per failure mode</strong> that returns pass or fail, not a one-to-five score, because adjacent scale points are applied inconsistently and people drift to the middle. For gradual progress, use several small pass or fail checks. Label 100 to 200 examples per judge and split them so that most go to dev and test, with only a small pool used as examples inside the prompt. Then measure the judge with two rates: the <strong>true positive rate</strong> (it flags real failures) and the <strong>true negative rate</strong> (it passes good outputs). Accuracy alone hides a judge that is lazy about one side. If you must report a failure rate from a judge, correct the observed rate using those two rates before you trust it. Generic scores such as ROUGE or BERTScore are rarely informative about LLM output quality, though they can help you find traces worth reading.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Read real traces:eye|Take open notes:doc|Group into a taxonomy:chart|Build one check per failure:check -->
 <!-- say: Start from traces, not from a metric. | Counts show which failures matter most. | A judge is only trusted after its TPR and TNR are measured. -->
 <!-- ex: 10 -->
-<!-- q: A judge that catches real failures has a high true ___ rate | tpr = caught / (caught + missed)  # the ___ positive rate | positive | It measures how many real failures the judge flags. --></div>
+<!-- q: A judge that catches real failures has a high true ___ rate | tpr = caught / (caught + missed)  # the ___ positive rate | positive | It measures how many real failures the judge flags. -->
+
+<!-- simple: Read real traces, name the failures, then build checks. -->
+<!-- deep: Error analysis drives the eval set. --></div>
 <p>The most common mistake in LLM evaluation is to start with a metric. Practitioners who have built many evaluation setups, such as Hamel Husain and Shreya Shankar, describe the opposite order. Read real <strong>traces</strong> (the full record of an input, the steps taken and the output) before writing any check. Take notes on anything that looks wrong without a fixed list of categories; this is called <strong>open coding</strong>. Then group the notes into a small <strong>failure taxonomy</strong> with counts, which is <strong>axial coding</strong>. The counts tell you which failures to fix and which to turn into a test. Their guidance is to review on the order of a hundred diverse traces, annotate the first thirty or so yourself, and stop when new traces stop showing new kinds of failure, which is called <strong>saturation</strong>. Repeat after major changes, and in between look at a handful of traces each week.</p>
 <p>From the taxonomy you build checks. If a rule can detect the failure, write a code check. If it needs judgment, write one <strong>LLM judge per failure mode</strong> that returns pass or fail, not a one-to-five score, because adjacent scale points are applied inconsistently and people drift to the middle. For gradual progress, use several small pass or fail checks. Label 100 to 200 examples per judge and split them so that most go to dev and test, with only a small pool used as examples inside the prompt. Then measure the judge with two rates: the <strong>true positive rate</strong> (it flags real failures) and the <strong>true negative rate</strong> (it passes good outputs). Accuracy alone hides a judge that is lazy about one side. If you must report a failure rate from a judge, correct the observed rate using those two rates before you trust it. Generic scores such as ROUGE or BERTScore are rarely informative about LLM output quality, though they can help you find traces worth reading.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Error analysis drives the eval set.</p></div>
 <p class="flow"><b>The animation shows:</b> Read real traces → Take open notes → Group into a taxonomy → Build one check per failure. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Error analysis in code: taxonomy, saturation, splits and judge rates</h3><p>The labels, notes and counts are invented to show the arithmetic.</p>
@@ -88,6 +93,16 @@ raw_rate = (tp + fp) / len(human)       # what the judge reports as the failure 
 corrected = (raw_rate + tnr - 1) / (tpr + tnr - 1)   # correct the observed rate for the judge's own errors
 print(f&quot;judge says {raw_rate:.2f} fail; corrected estimate {corrected:.2f} (true is 0.50)&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Error analysis in code: taxonomy, saturation, splits and judge rates? <details><summary>Check your prediction</summary>The labels, notes and counts are invented to show the arithmetic. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random</code>
+2. Read: <code>random.seed(7)</code>
+3. Read: <code>notes = [&quot;gave wrong refund window&quot;, &quot;asked for order id twice&quot;, &quot;w...</code>
+4. Read: <code>&quot;asked for order id again&quot;, &quot;tone too curt&quot;, &quot;invented a coupon cod...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A judge that catches real failures has a high true ___ rate</p><pre tabindex="0"><code>tpr = caught / (caught + missed)  # the ___ positive rate</code></pre><p class="hint">Hint: It measures how many real failures the judge flags.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/error-analysis-first-read-traces-name-the-failur">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

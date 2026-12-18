@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>From a fuzzy goal to success criteria, and suspecting the grader first</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A fuzzy goal needs success criteria, and the grader may be wrong.</p></div>
 <div class="lead"><p>Evaluation starts before any test case: turn "make it good" into criteria that are <strong>specific, measurable, achievable and relevant</strong>. "Accurate intent labels" becomes "F1 of at least 0.85 on a held-out set"; "safe" becomes "fewer than 0.1 percent of 10,000 outputs flagged"; add latency and cost limits too, since a perfect answer that is too slow or too dear is still a failure. Set the targets from a baseline such as how the previous process performed, not from wishes.</p>
 <p>Then build the set from real life: 20 to 50 real failures is a good start, plus edge cases (empty input, very long input, typos, two requests in one message, another language), adversarial cases, and balance for behaviours that should <em>not</em> happen. Pick graders by speed and reliability, with code first, a calibrated model judge for nuance, and humans for ground truth. When a task fails across every trial, <strong>suspect the test before the model</strong>: a rigid grader (a capital letter against a lowercase label), a missing file path in the task, or an over-strict gold answer can make a good model look bad. Read transcripts to confirm that failures are fair, and layer defences: offline evals before launch, production monitoring, A/B tests, user feedback, manual review and occasional human studies each catch what the others miss.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Fuzzy goal:users|Write criteria:doc|Build test set:db|Pick graders:gear|Read the failures:eye -->
 <!-- say: Turn a wish into numbers anyone can check. | Build cases from real failures and edge cases. | When everything fails, check the test before the model. -->
 <!-- ex: 14 -->
-<!-- q: What should you check first when a model fails every trial of a task? | suspect the ___ | test | The grader or the task itself. --></div>
+<!-- q: What should you check first when a model fails every trial of a task? | suspect the ___ | test | The grader or the task itself. -->
+
+<!-- simple: A fuzzy goal needs success criteria, and the grader may be wrong. -->
+<!-- deep: Write criteria, then suspect the grader first. --></div>
 <p>Evaluation starts before any test case: turn "make it good" into criteria that are <strong>specific, measurable, achievable and relevant</strong>. "Accurate intent labels" becomes "F1 of at least 0.85 on a held-out set"; "safe" becomes "fewer than 0.1 percent of 10,000 outputs flagged"; add latency and cost limits too, since a perfect answer that is too slow or too dear is still a failure. Set the targets from a baseline such as how the previous process performed, not from wishes.</p>
 <p>Then build the set from real life: 20 to 50 real failures is a good start, plus edge cases (empty input, very long input, typos, two requests in one message, another language), adversarial cases, and balance for behaviours that should <em>not</em> happen. Pick graders by speed and reliability, with code first, a calibrated model judge for nuance, and humans for ground truth. When a task fails across every trial, <strong>suspect the test before the model</strong>: a rigid grader (a capital letter against a lowercase label), a missing file path in the task, or an over-strict gold answer can make a good model look bad. Read transcripts to confirm that failures are fair, and layer defences: offline evals before launch, production monitoring, A/B tests, user feedback, manual review and occasional human studies each catch what the others miss.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Write criteria, then suspect the grader first.</p></div>
 <p class="flow"><b>The animation shows:</b> Fuzzy goal → Write criteria → Build test set → Pick graders → Read the failures. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Normalised grading, a broken-test detector, pass^k and a criteria check</h3><p>Four cases with four trials each. The first grader is strict exact match; the second normalises case and spacing. Cases that still score zero are flagged as suspect tests. Then the pass-at-least-once versus pass-every-time contrast, and thresholds checked against measured values. All data is made up.</p>
@@ -82,6 +87,16 @@ for name, limit in CRITERIA.items():
     v = measured[name]; ok = v &gt;= limit if name.endswith(&quot;_min&quot;) else v &lt;= limit
     print(f&quot;{name:20} limit {limit:&gt;6} measured {v:&gt;6} {'PASS' if ok else 'FAIL'}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Normalised grading, a broken-test detector, pass^k and a criteria check? <details><summary>Check your prediction</summary>Four cases with four trials each. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json</code>
+2. Read: <code>def normalise(s): return &quot; &quot;.join(s.lower().split())</code>
+3. Read: <code>{&quot;id&quot;: 1, &quot;gold&quot;: &quot;refund&quot;, &quot;outputs&quot;: [&quot;Refund&quot;, &quot; refund &quot;, &quot;refu...</code>
+4. Read: <code>{&quot;id&quot;: 2, &quot;gold&quot;: &quot;cancel&quot;, &quot;outputs&quot;: [&quot;cancel&quot;, &quot;cancel&quot;, &quot;Cancel...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What should you check first when a model fails every trial of a task?</p><pre tabindex="0"><code>suspect the ___</code></pre><p class="hint">Hint: The grader or the task itself.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/from-a-fuzzy-goal-to-success-criteria-and-suspec">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

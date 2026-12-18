@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Projects 4 and 5: hostile tools and long memories</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Happy paths hide failures.</p></div>
 <div class="lead"><p>Happy-path tests hide the failures that hurt in production: tools return a 500, rate-limit you, time out or send back malformed JSON, and conversations run for twenty turns. <strong>Project 4</strong>, an API chaos harness, is a mock server (or a wrapper around your tool layer) that injects faults on a seeded schedule: server errors, rate limits with a retry-after hint, truncated or invalid JSON, slow responses and duplicated responses. You then grade the agent's <strong>recovery behaviour</strong>: it retries transient errors with exponential backoff and jitter, honours retry-after, does not retry non-idempotent calls blindly (a payment must carry an idempotency key), stops after a bounded number of attempts, degrades gracefully (tells the user plainly what it could not do) and never invents a result to cover the failure. Seed the chaos so a failing run can be replayed.</p>
 <p><strong>Project 5</strong>, a multi-turn state and memory eval, plants a strict constraint early ("never recommend options over 20,000 naira", "my allergy is peanuts") and then, many turns later, asks something where violating it is tempting. You score <strong>recall</strong> (is the constraint still applied in turn 18?) and <strong>drift</strong> (did the agent quietly change or drop it?). Include distractor turns, a correction mid-way ("actually make it 30,000") that the agent must adopt, and a conflict it should surface instead of resolving silently. Test with the real context strategy you ship (truncation, summaries, memory store), because that is where constraints get lost (see module 60 on compaction and memory).</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Inject faults on a seed:gear|Watch retries and backoff:chart|Plant a constraint early:doc|Probe it late:check -->
 <!-- say: Test the failure paths, not only the happy path. | Never retry a payment without an idempotency key. | Plant a constraint early and probe it many turns later. -->
 <!-- ex: 4 -->
-<!-- q: Retrying a transient error with growing waits is called exponential ___ | wait = base * 2 ** attempt  # exponential ___ | backoff | Add jitter so clients do not retry in lockstep. --></div>
+<!-- q: Retrying a transient error with growing waits is called exponential ___ | wait = base * 2 ** attempt  # exponential ___ | backoff | Add jitter so clients do not retry in lockstep. -->
+
+<!-- simple: Happy paths hide failures. -->
+<!-- deep: Hostile tools and long memories as test cases. --></div>
 <p>Happy-path tests hide the failures that hurt in production: tools return a 500, rate-limit you, time out or send back malformed JSON, and conversations run for twenty turns. <strong>Project 4</strong>, an API chaos harness, is a mock server (or a wrapper around your tool layer) that injects faults on a seeded schedule: server errors, rate limits with a retry-after hint, truncated or invalid JSON, slow responses and duplicated responses. You then grade the agent's <strong>recovery behaviour</strong>: it retries transient errors with exponential backoff and jitter, honours retry-after, does not retry non-idempotent calls blindly (a payment must carry an idempotency key), stops after a bounded number of attempts, degrades gracefully (tells the user plainly what it could not do) and never invents a result to cover the failure. Seed the chaos so a failing run can be replayed.</p>
 <p><strong>Project 5</strong>, a multi-turn state and memory eval, plants a strict constraint early ("never recommend options over 20,000 naira", "my allergy is peanuts") and then, many turns later, asks something where violating it is tempting. You score <strong>recall</strong> (is the constraint still applied in turn 18?) and <strong>drift</strong> (did the agent quietly change or drop it?). Include distractor turns, a correction mid-way ("actually make it 30,000") that the agent must adopt, and a conflict it should surface instead of resolving silently. Test with the real context strategy you ship (truncation, summaries, memory store), because that is where constraints get lost (see module 60 on compaction and memory).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Hostile tools and long memories as test cases.</p></div>
 <p class="flow"><b>The animation shows:</b> Inject faults on a seed → Watch retries and backoff → Plant a constraint early → Probe it late. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Chaos harness: seeded faults and a retry policy that is graded</h3><pre tabindex="0"><code class="language-python">import random
@@ -81,6 +86,16 @@ for seed in range(200):
     assert tool.charges &lt;= 1, 'double charge'
 print(f&quot;succeeded {ok}/200, honest failures {honest}/200, silent failures {200 - ok - honest}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Chaos harness: seeded faults and a retry policy that is graded? <details><summary>Check your prediction</summary>Chaos harness: seeded faults and a retry policy that is graded Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random</code>
+2. Read: <code>self.rng = random.Random(seed); self.fail_rate = fail_rate; self.ca...</code>
+3. Read: <code>self.calls += 1</code>
+4. Read: <code>r = self.rng.random()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Retrying a transient error with growing waits is called exponential ___</p><pre tabindex="0"><code>wait = base * 2 ** attempt  # exponential ___</code></pre><p class="hint">Hint: Add jitter so clients do not retry in lockstep.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/projects-4-and-5-hostile-tools-and-long-memories">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

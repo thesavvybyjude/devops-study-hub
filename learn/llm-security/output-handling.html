@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Insecure (improper) output handling (LLM05)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Model output is untrusted input to the next step.</p></div>
 <div class="lead"><p>Model output is untrusted input to your next component. If you put it in a web page without escaping you invite cross-site scripting. If you build SQL from it you invite injection. If you pass it to a shell or <code>eval</code> you invite command execution. These are classic web flaws; the model is just a new source of tainted strings.</p>
-<p>Rules: ask for <strong>structured output</strong> (JSON that matches a schema) and reject anything that does not parse; render as text, escape for the target (HTML, SQL parameters, shell argument lists); never <code>eval</code> or <code>shell=True</code>; validate URLs against an allow-list before fetching or rendering them (images with attacker-controlled URLs are a known way to leak data); fail closed with a safe fallback message.</p></div>
+<p>Rules: ask for <strong>structured output</strong> (JSON that matches a schema) and reject anything that does not parse; render as text, escape for the target (HTML, SQL parameters, shell argument lists); never <code>eval</code> or <code>shell=True</code>; validate URLs against an allow-list before fetching or rendering them (images with attacker-controlled URLs are a known way to leak data); fail closed with a safe fallback message.</p>
+<!-- simple: Model output is untrusted input to the next step. -->
+<!-- deep: Validate and encode output before it reaches a shell, SQL or browser (LLM05). --></div>
 <p>Treat the model like a stranger who hands you a note to pass along. You would not read the note aloud over the loudspeaker without looking at it first. Model output is untrusted input to whatever comes next.</p>
 <p>If the next step is a web page and you insert the text unescaped, you invite cross-site scripting. If it is a database and you glue the text into SQL, you invite injection. If it is a shell or an eval call, you invite command execution. These are old web flaws. The model is only a new source of tainted strings.</p>
 <p>How to handle it:</p>
@@ -42,6 +45,7 @@
 <li><strong>Allow-list link hosts</strong> before showing or fetching a URL, since images with attacker-chosen addresses can carry data out.</li>
 <li><strong>Fail closed.</strong> If anything looks wrong, show a safe fallback message.</li>
 </ol>
+<div class="layer l3"><b class="t">Under the hood</b><p>Validate and encode output before it reaches a shell, SQL or browser (LLM05).</p></div>
 <p class="flow"><b>The animation shows:</b> LLM reply → Schema check → Escape → Web page → Safe fallback. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Validate model output as a schema, then render safely</h3><p>Parse the reply into a typed object, reject anything else, and escape before putting it in HTML. Never use <code>eval</code>, and never build SQL or shell strings from the reply.</p>
@@ -74,6 +78,16 @@ def to_safe_html(raw_model_text: str) -&gt; str:
 # Shell: argument list, never shell=True
 #   subprocess.run([&quot;kubectl&quot;, &quot;get&quot;, &quot;pod&quot;, name], check=True, timeout=10)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Validate model output as a schema, then render safely? <details><summary>Check your prediction</summary>Parse the reply into a typed object, reject anything else, and escape before putting it in HTML. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import html, json</code>
+2. Read: <code>from pydantic import BaseModel, Field, ValidationError, field_valid...</code>
+3. Read: <code>from urllib.parse import urlparse</code>
+4. Read: <code>ALLOWED_HOSTS = {&quot;docs.example.com&quot;}               # links the UI m...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, json
+</code></pre>
+<details><summary>Check the blanks</summary><code>html</code></details>
 <h2>Try it</h2><p>Run the to_safe_html example with a reply that contains a script tag. You should see the angle brackets turned into &lt; and &gt; in the printed result.</p>
 <h2>Exercise</h2><p>Which function from the html module escapes text for a web page?</p><pre tabindex="0"><code>return f&quot;&lt;p&gt;{html.___(ans.text)}&lt;/p&gt;&quot;</code></pre><p class="hint">Hint: It makes special characters safe.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/output-handling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

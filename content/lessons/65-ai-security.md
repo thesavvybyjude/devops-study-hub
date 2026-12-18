@@ -6,6 +6,7 @@ order: 65
 level: advanced
 time: 22h
 summary: Defending whole AI systems. Threat modelling for data, models and pipelines, the adversarial machine learning taxonomy (evasion, poisoning, privacy attacks, model theft), measuring robustness and leakage on your own models, differential privacy, extraction monitoring, an AI bill of materials with artifact integrity, red-team programmes, incident response and governance (NIST AI RMF, NDPA).
+clear: true
 ---
 ## Overview
 Modules 41 and 42 taught how to defend an **LLM application**: prompt injection, tool permissions, output handling, secrets and the OWASP LLM Top 10. Modules 57 to 62 repeated the relevant rules where they appear (RAG injection, agent permissions, API limits). This module takes the **wider view** that an AI security engineer needs: the whole system, including **training data, models, pipelines and the people and rules around them**. It adds what the earlier modules do not cover: threat modelling an AI system end to end, the **adversarial machine learning** taxonomy (evasion, poisoning, privacy attacks, model extraction), how to **measure** your own models' robustness and leakage, privacy engineering with **differential privacy**, supply-chain integrity with an **AI bill of materials**, **red-team programmes**, **incident response** and **governance**.
@@ -13,6 +14,14 @@ Modules 41 and 42 taught how to defend an **LLM application**: prompt injection,
 Everything here is **defensive**. The experiments run only against **toy models you train yourself** to teach how to measure and reduce risk. They are not recipes for attacking real systems, and you must test only systems you own or are explicitly authorised to test. Where a real attack technique is named it is described at the level needed to choose defences.
 
 Sources behind this module: NIST AI 100-2 (Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations), the MITRE ATLAS knowledge base of tactics, techniques and case studies, the NIST AI Risk Management Framework (Govern, Map, Measure, Manage), the OWASP Top 10 for LLM Applications (2025), and the differential privacy literature (Dwork and Roth). Text, code and exercises are written for this course. All runnable examples use NumPy, scikit-learn and the standard library; the scanner and signing commands at the end were written from documentation and were not run here.
+
+**You will be able to:**
+- Threat-model the AI attack surface and use the adversarial ML taxonomy.
+- Measure evasion, poisoning and privacy risks.
+- Control extraction, abuse and the AI supply chain.
+- Defend in depth, red team and govern.
+
+**Before you start:** You know security basics ([Security Foundations](#security-foundations)) and LLM security ([LLM Security](#llm-security)).
 
 ## Why it matters
 **Before:** a bank deploys a fraud model. Fraudsters learn which small changes slip transactions through, a contractor's dataset upload quietly contains mislabelled rows, the model memorises customer records that a researcher later extracts, and nobody knows which model file is in production or who changed it.
@@ -57,6 +66,9 @@ For each component list threats using a structured method: **STRIDE** (spoofing,
 <!-- ex: 0 -->
 <!-- q: Which framework gives AI-specific tactics and techniques from real incidents? | framework = 'MITRE ___' | ATLAS | Use it with STRIDE and OWASP. -->
 
+<!-- simple: Threat modelling asks four questions, and AI adds new answers. -->
+<!-- deep: Data, training, model, serving and tools as attack surface. -->
+
 ### The adversarial machine learning taxonomy
 NIST's adversarial machine learning report organises attacks by **what the attacker wants to break** and **when they act**. **Availability** attacks degrade a system for everyone (poisoning that ruins accuracy, resource exhaustion). **Integrity** attacks make the system produce attacker-chosen outputs: **evasion** at inference time (inputs crafted to be misclassified), **poisoning** at training time (corrupt data or labels), **backdoors** (a hidden trigger causes a chosen output) and, for generative models, **prompt injection and jailbreaks**. **Privacy** attacks extract information: **membership inference** (was this record in the training data), **inversion and reconstruction** (recover features or examples), **memorisation extraction** (a generative model reproduces training text) and **model extraction** (copy a model's behaviour through queries). Knowledge matters too: **white-box** attackers know the model, **black-box** attackers only query it, and transfer attacks work across models.
 
@@ -72,6 +84,9 @@ Defences also have a taxonomy: **robust training** (adversarial training, data a
 <!-- say: Integrity attacks make the model produce chosen outputs. | Availability and privacy attacks target service quality and secrets. | Defend in layers and measure the result. -->
 <!-- ex: 1 -->
 <!-- q: Which attack asks whether a record was in the training data? | attack = '___ inference' | membership | A privacy attack. -->
+
+<!-- simple: NIST groups attacks on machine learning into families. -->
+<!-- deep: Evasion, poisoning, privacy and abuse. -->
 
 ### Evasion and robustness: measuring how fragile your model is
 An **evasion** attack changes an input slightly at inference time so the model decides differently, while a human would see no meaningful change. For images this is a tiny pixel perturbation; for fraud and malware models it is changing features the attacker controls (amounts, timing, file attributes); for text it is rewording, spacing or encoding tricks. Whether this is a problem depends on the **threat model**: which features can the attacker change, how much, at what cost, and what do they gain. Constraints matter: an attacker usually cannot change a real transaction's amount or a patient's lab value arbitrarily.
@@ -89,6 +104,9 @@ Measure robustness instead of assuming it. Pick a **perturbation budget** reflec
 <!-- ex: 1 -->
 <!-- q: What do you plot to summarise robustness? | plot(accuracy, vs=perturbation____) | budget | Larger budgets lower accuracy. -->
 
+<!-- simple: An evasion attack tweaks input so the model gets it wrong. -->
+<!-- deep: Test how fragile your model is. -->
+
 ### Data poisoning, backdoors and data integrity
 **Poisoning** corrupts what the model learns by tampering with training data or labels. Indiscriminate poisoning lowers overall quality; **targeted** poisoning changes behaviour for chosen inputs; a **backdoor** adds a hidden trigger so inputs containing it get an attacker-chosen output while everything else looks normal. Sources of poison include scraped web data anyone can edit, crowd-sourced labels, user feedback that flows back into training, third-party datasets and pre-trained models, and a compromised labelling or ingestion pipeline. Retrieval stores and agent memory (modules 59 and 60) can be poisoned too, without retraining, by planting content that gets retrieved.
 
@@ -104,6 +122,9 @@ Defences are mostly **data engineering and process**: **provenance** (record whe
 <!-- say: Record where data came from and validate it. | Compare with a small trusted reference set to find suspect rows. | Train only on data that passes the checks. -->
 <!-- ex: 2 -->
 <!-- q: What small audited dataset helps you detect poisoned rows? | reference = load_trusted_____() | set | A trusted reference set. -->
+
+<!-- simple: Poisoning corrupts what the model learns. -->
+<!-- deep: Backdoors, data integrity and provenance. -->
 
 ### Privacy attacks, memorisation and differential privacy
 Models can **leak their training data**. **Membership inference** tests whether a record was in training, typically because the model is more confident or has lower loss on training examples than on unseen ones; it matters when membership itself is sensitive (a patient's presence in a clinic dataset). **Inversion and reconstruction** recover typical inputs or features. Large generative models can **memorise and regurgitate** rare training text such as names, keys or phone numbers, especially text that was duplicated. The root cause is usually **overfitting and memorisation**, so the first defences are **good generalisation**: regularisation, early stopping, more data, **deduplicating training data**, removing sensitive fields before training and limiting output detail (return labels or coarse scores rather than full probability vectors when full detail is not needed).
@@ -121,6 +142,9 @@ Models can **leak their training data**. **Membership inference** tests whether 
 <!-- ex: 3 -->
 <!-- q: In differential privacy, which parameter is the privacy budget? | noise = sensitivity / ___ | epsilon | Smaller epsilon means stronger privacy and more noise. -->
 
+<!-- simple: Models can leak what they were trained on. -->
+<!-- deep: Memorisation, membership inference and differential privacy. -->
+
 ### Model extraction, abuse detection and rate limiting
 **Model extraction** (model stealing) copies a model's behaviour by sending many queries and training a substitute on the answers. It threatens intellectual property, enables cheaper offline attacks against the copy, and can reveal training-data properties. Valuable models served through an API are the typical target. Defences are **economic and operational**: **authentication and per-key quotas** (module 62), **rate limits and cost caps**, returning **less detail** (labels or rounded scores instead of full logits), **terms of service** and legal controls, **watermarking or fingerprinting** outputs where feasible, and **detection** of extraction-like behaviour.
 
@@ -136,6 +160,9 @@ Detection works on **client behaviour over time**, not single requests: very hig
 <!-- say: Compute behaviour features for every client. | Compare them with normal usage. | Throttle suspicious clients and review false positives. -->
 <!-- ex: 5 -->
 <!-- q: Extraction monitors look at client behaviour over what? | features = per_client(window='___') | time | Not single requests. -->
+
+<!-- simple: Attackers can copy a model by asking many questions. -->
+<!-- deep: Extraction, abuse detection and rate limits. -->
 
 ### The AI supply chain: AI bill of materials and artifact integrity
 An AI system depends on **models, datasets, packages, container images, prompts, tools and third-party APIs**, each a possible entry point. Module 41 covered safe model formats and scanning; here the goal is **traceability**. An **AI bill of materials (AI-BOM)** lists every component with its **source, version, licence, hash and owner**, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes "are we affected" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.
@@ -153,6 +180,9 @@ Controls: **pin versions and hashes**, download only from trusted sources, **ver
 <!-- ex: 6 -->
 <!-- q: What does an AI-BOM record for each artifact so you can verify it? | component['___'] = sha256(file_bytes) | hash | Plus source, version, licence and owner. -->
 
+<!-- simple: An AI system depends on models, data and code from outside. -->
+<!-- deep: AIBOM and artifact integrity. -->
+
 ### Defence in depth for the whole system, mapped to the OWASP LLM Top 10
 Put the controls together as layers so a single failure does not become an incident. **Data layer:** provenance, minimisation, access control, validation. **Model layer:** trusted base models, signed artifacts, robustness and leakage testing, safe formats. **Application layer:** treat instructions and data separately, validate and escape output, least-privilege tools with human approval for risky actions, per-tenant isolation (modules 41, 60 and 62). **Platform layer:** authentication, quotas, network segmentation, secrets management, patched infrastructure and GPU nodes (module 64). **Detection layer:** logging, anomaly and abuse detection, canary prompts, alerts. **Response layer:** playbooks, kill switches, rollback, communication and recovery.
 
@@ -167,6 +197,9 @@ Map your controls to the OWASP LLM Top 10 (2025) so you can show coverage: **LLM
 <!-- say: Protect the data and the model artifacts. | Harden the application and platform. | Detect abuse and respond with a rehearsed plan. -->
 <!-- ex: 0 -->
 <!-- q: Which OWASP LLM item is prompt injection? | risk = 'LLM___' | 01 | LLM01 is prompt injection. -->
+
+<!-- simple: Put controls at every layer and map them to the OWASP LLM Top 10. -->
+<!-- deep: Defence in depth across input, model, tools and output. -->
 
 ### Red teaming, incident response and governance
 **Red teaming** is authorised, structured adversarial testing. Define scope and **rules of engagement** (what systems, what data, what is off limits, who is told), assemble a mix of security engineers, domain experts and people who think differently about misuse, test across the stack (data, model, application, platform and human processes) and record findings with severity, evidence and a fix owner. Combine **manual creativity** with **automated test suites** that you keep and rerun as regression tests (module 63). Start with cheap, high-value tests: injection through every input channel, permission and tenant boundary checks, leakage tests, abuse and rate-limit tests. Only test systems you own or have written authorisation to test.
@@ -183,6 +216,9 @@ Map your controls to the OWASP LLM Top 10 (2025) so you can show coverage: **LLM
 <!-- say: Agree scope and authorisation before testing. | Test data, model, application and process. | Fix findings, keep the tests and rehearse the incident response. -->
 <!-- ex: 7 -->
 <!-- q: Which NIST AI RMF function covers policies, roles and culture? | rmf_function = '___' | Govern | Govern, Map, Measure, Manage. -->
+
+<!-- simple: Red teaming is authorised testing that finds what you missed. -->
+<!-- deep: Plan, scope, report, respond and govern. -->
 
 ## Commands and examples
 ### A threat model as data, with a coverage check
@@ -225,6 +261,20 @@ coverage = 100 * (total - len(gaps)) / total
 print(f"fully covered threats: {coverage:.0f}%")
 ```
 
+**Predict first.** What is the goal of this example: A threat model as data, with a coverage check? <details><summary>Check your prediction</summary>A threat model as data, with a coverage check Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>(&quot;poisoned or mislabelled rows&quot;, 4, [&quot;provenance + hashes&quot;, &quot;valida...</code>
+2. Read: <code>(&quot;personal data in training set&quot;, 5, [&quot;minimise and deduplicate&quot;], ...</code>
+3. Read: <code>(&quot;tampered or unsafe model file&quot;, 5, [&quot;safetensors&quot;, &quot;hash and sign...</code>
+4. Read: <code>(&quot;model theft&quot;, 3, [&quot;auth and quotas&quot;], []),</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+gaps, ___ = [], 0
+```
+<details><summary>Check the blanks</summary><code>total</code></details>
+
 ### Measure evasion robustness on your own model, then harden it
 A toy linear classifier on synthetic data: the point is the measurement method, not an attack on any real system.
 ```python
@@ -266,6 +316,20 @@ print(f"\nat eps 0.20: baseline worst-case accuracy {acc(w0, b0, worst_case(w0, 
 print(f"clean accuracy: baseline {acc(w0, b0, Xte, yte):.3f}, hardened {acc(w1, b1, Xte, yte):.3f}  (robustness usually costs some clean accuracy)")
 ```
 
+**Predict first.** What is the goal of this example: Measure evasion robustness on your own model, then harden it? <details><summary>Check your prediction</summary>A toy linear classifier on synthetic data: the point is the measurement method, not an attack on any real system. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Label-poisoning damage and a trusted-reference filter
 ```python
 import numpy as np
@@ -301,6 +365,20 @@ for frac in (0.0, 0.3, 0.6, 0.9):
 print("a small trusted set cannot fix everything, but it exposes rows whose labels disagree with it; also keep provenance so a bad source can be removed")
 ```
 
+**Predict first.** What is the goal of this example: Label-poisoning damage and a trusted-reference filter? <details><summary>Check your prediction</summary>Label-poisoning damage and a trusted-reference filter Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Measure membership-inference leakage on your own model
 ```python
 import numpy as np
@@ -328,6 +406,20 @@ for name, m in (("deep trees (overfit)", RandomForestClassifier(n_estimators=100
 print("attack AUC 0.5 means an attacker can do no better than guessing; higher means members are distinguishable")
 print("a large train/test gap is the warning sign; run this audit on held-out data before releasing a model trained on sensitive records")
 ```
+
+**Predict first.** What is the goal of this example: Measure membership-inference leakage on your own model? <details><summary>Check your prediction</summary>Measure membership-inference leakage on your own model Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.ensemble import RandomForestClassifier</code>
+4. Read: <code>from sklearn.metrics import roc_auc_score</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Differential privacy: the Laplace mechanism and a budget accountant
 ```python
@@ -360,6 +452,20 @@ except RuntimeError as e: print("blocked:", e)
 print("repeating the same query many times and averaging would cancel the noise, which is why the budget must be enforced, not advisory")
 ```
 
+**Predict first.** What is the goal of this example: Differential privacy: the Laplace mechanism and a budget accountant? <details><summary>Check your prediction</summary>Differential privacy: the Laplace mechanism and a budget accountant Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>ages = rng.integers(18, 80, size=5000)</code>
+4. Read: <code>true_count = int((ages &gt;= 60).sum())                              #...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Detect extraction-like behaviour from client features
 ```python
 import numpy as np
@@ -390,6 +496,20 @@ for name, kind, n in clients:
 print("flagged for step-up verification or blocking:", flagged)
 print("legitimate batch users are high volume but clustered, which is why two features beat a single rate limit")
 ```
+
+**Predict first.** What is the goal of this example: Detect extraction-like behaviour from client features? <details><summary>Check your prediction</summary>Detect extraction-like behaviour from client features Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>GRID = 10                                                         #...</code>
+4. Read: <code>return np.stack(np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 1...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### An AI bill of materials with hash verification and a pickle import inspector
 ```python
@@ -435,6 +555,20 @@ print("\nimports requested by this pickle:", imports)
 print("outside the allow-list:", [i for i in imports if i not in ALLOWED] or "none", "-> reject or review before loading; prefer safetensors")
 ```
 
+**Predict first.** What is the goal of this example: An AI bill of materials with hash verification and a pickle import inspector? <details><summary>Check your prediction</summary>An AI bill of materials with hash verification and a pickle import inspector Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib, json, os, pickle, pickletools, tempfile</code>
+2. Read: <code>from collections import OrderedDict</code>
+3. Read: <code>work = tempfile.mkdtemp()</code>
+4. Read: <code>p = os.path.join(work, name); open(p, &quot;wb&quot;).write(data); return p</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, json, os, pickle, pickletools, tempfile
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
+
 ### Scanning and signing artifacts in CI (not run here)
 Written from the tools' documentation; install names, flags and workflow syntax change, so check current docs. Commit hashes and model paths are placeholders.
 ```bash
@@ -463,6 +597,20 @@ jobs:
       - run: modelscan -p models/
       - run: python tools/verify_aibom.py aibom.json        # recompute hashes and fail on any mismatch
 ```
+
+**Predict first.** What is the goal of this example: Scanning and signing artifacts in CI (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; install names, flags and workflow syntax change, so check current docs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>pip install safetensors modelscan</code>
+2. Read: <code>modelscan -p ./downloaded-model/                       # reports un...</code>
+3. Read: <code>sha256sum model.safetensors &gt; model.safetensors.sha256</code>
+4. Read: <code>sha256sum -c model.safetensors.sha256</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+pip install ___ modelscan
+```
+<details><summary>Check the blanks</summary><code>safetensors</code></details>
 
 ## Try it
 ### Lab 1: Threat model a real system
@@ -632,6 +780,27 @@ Goal: rehearse a response.
 - [ ] A new model
 - [ ] A GPU
 > Test only what you own or are authorised to test.
+
+### Recall (Security Foundations): what is defence in depth?
+- [x] Layered independent controls
+- [ ] One strong control
+- [ ] No controls
+- [ ] Only logging
+> Layers cover each other.
+
+### Recall (LLM Security): what is prompt injection?
+- [x] Hidden instructions in text
+- [ ] A GPU bug
+- [ ] A DNS error
+- [ ] A disk fault
+> It tricks the model.
+
+### Recall (Supply Chain): what does an SBOM list?
+- [x] Components
+- [ ] People
+- [ ] Costs
+- [ ] Servers
+> It lists components.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

@@ -6,6 +6,7 @@ order: 49
 level: beginner → advanced
 time: 60h
 summary: An 18-stage roadmap for becoming an AI engineer, from the maths and Python underneath every model, through machine learning, deep learning, LLMs, RAG and agents, to serving, operating, securing and shipping AI products. Each stage has the key ideas, one thing to build and a pointer to the matching DevOps and DevSecOps modules.
+clear: true
 ---
 ## Overview
 AI engineering is the work of turning models into products that run, stay up and stay safe. A model on its own is a file of numbers. An AI engineer gets data into it, calls it from code, wraps it in an API, watches it in production and defends it against misuse. Much of that is ordinary engineering, which is why this path sits next to the DevOps modules.
@@ -13,6 +14,14 @@ AI engineering is the work of turning models into products that run, stay up and
 The path has **18 stages**. Early stages are foundations (maths, programming, Python libraries, data). Middle stages are the models (classic machine learning, deep learning, language models, generative AI). Later stages are the product and the operations around it (RAG, agents, frameworks, vector databases, backends, MLOps, infrastructure, security). The last stage is proof: real projects that you publish.
 
 Each stage has the same shape: **the idea** in one sentence, **use it** (what to build), then the topics to learn. You do not need to master a stage before starting the next. Learn the intuition first, then code it, then come back for depth. The structure follows a public 18-part roadmap graphic by @_sumitjha_; the explanations, code and exercises here are written for this course.
+
+**You will be able to:**
+- See the 18 stages of the AI engineering path and how they connect.
+- Know what each stage teaches and what you build.
+- Plan your learning order.
+- Use the free learning map as a build-first checklist.
+
+**Before you start:** You know basic computing and Python ([Intro](#intro), [Scripting](#scripting)).
 
 ## Why it matters
 **Before:** a learner jumps straight to a chatbot demo, cannot say why it gives wrong answers, and cannot deploy it.
@@ -47,6 +56,9 @@ Use it: learn each idea by coding it next to a small model. Gradient descent on 
 
 **Full lesson:** module 50.
 
+<!-- simple: Models are numbers and arithmetic underneath, so start with math. -->
+<!-- deep: Vectors, derivatives, probability and statistics. -->
+
 ### Stage 2: Programming basics
 Python, SQL and Git cover most daily AI work, so these are the core engineering skills to have before touching models.
 
@@ -60,6 +72,9 @@ Use it: build small projects, not just tutorials. A command-line tool that reads
 - **Linux and the command line:** shell, files, processes and servers (module 3).
 
 **Full lesson:** module 51.
+
+<!-- simple: Python, SQL and Git cover most daily AI work. -->
+<!-- deep: Core programming, data structures and version control. -->
 
 ### Stage 3: Python for AI
 A handful of libraries do the daily work of loading, shaping, plotting and modelling data. Together they let you analyse a dataset in one notebook.
@@ -75,6 +90,9 @@ Use it: take one real dataset (your own expenses, a public CSV) and go from raw 
 
 **Full lesson:** module 52.
 
+<!-- simple: A few libraries do most of the daily work. -->
+<!-- deep: NumPy, pandas, matplotlib and scikit-learn. -->
+
 ### Stage 4: Data engineering
 Models are only as good as the data behind them, so build the pipeline first. Data quality caps model quality.
 
@@ -88,6 +106,9 @@ Use it: build one ETL pipeline end to end: pull data, clean it, load it somewher
 - **Feature engineering:** build inputs that make patterns easier to learn.
 
 **Full lesson:** module 53.
+
+<!-- simple: Models are only as good as their data. -->
+<!-- deep: Collect, clean, store and serve data reliably. -->
 
 ### Stage 5: Machine learning
 Algorithms learn patterns from examples instead of fixed rules. Start with regression and classification; most business problems are one of those two.
@@ -104,6 +125,9 @@ Use it: train a baseline model, measure it on held-out data, then try to beat it
 
 **Full lesson:** module 54.
 
+<!-- simple: Learn patterns from examples, starting simple. -->
+<!-- deep: Regression, classification, trees and evaluation. -->
+
 ### Stage 6: Deep learning
 Stack layers of simple maths and you can learn very complex patterns. Depth lets models learn rich features on their own instead of relying on hand-made ones.
 
@@ -119,6 +143,9 @@ Use it: pick PyTorch first and TensorFlow later. Train a small network on a smal
 
 **Full lesson:** module 55.
 
+<!-- simple: Stack simple layers to learn complex patterns. -->
+<!-- deep: Neural networks, training and architectures. -->
+
 ### Stage 7: NLP essentials
 Machines read numbers, so text must become tokens and then vectors first. This is the bridge from ordinary software to language models.
 
@@ -133,6 +160,9 @@ Use it: build semantic search as a first project: embed a folder of notes and fi
 - **Semantic search:** find text by meaning, not keywords.
 
 **Full lesson:** module 56.
+
+<!-- simple: Text becomes tokens and then vectors. -->
+<!-- deep: Tokenisation, embeddings and sequence models. -->
 
 ### Stage 8: Large language models
 LLMs predict the next token at huge scale, and that single skill powers chat, code, summaries and agents. Scale plus data gives general ability.
@@ -150,6 +180,9 @@ Use it: prompt first, fine-tune only if needed. Most products are solved with go
 
 **Full lesson:** module 57.
 
+<!-- simple: LLMs predict the next token at huge scale. -->
+<!-- deep: Transformers, pretraining, prompting and fine-tuning. -->
+
 ### Stage 9: Generative AI
 Generative models create text, images, audio and video from a prompt. One prompt can produce many output types, and combining them gives richer products.
 
@@ -164,6 +197,9 @@ Use it: combine two modalities in one small product, for example an image upload
 - **Vision-language models:** understand images and answer questions about them.
 
 **Full lesson:** module 58.
+
+<!-- simple: Generative models create text, images and more. -->
+<!-- deep: Diffusion, multimodal models and safe use. -->
 
 ### Stage 10: RAG systems
 Retrieval-augmented generation retrieves your own documents at question time and gives them to the model, so answers are grounded in facts you control. Retrieve facts first, then generate.
@@ -181,6 +217,9 @@ Use it: hybrid search plus reranking beats naive vector search. Build the naive 
 
 **Full lesson:** module 59.
 
+<!-- simple: RAG looks up your documents before answering. -->
+<!-- deep: Chunking, embeddings, retrieval and evaluation. -->
+
 ### Stage 11: AI agents
 An agent is an LLM with tools and a loop: think, call a tool, observe the result and repeat. The loop is simple; the engineering is in limits, memory and approvals.
 
@@ -197,6 +236,9 @@ Use it: start with one agent and two tools. Add a step limit and a human approva
 
 **Full lesson:** module 60.
 
+<!-- simple: An agent is an LLM with tools and a loop. -->
+<!-- deep: Planning, tool calling, memory and guardrails. -->
+
 ### Stage 12: AI frameworks
 Libraries handle the plumbing so you can focus on the product. Frameworks save time on common tasks, but learn the raw API calls first so you know what they hide.
 
@@ -212,6 +254,9 @@ Use it: run a model locally with Ollama, serve one with vLLM, and only then reac
 
 **Full lesson:** module 61 (merged with stage 13).
 
+<!-- simple: Frameworks handle plumbing. -->
+<!-- deep: LangChain, LlamaIndex and when not to use them. -->
+
 ### Stage 13: Vector databases
 Vector databases search by meaning instead of exact keywords, using stored embeddings. Similar meaning means nearby vectors.
 
@@ -225,6 +270,9 @@ Use it: already on PostgreSQL? Start with pgvector. Move to a dedicated engine o
 - **PostgreSQL with pgvector:** vectors inside your existing Postgres.
 
 **Full lesson:** module 61 (merged with stage 12).
+
+<!-- simple: Vector databases search by meaning. -->
+<!-- deep: Indexes, similarity search and filtering. -->
 
 ### Stage 14: AI backend and APIs
 A backend turns a model into a product people can use. Without it there is only a notebook.
@@ -240,6 +288,9 @@ Use it: FastAPI is a common default for AI APIs. Wrap one model call in an endpo
 - **Streaming responses:** send tokens as they generate (server-sent events).
 
 **Full lesson:** module 62.
+
+<!-- simple: A backend turns a model into a product. -->
+<!-- deep: APIs, queues, auth and streaming. -->
 
 ### Stage 15: MLOps and LLMOps
 Production is where models drift and fail, so ship them, watch them and improve them continuously. This is DevOps applied to models and data.
@@ -257,6 +308,9 @@ Use it: log every run with MLflow from day one, so any result can be reproduced 
 
 **Full lesson:** module 63.
 
+<!-- simple: Production is where models drift and fail. -->
+<!-- deep: CI/CD for models, monitoring and evaluation. -->
+
 ### Stage 16: AI infrastructure
 Package, orchestrate and scale models on GPUs and the cloud. Containers plus GPUs plus cloud is the pattern.
 
@@ -273,6 +327,9 @@ Use it: learn Docker first, then one cloud. Most of this stage is what the earli
 
 **Full lesson:** module 64.
 
+<!-- simple: Package, orchestrate and scale models. -->
+<!-- deep: Containers, Kubernetes, GPUs and cloud. -->
+
 ### Stage 17: AI security
 AI apps add new attack surfaces, so defend them from the start. Treat model input as untrusted, because the model cannot reliably tell data from instructions.
 
@@ -288,6 +345,9 @@ Use it: red team your own app before users do, and keep the tests in CI (see mod
 
 **Full lesson:** module 65.
 
+<!-- simple: AI apps add new attack surfaces. -->
+<!-- deep: Prompt injection, data leakage and model supply chain. -->
+
 ### Stage 18: Real-world projects
 Projects turn knowledge into proof that you can build and ship. Proof beats certificates.
 
@@ -300,6 +360,9 @@ Use it: ship publicly and share on GitHub, with a README, a diagram, a way to ru
 - **AI research agent:** search, read and summarise the web.
 
 **Full lesson:** module 66.
+
+<!-- simple: Projects are proof that you can build and ship. -->
+<!-- deep: Portfolio projects with write-ups and demos. -->
 
 ### Free learning map: twelve topics, a link each, a build each
 Courses and notes pile up in bookmarks and never get used. This map pairs each topic with free resources and one thing to build while you study, so every topic leaves something behind: a repo, a test set, a deployed endpoint.
@@ -328,6 +391,9 @@ Work one row at a time. Read or watch until you can explain the idea, then build
 
 Some platforms charge for certificates or extra features. The learning material linked here is free. A full copy of this map is in `docs/AI-ENGINEERING-RESOURCES.md` in the repository.
 
+<!-- simple: Courses pile up. Pick twelve topics, one link and one build each. -->
+<!-- deep: A map from topic to resource to a small project. -->
+
 ## Commands and examples
 ### Track your stages and pick the next one
 A tiny tracker that keeps the path honest. Each stage has a proof you can show, not just a tick.
@@ -354,6 +420,20 @@ for n, p in proofs.items():
     print(f"  done {n}: {STAGES[n][0]} -> {p}")
 ```
 
+**Predict first.** What is the goal of this example: Track your stages and pick the next one? <details><summary>Check your prediction</summary>A tiny tracker that keeps the path honest. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>1: (&quot;Math foundations&quot;, 50), 2: (&quot;Programming basics&quot;, 51), 3: (&quot;Py...</code>
+2. Read: <code>4: (&quot;Data engineering&quot;, 53), 5: (&quot;Machine learning&quot;, 54), 6: (&quot;Deep...</code>
+3. Read: <code>7: (&quot;NLP essentials&quot;, 56), 8: (&quot;Large language models&quot;, 57), 9: (&quot;G...</code>
+4. Read: <code>10: (&quot;RAG systems&quot;, 59), 11: (&quot;AI agents&quot;, 60), 12: (&quot;AI frameworks...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+name, ___ = STAGES[n]
+```
+<details><summary>Check the blanks</summary><code>module</code></details>
+
 ### Map one feature to the stages it touches
 Before building, list which stages a feature needs. It shows where the risk and the learning are.
 ```python
@@ -373,6 +453,20 @@ for stage in sorted(TOUCHES):
     print(f"  stage {stage:>2}: {TOUCHES[stage]}")
 print(len(TOUCHES), "stages in one feature")
 ```
+
+**Predict first.** What is the goal of this example: Map one feature to the stages it touches? <details><summary>Check your prediction</summary>Before building, list which stages a feature needs. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>FEATURE = &quot;Support assistant that answers from company documents&quot;</code>
+2. Read: <code>4: &quot;load and clean the documents&quot;,</code>
+3. Read: <code>7: &quot;split text and compute embeddings&quot;,</code>
+4. Read: <code>10: &quot;retrieve the best chunks and ground the answer&quot;,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+print(___)
+```
+<details><summary>Check the blanks</summary><code>FEATURE</code></details>
 
 ## Try it
 ### Lab 1: Write your own map
@@ -503,6 +597,27 @@ Goal: aim the whole path at one project.
 - [ ] Buy a GPU
 - [ ] Add more prompts
 > You cannot fix what you cannot measure.
+
+### Recall (Intro): what is the first thing to learn in the path?
+- [x] Foundations
+- [ ] Deployment
+- [ ] Fine-tuning
+- [ ] Billing
+> Start with foundations.
+
+### Recall (AI for DevOps): what does an embedding do?
+- [x] Turns text into numbers
+- [ ] Encrypts a file
+- [ ] Deletes logs
+- [ ] Renames a branch
+> Embeddings capture meaning.
+
+### Recall (Scripting): what makes a script reusable?
+- [x] Arguments and clear output
+- [ ] Long comments only
+- [ ] No functions
+- [ ] Hard-coded paths
+> Parameters help reuse.
 
 ## Cheat sheet
 | Stage | Topic | Module |

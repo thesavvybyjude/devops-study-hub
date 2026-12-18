@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Project 1: a golden dataset and a deterministic baseline</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Start with a golden dataset and a plain baseline.</p></div>
 <div class="lead"><p>Everything else rests on the dataset. A <strong>golden dataset</strong> is a versioned set of tasks with trusted expected outcomes. Build it from real, representative work: sample production traffic or support tickets, write the expected outcome with a domain expert, and tag every item (category, difficulty, source). Use <strong>stratified sampling</strong> so rare but important categories (refunds, edge cases, adversarial inputs, unanswerable requests) are present in proportion to their importance, not their frequency. <strong>Scrub personal data</strong> before anything is stored or shared: names, phone numbers, emails and account numbers replaced with consistent placeholders so relationships survive. <strong>Check contamination</strong>: if your test items, or near-copies, appear in a prompt, a few-shot example, a fine-tuning set or a public benchmark the model may have seen, the score is inflated; compare normalised n-gram overlap against those sources and drop or rewrite matches. Keep a <strong>frozen split</strong> that you do not tune against, and record the dataset version with every score.</p>
 <p>The <strong>baseline</strong> is the score of the simplest reasonable system, run deterministically (fixed seeds, temperature zero where the provider allows, pinned model and prompt versions, recorded tool versions). A trustworthy baseline is repeatable: the same inputs give the same score, and a changed score always traces to a recorded change. Aim for tens of tasks to start and hundreds when you can; early signal from 20 to 50 well-chosen real failures beats a large synthetic set.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Sample real tasks:db|Scrub and tag:gear|Check contamination:check|Freeze and baseline:chart -->
 <!-- say: Stratify so rare cases are present. | Scrub personal data with stable placeholders. | A baseline must be repeatable. -->
 <!-- ex: 1 -->
-<!-- q: Near-copies of test items inside training data make scores look ___ | effect = '___'  # contamination effect | inflated | The model has effectively seen the answers. --></div>
+<!-- q: Near-copies of test items inside training data make scores look ___ | effect = '___'  # contamination effect | inflated | The model has effectively seen the answers. -->
+
+<!-- simple: Start with a golden dataset and a plain baseline. -->
+<!-- deep: Fixed tasks with expected results and deterministic checks. --></div>
 <p>Everything else rests on the dataset. A <strong>golden dataset</strong> is a versioned set of tasks with trusted expected outcomes. Build it from real, representative work: sample production traffic or support tickets, write the expected outcome with a domain expert, and tag every item (category, difficulty, source). Use <strong>stratified sampling</strong> so rare but important categories (refunds, edge cases, adversarial inputs, unanswerable requests) are present in proportion to their importance, not their frequency. <strong>Scrub personal data</strong> before anything is stored or shared: names, phone numbers, emails and account numbers replaced with consistent placeholders so relationships survive. <strong>Check contamination</strong>: if your test items, or near-copies, appear in a prompt, a few-shot example, a fine-tuning set or a public benchmark the model may have seen, the score is inflated; compare normalised n-gram overlap against those sources and drop or rewrite matches. Keep a <strong>frozen split</strong> that you do not tune against, and record the dataset version with every score.</p>
 <p>The <strong>baseline</strong> is the score of the simplest reasonable system, run deterministically (fixed seeds, temperature zero where the provider allows, pinned model and prompt versions, recorded tool versions). A trustworthy baseline is repeatable: the same inputs give the same score, and a changed score always traces to a recorded change. Aim for tens of tasks to start and hundreds when you can; early signal from 20 to 50 well-chosen real failures beats a large synthetic set.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Fixed tasks with expected results and deterministic checks.</p></div>
 <p class="flow"><b>The animation shows:</b> Sample real tasks → Scrub and tag → Check contamination → Freeze and baseline. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Golden dataset: scrub, check contamination, stratify and baseline</h3><pre tabindex="0"><code class="language-python">import random, re
@@ -97,6 +102,16 @@ def baseline(items):                                          # a deterministic 
     return sum(t[&quot;cat&quot;] == &quot;status&quot; for t in items) / len(items)
 print(&quot;baseline twice:&quot;, baseline(sample), baseline(sample))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Golden dataset: scrub, check contamination, stratify and baseline? <details><summary>Check your prediction</summary>Golden dataset: scrub, check contamination, stratify and baseline Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random, re</code>
+2. Read: <code>{&quot;id&quot;: 1, &quot;cat&quot;: &quot;refund&quot;,  &quot;q&quot;: &quot;Refund order A-1042 for ada@examp...</code>
+3. Read: <code>{&quot;id&quot;: 2, &quot;cat&quot;: &quot;refund&quot;,  &quot;q&quot;: &quot;Please refund order A-2000 for tu...</code>
+4. Read: <code>{&quot;id&quot;: 3, &quot;cat&quot;: &quot;refund&quot;,  &quot;q&quot;: &quot;Refund order A-3001 for chi@examp...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Near-copies of test items inside training data make scores look ___</p><pre tabindex="0"><code>effect = &#x27;___&#x27;  # contamination effect</code></pre><p class="hint">Hint: The model has effectively seen the answers.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/project-1-a-golden-dataset-and-a-deterministic-b">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

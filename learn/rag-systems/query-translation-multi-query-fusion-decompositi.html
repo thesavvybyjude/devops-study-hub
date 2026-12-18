@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>Query translation: multi-query, fusion, decomposition, step-back and HyDE</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A question often needs rewriting before search.</p></div>
 <div class="lead"><p>Embedding a question and a document never lines up perfectly, so one phrasing of a question can miss a passage that a slightly different phrasing would find. <strong>Query translation</strong> rewrites the question before retrieval. <strong>Multi-query</strong> asks a model for several paraphrases or viewpoints, retrieves for each, and takes the union of the results. <strong>RAG-fusion</strong> is multi-query with a better merge: instead of a plain union, it ranks each list and combines them with reciprocal rank fusion, so a passage that appears near the top of several lists wins.</p>
 <p>Other rewrites change the shape of the question. <strong>Decomposition</strong> splits a compound question into sub-questions, either answered independently and joined, or answered in sequence so each answer feeds the next search. <strong>Step-back</strong> also retrieves for a broader version of the question ("how do agents plan?") next to the specific one, which helps when the detail needs background to make sense. <strong>HyDE</strong> asks the model to write a hypothetical answer and searches with that, because an answer looks more like a document than a question does. Every one of these adds model calls and latency, and a bad rewrite can drift from what the user meant, so log the rewrites and measure retrieval with and without them.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Question:users|Rewrite several ways:gear|Retrieve for each:db|Fuse by rank:chart|Answer:check -->
 <!-- say: One phrasing can miss a passage that another finds. | Several rewrites give several ranked lists. | Rank fusion lifts passages that many lists agree on. -->
 <!-- ex: 7 -->
-<!-- q: Which method merges several ranked lists by position instead of a plain union? | method = reciprocal rank ___ | fusion | Think RAG-fusion. --></div>
+<!-- q: Which method merges several ranked lists by position instead of a plain union? | method = reciprocal rank ___ | fusion | Think RAG-fusion. -->
+
+<!-- simple: A question often needs rewriting before search. -->
+<!-- deep: Multi-query, fusion, decomposition, step-back and HyDE. --></div>
 <p>Embedding a question and a document never lines up perfectly, so one phrasing of a question can miss a passage that a slightly different phrasing would find. <strong>Query translation</strong> rewrites the question before retrieval. <strong>Multi-query</strong> asks a model for several paraphrases or viewpoints, retrieves for each, and takes the union of the results. <strong>RAG-fusion</strong> is multi-query with a better merge: instead of a plain union, it ranks each list and combines them with reciprocal rank fusion, so a passage that appears near the top of several lists wins.</p>
 <p>Other rewrites change the shape of the question. <strong>Decomposition</strong> splits a compound question into sub-questions, either answered independently and joined, or answered in sequence so each answer feeds the next search. <strong>Step-back</strong> also retrieves for a broader version of the question ("how do agents plan?") next to the specific one, which helps when the detail needs background to make sense. <strong>HyDE</strong> asks the model to write a hypothetical answer and searches with that, because an answer looks more like a document than a question does. Every one of these adds model calls and latency, and a bad rewrite can drift from what the user meant, so log the rewrites and measure retrieval with and without them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Multi-query, fusion, decomposition, step-back and HyDE.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Rewrite several ways → Retrieve for each → Fuse by rank → Answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Query translation: multi-query, rank fusion, decomposition, step-back and HyDE</h3><p>Six tiny documents and a word-overlap scorer stand in for a vector store. The point is the shape: several rewrites, several ranked lists, one fused order. A model would write the rewrites; they are scripted here. Written from documentation and course material, not run against a real model.</p>
@@ -104,6 +109,16 @@ print(&quot;step-back question hits:&quot;, search(step_back))
 hypothetical = &quot;an agent splits the goal into smaller subgoals and plans each one&quot;
 print(&quot;HyDE (hypothetical answer) hits:&quot;, search(hypothetical))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Query translation: multi-query, rank fusion, decomposition, step-back and HyDE? <details><summary>Check your prediction</summary>Six tiny documents and a word-overlap scorer stand in for a vector store. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>&quot;d1&quot;: &quot;task decomposition splits a hard goal into smaller subgoals ...</code>
+4. Read: <code>&quot;d2&quot;: &quot;chain of thought prompting asks the model to write intermedi...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which method merges several ranked lists by position instead of a plain union?</p><pre tabindex="0"><code>method = reciprocal rank ___</code></pre><p class="hint">Hint: Think RAG-fusion.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/query-translation-multi-query-fusion-decompositi">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

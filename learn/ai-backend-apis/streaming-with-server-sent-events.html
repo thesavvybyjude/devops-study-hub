@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>Streaming with server-sent events</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>SSE pushes text to the client as it is generated.</p></div>
 <div class="lead"><p><strong>Server-sent events (SSE)</strong> are the standard way to stream LLM output to browsers and apps: a long-lived HTTP response with <code>Content-Type: text/event-stream</code> whose body is a series of events separated by blank lines. Each event can have an <code>id</code>, an <code>event</code> name and <code>data</code>. SSE is one-way (server to client), uses plain HTTP, works through most proxies, and browsers' <code>EventSource</code> reconnects automatically and sends the <strong><code>Last-Event-ID</code></strong> header so the server can resume. WebSockets are bidirectional and suit interactive audio or collaborative features, but are more work to run behind proxies; for text generation SSE is usually enough.</p>
 <p>Streaming has sharp edges. <strong>Once streaming starts, the HTTP status line has been sent</strong>, so you cannot change it to an error; send errors as a final <code>error</code> event and a clear <code>done</code> marker. Stream <strong>structured events</strong> (<code>token</code>, <code>tool_call</code>, <code>usage</code>, <code>error</code>, <code>done</code>) rather than raw text so clients can handle tool use. Send <strong>heartbeats</strong> (comment lines) so proxies do not close an idle connection and disable <strong>proxy buffering</strong> (for example the <code>X-Accel-Buffering: no</code> header on nginx). Handle <strong>client disconnects</strong> by cancelling the upstream model call to stop paying for tokens nobody reads. For resumability, store events by run id and replay from <code>Last-Event-ID</code>. Count <strong>time to first token (TTFT)</strong> and <strong>tokens per second</strong> separately from total latency. Each open stream holds a connection and a provider concurrency slot for its whole duration, so apply <strong>per-user concurrent-stream limits</strong>.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Client opens stream:user|Server sends events with ids:gear|Connection drops:fire|Resume from last id:check -->
 <!-- say: The client opens an event stream. | Each event has an id. | After a drop the client resumes from the last id it saw. -->
 <!-- ex: 3 -->
-<!-- q: Which header lets an SSE client resume after a disconnect? | last_id = request.headers.get('Last-Event-___') | ID | The browser sends it automatically on reconnect. --></div>
+<!-- q: Which header lets an SSE client resume after a disconnect? | last_id = request.headers.get('Last-Event-___') | ID | The browser sends it automatically on reconnect. -->
+
+<!-- simple: SSE pushes text to the client as it is generated. -->
+<!-- deep: Server-sent events, framing, heartbeats and cancellation. --></div>
 <p><strong>Server-sent events (SSE)</strong> are the standard way to stream LLM output to browsers and apps: a long-lived HTTP response with <code>Content-Type: text/event-stream</code> whose body is a series of events separated by blank lines. Each event can have an <code>id</code>, an <code>event</code> name and <code>data</code>. SSE is one-way (server to client), uses plain HTTP, works through most proxies, and browsers' <code>EventSource</code> reconnects automatically and sends the <strong><code>Last-Event-ID</code></strong> header so the server can resume. WebSockets are bidirectional and suit interactive audio or collaborative features, but are more work to run behind proxies; for text generation SSE is usually enough.</p>
 <p>Streaming has sharp edges. <strong>Once streaming starts, the HTTP status line has been sent</strong>, so you cannot change it to an error; send errors as a final <code>error</code> event and a clear <code>done</code> marker. Stream <strong>structured events</strong> (<code>token</code>, <code>tool_call</code>, <code>usage</code>, <code>error</code>, <code>done</code>) rather than raw text so clients can handle tool use. Send <strong>heartbeats</strong> (comment lines) so proxies do not close an idle connection and disable <strong>proxy buffering</strong> (for example the <code>X-Accel-Buffering: no</code> header on nginx). Handle <strong>client disconnects</strong> by cancelling the upstream model call to stop paying for tokens nobody reads. For resumability, store events by run id and replay from <code>Last-Event-ID</code>. Count <strong>time to first token (TTFT)</strong> and <strong>tokens per second</strong> separately from total latency. Each open stream holds a connection and a provider concurrency slot for its whole duration, so apply <strong>per-user concurrent-stream limits</strong>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Server-sent events, framing, heartbeats and cancellation.</p></div>
 <p class="flow"><b>The animation shows:</b> Client opens stream → Server sends events with ids → Connection drops → Resume from last id. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Server-sent events: framing, errors after the start, heartbeats and resuming</h3><pre tabindex="0"><code class="language-python">import json
@@ -91,6 +96,16 @@ for e in parse(&quot;&quot;.join(stream_run(&quot;run-1&quot;, last_event_id=las
     if e[&quot;event&quot;] == &quot;done&quot;: print(&quot;done:&quot;, e[&quot;data&quot;])
 print(&quot;final text:&quot;, text)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Server-sent events: framing, errors after the start, heartbeats and resuming? <details><summary>Check your prediction</summary>Server-sent events: framing, errors after the start, heartbeats and resuming Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json</code>
+2. Read: <code>RUNS = {&quot;run-1&quot;: [&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
+3. Read: <code>out += &quot;&quot;.join(f&quot;data: {line}\n&quot; for line in str(data).split(&quot;\n&quot;))</code>
+4. Read: <code>return out + &quot;\n&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which header lets an SSE client resume after a disconnect?</p><pre tabindex="0"><code>last_id = request.headers.get(&#x27;Last-Event-___&#x27;)</code></pre><p class="hint">Hint: The browser sends it automatically on reconnect.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/streaming-with-server-sent-events">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

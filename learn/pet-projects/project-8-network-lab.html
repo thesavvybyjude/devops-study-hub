@@ -30,16 +30,20 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">46. Ten Pet Projects on Real Machines</a></nav>
 <article><h1>Project 8: A small network lab</h1>
 <p class="meta">Module 46 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Understand routing, NAT, DNS and firewalls by building.</p></div>
 <div class="lead"><p><strong>Goal:</strong> understand routing, NAT, DNS and firewalls by building them.
 <strong>Plan:</strong> create three virtual machines on two virtual networks with one acting as a router. Set addresses, routes and forwarding, add NAT with nftables, run a DNS server such as dnsmasq and add a firewall policy that allows only what you choose. Use Linux network namespaces if you have only one machine.
 <strong>Check:</strong> a machine on the inside reaches the outside through NAT, a blocked port times out, <code>traceroute</code> shows the router hop and you can explain each packet capture.
 <strong>Stretch:</strong> add a WireGuard tunnel between two sites and an HTTP load balancer with health checks.
-<strong>Honest note:</strong> this is a small model. Real networks have VLANs, dynamic routing and hardware, which you will meet on the job.</p></div>
+<strong>Honest note:</strong> this is a small model. Real networks have VLANs, dynamic routing and hardware, which you will meet on the job.</p>
+<!-- simple: Understand routing, NAT, DNS and firewalls by building. -->
+<!-- deep: Virtual machines or namespaces forming a small network. --></div>
 <p><strong>Goal:</strong> understand routing, NAT, DNS and firewalls by building them.
 <strong>Plan:</strong> create three virtual machines on two virtual networks with one acting as a router. Set addresses, routes and forwarding, add NAT with nftables, run a DNS server such as dnsmasq and add a firewall policy that allows only what you choose. Use Linux network namespaces if you have only one machine.
 <strong>Check:</strong> a machine on the inside reaches the outside through NAT, a blocked port times out, <code>traceroute</code> shows the router hop and you can explain each packet capture.
 <strong>Stretch:</strong> add a WireGuard tunnel between two sites and an HTTP load balancer with health checks.
 <strong>Honest note:</strong> this is a small model. Real networks have VLANs, dynamic routing and hardware, which you will meet on the job.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Virtual machines or namespaces forming a small network.</p></div>
 <p class="flow"><b>The animation shows:</b> Inside ns → Router → Outside ns. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 8: A router with network namespaces and NAT</h3><p>Build two small networks on one Linux machine. This changes network settings, so use a disposable VM and run as root.</p>
@@ -63,6 +67,16 @@ sudo ip netns exec inside traceroute -n 10.0.2.2 2&gt;/dev/null || true
 sudo ip netns del inside; sudo ip netns del outside
 sudo ip link del veth-in-r 2&gt;/dev/null; sudo ip link del veth-out-r 2&gt;/dev/null
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 8: A router with network namespaces and NAT? <details><summary>Check your prediction</summary>Build two small networks on one Linux machine. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo ip netns add inside</code>
+2. Read: <code>sudo ip netns add outside</code>
+3. Read: <code>sudo ip link add veth-in type veth peer name veth-in-r</code>
+4. Read: <code>sudo ip link add veth-out type veth peer name veth-out-r</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo ip ___ add inside
+</code></pre>
+<details><summary>Check the blanks</summary><code>netns</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you enable on the router so it passes traffic between networks?</p><pre tabindex="0"><code>ip____</code></pre><p class="hint">Hint: net.ipv4.ip_forward.</p>
 <p class="cta"><a class="btn" href="../../#pet-projects/project-8-network-lab">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

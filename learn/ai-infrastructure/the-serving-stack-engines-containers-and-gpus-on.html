@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
 <article><h1>The serving stack: engines, containers and GPUs on Kubernetes</h1>
 <p class="meta">Module 64 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick a serving layer, then run it on GPUs in Kubernetes.</p></div>
 <div class="lead"><p>Choose a serving layer by need. <strong>Hosted APIs</strong> need no infrastructure. <strong>Self-hosted engines</strong> include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an <strong>OpenAI-compatible HTTP API</strong>, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.</p>
 <p>Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On <strong>Kubernetes</strong> (module 8) GPUs are a <strong>schedulable resource</strong> exposed by a <strong>device plugin</strong>: pods request <code>nvidia.com/gpu</code> in <code>resources.limits</code>, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a <strong>GPU operator</strong> manages drivers and the plugin. Whole GPUs are allocated by default; <strong>MIG</strong> or time-slicing can share a GPU, with weaker isolation. Plan <strong>node pools</strong> (a GPU pool that scales to zero when idle), <strong>model cache volumes</strong>, <strong>readiness probes</strong> that wait for the model to be loaded (starting can take minutes), <strong>graceful shutdown</strong> that drains streams, and <strong>autoscaling</strong> on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Pin engine and model:lock|Container with GPU limit:container|Readiness waits for model:check|Autoscale on queue depth:chart -->
 <!-- say: Pin the engine version and verify model files. | Request a GPU through the device plugin. | Mark the pod ready only after the model has finished loading. -->
 <!-- ex: 6 -->
-<!-- q: Which resource name do pods request to get an NVIDIA GPU? | resources: limits: ___/gpu: 1 | nvidia.com | A device plugin exposes it. --></div>
+<!-- q: Which resource name do pods request to get an NVIDIA GPU? | resources: limits: ___/gpu: 1 | nvidia.com | A device plugin exposes it. -->
+
+<!-- simple: Pick a serving layer, then run it on GPUs in Kubernetes. -->
+<!-- deep: Engines, containers, GPU scheduling and autoscaling. --></div>
 <p>Choose a serving layer by need. <strong>Hosted APIs</strong> need no infrastructure. <strong>Self-hosted engines</strong> include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an <strong>OpenAI-compatible HTTP API</strong>, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.</p>
 <p>Containerise as in module 6: pin the base image and engine version, download model files at build time or from a mounted volume (large weights make images huge, so prefer a model cache volume or object storage with checksum verification), run as a non-root user and set resource limits. On <strong>Kubernetes</strong> (module 8) GPUs are a <strong>schedulable resource</strong> exposed by a <strong>device plugin</strong>: pods request <code>nvidia.com/gpu</code> in <code>resources.limits</code>, nodes with GPUs are labelled and tainted so only GPU workloads land there, and a <strong>GPU operator</strong> manages drivers and the plugin. Whole GPUs are allocated by default; <strong>MIG</strong> or time-slicing can share a GPU, with weaker isolation. Plan <strong>node pools</strong> (a GPU pool that scales to zero when idle), <strong>model cache volumes</strong>, <strong>readiness probes</strong> that wait for the model to be loaded (starting can take minutes), <strong>graceful shutdown</strong> that drains streams, and <strong>autoscaling</strong> on queue depth or concurrent requests rather than CPU. Cold starts are slow and expensive: keep a minimum number of replicas for latency-sensitive services and accept scale-to-zero for batch jobs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Engines, containers, GPU scheduling and autoscaling.</p></div>
 <p class="flow"><b>The animation shows:</b> Pin engine and model → Container with GPU limit → Readiness waits for model → Autoscale on queue depth. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Serving with vLLM and requesting a GPU on Kubernetes (not run here)</h3><p>Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Model ids and image tags are placeholders.</p>
@@ -78,6 +83,16 @@ spec:
           volumeMounts: [{ name: models, mountPath: /models, readOnly: true }]
       volumes: [{ name: models, persistentVolumeClaim: { claimName: model-cache } }]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Serving with vLLM and requesting a GPU on Kubernetes (not run here)? <details><summary>Check your prediction</summary>Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>nvidia-smi</code>
+2. Read: <code>vllm serve &quot;$MODEL_ID&quot; --max-model-len 8192 --gpu-memory-utilizatio...</code>
+3. Read: <code>curl -s http://localhost:8000/v1/models | head -c 300</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">vllm ___ &quot;$MODEL_ID&quot; --max-model-len 8192 --gpu-memory-utilization 0.90 --max-num-seqs 64 --port 8000
+</code></pre>
+<details><summary>Check the blanks</summary><code>serve</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which resource name do pods request to get an NVIDIA GPU?</p><pre tabindex="0"><code>resources: limits: ___/gpu: 1</code></pre><p class="hint">Hint: A device plugin exposes it.</p>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/the-serving-stack-engines-containers-and-gpus-on">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

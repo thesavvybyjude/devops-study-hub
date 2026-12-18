@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">65. AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)</a></nav>
 <article><h1>Data poisoning, backdoors and data integrity</h1>
 <p class="meta">Module 65 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Poisoning corrupts what the model learns.</p></div>
 <div class="lead"><p><strong>Poisoning</strong> corrupts what the model learns by tampering with training data or labels. Indiscriminate poisoning lowers overall quality; <strong>targeted</strong> poisoning changes behaviour for chosen inputs; a <strong>backdoor</strong> adds a hidden trigger so inputs containing it get an attacker-chosen output while everything else looks normal. Sources of poison include scraped web data anyone can edit, crowd-sourced labels, user feedback that flows back into training, third-party datasets and pre-trained models, and a compromised labelling or ingestion pipeline. Retrieval stores and agent memory (modules 59 and 60) can be poisoned too, without retraining, by planting content that gets retrieved.</p>
 <p>Defences are mostly <strong>data engineering and process</strong>: <strong>provenance</strong> (record where every dataset came from and its hash), <strong>access control and review</strong> on data and labelling pipelines, <strong>validation</strong> (schema, range and distribution checks from module 53), <strong>deduplication and outlier detection</strong>, a <strong>small trusted, audited reference set</strong> to compare against, <strong>inspection of high-loss examples</strong>, <strong>limits on how much any single source contributes</strong>, <strong>delayed and reviewed use of user feedback</strong> and <strong>canary tests</strong> that check for known trigger behaviour before release. Monitor label and feature distributions over time (module 63) and keep dataset versions so you can retrain without a suspect source. Accept that detecting well-hidden backdoors is hard, so reduce exposure by controlling sources and prefer reputable, verified base models.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Untrusted data in:disk|Provenance and validation:shield|Compare with trusted set:chart|Train on the clean set:check -->
 <!-- say: Record where data came from and validate it. | Compare with a small trusted reference set to find suspect rows. | Train only on data that passes the checks. -->
 <!-- ex: 2 -->
-<!-- q: What small audited dataset helps you detect poisoned rows? | reference = load_trusted_____() | set | A trusted reference set. --></div>
+<!-- q: What small audited dataset helps you detect poisoned rows? | reference = load_trusted_____() | set | A trusted reference set. -->
+
+<!-- simple: Poisoning corrupts what the model learns. -->
+<!-- deep: Backdoors, data integrity and provenance. --></div>
 <p><strong>Poisoning</strong> corrupts what the model learns by tampering with training data or labels. Indiscriminate poisoning lowers overall quality; <strong>targeted</strong> poisoning changes behaviour for chosen inputs; a <strong>backdoor</strong> adds a hidden trigger so inputs containing it get an attacker-chosen output while everything else looks normal. Sources of poison include scraped web data anyone can edit, crowd-sourced labels, user feedback that flows back into training, third-party datasets and pre-trained models, and a compromised labelling or ingestion pipeline. Retrieval stores and agent memory (modules 59 and 60) can be poisoned too, without retraining, by planting content that gets retrieved.</p>
 <p>Defences are mostly <strong>data engineering and process</strong>: <strong>provenance</strong> (record where every dataset came from and its hash), <strong>access control and review</strong> on data and labelling pipelines, <strong>validation</strong> (schema, range and distribution checks from module 53), <strong>deduplication and outlier detection</strong>, a <strong>small trusted, audited reference set</strong> to compare against, <strong>inspection of high-loss examples</strong>, <strong>limits on how much any single source contributes</strong>, <strong>delayed and reviewed use of user feedback</strong> and <strong>canary tests</strong> that check for known trigger behaviour before release. Monitor label and feature distributions over time (module 63) and keep dataset versions so you can retrain without a suspect source. Accept that detecting well-hidden backdoors is hard, so reduce exposure by controlling sources and prefer reputable, verified base models.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Backdoors, data integrity and provenance.</p></div>
 <p class="flow"><b>The animation shows:</b> Untrusted data in → Provenance and validation → Compare with trusted set → Train on the clean set. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Label-poisoning damage and a trusted-reference filter</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -79,6 +84,16 @@ for frac in (0.0, 0.3, 0.6, 0.9):
     print(f&quot;{frac:14.1f} {accuracy(Xu, yp):9.3f} {accuracy(Xf, yf):13.3f} {dropped:13d}&quot;)
 print(&quot;a small trusted set cannot fix everything, but it exposes rows whose labels disagree with it; also keep provenance so a bad source can be removed&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Label-poisoning damage and a trusted-reference filter? <details><summary>Check your prediction</summary>Label-poisoning damage and a trusted-reference filter Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What small audited dataset helps you detect poisoned rows?</p><pre tabindex="0"><code>reference = load_trusted_____()</code></pre><p class="hint">Hint: A trusted reference set.</p>
 <p class="cta"><a class="btn" href="../../#ai-security/data-poisoning-backdoors-and-data-integrity">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

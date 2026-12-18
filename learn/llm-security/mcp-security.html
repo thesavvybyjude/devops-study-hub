@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>MCP server and agent tool security</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>MCP servers add tools, so each is a new attack surface.</p></div>
 <div class="lead"><p>The Model Context Protocol (MCP) lets an agent discover and call tools on servers. Each server is a dependency with powers. Risks: a malicious or compromised server; <strong>tool descriptions</strong> that smuggle instructions to the model (tool poisoning); a server that changes its tools after you approved it (a "rug pull"); tools that are too powerful (<code>read any file</code>, <code>run any command</code>); credentials shared across servers; and combining a tool that reads private data with a tool that can send data out, which creates an exfiltration path.</p>
-<p>Defences: install only servers you reviewed, pinned to a version; run them in a container or low-privilege account; scope each tool narrowly and validate every argument (path jails, allow-listed hosts); keep read and send capabilities in separate agents; show the human the full tool call before sensitive actions; hash tool descriptions at approval time and alert on change; use per-server credentials with short lives; log every call.</p></div>
+<p>Defences: install only servers you reviewed, pinned to a version; run them in a container or low-privilege account; scope each tool narrowly and validate every argument (path jails, allow-listed hosts); keep read and send capabilities in separate agents; show the human the full tool call before sensitive actions; hash tool descriptions at approval time and alert on change; use per-server credentials with short lives; log every call.</p>
+<!-- simple: MCP servers add tools, so each is a new attack surface. -->
+<!-- deep: Authenticate servers, review tool descriptions and sandbox execution. --></div>
 <p>An MCP server is like a plug-in power strip for an agent. Each plug gives the agent a new ability, so every plug has to be trustworthy.</p>
 <p>The Model Context Protocol lets an agent discover and call tools on servers. Each server is a dependency with powers, and the risks add up:</p>
 <ul>
@@ -43,6 +46,7 @@
 <li>A tool that reads private data combined with a tool that sends data out. Together they make a path for data to leave.</li>
 </ul>
 <p>Defences: install only servers you reviewed, at a pinned version. Run them in a container or low-privilege account. Make each tool narrow and validate every argument with a path jail or host allow-list. Keep read and send abilities in separate agents. Show the human the full call before sensitive actions. Hash the tool list at approval time and alert when it changes. Log every call.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Authenticate servers, review tool descriptions and sandbox execution.</p></div>
 <p class="flow"><b>The animation shows:</b> Agent → Pinned hash → MCP server → Path jail → docs folder. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A minimal MCP server with a path jail</h3><p>A read-only file tool that cannot leave one folder. The jail check resolves symlinks and <code>..</code> before comparing, which is the part people forget.</p>
@@ -64,6 +68,16 @@ def read_doc(name: str) -&gt; str:
 if __name__ == &quot;__main__&quot;:
     mcp.run()                                               # stdio transport, no network listener
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A minimal MCP server with a path jail? <details><summary>Check your prediction</summary>A read-only file tool that cannot leave one folder. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from pathlib import Path</code>
+2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
+3. Read: <code>ROOT = Path.home().joinpath(&quot;toydesk&quot;, &quot;docs&quot;).resolve()   # the on...</code>
+4. Read: <code>mcp = FastMCP(&quot;toydesk-docs&quot;)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import Path
+</code></pre>
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
 <h3>Detect changed MCP tool descriptions</h3><p>Tool descriptions are instructions the model reads. Record a hash when you approve a server and fail if it changes later.</p>
 <pre tabindex="0"><code class="language-python"># mcp_pin.py
 import hashlib, json, sys
@@ -80,6 +94,16 @@ if __name__ == &quot;__main__&quot;:
         sys.exit(&quot;TOOL LIST CHANGED: re-review this server before use&quot;)
     print(&quot;tool list matches the reviewed version&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Detect changed MCP tool descriptions? <details><summary>Check your prediction</summary>Tool descriptions are instructions the model reads. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hashlib, json, sys</code>
+2. Read: <code>blob = json.dumps(sorted(tools, key=lambda t: t[&quot;name&quot;]), sort_keys...</code>
+3. Read: <code>return hashlib.sha256(blob).hexdigest()</code>
+4. Read: <code>tools = json.load(open(sys.argv[1]))          # export of the serve...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, json, sys
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Run the MCP server file with python mcp_docs_server.py, then stop it with Ctrl+C. If it starts without errors, the server is ready for an inspector or client.</p>
 <h2>Exercise</h2><p>Which method resolves symlinks and .. before the jail comparison?</p><pre tabindex="0"><code>target = (ROOT / name).___()</code></pre><p class="hint">Hint: The word means to settle a path into its final form.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/mcp-security">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

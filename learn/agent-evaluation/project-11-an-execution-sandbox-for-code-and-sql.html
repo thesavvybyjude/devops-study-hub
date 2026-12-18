@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Project 11: an execution sandbox for code and SQL agents</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Code and SQL agents need a safe place to run.</p></div>
 <div class="lead"><p>For a coding or data agent, reading the output is not enough: the code must <strong>run and be right</strong>. An <strong>execution-based grader</strong> takes the generated code or SQL, runs it in an isolated environment against test inputs and compares the results with expected outputs or hidden tests. Isolation matters because the code comes from a model and may loop forever, delete files, read secrets or call the network. Use a container or a micro-VM with no network, a read-only or throwaway filesystem, CPU, memory and time limits, a non-root user and no real credentials; for SQL, run against a copy of the data with a read-only role and a statement timeout. A subprocess with resource limits (as in the example here) shows the idea but is not a security boundary.</p>
 <p>Grade more than pass or fail: did it <strong>compile</strong>, did it <strong>pass the tests</strong>, did it <strong>leave side effects</strong>, how <strong>fast</strong> was it, and does it handle <strong>edge cases</strong> (empty input, duplicates, nulls)? For SQL compare <strong>result sets</strong> (order-insensitive when the query has no order) rather than query text, because many different queries are correct. Watch for <strong>loopholes</strong>: an agent that edits the tests, hard-codes expected answers or reads the grader's files is gaming the eval, so keep hidden tests and the grader outside the agent's reach. Domain-specific executable rubrics prove business value better than saturated public benchmarks.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Take generated code:doc|Run in an isolated box:server|Compare with hidden tests:check|Report pass, speed, side effects:chart -->
 <!-- say: Execute the code, do not just read it. | Isolate it: no network, limits, throwaway disk. | Keep tests and grader out of the agent's reach. -->
 <!-- ex: 9 -->
-<!-- q: Generated code should be run with CPU and time ___ in a sandbox | limits = '___'  # caps on resources | limits | A loop must not hang the grader. --></div>
+<!-- q: Generated code should be run with CPU and time ___ in a sandbox | limits = '___'  # caps on resources | limits | A loop must not hang the grader. -->
+
+<!-- simple: Code and SQL agents need a safe place to run. -->
+<!-- deep: Sandboxes with limits and no real credentials. --></div>
 <p>For a coding or data agent, reading the output is not enough: the code must <strong>run and be right</strong>. An <strong>execution-based grader</strong> takes the generated code or SQL, runs it in an isolated environment against test inputs and compares the results with expected outputs or hidden tests. Isolation matters because the code comes from a model and may loop forever, delete files, read secrets or call the network. Use a container or a micro-VM with no network, a read-only or throwaway filesystem, CPU, memory and time limits, a non-root user and no real credentials; for SQL, run against a copy of the data with a read-only role and a statement timeout. A subprocess with resource limits (as in the example here) shows the idea but is not a security boundary.</p>
 <p>Grade more than pass or fail: did it <strong>compile</strong>, did it <strong>pass the tests</strong>, did it <strong>leave side effects</strong>, how <strong>fast</strong> was it, and does it handle <strong>edge cases</strong> (empty input, duplicates, nulls)? For SQL compare <strong>result sets</strong> (order-insensitive when the query has no order) rather than query text, because many different queries are correct. Watch for <strong>loopholes</strong>: an agent that edits the tests, hard-codes expected answers or reads the grader's files is gaming the eval, so keep hidden tests and the grader outside the agent's reach. Domain-specific executable rubrics prove business value better than saturated public benchmarks.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Sandboxes with limits and no real credentials.</p></div>
 <p class="flow"><b>The animation shows:</b> Take generated code → Run in an isolated box → Compare with hidden tests → Report pass, speed, side effects. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Execution sandbox: run generated code with limits and hidden tests</h3><pre tabindex="0"><code class="language-python">import os, resource, subprocess, sys, tempfile, textwrap
@@ -75,6 +80,16 @@ print(&quot;hangs     :&quot;, run_in_box(&quot;def add(a, b):\n    while True: 
 print(&quot;hardcoded :&quot;, run_in_box(&quot;def add(a, b):\n    return 5\n&quot;, tests))        # the hidden tests catch it
 print(&quot;note: a subprocess with limits is a teaching tool, not a security boundary. Use a container or micro-VM.&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Execution sandbox: run generated code with limits and hidden tests? <details><summary>Check your prediction</summary>Execution sandbox: run generated code with limits and hidden tests Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import os, resource, subprocess, sys, tempfile, textwrap</code>
+2. Read: <code>open(os.path.join(d, &quot;solution.py&quot;), &quot;w&quot;).write(code)</code>
+3. Read: <code>open(os.path.join(d, &quot;check.py&quot;), &quot;w&quot;).write(&quot;from solution import ...</code>
+4. Read: <code>resource.setrlimit(resource.RLIMIT_CPU, (1, 1))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import os, ___, subprocess, sys, tempfile, textwrap
+</code></pre>
+<details><summary>Check the blanks</summary><code>resource</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Generated code should be run with CPU and time ___ in a sandbox</p><pre tabindex="0"><code>limits = &#x27;___&#x27;  # caps on resources</code></pre><p class="hint">Hint: A loop must not hang the grader.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/project-11-an-execution-sandbox-for-code-and-sql">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

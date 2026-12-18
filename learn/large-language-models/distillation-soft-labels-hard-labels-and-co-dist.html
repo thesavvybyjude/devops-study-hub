@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Distillation: soft labels, hard labels and co-distillation</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Distillation teaches a small model from a big one.</p></div>
 <div class="lead"><p><strong>Distillation</strong> trains a smaller student to imitate a larger teacher. With <strong>soft-label</strong> distillation the student matches the teacher's whole probability distribution at every position, which passes on its doubt (for example that a second answer is also plausible). It needs the teacher's output probabilities, and storing them for a whole corpus is enormous, so it is often done on the fly. With <strong>hard-label</strong> distillation the student only learns the teacher's chosen token or generated text, which is cheap and works with a closed model's outputs, but loses the teacher's uncertainty; training smaller models on a stronger model's generated answers is a common form of it. With <strong>co-distillation</strong> the teacher and student train together, the student matching the teacher's probabilities while the teacher still learns from real labels, usually mixing both loss signals. Check the licence of any teacher's outputs before you train on them.</p>
 <ul>
 <li><strong>Soft label:</strong> match the full distribution; richer, needs teacher probabilities.</li>
@@ -39,8 +40,12 @@
 <!-- flow: Teacher produces outputs:gear|Student learns to match:users|Mix with real labels:check|Evaluate the student:chart -->
 <!-- say: Soft labels carry the teacher's doubt. | Hard labels are cheap but lose it. | Co-distillation trains both at once. -->
 <!-- ex: 9 -->
-<!-- q: Matching the teacher's full probability distribution rather than only its chosen token is called ___-label distillation | loss = kl(teacher_probs, student_probs)  # ___-label distillation | soft | Hard-label keeps only the chosen token. --></div>
+<!-- q: Matching the teacher's full probability distribution rather than only its chosen token is called ___-label distillation | loss = kl(teacher_probs, student_probs)  # ___-label distillation | soft | Hard-label keeps only the chosen token. -->
+
+<!-- simple: Distillation teaches a small model from a big one. -->
+<!-- deep: Soft labels, hard labels and co-distillation. --></div>
 <p><strong>Distillation</strong> trains a smaller student to imitate a larger teacher. With <strong>soft-label</strong> distillation the student matches the teacher's whole probability distribution at every position, which passes on its doubt (for example that a second answer is also plausible). It needs the teacher's output probabilities, and storing them for a whole corpus is enormous, so it is often done on the fly. With <strong>hard-label</strong> distillation the student only learns the teacher's chosen token or generated text, which is cheap and works with a closed model's outputs, but loses the teacher's uncertainty; training smaller models on a stronger model's generated answers is a common form of it. With <strong>co-distillation</strong> the teacher and student train together, the student matching the teacher's probabilities while the teacher still learns from real labels, usually mixing both loss signals. Check the licence of any teacher's outputs before you train on them.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Soft labels, hard labels and co-distillation.</p></div>
 <p class="flow"><b>The animation shows:</b> Teacher produces outputs → Student learns to match → Mix with real labels → Evaluate the student. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Soft-label, hard-label and mixed distillation losses</h3><pre tabindex="0"><code class="language-python">import math
@@ -75,6 +80,16 @@ vocab, tokens, bytes_each = 100_000, 5e12, 1
 total = vocab * tokens * bytes_each
 print(&quot;soft labels for the corpus: %.1e bytes = %.0f million GB&quot; % (total, total / 1e9 / 1e6))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Soft-label, hard-label and mixed distillation losses? <details><summary>Check your prediction</summary>Soft-label, hard-label and mixed distillation losses Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math</code>
+2. Read: <code>m = max(xs); e = [math.exp(x - m) for x in xs]; s = sum(e); return ...</code>
+3. Read: <code>return sum(a * math.log(a / b) for a, b in zip(p, q) if a &gt; 0)</code>
+4. Read: <code>return -sum(a * math.log(b) for a, b in zip(target, q) if a &gt; 0)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Matching the teacher&#x27;s full probability distribution rather than only its chosen token is called ___-label distillation</p><pre tabindex="0"><code>loss = kl(teacher_probs, student_probs)  # ___-label distillation</code></pre><p class="hint">Hint: Hard-label keeps only the chosen token.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/distillation-soft-labels-hard-labels-and-co-dist">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 8: Observability, tracing and SRE: SLIs, SLOs, error budgets and burn rates</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Observability asks new questions of a running system.</p></div>
 <div class="lead"><p>Observability means you can ask new questions of a running system from its outputs: <strong>metrics</strong> for trends, <strong>logs</strong> for detail and <strong>traces</strong> for the path of one request. <strong>OpenTelemetry</strong> standardises how they are produced, and the W3C <code>traceparent</code> header carries a trace id and parent span id across services so the spans join into one tree. Finding the bottleneck means comparing <strong>self time</strong> (a span's own work) rather than total time.</p>
 <p>An <strong>SLI</strong> is a measured ratio such as good requests over all requests; an <strong>SLO</strong> is the target, for example 99.9% over 30 days; the <strong>error budget</strong> is what is left (0.1%, about 43 minutes of full outage). Alerting on the <strong>burn rate</strong> pages you when the budget is being spent too fast: the Google SRE Workbook suggests paging at 14.4 times the sustainable pace over one hour (2% of the budget) with a short confirming window, and a slower ticket for gentler burns. Percentiles cannot be averaged across hosts; merge samples or histograms first.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Request:users|Spans across services:eye|SLI ratio:chart|Burn rate alert:shield|Page or ticket:check -->
 <!-- say: Each service passes the trace context on. | The error budget is what the target leaves over. | Alert on how fast the budget burns. -->
 <!-- ex: 11,12 -->
-<!-- q: A 99.9% SLO leaves what error budget fraction? | budget = 1 - ___ | 0.999 | Target is 99.9%. --></div>
+<!-- q: A 99.9% SLO leaves what error budget fraction? | budget = 1 - ___ | 0.999 | Target is 99.9%. -->
+
+<!-- simple: Observability asks new questions of a running system. -->
+<!-- deep: Tracing, SLIs, SLOs and error budgets. --></div>
 <p>Observability means you can ask new questions of a running system from its outputs: <strong>metrics</strong> for trends, <strong>logs</strong> for detail and <strong>traces</strong> for the path of one request. <strong>OpenTelemetry</strong> standardises how they are produced, and the W3C <code>traceparent</code> header carries a trace id and parent span id across services so the spans join into one tree. Finding the bottleneck means comparing <strong>self time</strong> (a span's own work) rather than total time.</p>
 <p>An <strong>SLI</strong> is a measured ratio such as good requests over all requests; an <strong>SLO</strong> is the target, for example 99.9% over 30 days; the <strong>error budget</strong> is what is left (0.1%, about 43 minutes of full outage). Alerting on the <strong>burn rate</strong> pages you when the budget is being spent too fast: the Google SRE Workbook suggests paging at 14.4 times the sustainable pace over one hour (2% of the budget) with a short confirming window, and a slower ticket for gentler burns. Percentiles cannot be averaged across hosts; merge samples or histograms first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Tracing, SLIs, SLOs and error budgets.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Spans across services → SLI ratio → Burn rate alert → Page or ticket. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Error budgets, burn-rate alerts and why percentiles cannot be averaged</h3><p>The budget for 99.9% over thirty days is about 43 minutes. A two-window burn-rate rule fires during a simulated incident, and averaging two hosts' p99 values gives a wrong answer.</p>
@@ -68,6 +73,16 @@ fast = [rnd.gauss(50, 5) for _ in range(9900)]; slow = [rnd.gauss(400, 40) for _
 print(f&quot;p99 of fast host {p99(fast):.0f} ms, slow host {p99(slow):.0f} ms; average of the two = {(p99(fast)+p99(slow))/2:.0f} ms&quot;)
 print(f&quot;true p99 of all requests together = {p99(fast+slow):.0f} ms  (merge the samples or histograms, never average percentiles)&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Error budgets, burn-rate alerts and why percentiles cannot be averaged? <details><summary>Check your prediction</summary>The budget for 99.9% over thirty days is about 43 minutes. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Error budgets, burn-rate paging, and why you cannot average p99s...</code>
+2. Read: <code>import random</code>
+3. Read: <code>slo, days = 0.999, 30</code>
+4. Read: <code>budget_min = (1 - slo) * days * 24 * 60</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h3>Propagating a trace context and finding the bottleneck</h3><p>Three services pass a traceparent-style header so five spans share one trace id; ranking by self time points at the database, not the gateway.</p>
 <pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Trace-context propagation across three services, then finding the bottleneck by self time.&quot;&quot;&quot;
 import secrets, time
@@ -93,6 +108,16 @@ for s in spans:
 for s in sorted(spans, key=lambda s: -s[&quot;self&quot;]): print(f&quot;  {s['name']:8} total {s['ms']:6.0f} ms   self {s['self']:6.0f} ms&quot;)
 assert len({s[&quot;trace&quot;] for s in spans}) == 1
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Propagating a trace context and finding the bottleneck? <details><summary>Check your prediction</summary>Three services pass a traceparent-style header so five spans share one trace id; ranking by self time points at the database, not the gateway. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Trace-context propagation across three services, then finding th...</code>
+2. Read: <code>import secrets, time</code>
+3. Read: <code>spans = []</code>
+4. Read: <code>def new_span(trace, parent, name): return {&quot;trace&quot;: trace, &quot;id&quot;: se...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, time
+</code></pre>
+<details><summary>Check the blanks</summary><code>secrets</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A 99.9% SLO leaves what error budget fraction?</p><pre tabindex="0"><code>budget = 1 - ___</code></pre><p class="hint">Hint: Target is 99.9%.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-8-observability-tracing-and-sre-slis-slos-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

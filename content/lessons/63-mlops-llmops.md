@@ -6,6 +6,7 @@ order: 63
 level: advanced
 time: 24h
 summary: Run machine-learning and LLM systems like production software. Maturity levels, reproducibility and experiment tracking, pipelines and feature stores, model registries and promotion gates, shadow, canary and A/B releases, drift and performance monitoring, prompt versioning, evaluation pipelines with golden sets and LLM judges, tracing, guardrails and governance.
+clear: true
 ---
 ## Overview
 **MLOps** applies DevOps ideas to systems whose behaviour comes from **data and models**, not only code. A normal service changes when someone changes code; an ML service also changes when the **data**, the **training run**, the **feature definitions** or the **world** change, often silently. **LLMOps** is the same discipline for applications built on large language models, where the "model" is a combination of a provider's model, your **prompts**, your **retrieval** and your **tools**, and where outputs are open-ended text that cannot be checked with a single assertion.
@@ -13,6 +14,14 @@ summary: Run machine-learning and LLM systems like production software. Maturity
 This module assumes the DevOps foundations from modules 3 to 6, 8, 9 and 11 (Git, CI/CD, containers, infrastructure as code) and adds what is specific to AI. Google's MLOps guidance frames the work as **continuous integration (CI)** of code and data, **continuous delivery (CD)** of a model-serving system, and **continuous training (CT)** that retrains models automatically, and describes maturity from **level 0** (manual, notebook-driven, no monitoring) through **level 1** (automated training pipeline) to **level 2** (automated CI/CD of the pipelines themselves). Cloud maturity models make the same point in five steps. The practical content is the same everywhere: **make runs reproducible, gate what reaches production, watch what happens afterwards and close the loop**.
 
 Sources behind this module: Google Cloud's MLOps continuous delivery and automation pipelines guidance, the MLOps maturity model from Microsoft's architecture centre, Google's Rules of Machine Learning (training-serving skew), practitioner guides to drift detection (population stability index and the Kolmogorov-Smirnov test), and published work on continuous LLM evaluation, golden datasets and LLM-as-judge biases (position, verbosity, self-preference). Text, code and exercises are written for this course. The runnable examples use NumPy, scikit-learn, SciPy and the standard library, with stub models standing in for LLM calls; the MLflow, DVC and CI workflow snippets were written from documentation and were not run here.
+
+**You will be able to:**
+- Move from DevOps to MLOps and describe the maturity levels.
+- Version data, code and models, and track runs.
+- Release safely, monitor drift and run the retraining loop.
+- Run LLMOps: eval pipelines, judges, observability and error analysis.
+
+**Before you start:** You know CI/CD ([CI/CD](#cicd)), machine learning ([Machine Learning](#machine-learning)) and monitoring ([Observability](#observability)).
 
 ## Why it matters
 **Before:** a fraud model is retrained from a notebook on someone's laptop. Nobody knows which data or code produced the model in production. Six months later accuracy has quietly dropped because customers changed how they pay, and an LLM prompt was edited in a dashboard with no record of the change.
@@ -53,6 +62,9 @@ Maturity is the degree of **automation and control**. **Level 0 (manual)**: note
 <!-- ex: 7 -->
 <!-- q: What does CT stand for in MLOps pipelines? | pipeline.run(trigger='drift')  # continuous ___ | training | CI, CD and CT. -->
 
+<!-- simple: Software teams ship code. ML teams ship code, data and models. -->
+<!-- deep: Maturity from manual notebooks to automated pipelines. -->
+
 ### Reproducibility: version everything and track every run
 A result you cannot reproduce is an anecdote. Version four things together: **code** (Git commit), **data** (a dataset version or content hash, with a snapshot or a tool such as DVC, lakeFS or table time travel), **configuration** (hyperparameters, feature list, random seeds) and **environment** (lock file, container image digest, hardware or library versions that affect numerics). Set seeds, but know that GPU kernels and parallel reductions can still introduce small nondeterminism, so record tolerances rather than promising bit-identical results.
 
@@ -68,6 +80,9 @@ An **experiment tracker** (MLflow, Weights and Biases, Neptune, or a simple data
 <!-- say: Record the code commit. | Record the data version and the configuration. | Store everything with the run so it can be reproduced. -->
 <!-- ex: 0 -->
 <!-- q: Which hash identifies exactly which dataset a run used? | run['___'] = sha256(dataset_bytes) | data_hash | It ties results to the data version. -->
+
+<!-- simple: A result you cannot reproduce is a rumour. -->
+<!-- deep: Version data, code, config and environment; track experiments. -->
 
 ### Pipelines, feature stores and training-serving skew
 An **ML pipeline** is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put **validation** between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.
@@ -85,6 +100,9 @@ An **ML pipeline** is a graph of steps (extract, validate, transform, split, tra
 <!-- ex: 3 -->
 <!-- q: What do we call a mismatch between how features are computed in training and in serving? | check_training_serving____() | skew | It silently degrades predictions. -->
 
+<!-- simple: A pipeline is a graph of steps, and features must match at training and serving. -->
+<!-- deep: Pipelines, feature stores and training-serving skew. -->
+
 ### The model registry, promotion gates and governance
 A **model registry** is the system of record for models: each **version** has its artefact, the run that produced it, metrics, the data and code versions, a **model card**, an owner and a **stage or alias** (`candidate`, `staging`, `production`, `archived`). Serving systems load the model by alias, so promotion and rollback are metadata changes, not file copies. Make the registry the only path to production.
 
@@ -101,6 +119,9 @@ A **model registry** is the system of record for models: each **version** has it
 <!-- ex: 1 -->
 <!-- q: Serving systems usually load a model by which registry label? | model = registry.load('fraud', alias='___') | production | Promotion changes the alias. -->
 
+<!-- simple: A registry stores approved models with their history. -->
+<!-- deep: Stages, promotion gates and governance. -->
+
 ### Releasing models safely: shadow, canary, A/B and rollback
 Offline metrics do not guarantee online behaviour, because live data, latency and user reactions differ. Release in steps. **Shadow deployment**: the new model receives live traffic and its predictions are logged and compared with the production model but **not shown** to users; this reveals crashes, latency and disagreement at no user risk. **Canary release**: send a small share (1 to 5 percent) of traffic to the new model, watch guardrail metrics (errors, latency, key business metrics), and ramp up in stages if healthy. **A/B test**: randomly assign users to model A or B and compare a business metric with a **statistical test and a pre-agreed sample size**, avoiding the temptation to stop when the numbers first look good. **Blue-green** keeps two full environments and switches traffic. **Interleaving** and **multi-armed bandits** suit ranking and recommendation.
 
@@ -116,6 +137,9 @@ Decide the success criteria **before** the test: the primary metric, the minimum
 <!-- say: Shadow mode compares without affecting users. | A small canary tests real impact. | Ramp up if guardrails hold, or roll back. -->
 <!-- ex: 4 -->
 <!-- q: Which rollout sends a small share of traffic to the new model first? | strategy = '___ release at 5%' | canary | Ramp up if guardrails hold. -->
+
+<!-- simple: Offline scores do not guarantee live results. -->
+<!-- deep: Shadow, canary, A/B and rollback. -->
 
 ### Monitoring: drift, performance and the retraining loop
 Monitor **the system**, **the data** and **the model**. System: latency, errors, throughput, resource use, cost. Data: **schema and quality** (missing values, ranges, new categories, units), and **data drift** (the input distribution changes, also called covariate shift). Model: the **prediction distribution** (score drift is a useful proxy), and **performance** against true labels when they arrive. **Concept drift** is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are **pipeline bugs** (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.
@@ -135,6 +159,9 @@ Practical measures: the **population stability index (PSI)** compares binned dis
 <!-- ex: 2 -->
 <!-- q: Which common index compares binned feature distributions between training and live data? | drift = ___(reference, current)  # PSI | psi | Above 0.25 is significant. -->
 
+<!-- simple: Watch the system, the data and the model's behaviour. -->
+<!-- deep: Drift, performance and the retraining loop. -->
+
 ### LLMOps: what changes when the model is a prompt, a provider and a retrieval stack
 An LLM application is a **composition**: a provider model (which can change or be retired), a **system prompt and templates**, **retrieval** (module 59), **tools** (module 60), **guardrails** and **post-processing**. Any of these can change behaviour. So LLMOps extends MLOps with: **prompt management** (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), **model pinning** (explicit model versions, with a plan for deprecations), **evaluation as the test suite** (outputs are non-deterministic and open-ended, so quality is measured on datasets), **tracing** of multi-step runs, **cost and latency budgets**, **guardrails** and a **feedback loop** from real use.
 
@@ -150,6 +177,9 @@ Treat a prompt change like a code change. It goes through a pull request, runs t
 <!-- say: A prompt change is a pull request. | The evaluation suite runs automatically. | Roll out gradually and roll back instantly if quality drops. -->
 <!-- ex: 6 -->
 <!-- q: How should a user be assigned to a prompt version during a gradual rollout? | version = new if ___(user_id) % 100 < pct else old | hash | A stable hash keeps assignment consistent. -->
+
+<!-- simple: With LLMs the model is a prompt, a provider and a retrieval stack. -->
+<!-- deep: Version prompts and retrieval; control provider change. -->
 
 ### LLM evaluation pipelines: golden sets, graders, judges and CI gates
 Build evaluation in three tiers. **Offline evaluation** on a **golden dataset** (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). **CI regression gates** that run on every prompt, model or retrieval change and compare against a stored baseline. **Online evaluation** of live traffic by sampling traces and scoring them, plus user feedback.
@@ -169,6 +199,9 @@ Report **statistics, not single numbers**: with a small test set, differences of
 <!-- ex: 5 -->
 <!-- q: Which judge bias favours whichever answer is shown first? | mitigate_____bias(order=swap) | position | Swap the order and keep consistent verdicts. -->
 
+<!-- simple: Build evaluation like tests. -->
+<!-- deep: Golden sets, graders, judges and CI gates. -->
+
 ### LLM observability, guardrails, feedback loops and governance
 **Tracing** captures each request as a tree of spans: the retrieval call, each model call (prompt version, model, parameters, tokens, latency, cost), tool calls (arguments, result size, errors) and the final output. OpenTelemetry-based tracing makes these traces fit the observability tools you already run; specialised platforms add prompt management, evaluation and dataset building from traces. With traces you can **replay** a failing run, **build test cases** from real failures and **score live traffic**. Log with care: prompts and outputs often contain personal data, so redact, restrict access and set retention (module 62).
 
@@ -187,6 +220,9 @@ Report **statistics, not single numbers**: with a small test set, differences of
 <!-- ex: 8 -->
 <!-- q: What do traces let you do with a failing production run? | trace_store.___(run_id)  # re-run it for debugging | replay | They make failures reproducible. -->
 
+<!-- simple: LLM apps need tracing, guardrails and feedback loops. -->
+<!-- deep: Traces, safety checks, user feedback and governance. -->
+
 ### Validating an LLM judge before you trust it
 A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the **criteria** (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the **response format**, the judge model, and the checks around it. Prefer **discrete scales** such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.
 
@@ -203,6 +239,9 @@ Then validate it like a new hire. Gather a representative test set with trusted 
 <!-- ex: 9 -->
 <!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. -->
 
+<!-- simple: A judge is a model with a rubric. Check it before trusting it. -->
+<!-- deep: Compare to human labels and measure agreement. -->
+
 ### Error analysis first: read traces, name the failures, then build checks
 The most common mistake in LLM evaluation is to start with a metric. Practitioners who have built many evaluation setups, such as Hamel Husain and Shreya Shankar, describe the opposite order. Read real **traces** (the full record of an input, the steps taken and the output) before writing any check. Take notes on anything that looks wrong without a fixed list of categories; this is called **open coding**. Then group the notes into a small **failure taxonomy** with counts, which is **axial coding**. The counts tell you which failures to fix and which to turn into a test. Their guidance is to review on the order of a hundred diverse traces, annotate the first thirty or so yourself, and stop when new traces stop showing new kinds of failure, which is called **saturation**. Repeat after major changes, and in between look at a handful of traces each week.
 
@@ -217,6 +256,9 @@ From the taxonomy you build checks. If a rule can detect the failure, write a co
 <!-- say: Start from traces, not from a metric. | Counts show which failures matter most. | A judge is only trusted after its TPR and TNR are measured. -->
 <!-- ex: 10 -->
 <!-- q: A judge that catches real failures has a high true ___ rate | tpr = caught / (caught + missed)  # the ___ positive rate | positive | It measures how many real failures the judge flags. -->
+
+<!-- simple: Read real traces, name the failures, then build checks. -->
+<!-- deep: Error analysis drives the eval set. -->
 
 ## Commands and examples
 ### Track runs: parameters, metrics, data hash and a reproducibility check
@@ -252,6 +294,20 @@ for r in sorted(RUNS, key=lambda r: -r["metrics"]["f1"]):
 print("reproduced:", again["metrics"] == RUNS[1]["metrics"] and again["data_hash"] == RUNS[1]["data_hash"])
 print("different data hash with a different seed:", other["data_hash"] != RUNS[1]["data_hash"])
 ```
+
+**Predict first.** What is the goal of this example: Track runs: parameters, metrics, data hash and a reproducibility check? <details><summary>Check your prediction</summary>Track runs: parameters, metrics, data hash and a reproducibility check Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+4. Read: <code>from sklearn.metrics import f1_score</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 
 ### A model registry with promotion gates and rollback
 ```python
@@ -292,6 +348,20 @@ print("production alias:", reg.alias[("score", "production")])
 reg.rollback("score"); print("after rollback:", reg.alias[("score", "production")])
 ```
 
+**Predict first.** What is the goal of this example: A model registry with promotion gates and rollback? <details><summary>Check your prediction</summary>A model registry with promotion gates and rollback Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>def __init__(self): self.versions, self.alias = {}, {}</code>
+2. Read: <code>v = len(self.versions.setdefault(name, {})) + 1</code>
+3. Read: <code>self.versions[name][v] = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
+4. Read: <code>m, c, reasons = self.versions[name][v][&quot;metrics&quot;], self.versions[na...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+m, c, reasons = self.versions[___][v]["metrics"], self.versions[name][v]["card"], []
+```
+<details><summary>Check the blanks</summary><code>name</code></details>
+
 ### Detect drift with PSI and the KS test, and catch a unit change
 ```python
 import numpy as np
@@ -320,6 +390,20 @@ for name, cur in cases.items():
     print(f"{name:26s} {p:7.3f}  {ks.statistic:8.3f}  {ks.pvalue:8.3g}  {status(p)}")
 print("with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone")
 ```
+
+**Predict first.** What is the goal of this example: Detect drift with PSI and the KS test, and catch a unit change? <details><summary>Check your prediction</summary>Detect drift with PSI and the KS test, and catch a unit change Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import ks_2samp</code>
+3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges[...</code>
+4. Read: <code>r = np.histogram(reference, edges)[0] / len(reference)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Training-serving skew: two code paths, then one shared function
 ```python
@@ -353,6 +437,20 @@ for name, (a, b) in {"separate code paths": (train_features, serve_features), "s
 print("log the features the service actually used and compare them with training on a schedule")
 ```
 
+**Predict first.** What is the goal of this example: Training-serving skew: two code paths, then one shared function? <details><summary>Check your prediction</summary>Training-serving skew: two code paths, then one shared function Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>MEDIAN_AMOUNT = 5200.0</code>
+4. Read: <code>def train_features(row):                                  # the bat...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### Canary decision: a two-proportion test and the sample size you need
 ```python
 import math
@@ -380,6 +478,20 @@ for label, p_new, n in (("small canary (2% of traffic)", 0.065, 400), ("full tes
     verdict = "promote" if ci[1] < 0 else "rollback" if ci[0] > 0.01 else "keep testing"
     print(f"{label:30s} old err {a / n:.3f}, new err {b / n:.3f}, diff {diff:+.3f}, 95% CI ({ci[0]:+.3f}, {ci[1]:+.3f}), p={p:.3f} -> {verdict}")
 ```
+
+**Predict first.** What is the goal of this example: Canary decision: a two-proportion test and the sample size you need? <details><summary>Check your prediction</summary>Canary decision: a two-proportion test and the sample size you need Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>from scipy.stats import norm</code>
+4. Read: <code>def required_n(p_base, p_new, alpha=0.05, power=0.8):              ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ### An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias
 Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application.
@@ -428,6 +540,20 @@ print("  swap-consistent: new wins both orders", round(float(both.mean()), 3), "
       "| position-dependent (count as ties)", round(float(1 - both.mean() - neither.mean()), 3))
 ```
 
+**Predict first.** What is the goal of this example: An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias? <details><summary>Check your prediction</summary>Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib, random</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>def stub_app(version, case):                                 # stan...</code>
+4. Read: <code>rng = random.Random(hashlib.md5(f&quot;{version}-{case[&#x27;id&#x27;]}&quot;.encode())...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, random
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
+
 ### A prompt registry with hashes, stable gradual rollout and rollback
 ```python
 import hashlib
@@ -461,6 +587,20 @@ ROLLOUT["support"]["percent"] = 0                              # rollback is a c
 print("after rollback:", f"{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2")
 ```
 
+**Predict first.** What is the goal of this example: A prompt registry with hashes, stable gradual rollout and rollback? <details><summary>Check your prediction</summary>A prompt registry with hashes, stable gradual rollout and rollback Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib</code>
+2. Read: <code>&quot;v1&quot;: {&quot;text&quot;: &quot;You are a helpful support assistant. Answer from th...</code>
+3. Read: <code>&quot;v2&quot;: {&quot;text&quot;: &quot;You are a support assistant for a Nigerian online s...</code>
+4. Read: <code>ROLLOUT = {&quot;support&quot;: {&quot;stable&quot;: &quot;v1&quot;, &quot;candidate&quot;: &quot;v2&quot;, &quot;percent&quot;...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
+
 ### A retraining trigger with a cooldown
 ```python
 def should_retrain(s):
@@ -483,6 +623,20 @@ for name, change in {"healthy": {}, "drift": {"max_feature_psi": 0.31}, "recent 
     print(f"{name:16s}", should_retrain({**base, **change}))
 print("a retrained model still passes through the registry gates before release")
 ```
+
+**Predict first.** What is the goal of this example: A retraining trigger with a cooldown? <details><summary>Check your prediction</summary>A retraining trigger with a cooldown Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>reasons = []</code>
+2. Read: <code>return False, [f&quot;cooldown: trained {s[&#x27;days_since_training&#x27;]} days ...</code>
+3. Read: <code>return False, [&quot;upstream data incident open: fix the pipeline befor...</code>
+4. Read: <code>return bool(reasons), reasons or [&quot;no trigger&quot;]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return ___, ["upstream data incident open: fix the pipeline before retraining"]
+```
+<details><summary>Check the blanks</summary><code>False</code></details>
 
 ### MLflow, DVC and a CI evaluation gate (not run here)
 Written from the tools' documentation; commands and APIs change, so check the current docs.
@@ -522,6 +676,20 @@ jobs:
       - uses: actions/upload-artifact@<pinned-commit-sha>
         with: { name: eval-report, path: evals/report.json }
 ```
+
+**Predict first.** What is the goal of this example: MLflow, DVC and a CI evaluation gate (not run here)? <details><summary>Check your prediction</summary>Written from the tools&#x27; documentation; commands and APIs change, so check the current docs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>dvc init &amp;&amp; dvc add data/train.csv &amp;&amp; git add data/train.csv.dvc .g...</code>
+2. Read: <code>dvc remote add -d storage s3://&lt;your-bucket&gt;/dvc          # any obj...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+dvc init && dvc add data/train.csv && git add data/train.csv.dvc .gitignore && git ___ -m "track dataset v1"
+```
+<details><summary>Check the blanks</summary><code>commit</code></details>
 
 ### Validate a judge: precision, recall, Cohen's kappa and a position-bias swap
 Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers.
@@ -570,6 +738,20 @@ for a, b in pairs:
 print("verdicts that changed when the order was swapped:", flips, "of", len(pairs))
 ```
 
+**Predict first.** What is the goal of this example: Validate a judge: precision, recall, Cohen's kappa and a position-bias swap? <details><summary>Check your prediction</summary>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>tp = sum(l and v for l, v in zip(labels, verdicts))</code>
+2. Read: <code>fp = sum((not l) and v for l, v in zip(labels, verdicts))</code>
+3. Read: <code>fn = sum(l and (not v) for l, v in zip(labels, verdicts))</code>
+4. Read: <code>tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+tp = sum(l and v for l, v in zip(labels, ___))
+```
+<details><summary>Check the blanks</summary><code>verdicts</code></details>
+
 ### Error analysis in code: taxonomy, saturation, splits and judge rates
 The labels, notes and counts are invented to show the arithmetic.
 ```python
@@ -614,6 +796,20 @@ raw_rate = (tp + fp) / len(human)       # what the judge reports as the failure 
 corrected = (raw_rate + tnr - 1) / (tpr + tnr - 1)   # correct the observed rate for the judge's own errors
 print(f"judge says {raw_rate:.2f} fail; corrected estimate {corrected:.2f} (true is 0.50)")
 ```
+
+**Predict first.** What is the goal of this example: Error analysis in code: taxonomy, saturation, splits and judge rates? <details><summary>Check your prediction</summary>The labels, notes and counts are invented to show the arithmetic. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import random</code>
+2. Read: <code>random.seed(7)</code>
+3. Read: <code>notes = [&quot;gave wrong refund window&quot;, &quot;asked for order id twice&quot;, &quot;w...</code>
+4. Read: <code>&quot;asked for order id again&quot;, &quot;tone too curt&quot;, &quot;invented a coupon cod...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
 
 ## Try it
 ### Lab 1: Make a run reproducible
@@ -800,6 +996,27 @@ Goal: ship prompt changes safely.
 - [ ] It scores answer length
 - [ ] It replaces human labels
 > Kappa is (observed agreement minus chance agreement) divided by (1 minus chance agreement).
+
+### Recall (CI/CD): what does a pipeline gate do?
+- [x] Stops bad changes
+- [ ] Speeds builds
+- [ ] Deletes runs
+- [ ] Hides logs
+> Gates enforce rules.
+
+### Recall (Machine Learning): what is a test set for?
+- [x] Honest evaluation
+- [ ] Training
+- [ ] Tuning only
+- [ ] Storage
+> The test set is held back.
+
+### Recall (Observability): what is drift?
+- [x] Behaviour changing over time
+- [ ] A cable
+- [ ] A branch
+- [ ] A log level
+> Data or behaviour shifts.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

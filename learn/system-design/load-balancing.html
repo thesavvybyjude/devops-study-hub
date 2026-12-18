@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Load balancers and stateless servers</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A load balancer spreads visitors, and stateless servers make that easy.</p></div>
 <div class="lead"><p>A load balancer is the usher at church who sends each visitor to a row with free seats. It spreads requests across several identical servers, checks which ones are healthy, and stops sending traffic to a dead one. Common algorithms are round robin (take turns), least connections (pick the quietest) and hashing (the same client goes to the same server).</p>
 <p>For this to work your servers must be <strong>stateless</strong>: they keep nothing important in their own memory. A user's session, a counter or a cache lives in shared storage such as Redis or the database, so any server can handle any request and you can add or remove servers freely. That is horizontal scaling: more machines, not a bigger machine.</p>
-<p>Vertical scaling (a bigger machine) is simpler and often right first. One well-tuned PostgreSQL box handles thousands of queries per second. The cost is a ceiling and a single point of failure, which is why you plan for the horizontal move before you need it.</p></div>
+<p>Vertical scaling (a bigger machine) is simpler and often right first. One well-tuned PostgreSQL box handles thousands of queries per second. The cost is a ceiling and a single point of failure, which is why you plan for the horizontal move before you need it.</p>
+<!-- simple: A load balancer spreads visitors, and stateless servers make that easy. -->
+<!-- deep: Round robin, health checks and sessions. --></div>
 <p>At a busy church service, an usher stands at the door and sends each family to a row with free seats. If a row is blocked off, the usher stops sending people there. A <strong>load balancer</strong> is that usher: it receives every request and hands it to one of several identical servers.</p>
 <p>It does three jobs. It spreads traffic (round robin takes turns, least connections picks the quietest server, hashing keeps one client on one server). It runs <strong>health checks</strong>, so a dead server is removed from rotation. And it hides the number of servers from users, so you can add or remove machines without anyone noticing.</p>
 <p>For that to work the servers must be <strong>stateless</strong>. A stateless server keeps nothing important in its own memory: sessions, counters and caches live in shared storage such as Redis or the database. Then any server can answer any request.</p>
@@ -61,6 +64,7 @@
 </tbody>
 </table>
 <p>Do not scale out too early. One well-tuned PostgreSQL machine handles thousands of queries per second. But design the app stateless from day one so that the move is easy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Round robin, health checks and sessions.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → Load balancer → App 1 → App 2 → App 3 → Shared Redis. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Round-robin load balancing with Nginx</h3><p>Nginx spreads requests over two identical app servers. If one stops answering, Nginx stops sending it traffic.</p>
@@ -81,6 +85,16 @@ http {
     }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Round-robin load balancing with Nginx? <details><summary>Check your prediction</summary>Nginx spreads requests over two identical app servers. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>events {}</code>
+2. Read: <code>server app1:8000 max_fails=2 fail_timeout=10s;   # marked down afte...</code>
+3. Read: <code>server app2:8000 max_fails=2 fail_timeout=10s;</code>
+4. Read: <code>listen 80;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">server app1:8000 max_fails=2 fail_timeout=10s;   # ___ down after 2 failures
+</code></pre>
+<details><summary>Check the blanks</summary><code>marked</code></details>
 <h2>Try it</h2><p>Run two copies of any small web server on different ports and write the Nginx upstream block that lists both. You know it worked when the config has two server lines inside one named group.</p>
 <h2>Exercise</h2><p>Complete the Nginx block that lists the app servers the proxy can send traffic to.</p><pre tabindex="0"><code>___ savvy_app {
     server app1:8000;

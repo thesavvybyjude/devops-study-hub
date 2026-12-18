@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>Rate limiting, quotas and cost control</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Request counts are not enough, tokens cost money.</p></div>
 <div class="lead"><p>Ordinary request-per-second limits are not enough, because one LLM request can cost 100 times another. Limit on several axes at once: <strong>requests per minute (RPM)</strong>, <strong>tokens per minute (TPM)</strong> and <strong>concurrent streams</strong>, plus <strong>daily or monthly spend</strong> per tenant. A <strong>token bucket</strong> is the standard algorithm: the bucket holds up to <code>capacity</code> units and refills at <code>rate</code> per second; each request removes units in proportion to its <strong>estimated cost</strong> (input tokens plus the maximum output tokens); if there are not enough units the request is rejected with <strong>429</strong> and a <code>Retry-After</code> telling the client when to return. After the call, <strong>reconcile</strong> with the provider's reported usage and refund the unused estimate. Compare your local token estimates with provider-reported usage regularly, since tokenizer differences cause drift.</p>
 <p>Do this at a <strong>gateway</strong> so every feature shares the same rules, and <strong>partition quota</strong> across tenants, workloads and API keys so no single consumer can use the whole provider allowance. Attach a <strong>cost ledger</strong>: record tenant, model, input and output tokens, cached tokens and price version for every call, and compute spend from it. Set <strong>budgets with alerts</strong> (for example at 80 percent and 100 percent), hard caps for free tiers and an emergency <strong>kill switch</strong>. Use cheaper models for easy requests (<strong>routing or cascades</strong>), set <strong><code>max_tokens</code> ceilings</strong> and keep prompts short. Remember that provider limits reflect their own capacity, so also respect them with client-side throttling.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Estimate request cost:chart|Check bucket and budget:lock|Call model:robot|Reconcile usage:check -->
 <!-- say: Estimate the cost from the prompt and the maximum output. | Check the token bucket and the tenant's budget. | After the call, reconcile with the real usage. -->
 <!-- ex: 1 -->
-<!-- q: Which algorithm refills at a steady rate and spends units per request? | limiter = ___Bucket(rate=100, capacity=500) | Token | It allows bursts up to the capacity. --></div>
+<!-- q: Which algorithm refills at a steady rate and spends units per request? | limiter = ___Bucket(rate=100, capacity=500) | Token | It allows bursts up to the capacity. -->
+
+<!-- simple: Request counts are not enough, tokens cost money. -->
+<!-- deep: Rate limits by tokens, quotas and budgets. --></div>
 <p>Ordinary request-per-second limits are not enough, because one LLM request can cost 100 times another. Limit on several axes at once: <strong>requests per minute (RPM)</strong>, <strong>tokens per minute (TPM)</strong> and <strong>concurrent streams</strong>, plus <strong>daily or monthly spend</strong> per tenant. A <strong>token bucket</strong> is the standard algorithm: the bucket holds up to <code>capacity</code> units and refills at <code>rate</code> per second; each request removes units in proportion to its <strong>estimated cost</strong> (input tokens plus the maximum output tokens); if there are not enough units the request is rejected with <strong>429</strong> and a <code>Retry-After</code> telling the client when to return. After the call, <strong>reconcile</strong> with the provider's reported usage and refund the unused estimate. Compare your local token estimates with provider-reported usage regularly, since tokenizer differences cause drift.</p>
 <p>Do this at a <strong>gateway</strong> so every feature shares the same rules, and <strong>partition quota</strong> across tenants, workloads and API keys so no single consumer can use the whole provider allowance. Attach a <strong>cost ledger</strong>: record tenant, model, input and output tokens, cached tokens and price version for every call, and compute spend from it. Set <strong>budgets with alerts</strong> (for example at 80 percent and 100 percent), hard caps for free tiers and an emergency <strong>kill switch</strong>. Use cheaper models for easy requests (<strong>routing or cascades</strong>), set <strong><code>max_tokens</code> ceilings</strong> and keep prompts short. Remember that provider limits reflect their own capacity, so also respect them with client-side throttling.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Rate limits by tokens, quotas and budgets.</p></div>
 <p class="flow"><b>The animation shows:</b> Estimate request cost → Check bucket and budget → Call model → Reconcile usage. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A token bucket that spends estimated tokens, with concurrency limits and reconciliation</h3><pre tabindex="0"><code class="language-python">class Clock:                                        # a fake clock so the demo is deterministic
@@ -97,6 +102,16 @@ clock.sleep(4)
 print(handle(300, 200, 150))                                         # refilled
 print(handle(900, 200, 10))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A token bucket that spends estimated tokens, with concurrency limits and reconciliation? <details><summary>Check your prediction</summary>A token bucket that spends estimated tokens, with concurrency limits and reconciliation Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>class Clock:                                        # a fake clock ...</code>
+2. Read: <code>def <strong>init</strong>(self): self.t = 0.0</code>
+3. Read: <code>def <strong>call</strong>(self): return self.t</code>
+4. Read: <code>def sleep(self, s): self.t += s</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">class Clock:                                        # a ___ clock so the demo is deterministic
+</code></pre>
+<details><summary>Check the blanks</summary><code>fake</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which algorithm refills at a steady rate and spends units per request?</p><pre tabindex="0"><code>limiter = ___Bucket(rate=100, capacity=500)</code></pre><p class="hint">Hint: It allows bursts up to the capacity.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/rate-limiting-quotas-and-cost-control">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

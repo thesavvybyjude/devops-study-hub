@@ -30,8 +30,11 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Model, dataset and package supply chain (LLM03 and LLM04)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A downloaded model is a binary you must verify.</p></div>
 <div class="lead"><p>A model is a downloaded binary that you run. Some formats (Python pickle) can execute code when loaded, so a model file from a stranger is like an unknown executable. Datasets and fine-tuning data can be <strong>poisoned</strong> so the model behaves badly on certain inputs (LLM04), and RAG corpora can be poisoned the same way.</p>
-<p>Controls: prefer the <code>safetensors</code> format over pickle; pin models to an exact revision hash and verify checksums; use only trusted publishers; set <code>trust_remote_code=False</code> unless you reviewed the code; scan artifacts with a tool such as ModelScan or picklescan; keep a bill of materials (CycloneDX supports ML-BOM) listing models, datasets and libraries; restrict who can promote a model; and run <code>pip-audit</code> on the Python dependencies like any other app.</p></div>
+<p>Controls: prefer the <code>safetensors</code> format over pickle; pin models to an exact revision hash and verify checksums; use only trusted publishers; set <code>trust_remote_code=False</code> unless you reviewed the code; scan artifacts with a tool such as ModelScan or picklescan; keep a bill of materials (CycloneDX supports ML-BOM) listing models, datasets and libraries; restrict who can promote a model; and run <code>pip-audit</code> on the Python dependencies like any other app.</p>
+<!-- simple: A downloaded model is a binary you must verify. -->
+<!-- deep: Pin and check models, datasets and packages (LLM03, LLM04). --></div>
 <p>A model file is a downloaded program you run. Think of ordering an ingredient from a stranger and cooking with it before checking the label.</p>
 <p>Some file formats, especially Python pickle, can run code the moment they are loaded. Datasets and fine-tuning data can also be <strong>poisoned</strong>, which means altered so the model behaves badly in certain cases. Retrieval corpora can be poisoned the same way.</p>
 <p>The controls look like ordinary dependency hygiene:</p>
@@ -46,6 +49,7 @@
 <li>Limit who can promote a model to production.</li>
 </ul>
 <p>Treat a model update exactly like a code release: review, test, then roll out.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pin and check models, datasets and packages (LLM03, LLM04).</p></div>
 <p class="flow"><b>The animation shows:</b> Model hub → Pinned revision → Scanner → Approved store → App. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pin and scan model artifacts</h3><p>Treat a model like any other dependency: exact revision, safe format, scan, checksum.</p>
@@ -67,6 +71,16 @@ modelscan -p ~/.cache/huggingface/hub                # looks for unsafe serialis
 sha256sum ~/.cache/huggingface/hub/models--*/snapshots/*/*.safetensors &gt; model.sha256   # record checksums
 pip-audit                                            # known CVEs in your Python dependencies
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pin and scan model artifacts? <details><summary>Check your prediction</summary>Treat a model like any other dependency: exact revision, safe format, scan, checksum. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from huggingface_hub import snapshot_download</code>
+2. Read: <code>repo_id=&quot;sentence-transformers/all-MiniLM-L6-v2&quot;,   # a trusted, we...</code>
+3. Read: <code>revision=&quot;main&quot;,                                    # replace with ...</code>
+4. Read: <code>allow_patterns=[&quot;<em>.safetensors&quot;, &quot;</em>.json&quot;, &quot;*.txt&quot;],# refuse pickle...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import snapshot_download
+</code></pre>
+<details><summary>Check the blanks</summary><code>huggingface_hub</code></details>
 <h2>Try it</h2><p>Run pip-audit in your toydesk virtual environment. If it prints a table or says no known vulnerabilities, your dependency check works.</p>
 <h2>Exercise</h2><p>Which loading option stops a repo from running its own custom code?</p><pre tabindex="0"><code>AutoModel.from_pretrained(path, trust_remote_code=___)</code></pre><p class="hint">Hint: It is a Python boolean.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/supply-chain">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

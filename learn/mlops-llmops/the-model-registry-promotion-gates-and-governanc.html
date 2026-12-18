@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>The model registry, promotion gates and governance</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A registry stores approved models with their history.</p></div>
 <div class="lead"><p>A <strong>model registry</strong> is the system of record for models: each <strong>version</strong> has its artefact, the run that produced it, metrics, the data and code versions, a <strong>model card</strong>, an owner and a <strong>stage or alias</strong> (<code>candidate</code>, <code>staging</code>, <code>production</code>, <code>archived</code>). Serving systems load the model by alias, so promotion and rollback are metadata changes, not file copies. Make the registry the only path to production.</p>
 <p><strong>Promotion gates</strong> turn "looks good" into rules that run automatically: the candidate must beat or match the production model on the primary metric within a stated tolerance; not regress on <strong>important slices</strong>; meet <strong>fairness</strong> thresholds you have defined with stakeholders; meet <strong>latency and memory</strong> budgets on the target hardware; pass <strong>robustness and behaviour tests</strong> (invariance and directional tests, sanity checks on edge cases); have a complete <strong>model card</strong> (intended use, training data, metrics by slice, limits, owner); and pass security checks on the artefact (scanned, signed, loaded safely, with no unsafe deserialisation). Record who approved, when and on what evidence, which gives you the <strong>audit trail</strong> that regulators, banks and customers increasingly expect. Keep a <strong>rollback</strong> target: the previous production version stays deployable.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Register candidate:box|Run gates:shield|Approve and tag production:check|Keep rollback ready:branch -->
 <!-- say: A trained model is registered as a candidate. | Automated gates check metrics, slices, latency and documentation. | If it passes, tag it production and keep the old version for rollback. -->
 <!-- ex: 1 -->
-<!-- q: Serving systems usually load a model by which registry label? | model = registry.load('fraud', alias='___') | production | Promotion changes the alias. --></div>
+<!-- q: Serving systems usually load a model by which registry label? | model = registry.load('fraud', alias='___') | production | Promotion changes the alias. -->
+
+<!-- simple: A registry stores approved models with their history. -->
+<!-- deep: Stages, promotion gates and governance. --></div>
 <p>A <strong>model registry</strong> is the system of record for models: each <strong>version</strong> has its artefact, the run that produced it, metrics, the data and code versions, a <strong>model card</strong>, an owner and a <strong>stage or alias</strong> (<code>candidate</code>, <code>staging</code>, <code>production</code>, <code>archived</code>). Serving systems load the model by alias, so promotion and rollback are metadata changes, not file copies. Make the registry the only path to production.</p>
 <p><strong>Promotion gates</strong> turn "looks good" into rules that run automatically: the candidate must beat or match the production model on the primary metric within a stated tolerance; not regress on <strong>important slices</strong>; meet <strong>fairness</strong> thresholds you have defined with stakeholders; meet <strong>latency and memory</strong> budgets on the target hardware; pass <strong>robustness and behaviour tests</strong> (invariance and directional tests, sanity checks on edge cases); have a complete <strong>model card</strong> (intended use, training data, metrics by slice, limits, owner); and pass security checks on the artefact (scanned, signed, loaded safely, with no unsafe deserialisation). Record who approved, when and on what evidence, which gives you the <strong>audit trail</strong> that regulators, banks and customers increasingly expect. Keep a <strong>rollback</strong> target: the previous production version stays deployable.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Stages, promotion gates and governance.</p></div>
 <p class="flow"><b>The animation shows:</b> Register candidate → Run gates → Approve and tag production → Keep rollback ready. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A model registry with promotion gates and rollback</h3><pre tabindex="0"><code class="language-python">class Registry:
@@ -83,6 +88,16 @@ for v in (v1, v2, v3, v4):
 print(&quot;production alias:&quot;, reg.alias[(&quot;score&quot;, &quot;production&quot;)])
 reg.rollback(&quot;score&quot;); print(&quot;after rollback:&quot;, reg.alias[(&quot;score&quot;, &quot;production&quot;)])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A model registry with promotion gates and rollback? <details><summary>Check your prediction</summary>A model registry with promotion gates and rollback Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>def <strong>init</strong>(self): self.versions, self.alias = {}, {}</code>
+2. Read: <code>v = len(self.versions.setdefault(name, {})) + 1</code>
+3. Read: <code>self.versions[name][v] = {&quot;metrics&quot;: metrics, &quot;card&quot;: card, &quot;stage&quot;...</code>
+4. Read: <code>m, c, reasons = self.versions[name][v][&quot;metrics&quot;], self.versions[na...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">m, c, reasons = self.versions[___][v][&quot;metrics&quot;], self.versions[name][v][&quot;card&quot;], []
+</code></pre>
+<details><summary>Check the blanks</summary><code>name</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Serving systems usually load a model by which registry label?</p><pre tabindex="0"><code>model = registry.load(&#x27;fraud&#x27;, alias=&#x27;___&#x27;)</code></pre><p class="hint">Hint: Promotion changes the alias.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/the-model-registry-promotion-gates-and-governanc">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

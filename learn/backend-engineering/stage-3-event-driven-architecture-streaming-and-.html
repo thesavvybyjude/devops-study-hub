@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 3: Event-driven architecture, streaming and consumer groups</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Services publish facts and others react.</p></div>
 <div class="lead"><p>In an event-driven system services publish facts ("order paid") to a log and others react. A partitioned log such as Kafka keeps order <strong>within a partition</strong>, not across them, so everything about one entity must share a key. A <strong>consumer group</strong> splits partitions among its members, and each member saves a <strong>committed offset</strong>. If a consumer crashes after doing the work but before committing, the message is delivered again, so the default guarantee is <strong>at-least-once</strong>.</p>
 <p>The practical answer is an idempotent consumer: remember what you applied, or make the write naturally repeatable. Kafka also offers an idempotent producer and transactions for exactly-once effects inside Kafka, but any side effect outside it (an email, a payment) still needs its own idempotency. <strong>Event sourcing</strong> stores events as the source of truth and builds read models from them; <strong>CQRS</strong> separates the write model from query-shaped read models. Poison messages go to a <strong>dead-letter</strong> list instead of blocking the partition, and out-of-order events are held until the gap fills.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Producer:gear|Partitioned log:db|Consumer group:users|Idempotent apply:check|Dead letters:shield -->
 <!-- say: Order is kept inside one partition. | A crash before commit causes a repeat. | An idempotent consumer makes repeats harmless. -->
 <!-- ex: 4,5 -->
-<!-- q: Delivery that may repeat but never loses a message is called at-least-___? | guarantee = 'at-least-___' | once | Think repeats. --></div>
+<!-- q: Delivery that may repeat but never loses a message is called at-least-___? | guarantee = 'at-least-___' | once | Think repeats. -->
+
+<!-- simple: Services publish facts and others react. -->
+<!-- deep: Streams, consumer groups, ordering and exactly-once myths. --></div>
 <p>In an event-driven system services publish facts ("order paid") to a log and others react. A partitioned log such as Kafka keeps order <strong>within a partition</strong>, not across them, so everything about one entity must share a key. A <strong>consumer group</strong> splits partitions among its members, and each member saves a <strong>committed offset</strong>. If a consumer crashes after doing the work but before committing, the message is delivered again, so the default guarantee is <strong>at-least-once</strong>.</p>
 <p>The practical answer is an idempotent consumer: remember what you applied, or make the write naturally repeatable. Kafka also offers an idempotent producer and transactions for exactly-once effects inside Kafka, but any side effect outside it (an email, a payment) still needs its own idempotency. <strong>Event sourcing</strong> stores events as the source of truth and builds read models from them; <strong>CQRS</strong> separates the write model from query-shaped read models. Poison messages go to a <strong>dead-letter</strong> list instead of blocking the partition, and out-of-order events are held until the gap fills.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Streams, consumer groups, ordering and exactly-once myths.</p></div>
 <p class="flow"><b>The animation shows:</b> Producer → Partitioned log → Consumer group → Idempotent apply → Dead letters. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An event-sourced order with ordering, duplicates and a dead-letter list</h3><p>Events carry a sequence number per order. Duplicates are dropped, an event that arrives early is held until the gap fills, an unknown type goes to the dead-letter list, and the read model rebuilt from the log equals the live one.</p>
@@ -78,6 +83,16 @@ for e in log: apply(e)
 assert rebuilt == view_backup
 print(&quot;rebuilt from the log equals the live view:&quot;, True, &quot;| dead letters:&quot;, len(dead))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An event-sourced order with ordering, duplicates and a dead-letter list? <details><summary>Check your prediction</summary>Events carry a sequence number per order. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Event-sourced orders: an append-only log, a rebuildable read mod...</code>
+2. Read: <code>import json</code>
+3. Read: <code>log, seen, view, dead, pending, nxt = [], set(), {}, [], {}, {}</code>
+4. Read: <code>o = view.setdefault(e[&quot;order&quot;], {&quot;status&quot;: &quot;none&quot;, &quot;total&quot;: 0})</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>A consumer group, a crash before commit and an idempotent sink</h3><p>Two consumers share three partitions and one dies, so the survivor takes over. A crash between the side effect and the offset commit produces a duplicate unless the sink remembers what it applied.</p>
 <pre tabindex="0"><code class="language-python">&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between 'process' and 'commit', and an idempotent sink.&quot;&quot;&quot;
 partitions = {p: [f&quot;p{p}-m{i}&quot; for i in range(4)] for p in range(3)}      # 3 partitions, 4 messages each
@@ -101,6 +116,16 @@ print(f&quot;at-least-once, no dedup: {len(plain)} effects for 12 messages (dupl
 print(f&quot;same crash, idempotent : {len(safe)} effects for 12 messages (duplicates: {len(safe)-len(set(safe))})&quot;)
 assert len(safe) == 12 and len(plain) == 13
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A consumer group, a crash before commit and an idempotent sink? <details><summary>Check your prediction</summary>Two consumers share three partitions and one dies, so the survivor takes over. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A consumer group: partitions, committed offsets, a crash between...</code>
+2. Read: <code>partitions = {p: [f&quot;p{p}-m{i}&quot; for i in range(4)] for p in range(3)...</code>
+3. Read: <code>def assign(consumers): return {p: consumers[p % len(consumers)] for...</code>
+4. Read: <code>print(&quot;2 consumers      :&quot;, assign([&quot;A&quot;, &quot;B&quot;]))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">print(&quot;2 consumers      :&quot;, ___([&quot;A&quot;, &quot;B&quot;]))
+</code></pre>
+<details><summary>Check the blanks</summary><code>assign</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Delivery that may repeat but never loses a message is called at-least-___?</p><pre tabindex="0"><code>guarantee = &#x27;at-least-___&#x27;</code></pre><p class="hint">Hint: Think repeats.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-3-event-driven-architecture-streaming-and-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

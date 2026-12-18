@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">55. AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)</a></nav>
 <article><h1>PyTorch: tensors, autograd and the training loop</h1>
 <p class="meta">Module 55 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>PyTorch gives tensors, automatic gradients and a simple training loop.</p></div>
 <div class="lead"><p><strong>PyTorch</strong> is the dominant framework for research and for most production work on language models. Its parts: <strong>tensors</strong> (NumPy-like arrays that can live on a GPU), <strong>autograd</strong> (records operations and computes gradients), <strong><code>nn.Module</code></strong> (a model with parameters), <strong><code>Dataset</code> and <code>DataLoader</code></strong> (batches, shuffling, parallel loading), <strong>loss functions</strong> and <strong>optimisers</strong> (<code>torch.optim</code>). The official tutorials teach exactly this path: tensors, datasets and dataloaders, transforms, building the model, autograd, optimisation, then saving and loading.</p>
 <p>The standard loop: for each batch, move data to the device, zero the gradients, run the forward pass, compute the loss, call <code>loss.backward()</code>, then <code>optimizer.step()</code>. Remember <code>model.train()</code> and <code>model.eval()</code> (they change dropout and batch-norm behaviour) and wrap evaluation in <code>torch.no_grad()</code>. Save the model's <code>state_dict</code> rather than the whole object, and track a <strong>checkpoint</strong> with the optimiser state and epoch so you can resume. Use <code>torch.compile</code>, mixed precision (<code>torch.autocast</code>) and a learning rate scheduler once the basic loop is correct. Libraries such as PyTorch Lightning, Hugging Face Accelerate and the Hugging Face <code>Trainer</code> remove boilerplate, but know the raw loop first so you can debug it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: DataLoader batch:disk|Forward and loss:gear|backward:robot|optimizer.step:check -->
 <!-- say: The loader hands over a batch. | Forward pass and loss. | backward, then the optimizer updates the weights. -->
 <!-- ex: 4 -->
-<!-- q: Which call clears accumulated gradients before the next backward pass? | optimizer.___() | zero_grad | PyTorch adds new gradients to old ones. --></div>
+<!-- q: Which call clears accumulated gradients before the next backward pass? | optimizer.___() | zero_grad | PyTorch adds new gradients to old ones. -->
+
+<!-- simple: PyTorch gives tensors, automatic gradients and a simple training loop. -->
+<!-- deep: Datasets, DataLoaders, loss, optimiser and eval mode. --></div>
 <p><strong>PyTorch</strong> is the dominant framework for research and for most production work on language models. Its parts: <strong>tensors</strong> (NumPy-like arrays that can live on a GPU), <strong>autograd</strong> (records operations and computes gradients), <strong><code>nn.Module</code></strong> (a model with parameters), <strong><code>Dataset</code> and <code>DataLoader</code></strong> (batches, shuffling, parallel loading), <strong>loss functions</strong> and <strong>optimisers</strong> (<code>torch.optim</code>). The official tutorials teach exactly this path: tensors, datasets and dataloaders, transforms, building the model, autograd, optimisation, then saving and loading.</p>
 <p>The standard loop: for each batch, move data to the device, zero the gradients, run the forward pass, compute the loss, call <code>loss.backward()</code>, then <code>optimizer.step()</code>. Remember <code>model.train()</code> and <code>model.eval()</code> (they change dropout and batch-norm behaviour) and wrap evaluation in <code>torch.no_grad()</code>. Save the model's <code>state_dict</code> rather than the whole object, and track a <strong>checkpoint</strong> with the optimiser state and epoch so you can resume. Use <code>torch.compile</code>, mixed precision (<code>torch.autocast</code>) and a learning rate scheduler once the basic loop is correct. Libraries such as PyTorch Lightning, Hugging Face Accelerate and the Hugging Face <code>Trainer</code> remove boilerplate, but know the raw loop first so you can debug it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Datasets, DataLoaders, loss, optimiser and eval mode.</p></div>
 <p class="flow"><b>The animation shows:</b> DataLoader batch → Forward and loss → backward → optimizer.step. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>The PyTorch training loop (not run here)</h3><p>Written from the PyTorch tutorials. Needs <code>pip install torch</code>. The model, data and sizes are placeholders.</p>
@@ -79,6 +84,16 @@ for epoch in range(5):
 
 torch.save({&quot;model&quot;: model.state_dict(), &quot;opt&quot;: opt.state_dict(), &quot;epoch&quot;: epoch}, &quot;checkpoint.pt&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: The PyTorch training loop (not run here)? <details><summary>Check your prediction</summary>Written from the PyTorch tutorials. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import torch</code>
+2. Read: <code>from torch import nn</code>
+3. Read: <code>from torch.utils.data import DataLoader, TensorDataset</code>
+4. Read: <code>device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>torch</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which call clears accumulated gradients before the next backward pass?</p><pre tabindex="0"><code>optimizer.___()</code></pre><p class="hint">Hint: PyTorch adds new gradients to old ones.</p>
 <p class="cta"><a class="btn" href="../../#deep-learning/pytorch-tensors-autograd-and-the-training-loop">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

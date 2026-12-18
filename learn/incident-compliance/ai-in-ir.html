@@ -65,6 +65,16 @@ for rx, repl in PATTERNS:
 print(text)   # review the output yourself; regex redaction is a safety net, not a guarantee
 # Use: python3 redact.py &lt; debug.log &gt; safe.log   then paste safe.log, and approve any action by hand
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Redact before asking an AI? <details><summary>Check your prediction</summary>Strip obvious secrets from a log before it goes into any model, then let a human decide. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re, sys</code>
+2. Read: <code>(re.compile(r&quot;AKIA[0-9A-Z]{16}&quot;), &quot;[AWS_KEY_ID]&quot;),</code>
+3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1[TOKEN]&quot;),</code>
+4. Read: <code>(re.compile(r&quot;gh[pousr]_[A-Za-z0-9]{30,}&quot;), &quot;[GITHUB_TOKEN]&quot;),</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">text = rx.sub(___, text)
+</code></pre>
+<details><summary>Check the blanks</summary><code>repl</code></details>
 <h2>Try it</h2><p>Make a small log file containing a fake token and IP address, then run the redact script on it. It worked if safe.log shows placeholders instead of the token and IP.</p>
 <h2>Exercise</h2><p>Feed a log through the redaction script using standard input.</p><pre tabindex="0"><code>python3 redact.py ___ debug.log &gt; safe.log</code></pre><p class="hint">Hint: The shell symbol that points a file into a program&#x27;s input.</p>
 <p class="cta"><a class="btn" href="../../#incident-compliance/ai-in-ir">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

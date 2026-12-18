@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
 <article><h1>Why GPUs, and the numbers that matter</h1>
 <p class="meta">Module 64 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Neural nets are mostly matrix maths, which GPUs do in parallel.</p></div>
 <div class="lead"><p>A neural network is mostly <strong>matrix multiplication</strong>, and GPUs have thousands of simple cores and very fast memory arranged to do exactly that in parallel. Four numbers describe an accelerator for AI work: <strong>memory capacity</strong> (GB; decides which models fit), <strong>memory bandwidth</strong> (GB/s or TB/s; decides how fast weights and caches can be read), <strong>compute throughput</strong> (FLOPS at a given precision such as FP16, BF16, FP8 or INT8) and <strong>interconnect bandwidth</strong> between GPUs (matters for multi-GPU work). Consumer cards, data-centre GPUs, TPUs and other accelerators trade these differently, and prices vary by region and availability; check current datasheets and listings rather than trusting any table.</p>
 <p>Two ratios drive most decisions. <strong>Arithmetic intensity</strong> is the number of operations performed per byte read from memory; the <strong>roofline model</strong> says a workload is limited by either compute (high intensity) or memory bandwidth (low intensity). <strong>Capacity versus bandwidth</strong>: a model that fits but is bandwidth-starved will produce tokens slowly even on a powerful GPU. Alongside GPUs you also need adequate CPU memory, fast NVMe storage for model files, network bandwidth for large downloads and, for multi-node work, a fast interconnect. For learning and small tests, a free or low-cost notebook GPU, a rented GPU by the hour or a laptop running a small quantized model is enough; buy hardware only after you have measured what you need.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Matrix maths:chart|Parallel cores:gear|Fast memory:disk|Measure, then size:check -->
 <!-- say: Neural networks are mostly matrix multiplication. | GPUs run huge numbers of those operations in parallel using fast memory. | Check capacity, bandwidth and compute, and measure before buying. -->
 <!-- ex: 3 -->
-<!-- q: Which GPU number mostly limits how fast decode produces tokens? | decode_speed = memory____ / bytes_read_per_token | bandwidth | Decoding reads the weights every step. --></div>
+<!-- q: Which GPU number mostly limits how fast decode produces tokens? | decode_speed = memory____ / bytes_read_per_token | bandwidth | Decoding reads the weights every step. -->
+
+<!-- simple: Neural nets are mostly matrix maths, which GPUs do in parallel. -->
+<!-- deep: Compute, memory size and memory bandwidth are the key numbers. --></div>
 <p>A neural network is mostly <strong>matrix multiplication</strong>, and GPUs have thousands of simple cores and very fast memory arranged to do exactly that in parallel. Four numbers describe an accelerator for AI work: <strong>memory capacity</strong> (GB; decides which models fit), <strong>memory bandwidth</strong> (GB/s or TB/s; decides how fast weights and caches can be read), <strong>compute throughput</strong> (FLOPS at a given precision such as FP16, BF16, FP8 or INT8) and <strong>interconnect bandwidth</strong> between GPUs (matters for multi-GPU work). Consumer cards, data-centre GPUs, TPUs and other accelerators trade these differently, and prices vary by region and availability; check current datasheets and listings rather than trusting any table.</p>
 <p>Two ratios drive most decisions. <strong>Arithmetic intensity</strong> is the number of operations performed per byte read from memory; the <strong>roofline model</strong> says a workload is limited by either compute (high intensity) or memory bandwidth (low intensity). <strong>Capacity versus bandwidth</strong>: a model that fits but is bandwidth-starved will produce tokens slowly even on a powerful GPU. Alongside GPUs you also need adequate CPU memory, fast NVMe storage for model files, network bandwidth for large downloads and, for multi-node work, a fast interconnect. For learning and small tests, a free or low-cost notebook GPU, a rented GPU by the hour or a laptop running a small quantized model is enough; buy hardware only after you have measured what you need.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compute, memory size and memory bandwidth are the key numbers.</p></div>
 <p class="flow"><b>The animation shows:</b> Matrix maths → Parallel cores → Fast memory → Measure, then size. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Why decode is memory-bound: a roofline estimate of speed versus batch size</h3><p>Hardware numbers are placeholders; replace them with your GPU's datasheet.</p>
@@ -70,6 +75,16 @@ print(&quot;\nsame batch of 32 with INT8 weights (half the bytes to read):&quot;
 t16, t8 = step_time(32)[0], step_time(32, 1)[0]
 print(f&quot;  FP16 {1 / t16:.1f} tok/s per user, INT8 {1 / t8:.1f} tok/s per user ({t16 / t8:.2f}x faster)&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Why decode is memory-bound: a roofline estimate of speed versus batch size? <details><summary>Check your prediction</summary>Hardware numbers are placeholders; replace them with your GPU&#x27;s datasheet. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>BANDWIDTH = 1000e9            # bytes per second of memory bandwidt...</code>
+2. Read: <code>FLOPS = 150e12                # usable FLOPs per second at the chos...</code>
+3. Read: <code>PARAMS = 8e9</code>
+4. Read: <code>BYTES_PER_PARAM = 2           # FP16</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">BANDWIDTH = 1000e9            # ___ per second of memory bandwidth (placeholder)
+</code></pre>
+<details><summary>Check the blanks</summary><code>bytes</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which GPU number mostly limits how fast decode produces tokens?</p><pre tabindex="0"><code>decode_speed = memory____ / bytes_read_per_token</code></pre><p class="hint">Hint: Decoding reads the weights every step.</p>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/why-gpus-and-the-numbers-that-matter">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

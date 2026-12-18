@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Where agents break: first-failure labels, transition matrices and replaying real conversations</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Find where agents break first.</p></div>
 <div class="lead"><p>End-to-end success tells you that an agent failed, not where. Practitioners who evaluate agents suggest two phases. First, treat the agent as a black box and judge whether the user's goal was met. Second, once you know which workflows fail most, add <strong>step-level diagnostics</strong>: was the right tool chosen, were the arguments extracted correctly, was an error handled, did the agent keep earlier context, and how many steps, seconds and tokens did it use. Test each tool call as its own check: name, arguments, result and the state it produced.</p>
 <p>To find hotspots, annotate only the <strong>first failure</strong> in each failed trace. Later errors usually cascade from the first one, so labelling all of them multiplies the noise. Then build a <strong>transition failure matrix</strong>: for each failed trace, record the last step that went well and the step where it first went wrong, and count the pairs. A pair with a big count, such as a query-generation step followed by a query-execution step, is where the next fix belongs. For multi-turn conversations, reproduce a failure with the simplest single-turn test that still fails, and use a multi-turn test only when the failure depends on earlier context. To build realistic multi-turn cases, take real conversations and <strong>replay the first N-1 turns</strong> before sending the turn that failed, or have a model play the user when you need new scenarios.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Judge the whole task:check|Label the first failure:eye|Count step transitions:chart|Fix the biggest hotspot:gear -->
 <!-- say: Start with whether the goal was met. | Label only the first failure in each trace. | The biggest cell in the matrix shows where to fix first. -->
 <!-- ex: 13 -->
-<!-- q: In a failed multi-turn trace, you annotate the ___ failure first | label = trace.first____  # later errors often cascade | first | Downstream failures usually follow from the first. --></div>
+<!-- q: In a failed multi-turn trace, you annotate the ___ failure first | label = trace.first____  # later errors often cascade | first | Downstream failures usually follow from the first. -->
+
+<!-- simple: Find where agents break first. -->
+<!-- deep: First-failure labels, transition matrices and replaying real conversations. --></div>
 <p>End-to-end success tells you that an agent failed, not where. Practitioners who evaluate agents suggest two phases. First, treat the agent as a black box and judge whether the user's goal was met. Second, once you know which workflows fail most, add <strong>step-level diagnostics</strong>: was the right tool chosen, were the arguments extracted correctly, was an error handled, did the agent keep earlier context, and how many steps, seconds and tokens did it use. Test each tool call as its own check: name, arguments, result and the state it produced.</p>
 <p>To find hotspots, annotate only the <strong>first failure</strong> in each failed trace. Later errors usually cascade from the first one, so labelling all of them multiplies the noise. Then build a <strong>transition failure matrix</strong>: for each failed trace, record the last step that went well and the step where it first went wrong, and count the pairs. A pair with a big count, such as a query-generation step followed by a query-execution step, is where the next fix belongs. For multi-turn conversations, reproduce a failure with the simplest single-turn test that still fails, and use a multi-turn test only when the failure depends on earlier context. To build realistic multi-turn cases, take real conversations and <strong>replay the first N-1 turns</strong> before sending the turn that failed, or have a model play the user when you need new scenarios.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>First-failure labels, transition matrices and replaying real conversations.</p></div>
 <p class="flow"><b>The animation shows:</b> Judge the whole task → Label the first failure → Count step transitions → Fix the biggest hotspot. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A transition failure matrix and an N-1 replay</h3><p>The traces are invented to show the counting.</p>
@@ -76,6 +81,16 @@ def n_minus_1(turns, fail_turn): return turns[:fail_turn], turns[fail_turn]
 prefix, last = n_minus_1(convo, 4)
 print(&quot;replay prefix of&quot;, len(prefix), &quot;turns, then send:&quot;, repr(last))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A transition failure matrix and an N-1 replay? <details><summary>Check your prediction</summary>The traces are invented to show the counting. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from collections import Counter</code>
+2. Read: <code>([&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;], &quot;exec_sql&quot;),</code>
+3. Read: <code>([&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;], &quot;exec_sql&quot;),</code>
+4. Read: <code>([&quot;plan&quot;, &quot;gen_sql&quot;, &quot;exec_sql&quot;, &quot;answer&quot;], None),</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import Counter
+</code></pre>
+<details><summary>Check the blanks</summary><code>collections</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In a failed multi-turn trace, you annotate the ___ failure first</p><pre tabindex="0"><code>label = trace.first____  # later errors often cascade</code></pre><p class="hint">Hint: Downstream failures usually follow from the first.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/where-agents-break-first-failure-labels-transiti">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

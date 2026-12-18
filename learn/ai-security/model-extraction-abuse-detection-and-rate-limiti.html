@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">65. AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)</a></nav>
 <article><h1>Model extraction, abuse detection and rate limiting</h1>
 <p class="meta">Module 65 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Attackers can copy a model by asking many questions.</p></div>
 <div class="lead"><p><strong>Model extraction</strong> (model stealing) copies a model's behaviour by sending many queries and training a substitute on the answers. It threatens intellectual property, enables cheaper offline attacks against the copy, and can reveal training-data properties. Valuable models served through an API are the typical target. Defences are <strong>economic and operational</strong>: <strong>authentication and per-key quotas</strong> (module 62), <strong>rate limits and cost caps</strong>, returning <strong>less detail</strong> (labels or rounded scores instead of full logits), <strong>terms of service</strong> and legal controls, <strong>watermarking or fingerprinting</strong> outputs where feasible, and <strong>detection</strong> of extraction-like behaviour.</p>
 <p>Detection works on <strong>client behaviour over time</strong>, not single requests: very high query volume, queries that <strong>systematically cover the input space</strong> (grids, sweeps, near-duplicates with small changes), unusually uniform or synthetic inputs, many accounts sharing infrastructure and probing near decision boundaries. Build a monitor that computes per-client features (rate, distinct-input ratio, coverage of the input space, boundary proximity), compares them with the population and raises alerts that feed throttling, step-up verification or blocking. Tune thresholds against false positives, because legitimate batch users and testers also send many queries. The same monitoring helps with <strong>abuse generally</strong>: scraping, prompt-injection probing and bulk misuse.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Per-client features:chart|Compare with population:eye|Alert and throttle:fire|Review and tune:check -->
 <!-- say: Compute behaviour features for every client. | Compare them with normal usage. | Throttle suspicious clients and review false positives. -->
 <!-- ex: 5 -->
-<!-- q: Extraction monitors look at client behaviour over what? | features = per_client(window='___') | time | Not single requests. --></div>
+<!-- q: Extraction monitors look at client behaviour over what? | features = per_client(window='___') | time | Not single requests. -->
+
+<!-- simple: Attackers can copy a model by asking many questions. -->
+<!-- deep: Extraction, abuse detection and rate limits. --></div>
 <p><strong>Model extraction</strong> (model stealing) copies a model's behaviour by sending many queries and training a substitute on the answers. It threatens intellectual property, enables cheaper offline attacks against the copy, and can reveal training-data properties. Valuable models served through an API are the typical target. Defences are <strong>economic and operational</strong>: <strong>authentication and per-key quotas</strong> (module 62), <strong>rate limits and cost caps</strong>, returning <strong>less detail</strong> (labels or rounded scores instead of full logits), <strong>terms of service</strong> and legal controls, <strong>watermarking or fingerprinting</strong> outputs where feasible, and <strong>detection</strong> of extraction-like behaviour.</p>
 <p>Detection works on <strong>client behaviour over time</strong>, not single requests: very high query volume, queries that <strong>systematically cover the input space</strong> (grids, sweeps, near-duplicates with small changes), unusually uniform or synthetic inputs, many accounts sharing infrastructure and probing near decision boundaries. Build a monitor that computes per-client features (rate, distinct-input ratio, coverage of the input space, boundary proximity), compares them with the population and raises alerts that feed throttling, step-up verification or blocking. Tune thresholds against false positives, because legitimate batch users and testers also send many queries. The same monitoring helps with <strong>abuse generally</strong>: scraping, prompt-injection probing and bulk misuse.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Extraction, abuse detection and rate limits.</p></div>
 <p class="flow"><b>The animation shows:</b> Per-client features → Compare with population → Alert and throttle → Review and tune. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Detect extraction-like behaviour from client features</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -75,6 +80,16 @@ for name, kind, n in clients:
 print(&quot;flagged for step-up verification or blocking:&quot;, flagged)
 print(&quot;legitimate batch users are high volume but clustered, which is why two features beat a single rate limit&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Detect extraction-like behaviour from client features? <details><summary>Check your prediction</summary>Detect extraction-like behaviour from client features Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>GRID = 10                                                         #...</code>
+4. Read: <code>return np.stack(np.meshgrid(np.linspace(0, 1, 30), np.linspace(0, 1...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Extraction monitors look at client behaviour over what?</p><pre tabindex="0"><code>features = per_client(window=&#x27;___&#x27;)</code></pre><p class="hint">Hint: Not single requests.</p>
 <p class="cta"><a class="btn" href="../../#ai-security/model-extraction-abuse-detection-and-rate-limiti">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

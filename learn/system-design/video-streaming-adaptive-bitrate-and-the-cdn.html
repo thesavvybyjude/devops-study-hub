@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Video streaming: adaptive bitrate and the CDN</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Video is cut into small segments.</p></div>
 <div class="lead"><p>Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a <strong>manifest</strong> (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is <strong>adaptive bitrate (ABR)</strong>. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.</p>
 <p>Segments are plain files, so they cache well. A <strong>CDN</strong> keeps copies on servers near viewers, so most requests never reach your <strong>origin</strong>; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Upload:doc|Encode qualities:gear|Cut into segments:box|CDN edge cache:server|Player picks quality:eye -->
 <!-- say: Video is cut into short segments at several qualities. | The player measures its speed and picks the next quality. | A safety margin avoids stalls. | The CDN serves segments near the viewer. -->
 <!-- ex: 23 -->
-<!-- q: What does the player do before each segment to avoid stalling? | It picks a quality using the measured ___ | throughput/speed/bandwidth | Adaptive bitrate. --></div>
+<!-- q: What does the player do before each segment to avoid stalling? | It picks a quality using the measured ___ | throughput/speed/bandwidth | Adaptive bitrate. -->
+
+<!-- simple: Video is cut into small segments. -->
+<!-- deep: Adaptive bitrate and CDN edges. --></div>
 <p>Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a <strong>manifest</strong> (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is <strong>adaptive bitrate (ABR)</strong>. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.</p>
 <p>Segments are plain files, so they cache well. A <strong>CDN</strong> keeps copies on servers near viewers, so most requests never reach your <strong>origin</strong>; popular segments stay hot in the edge cache and rare ones are fetched once and kept. In the example, a player that adapts plays all eight segments with no stall, while one that insists on 1080p stalls four times on the same network.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Adaptive bitrate and CDN edges.</p></div>
 <p class="flow"><b>The animation shows:</b> Upload → Encode qualities → Cut into segments → CDN edge cache → Player picks quality. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Adaptive bitrate against a fixed quality on a changing network</h3><p>The same network trace played by an adaptive player and by one that insists on the top quality. Save it as <code>sd_abr.py</code>.</p>
@@ -81,6 +86,16 @@ for kbps in bandwidth:
 print(&quot;fixed 1080p stalls:&quot;, fixed_stalls)
 assert fixed_stalls &gt; 0
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Adaptive bitrate against a fixed quality on a changing network? <details><summary>Check your prediction</summary>The same network trace played by an adaptive player and by one that insists on the top quality. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Adaptive bit rate: choose the best rung of a ladder that the mea...</code>
+2. Read: <code>LADDER = [(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720...</code>
+3. Read: <code>SEGMENT_S = 4                                         # every segme...</code>
+4. Read: <code>return LADDER[0]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">LADDER = [(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720p&quot;), (5800, &quot;1080p&quot;)]   # kbit/s per ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>rung</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the player do before each segment to avoid stalling?</p><pre tabindex="0"><code>It picks a quality using the measured ___</code></pre><p class="hint">Hint: Adaptive bitrate.</p>
 <p class="cta"><a class="btn" href="../../#system-design/video-streaming-adaptive-bitrate-and-the-cdn">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

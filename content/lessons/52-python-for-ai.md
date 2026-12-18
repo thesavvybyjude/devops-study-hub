@@ -6,6 +6,7 @@ order: 52
 level: beginner → intermediate
 time: 20h
 summary: The libraries you will use every single day to load, shape, plot and model data. NumPy for fast arrays, pandas for tables, Matplotlib for charts, scikit-learn for classic models and pipelines, Jupyter for experiments and the requests library for web APIs, all in one realistic workflow.
+clear: true
 ---
 ## Overview
 Python itself is slow at number crunching, but it is a wonderful glue. The libraries in this module do the heavy work in fast compiled code and give you a clean Python interface. Together they let you take a raw file, clean it, look at it, build a model and call an API, usually inside one notebook or script.
@@ -13,6 +14,14 @@ Python itself is slow at number crunching, but it is a wonderful glue. The libra
 The six tools have clear roles. **NumPy** stores numbers in n-dimensional arrays and does maths on whole arrays at once. **Pandas** builds on NumPy and gives you labelled tables (DataFrames) for loading, cleaning and joining data. **Matplotlib** draws charts so you can see what the numbers are doing. **scikit-learn** provides classic machine learning models, preprocessing, pipelines and metrics with one consistent interface. **Jupyter Notebook** mixes code, output and notes for exploration. The **requests** library (or any HTTP client) calls web APIs, which is how you reach data and, later, language models.
 
 The module follows one rule: analyse one real dataset end to end. The labs use a small dataset you can generate, so everything runs offline.
+
+**You will be able to:**
+- Use NumPy arrays and pandas tables, including cleaning, joins and summaries.
+- Plot data and fit a scikit-learn model with its common interface.
+- Use notebooks well and call HTTP APIs with requests.
+- Handle files, dates, JSON and text with the standard library.
+
+**Before you start:** You know basic Python ([AI Programming](#ai-programming)) and the command line ([Linux](#linux)).
 
 ## Why it matters
 **Before:** a learner writes `for` loops over rows, waits minutes for what should take a second, and cannot tell if a chart is lying.
@@ -52,6 +61,9 @@ Learn four things well. **Shape and dtype** (`a.shape`, `a.dtype`) tell you the 
 <!-- ex: 0 -->
 <!-- q: Which method changes an array's shape without changing its data? | a.___(3, 4) | reshape | The name says it. -->
 
+<!-- simple: A NumPy array is a fast grid of numbers of one type. -->
+<!-- deep: Vectorised operations, shapes and broadcasting. -->
+
 ### Pandas: tables you can ask questions of
 A pandas **DataFrame** is a table with labelled columns and an index, and each column is a **Series**. It reads data from CSV, Excel, JSON, SQL and Parquet in one line (`pd.read_csv`). Start every analysis with the same five calls: `df.head()`, `df.shape`, `df.info()` (types and missing values), `df.describe()` (summary statistics) and `df.isna().sum()` (missing per column).
 
@@ -67,6 +79,9 @@ Select with `df["col"]`, filter with boolean masks (`df[df["age"] > 30]`), and u
 <!-- say: A file holds the raw rows. | read_csv parses it into a DataFrame. | info and describe show types and gaps. -->
 <!-- ex: 1 -->
 <!-- q: Which method prints column types and the number of non-null values? | df.___() | info | It gives a compact overview. -->
+
+<!-- simple: A DataFrame is a table you can ask questions of. -->
+<!-- deep: Selecting, filtering and sorting rows and columns. -->
 
 ### Pandas: clean, join and summarise
 Most of the time in a data project goes into cleaning. **Missing values:** count them, then decide to drop (`dropna`), fill with a constant, median or group statistic (`fillna`), or flag with an indicator column. **Duplicates:** `drop_duplicates`. **Types:** convert text numbers and dates. **Outliers:** look at them before removing; sometimes they are the interesting rows. **Text:** `.str.strip()`, `.str.lower()` and `.str.replace()` normalise labels so "Lagos " and "lagos" match.
@@ -84,6 +99,9 @@ To combine tables use `merge` (like a SQL join, with `how="left"` or `"inner"`) 
 <!-- ex: 1 -->
 <!-- q: Which merge option makes pandas raise an error if the join keys are not many-to-one? | df.merge(other, on='id', ___='m:1') | validate | It validates the relationship. -->
 
+<!-- simple: Most of the time goes into cleaning. -->
+<!-- deep: Missing values, duplicates, joins and group summaries. -->
+
 ### Matplotlib: look at the data
 A chart catches problems numbers hide: a spike, a gap, two clusters, a column that is mostly zero. Matplotlib has two interfaces. The quick **pyplot** style (`plt.plot(...)`) is fine for exploration. The **object** style (`fig, ax = plt.subplots()` then `ax.plot(...)`) gives full control and is better for anything you will keep.
 
@@ -99,6 +117,9 @@ Choose the chart for the question. A **histogram** shows the distribution of one
 <!-- say: Start from the question you want answered. | Choose the chart type that fits it. | Draw it and read what it shows. -->
 <!-- ex: 2 -->
 <!-- q: Which Matplotlib call writes a figure to an image file? | fig.___("plot.png") | savefig | It is short for save figure. -->
+
+<!-- simple: A chart catches problems numbers hide. -->
+<!-- deep: Matplotlib line, bar, scatter and histogram plots. -->
 
 ### Scikit-learn: models with one interface
 **Scikit-learn** gives classic models a single, consistent API. An **estimator** has `fit(X, y)` to learn and `predict(X)` to use. A **transformer** has `fit` and `transform` and prepares data, such as `StandardScaler` or `OneHotEncoder`. A **pipeline** chains transformers and a model into one object, so preprocessing is learned only from training data and applied identically to new data. This single feature prevents the most common beginner mistake, **data leakage**.
@@ -116,6 +137,9 @@ The standard workflow is: split with `train_test_split` (use `stratify=y` for cl
 <!-- ex: 3 -->
 <!-- q: Which scikit-learn object chains preprocessing steps and a model so they are fitted together? | make____(StandardScaler(), LogisticRegression()) | pipeline | It is a sequence of steps. -->
 
+<!-- simple: Scikit-learn gives classic models one interface. -->
+<!-- deep: fit, predict, score, pipelines and train/test splits. -->
+
 ### Jupyter notebooks, used well
 A **notebook** is a document of code cells, outputs and text. It is excellent for exploration, teaching and sharing results, because you see the output next to the code. Its weakness is hidden state: cells can run out of order, and a notebook that works today may fail tomorrow after a restart. Treat a notebook like a lab bench, not a factory.
 
@@ -131,6 +155,9 @@ Good habits keep notebooks honest. **Restart the kernel and run all** before you
 <!-- say: Explore quickly in cells. | Move reusable logic into a Python file. | Restart the kernel and run everything to prove it works. -->
 <!-- ex: 4 -->
 <!-- q: Which step proves a notebook does not depend on hidden state? | Restart the kernel and ___ all | run | It executes every cell in order. -->
+
+<!-- simple: A notebook mixes code, output and text. Keep it tidy. -->
+<!-- deep: Restart and run all, small cells and moving stable code into modules. -->
 
 ### Python APIs with requests
 Data and models often arrive over **HTTP APIs**. The `requests` library (or `httpx`, which also supports async) sends a request and gives you the response. A request has a **method** (GET reads, POST sends data, PUT and DELETE change things), a **URL**, **headers** (such as authorisation and content type), optional **query parameters** and an optional **body**. A response has a **status code** (200 ok, 400 bad request, 401 not authorised, 404 not found, 429 too many requests, 500 server error) and a body, usually JSON that `response.json()` turns into Python data.
@@ -148,6 +175,9 @@ Write API code defensively. Always set a **timeout**, because the default is to 
 <!-- ex: 5 -->
 <!-- q: Which method on a requests response raises an exception for 4xx and 5xx status codes? | response.___() | raise_for_status | Call it right after the request. -->
 
+<!-- simple: Data and models often arrive over HTTP. -->
+<!-- deep: requests, status codes, timeouts, JSON and retries. -->
+
 ### Files, dates and text: pathlib, json, datetime and re
 Most data work starts with messy files. **pathlib** gives paths as objects (`Path("data") / "raw.csv"`), so code works on any operating system and you can check `.exists()`, read text and list folders without string tricks. **json** converts between text and Python dictionaries and lists, and **csv** reads rows without you splitting on commas by hand. For dates, parse text into `datetime` objects with an explicit format and keep one time zone (usually UTC) inside your data; comparing dates stored as text is a common source of bugs. **Regular expressions** (`re`) pull patterns such as order ids or emails out of text; write them small, name the groups and test them on awkward examples. Always open files with an explicit encoding (`utf-8`) and close them with a `with` block.
 
@@ -160,6 +190,9 @@ Most data work starts with messy files. **pathlib** gives paths as objects (`Pat
 <!-- say: Use pathlib so paths work everywhere. | Parse dates with an explicit format and keep one time zone. | Test a regular expression on awkward input before you trust it. -->
 <!-- ex: 5 -->
 <!-- q: Open files with an explicit ___ such as utf-8 | open("data.txt", encoding="___") | utf-8 | Different systems have different default encodings. -->
+
+<!-- simple: Real data starts as messy files. -->
+<!-- deep: pathlib, json, datetime and re for everyday tasks. -->
 
 ## Commands and examples
 ### NumPy: vectorise and broadcast
@@ -179,6 +212,20 @@ print(standardised.round(2))
 print(X.shape, X.reshape(2, 3).shape, X.astype(np.float32).dtype)
 ```
 
+**Predict first.** What is the goal of this example: NumPy: vectorise and broadcast? <details><summary>Check your prediction</summary>NumPy: vectorise and broadcast Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>a = np.arange(1_000_000, dtype=np.float64)</code>
+4. Read: <code>t = time.perf_counter(); loop = sum(x * 2 + 1 for x in a); t_loop =...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
+
 ### Pandas: inspect, clean, merge and summarise
 ```python
 import pandas as pd
@@ -195,6 +242,20 @@ merged = orders.merge(users, left_on="user_id", right_on="id", how="left", valid
 print(merged.groupby("city")["amount"].agg(["count", "sum", "mean"]).round(2))
 print(merged["city"].value_counts())
 ```
+
+**Predict first.** What is the goal of this example: Pandas: inspect, clean, merge and summarise? <details><summary>Check your prediction</summary>Pandas: inspect, clean, merge and summarise Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pandas as pd</code>
+2. Read: <code>users = pd.DataFrame({&quot;id&quot;: [1, 2, 3, 3], &quot;city&quot;: [&quot;Jos &quot;, &quot;lagos&quot;,...</code>
+3. Read: <code>orders = pd.DataFrame({&quot;user_id&quot;: [1, 1, 2, 3], &quot;amount&quot;: [20.0, 35...</code>
+4. Read: <code>users = users.drop_duplicates()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as pd
+```
+<details><summary>Check the blanks</summary><code>pandas</code></details>
 
 ### Matplotlib: a clear chart saved to a file
 ```python
@@ -214,6 +275,20 @@ ax.set_ylabel("requests")
 fig.savefig("hist.png", dpi=150, bbox_inches="tight")
 print("saved hist.png", round(float(data.mean()), 1), round(float(np.median(data)), 1))
 ```
+
+**Predict first.** What is the goal of this example: Matplotlib: a clear chart saved to a file? <details><summary>Check your prediction</summary>Matplotlib: a clear chart saved to a file Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import matplotlib</code>
+2. Read: <code>matplotlib.use(&quot;Agg&quot;)                  # draw without a screen</code>
+3. Read: <code>import matplotlib.pyplot as plt</code>
+4. Read: <code>import numpy as np</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>matplotlib</code></details>
 
 ### Scikit-learn: preprocessing and a model in one pipeline
 ```python
@@ -249,6 +324,20 @@ model.fit(X_train, y_train)
 print("test accuracy:", round(model.score(X_test, y_test), 3))
 ```
 
+**Predict first.** What is the goal of this example: Scikit-learn: preprocessing and a model in one pipeline? <details><summary>Check your prediction</summary>Scikit-learn: preprocessing and a model in one pipeline Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>import pandas as pd</code>
+3. Read: <code>from sklearn.compose import ColumnTransformer</code>
+4. Read: <code>from sklearn.dummy import DummyClassifier</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### A notebook workflow in the terminal
 Commands for a fresh machine. Versions are not pinned here; pin yours in `requirements.txt`.
 ```bash
@@ -258,6 +347,20 @@ nbstripout --install                      # strip notebook outputs before every 
 jupyter lab                               # opens the browser; stop with Ctrl-C
 jupyter nbconvert --to script analysis.ipynb
 ```
+
+**Predict first.** What is the goal of this example: A notebook workflow in the terminal? <details><summary>Check your prediction</summary>Commands for a fresh machine. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+2. Read: <code>pip install jupyterlab pandas numpy matplotlib scikit-learn nbstripout</code>
+3. Read: <code>nbstripout --install                      # strip notebook outputs ...</code>
+4. Read: <code>jupyter lab                               # opens the browser; stop...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+python3 -m ___ .venv && source .venv/bin/activate
+```
+<details><summary>Check the blanks</summary><code>venv</code></details>
 
 ### Calling an API safely with requests
 This example starts a tiny local server so it runs offline. Replace the URL and add the key from the environment to call a real service. Needs `pip install requests`.
@@ -297,6 +400,20 @@ print(get_json("http://127.0.0.1:8799/data"), "after", calls["n"], "calls")
 server.shutdown()
 ```
 
+**Predict first.** What is the goal of this example: Calling an API safely with requests? <details><summary>Check your prediction</summary>This example starts a tiny local server so it runs offline. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json</code>
+2. Read: <code>import threading</code>
+3. Read: <code>import time</code>
+4. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Files, dates and text with the standard library
 Write a small file, read it back with pathlib, parse dates with an explicit format and pull ids out of text.
 ```python
@@ -320,6 +437,20 @@ print("hours between orders:", round(gap.total_seconds() / 3600, 1))
 pattern = re.compile(r"ORD-(?P<num>\d{4})")
 print("order numbers mentioned:", [m.group("num") for r in loaded for m in pattern.finditer(r["note"])])
 ```
+
+**Predict first.** What is the goal of this example: Files, dates and text with the standard library? <details><summary>Check your prediction</summary>Write a small file, read it back with pathlib, parse dates with an explicit format and pull ids out of text. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, re, tempfile</code>
+2. Read: <code>from datetime import datetime, timezone</code>
+3. Read: <code>from pathlib import Path</code>
+4. Read: <code>path = Path(d) / &quot;orders.json&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re, tempfile
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ## Try it
 ### Lab 1: One dataset, end to end
@@ -486,6 +617,27 @@ Goal: handle failure on purpose.
 - [ ] It deletes your notebook
 - [ ] It changes dtypes
 > Only load serialised objects from sources you trust.
+
+### Recall (AI Programming): which structure maps keys to values?
+- [x] dict
+- [ ] list only
+- [ ] int
+- [ ] None
+> A dict maps keys to values.
+
+### Recall (Scripting): what does a virtual environment do?
+- [x] Isolates dependencies
+- [ ] Speeds the CPU
+- [ ] Deletes files
+- [ ] Hides code
+> It isolates packages.
+
+### Recall (AI Math): what is a vector?
+- [x] An ordered list of numbers
+- [ ] A single picture
+- [ ] A server
+- [ ] A password
+> A vector is a list of numbers.
 
 ## Cheat sheet
 | Tool | Task | Snippet |

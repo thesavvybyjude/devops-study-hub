@@ -6,6 +6,7 @@ order: 54
 level: intermediate
 time: 24h
 summary: The classic machine learning toolkit and the habits that make it trustworthy. Supervised and unsupervised learning, regression and classification, trees and ensembles, clustering and dimensionality reduction, reinforcement learning basics, honest evaluation, tuning, and the engineering practices from Google's Rules of ML.
+clear: true
 ---
 ## Overview
 Machine learning (ML) is building systems that improve at a task from examples instead of hand-written rules. Even in the age of language models, classic ML is the workhorse for tabular business data (prices, churn, fraud, demand) and it teaches the habits every AI engineer needs: split your data properly, beat a baseline, measure the right thing and distrust a result that looks too good.
@@ -13,6 +14,14 @@ Machine learning (ML) is building systems that improve at a task from examples i
 This module has three layers. **The families of learning:** supervised (learn from labelled examples), unsupervised (find structure without labels) and reinforcement (learn from rewards). **The algorithms:** linear and logistic regression, k-nearest neighbours, decision trees, random forests and gradient boosting, k-means and PCA. **The craft:** evaluation, cross-validation, hyperparameter tuning, handling imbalance and the engineering rules that keep a model useful once it ships.
 
 Sources behind this module: the scikit-learn user guide (model selection and evaluation), Google's *Rules of Machine Learning* by Martin Zinkevich, the *ML Test Score* paper from Google researchers and Aurélien Géron's *Hands-On Machine Learning*. The text, code and exercises are written for this course.
+
+**You will be able to:**
+- Name the families of machine learning.
+- Fit regression, classification, tree and clustering models.
+- Evaluate with splits, baselines and the right metric.
+- Tune, handle imbalance and engineer ML systems well.
+
+**Before you start:** You know pandas and scikit-learn basics ([Python for AI](#python-for-ai)) and statistics ([AI Math](#ai-math)).
 
 ## Why it matters
 **Before:** a learner trains a model, sees 97% accuracy and ships it. The data had 3% fraud, so a model that always said "not fraud" scored 97%.
@@ -51,6 +60,9 @@ Choosing the family starts with the question: do I have labels, and what decisio
 <!-- ex: 0 -->
 <!-- q: Predicting a house price is a ___ task | task = '___'  # supervised, numeric target | regression | The target is a number. -->
 
+<!-- simple: Supervised learns from labelled examples, unsupervised finds structure, reinforcement learns by reward. -->
+<!-- deep: Choose the family from the data and goal. -->
+
 ### Regression and classification basics
 **Linear regression** fits a straight line (or plane) that minimises squared error; its coefficients say how much the prediction moves per unit of each feature. **Regularisation** adds a penalty on large coefficients: **Ridge** (L2) shrinks them, **Lasso** (L1) can push some to exactly zero, which performs feature selection. **Logistic regression** is the standard first classifier: it outputs a probability through the sigmoid function and a threshold turns it into a class. The default threshold of 0.5 is a choice, not a law; move it to trade precision against recall.
 
@@ -66,6 +78,9 @@ Choosing the family starts with the question: do I have labels, and what decisio
 <!-- say: Features go in. | A linear score is computed. | The sigmoid turns it into a probability and a threshold makes the decision. -->
 <!-- ex: 1 -->
 <!-- q: Which regularisation penalty can shrink some coefficients to exactly zero? | from sklearn.linear_model import ___ | Lasso | It uses the L1 penalty. -->
+
+<!-- simple: Regression predicts a number, classification predicts a label. -->
+<!-- deep: Linear and logistic regression with loss and decision thresholds. -->
 
 ### Trees, forests and boosting
 A **decision tree** asks a series of yes-or-no questions about features and splits the data to make each group purer. Trees need no scaling, handle mixed feature types and are easy to explain, but a single deep tree overfits badly. **Ensembles** combine many models. A **random forest** trains many trees on random samples of rows and features and averages them, which cuts variance (this is **bagging**). **Gradient boosting** (XGBoost, LightGBM, CatBoost, scikit-learn's `HistGradientBoosting`) builds trees one after another, each fixing the errors of the last, which cuts bias. For tabular data, gradient boosting is usually the strongest practical choice and a frequent winner of competitions.
@@ -83,6 +98,9 @@ Tune trees with `max_depth`, `min_samples_leaf`, the number of trees and the lea
 <!-- ex: 2 -->
 <!-- q: Which scikit-learn class is a strong default boosted-tree model for tabular data? | from sklearn.ensemble import ___Classifier | HistGradientBoosting | It bins features into histograms for speed. -->
 
+<!-- simple: A tree asks yes or no questions. Forests and boosting combine many trees. -->
+<!-- deep: Random forests and gradient boosting often win on tables. -->
+
 ### Unsupervised learning: clustering and dimensionality reduction
 **k-means** groups points around k centres by repeatedly assigning each point to its nearest centre and moving the centres to the group means. You choose k, scale the features first and run it with several random starts. Judge a clustering with the **silhouette score**, the elbow in inertia and, above all, whether the groups mean something to a person. Other methods: **hierarchical clustering** (a tree of merges), **DBSCAN** (finds dense regions and flags noise, no k needed) and **Gaussian mixtures** (soft assignment).
 
@@ -98,6 +116,9 @@ Tune trees with `max_depth`, `min_samples_leaf`, the number of trees and the lea
 <!-- say: Start with points that have no labels. | Scale the features so none dominates. | Cluster or compress, then ask what the groups mean. -->
 <!-- ex: 3 -->
 <!-- q: Which method finds the directions of greatest variance to compress features? | from sklearn.decomposition import ___ | PCA | Principal component analysis. -->
+
+<!-- simple: Clustering groups similar points. Dimensionality reduction shrinks features. -->
+<!-- deep: k-means, PCA and their limits. -->
 
 ### Reinforcement learning in brief
 In **reinforcement learning** an agent observes a **state**, takes an **action**, receives a **reward** and moves to a new state. The goal is a **policy**, a rule for choosing actions, that maximises the total reward over time. The central tension is **exploration** (try new actions to learn) versus **exploitation** (use what already works). **Q-learning** stores a value for each state-action pair and updates it from experience; deep RL replaces the table with a neural network. A **multi-armed bandit** is the simplest case, with one state, and it is widely used for choosing between ads or recommendations.
@@ -115,6 +136,9 @@ RL needs a safe place to practise (a simulator or a carefully limited live test)
 <!-- ex: 4 -->
 <!-- q: In RL, trying new actions to learn instead of using the best known one is called ___ | explore_or_exploit = '___' | exploration | The opposite is exploitation. -->
 
+<!-- simple: An agent learns by trying actions and getting rewards. -->
+<!-- deep: State, action, reward and policy. -->
+
 ### Evaluation: metrics, splits and baselines
 Choose the metric before training, from the cost of mistakes. For regression use **MAE** (average absolute error, easy to explain), **RMSE** (punishes large errors) and **R²** (share of variance explained). For classification, **accuracy** misleads on imbalanced data. The **confusion matrix** counts true and false positives and negatives. **Precision** (of the cases flagged, how many are right) and **recall** (of the real cases, how many were found) trade off through the threshold; **F1** combines them. **ROC AUC** summarises ranking quality across thresholds, and **PR AUC** is more informative when positives are rare. For probabilities, check **calibration** and use log loss or the Brier score.
 
@@ -130,6 +154,9 @@ Split honestly. Use **train, validation and test** sets: train to learn, validat
 <!-- say: Pick the metric from the cost of errors. | Score a dummy baseline first. | Cross-validate, then touch the test set once. -->
 <!-- ex: 5 -->
 <!-- q: Which scikit-learn class gives the always-predict-the-majority baseline? | from sklearn.dummy import ___ | DummyClassifier | It is the trivial benchmark. -->
+
+<!-- simple: Choose the metric first, then split data honestly. -->
+<!-- deep: Train, validation and test sets, baselines, precision, recall and F1. -->
 
 ### Tuning, imbalance and model selection
 **Hyperparameters** control how a model learns (tree depth, learning rate, regularisation). Tune them on validation data, never on the test set. **Grid search** tries every combination; **random search** samples combinations and usually finds good settings faster; **Bayesian optimisation** (Optuna) uses past trials to choose the next. Always tune inside cross-validation and put preprocessing inside the pipeline. Start with a small search on the few settings that matter most, and stop when gains are smaller than the noise between folds.
@@ -147,6 +174,9 @@ For **imbalanced classes**, try in order: pick a metric that suits it (PR AUC, r
 <!-- ex: 5 -->
 <!-- q: Which scikit-learn class samples random hyperparameter combinations? | from sklearn.model_selection import ___SearchCV | Randomized | It is the alternative to grid search. -->
 
+<!-- simple: Hyperparameters are settings you tune. Imbalance needs care. -->
+<!-- deep: Cross-validation, grid search, class weights and resampling. -->
+
 ### Engineering ML well: Google's rules and the ML Test Score
 Google's *Rules of Machine Learning* has a clear message: most of the gains come from good features and good engineering, not from fancier algorithms. Some of its rules most useful to a beginner: launch the first version with a simple model and a solid pipeline; **design and implement metrics first**; choose ML over a complex heuristic only when it clearly helps; **test the infrastructure independently** of the model; log the features at serving time and reuse them for training to avoid **training-serving skew**; and watch for feedback loops where the model's own decisions shape its future data.
 
@@ -162,6 +192,9 @@ The *ML Test Score* rubric (Breck and colleagues at Google) adds a checklist, tr
 <!-- say: Decide the metrics before the model. | Ship a simple model on a solid pipeline. | Test the data and model, then monitor and keep a rollback. -->
 <!-- ex: 5 -->
 <!-- q: Features that are computed differently in training and in production cause training-serving ___ | skew = '___' | skew | Log serving features to prevent it. -->
+
+<!-- simple: Good ML is mostly good engineering. -->
+<!-- deep: Rules of ML and test scores for pipelines. -->
 
 ### More classic tools: collinearity, elastic net, AdaBoost, association rules, time series and HMMs
 Interviews and real projects keep returning to a handful of older tools. **Multicollinearity** means two or more features carry nearly the same information, so a linear model cannot tell their effects apart: coefficients swing wildly and change sign between samples even when predictions stay fine. Measure it with the **variance inflation factor (VIF)**: regress each feature on all the others, and VIF = 1 / (1 - R squared). A common rule of thumb treats a VIF above about 5 to 10 as a warning. Fix it by dropping or combining features, or by using regularisation. **Elastic net** blends the L1 and L2 penalties, so it can zero out useless features like Lasso while keeping groups of correlated features together like Ridge.
@@ -183,6 +216,9 @@ Interviews and real projects keep returning to a handful of older tools. **Multi
 <!-- ex: 6 -->
 <!-- q: A rule's lift above 1 means the items appear together ___ than chance | lift = '___'  # more or less | more | Lift is confidence divided by the base rate. -->
 
+<!-- simple: More classic tools cover special cases. -->
+<!-- deep: Collinearity, elastic net, AdaBoost, association rules and time series. -->
+
 ### Kernels, polynomial features, voting and learning curves
 When a straight line cannot separate the classes, you can bend the problem instead of the model. **Polynomial features** add products of the inputs (squares, cross terms) so a linear model can draw a curved boundary, at the cost of many more columns. A **kernel** gets a similar effect without building those columns: a support vector machine with an RBF kernel scores how close two points are, so it can carve flexible regions. Its two main settings pull in opposite directions: **C** sets how strictly it punishes training mistakes, and **gamma** sets how local each point's influence is (a large gamma tends to overfit). Always scale features first, because kernels are distance based.
 
@@ -197,6 +233,9 @@ A **voting ensemble** combines different models by majority (hard voting) or by 
 <!-- say: Kernels bend the boundary without building every column. | A big gap between train and validation means variance. | An ensemble is not guaranteed to beat its best member. -->
 <!-- ex: 7 -->
 <!-- q: In an RBF SVM, a very large ___ makes each point's influence very local and tends to overfit | model = SVC(kernel='rbf', ___=50)  # how local each point's influence is | gamma | C controls how strictly mistakes are punished. -->
+
+<!-- simple: Kernels and extra features let simple models bend. -->
+<!-- deep: Polynomial features, voting ensembles and learning curves. -->
 
 ### K-nearest neighbours and why feature scaling matters
 **K-nearest neighbours (KNN)** has almost no training step. To classify a new point it measures the distance to every stored example, takes the **k** closest and lets them vote. A small k follows the data closely and chases noise; a large k smooths it out and can blur real boundaries, so you choose k with validation data, using an odd k for two classes to avoid ties.
@@ -213,6 +252,9 @@ Everything depends on distance, and distance depends on units. If one feature is
 <!-- say: KNN looks at the k closest stored examples. | Distance depends on feature units. | Scaling stops a big-valued feature dominating. | Fit the scaler on training data only. -->
 <!-- ex: 8 -->
 <!-- q: What should you do to features measured on very different scales before using KNN? | Apply feature ___ | scaling/standardisation/normalisation/standardization/normalization | Put them on a comparable footing. -->
+
+<!-- simple: KNN votes among the nearest examples, so scale matters. -->
+<!-- deep: Distance depends on feature scale; standardise first. -->
 
 ## Commands and examples
 ### Frame the problem: baseline first
@@ -232,6 +274,20 @@ p = dummy.predict(X)
 print("accuracy", round(accuracy_score(y, p), 3), "recall", recall_score(y, p), "precision", precision_score(y, p, zero_division=0))
 ```
 
+**Predict first.** What is the goal of this example: Frame the problem: baseline first? <details><summary>Check your prediction</summary>A dummy model sets the bar. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.dummy import DummyClassifier</code>
+3. Read: <code>from sklearn.metrics import accuracy_score, precision_score, recall...</code>
+4. Read: <code>rng = np.random.default_rng(0)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Regression and regularisation
 ```python
 import numpy as np
@@ -249,6 +305,20 @@ for name, m in [("linear", LinearRegression()), ("ridge", Ridge(alpha=10)), ("la
     m.fit(Xtr, ytr)
     print(f"{name:7s} test MAE {mean_absolute_error(yte, m.predict(Xte)):.2f}   non-zero coefficients: {(abs(m.coef_) > 1e-6).sum()}")
 ```
+
+**Predict first.** What is the goal of this example: Regression and regularisation? <details><summary>Check your prediction</summary>Regression and regularisation Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.linear_model import Lasso, LinearRegression, Ridge</code>
+3. Read: <code>from sklearn.model_selection import train_test_split</code>
+4. Read: <code>from sklearn.metrics import mean_absolute_error</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Trees, forests and boosting on tabular data
 ```python
@@ -274,6 +344,20 @@ for name, m in models.items():
     print(f"{name:10s} PR AUC {s.mean():.3f} +/- {s.std():.3f}")
 ```
 
+**Predict first.** What is the goal of this example: Trees, forests and boosting on tabular data? <details><summary>Check your prediction</summary>Trees, forests and boosting on tabular data Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.ensemble import HistGradientBoostingClassifier, Random...</code>
+4. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Clustering and PCA
 ```python
 import numpy as np
@@ -293,6 +377,20 @@ pca = PCA().fit(X)
 print("variance kept by 2 components:", pca.explained_variance_ratio_[:2].sum().round(3))
 ```
 
+**Predict first.** What is the goal of this example: Clustering and PCA? <details><summary>Check your prediction</summary>Clustering and PCA Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.cluster import KMeans</code>
+3. Read: <code>from sklearn.datasets import make_blobs</code>
+4. Read: <code>from sklearn.decomposition import PCA</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### A tiny reinforcement learning bandit
 Epsilon-greedy: explore a little, exploit the best arm.
 ```python
@@ -310,6 +408,20 @@ for t in range(5000):
     total += reward
 print("pulls per arm:", counts.astype(int), "estimates:", values.round(2), "average reward:", round(total / 5000, 3))
 ```
+
+**Predict first.** What is the goal of this example: A tiny reinforcement learning bandit? <details><summary>Check your prediction</summary>Epsilon-greedy: explore a little, exploit the best arm. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>true_rates = np.array([0.2, 0.5, 0.35])          # unknown to the a...</code>
+4. Read: <code>counts = np.zeros(3); values = np.zeros(3); total = 0.0</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Evaluation: a confusion matrix, the threshold trade-off and a tuned model
 ```python
@@ -339,6 +451,20 @@ pred = (proba >= t).astype(int)
 print(confusion_matrix(yte, pred))
 print(classification_report(yte, pred, digits=3))
 ```
+
+**Predict first.** What is the goal of this example: Evaluation: a confusion matrix, the threshold trade-off and a tuned model? <details><summary>Check your prediction</summary>Evaluation: a confusion matrix, the threshold trade-off and a tuned model Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import loguniform, randint</code>
+3. Read: <code>from sklearn.datasets import make_classification</code>
+4. Read: <code>from sklearn.ensemble import HistGradientBoostingClassifier</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Collinearity, an association rule and a time-series baseline
 Measure VIF by hand, compute support, confidence and lift for one rule, and beat a naive forecast with a seasonal naive one.
@@ -382,6 +508,20 @@ mae = lambda p: float(np.abs(test - p).mean())
 print(f"naive MAE {mae(naive):.2f}, seasonal naive MAE {mae(seasonal):.2f}")
 ```
 
+**Predict first.** What is the goal of this example: Collinearity, an association rule and a time-series baseline? <details><summary>Check your prediction</summary>Measure VIF by hand, compute support, confidence and lift for one rule, and beat a naive forecast with a seasonal naive one. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>x1 = rng.normal(size=n)</code>
+4. Read: <code>x2 = 0.95 * x1 + rng.normal(scale=0.2, size=n)       # nearly a cop...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Kernels, a voting ensemble and a learning curve on curved data
 Needs scikit-learn; numbers vary a little between versions.
 ```python
@@ -418,6 +558,20 @@ print("train is perfect and the gap stays near %.2f as n grows: more rows barely
 print("note: voting beat linear but not the best single member here; an ensemble is not guaranteed to win")
 ```
 
+**Predict first.** What is the goal of this example: Kernels, a voting ensemble and a learning curve on curved data? <details><summary>Check your prediction</summary>Needs scikit-learn; numbers vary a little between versions. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_moons</code>
+3. Read: <code>from sklearn.model_selection import train_test_split, learning_curve</code>
+4. Read: <code>from sklearn.pipeline import make_pipeline</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### KNN from scratch: raw features against scaled features
 The same classifier and data, scored with and without scaling, and across several values of k. Save it as `ai_knn.py`.
 ```python
@@ -449,6 +603,20 @@ assert fixed > raw + 0.15                                                   # in
 print("scaled, by k:", {k: round(accuracy(k, scaled), 2) for k in (1, 5, 15, 51)})
 assert accuracy(1, scaled) <= max(accuracy(k, scaled) for k in (5, 15, 51))  # k=1 chases noise
 ```
+
+**Predict first.** What is the goal of this example: KNN from scratch: raw features against scaled features? <details><summary>Check your prediction</summary>The same classifier and data, scored with and without scaling, and across several values of k. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;k-nearest neighbours from scratch, and why feature scaling chang...</code>
+2. Read: <code>import math, random</code>
+3. Read: <code>from collections import Counter</code>
+4. Read: <code>random.seed(2)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, random
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ## Try it
 ### Lab 1: Baseline then model
@@ -649,6 +817,27 @@ Goal: see how units decide the answer.
 - [ ] Age dominates
 - [ ] KNN refuses to run
 > Distances are driven by the feature with the largest numbers until you scale.
+
+### Recall (Python for AI): which scikit-learn method trains a model?
+- [x] fit
+- [ ] print
+- [ ] open
+- [ ] join
+> fit trains the model.
+
+### Recall (AI Math): what does gradient descent minimise?
+- [x] A loss
+- [ ] A file
+- [ ] A server
+- [ ] A cost centre
+> It minimises a loss.
+
+### Recall (Data Engineering): what is data leakage?
+- [x] Test information in training
+- [ ] A power cut
+- [ ] A slow disk
+- [ ] A network drop
+> Leakage inflates scores.
 
 ## Cheat sheet
 | Need | Tool | Note |

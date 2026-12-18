@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
 <article><h1>Capacity, cost and the build-or-buy decision</h1>
 <p class="meta">Module 64 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Estimate capacity from measured numbers and compare build to buy.</p></div>
 <div class="lead"><p>Estimate capacity from <strong>measured</strong> numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your <strong>peak</strong> traffic in input and output tokens per second, and a <strong>target utilisation</strong> (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with <strong>hosted API prices</strong> for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with <strong>steady high volume</strong>, <strong>data-residency or privacy requirements</strong>, <strong>predictable workloads</strong>, fine-tuned models and the need for control; hosted APIs win for <strong>spiky or low volume</strong>, rapid iteration and top-end quality you cannot match.</p>
 <p>Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor <strong>GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request</strong>, and alert on idle expensive hardware. Guard the <strong>security</strong> of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with <code>trust_remote_code</code> or unsafe pickle loading (modules 41 and 65).</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Measure tokens per second:chart|Size for peak and headroom:server|Compute cost per million tokens:doc|Compare with the API:check -->
 <!-- say: Measure the throughput of one GPU at your latency target. | Divide peak demand by usable throughput and add redundancy. | Compare the cost per million tokens with the hosted alternative. -->
 <!-- ex: 5 -->
-<!-- q: What do you divide GPU cost per hour by to get cost per token? | cost_per_token = gpu_cost_per_hour / ___ | tokens_per_hour | Use a measured throughput. --></div>
+<!-- q: What do you divide GPU cost per hour by to get cost per token? | cost_per_token = gpu_cost_per_hour / ___ | tokens_per_hour | Use a measured throughput. -->
+
+<!-- simple: Estimate capacity from measured numbers and compare build to buy. -->
+<!-- deep: Throughput tests, cost per token and utilisation. --></div>
 <p>Estimate capacity from <strong>measured</strong> numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your <strong>peak</strong> traffic in input and output tokens per second, and a <strong>target utilisation</strong> (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with <strong>hosted API prices</strong> for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with <strong>steady high volume</strong>, <strong>data-residency or privacy requirements</strong>, <strong>predictable workloads</strong>, fine-tuned models and the need for control; hosted APIs win for <strong>spiky or low volume</strong>, rapid iteration and top-end quality you cannot match.</p>
 <p>Reduce cost with the right-sized model, quantization, prefix and response caching (module 62), routing easy requests to a smaller model, batch (non-urgent) jobs at off-peak times, spot or preemptible instances with checkpointing for training and shutting down idle GPUs. Monitor <strong>GPU utilisation, memory, queue depth, time to first token, tokens per second and cost per request</strong>, and alert on idle expensive hardware. Guard the <strong>security</strong> of this layer too: patch drivers and engines, restrict access to GPU nodes and model storage, verify model files and never run untrusted model code with <code>trust_remote_code</code> or unsafe pickle loading (modules 41 and 65).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Throughput tests, cost per token and utilisation.</p></div>
 <p class="flow"><b>The animation shows:</b> Measure tokens per second → Size for peak and headroom → Compute cost per million tokens → Compare with the API. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Capacity and cost planner, with the build-or-buy break-even</h3><p>Prices and throughput are placeholders: measure your own throughput and read current prices.</p>
@@ -71,6 +76,16 @@ for monthly in (100_000, 1_000_000, 10_000_000, 100_000_000):
 print(f&quot;\nraw cost at full utilisation: ${plan(1, AVG_IN, AVG_OUT, THROUGHPUT, GPU_HR)[2]:.2f} per million output tokens; real cost is higher because GPUs are idle part of the day&quot;)
 print(&quot;the break-even moves with utilisation, your measured throughput, current prices and how much engineering time you must add&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Capacity and cost planner, with the build-or-buy break-even? <details><summary>Check your prediction</summary>Prices and throughput are placeholders: measure your own throughput and read current prices. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math</code>
+2. Read: <code>demand = peak_rps * avg_out                                  # outp...</code>
+3. Read: <code>gpus = math.ceil(demand / (tok_per_s_per_gpu * util)) + redundancy</code>
+4. Read: <code>cost_hr = gpus * gpu_usd_hr</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you divide GPU cost per hour by to get cost per token?</p><pre tabindex="0"><code>cost_per_token = gpu_cost_per_hour / ___</code></pre><p class="hint">Hint: Use a measured throughput.</p>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/capacity-cost-and-the-build-or-buy-decision">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

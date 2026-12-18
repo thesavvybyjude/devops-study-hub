@@ -71,6 +71,16 @@ def test_sr12_lockout_after_five_failures():
     clock[0] += 601                              # window passes
     assert g.allowed(&quot;amina&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write a security requirement as a test? <details><summary>Check your prediction</summary>A requirement is only real when something fails if it breaks. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import time</code>
+2. Read: <code>&quot;&quot;&quot;Reject attempts after max_failures inside the window (SR-12).&quot;&quot;&quot;</code>
+3. Read: <code>self.max, self.window, self.now = max_failures, window, now</code>
+4. Read: <code>self.failures = {}                       # account -&gt; list of times...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>time</code></details>
 <h3>Trace threat to requirement to test</h3><p>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test.</p>
 <pre tabindex="0"><code class="language-bash">cat &gt; threat-model/trace.csv &lt;&lt;'EOF'
 threat,requirement,test
@@ -86,6 +96,16 @@ done
 # also fail if a listed test file does not exist
 awk -F, 'NR&gt;1{print $3}' threat-model/trace.csv | while read -r f; do [ -f &quot;$f&quot; ] || echo &quot;MISSING file $f&quot;; done
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Trace threat to requirement to test? <details><summary>Check your prediction</summary>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>cat &gt; threat-model/trace.csv &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>threat,requirement,test</code>
+3. Read: <code>T-01,SR-10 idempotency key required on transfers,tests/test_idempot...</code>
+4. Read: <code>T-03,SR-14 audit event for every transfer,tests/test_audit.py</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">threat,___,test
+</code></pre>
+<details><summary>Check the blanks</summary><code>requirement</code></details>
 <h2>Try it</h2><p>Rewrite the vague sentence 'login must be secure' as one requirement with who, when, what and evidence. It worked if you can imagine the exact assert line of its test.</p>
 <h2>Exercise</h2><p>Check that every mitigated threat has a row in the trace file.</p><pre tabindex="0"><code>grep -q &quot;^$id,&quot; threat-model/___.csv || echo &quot;MISSING trace for $id&quot;</code></pre><p class="hint">Hint: The file name says what it links: a trail from threat to test.</p>
 <p class="cta"><a class="btn" href="../../#threat-modeling/requirements">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

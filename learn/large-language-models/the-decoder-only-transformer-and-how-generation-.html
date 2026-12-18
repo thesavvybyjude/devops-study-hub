@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>The decoder-only transformer and how generation works</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A decoder-only transformer writes one token at a time.</p></div>
 <div class="lead"><p>Most chat models are <strong>decoder-only transformers</strong> (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a feed-forward network, and a final layer that produces a score (logit) for every token in the vocabulary. Modern designs add details you will see in model cards: <strong>rotary position embeddings (RoPE)</strong>, <strong>RMSNorm</strong>, <strong>SwiGLU</strong> feed-forward layers, <strong>grouped-query attention (GQA)</strong> to shrink memory and, in some models, <strong>mixture of experts (MoE)</strong> where only a few expert sub-networks run per token, so a model has many parameters but uses a fraction of them for each token.</p>
 <p>Generation is a loop. The model reads the prompt (<strong>prefill</strong>, processed in parallel), predicts a distribution over the next token, one token is chosen, appended, and the loop repeats (<strong>decode</strong>, one token at a time). To avoid recomputing attention over the whole history at each step the model stores each layer's keys and values in the <strong>KV cache</strong>. This makes decoding fast but uses memory that grows with sequence length and batch size, and it is why long contexts and many concurrent users are expensive. Prefill speed decides time to first token, decode speed decides how fast text streams. Everything about serving (module 64) is about managing these two phases and the cache.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Prompt tokens:doc|Prefill in parallel:gear|Pick next token:robot|Append and repeat:check -->
 <!-- say: The prompt is processed in parallel. | The model scores every possible next token. | One is picked, appended, and the loop repeats using the KV cache. -->
 <!-- ex: 1 -->
-<!-- q: What stores earlier keys and values so generation does not recompute them? | the ___ cache | KV | Short for key-value. --></div>
+<!-- q: What stores earlier keys and values so generation does not recompute them? | the ___ cache | KV | Short for key-value. -->
+
+<!-- simple: A decoder-only transformer writes one token at a time. -->
+<!-- deep: Autoregressive generation with a KV cache. --></div>
 <p>Most chat models are <strong>decoder-only transformers</strong> (module 55): an embedding layer, a stack of blocks each with masked multi-head self-attention and a feed-forward network, and a final layer that produces a score (logit) for every token in the vocabulary. Modern designs add details you will see in model cards: <strong>rotary position embeddings (RoPE)</strong>, <strong>RMSNorm</strong>, <strong>SwiGLU</strong> feed-forward layers, <strong>grouped-query attention (GQA)</strong> to shrink memory and, in some models, <strong>mixture of experts (MoE)</strong> where only a few expert sub-networks run per token, so a model has many parameters but uses a fraction of them for each token.</p>
 <p>Generation is a loop. The model reads the prompt (<strong>prefill</strong>, processed in parallel), predicts a distribution over the next token, one token is chosen, appended, and the loop repeats (<strong>decode</strong>, one token at a time). To avoid recomputing attention over the whole history at each step the model stores each layer's keys and values in the <strong>KV cache</strong>. This makes decoding fast but uses memory that grows with sequence length and batch size, and it is why long contexts and many concurrent users are expensive. Prefill speed decides time to first token, decode speed decides how fast text streams. Everything about serving (module 64) is about managing these two phases and the cache.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Autoregressive generation with a KV cache.</p></div>
 <p class="flow"><b>The animation shows:</b> Prompt tokens → Prefill in parallel → Pick next token → Append and repeat. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Memory maths: weights and KV cache</h3><pre tabindex="0"><code class="language-python">def weights_gb(params_billion, bits):
@@ -61,6 +66,16 @@ for T in (4_000, 32_000, 128_000):
 need = weights_gb(8, 4) + kv_cache_gb(32, 8, 128, 32_000) + 1.0           # plus about 1 GB of overhead
 print(f&quot;4-bit 8B model with a 32k context needs roughly {need:.1f} GB of memory&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Memory maths: weights and KV cache? <details><summary>Check your prediction</summary>Memory maths: weights and KV cache Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>return params_billion * 1e9 * bits / 8 / 1e9</code>
+2. Read: <code>return 2 * layers * kv_heads * head_dim * tokens * batch * bytes_pe...</code>
+3. Read: <code>print(f&quot;8B weights at {bits:&gt;2} bits: {weights_gb(8, bits):5.1f} GB&quot;)</code>
+4. Read: <code>print(f&quot;KV cache for {T:&gt;7,} tokens, batch 1: {kv_cache_gb(32, 8, 1...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return ___ * 1e9 * bits / 8 / 1e9
+</code></pre>
+<details><summary>Check the blanks</summary><code>params_billion</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What stores earlier keys and values so generation does not recompute them?</p><pre tabindex="0"><code>the ___ cache</code></pre><p class="hint">Hint: Short for key-value.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/the-decoder-only-transformer-and-how-generation-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

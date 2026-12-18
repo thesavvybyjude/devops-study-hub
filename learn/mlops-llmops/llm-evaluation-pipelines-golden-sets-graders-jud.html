@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>LLM evaluation pipelines: golden sets, graders, judges and CI gates</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Build evaluation like tests.</p></div>
 <div class="lead"><p>Build evaluation in three tiers. <strong>Offline evaluation</strong> on a <strong>golden dataset</strong> (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). <strong>CI regression gates</strong> that run on every prompt, model or retrieval change and compare against a stored baseline. <strong>Online evaluation</strong> of live traffic by sampling traces and scoring them, plus user feedback.</p>
 <p>Use graders in order of reliability. <strong>Deterministic checks</strong> first: exact or fuzzy match, regex, schema validity, required and forbidden strings ("must not include a discount code"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. <strong>LLM-as-judge</strong> for the fuzzy parts (helpfulness, tone, faithfulness) with a <strong>written rubric</strong>, structured output and low temperature. Judges have known biases: <strong>position bias</strong> (favouring the first or second answer), <strong>verbosity bias</strong> (preferring longer answers), <strong>self-preference</strong> (favouring text from the same model family) and drift when the judge model changes. Mitigate: <strong>randomise or swap the order</strong> and count only verdicts that survive swapping, use a <strong>different model family</strong> as judge than the one being judged, pin the judge version, use <strong>pairwise comparison</strong> for subtle differences, and <strong>calibrate against human labels</strong> on a sample, reporting agreement. <strong>Human review</strong> remains the reference for high-stakes and ambiguous cases.</p>
 <p>Report <strong>statistics, not single numbers</strong>: with a small test set, differences of a few points are noise, so use paired comparisons and <strong>bootstrap confidence intervals</strong>, report results by tag (FAQ, edge cases, adversarial), and gate on the <strong>lower bound</strong> of the difference (for example, "the new prompt must not be more than 2 points worse than baseline"). Evaluate retrieval and generation separately (module 59). Separate <strong>capability tests</strong> (what can it do) from <strong>regression tests</strong> (did we break anything). Include <strong>adversarial and safety cases</strong> (injection attempts, out-of-scope requests) in every run.</p>
@@ -43,9 +44,13 @@
 <!-- flow: Golden dataset:doc|Run graders:gear|Compare with baseline:chart|Block or ship:check -->
 <!-- say: Keep a versioned golden dataset. | Run deterministic graders and a calibrated judge. | Compare with the baseline and block releases that regress. -->
 <!-- ex: 5 -->
-<!-- q: Which judge bias favours whichever answer is shown first? | mitigate_____bias(order=swap) | position | Swap the order and keep consistent verdicts. --></div>
+<!-- q: Which judge bias favours whichever answer is shown first? | mitigate_____bias(order=swap) | position | Swap the order and keep consistent verdicts. -->
+
+<!-- simple: Build evaluation like tests. -->
+<!-- deep: Golden sets, graders, judges and CI gates. --></div>
 <p>Build evaluation in three tiers. <strong>Offline evaluation</strong> on a <strong>golden dataset</strong> (a versioned set of real, representative cases with expected behaviour, growing from production failures; even 50 to 100 well-chosen cases catch many regressions). <strong>CI regression gates</strong> that run on every prompt, model or retrieval change and compare against a stored baseline. <strong>Online evaluation</strong> of live traffic by sampling traces and scoring them, plus user feedback.</p>
 <p>Use graders in order of reliability. <strong>Deterministic checks</strong> first: exact or fuzzy match, regex, schema validity, required and forbidden strings ("must not include a discount code"), unit tests for generated code, tool-call correctness, citation validity, latency and token budgets. <strong>LLM-as-judge</strong> for the fuzzy parts (helpfulness, tone, faithfulness) with a <strong>written rubric</strong>, structured output and low temperature. Judges have known biases: <strong>position bias</strong> (favouring the first or second answer), <strong>verbosity bias</strong> (preferring longer answers), <strong>self-preference</strong> (favouring text from the same model family) and drift when the judge model changes. Mitigate: <strong>randomise or swap the order</strong> and count only verdicts that survive swapping, use a <strong>different model family</strong> as judge than the one being judged, pin the judge version, use <strong>pairwise comparison</strong> for subtle differences, and <strong>calibrate against human labels</strong> on a sample, reporting agreement. <strong>Human review</strong> remains the reference for high-stakes and ambiguous cases.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Golden sets, graders, judges and CI gates.</p></div>
 <p class="flow"><b>The animation shows:</b> Golden dataset → Run graders → Compare with baseline → Block or ship. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias</h3><p>Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application.</p>
@@ -92,6 +97,16 @@ neither = ~first_wins(new, q) &amp; first_wins(q, new)
 print(&quot;  swap-consistent: new wins both orders&quot;, round(float(both.mean()), 3), &quot;| loses both&quot;, round(float(neither.mean()), 3),
       &quot;| position-dependent (count as ties)&quot;, round(float(1 - both.mean() - neither.mean()), 3))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An LLM evaluation harness: graders, paired bootstrap, a CI gate and judge position bias? <details><summary>Check your prediction</summary>Stub functions stand in for model calls so the evaluation logic is real and repeatable; replace them with calls to your application. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hashlib, random</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>def stub_app(version, case):                                 # stan...</code>
+4. Read: <code>rng = random.Random(hashlib.md5(f&quot;{version}-{case[&#x27;id&#x27;]}&quot;.encode())...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, random
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which judge bias favours whichever answer is shown first?</p><pre tabindex="0"><code>mitigate_____bias(order=swap)</code></pre><p class="hint">Hint: Swap the order and keep consistent verdicts.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/llm-evaluation-pipelines-golden-sets-graders-jud">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

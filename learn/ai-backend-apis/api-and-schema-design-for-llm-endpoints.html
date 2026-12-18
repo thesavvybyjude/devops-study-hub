@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>API and schema design for LLM endpoints</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Design the contract before the code.</p></div>
 <div class="lead"><p>Design the contract before the code. Use <strong>typed request and response schemas</strong> (Pydantic models in FastAPI generate validation and an OpenAPI document automatically). Validate <strong>everything</strong>: allowed model names, maximum prompt size, a ceiling on <code>max_tokens</code>, temperature range, the roles in a message list, and <strong>reject unknown fields</strong> so clients cannot smuggle parameters through. Keep the public API <strong>stable and versioned</strong> (<code>/v1/...</code>) and decouple it from any provider's format, so changing provider or model does not break clients; return your own model aliases rather than provider-internal ids, and record the exact model and prompt version used in the response metadata for debugging.</p>
 <p>Use consistent <strong>error responses</strong>: a machine-readable code, a human message, the field at fault and a request id. The "problem details" style (type, title, status, detail) is a good model. Choose status codes carefully: 400 or 422 for invalid input, 401 and 403 for authentication and permission, 404 for missing resources, <strong>429</strong> for rate limits (with a <code>Retry-After</code> header), 5xx for your failures and 502 or 503 or 504 for provider failures. Return <strong>usage</strong> (input and output tokens, cost estimate) so clients can see what they spent. Add <strong>idempotency keys</strong> to endpoints with side effects, <strong>pagination</strong> for lists and <strong>request ids</strong> in every response and log line. Document it, publish the OpenAPI file and write contract tests.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Define schema:doc|Validate every field:lock|Return typed result and usage:chart|Version the contract:check -->
 <!-- say: Describe requests and responses with a typed schema. | Validate every field and reject unknowns. | Return a typed result with usage, under a versioned path. -->
 <!-- ex: 0 -->
-<!-- q: Which HTTP status code means the client has been rate limited? | raise HTTPException(status_code=___) | 429 | Send a Retry-After header too. --></div>
+<!-- q: Which HTTP status code means the client has been rate limited? | raise HTTPException(status_code=___) | 429 | Send a Retry-After header too. -->
+
+<!-- simple: Design the contract before the code. -->
+<!-- deep: Typed request and response schemas, versioning and errors. --></div>
 <p>Design the contract before the code. Use <strong>typed request and response schemas</strong> (Pydantic models in FastAPI generate validation and an OpenAPI document automatically). Validate <strong>everything</strong>: allowed model names, maximum prompt size, a ceiling on <code>max_tokens</code>, temperature range, the roles in a message list, and <strong>reject unknown fields</strong> so clients cannot smuggle parameters through. Keep the public API <strong>stable and versioned</strong> (<code>/v1/...</code>) and decouple it from any provider's format, so changing provider or model does not break clients; return your own model aliases rather than provider-internal ids, and record the exact model and prompt version used in the response metadata for debugging.</p>
 <p>Use consistent <strong>error responses</strong>: a machine-readable code, a human message, the field at fault and a request id. The "problem details" style (type, title, status, detail) is a good model. Choose status codes carefully: 400 or 422 for invalid input, 401 and 403 for authentication and permission, 404 for missing resources, <strong>429</strong> for rate limits (with a <code>Retry-After</code> header), 5xx for your failures and 502 or 503 or 504 for provider failures. Return <strong>usage</strong> (input and output tokens, cost estimate) so clients can see what they spent. Add <strong>idempotency keys</strong> to endpoints with side effects, <strong>pagination</strong> for lists and <strong>request ids</strong> in every response and log line. Document it, publish the OpenAPI file and write contract tests.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Typed request and response schemas, versioning and errors.</p></div>
 <p class="flow"><b>The animation shows:</b> Define schema → Validate every field → Return typed result and usage → Version the contract. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Validate a chat request: allowlists, ceilings and problem-style errors</h3><pre tabindex="0"><code class="language-python">from dataclasses import dataclass
@@ -93,6 +98,16 @@ for bad in ({**good, &quot;tenant_id&quot;: &quot;other&quot;}, {**good, &quot;m
     try: parse_request(bad)
     except ValidationError as e: print(problem(e)[&quot;field&quot;], &quot;-&gt;&quot;, e.detail)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Validate a chat request: allowlists, ceilings and problem-style errors? <details><summary>Check your prediction</summary>Validate a chat request: allowlists, ceilings and problem-style errors Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from dataclasses import dataclass</code>
+2. Read: <code>ALLOWED_MODELS = {&quot;small-model&quot;, &quot;large-model&quot;}       # your own al...</code>
+3. Read: <code>MAX_MESSAGES, MAX_CHARS, MAX_OUTPUT_TOKENS = 20, 8000, 1024</code>
+4. Read: <code>ROLES = {&quot;system&quot;, &quot;user&quot;, &quot;assistant&quot;}</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import dataclass
+</code></pre>
+<details><summary>Check the blanks</summary><code>dataclasses</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which HTTP status code means the client has been rate limited?</p><pre tabindex="0"><code>raise HTTPException(status_code=___)</code></pre><p class="hint">Hint: Send a Retry-After header too.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/api-and-schema-design-for-llm-endpoints">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

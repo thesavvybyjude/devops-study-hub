@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Search and typeahead: inverted index and trie</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Search needs two structures.</p></div>
 <div class="lead"><p>A search box needs two different structures. To find documents, build an <strong>inverted index</strong>: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.</p>
 <p><strong>Typeahead</strong> is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A <strong>trie</strong> (prefix tree) stores terms letter by letter, so the node for "sp" leads straight to every term that starts with "sp", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Documents:doc|Tokenise words:gear|Inverted index:db|Query lookup:server|Ranked results:chart -->
 <!-- say: An inverted index maps each word to its documents. | A query intersects the lists for each word. | A trie finds completions for a prefix. | The index is built from a queue, so it can lag. -->
 <!-- ex: 27 -->
-<!-- q: Which structure maps each word to the documents that contain it? | An ___ index | inverted | Words point to documents. --></div>
+<!-- q: Which structure maps each word to the documents that contain it? | An ___ index | inverted | Words point to documents. -->
+
+<!-- simple: Search needs two structures. -->
+<!-- deep: Inverted index for documents, trie for typeahead. --></div>
 <p>A search box needs two different structures. To find documents, build an <strong>inverted index</strong>: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.</p>
 <p><strong>Typeahead</strong> is a different problem: suggest completions after each keystroke, in a few tens of milliseconds. A <strong>trie</strong> (prefix tree) stores terms letter by letter, so the node for "sp" leads straight to every term that starts with "sp", and each node can keep its few most popular completions. At scale both live in a dedicated search engine, are sharded by document or by term range, and are updated from a queue, so the index can be a little behind the database, which is acceptable for search but worth stating.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Inverted index for documents, trie for typeahead.</p></div>
 <p class="flow"><b>The animation shows:</b> Documents → Tokenise words → Inverted index → Query lookup → Ranked results. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An inverted index and a prefix trie for search and typeahead</h3><p>Find documents by word and suggest completions from a prefix, with no libraries. Save it as <code>sd_search.py</code>.</p>
@@ -90,6 +95,16 @@ for phrase, n in [(&quot;spicy noodles&quot;, 90), (&quot;spicy noodle soup&quot
 print(search(&quot;noodle&quot;), t.suggest(&quot;sp&quot;))
 assert t.suggest(&quot;sp&quot;) == [&quot;spicy noodles&quot;, &quot;spicy noodle soup&quot;, &quot;spinach&quot;] and t.suggest(&quot;z&quot;) == []
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An inverted index and a prefix trie for search and typeahead? <details><summary>Check your prediction</summary>Find documents by word and suggest completions from a prefix, with no libraries. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Search and typeahead: an inverted index finds documents, a prefi...</code>
+2. Read: <code>import re</code>
+3. Read: <code>from collections import defaultdict</code>
+4. Read: <code>docs = {1: &quot;spicy noodle soup&quot;, 2: &quot;noodle salad with peanuts&quot;, 3: ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import defaultdict
+</code></pre>
+<details><summary>Check the blanks</summary><code>collections</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which structure maps each word to the documents that contain it?</p><pre tabindex="0"><code>An ___ index</code></pre><p class="hint">Hint: Words point to documents.</p>
 <p class="cta"><a class="btn" href="../../#system-design/search-and-typeahead-inverted-index-and-trie">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

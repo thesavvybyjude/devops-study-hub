@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>The trust model: verify, never auto-merge, log, evaluate</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Treat model output like input from a stranger.</p></div>
 <div class="lead"><p>Treat model output like input from an untrusted contractor. Four habits make that real.</p>
 <ul>
 <li><strong>Verify:</strong> every claim that matters is checked by a tool (run the test, rescan, read the diff).</li>
@@ -37,7 +38,9 @@
 <li><strong>Log everything:</strong> prompt version, model name, input hash, raw output, final decision, who approved.</li>
 <li><strong>Evaluate:</strong> keep a golden set of 20 to 50 labelled findings; rerun it when you change the prompt or model; block the change if accuracy drops. Models also drift when a hosted provider updates them silently, which is why local, pinned models are good for labs.</li>
 </ul>
-<p>If you cannot answer "what did the AI do last Tuesday and who approved it?", you do not have a trust model yet.</p></div>
+<p>If you cannot answer "what did the AI do last Tuesday and who approved it?", you do not have a trust model yet.</p>
+<!-- simple: Treat model output like input from a stranger. -->
+<!-- deep: Verify, never auto-merge, log everything and evaluate regularly. --></div>
 <p>Think of hiring an outside contractor. You inspect their work, you do not give them the master key, you keep a record of what they did, and you test whether they still meet your standard after a while. Model output deserves the same treatment as work from an untrusted contractor.</p>
 <p>Four habits make the trust model real.</p>
 <ol>
@@ -48,6 +51,7 @@
 </ol>
 <p>The evaluation should count dangerous misses, meaning real issues the model called noise. One dangerous miss fails the check, even if the average score looks good.</p>
 <p>Hosted models can change quietly when a provider updates them. That is a reason to pin a model name, prefer a local model in labs, and run the golden set often. The test of your trust model is one question: what did the AI do last Tuesday, and who approved it?</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Verify, never auto-merge, log everything and evaluate regularly.</p></div>
 <p class="flow"><b>The animation shows:</b> Prompt change → Triage step → Golden set → Score → Ship it. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Evaluate the triage step against a golden set</h3><p>A golden set is findings you labelled yourself. Re-run it whenever the prompt, model or guard changes.</p>
@@ -60,6 +64,16 @@ unsafe = [k for k, v in gold.items() if v == &quot;likely_real&quot; and out.get
 print(f&quot;accuracy {hits}/{len(gold)}; dangerous misses: {len(unsafe)}&quot;)
 sys.exit(1 if unsafe or hits / len(gold) &lt; 0.7 else 0)   # a dangerous miss always fails
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Evaluate the triage step against a golden set? <details><summary>Check your prediction</summary>A golden set is findings you labelled yourself. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, sys</code>
+2. Read: <code>gold = {r[&quot;id&quot;]: r[&quot;label&quot;] for r in json.load(open(&quot;golden.json&quot;))...</code>
+3. Read: <code>out = {r[&quot;id&quot;]: r[&quot;verdict&quot;] for r in json.load(open(&quot;triage.json&quot;))}</code>
+4. Read: <code>hits = sum(1 for k, v in gold.items() if out.get(k) == v)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, sys
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>Run the triage in CI with least privilege</h3><p>Hosted runners cannot reach your local model, so use a self-hosted runner on your own machine, or run triage locally and attach the result.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/triage.yml
 name: triage
@@ -79,6 +93,16 @@ jobs:
       - run: python3 triage.py trivy.json        # advisory only
         if: always()
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run the triage in CI with least privilege? <details><summary>Check your prediction</summary>Hosted runners cannot reach your local model, so use a self-hosted runner on your own machine, or run triage locally and attach the result. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: triage</code>
+2. Read: <code>on: pull_request</code>
+3. Read: <code>contents: read            # least privilege: read code, nothing else</code>
+4. Read: <code>pull-requests: write      # only to post the advisory comment</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">contents: read            # ___ privilege: read code, nothing else
+</code></pre>
+<details><summary>Check the blanks</summary><code>least</code></details>
 <h2>Try it</h2><p>Make a golden.json with eight findings you labelled and run <code>python3 eval_triage.py</code>. It worked if you see an accuracy line and a dangerous-miss count.</p>
 <h2>Exercise</h2><p>Write the key for a verdict the model must never give to a serious finding.</p><pre tabindex="0"><code>verdict: ___</code></pre><p class="hint">Hint: It means the finding can be ignored.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/trust-model">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>APIs and data models</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Write the contract before you draw boxes.</p></div>
 <div class="lead"><p>The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole contract is two calls: <code>POST /api/links</code> creates a link and returns a short code, and <code>GET /{code}</code> answers with a redirect.</p>
 <p>The data model follows from how you read the data, not the other way round. Ask "what is the exact lookup?" For a shortener the answer is "give me the long URL for this code", a pure key to value lookup, so one table with the code as the primary key is enough. Choose the database by that <strong>access pattern</strong>: key to value at huge scale points to a key-value store, while money moving between accounts points to a relational database with transactions.</p>
-<p>Two API habits pay off later. Use status codes honestly (201 created, 302 redirect, 404 unknown, 429 slow down). And make write calls safe to retry, which you will meet again under idempotency.</p></div>
+<p>Two API habits pay off later. Use status codes honestly (201 created, 302 redirect, 404 unknown, 429 slow down). And make write calls safe to retry, which you will meet again under idempotency.</p>
+<!-- simple: Write the contract before you draw boxes. -->
+<!-- deep: API endpoints and data models. --></div>
 <p>Before a restaurant opens, it prints a menu. The menu is a promise: these dishes, these prices, nothing else. An API is the menu of your service. Writing it before you draw boxes forces you to decide what the system accepts and what it gives back.</p>
 <p>Savvy Links has a menu of two items. <code>POST /api/links</code> takes a long URL and returns a short code. <code>GET /{code}</code> answers with a redirect to the long URL. Add the errors on purpose: 201 for created, 302 for the redirect, 404 for an unknown code and 429 when a client is asking too fast.</p>
 <p>Then the data. The golden rule is that the <strong>access pattern</strong> decides the model. Ask what the exact lookup is. For a shortener it is "give me the URL for this code", a pure key-to-value lookup, so one table with the code as primary key is enough.</p>
@@ -59,6 +62,7 @@
 </tbody>
 </table>
 <p>Make write calls safe to retry. Clients retry when a phone loses signal, so decide early what a repeated <code>POST</code> does.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>API endpoints and data models.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → API → links table → 302 redirect → 404. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Call the Savvy Links API with curl</h3><p>Test the two-call contract by hand. The first call returns a code, the second shows the redirect without following it.</p>
@@ -74,6 +78,16 @@ curl -i http://localhost:8080/ab12X
 # An unknown code should be a clean 404
 curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://localhost:8080/doesnotexist
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Call the Savvy Links API with curl? <details><summary>Check your prediction</summary>Test the two-call contract by hand. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -s -X POST http://localhost:8080/api/links</code>
+2. Read: <code>-H &quot;Content-Type: application/json&quot;</code>
+3. Read: <code>-d &#x27;{&quot;long_url&quot;: &quot;https://example.com/very/long/promo/page&quot;}&#x27;</code>
+4. Read: <code>curl -i http://localhost:8080/ab12X</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">curl -s -X ___ http://localhost:8080/api/links
+</code></pre>
+<details><summary>Check the blanks</summary><code>POST</code></details>
 <h3>Create the links table</h3><p>One table, read only by its primary key. The index you get from <code>PRIMARY KEY</code> is the whole lookup path.</p>
 <pre tabindex="0"><code class="language-sql">-- links: code to long URL, nothing else
 CREATE TABLE links (
@@ -86,6 +100,16 @@ CREATE TABLE links (
 -- Two writers picking the same random code: the second INSERT fails, so the app catches it and retries
 INSERT INTO links (code, long_url) VALUES ('ab12X', 'https://example.com/promo');
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Create the links table? <details><summary>Check your prediction</summary>One table, read only by its primary key. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>code        VARCHAR(10) PRIMARY KEY,           -- the short code, l...</code>
+2. Read: <code>long_url    TEXT        NOT NULL,</code>
+3. Read: <code>created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),</code>
+4. Read: <code>expires_at  TIMESTAMPTZ                        -- NULL means never ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">code        ___(10) PRIMARY KEY,           -- the short code, looked up on every redirect
+</code></pre>
+<details><summary>Check the blanks</summary><code>VARCHAR</code></details>
 <h2>Try it</h2><p>Write the API for a tiny app of your own as two or three lines like POST /things and GET /things/{id}, with one error code each. You know it worked when each line names its input, its output and one failure.</p>
 <h2>Exercise</h2><p>Which HTTP status should an unknown short code return?</p><pre tabindex="0"><code>HTTP/1.1 ___ Not Found</code></pre><p class="hint">Hint: It is the most famous status code on the web.</p>
 <p class="cta"><a class="btn" href="../../#system-design/api-and-data">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

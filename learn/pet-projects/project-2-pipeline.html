@@ -30,16 +30,20 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">46. Ten Pet Projects on Real Machines</a></nav>
 <article><h1>Project 2: A pipeline for a tiny app</h1>
 <p class="meta">Module 46 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Every push tests, scans, builds and deploys a tiny app.</p></div>
 <div class="lead"><p><strong>Goal:</strong> every push to Git tests, scans, builds and deploys a small web app.
 <strong>Plan:</strong> write a small app with two tests, a Dockerfile and a pipeline (GitHub Actions or a self-hosted runner) with these jobs: lint and test, secret scan, dependency and image scan, build and push the image, deploy to your server.
 <strong>Check:</strong> a failing test stops the deploy, a pushed fake secret is caught, and a good commit reaches the server in a few minutes.
 <strong>Stretch:</strong> add a staging step, a manual approval for production and a rollback job.
-<strong>Honest note:</strong> tools change often; the stages (test, scan, build, deploy, verify) stay the same.</p></div>
+<strong>Honest note:</strong> tools change often; the stages (test, scan, build, deploy, verify) stay the same.</p>
+<!-- simple: Every push tests, scans, builds and deploys a tiny app. -->
+<!-- deep: CI/CD with gates and a deploy step. --></div>
 <p><strong>Goal:</strong> every push to Git tests, scans, builds and deploys a small web app.
 <strong>Plan:</strong> write a small app with two tests, a Dockerfile and a pipeline (GitHub Actions or a self-hosted runner) with these jobs: lint and test, secret scan, dependency and image scan, build and push the image, deploy to your server.
 <strong>Check:</strong> a failing test stops the deploy, a pushed fake secret is caught, and a good commit reaches the server in a few minutes.
 <strong>Stretch:</strong> add a staging step, a manual approval for production and a rollback job.
 <strong>Honest note:</strong> tools change often; the stages (test, scan, build, deploy, verify) stay the same.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CI/CD with gates and a deploy step.</p></div>
 <p class="flow"><b>The animation shows:</b> Push → Test and scan → Build and deploy. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 2: A pipeline file</h3><p>A minimal GitHub Actions workflow with tests, a secret scan and an image build. Replace the deploy step with your own.</p>
@@ -78,6 +82,16 @@ jobs:
       - run: docker build -t my-app:${{ github.sha }} .
       - run: docker run --rm my-app:${{ github.sha }} python -c &quot;print('image runs')&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 2: A pipeline file? <details><summary>Check your prediction</summary>A minimal GitHub Actions workflow with tests, a secret scan and an image build. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>branches: [main]</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">- run: pip install -r requirements.txt ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which stage should stop a build when a password is found?</p><pre tabindex="0"><code>the ___ scan</code></pre><p class="hint">Hint: Secret scan.</p>
 <p class="cta"><a class="btn" href="../../#pet-projects/project-2-pipeline">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Interview Prep</a></nav>
 <article><h1>Telling the pipeline story (the question you will always get)</h1>
 <p class="meta">Module 44 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>You will be asked to walk through a pipeline you built.</p></div>
 <div class="lead"><p>"Walk me through a CI/CD pipeline you built" appears in almost every loop. Prepare a two-minute version with fixed stages and one number or fact per stage: trigger (push or pull request), build, unit test, lint, secret scan, dependency scan, image build and scan, push to a registry tagged with the commit SHA, deploy (Compose, Argo CD or <code>kubectl</code>), smoke test, monitor. Say what fails the pipeline and what it blocks. If you only built it locally on minikube, say so; "I ran it on a local cluster with kind, not on a paid cloud" is honest and still impressive.</p>
-<p>Analogy: a tour guide who always walks the same route and knows one story per stop. Tiny example: "On every pull request GitHub Actions runs tests and a Trivy scan that fails on HIGH or CRITICAL. Merging to main builds an image tagged with the commit SHA and updates the manifest in Git, and Argo CD syncs it to the cluster."</p></div>
+<p>Analogy: a tour guide who always walks the same route and knows one story per stop. Tiny example: "On every pull request GitHub Actions runs tests and a Trivy scan that fails on HIGH or CRITICAL. Merging to main builds an image tagged with the commit SHA and updates the manifest in Git, and Argo CD syncs it to the cluster."</p>
+<!-- simple: You will be asked to walk through a pipeline you built. -->
+<!-- deep: Source, build, test, scan, deploy, observe. --></div>
 <p>A tour guide walks the same route every day and has one short story for each stop. That is how you should tell your CI/CD pipeline. "Walk me through a pipeline you built" appears in almost every loop, so prepare a two-minute version with fixed stages.</p>
 <p>The stages, in order: trigger on a push or pull request, build, unit test, lint, secret scan, dependency scan, image build and scan, push to a registry tagged with the commit SHA, deploy with Compose, Argo CD or kubectl, smoke test, and monitor. Give each stop one number or one fact, and say what fails the pipeline and what that failure blocks.</p>
 <p>Be honest about where it ran. If it only lived on a local cluster, say "I ran it on kind, not on a paid cloud". That sentence is true and still impressive, while a bluff will be found by the next question.</p>
 <p>A tiny version you can say aloud: "On every pull request GitHub Actions runs the tests and a Trivy scan that fails on HIGH or CRITICAL. Merging to main builds an image tagged with the commit SHA and updates the manifest in Git, and Argo CD syncs it to the cluster."</p>
 <p>Keep a small workflow in your portfolio that matches what you say. The workflow file is your proof.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Source, build, test, scan, deploy, observe.</p></div>
 <p class="flow"><b>The animation shows:</b> Push or PR → Build and test → Trivy scan → Image :sha → Registry → Deploy → Monitor. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A two-minute pipeline you can defend (GitHub Actions)</h3><p>Keep one small workflow in your portfolio that matches your spoken story. Pin actions to a major version and keep permissions minimal.</p>
@@ -67,6 +71,16 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: &quot;1&quot;                  # fail the pipeline on findings
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A two-minute pipeline you can defend (GitHub Actions)? <details><summary>Check your prediction</summary>Keep one small workflow in your portfolio that matches your spoken story. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>branches: [main]</code>
+2. Read: <code>contents: read                          # least privilege for the d...</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">contents: read                          # ___ privilege for the default token
+</code></pre>
+<details><summary>Check the blanks</summary><code>least</code></details>
 <h2>Try it</h2><p>Write your own pipeline as twelve short lines, one stage per line with one fact each. Read it aloud with a timer; it worked if you finish in about two minutes.</p>
 <h2>Exercise</h2><p>Make the Trivy step fail the pipeline when it finds issues.</p><pre tabindex="0"><code>exit-code: &quot;___&quot;</code></pre><p class="hint">Hint: Zero means success; use the smallest non-zero number.</p>
 <p class="cta"><a class="btn" href="../../#interview/pipeline-story">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

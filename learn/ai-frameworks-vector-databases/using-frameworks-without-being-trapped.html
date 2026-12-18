@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">61. AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)</a></nav>
 <article><h1>Using frameworks without being trapped</h1>
 <p class="meta">Module 61 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Keep your core code free of one framework.</p></div>
 <div class="lead"><p>Adopt the <strong>ports and adapters</strong> (hexagonal) pattern. Define small interfaces your application depends on, such as <code>VectorStore.upsert/search/delete</code>, <code>Retriever.retrieve(query)</code>, <code>LLM.complete(messages)</code> and <code>Embedder.embed(texts)</code>. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A <strong>conformance test suite</strong> run against every adapter proves they behave the same (the example below does this for two storage backends).</p>
 <p>Operational rules for any framework: <strong>pin exact versions</strong> and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; <strong>log the final prompt and raw model response</strong> at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your <strong>data model</strong> (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch <strong>supply-chain risk</strong>: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 41), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: App code:code|Your interface:box|Adapter:gear|Framework or SDK:server -->
 <!-- say: Application code depends on your own small interface. | An adapter translates to the framework or SDK. | Swapping tools means swapping the adapter. -->
 <!-- ex: 0 -->
-<!-- q: Which design pattern puts your own interfaces in front of tools so they can be swapped? | class ___Adapter(VectorStore): | Qdrant | One adapter per backend. --></div>
+<!-- q: Which design pattern puts your own interfaces in front of tools so they can be swapped? | class ___Adapter(VectorStore): | Qdrant | One adapter per backend. -->
+
+<!-- simple: Keep your core code free of one framework. -->
+<!-- deep: Ports and adapters so you can swap libraries. --></div>
 <p>Adopt the <strong>ports and adapters</strong> (hexagonal) pattern. Define small interfaces your application depends on, such as <code>VectorStore.upsert/search/delete</code>, <code>Retriever.retrieve(query)</code>, <code>LLM.complete(messages)</code> and <code>Embedder.embed(texts)</code>. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A <strong>conformance test suite</strong> run against every adapter proves they behave the same (the example below does this for two storage backends).</p>
 <p>Operational rules for any framework: <strong>pin exact versions</strong> and commit the lock file; read release notes before upgrading and upgrade deliberately with your evaluation set (module 59) as the safety net; <strong>log the final prompt and raw model response</strong> at the boundary so you can see what really happened; wrap integrations in your own timeouts, retries and budgets; keep the framework out of your <strong>data model</strong> (store chunks and metadata in your own schema); avoid features marked experimental in production; and watch <strong>supply-chain risk</strong>: frameworks pull in many dependencies and community integrations, so use a lockfile with hashes, scan for known vulnerabilities (module 41), review any integration that runs code, and never run unreviewed community "tools" with real credentials. Package names that look like official integrations can be typosquats, so install from the official documentation's names only.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Ports and adapters so you can swap libraries.</p></div>
 <p class="flow"><b>The animation shows:</b> App code → Your interface → Adapter → Framework or SDK. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Your own VectorStore interface, two backends and one conformance test</h3><pre tabindex="0"><code class="language-python">import json, sqlite3
@@ -102,6 +107,16 @@ def conformance(store, name):
 for cls in (MemoryStore, SqliteStore):
     conformance(cls(), cls.__name__)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Your own VectorStore interface, two backends and one conformance test? <details><summary>Check your prediction</summary>Your own VectorStore interface, two backends and one conformance test Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, sqlite3</code>
+2. Read: <code>from abc import ABC, abstractmethod</code>
+3. Read: <code>import numpy as np</code>
+4. Read: <code>@abstractmethod</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, sqlite3
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which design pattern puts your own interfaces in front of tools so they can be swapped?</p><pre tabindex="0"><code>class ___Adapter(VectorStore):</code></pre><p class="hint">Hint: One adapter per backend.</p>
 <p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/using-frameworks-without-being-trapped">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

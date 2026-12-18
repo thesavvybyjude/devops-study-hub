@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Counting representations: bag of words and TF-IDF</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Before embeddings, text was counted.</p></div>
 <div class="lead"><p>Before embeddings, text was a <strong>bag of words</strong>: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add <strong>n-grams</strong> (pairs and triples of words) to capture a little order, such as "not good". <strong>TF-IDF</strong> improves raw counts: <strong>term frequency</strong> says how often a word appears in this document, <strong>inverse document frequency</strong> down-weights words that appear in almost every document (like "the"), so rare, informative words stand out. The vectors are <strong>sparse</strong> (mostly zeros) and have one dimension per word, so they are large but cheap to compute.</p>
 <p>These methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent <strong>baseline</strong>: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: "car" and "automobile" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use <code>TfidfVectorizer</code> in scikit-learn, put it in a <code>Pipeline</code> with the classifier to avoid leakage (module 52) and tune <code>ngram_range</code>, <code>min_df</code> and <code>max_features</code>.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Documents:doc|Count words:chart|Weight by rarity:gear|Sparse vectors:check -->
 <!-- say: Documents are split into words. | Words are counted. | TF-IDF down-weights words that appear everywhere. -->
 <!-- ex: 2 -->
-<!-- q: Which scikit-learn class turns documents into TF-IDF vectors? | from sklearn.feature_extraction.text import ___Vectorizer | Tfidf | It combines term frequency and inverse document frequency. --></div>
+<!-- q: Which scikit-learn class turns documents into TF-IDF vectors? | from sklearn.feature_extraction.text import ___Vectorizer | Tfidf | It combines term frequency and inverse document frequency. -->
+
+<!-- simple: Before embeddings, text was counted. -->
+<!-- deep: Bag of words and TF-IDF with sparse vectors. --></div>
 <p>Before embeddings, text was a <strong>bag of words</strong>: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add <strong>n-grams</strong> (pairs and triples of words) to capture a little order, such as "not good". <strong>TF-IDF</strong> improves raw counts: <strong>term frequency</strong> says how often a word appears in this document, <strong>inverse document frequency</strong> down-weights words that appear in almost every document (like "the"), so rare, informative words stand out. The vectors are <strong>sparse</strong> (mostly zeros) and have one dimension per word, so they are large but cheap to compute.</p>
 <p>These methods are fast, need no GPU, are easy to inspect (you can read the words that drive a decision) and are an excellent <strong>baseline</strong>: a TF-IDF plus logistic regression classifier frequently comes within a few points of far heavier models on topic-like tasks. Their weakness is meaning: "car" and "automobile" are different columns, so they share nothing, and word order and context are mostly lost. That gap is exactly what embeddings fill. Use <code>TfidfVectorizer</code> in scikit-learn, put it in a <code>Pipeline</code> with the classifier to avoid leakage (module 52) and tune <code>ngram_range</code>, <code>min_df</code> and <code>max_features</code>.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Bag of words and TF-IDF with sparse vectors.</p></div>
 <p class="flow"><b>The animation shows:</b> Documents → Count words → Weight by rarity → Sparse vectors. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>TF-IDF classifier as a baseline</h3><pre tabindex="0"><code class="language-python">from sklearn.feature_extraction.text import TfidfVectorizer
@@ -71,6 +76,16 @@ print(&quot;words driving 'fraud':&quot;, list(top))
 print(clf.predict([&quot;a suspicious transfer left my account&quot;]))
 </code></pre>
 <p>The sample is tiny and repeated, so the scores are only a demo. Real work needs real, de-duplicated data.</p>
+<p><strong>Predict first.</strong> What is the goal of this example: TF-IDF classifier as a baseline? <details><summary>Check your prediction</summary>TF-IDF classifier as a baseline Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+2. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+3. Read: <code>from sklearn.metrics import classification_report</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from sklearn.feature_extraction.text ___ TfidfVectorizer
+</code></pre>
+<details><summary>Check the blanks</summary><code>import</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which scikit-learn class turns documents into TF-IDF vectors?</p><pre tabindex="0"><code>from sklearn.feature_extraction.text import ___Vectorizer</code></pre><p class="hint">Hint: It combines term frequency and inverse document frequency.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/counting-representations-bag-of-words-and-tf-idf">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

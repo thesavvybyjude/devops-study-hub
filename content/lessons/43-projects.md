@@ -6,6 +6,7 @@ order: 43
 level: intermediate → advanced
 time: 40h
 summary: Turn everything in the course into one proven, documented, secured and monitored application, built in ten staged projects with a "proof it works" check for each, ending in a capstone you can demo in an interview.
+clear: true
 ---
 ## Overview
 Courses teach tools one at a time. Employers hire people who can connect them. This lesson is the bridge: one small application, the **Statusboard** (a web page, an API and a Postgres database that shows whether your services are up), carried through ten projects. Each project adds one layer of the DevOps pipeline: containers, CI, CD, infrastructure as code, Kubernetes, monitoring, security, and finally a production runbook. By the end, the same repository contains a pipeline that goes from a `git push` to a monitored, HTTPS, load-tested deployment.
@@ -15,6 +16,14 @@ Think of it as building a house in stages. Lessons 03 to 25 gave you the bricks,
 After this lesson you will be able to plan a project with a clear definition of done, build it in small tagged steps, document it so a stranger can reproduce it, control cloud cost, and explain what broke and how you fixed it. That last skill is what interviewers actually probe. Free tools are used throughout (Docker, minikube or kind, Jenkins, Prometheus, Grafana, Uptime Kuma, k6, Terraform's Docker provider). Cloud steps are marked with a cost warning and have a free or local alternative.
 
 **Where this fits:** this is the capstone-sized build for the whole DevOps and DevSecOps course. For smaller builds on real machines use module 46, for AI-flavoured projects use module 66, and for interview and CV work use modules 44 and 45.
+
+**You will be able to:**
+- Follow a staged ladder of projects built on one running app.
+- Write a definition of done and a proof line before each project.
+- Keep proof: tags, README, ADRs, cost and teardown discipline.
+- Build security gates, break things on purpose and tell the story.
+
+**Before you start:** You know Git ([Git](#git)), CI/CD ([CI/CD](#cicd)) and basic cloud ([AWS](#aws)).
 
 ## Why it matters
 **Before:** you finish a course and hold ten half-remembered tutorials. Your GitHub shows forked repos, your CV says "familiar with Docker, Jenkins, Kubernetes", and in an interview you cannot say what you built or what went wrong. Skills decay because nothing ties them together.
@@ -43,35 +52,68 @@ flowchart LR
 ### The running project: Statusboard
 One app, reused for every project, so you learn the pipeline instead of a new codebase each time. Statusboard has three tiers: a static web page served by Nginx, a small API (Node and Express, but Python or Go is fine), and Postgres or Mongo for storage. The API exposes `GET /api/health` (returns 200 and checks the database) and `GET/POST /api/services`. Keep the app tiny on purpose. A 200-line app lets you spend your time on the pipeline. The lessons in this course already use Statusboard (Terraform, Ansible) or a task-board variant (Kubernetes security); treat them as the same idea.
 
+<!-- simple: One app is reused across every project so you learn the pipeline, not new code. -->
+<!-- deep: A small Statusboard app carried through the whole ladder. -->
+
 ### Definition of done and the proof line
 Every project gets two things written before you start: a **goal** in one sentence and a **proof** that is a command with an expected output. "Dockerize the app" is vague. "`docker compose up --build` brings up all three containers, and `curl localhost:8080/api/health` returns `{"status":"ok"}`" is testable. If you cannot write the proof, you do not yet understand the goal.
+
+<!-- simple: Write what done means before you start. -->
+<!-- deep: Definition of done plus a one-line proof you can show. -->
 
 ### The staged ladder
 Build in this order, because each stage assumes the previous one works: **1) run it by hand**, **2) containerize**, **3) CI**, **4) CD to a server**, **5) infrastructure as code**, **6) orchestration**, **7) observability**, **8) security hardening**, **9) operations (backups, runbook, incident drill)**, **10) capstone that joins everything**. Skipping ahead is the most common beginner error. Kubernetes on top of an app that does not even run cleanly in Docker Compose just gives you the same bug in a harder place.
 
+<!-- simple: Build in order, because each stage assumes the last. -->
+<!-- deep: A ladder from a repo to containers, pipeline, cloud and Kubernetes. -->
+
 ### Tag every working state
 After each project passes its proof, run `git tag project-NN-name` and push the tag. Tags are free save points: if project 7 breaks the app, `git switch --detach project-06-k8s` returns you to a known good state. They also give an interviewer a clickable timeline. Lesson 06 covers tags and branch protection.
+
+<!-- simple: Tag each working state so you can return to it. -->
+<!-- deep: Git tags per project proof. -->
 
 ### The README is the deliverable
 Code that nobody can run is not a portfolio piece. A good README has: a one-paragraph purpose, an architecture diagram (Mermaid renders on GitHub), prerequisites, exact run commands, the proof commands, a "what broke" section, the cost and teardown steps, and a list of known gaps. Write the "what broke" section while the failure is fresh. It becomes your interview stories.
 
+<!-- simple: Code nobody can run is not a portfolio piece. -->
+<!-- deep: The README is the deliverable: what, how to run, how to verify. -->
+
 ### Decision records instead of memory
 Short Architecture Decision Records (ADRs) capture why you picked something: "Compose, not Kubernetes, for production on one VPS, because 12 requests per second does not need it." Two or three lines each, stored in `docs/adr/`. They show judgment, and judgment is the senior skill. The AXEL runbook is a good model: its main thesis is to scale correctly on one machine before scaling out, and it states what the operator owns and does not own.
+
+<!-- simple: Short records explain why you chose something. -->
+<!-- deep: ADRs capture decisions and alternatives. -->
 
 ### Cost and teardown discipline
 Cloud projects teach the most and bill the most. Set a billing alarm before you create anything. Tag every resource with `project=statusboard`. Write the teardown command in the README **before** you apply, and run it the same day. The usual surprises: a NAT gateway billed hourly, an Application Load Balancer, an RDS instance, EBS volumes left after the instance is deleted, and Kubernetes clusters (EKS control planes cost money even idle). When money is the blocker, use Oracle Cloud Always Free or a cheap VPS, DuckDNS for a free domain name, and run everything else locally.
 
+<!-- simple: Cloud projects teach the most and cost the most. -->
+<!-- deep: Billing alerts and a teardown checklist. -->
+
 ### Security is built in, not added at the end
 Each project has a security task attached (listed in the table below), so that by project 8 you are mostly reviewing, not retrofitting. The pattern from the course's incident labs is worth memorising: a pipeline can be green, pods Running and monitoring healthy while a hidden flaw sits there (SSH open to the world, a scanner that exits 0, a cluster-admin service account). "It works" and "it is secure" are separate claims, and each needs its own proof.
+
+<!-- simple: Each project has a security task. -->
+<!-- deep: Security built in, not added at the end. -->
 
 ### Gates that block, not reports that nobody reads
 A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example, HIGH and CRITICAL image vulnerabilities, any detected secret, a failed quality gate). Prove it once by feeding it something bad on purpose. Commit a fake key, add a vulnerable base image, and watch the build go red. Then fix it.
 
+<!-- simple: A scanner that always passes is a report, not a control. -->
+<!-- deep: Gates that return a non-zero exit code and block. -->
+
 ### Break it on purpose
 A system you have never seen fail is a system you do not understand. At the end of each project, add one controlled failure: stop the backend, delete a pod, fill a disk, push a bad release. Watch the monitoring, then recover. This is also how you collect the incident stories for interviews, and it connects to the SRE lesson (20).
 
+<!-- simple: A system you have never seen fail is one you do not understand. -->
+<!-- deep: Break it on purpose and write what you saw. -->
+
 ### Telling the story
 A project is a story with a shape: the problem, the design with its trade-offs, one thing that broke, the fix, the result in numbers, and what you would do next. Numbers beat adjectives: "image shrank from 1.1 GB to 140 MB", "deploy went from 20 minutes by hand to 4 minutes unattended", "thresholds held at 15 virtual users with p95 under 300 ms". Prepare a two-minute version and a ten-minute version.
+
+<!-- simple: A project is a story: problem, design, result. -->
+<!-- deep: Short case studies with evidence. -->
 
 ## Commands and examples
 ### Scaffold the repository
@@ -85,6 +127,20 @@ printf 'PORT=5000\nDB_URL=postgres://user:CHANGE_ME@db:5432/status\n' > .env.exa
 git add . && git commit -m "chore: scaffold repo"
 git tag project-00-scaffold            # first save point
 ```
+
+**Predict first.** What is the goal of this example: Scaffold the repository? <details><summary>Check your prediction</summary>One monorepo keeps the whole story together. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p statusboard/{app/{server,web},ops/{compose,k8s,terraform,a...</code>
+2. Read: <code>cd statusboard</code>
+3. Read: <code>git init -b main                       # modern default branch name</code>
+4. Read: <code>printf &#x27;node_modules/\n.env\n*.tfstate*\n.terraform/\n*.pem\n&#x27; &gt; .g...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git init -b ___                       # modern default branch name
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
 
 ### README skeleton with a proof section
 Fill this in as you go, not at the end. Mermaid code blocks render natively on GitHub.
@@ -106,6 +162,20 @@ One-line purpose. Live demo: https://status.example.duckdns.org
 ## Known gaps
 - Honest list.
 ```
+
+**Predict first.** What is the goal of this example: README skeleton with a proof section? <details><summary>Check your prediction</summary>Fill this in as you go, not at the end. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>One-line purpose. Live demo: https://status.example.duckdns.org</code>
+2. Read: <code>(mermaid diagram here)</code>
+3. Read: <code>docker compose up --build</code>
+4. Read: <code>curl -fsS localhost:8080/api/health   # expect {&quot;status&quot;:&quot;ok&quot;}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+(mermaid ___ here)
+```
+<details><summary>Check the blanks</summary><code>diagram</code></details>
 
 ### Project 1: Compose stack with healthchecks
 Start order matters: the API must wait until the database is healthy, not just started.
@@ -145,6 +215,20 @@ volumes:
   dbdata:
 ```
 
+**Predict first.** What is the goal of this example: Project 1: Compose stack with healthchecks? <details><summary>Check your prediction</summary>Start order matters: the API must wait until the database is healthy, not just started. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: postgres:16-alpine</code>
+2. Read: <code>POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret from a file, ...</code>
+3. Read: <code>POSTGRES_DB: status</code>
+4. Read: <code>secrets: [db_pw]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+POSTGRES_PASSWORD_FILE: /run/secrets/db_pw   # secret ___ a file, not plain env
+```
+<details><summary>Check the blanks</summary><code>from</code></details>
+
 ### Multi-stage, non-root Dockerfile
 Build tools stay in the first stage; only the artifact and a non-root user ship. See lessons 07 and 08.
 ```dockerfile
@@ -166,6 +250,20 @@ USER node
 EXPOSE 5000
 CMD ["node", "server.js"]
 ```
+
+**Predict first.** What is the goal of this example: Multi-stage, non-root Dockerfile? <details><summary>Check your prediction</summary>Build tools stay in the first stage; only the artifact and a non-root user ship. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>FROM node:22-alpine AS build</code>
+2. Read: <code>WORKDIR /app</code>
+3. Read: <code>COPY package*.json ./</code>
+4. Read: <code>RUN npm ci                         # exact versions from the lockfile</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+FROM node:22-alpine AS ___
+```
+<details><summary>Check the blanks</summary><code>build</code></details>
 
 ### Project 2: A CI workflow that gates the merge
 Runs on every pull request. Pin actions to a major version at least (a commit SHA is stricter).
@@ -199,6 +297,20 @@ jobs:
 ```
 Then make `test` and `secrets` required checks under **Settings > Branches > Branch protection** so a red PR shows "Merging is blocked".
 
+**Predict first.** What is the goal of this example: Project 2: A CI workflow that gates the merge? <details><summary>Check your prediction</summary>Runs on every pull request. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>push: { branches: [main] }</code>
+2. Read: <code>contents: read                  # least privilege for the default t...</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read                  # ___ privilege for the default token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Project 3: Build, scan and push an image with a real gate
 `exit-code: "1"` is what turns the scanner from a report into a control.
 ```yaml
@@ -228,6 +340,20 @@ jobs:
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 ```
 
+**Predict first.** What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary>`exit-code: &quot;1&quot;` is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: image</code>
+2. Read: <code>on: { push: { branches: [main] } }</code>
+3. Read: <code>permissions: { contents: read, packages: write }   # packages:write...</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+load: true                              # ___ the image local so we can scan it first
+```
+<details><summary>Check the blanks</summary><code>keep</code></details>
+
 ### Project 4: Deploy over SSH with a restricted key
 A first CD step before GitOps. The key lives in GitHub secrets and is allowed to do only this one job.
 ```yaml
@@ -249,6 +375,20 @@ A first CD step before GitOps. The key lives in GitHub secrets and is allowed to
             "cd /opt/statusboard && TAG=${{ github.sha }} docker compose pull && TAG=${{ github.sha }} docker compose up -d"
 ```
 
+**Predict first.** What is the goal of this example: Project 4: Deploy over SSH with a restricted key? <details><summary>Check your prediction</summary>A first CD step before GitOps. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>needs: build</code>
+2. Read: <code>runs-on: ubuntu-latest</code>
+3. Read: <code>environment: production                       # lets you require a ...</code>
+4. Read: <code>- name: Prepare key</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+environment: production                       # ___ you require a manual approval
+```
+<details><summary>Check the blanks</summary><code>lets</code></details>
+
 ### Project 4b: A Jenkinsfile with the same stages
 Do this once to see the same ideas in a second tool (lesson 10). Run Jenkins in Docker, not on your laptop's host.
 ```groovy
@@ -265,6 +405,20 @@ pipeline {
   post { failure { echo 'Notify the team here (email or chat webhook)' } }
 }
 ```
+
+**Predict first.** What is the goal of this example: Project 4b: A Jenkinsfile with the same stages? <details><summary>Check your prediction</summary>Do this once to see the same ideas in a second tool (lesson 10). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>agent any</code>
+2. Read: <code>options { buildDiscarder(logRotator(numToKeepStr: &#x27;5&#x27;)) }   // keep...</code>
+3. Read: <code>stage(&#x27;Checkout&#x27;) { steps { checkout scm } }</code>
+4. Read: <code>stage(&#x27;Test&#x27;)     { steps { dir(&#x27;app/server&#x27;) { sh &#x27;npm ci &amp;&amp; npm t...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+___ any
+```
+<details><summary>Check the blanks</summary><code>agent</code></details>
 
 ### Project 5: Terraform with the Docker provider (free) or a VPS
 Practise the workflow locally before paying for a cloud (lesson 15).
@@ -300,6 +454,20 @@ terraform apply tfplan
 terraform destroy                    # teardown, always
 ```
 
+**Predict first.** What is the goal of this example: Project 5: Terraform with the Docker provider (free) or a VPS? <details><summary>Check your prediction</summary>Practise the workflow locally before paying for a cloud (lesson 15). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }</code>
+2. Read: <code>provider &quot;docker&quot; {}</code>
+3. Read: <code>type    = string</code>
+4. Read: <code>default = &quot;dev&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+type    = ___
+```
+<details><summary>Check the blanks</summary><code>string</code></details>
+
 ### Project 5b: Ansible bootstrap that is safe to re-run
 The second run must show zero changes. That is the idempotency proof (lesson 16).
 ```yaml
@@ -325,6 +493,20 @@ The second run must show zero changes. That is the idempotency proof (lesson 16)
       ansible.builtin.service: { name: ssh, state: restarted }
 ```
 Copy your public key to the `deploy` user **before** disabling password login, or you lock yourself out.
+
+**Predict first.** What is the goal of this example: Project 5b: Ansible bootstrap that is safe to re-run? <details><summary>Check your prediction</summary>The second run must show zero changes. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- hosts: prod</code>
+2. Read: <code>become: true</code>
+3. Read: <code>- name: Create deploy user</code>
+4. Read: <code>ansible.builtin.user: { name: deploy, shell: /bin/bash, groups: doc...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- name: Create ___ user
+```
+<details><summary>Check the blanks</summary><code>deploy</code></details>
 
 ### Project 6: Kubernetes with config split out and a default-deny policy
 Run on minikube or kind (lessons 17 and 18). Start with deny-all, then allow only what the app needs.
@@ -354,6 +536,20 @@ kubectl apply -f ops/k8s/
 kubectl -n statusboard get pods,svc
 ```
 
+**Predict first.** What is the goal of this example: Project 6: Kubernetes with config split out and a default-deny policy? <details><summary>Check your prediction</summary>Run on minikube or kind (lessons 17 and 18). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: NetworkPolicy</code>
+3. Read: <code>metadata: { name: default-deny, namespace: statusboard }</code>
+4. Read: <code>podSelector: {}                        # every pod in the namespace</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+policyTypes: [Ingress, ___]         # nothing in or out until allowed
+```
+<details><summary>Check the blanks</summary><code>Egress</code></details>
+
 ### Project 6b: Argo CD application (GitOps pull model)
 Git holds the desired state and a controller in the cluster pulls it. If someone edits the cluster by hand, Argo reverts it (lesson 12).
 ```yaml
@@ -370,6 +566,20 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }    # remove deleted objects, undo manual drift
 ```
+
+**Predict first.** What is the goal of this example: Project 6b: Argo CD application (GitOps pull model)? <details><summary>Check your prediction</summary>Git holds the desired state and a controller in the cluster pulls it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: argoproj.io/v1alpha1</code>
+2. Read: <code>kind: Application</code>
+3. Read: <code>metadata: { name: statusboard, namespace: argocd }</code>
+4. Read: <code>project: default</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+repoURL: https://github.com/<you>/statusboard-___.git   # a separate manifests repo is cleaner
+```
+<details><summary>Check the blanks</summary><code>manifests</code></details>
 
 ### Project 7: Prometheus alert and a k6 load test
 Know it is down before a user tells you, and know how much load it takes (lesson 19).
@@ -399,6 +609,20 @@ export default function () {
 }
 ```
 
+**Predict first.** What is the goal of this example: Project 7: Prometheus alert and a k6 load test? <details><summary>Check your prediction</summary>Know it is down before a user tells you, and know how much load it takes (lesson 19). Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- name: statusboard</code>
+2. Read: <code>- alert: ApiDown</code>
+3. Read: <code>expr: probe_success{job=&quot;blackbox-api&quot;} == 0</code>
+4. Read: <code>for: 2m                              # avoid paging on a single blip</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+for: 2m                              # avoid ___ on a single blip
+```
+<details><summary>Check the blanks</summary><code>paging</code></details>
+
 ### Project 8: Backup and a real restore test
 A backup you have never restored is a hope, not a backup. Write down your RPO (how much data you can lose) and RTO (how long recovery may take).
 ```bash
@@ -416,6 +640,20 @@ docker rm -f restore-test
 ```
 Copy backups off the server too (another machine or object storage). A backup on the same disk dies with the disk.
 
+**Predict first.** What is the goal of this example: Project 8: Backup and a real restore test? <details><summary>Check your prediction</summary>A backup you have never restored is a hope, not a backup. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>set -euo pipefail                                    # stop on erro...</code>
+2. Read: <code>STAMP=$(date +%F-%H%M)</code>
+3. Read: <code>docker compose exec -T db pg_dump -U postgres status | gzip &gt; &quot;/bac...</code>
+4. Read: <code>find /backups -name &#x27;status-*.sql.gz&#x27; -mtime +14 -delete       # ke...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+set -euo pipefail                                    # ___ on error, unset var, pipe failure
+```
+<details><summary>Check the blanks</summary><code>stop</code></details>
+
 ### A single verify script for every proof line
 One command that runs all the proofs. Run it after every change, and in CI against a staging copy.
 ```bash
@@ -432,6 +670,20 @@ check "no env file tracked in git"   "[ -z \"\$(git ls-files | grep -E '(^|/)\\.
 exit $fail
 ```
 
+**Predict first.** What is the goal of this example: A single verify script for every proof line? <details><summary>Check your prediction</summary>One command that runs all the proofs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>BASE=&quot;${BASE:-http://localhost:8080}&quot;; fail=0</code>
+2. Read: <code>check() { if eval &quot;$2&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;PASS  $1&quot;; else ...</code>
+3. Read: <code>check &quot;health endpoint returns ok&quot;   &quot;curl -fsS $BASE/api/health | ...</code>
+4. Read: <code>check &quot;web page loads&quot;               &quot;curl -fsS $BASE/ | grep -qi &#x27;...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+exit $___
+```
+<details><summary>Check the blanks</summary><code>fail</code></details>
+
 ### Cost control and teardown on AWS
 Run before you create resources, and again after you destroy them.
 ```bash
@@ -443,6 +695,20 @@ aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=stat
 aws ec2 describe-volumes --filters Name=status,Values=available --query 'Volumes[].VolumeId'   # orphaned disks that still bill
 ```
 
+**Predict first.** What is the goal of this example: Cost control and teardown on AWS? <details><summary>Check your prediction</summary>Run before you create resources, and again after you destroy them. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>aws budgets describe-budgets --account-id &quot;$(aws sts get-caller-ide...</code>
+2. Read: <code>terraform destroy -auto-approve                     # tear down wha...</code>
+3. Read: <code>aws resourcegroupstaggingapi get-resources --tag-filters Key=projec...</code>
+4. Read: <code>aws ec2 describe-volumes --filters Name=status,Values=available --q...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___ -auto-approve                     # tear down what Terraform created
+```
+<details><summary>Check the blanks</summary><code>destroy</code></details>
+
 ### An ADR in five lines
 Keep decisions short and dated so you can defend them later.
 ```markdown
@@ -453,6 +719,20 @@ Decision: Compose plus Caddy plus systemd, not Kubernetes.
 Consequences: simple to run; no autoscaling; revisit if traffic grows 10 times.
 ```
 
+**Predict first.** What is the goal of this example: An ADR in five lines? <details><summary>Check your prediction</summary>Keep decisions short and dated so you can defend them later. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Date: 2026-12-05. Status: accepted.</code>
+2. Read: <code>Context: about 12 requests per second, one operator, a small budget.</code>
+3. Read: <code>Decision: Compose plus Caddy plus systemd, not Kubernetes.</code>
+4. Read: <code>Consequences: simple to run; no autoscaling; revisit if traffic gro...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Context: about 12 ___ per second, one operator, a small budget.
+```
+<details><summary>Check the blanks</summary><code>requests</code></details>
+
 ### Tag, push, and view the timeline
 Tags make your history demo-able.
 ```bash
@@ -462,6 +742,20 @@ git log --oneline --decorate --graph -15      # shows the tags along the history
 git switch --detach project-02-docker         # time travel to a known good state
 git switch main                               # and back
 ```
+
+**Predict first.** What is the goal of this example: Tag, push, and view the timeline? <details><summary>Check your prediction</summary>Tags make your history demo-able. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>git tag -a project-03-ci -m &quot;CI green, secret scan blocks, branch p...</code>
+2. Read: <code>git push origin project-03-ci</code>
+3. Read: <code>git log --oneline --decorate --graph -15      # shows the tags alon...</code>
+4. Read: <code>git switch --detach project-02-docker         # time travel to a kn...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git push ___ project-03-ci
+```
+<details><summary>Check the blanks</summary><code>origin</code></details>
 
 ## Try it
 ### Lab 1: Containerize Statusboard and prove it
@@ -688,6 +982,27 @@ Goal: assemble projects 1 to 9 into one pipeline and document it as if for a hir
 - [ ] Keep one environment running for future demos
 
 > Cost control is a habit set before creating resources; leftovers such as unattached volumes and idle load balancers keep billing.
+
+### Recall (Git): what does a tag mark?
+- [x] A specific commit
+- [ ] A server
+- [ ] A password
+- [ ] A branch merge
+> Tags name commits.
+
+### Recall (CI/CD): what makes a gate a gate?
+- [x] It can fail the build
+- [ ] It is pretty
+- [ ] It is slow
+- [ ] It is optional
+> Gates block.
+
+### Recall (DevSecOps): what is shift left?
+- [x] Checking security earlier
+- [ ] Deleting tests
+- [ ] Moving servers
+- [ ] Logging less
+> Earlier is cheaper.
 
 ## Cheat sheet
 | Command / term | What it does |

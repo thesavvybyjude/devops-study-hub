@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">43. Projects &amp; Capstones</a></nav>
 <article><h1>The staged ladder</h1>
 <p class="meta">Module 43 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Build in this order, because each stage assumes the previous one works: <strong>1) run it by hand</strong>, <strong>2) containerize</strong>, <strong>3) CI</strong>, <strong>4) CD to a server</strong>, <strong>5) infrastructure as code</strong>, <strong>6) orchestration</strong>, <strong>7) observability</strong>, <strong>8) security hardening</strong>, <strong>9) operations (backups, runbook, incident drill)</strong>, <strong>10) capstone that joins everything</strong>. Skipping ahead is the most common beginner error. Kubernetes on top of an app that does not even run cleanly in Docker Compose just gives you the same bug in a harder place.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Build in order, because each stage assumes the last.</p></div>
+<div class="lead"><p>Build in this order, because each stage assumes the previous one works: <strong>1) run it by hand</strong>, <strong>2) containerize</strong>, <strong>3) CI</strong>, <strong>4) CD to a server</strong>, <strong>5) infrastructure as code</strong>, <strong>6) orchestration</strong>, <strong>7) observability</strong>, <strong>8) security hardening</strong>, <strong>9) operations (backups, runbook, incident drill)</strong>, <strong>10) capstone that joins everything</strong>. Skipping ahead is the most common beginner error. Kubernetes on top of an app that does not even run cleanly in Docker Compose just gives you the same bug in a harder place.</p>
+<!-- simple: Build in order, because each stage assumes the last. -->
+<!-- deep: A ladder from a repo to containers, pipeline, cloud and Kubernetes. --></div>
 <p>Learning to swim goes in stages: shallow end, deep end, open water. Nobody starts in the sea. The staged ladder works the same way for DevOps, and each rung assumes the one below it holds your weight.</p>
 <p>The order is: 1) run the app by hand, 2) containerize it, 3) add CI, 4) deploy to a server, 5) describe the infrastructure as code, 6) orchestrate with Kubernetes, 7) add observability, 8) harden security, 9) practise operations such as backups and a runbook, and 10) join everything in a capstone.</p>
 <p>Running it by hand comes first because you learn its ports, config and build steps. Automating something you do not understand only hides the failure inside a pipeline.</p>
@@ -67,6 +70,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>A ladder from a repo to containers, pipeline, cloud and Kubernetes.</p></div>
 <p class="flow"><b>The animation shows:</b> Run by hand → Containers → CI and CD → Kubernetes → Capstone. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 4: Deploy over SSH with a restricted key</h3><p>A first CD step before GitOps. The key lives in GitHub secrets and is allowed to do only this one job.</p>
@@ -87,6 +91,16 @@
           ssh deploy@&quot;${{ secrets.HOST }}&quot; \
             &quot;cd /opt/statusboard &amp;&amp; TAG=${{ github.sha }} docker compose pull &amp;&amp; TAG=${{ github.sha }} docker compose up -d&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 4: Deploy over SSH with a restricted key? <details><summary>Check your prediction</summary>A first CD step before GitOps. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>needs: build</code>
+2. Read: <code>runs-on: ubuntu-latest</code>
+3. Read: <code>environment: production                       # lets you require a ...</code>
+4. Read: <code>- name: Prepare key</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">environment: production                       # ___ you require a manual approval
+</code></pre>
+<details><summary>Check the blanks</summary><code>lets</code></details>
 <h3>Project 4b: A Jenkinsfile with the same stages</h3><p>Do this once to see the same ideas in a second tool (lesson 10). Run Jenkins in Docker, not on your laptop's host.</p>
 <pre tabindex="0"><code class="language-groovy">pipeline {
   agent any
@@ -101,6 +115,16 @@
   post { failure { echo 'Notify the team here (email or chat webhook)' } }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 4b: A Jenkinsfile with the same stages? <details><summary>Check your prediction</summary>Do this once to see the same ideas in a second tool (lesson 10). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>agent any</code>
+2. Read: <code>options { buildDiscarder(logRotator(numToKeepStr: &#x27;5&#x27;)) }   // keep...</code>
+3. Read: <code>stage(&#x27;Checkout&#x27;) { steps { checkout scm } }</code>
+4. Read: <code>stage(&#x27;Test&#x27;)     { steps { dir(&#x27;app/server&#x27;) { sh &#x27;npm ci &amp;&amp; npm t...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">___ any
+</code></pre>
+<details><summary>Check the blanks</summary><code>agent</code></details>
 <h3>Project 5: Terraform with the Docker provider (free) or a VPS</h3><p>Practise the workflow locally before paying for a cloud (lesson 15).</p>
 <pre tabindex="0"><code class="language-hcl"># ops/terraform/main.tf
 terraform {
@@ -131,6 +155,16 @@ terraform plan -out=tfplan           # read the plan; this is the review step
 terraform apply tfplan
 terraform destroy                    # teardown, always
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 5: Terraform with the Docker provider (free) or a VPS? <details><summary>Check your prediction</summary>Practise the workflow locally before paying for a cloud (lesson 15). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker = { source = &quot;kreuzwerker/docker&quot;, version = &quot;~&gt; 3.0&quot; }</code>
+2. Read: <code>provider &quot;docker&quot; {}</code>
+3. Read: <code>type    = string</code>
+4. Read: <code>default = &quot;dev&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">type    = ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>string</code></details>
 <h3>Project 6: Kubernetes with config split out and a default-deny policy</h3><p>Run on minikube or kind (lessons 17 and 18). Start with deny-all, then allow only what the app needs.</p>
 <pre tabindex="0"><code class="language-yaml"># ops/k8s/netpol.yml
 apiVersion: networking.k8s.io/v1
@@ -155,6 +189,16 @@ kubectl create ns statusboard
 kubectl apply -f ops/k8s/
 kubectl -n statusboard get pods,svc
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 6: Kubernetes with config split out and a default-deny policy? <details><summary>Check your prediction</summary>Run on minikube or kind (lessons 17 and 18). Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: networking.k8s.io/v1</code>
+2. Read: <code>kind: NetworkPolicy</code>
+3. Read: <code>metadata: { name: default-deny, namespace: statusboard }</code>
+4. Read: <code>podSelector: {}                        # every pod in the namespace</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">policyTypes: [Ingress, ___]         # nothing in or out until allowed
+</code></pre>
+<details><summary>Check the blanks</summary><code>Egress</code></details>
 <h3>Project 6b: Argo CD application (GitOps pull model)</h3><p>Git holds the desired state and a controller in the cluster pulls it. If someone edits the cluster by hand, Argo reverts it (lesson 12).</p>
 <pre tabindex="0"><code class="language-yaml">apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -169,6 +213,16 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }    # remove deleted objects, undo manual drift
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 6b: Argo CD application (GitOps pull model)? <details><summary>Check your prediction</summary>Git holds the desired state and a controller in the cluster pulls it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: argoproj.io/v1alpha1</code>
+2. Read: <code>kind: Application</code>
+3. Read: <code>metadata: { name: statusboard, namespace: argocd }</code>
+4. Read: <code>project: default</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">repoURL: https://github.com/&lt;you&gt;/statusboard-___.git   # a separate manifests repo is cleaner
+</code></pre>
+<details><summary>Check the blanks</summary><code>manifests</code></details>
 <h2>Try it</h2><p>Write the ten rungs on a sheet and mark which ones you have already done by hand. Circle the next one and write its proof line.</p>
 <h2>Exercise</h2><p>Fill in the Compose key that makes a service wait until its dependency is healthy.</p><pre tabindex="0"><code>depends_on:
   db: { condition: ___ }</code></pre><p class="hint">Hint: It names the state a container reaches after its healthcheck passes.</p>

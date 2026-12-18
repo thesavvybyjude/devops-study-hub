@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>The LSM read path, Bloom filters and tombstones</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>LSM reads pay for fast writes.</p></div>
 <div class="lead"><p>Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (<strong>SSTables</strong>), so a naive read checks each file, newest first. A <strong>Bloom filter</strong> per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.</p>
 <p>Deletes are writes too. Removing a key writes a <strong>tombstone</strong> marker that shadows older values, and the space is reclaimed only when <strong>compaction</strong> merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Lookup a key:users|Memtable:db|Bloom filter per file:shield|Read only maybe-files:server|Compaction merges files:gear -->
 <!-- say: A read may have to check several sorted files. | A Bloom filter skips files that cannot contain the key. | A delete is a tombstone that hides older values. | Compaction merges files and drops dead data. -->
 <!-- ex: 16 -->
-<!-- q: Can a Bloom filter wrongly say a key is absent when it is present? | False negatives: ___ | never | It only errs by saying maybe. --></div>
+<!-- q: Can a Bloom filter wrongly say a key is absent when it is present? | False negatives: ___ | never | It only errs by saying maybe. -->
+
+<!-- simple: LSM reads pay for fast writes. -->
+<!-- deep: Bloom filters, tombstones and read amplification. --></div>
 <p>Stage 2 showed why an LSM tree writes fast. The cost moves to reads: a key might be in the memtable or in any of several sorted files (<strong>SSTables</strong>), so a naive read checks each file, newest first. A <strong>Bloom filter</strong> per file makes that cheap. It is a small bit array that can say "definitely not here" or "maybe here"; a "no" skips the file with no disk read, and a "maybe" is occasionally wrong (a false positive) but never causes a missing key.</p>
 <p>Deletes are writes too. Removing a key writes a <strong>tombstone</strong> marker that shadows older values, and the space is reclaimed only when <strong>compaction</strong> merges files and can drop keys that no newer file contradicts. Sizing matters: a filter with too few bits per key has many false positives and stops helping. In the example, 500 lookups of absent keys cost 29 file reads with filters against 4,000 without, and compaction leaves one file holding the 399 live keys.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Bloom filters, tombstones and read amplification.</p></div>
 <p class="flow"><b>The animation shows:</b> Lookup a key → Memtable → Bloom filter per file → Read only maybe-files → Compaction merges files. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An LSM read path with Bloom filters, tombstones and compaction</h3><p>Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Save it as <code>bloom_lsm.py</code>.</p>
@@ -109,6 +114,16 @@ assert len(db.segs) == 1 and db.get(&quot;user3&quot;) is None and db.get(&quot;
 print(&quot;after compaction:&quot;, len(db.segs), &quot;segment,&quot;, len(db.segs[0].data), &quot;live keys&quot;)
 assert len(db.segs[0].data) == 399                          # 400 keys minus the deleted user3
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An LSM read path with Bloom filters, tombstones and compaction? <details><summary>Check your prediction</summary>Counts segment reads for absent keys with and without Bloom filters and shows compaction dropping deleted keys. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A tiny LSM store: a memtable, sorted immutable segments, tombsto...</code>
+2. Read: <code>and a Bloom filter that lets a read skip segments that cannot conta...</code>
+3. Read: <code>import hashlib, math</code>
+4. Read: <code>self.m = max(8, int(-n * math.log(fp) / math.log(2) ** 2))      # b...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;A tiny LSM store: a ___, sorted immutable segments, tombstones for deletes,
+</code></pre>
+<details><summary>Check the blanks</summary><code>memtable</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Can a Bloom filter wrongly say a key is absent when it is present?</p><pre tabindex="0"><code>False negatives: ___</code></pre><p class="hint">Hint: It only errs by saying maybe.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/the-lsm-read-path-bloom-filters-and-tombstones">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

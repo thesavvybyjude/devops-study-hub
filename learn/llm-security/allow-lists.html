@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Tool allow-lists and human approval (LLM06 Excessive Agency)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Give the model few tools, and ask a human before risky ones.</p></div>
 <div class="lead"><p><strong>Excessive agency</strong> means the system has more functionality, permissions or autonomy than its job needs. The OWASP framing splits it into three: too many tools (functionality), tools with too much power (permissions), and too little oversight (autonomy). The fix mirrors least privilege everywhere else in DevOps.</p>
-<p>Start from zero tools and add the minimum. Each tool has a fixed name, a strict argument schema, and a <strong>risk class</strong>: read tools run directly, write tools become <strong>proposals</strong> that a human approves in a channel the model cannot reach. The model never approves its own proposal. Add step limits, timeouts and a kill switch. Prefer narrow tools (<code>restart_deployment name</code>) over open ones (<code>run_shell command</code>).</p></div>
+<p>Start from zero tools and add the minimum. Each tool has a fixed name, a strict argument schema, and a <strong>risk class</strong>: read tools run directly, write tools become <strong>proposals</strong> that a human approves in a channel the model cannot reach. The model never approves its own proposal. Add step limits, timeouts and a kill switch. Prefer narrow tools (<code>restart_deployment name</code>) over open ones (<code>run_shell command</code>).</p>
+<!-- simple: Give the model few tools, and ask a human before risky ones. -->
+<!-- deep: Tool allow-lists, scoped credentials and approval steps (LLM06). --></div>
 <p>Think of a hotel key card. A guest card opens the room, the gym and the lift, nothing else. It does not open the kitchen, and it cannot be talked into opening it.</p>
 <p>Excessive agency means your LLM system has more tools, more permission or more freedom than its job needs. Fix it like any least-privilege problem. Start with zero tools and add only what the job requires.</p>
 <p>An <strong>allow-list</strong> is a fixed table of tool names. For each one you store the exact argument names and types, and a <strong>risk class</strong>. Anything not on the list is denied. Check ids with strict patterns, so a malformed value fails before it reaches a real system. Prefer narrow tools like restart one named deployment over open ones like run any shell command.</p>
 <p>Read tools may run directly. Write tools become <strong>proposals</strong>: the model can only drop a request in a queue, and a human approves it in a separate place the model cannot call. The model never approves its own proposal. Add step limits, timeouts and a kill switch, and write every decision to an audit log.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Tool allow-lists, scoped credentials and approval steps (LLM06).</p></div>
 <p class="flow"><b>The animation shows:</b> LLM → Allow-list → Read tool → Proposal queue → Human → Write tool. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Tool allow-list with argument validation</h3><p>Every tool call the model proposes goes through this one function. Unknown tool, wrong arguments or a bad id means denial, never a guess.</p>
@@ -75,6 +79,16 @@ def dispatch(call: dict, user: str, approved: bool = False):
         raise NeedsApproval(f&quot;{name} {args} for {user}&quot;)
     return _impl(name, args)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Tool allow-list with argument validation? <details><summary>Check your prediction</summary>Every tool call the model proposes goes through this one function. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re</code>
+2. Read: <code>class Denied(Exception): ...</code>
+3. Read: <code>class NeedsApproval(Exception): ...</code>
+4. Read: <code>ORDER_RE = re.compile(r&quot;^ORD-\d{4,8}$&quot;)           # strict id format</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">class ___(Exception): ...
+</code></pre>
+<details><summary>Check the blanks</summary><code>Denied</code></details>
 <h3>Propose, approve, execute (human approval gate)</h3><p>The model side can only create a proposal file. A separate command that a person runs does the approving, so the model has no path to approve its own request.</p>
 <pre tabindex="0"><code class="language-python"># app/approval.py
 import json, pathlib, time, uuid
@@ -101,6 +115,16 @@ if __name__ == &quot;__main__&quot;:                            # run by a human
             p[&quot;status&quot;] = &quot;rejected&quot;
         f.write_text(json.dumps(p))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Propose, approve, execute (human approval gate)? <details><summary>Check your prediction</summary>The model side can only create a proposal file. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, pathlib, time, uuid</code>
+2. Read: <code>QUEUE = pathlib.Path(&quot;proposals&quot;); QUEUE.mkdir(exist_ok=True)</code>
+3. Read: <code>pid = uuid.uuid4().hex[:8]</code>
+4. Read: <code>{&quot;id&quot;: pid, &quot;user&quot;: user, &quot;call&quot;: call, &quot;at&quot;: time.time(), &quot;status&quot;...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, pathlib, time, uuid
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Call dispatch with an unknown tool name and then with issue_refund. You should see Denied for the first and NeedsApproval for the second, and the ledger should stay empty.</p>
 <h2>Exercise</h2><p>Fill in the exception the gate raises for a write call without approval.</p><pre tabindex="0"><code>if spec[&quot;risk&quot;] == &quot;write&quot; and not approved:
     raise ___(f&quot;{name} {args}&quot;)</code></pre><p class="hint">Hint: It is one of the two custom exception classes defined at the top of tools.py.</p>

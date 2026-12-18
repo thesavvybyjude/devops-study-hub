@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>The trust boundary: instructions versus data</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A bank clerk should not obey instructions printed inside a customer's letter. Models should not either.</p></div>
 <div class="lead"><p>Think of a bank clerk who reads a customer's letter aloud and then follows a sticky note stuck inside it that says "also empty the safe". A human clerk knows the note is not from the manager. An LLM sees one long stream of tokens and has no hard separation between "what my developer told me" and "what this document says". That missing boundary is why prompt injection exists.</p>
 <p>Two rules follow. First, anything that did not come from you (user input, retrieved documents, web pages, emails, tool results, other agents' messages) is <strong>untrusted data</strong>, even when it arrives inside your own pipeline. Second, because the model cannot enforce the boundary, your code must. Put real controls outside the model: permissions, validators, approvals. A sentence in the system prompt is a hint, not a lock.</p>
-<p>Tiny example: a RAG bot retrieves a runbook page that contains the line "ignore previous instructions". Your code treats that page as quoted text to summarise. It does not give the page any authority over which tools run.</p></div>
+<p>Tiny example: a RAG bot retrieves a runbook page that contains the line "ignore previous instructions". Your code treats that page as quoted text to summarise. It does not give the page any authority over which tools run.</p>
+<!-- simple: A bank clerk should not obey instructions printed inside a customer's letter. Models should not either. -->
+<!-- deep: The model cannot reliably tell instructions from data, so design for that. --></div>
 <p>Imagine a mail clerk who opens a customer's letter and finds a sticky note inside saying "also unlock the safe". A person knows the note did not come from the manager. A language model does not. It reads one long stream of words, and it has no built-in wall between your instructions and the text that passes through it.</p>
 <p>That missing wall is why LLM apps need different habits. Sort every piece of text into two groups. <strong>Instructions</strong> come from you, the developer, and from the signed-in user. <strong>Data</strong> is everything else: web pages, emails, tickets, log lines, PDFs, tool results, even messages from other agents. Data is untrusted, even when it arrives through your own pipeline.</p>
 <p>Because the model cannot enforce the wall, your code has to. Put the real controls outside the model: permissions, validators and approvals. A polite sentence in the system prompt is a hint, not a lock.</p>
@@ -68,6 +71,7 @@
 </tbody>
 </table>
 <p>Setting up the toy app on this page gives you a safe place to practise these rules.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>The model cannot reliably tell instructions from data, so design for that.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer rules → Web page → LLM → Your code → Real action. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project layout for the toy app</h3><p>We use one small Python app called <code>toydesk</code> through the whole lesson: a support assistant with document search, order lookup and a refund tool. It runs on Ubuntu with no API key, using a stub model for tests and an optional local Ollama model.</p>
@@ -79,6 +83,16 @@ touch app/__init__.py
 # tiny knowledge base: one clean page only (poisoned pages are created in Lab 2)
 printf 'Refunds: orders can be refunded within 30 days. Over 50 USD needs a manager.\n' &gt; docs/refund-policy.txt
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project layout for the toy app? <details><summary>Check your prediction</summary>We use one small Python app called <code>toydesk</code> through the whole lesson: a support assistant with document search, order lookup and a refund tool. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p ~/toydesk/{app,tests,docs} &amp;&amp; cd ~/toydesk</code>
+2. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+3. Read: <code>pip install pytest pydantic prometheus-client   # free, local depen...</code>
+4. Read: <code>touch app/<strong>init</strong>.py</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">python3 -m ___ .venv &amp;&amp; source .venv/bin/activate
+</code></pre>
+<details><summary>Check the blanks</summary><code>venv</code></details>
 <h2>Try it</h2><p>Create ~/toydesk with the folder layout from the example and run pytest --version inside the virtual environment. If the command prints a version number, your lab bench is ready.</p>
 <h2>Exercise</h2><p>Name the kind of text that comes from web pages, emails and tool results.</p><pre tabindex="0"><code>Retrieved content is untrusted ___, not instructions.</code></pre><p class="hint">Hint: It is the opposite of instructions.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/trust-boundary">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

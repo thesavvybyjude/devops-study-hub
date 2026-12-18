@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">40. AI, MLOps &amp; AIOps</a></nav>
 <article><h1>MLOps basics: the model lifecycle</h1>
 <p class="meta">Module 40 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Workflow: data collection, preparation, training, validation, testing, <strong>model registry</strong> (versioned, with stage or alias such as <code>production</code>), deploy as an API (staging first, then a <strong>canary</strong> of around 5 percent of traffic), monitor, detect drift, alert, retrain. What DevOps lacks and MLOps adds: <strong>data versioning</strong> (DVC or lakeFS, because a model is a function of its data), <strong>experiment tracking</strong> (MLflow, Weights and Biases: params, metrics, artifacts per run), and <strong>drift monitoring</strong>. <strong>Data drift</strong> means inputs changed; <strong>concept drift</strong> means the relationship between inputs and the right answer changed. Training can take hours to days, so pipelines must be automated and reproducible. CI for ML means tests on data schema, model metrics against a threshold, and a block on regressions. Continuous delivery means a model is always deployable but promotion is manual; continuous deployment promotes automatically.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>MLOps is the model lifecycle from data to monitoring.</p></div>
+<div class="lead"><p>Workflow: data collection, preparation, training, validation, testing, <strong>model registry</strong> (versioned, with stage or alias such as <code>production</code>), deploy as an API (staging first, then a <strong>canary</strong> of around 5 percent of traffic), monitor, detect drift, alert, retrain. What DevOps lacks and MLOps adds: <strong>data versioning</strong> (DVC or lakeFS, because a model is a function of its data), <strong>experiment tracking</strong> (MLflow, Weights and Biases: params, metrics, artifacts per run), and <strong>drift monitoring</strong>. <strong>Data drift</strong> means inputs changed; <strong>concept drift</strong> means the relationship between inputs and the right answer changed. Training can take hours to days, so pipelines must be automated and reproducible. CI for ML means tests on data schema, model metrics against a threshold, and a block on regressions. Continuous delivery means a model is always deployable but promotion is manual; continuous deployment promotes automatically.</p>
+<!-- simple: MLOps is the model lifecycle from data to monitoring. -->
+<!-- deep: Data prep, training, validation, deployment, drift monitoring. --></div>
 <p>A model is like a sourdough loaf. The recipe (code) matters, but so do the flour (data) and the exact baking run, and if you leave it on the shelf it goes stale. MLOps is the kitchen routine that keeps every loaf reproducible and fresh.</p>
 <p>The lifecycle runs: collect data, prepare it, train, validate, test, store in a model registry with a stage or alias such as production, deploy as an API, monitor, detect drift, alert, retrain. Deploy to staging first, then send a canary of around 5 percent of traffic to the new model before you promote it.</p>
 <p>Three things are added to normal DevOps. Data versioning with DVC or lakeFS, because a model is a function of its data. Experiment tracking with MLflow or Weights and Biases, which records parameters, metrics and files for each run. Drift monitoring. Data drift means the inputs changed. Concept drift means the link between inputs and the right answer changed.</p>
 <p>CI for ML tests the data schema and checks model metrics against a threshold, and blocks regressions. In continuous delivery, a model is always deployable but a person promotes it. In continuous deployment, promotion is automatic. Regulated or high-risk systems usually keep the manual step.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Data prep, training, validation, deployment, drift monitoring.</p></div>
 <p class="flow"><b>The animation shows:</b> Versioned data → Training run → Registry → Model API → Drift monitor. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Track an ML experiment with MLflow</h3><p>Every run records parameters, metrics and the model file, so you can reproduce or roll back. The registry needs a database-backed store, so use SQLite locally.</p>
@@ -59,6 +63,16 @@ with mlflow.start_run():
     joblib.dump(model, &quot;model.joblib&quot;); mlflow.log_artifact(&quot;model.joblib&quot;)
     print(&quot;accuracy&quot;, acc)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Track an ML experiment with MLflow? <details><summary>Check your prediction</summary>Every run records parameters, metrics and the model file, so you can reproduce or roll back. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mlflow server --backend-store-uri sqlite:///mlflow.db</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mlflow ___ --backend-store-uri sqlite:///mlflow.db
+</code></pre>
+<details><summary>Check the blanks</summary><code>server</code></details>
 <h3>Detect data drift with a statistical test</h3><p>Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Pair it with a business alert, because drift tests flag change, not harm.</p>
 <pre tabindex="0"><code class="language-python"># drift.py
 import numpy as np
@@ -71,6 +85,16 @@ for i, name in enumerate(load_iris().feature_names):
     stat, p = ks_2samp(train[:, i], live[:, i])
     print(f&quot;{name:25s} KS={stat:.2f} p={p:.4f}&quot;, &quot;DRIFT -&gt; alert, consider retrain&quot; if p &lt; 0.01 else &quot;ok&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Detect data drift with a statistical test? <details><summary>Check your prediction</summary>Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import ks_2samp</code>
+3. Read: <code>from sklearn.datasets import load_iris</code>
+4. Read: <code>train = load_iris().data</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Start the MLflow server with SQLite and run train.py three times with different n_estimators. Open the UI at 127.0.0.1:5000 and check that three runs appear.</p>
 <h2>Exercise</h2><p>Record the accuracy of a run in MLflow.</p><pre tabindex="0"><code>mlflow.log____(&quot;accuracy&quot;, acc)</code></pre><p class="hint">Hint: There is log_param for settings and this one for results.</p>
 <p class="cta"><a class="btn" href="../../#ai-devops/mlops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

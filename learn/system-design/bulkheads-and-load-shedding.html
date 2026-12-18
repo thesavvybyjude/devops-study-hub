@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Bulkheads and load shedding</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Walls keep one failure from flooding everything.</p></div>
 <div class="lead"><p>A <strong>bulkhead</strong> is a wall that keeps one failure from flooding the whole ship. In a service it means giving each dependency or each customer class its own small limit (its own thread pool, connection pool or semaphore) instead of one big shared pool. Without it, a single slow dependency, say a recommendations service that now takes ten seconds, holds every worker, and the unrelated menu endpoint starts failing too. That chain of failures is a <strong>cascading failure</strong>, and it is how a small outage becomes a big one.</p>
 <p><strong>Load shedding</strong> is the second half. When you are over capacity, refuse some work quickly and cheaply (a 503 with <code>Retry-After</code>) rather than accepting everything and failing all of it slowly. Shed the least important work first, such as recommendations before payments, and decide the order in advance. The trade is honest: the bulkheaded service rejects more of the slow dependency's own traffic, and that is the point, because the healthy paths keep working.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Slow dependency:server|Shared pool fills:db|Healthy paths fail:shield|Bulkhead per path:box|Shed low priority:check -->
 <!-- say: One slow dependency can hold every shared worker. | Then unrelated endpoints start failing. | A bulkhead gives each path its own limit. | Shedding refuses the least important work first. -->
 <!-- ex: 20 -->
-<!-- q: What gives each dependency its own small limit so one slow one cannot use every worker? | The pattern is called a ___ | bulkhead | Named after the walls in a ship's hull. --></div>
+<!-- q: What gives each dependency its own small limit so one slow one cannot use every worker? | The pattern is called a ___ | bulkhead | Named after the walls in a ship's hull. -->
+
+<!-- simple: Walls keep one failure from flooding everything. -->
+<!-- deep: Bulkheads and load shedding. --></div>
 <p>A <strong>bulkhead</strong> is a wall that keeps one failure from flooding the whole ship. In a service it means giving each dependency or each customer class its own small limit (its own thread pool, connection pool or semaphore) instead of one big shared pool. Without it, a single slow dependency, say a recommendations service that now takes ten seconds, holds every worker, and the unrelated menu endpoint starts failing too. That chain of failures is a <strong>cascading failure</strong>, and it is how a small outage becomes a big one.</p>
 <p><strong>Load shedding</strong> is the second half. When you are over capacity, refuse some work quickly and cheaply (a 503 with <code>Retry-After</code>) rather than accepting everything and failing all of it slowly. Shed the least important work first, such as recommendations before payments, and decide the order in advance. The trade is honest: the bulkheaded service rejects more of the slow dependency's own traffic, and that is the point, because the healthy paths keep working.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Bulkheads and load shedding.</p></div>
 <p class="flow"><b>The animation shows:</b> Slow dependency → Shared pool fills → Healthy paths fail → Bulkhead per path → Shed low priority. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Bulkheads: one slow dependency, shared pool against separate limits</h3><p>A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Save it as <code>sd_bulkhead.py</code>.</p>
@@ -80,6 +85,16 @@ s2, r2 = run(False)
 assert r1[&quot;menu&quot;] &gt; 200 and r2[&quot;menu&quot;] == 0       # the slow payments starve the menu only when the pool is shared
 assert r2[&quot;pay&quot;] &gt; 0                               # payments still suffer, but they are contained
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Bulkheads: one slow dependency, shared pool against separate limits? <details><summary>Check your prediction</summary>A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;One slow dependency, with and without bulkheads. Time is counted...</code>
+2. Read: <code>import random</code>
+3. Read: <code>rnd = random.Random(seed)</code>
+4. Read: <code>pools = {&quot;all&quot;: 10} if shared else {&quot;pay&quot;: 4, &quot;menu&quot;: 6}      # sam...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What gives each dependency its own small limit so one slow one cannot use every worker?</p><pre tabindex="0"><code>The pattern is called a ___</code></pre><p class="hint">Hint: Named after the walls in a ship&#x27;s hull.</p>
 <p class="cta"><a class="btn" href="../../#system-design/bulkheads-and-load-shedding">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

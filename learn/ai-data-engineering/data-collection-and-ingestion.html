@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
 <article><h1>Data collection and ingestion</h1>
 <p class="meta">Module 53 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Data comes from databases, files, APIs and streams.</p></div>
 <div class="lead"><p>Data comes from <strong>databases</strong> (copy or stream changes), <strong>files</strong> (CSV, JSON, Parquet), <strong>APIs</strong> (paged HTTP calls), <strong>event streams</strong> (Kafka, message queues), <strong>logs and sensors</strong>, and sometimes <strong>web pages</strong> or <strong>human labelling</strong>. Choose between <strong>batch</strong> ingestion (load everything on a schedule) and <strong>streaming</strong> (process each event as it arrives); batch is simpler and enough for most training data.</p>
 <p>Keep the <strong>raw data untouched</strong> in a landing area. Never edit it in place; every later step reads from it and writes elsewhere. That way a bug in cleaning can be fixed and rerun. Record <strong>where each file came from, when and under what licence</strong>. For incremental loads use a <strong>watermark</strong> (the last timestamp or id loaded) so you fetch only what is new, and make loads <strong>idempotent</strong>: running the same load twice must not duplicate rows. Respect terms of service and robots rules when collecting from the web, and do not collect personal data you do not need.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Sources:db|Pull batch or stream:net|Land raw copy:disk|Record provenance:doc -->
 <!-- say: Data lives in databases, files, APIs and streams. | Pull it in batches or as a stream. | Land an untouched raw copy and note where it came from. -->
 <!-- ex: 0 -->
-<!-- q: What property means running the same load twice does not duplicate rows? | An ingestion job should be ___ | idempotent | Safe to repeat. --></div>
+<!-- q: What property means running the same load twice does not duplicate rows? | An ingestion job should be ___ | idempotent | Safe to repeat. -->
+
+<!-- simple: Data comes from databases, files, APIs and streams. -->
+<!-- deep: Batch and streaming ingestion, change data capture and scraping with permission. --></div>
 <p>Data comes from <strong>databases</strong> (copy or stream changes), <strong>files</strong> (CSV, JSON, Parquet), <strong>APIs</strong> (paged HTTP calls), <strong>event streams</strong> (Kafka, message queues), <strong>logs and sensors</strong>, and sometimes <strong>web pages</strong> or <strong>human labelling</strong>. Choose between <strong>batch</strong> ingestion (load everything on a schedule) and <strong>streaming</strong> (process each event as it arrives); batch is simpler and enough for most training data.</p>
 <p>Keep the <strong>raw data untouched</strong> in a landing area. Never edit it in place; every later step reads from it and writes elsewhere. That way a bug in cleaning can be fixed and rerun. Record <strong>where each file came from, when and under what licence</strong>. For incremental loads use a <strong>watermark</strong> (the last timestamp or id loaded) so you fetch only what is new, and make loads <strong>idempotent</strong>: running the same load twice must not duplicate rows. Respect terms of service and robots rules when collecting from the web, and do not collect personal data you do not need.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Batch and streaming ingestion, change data capture and scraping with permission.</p></div>
 <p class="flow"><b>The animation shows:</b> Sources → Pull batch or stream → Land raw copy → Record provenance. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Idempotent incremental ingestion with a watermark</h3><p>Running it twice loads each record once.</p>
@@ -72,6 +77,16 @@ print(load_new(), load_new())          # 3 then 0
 db.execute(&quot;INSERT INTO source VALUES (4, '2026-01-04', 40)&quot;)
 print(load_new(), db.execute(&quot;SELECT COUNT(*) FROM raw_orders&quot;).fetchone())
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Idempotent incremental ingestion with a watermark? <details><summary>Check your prediction</summary>Running it twice loads each record once. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sqlite3</code>
+2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
+4. Read: <code>CREATE TABLE source (id INTEGER PRIMARY KEY, updated_at TEXT, amoun...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What property means running the same load twice does not duplicate rows?</p><pre tabindex="0"><code>An ingestion job should be ___</code></pre><p class="hint">Hint: Safe to repeat.</p>
 <p class="cta"><a class="btn" href="../../#ai-data-engineering/data-collection-and-ingestion">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

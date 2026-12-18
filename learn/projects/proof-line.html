@@ -30,7 +30,10 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">43. Projects &amp; Capstones</a></nav>
 <article><h1>Definition of done and the proof line</h1>
 <p class="meta">Module 43 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Every project gets two things written before you start: a <strong>goal</strong> in one sentence and a <strong>proof</strong> that is a command with an expected output. "Dockerize the app" is vague. "<code>docker compose up --build</code> brings up all three containers, and <code>curl localhost:8080/api/health</code> returns <code>{"status":"ok"}</code>" is testable. If you cannot write the proof, you do not yet understand the goal.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Write what done means before you start.</p></div>
+<div class="lead"><p>Every project gets two things written before you start: a <strong>goal</strong> in one sentence and a <strong>proof</strong> that is a command with an expected output. "Dockerize the app" is vague. "<code>docker compose up --build</code> brings up all three containers, and <code>curl localhost:8080/api/health</code> returns <code>{"status":"ok"}</code>" is testable. If you cannot write the proof, you do not yet understand the goal.</p>
+<!-- simple: Write what done means before you start. -->
+<!-- deep: Definition of done plus a one-line proof you can show. --></div>
 <p>Think of a building inspector. A builder saying 'the wiring is done' counts for nothing until the inspector flips a switch and the light comes on. A proof line is your flipped switch.</p>
 <p>Before you start any project, write two things. The first is a goal in one sentence. The second is a proof: a command and the output you expect. 'Dockerize the app' is vague, because nobody can tell when it is finished. 'Running <code>docker compose up --build</code> starts three containers, and <code>curl localhost:8080/api/health</code> returns <code>{"status":"ok"}</code>' is testable, because anyone can run it and see a pass or a fail.</p>
 <p>If you cannot write the proof, that is useful information. It means you do not yet understand the goal well enough to build it, so go and read first.</p>
@@ -58,6 +61,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>Definition of done plus a one-line proof you can show.</p></div>
 <p class="flow"><b>The animation shows:</b> Goal → Proof line → Build → PASS → FAIL. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A single verify script for every proof line</h3><p>One command that runs all the proofs. Run it after every change, and in CI against a staging copy.</p>
@@ -73,6 +77,16 @@ check &quot;security headers present&quot;     &quot;curl -sI $BASE/ | grep -qi 
 check &quot;no env file tracked in git&quot;   &quot;[ -z \&quot;\$(git ls-files | grep -E '(^|/)\\.env$')\&quot; ]&quot;
 exit $fail
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A single verify script for every proof line? <details><summary>Check your prediction</summary>One command that runs all the proofs. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>BASE=&quot;${BASE:-http://localhost:8080}&quot;; fail=0</code>
+2. Read: <code>check() { if eval &quot;$2&quot; &gt;/dev/null 2&gt;&amp;1; then echo &quot;PASS  $1&quot;; else ...</code>
+3. Read: <code>check &quot;health endpoint returns ok&quot;   &quot;curl -fsS $BASE/api/health | ...</code>
+4. Read: <code>check &quot;web page loads&quot;               &quot;curl -fsS $BASE/ | grep -qi &#x27;...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">exit $___
+</code></pre>
+<details><summary>Check the blanks</summary><code>fail</code></details>
 <h2>Try it</h2><p>Pick one small thing you did this week and write its goal and proof line in a notes file. Run the proof command and see whether it prints what you expected.</p>
 <h2>Exercise</h2><p>Finish the shell function line so the script exits with a non-zero code when any check fails.</p><pre tabindex="0"><code>exit $___</code></pre><p class="hint">Hint: It is the variable that the check function sets to 1 on failure.</p>
 <p class="cta"><a class="btn" href="../../#projects/proof-line">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

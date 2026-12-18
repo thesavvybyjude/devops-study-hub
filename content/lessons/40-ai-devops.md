@@ -6,6 +6,7 @@ order: 40
 level: intermediate → advanced
 time: 14h
 summary: Use AI inside DevOps safely: search your runbooks with RAG, let an agent read your systems through MCP tools, keep a human approving every fix, and run models and LLM apps with proper MLOps, LLMOps and guardrails.
+clear: true
 ---
 ## Overview
 "AI in DevOps" is really four separate jobs that people mix up. **AIOps** uses AI to help the ops team (summarise alerts, find the likely cause, search runbooks). **MLOps** runs classic machine-learning models in production (data, training, registry, deploy, drift). **LLMOps** runs apps built on large language models (prompts, retrieval, cost, hallucination control). **AI guardrails** are the controls that stop all of the above from doing damage. This lesson teaches the first three as skills you can build on your own laptop, and treats guardrails as the thread that ties them together.
@@ -15,6 +16,14 @@ Where it sits in the pipeline: AI shows up at the edges of everything you learne
 After this lesson you can: build a local RAG bot that answers from your runbooks and cites its sources; write an MCP server that exposes read-only `kubectl` and Prometheus tools to an agent; add an approval gate so a human signs off every remediation; track a model with MLflow and detect drift; version and evaluate prompts in CI; and apply the OWASP LLM risks as a checklist. All labs use free, local tools (Ollama, Python, Docker, kind or minikube). You will also have the vocabulary to follow the 16-stage AI-infused DevOps and AI-infused cybersecurity roadmaps, which are mapped in "Core concepts".
 
 Note on sources: the video course in the notes advertises an "AI-assisted DevOps" section but does not contain it, so the AI practice here comes from the roadmap guide and current vendor docs, not from those notes.
+
+**You will be able to:**
+- Tell DevOps, MLOps, LLMOps and AIOps apart.
+- Explain tokens, embeddings, RAG, agents and MCP at a working level.
+- Apply human-in-the-loop remediation and guardrails.
+- Map the OWASP Top 10 for LLM applications onto ops work.
+
+**Before you start:** You know DevOps basics ([Intro](#intro), [CI/CD](#cicd)) and monitoring ([Observability](#observability)).
 
 ## Why it matters
 **Before:** at 02:10 an alert fires. The on-call engineer greps three wikis for the right runbook, runs `kubectl` commands from memory, copies logs into a chat, and restarts something hoping it helps. Knowledge lives in one senior engineer's head. Every incident takes an hour of searching before any fixing starts.
@@ -54,44 +63,86 @@ One analogy: DevOps is the road from code to production. DevSecOps adds checkpoi
 
 AIOps is a capability layered over DevOps, MLOps or LLMOps stacks, not a separate job title. MLOps engineers run the pipeline and infrastructure; data scientists train the models.
 
+<!-- simple: DevOps ships code, MLOps ships models, LLMOps ships LLM apps and AIOps uses AI on operations data. -->
+<!-- deep: Each Ops word names a lifecycle and the extra risks of its artifact. -->
+
 ### The 16-stage AI-infused DevOps roadmap
 From the saved roadmap, in order: Linux, shell and Python; Git plus AI coding assistants; networking and cloud; Docker and Kubernetes; Terraform and Ansible with AI-assisted IaC; CI/CD, GitOps and intelligent automation; LLM fundamentals and prompting; **RAG over infrastructure docs and runbooks**; **agents, MCP and tool calling**; AIOps and intelligent observability; AI-assisted troubleshooting and RCA; DevSecOps plus **AI guardrails**; GPU infrastructure, LLMOps and model serving; FinOps and AI cost; agent-assisted incident response with **controlled remediation**; ship AI DevOps projects. This lesson covers stages 7 to 15. Stages 1 to 6 are lessons 03 to 12 in this hub. The bridge project: a RAG bot over a team's runbook, or an MCP server that runs read-only `kubectl` and Prometheus queries.
+
+<!-- simple: A 16-stage path takes you from Linux to AI-infused delivery. -->
+<!-- deep: Stages from shell and Python through CI/CD, cloud and Kubernetes to AI agents and guardrails. -->
 
 ### The 16-stage AI-infused cybersecurity roadmap
 Linux, Python and shell; networking and security fundamentals; IAM, crypto and zero trust; vulnerability assessment; cloud and Kubernetes security; DevSecOps automation; LLM basics; **RAG for threat intel**; **agents and MCP with security tools**; AI SOC (SIEM and SOAR); AI threat hunting and detection engineering; AI incident response and forensics; **LLM red teaming and the OWASP Top 10 for LLM apps**; AI agent security, guardrails and data protection; AI governance, risk and compliance; ship AI security projects. The motto: AI speeds up detection, investigation and response; it does not replace security judgement. Stages 1 to 6 overlap the DevSecOps lessons. Here we stay defensive: we build detections, triage helpers and guardrails, and we study LLM risks only to defend against them.
 
+<!-- simple: The security roadmap runs in a similar order with security focus. -->
+<!-- deep: Linux, networking and security fundamentals, then scanning, detection and AI-assisted defence. -->
+
 ### LLM basics a DevOps engineer needs
 A **token** is a chunk of text (roughly three quarters of a word); you pay and wait per token. The **context window** is how many tokens the model sees at once: system prompt, history, retrieved text and your question all share it. A **system prompt** sets role and rules. **Temperature** controls randomness; use 0 to 0.2 for ops tasks. **Structured output** (JSON that matches a schema) lets code consume the answer. **Tool calling** lets the model request a function call; your code runs it and returns the result. A model can be wrong with total confidence (hallucination), so every claim that matters needs a source or a check.
+
+<!-- simple: A token is a chunk of text, and a model can only read so many at once. -->
+<!-- deep: Tokens, context window, temperature and cost per token. -->
 
 ### Prompting for ops: context beats cleverness
 Good ops prompts name the role, give the evidence, set the output shape, and say what to do when unsure. Example skeleton: "You are an SRE assistant. Use ONLY the CONTEXT. If the context does not answer, say 'not in the runbooks'. Answer in 3 bullets, then list source file names." Version prompts like code (a file in Git with a changelog) and test them against a fixed set of questions before each change. Prompt chaining (summarise, then classify, then propose) is easier to test than one giant prompt.
 
+<!-- simple: Good ops prompts give the role, evidence and the format you want. -->
+<!-- deep: Context beats cleverness: logs, constraints and an exact output shape. -->
+
 ### Embeddings and vector search
 An **embedding** turns text into a list of numbers so that similar meaning gives nearby vectors. Analogy: GPS coordinates for meaning, so "pod keeps restarting" lands near "CrashLoopBackOff". A **vector store** (Chroma, pgvector, Qdrant, FAISS) finds the nearest chunks to a question. Distance metric (cosine is common) must match what the embedding model expects. The embedding model used at index time and query time must be the same one; change it and you must re-index everything.
+
+<!-- simple: An embedding turns text into numbers so similar meanings sit close together. -->
+<!-- deep: Vector search finds nearest neighbours instead of matching keywords. -->
 
 ### RAG: retrieval-augmented generation
 RAG = retrieve relevant text, paste it into the prompt, let the model answer from it. Steps: **load** documents, **chunk** them (by Markdown heading is best for runbooks, 200 to 500 tokens, small overlap), **embed**, **store**, then at question time **embed the question, retrieve top-k, build the prompt, generate, cite**. It fixes stale knowledge (update the index, not the model) and reduces hallucination, but it does not eliminate it: bad chunks give confident wrong answers. Measure retrieval separately from generation (did the right chunk come back in the top 4?). Keep metadata (file, heading, last-updated) so answers can cite and so you can filter by service or environment. Add a step that re-indexes when runbooks change, for example on every merge to main.
 
+<!-- simple: RAG looks things up first, then answers using what it found. -->
+<!-- deep: Retrieve relevant chunks, put them in the prompt and ask for a grounded answer. -->
+
 ### Agents, tool calling and the agent loop
 An agent is a loop: the model reads the goal and state, picks a tool, your code runs it, the result goes back, repeat until done or a step budget runs out. Lifecycle pieces: state, planning, tool selection, feedback, orchestration. The agent has no powers except the tools you hand it, so **tool design is security design**. Prefer many narrow tools (`get_pod_logs`) over one broad tool (`run_shell`). Always cap steps, time and tokens, and log every call with its arguments.
+
+<!-- simple: An agent loops: read, choose a tool, act, observe. -->
+<!-- deep: Tool calling with a plan, memory and stop conditions. -->
 
 ### MCP: Model Context Protocol
 MCP is an open protocol that lets any compatible AI client (Claude Code, Claude Desktop, IDE agents) talk to tool servers in one standard way, instead of each app inventing its own plugin format. A **server** exposes **tools** (functions the model may call), **resources** (data it can read) and **prompts** (templates). A client launches a local server over **stdio** or connects to a remote one over HTTP. For ops: one small server wraps `kubectl get`, `kubectl logs` and Prometheus queries as read-only tools. Treat every MCP server like a dependency with privileges: vet the code, pin versions, give it its own least-privilege credentials (a Kubernetes ServiceAccount with a read-only Role), and never run unknown third-party servers on a machine that holds production credentials.
 
+<!-- simple: MCP is a standard plug so AI clients can use tools and data. -->
+<!-- deep: A protocol for servers that expose tools, resources and prompts to clients. -->
+
 ### Controlled remediation: human in the loop
 Read tools are low risk; write tools are not. The safe pattern has three parts. **Propose**: the agent can only create a proposal (action name, target, reason, evidence), never execute. **Approve**: a human reviews it through a channel the model cannot reach (a separate CLI, a ticket button, a chat approval), ideally with a diff or dry-run. **Execute from an allowlist**: a small trusted program runs only pre-defined actions (restart one deployment, roll back one deployment, scale within limits) with validated arguments, a timeout, and an audit log. Start with advice only, then low-blast-radius actions in staging, then production with approval. Never give an agent cluster-admin, a shell, or the ability to approve its own proposal. Keep a one-command kill switch.
+
+<!-- simple: Reading is low risk, writing is not, so a human approves actions. -->
+<!-- deep: Read tools by default, write tools behind approval and logging. -->
 
 ### AIOps: anomaly detection, correlation and RCA
 Useful AIOps jobs: **summarise** a noisy alert group into three lines; **correlate** alerts with deploys, config changes and dependency graphs; **detect anomalies** in metrics (start with a rolling z-score or Prometheus `predict_linear`, only then machine learning); **suggest root causes** with evidence; **draft the post-incident timeline**. The model proposes, humans verify. Feed it structured facts (metric values, event lists, runbook text), not raw gigabytes of logs; trim and redact first. Judge it with real past incidents: did it point to the right cause in the top three?
 
+<!-- simple: AIOps summarises noisy alerts and spots odd patterns. -->
+<!-- deep: Anomaly detection, alert correlation and root cause suggestions, always verified. -->
+
 ### MLOps basics: the model lifecycle
 Workflow: data collection, preparation, training, validation, testing, **model registry** (versioned, with stage or alias such as `production`), deploy as an API (staging first, then a **canary** of around 5 percent of traffic), monitor, detect drift, alert, retrain. What DevOps lacks and MLOps adds: **data versioning** (DVC or lakeFS, because a model is a function of its data), **experiment tracking** (MLflow, Weights and Biases: params, metrics, artifacts per run), and **drift monitoring**. **Data drift** means inputs changed; **concept drift** means the relationship between inputs and the right answer changed. Training can take hours to days, so pipelines must be automated and reproducible. CI for ML means tests on data schema, model metrics against a threshold, and a block on regressions. Continuous delivery means a model is always deployable but promotion is manual; continuous deployment promotes automatically.
+
+<!-- simple: MLOps is the model lifecycle from data to monitoring. -->
+<!-- deep: Data prep, training, validation, deployment, drift monitoring. -->
 
 ### LLMOps: prompts, retrieval, cost and evaluation
 Workflow: prompt design, model selection, memory and context, deploy API, monitor quality and hallucination, improve prompts or fine-tune. Cost levers: trim conversation history instead of resending all of it; **route** easy questions to a small or cheap model and hard ones to a stronger model; cache repeated answers; set `max_tokens`; track cost per user, per day and per question category. Start on a hosted API, move to self-hosting (Ollama for experiments, vLLM or similar serving stacks on GPUs for scale) when volume justifies it. Evaluate with a **golden set** (30 to 100 real questions with expected facts) run in CI on every prompt, model or index change. Model serving on GPUs needs the NVIDIA driver, container toolkit, and resource limits; FinOps applies strongly because idle GPUs are expensive.
 
+<!-- simple: LLMOps adds prompts, retrieval, cost and evaluation to the lifecycle. -->
+<!-- deep: Prompt versioning, retrieval quality, cost limits and evals. -->
+
 ### AI guardrails and the OWASP Top 10 for LLM applications
 Guardrails are layered controls: **input** (length limits, PII and secret redaction, injection screening), **retrieval** (access control on documents, trusted sources only), **model** (system prompt, low temperature, refusal rules), **output** (schema validation, citation required, blocklists, "I don't know" fallback) and **action** (allowlists, approval, rate limits, budgets). The OWASP Top 10 for LLM applications (2025 edition) is the checklist: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption. Two ideas matter most for ops agents: **prompt injection** (text in a log line or web page tells the model to do something; so treat all retrieved or tool-returned text as untrusted data) and **excessive agency** (too many tools or too much permission). The reliable defence is not a cleverer prompt but limiting what the agent can do, so that a fooled model still cannot hurt you.
+
+<!-- simple: Guardrails are layers around the model that check input and output. -->
+<!-- deep: OWASP Top 10 for LLM applications as a checklist of failure modes. -->
 
 ## Commands and examples
 ### Run a local LLM with Ollama
@@ -106,6 +157,20 @@ ollama list                      # models on disk
 curl -s localhost:11434/api/tags | jq '.models[].name'   # same info via the local API
 ```
 
+**Predict first.** What is the goal of this example: Run a local LLM with Ollama? <details><summary>Check your prediction</summary>Use this to experiment for free on a 16 GB laptop, with no data leaving your machine. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
+2. Read: <code>ollama pull llama3.2:3b          # small chat model, about 2 GB dow...</code>
+3. Read: <code>ollama pull nomic-embed-text     # embedding model for RAG</code>
+4. Read: <code>ollama run llama3.2:3b &quot;In two lines, what does CrashLoopBackOff me...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ollama ___ llama3.2:3b          # small chat model, about 2 GB download
+```
+<details><summary>Check the blanks</summary><code>pull</code></details>
+
 ### Python environment for the AI labs
 Keep AI libraries in a virtual environment, never system-wide.
 ```bash
@@ -114,6 +179,20 @@ python3 -m venv ~/.venvs/aiops && source ~/.venvs/aiops/bin/activate
 pip install ollama chromadb "mcp[cli]" mlflow scikit-learn scipy pandas joblib requests
 pip freeze > requirements.txt     # pin what you installed so the lab is reproducible
 ```
+
+**Predict first.** What is the goal of this example: Python environment for the AI labs? <details><summary>Check your prediction</summary>Keep AI libraries in a virtual environment, never system-wide. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y python3-venv jq</code>
+2. Read: <code>python3 -m venv ~/.venvs/aiops &amp;&amp; source ~/.venvs/aiops/bin/activate</code>
+3. Read: <code>pip install ollama chromadb &quot;mcp[cli]&quot; mlflow scikit-learn scipy pa...</code>
+4. Read: <code>pip freeze &gt; requirements.txt     # pin what you installed so the l...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y python3-venv jq
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
 
 ### A sample runbook to index
 RAG needs documents. Create two tiny runbooks with headings (real ones should live in Git).
@@ -139,6 +218,20 @@ Run df -h, then du -xh / --max-depth=2 | sort -h | tail.
 Rotate logs with logrotate, prune unused images with docker image prune, never delete files under /var/lib without checking the owner.
 MD
 ```
+
+**Predict first.** What is the goal of this example: A sample runbook to index? <details><summary>Check your prediction</summary>RAG needs documents. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p ~/ai-ops/runbooks &amp;&amp; cd ~/ai-ops</code>
+2. Read: <code>cat &gt; runbooks/crashloop.md &lt;&lt;&#x27;MD&#x27;</code>
+3. Read: <code>Pod status shows CrashLoopBackOff and RESTARTS keeps rising.</code>
+4. Read: <code>1. kubectl describe pod NAME and read the Last State and Events.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+Pod status ___ CrashLoopBackOff and RESTARTS keeps rising.
+```
+<details><summary>Check the blanks</summary><code>shows</code></details>
 
 ### Build the RAG index (chunk by heading, embed, store)
 Chunking by Markdown heading keeps each step of a procedure together. Chroma stores vectors on disk.
@@ -166,6 +259,20 @@ emb = ollama.embed(model=EMBED, input=docs)["embeddings"]    # one vector per ch
 col.upsert(ids=ids, documents=docs, embeddings=emb, metadatas=metas)  # upsert = safe to re-run
 print(f"indexed {len(ids)} chunks")
 ```
+
+**Predict first.** What is the goal of this example: Build the RAG index (chunk by heading, embed, store)? <details><summary>Check your prediction</summary>Chunking by Markdown heading keeps each step of a procedure together. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pathlib, re, ollama, chromadb</code>
+2. Read: <code>EMBED = &quot;nomic-embed-text&quot;</code>
+3. Read: <code>client = chromadb.PersistentClient(path=&quot;./vectordb&quot;)        # on-d...</code>
+4. Read: <code>col = client.get_or_create_collection(&quot;runbooks&quot;, metadata={&quot;hnsw:s...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re, ollama, chromadb
+```
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
 
 ### Ask the runbooks (retrieve, ground, cite, refuse)
 The prompt forces answers from context only and gives the model a way to say it does not know.
@@ -195,6 +302,20 @@ print(r["message"]["content"])
 python index.py && python ask.py "pod keeps restarting, what do I check first?"
 ```
 
+**Predict first.** What is the goal of this example: Ask the runbooks (retrieve, ground, cite, refuse)? <details><summary>Check your prediction</summary>The prompt forces answers from context only and gives the model a way to say it does not know. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sys, ollama, chromadb</code>
+2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
+3. Read: <code>question = &quot; &quot;.join(sys.argv[1:])</code>
+4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=[question])[&quot;e...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import sys, ___, chromadb
+```
+<details><summary>Check the blanks</summary><code>ollama</code></details>
+
 ### Test retrieval on its own
 Measure whether the right chunk comes back before blaming the model.
 ```python
@@ -212,6 +333,20 @@ for q, expect_file in cases:
     print("PASS" if hit else "FAIL", q)
 raise SystemExit(0 if ok == len(cases) else 1)   # non-zero exit lets CI fail the build
 ```
+
+**Predict first.** What is the goal of this example: Test retrieval on its own? <details><summary>Check your prediction</summary>Measure whether the right chunk comes back before blaming the model. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import ollama, chromadb</code>
+2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
+3. Read: <code>cases = [(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
+4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, chromadb
+```
+<details><summary>Check the blanks</summary><code>ollama</code></details>
 
 ### A read-only MCP server for ops
 Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. There is deliberately no tool that changes anything.
@@ -255,6 +390,20 @@ if __name__ == "__main__":
     mcp.run()          # stdio transport: the client launches this process
 ```
 
+**Predict first.** What is the goal of this example: A read-only MCP server for ops? <details><summary>Check your prediction</summary>Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import subprocess, re, requests</code>
+2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
+3. Read: <code>mcp = FastMCP(&quot;ops-readonly&quot;)</code>
+4. Read: <code>ALLOWED_KINDS = {&quot;pods&quot;, &quot;deployments&quot;, &quot;services&quot;, &quot;events&quot;}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re, requests
+```
+<details><summary>Check the blanks</summary><code>subprocess</code></details>
+
 ### Connect the server to a client and inspect it
 Register with Claude Code (or any MCP client), or test it interactively first.
 ```bash
@@ -275,6 +424,20 @@ claude mcp list
   }
 }
 ```
+
+**Predict first.** What is the goal of this example: Connect the server to a client and inspect it? <details><summary>Check your prediction</summary>Register with Claude Code (or any MCP client), or test it interactively first. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mcp dev ops_server.py</code>
+2. Read: <code>claude mcp add ops-readonly -- ~/.venvs/aiops/bin/python ~/ai-ops/o...</code>
+3. Read: <code>claude mcp list</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+claude mcp ___
+```
+<details><summary>Check the blanks</summary><code>list</code></details>
 
 ### A least-privilege Kubernetes identity for the agent
 The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster.
@@ -303,6 +466,20 @@ kubectl apply -f agent-rbac.yaml
 kubectl auth can-i delete pods --as=system:serviceaccount:default:ops-agent -n default   # expect: no
 kubectl auth can-i get pods/log --as=system:serviceaccount:default:ops-agent -n default  # expect: yes
 ```
+
+**Predict first.** What is the goal of this example: A least-privilege Kubernetes identity for the agent? <details><summary>Check your prediction</summary>The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: v1</code>
+2. Read: <code>kind: ServiceAccount</code>
+3. Read: <code>metadata: { name: ops-agent, namespace: default }</code>
+4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+verbs: ["get", "list", "watch"]        # no create, ___, patch, delete, no secrets
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
 
 ### Propose, approve, execute: the remediation gate
 The agent side can only write a proposal file. A separate human-run script shows it, asks, validates against an allowlist, executes, and logs. The approve script is not exposed as a tool.
@@ -339,6 +516,20 @@ p.write_text(json.dumps(prop))
 open("audit.jsonl", "a").write(json.dumps({"ts": time.time(), **prop}) + "\n")  # append-only trail
 ```
 
+**Predict first.** What is the goal of this example: Propose, approve, execute: the remediation gate? <details><summary>Check your prediction</summary>The agent side can only write a proposal file. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, time, uuid, pathlib</code>
+2. Read: <code>ACTIONS = {&quot;rollback&quot;, &quot;restart&quot;}</code>
+3. Read: <code>return &quot;rejected: unknown action&quot;</code>
+4. Read: <code>pid = uuid.uuid4().hex[:8]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, time, uuid, pathlib
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Anomaly detection on Prometheus data
 Start with statistics before machine learning: a z-score against the recent past is explainable and cheap.
 ```python
@@ -359,6 +550,20 @@ print(f"z-score {z:.1f}", "ANOMALY: attach to the alert, ask the agent to explai
 predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 4 * 3600) < 0
 ```
 
+**Predict first.** What is the goal of this example: Anomaly detection on Prometheus data? <details><summary>Check your prediction</summary>Start with statistics before machine learning: a z-score against the recent past is explainable and cheap. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time, requests, statistics</code>
+2. Read: <code>PROM = &quot;http://localhost:9090&quot;</code>
+3. Read: <code>q = &#x27;sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))&#x27;      # adap...</code>
+4. Read: <code>&quot;query&quot;: q, &quot;start&quot;: time.time() - 3600, &quot;end&quot;: time.time(), &quot;step&quot;...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, requests, statistics
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
+
 ### Summarise an alert with a local model and redaction
 Redact secrets before any text reaches a model, even a local one. Tell the model to separate fact from guess.
 ```python
@@ -377,6 +582,20 @@ print(ollama.chat(model="llama3.2:3b", options={"temperature": 0},
 ```bash
 kubectl logs deploy/api --tail=80 | python summarize_alert.py
 ```
+
+**Predict first.** What is the goal of this example: Summarise an alert with a local model and redaction? <details><summary>Check your prediction</summary>Redact secrets before any text reaches a model, even a local one. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re, sys, ollama</code>
+2. Read: <code>REDACT = [(re.compile(r&quot;(?i)(password|token|secret|apikey)\s*[=:]\s...</code>
+3. Read: <code>(re.compile(r&quot;\b\d{1,3}(\.\d{1,3}){3}\b&quot;), &quot;[IP]&quot;),</code>
+4. Read: <code>(re.compile(r&quot;AKIA[0-9A-Z]{16}&quot;), &quot;[AWS_KEY]&quot;)]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import re, sys, ___
+```
+<details><summary>Check the blanks</summary><code>ollama</code></details>
 
 ### Track an ML experiment with MLflow
 Every run records parameters, metrics and the model file, so you can reproduce or roll back. The registry needs a database-backed store, so use SQLite locally.
@@ -404,6 +623,20 @@ with mlflow.start_run():
     print("accuracy", acc)
 ```
 
+**Predict first.** What is the goal of this example: Track an ML experiment with MLflow? <details><summary>Check your prediction</summary>Every run records parameters, metrics and the model file, so you can reproduce or roll back. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mlflow server --backend-store-uri sqlite:///mlflow.db</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mlflow ___ --backend-store-uri sqlite:///mlflow.db
+```
+<details><summary>Check the blanks</summary><code>server</code></details>
+
 ### Detect data drift with a statistical test
 Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Pair it with a business alert, because drift tests flag change, not harm.
 ```python
@@ -418,6 +651,20 @@ for i, name in enumerate(load_iris().feature_names):
     stat, p = ks_2samp(train[:, i], live[:, i])
     print(f"{name:25s} KS={stat:.2f} p={p:.4f}", "DRIFT -> alert, consider retrain" if p < 0.01 else "ok")
 ```
+
+**Predict first.** What is the goal of this example: Detect data drift with a statistical test? <details><summary>Check your prediction</summary>Compare live inputs with the training data per feature; a tiny p-value means the distributions differ. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import ks_2samp</code>
+3. Read: <code>from sklearn.datasets import load_iris</code>
+4. Read: <code>train = load_iris().data</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Gate prompts and models with a golden set in CI
 Treat the prompt like code: any change must pass the eval. This workflow runs the retrieval test from above on every pull request that touches runbooks or prompts.
@@ -441,6 +688,20 @@ jobs:
       - run: python eval_retrieval.py       # non-zero exit fails the check
 ```
 
+**Predict first.** What is the goal of this example: Gate prompts and models with a golden set in CI? <details><summary>Check your prediction</summary>Treat the prompt like code: any change must pass the eval. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: rag-eval</code>
+2. Read: <code>paths: [&quot;runbooks/**&quot;, &quot;prompts/**&quot;, &quot;*.py&quot;]</code>
+3. Read: <code>contents: read              # least privilege for the token</code>
+4. Read: <code>runs-on: ubuntu-latest</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read              # ___ privilege for the token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Route by complexity and cap cost
 A cheap model first, a strong one only when needed, with a hard budget. Replace the stub with your provider call.
 ```python
@@ -458,6 +719,20 @@ def ask(prompt: str, hard: bool = False) -> str:
     return r["message"]["content"]
 ```
 
+**Predict first.** What is the goal of this example: Route by complexity and cap cost? <details><summary>Check your prediction</summary>A cheap model first, a strong one only when needed, with a hard budget. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import ollama</code>
+2. Read: <code>SMALL, LARGE = &quot;llama3.2:3b&quot;, &quot;llama3.1:8b&quot;</code>
+3. Read: <code>BUDGET_TOKENS_PER_DAY = 200_000</code>
+4. Read: <code>global used</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>ollama</code></details>
+
 ### Output guardrail: validate before you trust
 Reject anything that is not the exact shape you expect, and never pass model text to a shell.
 ```python
@@ -473,6 +748,20 @@ def parse(model_text: str) -> Proposal | None:
     try: return Proposal.model_validate(json.loads(model_text))
     except (ValueError, ValidationError): return None   # fail closed: no action, ask a human
 ```
+
+**Predict first.** What is the goal of this example: Output guardrail: validate before you trust? <details><summary>Check your prediction</summary>Reject anything that is not the exact shape you expect, and never pass model text to a shell. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json</code>
+2. Read: <code>from pydantic import BaseModel, Field, ValidationError   # installe...</code>
+3. Read: <code>action: str = Field(pattern=&quot;^(rollback|restart|none)$&quot;)</code>
+4. Read: <code>deployment: str = Field(pattern=r&quot;^[a-z0-9-]{1,63}$&quot;)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ## Try it
 ### Lab 1: Local LLM and a runbook bot
@@ -673,6 +962,27 @@ Goal: take one app through the whole pipeline with AI as a guarded assistant, li
 - [x] It is an AI layer for summarising, correlating and suggesting causes, with humans verifying before acting
 - [ ] It only works with proprietary monitoring tools
 > AIOps supports the ops team on top of existing stacks; verification and approval stay with people.
+
+### Recall (Observability): what does a metric measure?
+- [x] A number over time
+- [ ] A log line
+- [ ] A diagram
+- [ ] A password
+> Metrics are numbers over time.
+
+### Recall (Intro): what does CI stand for?
+- [x] Continuous Integration
+- [ ] Code Inspection
+- [ ] Cloud Interface
+- [ ] Command Input
+> CI is continuous integration.
+
+### Recall (SRE): why keep a human in the loop for risky actions?
+- [x] Mistakes can be costly
+- [ ] Humans are faster
+- [ ] It is required by Git
+- [ ] It saves memory
+> People approve risk.
 
 ## Cheat sheet
 | Command / term | What it does |

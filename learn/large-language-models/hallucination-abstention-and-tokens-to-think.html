@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Hallucination, abstention and tokens to think</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A model writes the most plausible text, which can be wrong.</p></div>
 <div class="lead"><p>A model produces the most plausible continuation, so when it does not know, it still produces something fluent. Post-training can teach better behaviour: probe what the model reliably knows, then train examples where it answers confidently on those and says it does not know on questions it keeps getting wrong. The result is only as good as the model's <strong>calibration</strong>, whether its confidence matches how often it is right. Tools help too: search for facts that change, and a code runner for arithmetic, because the model is predicting text and not computing.</p>
 <p>Two further habits matter in practice. Each token costs roughly the same compute, so a hard step squeezed into one token is risky; a model does better when the working is spread across tokens (show the steps, then the answer), which is why the order of an answer matters and why a final answer should come after the reasoning, not before. And abstaining has a price: a model that declines more often is wrong less often but helps less, so choose the threshold from your own costs for a wrong answer versus a missing one.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Question:users|Confidence score:chart|Above threshold?:eye|Answer or say not sure:check|Count wrong answers:chart -->
 <!-- say: A model can sound sure when it is wrong. | A confidence threshold lets it decline instead. | Fewer wrong answers costs coverage, and calibration decides how well it works. -->
 <!-- ex: 14 -->
-<!-- q: What must a confidence score be for a threshold to work well? | the score must be well ___ | calibrated | Matches how often the model is right. --></div>
+<!-- q: What must a confidence score be for a threshold to work well? | the score must be well ___ | calibrated | Matches how often the model is right. -->
+
+<!-- simple: A model writes the most plausible text, which can be wrong. -->
+<!-- deep: Hallucination, abstention and giving tokens to think. --></div>
 <p>A model produces the most plausible continuation, so when it does not know, it still produces something fluent. Post-training can teach better behaviour: probe what the model reliably knows, then train examples where it answers confidently on those and says it does not know on questions it keeps getting wrong. The result is only as good as the model's <strong>calibration</strong>, whether its confidence matches how often it is right. Tools help too: search for facts that change, and a code runner for arithmetic, because the model is predicting text and not computing.</p>
 <p>Two further habits matter in practice. Each token costs roughly the same compute, so a hard step squeezed into one token is risky; a model does better when the working is spread across tokens (show the steps, then the answer), which is why the order of an answer matters and why a final answer should come after the reasoning, not before. And abstaining has a price: a model that declines more often is wrong less often but helps less, so choose the threshold from your own costs for a wrong answer versus a missing one.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Hallucination, abstention and giving tokens to think.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Confidence score → Above threshold? → Answer or say not sure → Count wrong answers. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Abstaining below a confidence threshold, with and without calibration</h3><p>Simulated confidences for a calibrated model and an overconfident one. Look at wrong answers as a share of all questions, and at how coverage falls as the threshold rises.</p>
@@ -70,6 +75,16 @@ for name in (&quot;calibrated&quot;, &quot;overconfident&quot;):
         report(name, items, t)
 print(&quot;lesson: abstaining trades coverage for fewer confident mistakes; it only works as well as the confidence signal is calibrated&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Abstaining below a confidence threshold, with and without calibration? <details><summary>Check your prediction</summary>Simulated confidences for a calibrated model and an overconfident one. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random</code>
+2. Read: <code>rng = random.Random(5)</code>
+3. Read: <code>items = []</code>
+4. Read: <code>conf = rng.random()                                   # the model&#x27;s...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What must a confidence score be for a threshold to work well?</p><pre tabindex="0"><code>the score must be well ___</code></pre><p class="hint">Hint: Matches how often the model is right.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/hallucination-abstention-and-tokens-to-think">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

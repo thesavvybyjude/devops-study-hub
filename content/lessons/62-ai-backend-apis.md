@@ -6,6 +6,7 @@ order: 62
 level: advanced
 time: 22h
 summary: Build the service around the model. API and schema design for LLM endpoints, streaming with server-sent events, long-running jobs and idempotency, timeouts and retries with jitter, token-aware rate limiting and cost control, exact and semantic caching, authentication and multi-tenancy against the OWASP API Top 10, and observability.
+clear: true
 ---
 ## Overview
 A model is useless until it sits behind a dependable service. This module covers the backend that wraps models (yours or a provider's): the **API contract**, how to **stream** tokens, how to run **slow work** safely, how to survive **provider failures**, how to **limit** traffic and **control cost**, how to **cache**, how to **secure** the endpoints and how to **observe** them. Module 57 taught how to call a model, module 59 how to retrieve, module 60 how to build agents; this module is about turning those into a service that other people and systems rely on.
@@ -13,6 +14,14 @@ A model is useless until it sits behind a dependable service. This module covers
 AI traffic differs from ordinary web traffic in ways that change design. Responses take **seconds to minutes** instead of milliseconds. Every call costs **real money that depends on token counts**, not request counts. Output arrives as a **stream**. Providers **rate-limit** you, and errors are often transient. The same prompt may give different answers, so **caching and idempotency** need thought. And the content is an attack surface: user text can carry **prompt injection** and a model's output can carry harmful markup, so the usual API security rules apply with extra care.
 
 Sources behind this module: practitioner guides to FastAPI and server-sent events for LLM streaming, the WHATWG definition of server-sent events, gateway and rate-limiting write-ups on token-aware limits, retry-with-jitter guidance, and the OWASP API Security Top 10 (2023 edition). Text, code and exercises are written for this course. The runnable examples use only the Python standard library and simulate providers and clocks so the logic is testable; the FastAPI service snippet was written from documentation and not run here because FastAPI is not installed in this environment. Provider SDKs and framework versions change, so check current documentation.
+
+**You will be able to:**
+- Choose sync, streaming or asynchronous endpoints.
+- Design schemas, stream with SSE and run long jobs with queues.
+- Make calls reliable and control rate, cost and caching.
+- Secure and observe AI APIs.
+
+**Before you start:** You know Python APIs ([Python for AI](#python-for-ai)), backend basics ([Backend Engineering](#backend-engineering)) and LLMs ([Large Language Models](#large-language-models)).
 
 ## Why it matters
 **Before:** a chatbot endpoint calls the provider directly from the web handler. Under load it times out, retries immediately in a tight loop, hits the provider's rate limit, bills a surprise amount when someone scripts it, and leaks one customer's conversation to another through a shared cache.
@@ -52,6 +61,9 @@ A good backend often offers more than one shape over the same core function. Kee
 <!-- ex: 5 -->
 <!-- q: For work that takes minutes, the client should receive a job what? | job = submit(task); return job.___ | id | Then it polls or gets a webhook. -->
 
+<!-- simple: Pick how the client waits: instantly, as a stream or later. -->
+<!-- deep: Synchronous, streaming and job-based endpoints. -->
+
 ### API and schema design for LLM endpoints
 Design the contract before the code. Use **typed request and response schemas** (Pydantic models in FastAPI generate validation and an OpenAPI document automatically). Validate **everything**: allowed model names, maximum prompt size, a ceiling on `max_tokens`, temperature range, the roles in a message list, and **reject unknown fields** so clients cannot smuggle parameters through. Keep the public API **stable and versioned** (`/v1/...`) and decouple it from any provider's format, so changing provider or model does not break clients; return your own model aliases rather than provider-internal ids, and record the exact model and prompt version used in the response metadata for debugging.
 
@@ -67,6 +79,9 @@ Use consistent **error responses**: a machine-readable code, a human message, th
 <!-- say: Describe requests and responses with a typed schema. | Validate every field and reject unknowns. | Return a typed result with usage, under a versioned path. -->
 <!-- ex: 0 -->
 <!-- q: Which HTTP status code means the client has been rate limited? | raise HTTPException(status_code=___) | 429 | Send a Retry-After header too. -->
+
+<!-- simple: Design the contract before the code. -->
+<!-- deep: Typed request and response schemas, versioning and errors. -->
 
 ### Streaming with server-sent events
 **Server-sent events (SSE)** are the standard way to stream LLM output to browsers and apps: a long-lived HTTP response with `Content-Type: text/event-stream` whose body is a series of events separated by blank lines. Each event can have an `id`, an `event` name and `data`. SSE is one-way (server to client), uses plain HTTP, works through most proxies, and browsers' `EventSource` reconnects automatically and sends the **`Last-Event-ID`** header so the server can resume. WebSockets are bidirectional and suit interactive audio or collaborative features, but are more work to run behind proxies; for text generation SSE is usually enough.
@@ -84,6 +99,9 @@ Streaming has sharp edges. **Once streaming starts, the HTTP status line has bee
 <!-- ex: 3 -->
 <!-- q: Which header lets an SSE client resume after a disconnect? | last_id = request.headers.get('Last-Event-___') | ID | The browser sends it automatically on reconnect. -->
 
+<!-- simple: SSE pushes text to the client as it is generated. -->
+<!-- deep: Server-sent events, framing, heartbeats and cancellation. -->
+
 ### Long-running work: queues, workers, idempotency and webhooks
 When a request cannot finish inside a normal timeout, move it to a **job queue**. The API validates the request, stores a job record (`queued`), enqueues it and returns `202 Accepted` with a job id and a status URL. **Workers** pull jobs, run them (calling models, tools or GPUs), record progress and results and mark them `succeeded` or `failed`. Clients **poll** the status endpoint, subscribe to **events**, or register a **webhook** that your service calls on completion (sign webhook payloads and retry failed deliveries with backoff). Use a real queue (a managed queue, Redis-backed task queue, or a database table with `SELECT ... FOR UPDATE SKIP LOCKED`) and design workers to be **stateless and horizontally scalable**.
 
@@ -99,6 +117,9 @@ Retries and double clicks happen, so make job creation **idempotent**: the clien
 <!-- say: The client submits work with an idempotency key. | The job is queued and a worker runs it. | The client polls, or your service calls its webhook. -->
 <!-- ex: 5 -->
 <!-- q: Which key makes repeated submissions of the same request safe? | headers['___-Key'] = uuid4().hex | Idempotency | The server returns the same job. -->
+
+<!-- simple: Slow work belongs in a queue with workers. -->
+<!-- deep: Idempotency keys, retries and webhooks. -->
 
 ### Reliability: timeouts, retries, circuit breakers and fallbacks
 Provider calls fail in predictable ways: timeouts, connection resets, **429** rate limits and **5xx** overloads. Handle them deliberately. Set **explicit timeouts** for connect, first byte and total time; never use the library default of "wait forever". **Retry only what is safe**: transient errors (429, 500, 502, 503, 504, network resets) and **idempotent** calls; never blindly retry calls with side effects, and never retry validation errors (400). Use **exponential backoff with jitter** (a randomised delay) so a fleet of clients does not retry in lockstep and create a retry storm, honour a provider's **`Retry-After`** header, cap the number of attempts and cap total time by the request's **deadline**, so a retry never outlives the caller.
@@ -116,6 +137,9 @@ Add a **circuit breaker**: after repeated failures stop calling the provider for
 <!-- ex: 2 -->
 <!-- q: Adding randomness to retry delays is called what? | delay = min(cap, base * 2 ** n) * random.random()  # ___ | jitter | It prevents synchronised retries. -->
 
+<!-- simple: Provider calls fail, so plan for it. -->
+<!-- deep: Timeouts, retries with backoff, circuit breakers and fallbacks. -->
+
 ### Rate limiting, quotas and cost control
 Ordinary request-per-second limits are not enough, because one LLM request can cost 100 times another. Limit on several axes at once: **requests per minute (RPM)**, **tokens per minute (TPM)** and **concurrent streams**, plus **daily or monthly spend** per tenant. A **token bucket** is the standard algorithm: the bucket holds up to `capacity` units and refills at `rate` per second; each request removes units in proportion to its **estimated cost** (input tokens plus the maximum output tokens); if there are not enough units the request is rejected with **429** and a `Retry-After` telling the client when to return. After the call, **reconcile** with the provider's reported usage and refund the unused estimate. Compare your local token estimates with provider-reported usage regularly, since tokenizer differences cause drift.
 
@@ -131,6 +155,9 @@ Do this at a **gateway** so every feature shares the same rules, and **partition
 <!-- say: Estimate the cost from the prompt and the maximum output. | Check the token bucket and the tenant's budget. | After the call, reconcile with the real usage. -->
 <!-- ex: 1 -->
 <!-- q: Which algorithm refills at a steady rate and spends units per request? | limiter = ___Bucket(rate=100, capacity=500) | Token | It allows bursts up to the capacity. -->
+
+<!-- simple: Request counts are not enough, tokens cost money. -->
+<!-- deep: Rate limits by tokens, quotas and budgets. -->
 
 ### Caching: prompt caching, exact caches and semantic caches
 Three caches help, with different risks. **Provider prompt caching** makes a repeated long prefix (system prompt, tool definitions, documents) cheaper and faster; structure prompts with stable content first and variable content last, and check the provider's rules for minimum sizes and lifetimes. An **exact-match response cache** stores the answer for an identical request. Build the key from everything that affects the answer: **tenant, model, prompt version, normalised messages and all generation parameters**; a key that omits the tenant can leak one customer's answer to another. Use short **TTLs**, skip caching when `temperature` is high or the answer depends on live data, and never cache personal or sensitive responses without a clear policy.
@@ -148,6 +175,9 @@ A **semantic cache** returns a stored answer when a new question is *similar* en
 <!-- ex: 4 -->
 <!-- q: What must a cache key include to stop one customer seeing another's answer? | key = hash(___, model, prompt_version, messages) | tenant | Otherwise answers can leak across customers. -->
 
+<!-- simple: Three caches help in different ways. -->
+<!-- deep: Prompt caching, exact caches and semantic caches. -->
+
 ### Authentication, authorisation, multi-tenancy and the OWASP API Top 10
 AI endpoints are APIs first, and the **OWASP API Security Top 10 (2023)** applies directly. **Broken object level authorization (API1)**: every handler that takes an id (a conversation, document, job) must check that this caller owns it; most data breaches in chat products are a missing check on `/conversations/{id}`. **Broken authentication (API2)**: use proven mechanisms (OAuth 2.0 or OpenID Connect for users, short-lived signed tokens, API keys that are hashed at rest, scoped and rotatable), never roll your own. **Broken object property level authorization (API3)**: return only the fields a caller may see and ignore client-supplied fields such as `role` or `tenant_id` (mass assignment). **Unrestricted resource consumption (API4)**: enforce the token, concurrency and spend limits from the previous section, request size limits and timeouts. **Broken function level authorization (API5)**: admin and tool-management routes need separate permissions. **Unrestricted access to sensitive business flows (API6)**: protect high-value flows such as refunds, password reset and bulk generation against automation. **Server-side request forgery (API7)**: if a tool or "fetch this URL" feature lets users or the model supply URLs, resolve and allowlist hosts and block internal addresses and cloud metadata endpoints. **Security misconfiguration (API8)**, **improper inventory management (API9)** (old versions and forgotten endpoints) and **unsafe consumption of APIs (API10)**: treat third-party and model responses as untrusted input, which in AI means **model output is untrusted**: validate structured output, escape it before putting it in HTML or SQL, never execute it and never let it choose recipients or URLs unchecked.
 
@@ -163,6 +193,9 @@ For **multi-tenancy**, carry the tenant id from the authenticated token (never f
 <!-- say: Authenticate the caller with a proven mechanism. | Check that this caller owns the object. | Limit resources and treat model output as untrusted. -->
 <!-- ex: 0 -->
 <!-- q: Which OWASP API risk is a missing ownership check on an object id? | # API1: Broken Object Level ___ | Authorization | Check ownership in every handler. -->
+
+<!-- simple: AI endpoints need the same security as any API. -->
+<!-- deep: Authentication, authorisation, tenant isolation and the OWASP API Top 10. -->
 
 ### Observability and operating the service
 You cannot run what you cannot see. Emit **structured logs** (JSON) with request id, tenant, route, model alias, prompt version, status, latency, token counts and cost, and **redact** secrets and personal data (log prompts only where policy allows, with retention limits). Emit **metrics**: request rate, error rate by type, latency percentiles, **time to first token**, tokens per second, queue depth, job age, cache hit and wrong-hit rates, rate-limit rejections, provider error rates and spend per tenant. Use **distributed traces** (OpenTelemetry) that connect the API, retrieval, tool calls and model calls so you can see where a slow request spent its time. Define **service-level objectives** (for example 99 percent of requests start streaming within 2 seconds) and alert on **symptoms users feel** plus budget breaches, not only on CPU.
@@ -180,6 +213,9 @@ Operate with the habits from earlier modules: configuration and secrets from the
 <!-- ex: 6 -->
 <!-- q: Which metric measures the delay before the first streamed token? | metrics.observe('___', seconds) | ttft | Time to first token. -->
 
+<!-- simple: You cannot run what you cannot see. -->
+<!-- deep: Logs, metrics and traces with request IDs and token counts. -->
+
 ### REST in practice: resources, methods, status codes and safe retries
 Most AI endpoints are ordinary web APIs underneath, so the REST basics still decide whether clients can use them. REST models things as **resources** with addresses (`/notes/7`) that clients act on with a small fixed set of verbs, sending and receiving **representations** such as JSON. Calls are **stateless**: each request carries what the server needs, so any instance can answer it. The verbs differ in safety. `GET` reads and changes nothing. `PUT` replaces a resource at a known address, so repeating it leaves the same final state. `DELETE` removes, and repeating it is harmless in effect. `POST` creates or triggers something and is not idempotent, so a retry can duplicate the work unless you add an idempotency key.
 
@@ -195,6 +231,9 @@ Status codes are part of the contract: `200` success, `201` created with a `Loca
 <!-- say: A REST API exposes resources at addresses and a few verbs. | The status code tells the client what happened. | Idempotent verbs can be retried, POST needs a key. -->
 <!-- ex: 8 -->
 <!-- q: Which HTTP method creates a resource and is not safe to retry blindly? | method = ___ | POST | Think create. -->
+
+<!-- simple: Most AI endpoints are ordinary REST with a few twists. -->
+<!-- deep: Resources, methods, status codes and safe retries. -->
 
 ## Commands and examples
 ### Validate a chat request: allowlists, ceilings and problem-style errors
@@ -245,6 +284,20 @@ for bad in ({**good, "tenant_id": "other"}, {**good, "model": "gpt-secret"}, {**
     try: parse_request(bad)
     except ValidationError as e: print(problem(e)["field"], "->", e.detail)
 ```
+
+**Predict first.** What is the goal of this example: Validate a chat request: allowlists, ceilings and problem-style errors? <details><summary>Check your prediction</summary>Validate a chat request: allowlists, ceilings and problem-style errors Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from dataclasses import dataclass</code>
+2. Read: <code>ALLOWED_MODELS = {&quot;small-model&quot;, &quot;large-model&quot;}       # your own al...</code>
+3. Read: <code>MAX_MESSAGES, MAX_CHARS, MAX_OUTPUT_TOKENS = 20, 8000, 1024</code>
+4. Read: <code>ROLES = {&quot;system&quot;, &quot;user&quot;, &quot;assistant&quot;}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import dataclass
+```
+<details><summary>Check the blanks</summary><code>dataclasses</code></details>
 
 ### A token bucket that spends estimated tokens, with concurrency limits and reconciliation
 ```python
@@ -299,6 +352,20 @@ print(handle(300, 200, 150))                                         # refilled
 print(handle(900, 200, 10))
 ```
 
+**Predict first.** What is the goal of this example: A token bucket that spends estimated tokens, with concurrency limits and reconciliation? <details><summary>Check your prediction</summary>A token bucket that spends estimated tokens, with concurrency limits and reconciliation Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>class Clock:                                        # a fake clock ...</code>
+2. Read: <code>def __init__(self): self.t = 0.0</code>
+3. Read: <code>def __call__(self): return self.t</code>
+4. Read: <code>def sleep(self, s): self.t += s</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+class Clock:                                        # a ___ clock so the demo is deterministic
+```
+<details><summary>Check the blanks</summary><code>fake</code></details>
+
 ### Retries with exponential backoff, full jitter, Retry-After and a deadline
 ```python
 import random
@@ -334,6 +401,20 @@ except Permanent as e: print("permanent error raised at once:", e)
 try: call_with_retries(lambda a: (_ for _ in ()).throw(Transient(503, retry_after=15)), deadline_s=10)
 except TimeoutError as e: print("stopped:", e)
 ```
+
+**Predict first.** What is the goal of this example: Retries with exponential backoff, full jitter, Retry-After and a deadline? <details><summary>Check your prediction</summary>Retries with exponential backoff, full jitter, Retry-After and a deadline Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import random</code>
+2. Read: <code>def __init__(self, status, retry_after=None): super().__init__(stat...</code>
+3. Read: <code>class Permanent(Exception): pass</code>
+4. Read: <code>rng, elapsed = rng or random.Random(0), 0.0                    # el...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
 
 ### Server-sent events: framing, errors after the start, heartbeats and resuming
 ```python
@@ -382,6 +463,20 @@ for e in parse("".join(stream_run("run-1", last_event_id=last_id))):       # the
 print("final text:", text)
 ```
 
+**Predict first.** What is the goal of this example: Server-sent events: framing, errors after the start, heartbeats and resuming? <details><summary>Check your prediction</summary>Server-sent events: framing, errors after the start, heartbeats and resuming Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json</code>
+2. Read: <code>RUNS = {&quot;run-1&quot;: [&quot;Tuition &quot;, &quot;is &quot;, &quot;due &quot;, &quot;within &quot;, &quot;14 &quot;, &quot;day...</code>
+3. Read: <code>out += &quot;&quot;.join(f&quot;data: {line}\n&quot; for line in str(data).split(&quot;\n&quot;))</code>
+4. Read: <code>return out + &quot;\n&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### A cache key that cannot leak across tenants, and a semantic cache with a risky threshold
 ```python
 import hashlib, json, math, re, time
@@ -417,6 +512,20 @@ for threshold in (0.8, 0.9):
         print(f"  {q!r:45s} -> {sc.get('A', q)}")
     print("  other tenant asking the same question ->", sc.get("B", "when is tuition due this term"))
 ```
+
+**Predict first.** What is the goal of this example: A cache key that cannot leak across tenants, and a semantic cache with a risky threshold? <details><summary>Check your prediction</summary>A cache key that cannot leak across tenants, and a semantic cache with a risky threshold Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib, json, math, re, time</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>canon = json.dumps({&quot;t&quot;: tenant, &quot;m&quot;: model, &quot;v&quot;: prompt_version, &quot;...</code>
+4. Read: <code>return hashlib.sha256(canon.encode()).hexdigest()[:16]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, json, math, re, time
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 
 ### Idempotent job submission with a worker and status polling
 ```python
@@ -463,6 +572,20 @@ print("jobs processed:", len(PROCESSED), "(one job despite two submissions)")
 Q.put(None)
 ```
 
+**Predict first.** What is the goal of this example: Idempotent job submission with a worker and status polling? <details><summary>Check your prediction</summary>Idempotent job submission with a worker and status polling Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import queue, threading, time, uuid</code>
+2. Read: <code>JOBS, KEYS, Q = {}, {}, queue.Queue()</code>
+3. Read: <code>LOCK = threading.Lock()</code>
+4. Read: <code>PROCESSED = []</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, threading, time, uuid
+```
+<details><summary>Check the blanks</summary><code>queue</code></details>
+
 ### A cost ledger with budgets and a model cascade
 Prices are placeholders; read your provider's price page.
 ```python
@@ -492,6 +615,20 @@ print({t: round(v, 2) for t, v in spend.items()}, state)
 all_large = sum((tin / 1e6 * PRICES["large-model"][0] + tout / 1e6 * PRICES["large-model"][1]) for _, _, tin, tout, _ in ledger)
 print(f"cascade cost ${sum(spend.values()):.2f} versus ${all_large:.2f} if every call used the large model")
 ```
+
+**Predict first.** What is the goal of this example: A cost ledger with budgets and a model cascade? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s price page. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from collections import defaultdict</code>
+2. Read: <code>PRICES = {&quot;small-model&quot;: (0.20, 0.80), &quot;large-model&quot;: (3.00, 15.00)...</code>
+3. Read: <code>BUDGET = {&quot;tenant-a&quot;: 5.00, &quot;tenant-b&quot;: 0.50}</code>
+4. Read: <code>ledger, spend = [], defaultdict(float)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import defaultdict
+```
+<details><summary>Check the blanks</summary><code>collections</code></details>
 
 ### A FastAPI streaming endpoint (not run here)
 Written from the FastAPI and Pydantic documentation; install with `pip install fastapi uvicorn pydantic`. The provider call is a placeholder.
@@ -537,6 +674,20 @@ async def chat_stream(body: ChatIn, request: Request, tenant: str = Depends(curr
 @app.get("/healthz")
 async def healthz(): return {"status": "ok"}
 ```
+
+**Predict first.** What is the goal of this example: A FastAPI streaming endpoint (not run here)? <details><summary>Check your prediction</summary>Written from the FastAPI and Pydantic documentation; install with `pip install fastapi uvicorn pydantic`. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, os, uuid</code>
+2. Read: <code>from fastapi import FastAPI, Header, HTTPException, Depends, Request</code>
+3. Read: <code>from fastapi.responses import StreamingResponse</code>
+4. Read: <code>from pydantic import BaseModel, Field, ConfigDict</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, os, uuid
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### A tiny REST server and what retries do to each verb
 A stdlib server on a free local port, called with urllib. Watch what happens when the same POST, PUT and DELETE are sent twice. Runs in memory and stops at the end.
@@ -596,6 +747,20 @@ print("DELETE twice:", call("DELETE", "/notes/9")[0], call("DELETE", "/notes/9")
 print("notes now   :", len(NOTES))
 srv.shutdown()
 ```
+
+**Predict first.** What is the goal of this example: A tiny REST server and what retries do to each verb? <details><summary>Check your prediction</summary>A stdlib server on a free local port, called with urllib. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, threading, urllib.request, urllib.error</code>
+2. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
+3. Read: <code>NOTES = {}</code>
+4. Read: <code>NEXT = [1]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, threading, urllib.request, urllib.error
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ## Try it
 ### Lab 1: Contract first
@@ -768,6 +933,27 @@ Goal: apply the OWASP list.
 - [ ] It is always JSON
 - [ ] It is encrypted
 > Never execute it or let it choose recipients or URLs unchecked.
+
+### Recall (Backend Engineering): what does HTTP 429 mean?
+- [x] Too many requests
+- [ ] Not found
+- [ ] OK
+- [ ] Server crash
+> 429 is rate limiting.
+
+### Recall (Architecture): why set timeouts on calls?
+- [x] Networks fail
+- [ ] It is prettier
+- [ ] It saves ink
+- [ ] It is required by DNS
+> Timeouts stop hangs.
+
+### Recall (Observability): what ties logs to traces?
+- [x] A request or trace ID
+- [ ] A colour
+- [ ] A file size
+- [ ] A password
+> IDs correlate telemetry.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Projects 3 and 8: calibrated judges and the human-disagreement miner</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Code graders miss nuance, so calibrate judges and mine disagreements.</p></div>
 <div class="lead"><p>Code graders cannot score tone, helpfulness or free-text correctness, so you use an LLM judge, and then you treat the judge as an instrument to be calibrated (module 63 covers precision, recall and kappa in depth). For agent evals add three practices. First, <strong>use several judges</strong> from different model families and compare them: where they agree the verdict is more trustworthy, and where they <strong>disagree</strong> you flag the item for human review instead of averaging it away. Second, <strong>mitigate known biases</strong>: judges can prefer whichever answer appears first (position bias), longer answers (verbosity bias) and answers written by themselves (self-preference). Swap the order and run twice, grade extracted claims or a fixed rubric instead of length, and avoid judging a model with itself. Third, ask for a short reason plus a discrete verdict, allow "unknown" when evidence is insufficient, and score each rubric dimension separately.</p>
 <p>The <strong>disagreement miner</strong> closes the loop. Keep a small set of human labels, compare every judge verdict with them, and surface the prompts where judge and human differ, grouped by pattern. Those cases show where the rubric is vague or wrong, so you draft a rubric update (a clearer definition, a counterexample), re-run the judge and re-measure agreement. Over time the judge tracks your domain, not a generic taste.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Run several judges:robot|Flag disagreements:eye|Compare with human labels:check|Update the rubric:doc -->
 <!-- say: Disagreement between judges is information. | Swap answer order to expose position bias. | Mine human-judge conflicts to improve the rubric. -->
 <!-- ex: 3 -->
-<!-- q: When two judges disagree, the item should be sent to ___ review | route = 'send to ___ review' | human | Averaging hides the uncertainty. --></div>
+<!-- q: When two judges disagree, the item should be sent to ___ review | route = 'send to ___ review' | human | Averaging hides the uncertainty. -->
+
+<!-- simple: Code graders miss nuance, so calibrate judges and mine disagreements. -->
+<!-- deep: Compare judge to humans and study differences. --></div>
 <p>Code graders cannot score tone, helpfulness or free-text correctness, so you use an LLM judge, and then you treat the judge as an instrument to be calibrated (module 63 covers precision, recall and kappa in depth). For agent evals add three practices. First, <strong>use several judges</strong> from different model families and compare them: where they agree the verdict is more trustworthy, and where they <strong>disagree</strong> you flag the item for human review instead of averaging it away. Second, <strong>mitigate known biases</strong>: judges can prefer whichever answer appears first (position bias), longer answers (verbosity bias) and answers written by themselves (self-preference). Swap the order and run twice, grade extracted claims or a fixed rubric instead of length, and avoid judging a model with itself. Third, ask for a short reason plus a discrete verdict, allow "unknown" when evidence is insufficient, and score each rubric dimension separately.</p>
 <p>The <strong>disagreement miner</strong> closes the loop. Keep a small set of human labels, compare every judge verdict with them, and surface the prompts where judge and human differ, grouped by pattern. Those cases show where the rubric is vague or wrong, so you draft a rubric update (a clearer definition, a counterexample), re-run the judge and re-measure agreement. Over time the judge tracks your domain, not a generic taste.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compare judge to humans and study differences.</p></div>
 <p class="flow"><b>The animation shows:</b> Run several judges → Flag disagreements → Compare with human labels → Update the rubric. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Several judges, disagreement flags and a swapped-order check</h3><pre tabindex="0"><code class="language-python">import itertools
@@ -74,6 +79,16 @@ for i, (x, y) in enumerate(pairs, 1):
     flag = &quot;HUMAN REVIEW&quot; if len(distinct) &gt; 1 else &quot;consensus&quot;
     print(f&quot;pair {i}: {votes} -&gt; {flag}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Several judges, disagreement flags and a swapped-order check? <details><summary>Check your prediction</summary>Several judges, disagreement flags and a swapped-order check Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import itertools</code>
+2. Read: <code>score_a = a[&quot;quality&quot;] + length_bonus * len(a[&quot;text&quot;]) / 100 + bias...</code>
+3. Read: <code>score_b = b[&quot;quality&quot;] + length_bonus * len(b[&quot;text&quot;]) / 100</code>
+4. Read: <code>return &quot;A&quot; if score_a &gt;= score_b else &quot;B&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>itertools</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>When two judges disagree, the item should be sent to ___ review</p><pre tabindex="0"><code>route = &#x27;send to ___ review&#x27;</code></pre><p class="hint">Hint: Averaging hides the uncertainty.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/projects-3-and-8-calibrated-judges-and-the-human">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

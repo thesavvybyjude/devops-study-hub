@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
 <article><h1>Preprocessing for models</h1>
 <p class="meta">Module 53 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Models need numbers in a consistent form.</p></div>
 <div class="lead"><p>Models need numbers in a consistent form. <strong>Numeric features</strong> are often <strong>scaled</strong>: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. <strong>Categorical features</strong> need encoding: <strong>one-hot</strong> for few categories, <strong>ordinal</strong> when there is a real order, <strong>target or frequency encoding</strong> for many categories (with care, see leakage). <strong>Dates</strong> become parts (day of week, month, hour) and elapsed times. <strong>Text</strong> is tokenised and turned into counts or embeddings (module 56). <strong>Images</strong> are resized and normalised.</p>
 <p>The golden rule: <strong>fit preprocessing on the training split only</strong>, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn <code>Pipeline</code>, module 52) so serving uses exactly the same steps.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Raw features:chart|Fit on train only:gear|Apply to all splits:box|Model-ready:check -->
 <!-- say: Raw columns come in many shapes. | Learn scalers and encoders from training data only. | Apply the same steps to every other split. -->
 <!-- ex: 2 -->
-<!-- q: On which data split should a scaler be fitted? | fit on the ___ split only | training | Never on the test set. --></div>
+<!-- q: On which data split should a scaler be fitted? | fit on the ___ split only | training | Never on the test set. -->
+
+<!-- simple: Models need numbers in a consistent form. -->
+<!-- deep: Scaling, encoding categories and avoiding leakage. --></div>
 <p>Models need numbers in a consistent form. <strong>Numeric features</strong> are often <strong>scaled</strong>: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. <strong>Categorical features</strong> need encoding: <strong>one-hot</strong> for few categories, <strong>ordinal</strong> when there is a real order, <strong>target or frequency encoding</strong> for many categories (with care, see leakage). <strong>Dates</strong> become parts (day of week, month, hour) and elapsed times. <strong>Text</strong> is tokenised and turned into counts or embeddings (module 56). <strong>Images</strong> are resized and normalised.</p>
 <p>The golden rule: <strong>fit preprocessing on the training split only</strong>, then apply it unchanged to validation, test and production data. Fitting the scaler on everything lets information from the test set leak into training. Keep the fitted preprocessing together with the model (a scikit-learn <code>Pipeline</code>, module 52) so serving uses exactly the same steps.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Scaling, encoding categories and avoiding leakage.</p></div>
 <p class="flow"><b>The animation shows:</b> Raw features → Fit on train only → Apply to all splits → Model-ready. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Preprocessing without leakage</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -61,6 +66,16 @@ wrong = StandardScaler().fit(df)                # peeks at the test rows
 print(&quot;train-only mean:&quot;, round(float(right.mean_[0]), 2), &quot; all-data mean:&quot;, round(float(wrong.mean_[0]), 2))
 print(&quot;test scaled with train stats:&quot;, right.transform(test).mean().round(2))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Preprocessing without leakage? <details><summary>Check your prediction</summary>Preprocessing without leakage Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>import pandas as pd</code>
+3. Read: <code>from sklearn.model_selection import train_test_split</code>
+4. Read: <code>from sklearn.preprocessing import StandardScaler</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>On which data split should a scaler be fitted?</p><pre tabindex="0"><code>fit on the ___ split only</code></pre><p class="hint">Hint: Never on the test set.</p>
 <p class="cta"><a class="btn" href="../../#ai-data-engineering/preprocessing-for-models">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
 <article><h1>Quantization and other ways to go faster or smaller</h1>
 <p class="meta">Module 64 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Storing numbers in fewer bits makes models smaller and faster.</p></div>
 <div class="lead"><p><strong>Quantization</strong> stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: <strong>post-training quantization</strong> of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), <strong>weight and activation</strong> quantization (INT8, FP8 on supporting hardware) and <strong>quantization-aware training</strong>. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use <strong>per-channel or per-group scales</strong> (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. <strong>Always evaluate on your own task</strong> with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).</p>
 <p>Other levers: <strong>smaller or distilled models</strong>, <strong>FlashAttention</strong> kernels (exact attention that reduces memory traffic), <strong>KV cache quantization</strong>, <strong>speculative decoding</strong>, <strong>prefix caching</strong>, <strong>tensor parallelism across GPUs</strong> when a model does not fit, <strong>mixture-of-experts</strong> models (large total size but fewer active parameters per token, still needing all weights in memory) and <strong>compiling or fusing kernels</strong> (TensorRT-LLM, torch.compile). Order your effort by payoff: right-size the model, quantize, use a modern engine with continuous batching, then tune.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: 16-bit weights:box|Quantize to 8 or 4 bit:chart|Evaluate on your task:check|Serve smaller and faster:server -->
 <!-- say: Store weights in fewer bits. | Use per-group scales to handle outliers. | Evaluate on your own golden set before adopting it. -->
 <!-- ex: 4 -->
-<!-- q: Which scale granularity reduces damage from outliers, one scale per what? | scales = quantize(w, per='___') | group | Per-channel or per-group scales. --></div>
+<!-- q: Which scale granularity reduces damage from outliers, one scale per what? | scales = quantize(w, per='___') | group | Per-channel or per-group scales. -->
+
+<!-- simple: Storing numbers in fewer bits makes models smaller and faster. -->
+<!-- deep: Quantisation, speculative decoding and other speedups. --></div>
 <p><strong>Quantization</strong> stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: <strong>post-training quantization</strong> of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), <strong>weight and activation</strong> quantization (INT8, FP8 on supporting hardware) and <strong>quantization-aware training</strong>. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use <strong>per-channel or per-group scales</strong> (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. <strong>Always evaluate on your own task</strong> with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).</p>
 <p>Other levers: <strong>smaller or distilled models</strong>, <strong>FlashAttention</strong> kernels (exact attention that reduces memory traffic), <strong>KV cache quantization</strong>, <strong>speculative decoding</strong>, <strong>prefix caching</strong>, <strong>tensor parallelism across GPUs</strong> when a model does not fit, <strong>mixture-of-experts</strong> models (large total size but fewer active parameters per token, still needing all weights in memory) and <strong>compiling or fusing kernels</strong> (TensorRT-LLM, torch.compile). Order your effort by payoff: right-size the model, quantize, use a modern engine with continuous batching, then tune.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Quantisation, speculative decoding and other speedups.</p></div>
 <p class="flow"><b>The animation shows:</b> 16-bit weights → Quantize to 8 or 4 bit → Evaluate on your task → Serve smaller and faster. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Quantization error: per-tensor versus per-channel versus per-group</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -76,6 +81,16 @@ print(&quot;\nmemory per parameter: FP16 2 bytes, INT8 1 byte, INT4 per-group ab
 print(&quot;a scale only helps if it isolates the outliers: the outliers here sit in two columns, so per-row scales do not help while per-column and per-group scales do&quot;)
 print(&quot;always confirm quality on your own task&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Quantization error: per-tensor versus per-channel versus per-group? <details><summary>Check your prediction</summary>Quantization error: per-tensor versus per-channel versus per-group Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>W = rng.normal(0, 0.02, size=(512, 1024)).astype(np.float32)</code>
+4. Read: <code>W[:, 7] *= 40                                                  # a ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which scale granularity reduces damage from outliers, one scale per what?</p><pre tabindex="0"><code>scales = quantize(w, per=&#x27;___&#x27;)</code></pre><p class="hint">Hint: Per-channel or per-group scales.</p>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/quantization-and-other-ways-to-go-faster-or-smal">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

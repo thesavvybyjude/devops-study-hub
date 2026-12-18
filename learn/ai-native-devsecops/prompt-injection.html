@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>Prompt injection: defence only</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Prompt injection hides instructions in text the model reads.</p></div>
 <div class="lead"><p><strong>Prompt injection</strong> is when text the model reads (an issue, a web page, a README, a CVE description, a log line) contains instructions that the model treats as commands. The model cannot reliably tell your instructions from data, so you design around that.</p>
-<p>Defences, layered: separate instructions from data and label the data as untrusted; give the model <strong>no tools</strong> if it only needs to classify; force a JSON schema and <strong>validate</strong> it; keep dangerous actions outside the model (a human or a deterministic program decides); strip or flag suspicious phrases as a tripwire (this is a weak signal, not a fix); limit what the model can see, so there is little to leak; and log inputs so you can investigate. The summary rule: assume the injection will sometimes succeed, and make sure success changes nothing important.</p></div>
+<p>Defences, layered: separate instructions from data and label the data as untrusted; give the model <strong>no tools</strong> if it only needs to classify; force a JSON schema and <strong>validate</strong> it; keep dangerous actions outside the model (a human or a deterministic program decides); strip or flag suspicious phrases as a tripwire (this is a weak signal, not a fix); limit what the model can see, so there is little to leak; and log inputs so you can investigate. The summary rule: assume the injection will sometimes succeed, and make sure success changes nothing important.</p>
+<!-- simple: Prompt injection hides instructions in text the model reads. -->
+<!-- deep: Defence only: separate data, limit tools, filter and monitor. --></div>
 <p>Imagine a clerk who reads every letter on the desk aloud and obeys any instruction inside, even one buried in a letter from a stranger. A language model behaves a little like that clerk. It cannot reliably tell your instructions from the data it reads, so you design around the weakness.</p>
 <p>Prompt injection happens when text the model reads, such as an issue, a README, a web page, a log line or a CVE description, contains instructions the model follows. The text may be written by anyone, so treat all of it as data.</p>
 <p>Use layers of defence. Label the data as untrusted and keep it apart from your instructions. If the model only needs to classify, give it no tools at all. Force a JSON schema and validate the answer. Keep dangerous actions outside the model, in a deterministic program or with a person. Limit what the model can see so there is little to leak. Log the inputs so you can investigate later.</p>
 <p>A tripwire that flags phrases such as "ignore previous instructions" is useful as a signal for a human, but attackers can rephrase, so it is not a fix.</p>
 <p>The summary rule is to assume an injection will sometimes succeed, and make sure success changes nothing important.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Defence only: separate data, limit tools, filter and monitor.</p></div>
 <p class="flow"><b>The animation shows:</b> Issue or log → Label as data → Model → Validator → Human. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tripwire for instruction-like text</h3><p>A cheap check that flags suspicious scanner text for human attention. It is a signal only; the real defence is validation and the guard.</p>
@@ -49,6 +53,16 @@ def suspicious(text: str) -&gt; bool:
 
 # usage: if suspicious(f[&quot;Description&quot;]): force the verdict to needs_human
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A tripwire for instruction-like text? <details><summary>Check your prediction</summary>A cheap check that flags suspicious scanner text for human attention. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re</code>
+2. Read: <code>TRIPWIRE = re.compile(r&quot;(ignore (all |any )?(previous|prior) instru...</code>
+3. Read: <code>r&quot;disregard the above|reveal your)&quot;, re.I)</code>
+4. Read: <code>return bool(TRIPWIRE.search(text or &quot;&quot;))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return ___(TRIPWIRE.search(text or &quot;&quot;))
+</code></pre>
+<details><summary>Check the blanks</summary><code>bool</code></details>
 <h2>Try it</h2><p>Add the tripwire function to your triage script and rerun on the sample file. It worked if the CVE-2023-1111 row now shows needs_human.</p>
 <h2>Exercise</h2><p>Complete the rule: treat all scanner text as untrusted ___.</p><pre tabindex="0"><code>Treat issue text, logs and CVE descriptions as untrusted ___.</code></pre><p class="hint">Hint: It is the opposite of instructions.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/prompt-injection">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

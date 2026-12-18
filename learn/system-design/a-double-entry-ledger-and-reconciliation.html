@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>A double-entry ledger and reconciliation</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Money records every movement as balanced entries.</p></div>
 <div class="lead"><p>Money systems record every movement as a set of <strong>entries</strong> that add up to zero: every debit has an equal credit somewhere else. Paying 5,000 means one account goes down and another goes up, in one posting that is either all stored or all rejected. A posting that does not balance is refused at the door. Balances are never edited in place; they are the sum of the entries, and a mistake is fixed with a new, reversing entry so the history stays honest.</p>
 <p>Two more rules complete the design. Every posting carries an <strong>idempotency key</strong> (the payment id), so a retried request returns the first result and never posts twice. And a <strong>reconciliation</strong> job compares your ledger with the outside world, for example the payment provider's settlement file, and lists breaks: payments one side has and the other lacks. In the example the unbalanced posting is rejected, the duplicate is ignored, and reconciliation finds one payment the provider reported that the ledger never recorded.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Payment request:users|Idempotency check:shield|Balanced entries:gear|Append to ledger:db|Reconcile with provider:check -->
 <!-- say: Every posting must balance to zero. | An idempotency key stops double posting. | Mistakes are fixed with reversing entries. | Reconciliation compares the ledger with the provider's file. -->
 <!-- ex: 26 -->
-<!-- q: Entries in one posting must add up to what number? | sum(entries) == ___ | 0 | Debits equal credits. --></div>
+<!-- q: Entries in one posting must add up to what number? | sum(entries) == ___ | 0 | Debits equal credits. -->
+
+<!-- simple: Money records every movement as balanced entries. -->
+<!-- deep: Double-entry ledger and reconciliation. --></div>
 <p>Money systems record every movement as a set of <strong>entries</strong> that add up to zero: every debit has an equal credit somewhere else. Paying 5,000 means one account goes down and another goes up, in one posting that is either all stored or all rejected. A posting that does not balance is refused at the door. Balances are never edited in place; they are the sum of the entries, and a mistake is fixed with a new, reversing entry so the history stays honest.</p>
 <p>Two more rules complete the design. Every posting carries an <strong>idempotency key</strong> (the payment id), so a retried request returns the first result and never posts twice. And a <strong>reconciliation</strong> job compares your ledger with the outside world, for example the payment provider's settlement file, and lists breaks: payments one side has and the other lacks. In the example the unbalanced posting is rejected, the duplicate is ignored, and reconciliation finds one payment the provider reported that the ledger never recorded.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Double-entry ledger and reconciliation.</p></div>
 <p class="flow"><b>The animation shows:</b> Payment request → Idempotency check → Balanced entries → Append to ledger → Reconcile with provider. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A double-entry ledger with idempotent postings and reconciliation</h3><p>Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Save it as <code>sd_ledger.py</code>.</p>
@@ -86,6 +91,16 @@ breaks = {t: (ours[t], provider_report.get(t)) for t in ours if ours[t] != provi
 print(&quot;reconciliation breaks:&quot;, breaks)
 assert breaks == {&quot;pay-2&quot;: (5_000, None)}              # pay-2 is in our books but not yet settled by the provider
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A double-entry ledger with idempotent postings and reconciliation? <details><summary>Check your prediction</summary>Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A double-entry ledger: every payment is a set of balanced entrie...</code>
+2. Read: <code>and a reconciliation compares our books with the provider&#x27;s report.&quot;&quot;&quot;</code>
+3. Read: <code>from collections import defaultdict</code>
+4. Read: <code>def <strong>init</strong>(self): self.entries, self.seen = [], set()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;A double-entry ledger: every ___ is a set of balanced entries, retries are ignored,
+</code></pre>
+<details><summary>Check the blanks</summary><code>payment</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Entries in one posting must add up to what number?</p><pre tabindex="0"><code>sum(entries) == ___</code></pre><p class="hint">Hint: Debits equal credits.</p>
 <p class="cta"><a class="btn" href="../../#system-design/a-double-entry-ledger-and-reconciliation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

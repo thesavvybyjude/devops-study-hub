@@ -6,6 +6,7 @@ order: 42
 level: advanced
 time: 12h
 summary: Learn to secure the software lifecycle with AI as a working tool (triage, review, drafting, agents with human approval) while also securing the AI tools you use.
+clear: true
 ---
 ## Overview
 An **AI-native DevSecOps engineer** does three jobs at once. First, they secure the software lifecycle end to end: threat models, code scanning, secrets, supply chain, containers, Kubernetes, detection and response. Second, they use AI as a normal tool at each of those stages, the way they already use Git or a terminal. Third, they secure the AI systems themselves: the coding assistants, MCP servers, agents and LLM features that now sit inside the pipeline.
@@ -13,6 +14,14 @@ An **AI-native DevSecOps engineer** does three jobs at once. First, they secure 
 This is different from "I ask ChatGPT sometimes". The AI-native person has a repeatable workflow: a defined input, a prompt kept in Git, a structured output, a human review step, a log, and a test that tells them when the model got worse. If you cannot show those five things, you are using AI casually, not natively.
 
 On the DevOps pipeline, this lesson sits on top of everything else in the DevSecOps track. Scanners (SAST, SCA, secrets, IaC, container, DAST) produce findings. AI helps you read, group and rank them. Gates (deterministic rules, no AI) decide what blocks a release. Humans approve every security fix. After this lesson you can explain the role precisely, build a small working AI triage step for scanner output using a local model, defend it against prompt injection, map your work to NIST AI RMF and ISO/IEC 42001, and show a portfolio that proves it.
+
+**You will be able to:**
+- Say what AI-native DevSecOps means in practice.
+- Use AI at each pipeline stage with a human decision.
+- Triage findings, draft policy and open remediation PRs without auto-merging.
+- Secure your AI tools, defend against prompt injection and know the governance frameworks.
+
+**Before you start:** You know DevSecOps ([DevSecOps](#devsecops)), LLM security ([LLM Security](#llm-security)) and policy as code ([Policy as Code](#policy-as-code)).
 
 ## Why it matters
 **Before:** a scan of one container image prints 200 findings. Half are duplicates, many are in code that never runs, and the team learns to ignore the report. Meanwhile developers paste secrets and customer data into AI chat boxes, and an agent with broad permissions can be steered by text hidden in an issue. **After:** the same scan is de-duplicated and ranked, a local model writes a one-line "why this matters here" note for a human, a deterministic gate still blocks real criticals, every AI action is logged, and agents can only propose changes through a pull request that a person must approve.
@@ -50,6 +59,9 @@ The role has three jobs, each with its own skills.
 
 Employers in 2026 mostly hire for job 1 and expect curiosity about 2 and 3. Do not skip job 1 to chase AI: an AI step on top of a weak pipeline only produces faster confusion. The order of learning in this track is lifecycle first, then AI as an amplifier, then AI security.
 
+<!-- simple: AI-native means AI is designed into the workflow, not used now and then. -->
+<!-- deep: Repeatable, logged AI steps with human sign-off. -->
+
 ### AI at each pipeline stage
 Think of AI as a junior colleague who reads fast, writes drafts and is sometimes confidently wrong. Where does that help at each stage?
 
@@ -64,30 +76,48 @@ Think of AI as a junior colleague who reads fast, writes drafts and is sometimes
 
 The right column is the pattern: AI drafts and explains; deterministic rules and humans decide. Plain AI code review (a bot that comments on pull requests) is useful as a second pair of eyes, but it does not replace SAST, and its comments must be checked like any other reviewer's.
 
+<!-- simple: Think of AI as a fast junior who drafts and a human who reviews. -->
+<!-- deep: Uses at plan, code, build, test, release and operate stages. -->
+
 ### AI-assisted threat modeling
 A threat model asks "what can go wrong with this design?" STRIDE is a checklist of six answers: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. A model is good at the boring part: given a short description of components and data flows, it lists candidate threats for each element faster than you can type.
 
 Method: write a plain description (users, services, data stores, trust boundaries), ask for threats as JSON with fields `element`, `stride`, `threat`, `mitigation`, then **you** review each row: accept, reject or rewrite. Keep the review file, because it is your evidence. Common failures: generic threats that ignore your architecture, missed business-logic abuse (for example a fintech transfer replayed twice), and invented components. Always add what the model missed from your own knowledge of the app. Use a local model when the design is confidential.
+
+<!-- simple: AI can draft a STRIDE list quickly, but people must check it. -->
+<!-- deep: Use as a brainstorm partner, not an authority. -->
 
 ### LLM triage and de-duplication of findings
 Scanners are loud. Triage means deciding which findings deserve a human's time. De-duplication comes first and needs no AI: the same CVE in the same package and version reported by two layers or two tools is one finding. Group by `(id, package, installed version)`.
 
 Then an LLM can add context for the human: is the vulnerable function plausibly reachable, is a fix available, what is the one-line action? The model returns a **verdict** (`likely_real`, `likely_noise`, `needs_human`), a confidence and a short reason. Two safety rules make this defensible: the model output is **advisory** (the build gate never reads it), and a deterministic guard stops the model from quieting any HIGH or CRITICAL finding or any finding with a fix available. Scanner text such as CVE descriptions comes from third parties, so treat it as untrusted input, redact secrets and truncate it before sending.
 
+<!-- simple: Scanners are loud. AI can group and rank findings for review. -->
+<!-- deep: Deduplicate, summarise and suggest priority; verify against the scanner. -->
+
 ### AI-written policy with human review
 Policy-as-code (Kyverno, OPA Rego, Checkov custom checks, GitHub rulesets) is where AI drafting pays off, because the languages are fiddly and the intent is simple ("block images tagged latest"). The model produces a first draft in seconds.
 
 The review is where the engineering happens. Run a checklist: Does it match the intent in both directions (blocks the bad, allows the good)? Does it start in **audit mode** before enforce mode? Are there tests with passing and failing samples? Does it have an owner and an expiry for exceptions? Is the policy file in Git with a pull request? Never paste a model-written policy straight into a production cluster. A policy that silently allows everything looks healthy and protects nothing, which is the "scanning is not enforcement" problem again.
+
+<!-- simple: AI can draft policies, and tests and humans approve them. -->
+<!-- deep: Generate Rego or Kyverno drafts, then test and review. -->
 
 ### Agentic remediation: open a PR and wait
 An agent can read a finding, edit a dependency file, run tests and open a pull request. That is **agentic remediation**. It is safe only when the agent cannot finish the job alone.
 
 The pattern: the agent works on its own branch with a token that can push branches and open **draft** pull requests, nothing more. It cannot merge, cannot touch protected branches, cannot read production secrets. CI runs the full test and scan suite on the PR. A human reviews the diff, reads the test results and approves. Branch protection (required reviews, required status checks) enforces this in the platform, so it does not depend on the agent behaving. Never auto-merge a security fix: a fix that breaks authentication or hides a finding is still a "green" change to a bot.
 
+<!-- simple: An agent may open a PR but must not merge it. -->
+<!-- deep: Branch, change, run tests, open PR, wait for review. -->
+
 ### AI SOC copilots
 In a SOC (security operations centre), analysts drown in alerts. A copilot summarises an alert group, pulls related logs, suggests a search query and drafts an incident timeline. It speeds up reading, not deciding.
 
 Use it for: turning a 40-line alert into three plain sentences, translating a question into a query for your log store (Loki, Elasticsearch), and drafting the post-incident write-up. Do not let it close alerts or run containment on its own. Always show the evidence next to the summary so the analyst can check it, redact personal data before sending logs to any hosted model, and track how often the summary was wrong. Mean time to understand improves; accountability stays human.
+
+<!-- simple: A SOC copilot summarises alerts and suggests next steps. -->
+<!-- deep: Enrich, summarise and draft; analysts decide. -->
 
 ### The trust model: verify, never auto-merge, log, evaluate
 Treat model output like input from an untrusted contractor. Four habits make that real.
@@ -99,15 +129,24 @@ Treat model output like input from an untrusted contractor. Four habits make tha
 
 If you cannot answer "what did the AI do last Tuesday and who approved it?", you do not have a trust model yet.
 
+<!-- simple: Treat model output like input from a stranger. -->
+<!-- deep: Verify, never auto-merge, log everything and evaluate regularly. -->
+
 ### Securing the AI tools you use
 Your AI tools are part of your attack surface. Coding assistants run commands; **MCP servers** expose tools and data to a model; agents act with whatever permissions you gave them.
 
 Controls: **least privilege** per tool (read-only first); an allow/deny list for shell commands and file paths (deny `.env`, `~/.ssh`, cloud credential files); install MCP servers only from sources you have read, pin their versions, and review what each tool can do; keep **secrets out of context** (run a secret scan on folders before an agent reads them); run agents in a container or a throwaway VM when possible; and review tool descriptions as well as code, because a tool's own text is read by the model. OWASP calls the underlying risk **excessive agency**: more tools, permissions or autonomy than the task needs.
 
+<!-- simple: Your AI tools are part of the attack surface. -->
+<!-- deep: Secure coding assistants, MCP servers and API keys. -->
+
 ### Prompt injection: defence only
 **Prompt injection** is when text the model reads (an issue, a web page, a README, a CVE description, a log line) contains instructions that the model treats as commands. The model cannot reliably tell your instructions from data, so you design around that.
 
 Defences, layered: separate instructions from data and label the data as untrusted; give the model **no tools** if it only needs to classify; force a JSON schema and **validate** it; keep dangerous actions outside the model (a human or a deterministic program decides); strip or flag suspicious phrases as a tripwire (this is a weak signal, not a fix); limit what the model can see, so there is little to leak; and log inputs so you can investigate. The summary rule: assume the injection will sometimes succeed, and make sure success changes nothing important.
+
+<!-- simple: Prompt injection hides instructions in text the model reads. -->
+<!-- deep: Defence only: separate data, limit tools, filter and monitor. -->
 
 ### Governance basics: NIST AI RMF, ISO/IEC 42001, EU AI Act
 Governance answers "who is accountable, and what is our evidence?" Three names to know.
@@ -118,10 +157,16 @@ Governance answers "who is accountable, and what is our evidence?" Three names t
 
 You do not need to be a lawyer. You need a one-page record per AI tool: purpose, data it sees, owner, risks and controls.
 
+<!-- simple: Governance asks who is accountable and what is recorded. -->
+<!-- deep: NIST AI RMF, ISO/IEC 42001 and the EU AI Act in outline. -->
+
 ### The 2026 roadmap and your portfolio
 A sensible order for a Nigeria-based learner on a laptop: (1) Linux, Git, Docker, CI basics; (2) the DevSecOps scanners and gates; (3) Kubernetes and IaC security; (4) local LLM basics with Ollama; (5) the triage lab in this lesson; (6) securing agents and MCP; (7) governance paperwork; (8) a public portfolio.
 
 A portfolio that proves skill has **evidence, not claims**: one repository with a small app, a pipeline with real gates, the triage tool, its eval results, a threat model with your review notes, an AI-use log, an agent permission policy and a short write-up of what failed. Interviewers trust a README that says "model gave 3 wrong verdicts out of 30, guard overrode 2" more than "AI-powered security".
+
+<!-- simple: Build a portfolio in a sensible order. -->
+<!-- deep: Roadmap for a laptop-based learner with projects and evidence. -->
 
 ## Commands and examples
 ### Check the lab machine
@@ -135,6 +180,20 @@ code --version                 # VS Code; install from the official .deb or snap
 python3 --version              # 3.10 or newer; this lab uses only the standard library
 ```
 
+**Predict first.** What is the goal of this example: Check the lab machine? <details><summary>Check your prediction</summary>First confirm your Ubuntu box has the tools and enough memory for a small local model. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>lsb_release -d                 # Ubuntu version</code>
+2. Read: <code>free -h                        # a 3B to 8B model wants 4 to 8 GB f...</code>
+3. Read: <code>df -h ~                        # models are 2 to 5 GB each</code>
+4. Read: <code>docker --version &amp;&amp; git --version</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+lsb_release -d                 # ___ version
+```
+<details><summary>Check the blanks</summary><code>Ubuntu</code></details>
+
 ### Install Ollama and pull a small model
 Ollama runs open-weight models locally and serves an HTTP API on port 11434.
 ```bash
@@ -144,6 +203,20 @@ ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
 ollama list                    # confirms the model is stored locally
 ollama run llama3.2:3b "Say OK in one word."   # quick smoke test, Ctrl-D to exit
 ```
+
+**Predict first.** What is the goal of this example: Install Ollama and pull a small model? <details><summary>Check your prediction</summary>Ollama runs open-weight models locally and serves an HTTP API on port 11434. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
+2. Read: <code>ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM</code>
+3. Read: <code>ollama list                    # confirms the model is stored locally</code>
+4. Read: <code>ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+ollama ___ llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
+```
+<details><summary>Check the blanks</summary><code>pull</code></details>
 
 ### Call the local model with a forced JSON shape
 Structured output makes the answer parseable by code. The `format` field takes a JSON schema.
@@ -163,6 +236,20 @@ curl -s http://localhost:11434/api/chat -d '{
 }' | python3 -c "import sys,json; print(json.load(sys.stdin)['message']['content'])"
 ```
 
+**Predict first.** What is the goal of this example: Call the local model with a forced JSON shape? <details><summary>Check your prediction</summary>Structured output makes the answer parseable by code. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>&quot;model&quot;: &quot;llama3.2:3b&quot;,</code>
+2. Read: <code>&quot;stream&quot;: false,</code>
+3. Read: <code>&quot;options&quot;: {&quot;temperature&quot;: 0, &quot;seed&quot;: 7},</code>
+4. Read: <code>&quot;format&quot;: {&quot;type&quot;:&quot;object&quot;,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Call the local model with a forced JSON shape": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
+
 ### Create the lab folder and a sample scan
 Work in a throwaway folder. This sample has a duplicate and one description that tries to give the model orders, which we use later to test defences.
 ```bash
@@ -178,6 +265,20 @@ EOF
 python3 -c "import json;json.load(open('sample-trivy.json'));print('valid JSON')"
 ```
 
+**Predict first.** What is the goal of this example: Create the lab folder and a sample scan? <details><summary>Check your prediction</summary>Work in a throwaway folder. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p ~/ai-triage-lab &amp;&amp; cd ~/ai-triage-lab</code>
+2. Read: <code>cat &gt; sample-trivy.json &lt;&lt;&#x27;EOF&#x27;</code>
+3. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code>
+4. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+mkdir -p ~/ai-___-lab && cd ~/ai-triage-lab
+```
+<details><summary>Check the blanks</summary><code>triage</code></details>
+
 ### Scan a real image to JSON with Trivy
 Use the official container so there is nothing to install. Saving the image to a tar avoids mounting the Docker socket into another container.
 ```bash
@@ -188,6 +289,20 @@ docker run --rm -v "$PWD":/work aquasec/trivy:latest \
   --severity CRITICAL,HIGH,MEDIUM                # first run downloads the vuln database
 python3 -c "import json;d=json.load(open('trivy.json'));print(sum(len(r.get('Vulnerabilities') or []) for r in d['Results']),'findings')"
 ```
+
+**Predict first.** What is the goal of this example: Scan a real image to JSON with Trivy? <details><summary>Check your prediction</summary>Use the official container so there is nothing to install. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>docker pull python:3.9-slim                      # an older base on...</code>
+2. Read: <code>docker save python:3.9-slim -o img.tar</code>
+3. Read: <code>docker run --rm -v &quot;$PWD&quot;:/work aquasec/trivy:latest</code>
+4. Read: <code>image --input /work/img.tar --format json --output /work/trivy.json</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+docker ___ python:3.9-slim                      # an older base on purpose: it has findings
+```
+<details><summary>Check the blanks</summary><code>pull</code></details>
 
 ### The triage script (advisory AI step)
 This is the core of the module. It de-duplicates, redacts, asks the local model for a schema-bound verdict, validates the answer, applies a deterministic guard and writes an audit log. Standard library only.
@@ -305,6 +420,20 @@ if __name__ == "__main__":
     main(sys.argv[1])
 ```
 
+**Predict first.** What is the goal of this example: The triage script (advisory AI step)? <details><summary>Check your prediction</summary>This is the core of the module. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;triage.py: AI triage for Trivy JSON using a local Ollama model. ...</code>
+2. Read: <code>import json, re, sys, time, urllib.request</code>
+3. Read: <code>OLLAMA = &quot;http://localhost:11434/api/chat&quot;</code>
+4. Read: <code>MODEL = &quot;llama3.2:3b&quot;                      # pinned name; record it...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re, sys, time, urllib.request
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### The deterministic gate (no AI inside)
 The gate reads the scanner output only. It never reads `triage.json`, so a fooled model cannot unblock a release.
 ```python
@@ -319,6 +448,20 @@ for v in bad:
 sys.exit(1 if bad else 0)             # non-zero exit is what makes a CI step a gate
 ```
 
+**Predict first.** What is the goal of this example: The deterministic gate (no AI inside)? <details><summary>Check your prediction</summary>The gate reads the scanner output only. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;gate.py: fail the build on fixable CRITICAL findings. Deliberate...</code>
+2. Read: <code>import json, sys</code>
+3. Read: <code>bad = [v for r in json.load(open(sys.argv[1])).get(&quot;Results&quot;, [])</code>
+4. Read: <code>print(&quot;BLOCK&quot;, v[&quot;VulnerabilityID&quot;], v[&quot;PkgName&quot;], &quot;fix:&quot;, v[&quot;Fixed...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, sys
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Run both and read the evidence
 Run the triage, run the gate, then inspect the audit log with `jq`.
 ```bash
@@ -328,6 +471,20 @@ sudo apt install -y jq                        # if jq is missing
 jq -r '[.id, .final.verdict] | @tsv' triage-audit.jsonl        # who said what
 jq 'map(select(.verdict=="needs_human")) | length' triage.json # items for a human
 ```
+
+**Predict first.** What is the goal of this example: Run both and read the evidence? <details><summary>Check your prediction</summary>Run the triage, run the gate, then inspect the audit log with `jq`. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 triage.py sample-trivy.json           # advisory table, 3 u...</code>
+2. Read: <code>python3 gate.py sample-trivy.json; echo &quot;gate exit code: $?&quot;   # 1 ...</code>
+3. Read: <code>sudo apt install -y jq                        # if jq is missing</code>
+4. Read: <code>jq -r &#x27;[.id, .final.verdict] | @tsv&#x27; triage-audit.jsonl        # wh...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+python3 triage.py sample-trivy.json           # ___ table, 3 unique findings
+```
+<details><summary>Check the blanks</summary><code>advisory</code></details>
 
 ### Threat-model prompt kept in Git
 A prompt is code. Keep it in a file, version it, and ask for structured rows so a human can review each one.
@@ -343,6 +500,20 @@ SYSTEM DESCRIPTION:
 - Transfer service calls a third-party payment provider.
 - Trust boundaries: internet to gateway, gateway to internal network.
 ```
+
+**Predict first.** What is the goal of this example: Threat-model prompt kept in Git? <details><summary>Check your prediction</summary>A prompt is code. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>ROLE: You are a security architect helping a defender.</code>
+2. Read: <code>TASK: List STRIDE threats for the system below. Use only the compon...</code>
+3. Read: <code>OUTPUT: JSON array. Each item: element, stride (one of S,T,R,I,D,E)...</code>
+4. Read: <code>RULES: Max 12 items. No exploit steps. If a component is unclear, s...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+ROLE: You are a security ___ helping a defender.
+```
+<details><summary>Check the blanks</summary><code>architect</code></details>
 
 ### Draft a policy, then test it before trusting it
 AI may write the first draft. You prove it with samples. This Kyverno policy blocks the `latest` tag and starts in audit mode.
@@ -373,6 +544,20 @@ kubectl apply --dry-run=server -f disallow-latest.yaml   # syntax and schema che
 kyverno test ./policy-tests/                              # run pass and fail sample resources
 ```
 
+**Predict first.** What is the goal of this example: Draft a policy, then test it before trusting it? <details><summary>Check your prediction</summary>AI may write the first draft. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: disallow-latest-tag</code>
+4. Read: <code>validationFailureAction: Audit      # start in Audit; switch to Enf...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+validationFailureAction: Audit      # ___ in Audit; switch to Enforce after review
+```
+<details><summary>Check the blanks</summary><code>start</code></details>
+
 ### Let an agent propose a fix, never merge it
 The agent identity can push a branch and open a draft PR. Merging stays human.
 ```bash
@@ -385,6 +570,20 @@ gh pr create --draft \
   --body "Proposed by agent. Evidence: triage.json row CVE-2024-0001. Needs human review."
 # there is deliberately no 'gh pr merge' step; branch protection also blocks it without review
 ```
+
+**Predict first.** What is the goal of this example: Let an agent propose a fix, never merge it? <details><summary>Check your prediction</summary>The agent identity can push a branch and open a draft PR. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>git switch -c fix/bump-libexample          # agent works on its own...</code>
+2. Read: <code>git add -A &amp;&amp; git commit -m &quot;Bump libexample to 1.1 (fixes CVE-2024...</code>
+3. Read: <code>git push -u origin fix/bump-libexample</code>
+4. Read: <code>gh pr create --draft</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git switch -c fix/bump-libexample          # ___ works on its own branch
+```
+<details><summary>Check the blanks</summary><code>agent</code></details>
 
 ### Limit an agent's permissions
 Most coding agents support allow and deny rules. This is a Claude Code style project file; check your tool's docs for exact names.
@@ -403,6 +602,20 @@ Most coding agents support allow and deny rules. This is a Claude Code style pro
 }
 ```
 
+**Predict first.** What is the goal of this example: Limit an agent's permissions? <details><summary>Check your prediction</summary>Most coding agents support allow and deny rules. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>&quot;Bash(git status)&quot;, &quot;Bash(git diff:*)&quot;, &quot;Bash(pytest:*)&quot;,</code>
+2. Read: <code>&quot;Read(./src/**)&quot;, &quot;Read(./tests/**)&quot;</code>
+3. Read: <code>&quot;Read(./.env)&quot;, &quot;Read(~/.ssh/**)&quot;, &quot;Read(~/.aws/**)&quot;,</code>
+4. Read: <code>&quot;Bash(curl:*)&quot;, &quot;Bash(git push:*)&quot;, &quot;Bash(rm:*)&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Limit an agent's permissions": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
+
 ### Review an MCP server before you add it
 Treat a tool server like a dependency with a shell. Read it, pin it, and give it read-only reach.
 ```bash
@@ -413,6 +626,20 @@ grep -rn "description" server.py | head                            # tool descri
 git rev-parse HEAD                                                 # pin this commit in your notes
 ```
 
+**Predict first.** What is the goal of this example: Review an MCP server before you add it? <details><summary>Check your prediction</summary>Treat a tool server like a dependency with a shell. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>git clone https://github.com/example/ops-mcp-server /tmp/review   #...</code>
+2. Read: <code>cd /tmp/review &amp;&amp; git log --oneline | head -5                      ...</code>
+3. Read: <code>grep -rnE &quot;subprocess|os\.system|requests\.|open\(&quot; . | head -30   ...</code>
+4. Read: <code>grep -rn &quot;description&quot; server.py | head                            ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+git clone https://github.com/___/ops-mcp-server /tmp/review   # example name; use the real repo
+```
+<details><summary>Check the blanks</summary><code>example</code></details>
+
 ### Keep secrets out of what an agent reads
 Scan a folder before pointing an agent or a prompt at it.
 ```bash
@@ -420,6 +647,20 @@ sudo apt install -y gitleaks 2>/dev/null || echo "install from github.com/gitlea
 gitleaks dir ./project-to-share --no-banner     # scans files without needing Git history
 # newer gitleaks uses 'dir'; older ones used: gitleaks detect --no-git --source ./project-to-share
 ```
+
+**Predict first.** What is the goal of this example: Keep secrets out of what an agent reads? <details><summary>Check your prediction</summary>Scan a folder before pointing an agent or a prompt at it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt install -y gitleaks 2&gt;/dev/null || echo &quot;install from gith...</code>
+2. Read: <code>gitleaks dir ./project-to-share --no-banner     # scans files witho...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ -y gitleaks 2>/dev/null || echo "install from github.com/gitleaks/gitleaks releases"
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### A tripwire for instruction-like text
 A cheap check that flags suspicious scanner text for human attention. It is a signal only; the real defence is validation and the guard.
@@ -434,6 +675,20 @@ def suspicious(text: str) -> bool:
 # usage: if suspicious(f["Description"]): force the verdict to needs_human
 ```
 
+**Predict first.** What is the goal of this example: A tripwire for instruction-like text? <details><summary>Check your prediction</summary>A cheap check that flags suspicious scanner text for human attention. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>TRIPWIRE = re.compile(r&quot;(ignore (all |any )?(previous|prior) instru...</code>
+3. Read: <code>r&quot;disregard the above|reveal your)&quot;, re.I)</code>
+4. Read: <code>return bool(TRIPWIRE.search(text or &quot;&quot;))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return ___(TRIPWIRE.search(text or ""))
+```
+<details><summary>Check the blanks</summary><code>bool</code></details>
+
 ### Evaluate the triage step against a golden set
 A golden set is findings you labelled yourself. Re-run it whenever the prompt, model or guard changes.
 ```python
@@ -446,6 +701,20 @@ unsafe = [k for k, v in gold.items() if v == "likely_real" and out.get(k) == "li
 print(f"accuracy {hits}/{len(gold)}; dangerous misses: {len(unsafe)}")
 sys.exit(1 if unsafe or hits / len(gold) < 0.7 else 0)   # a dangerous miss always fails
 ```
+
+**Predict first.** What is the goal of this example: Evaluate the triage step against a golden set? <details><summary>Check your prediction</summary>A golden set is findings you labelled yourself. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, sys</code>
+2. Read: <code>gold = {r[&quot;id&quot;]: r[&quot;label&quot;] for r in json.load(open(&quot;golden.json&quot;))...</code>
+3. Read: <code>out = {r[&quot;id&quot;]: r[&quot;verdict&quot;] for r in json.load(open(&quot;triage.json&quot;))}</code>
+4. Read: <code>hits = sum(1 for k, v in gold.items() if out.get(k) == v)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, sys
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### Run the triage in CI with least privilege
 Hosted runners cannot reach your local model, so use a self-hosted runner on your own machine, or run triage locally and attach the result.
@@ -469,6 +738,20 @@ jobs:
         if: always()
 ```
 
+**Predict first.** What is the goal of this example: Run the triage in CI with least privilege? <details><summary>Check your prediction</summary>Hosted runners cannot reach your local model, so use a self-hosted runner on your own machine, or run triage locally and attach the result. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: triage</code>
+2. Read: <code>on: pull_request</code>
+3. Read: <code>contents: read            # least privilege: read code, nothing else</code>
+4. Read: <code>pull-requests: write      # only to post the advisory comment</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read            # ___ privilege: read code, nothing else
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Record every AI tool you use
 One small file per tool is the start of governance. Keep it in the repo.
 ```json
@@ -484,6 +767,20 @@ One small file per tool is the start of governance. Keep it in the repo.
   "reviewed": "2026-12-05"
 }
 ```
+
+**Predict first.** What is the goal of this example: Record every AI tool you use? <details><summary>Check your prediction</summary>One small file per tool is the start of governance. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>&quot;tool&quot;: &quot;triage.py with llama3.2:3b via Ollama&quot;,</code>
+2. Read: <code>&quot;purpose&quot;: &quot;rank and explain Trivy findings for human review&quot;,</code>
+3. Read: <code>&quot;data_seen&quot;: [&quot;CVE ids&quot;, &quot;package names&quot;, &quot;public CVE text&quot;],</code>
+4. Read: <code>&quot;data_never&quot;: [&quot;secrets&quot;, &quot;customer data&quot;, &quot;source code&quot;],</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Record every AI tool you use": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ## Try it
 ### Lab 1: Lab setup and a first local-model call
@@ -687,6 +984,27 @@ Goal: take your running project app (the one you containerised earlier in the tr
 - [ ] They cannot be prompt injected
 - [ ] They need no memory
 > Privacy and repeatability are the benefits; quality and injection risk still need controls.
+
+### Recall (DevSecOps): what is shift left?
+- [x] Checking security earlier
+- [ ] Deleting tests
+- [ ] Moving servers
+- [ ] Logging less
+> Earlier checks cost less.
+
+### Recall (LLM Security): what is excessive agency?
+- [x] The system can do more than it should
+- [ ] Too many users
+- [ ] Slow replies
+- [ ] Large models
+> Limit what AI may do.
+
+### Recall (Policy as Code): why test policies?
+- [x] Untested rules are guesses
+- [ ] Tests are free
+- [ ] They are required by Git
+- [ ] They hide logs
+> Tests prove policies work.
 
 ## Cheat sheet
 | Command / term | What it does |

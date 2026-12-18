@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Tokenization: from words to subwords</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Models read integers, so text becomes tokens.</p></div>
 <div class="lead"><p>A model works on integers, so text must be cut into <strong>tokens</strong> and mapped to ids through a <strong>vocabulary</strong>. Word-level tokenization has a huge vocabulary and no answer for unseen words; character-level has a tiny vocabulary but very long sequences. <strong>Subword tokenization</strong> is the middle path and is used by almost every modern model: frequent words stay whole, rare words split into pieces, and nothing is ever unknown. The three families in the Hugging Face documentation are <strong>BPE</strong> (byte-pair encoding: start from characters or bytes and repeatedly merge the most frequent adjacent pair), <strong>WordPiece</strong> (like BPE but chooses merges by how informative they are; used by BERT) and <strong>Unigram</strong> (start big and prune pieces by likelihood; used with <strong>SentencePiece</strong> in many multilingual models). <strong>Byte-level BPE</strong> (GPT-2 and later) works on raw bytes, so any text can be encoded.</p>
 <p>Tokenization has real consequences. Prices, context limits and speed are counted in tokens, not words. A tokenizer trained mostly on English may split Yoruba, Hausa, Igbo or Nigerian Pidgin into many more tokens per word (higher <strong>fertility</strong>), which costs more, fits less in the context window and often lowers quality. Tokenization quirks also explain odd model failures with spelling, arithmetic and code. <strong>Special tokens</strong> (start, end, padding, separators and chat-role markers) must match what the model was trained with; using the wrong template quietly degrades results. Always load the tokenizer that belongs to the model.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Characters:code|Count frequent pairs:chart|Merge into tokens:gear|Token ids:check -->
 <!-- say: Start from characters or bytes. | Count the most frequent adjacent pair. | Merge it into a new token and repeat. -->
 <!-- ex: 1 -->
-<!-- q: Which subword algorithm repeatedly merges the most frequent adjacent pair? | ___ tokenizer | BPE | Byte-pair encoding. --></div>
+<!-- q: Which subword algorithm repeatedly merges the most frequent adjacent pair? | ___ tokenizer | BPE | Byte-pair encoding. -->
+
+<!-- simple: Models read integers, so text becomes tokens. -->
+<!-- deep: Words, characters and subwords like BPE. --></div>
 <p>A model works on integers, so text must be cut into <strong>tokens</strong> and mapped to ids through a <strong>vocabulary</strong>. Word-level tokenization has a huge vocabulary and no answer for unseen words; character-level has a tiny vocabulary but very long sequences. <strong>Subword tokenization</strong> is the middle path and is used by almost every modern model: frequent words stay whole, rare words split into pieces, and nothing is ever unknown. The three families in the Hugging Face documentation are <strong>BPE</strong> (byte-pair encoding: start from characters or bytes and repeatedly merge the most frequent adjacent pair), <strong>WordPiece</strong> (like BPE but chooses merges by how informative they are; used by BERT) and <strong>Unigram</strong> (start big and prune pieces by likelihood; used with <strong>SentencePiece</strong> in many multilingual models). <strong>Byte-level BPE</strong> (GPT-2 and later) works on raw bytes, so any text can be encoded.</p>
 <p>Tokenization has real consequences. Prices, context limits and speed are counted in tokens, not words. A tokenizer trained mostly on English may split Yoruba, Hausa, Igbo or Nigerian Pidgin into many more tokens per word (higher <strong>fertility</strong>), which costs more, fits less in the context window and often lowers quality. Tokenization quirks also explain odd model failures with spelling, arithmetic and code. <strong>Special tokens</strong> (start, end, padding, separators and chat-role markers) must match what the model was trained with; using the wrong template quietly degrades results. Always load the tokenizer that belongs to the model.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Words, characters and subwords like BPE.</p></div>
 <p class="flow"><b>The animation shows:</b> Characters → Count frequent pairs → Merge into tokens → Token ids. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Byte-pair encoding from scratch</h3><pre tabindex="0"><code class="language-python">from collections import Counter
@@ -78,6 +83,16 @@ for _ in range(8):
 print(&quot;learned merges:&quot;, merges)
 print(&quot;words as tokens:&quot;, [[t.replace(&quot;&lt;/w&gt;&quot;, &quot;_&quot;) for t in k] for k in words])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Byte-pair encoding from scratch? <details><summary>Check your prediction</summary>Byte-pair encoding from scratch Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from collections import Counter</code>
+2. Read: <code>corpus = &quot;low low low low low lower lower newest newest newest newe...</code>
+3. Read: <code>words = Counter(tuple(w) + (&quot;&lt;/w&gt;&quot;,) for w in corpus)       # each ...</code>
+4. Read: <code>pairs = Counter()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import Counter
+</code></pre>
+<details><summary>Check the blanks</summary><code>collections</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which subword algorithm repeatedly merges the most frequent adjacent pair?</p><pre tabindex="0"><code>___ tokenizer</code></pre><p class="hint">Hint: Byte-pair encoding.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/tokenization-from-words-to-subwords">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

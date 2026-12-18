@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Interview Prep</a></nav>
 <article><h1>The system design round (small, DevOps flavour)</h1>
 <p class="meta">Module 44 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Design in DevOps interviews is small and practical.</p></div>
 <div class="lead"><p>For DevOps roles, "design" rarely means a global chat app. It means "deploy this web app and make it reliable, secure and observable" or "design the CI/CD for a team of ten". Use a fixed worksheet and spend your time in this order:</p>
 <ol>
 <li><strong>Requirements and constraints</strong> (5 min): users, traffic, availability target, data sensitivity, budget, team size, compliance. Ask questions; state assumptions aloud.</li>
@@ -40,7 +41,9 @@
 <li><strong>Observability and operations</strong> (3 min): SLIs and SLOs, alerts, logs, runbook, rollback.</li>
 <li><strong>Cost and evolution</strong> (2 min): what you would not build yet and when you would add it.</li>
 </ol>
-<p>The key mark of seniority is restraint. One real project runbook makes this point: scale correctly on one VPS before scaling out, because every extra component adds failure modes and pages. At 1 million requests per day you average about 11.6 requests per second (1,000,000 divided by 86,400), which one well-tuned box handles. Saying "I would start with one box, Compose, Caddy and backups, and add Kubernetes when we have a second team or real autoscaling needs" scores better than drawing twelve services.</p></div>
+<p>The key mark of seniority is restraint. One real project runbook makes this point: scale correctly on one VPS before scaling out, because every extra component adds failure modes and pages. At 1 million requests per day you average about 11.6 requests per second (1,000,000 divided by 86,400), which one well-tuned box handles. Saying "I would start with one box, Compose, Caddy and backups, and add Kubernetes when we have a second team or real autoscaling needs" scores better than drawing twelve services.</p>
+<!-- simple: Design in DevOps interviews is small and practical. -->
+<!-- deep: Small systems with CI, rollout and monitoring. --></div>
 <p>Before building a house you ask who will live in it and how many rooms they need. You do not start by pouring concrete. A DevOps design round is the same: it rarely means a global chat app. It means "deploy this web app so it is reliable, secure and observable", and you answer with a fixed worksheet in a fixed order.</p>
 <ol>
 <li><strong>Requirements</strong> (5 min): users, traffic, availability target, data sensitivity, budget, team size. Say your assumptions aloud.</li>
@@ -51,6 +54,7 @@
 </ol>
 <p>The mark of seniority is restraint. At 1 million requests per day you average about 11.6 requests per second, which one well-tuned box handles. Saying "one box, Compose, Caddy and backups, and Kubernetes when we have a second team or real autoscaling needs" scores better than drawing twelve services.</p>
 <p>The Python sizing script keeps your numbers consistent while you practise.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Small systems with CI, rollout and monitoring.</p></div>
 <p class="flow"><b>The animation shows:</b> Users → Caddy TLS → API x2 → Postgres → Redis → Nightly backup → Prometheus. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Back-of-envelope sizing in Python</h3><p>Do the arithmetic aloud in a design round. This tiny script keeps your numbers consistent while practising.</p>
@@ -69,6 +73,16 @@ print(f&quot;egress about {egress_gb_month:.0f} GB/month&quot;)
 # one API replica often handles 100-300 req/s for simple endpoints (measure with k6)
 print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 150 + 0.5)))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Back-of-envelope sizing in Python? <details><summary>Check your prediction</summary>Do the arithmetic aloud in a design round. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sys</code>
+2. Read: <code>requests_per_day = int(sys.argv[1])          # e.g. 1,000,000</code>
+3. Read: <code>kb_per_response = float(sys.argv[2])         # average payload in KB</code>
+4. Read: <code>avg_rps = requests_per_day / 86_400          # seconds per day</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">kb_per_response = ___(sys.argv[2])         # average payload in KB
+</code></pre>
+<details><summary>Check the blanks</summary><code>float</code></details>
 <h3>Design-round worksheet (copy into your notes)</h3><p>Paste this at the start of any design practice so you never forget a step.</p>
 <pre tabindex="0"><code class="language-markdown"># Design: &lt;system name&gt;
 ## 1 Requirements
@@ -86,6 +100,16 @@ print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 
 - SLIs/SLOs:   - alerts:   - runbook:   - rollback:
 ## 7 Not building yet (and when I would)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Design-round worksheet (copy into your notes)? <details><summary>Check your prediction</summary>Paste this at the start of any design practice so you never forget a step. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Compare the result with what the lesson says to expect.
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Design-round worksheet (copy into your notes)&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h3>A small architecture to sketch in Mermaid</h3><p>Rehearse drawing this in under five minutes; it is the baseline "one app, done right" answer.</p>
 <pre tabindex="0"><code class="language-mermaid">flowchart TD
     U[Users] --&gt; C[Caddy TLS 80 and 443]
@@ -98,6 +122,16 @@ print(&quot;replicas for peak at 150 req/s each:&quot;, max(2, round(peak_rps / 
     M[Prometheus and Grafana] -.scrape.-&gt; A
     D --&gt; B[Nightly backup off site]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A small architecture to sketch in Mermaid? <details><summary>Check your prediction</summary>Rehearse drawing this in under five minutes; it is the baseline &quot;one app, done right&quot; answer. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>flowchart TD</code>
+2. Read: <code>U[Users] --&gt; C[Caddy TLS 80 and 443]</code>
+3. Read: <code>C --&gt; W[web]</code>
+4. Read: <code>C --&gt; A[api x2]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">U[Users] --&gt; C[___ TLS 80 and 443]
+</code></pre>
+<details><summary>Check the blanks</summary><code>Caddy</code></details>
 <h2>Try it</h2><p>Run python3 sizing.py 50000 3 with the script from the example. It worked if it prints an average well under 1 request per second and a peak plan below 10.</p>
 <h2>Exercise</h2><p>Convert daily requests to average requests per second.</p><pre tabindex="0"><code>avg_rps = requests_per_day / ___</code></pre><p class="hint">Hint: It is the number of seconds in one day.</p>
 <p class="cta"><a class="btn" href="../../#interview/design-round">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

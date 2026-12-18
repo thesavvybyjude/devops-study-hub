@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 1: Distributed systems: consistency, consensus and failure</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Once data lives on more than one machine, the network can drop messages.</p></div>
 <div class="lead"><p>Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. <strong>CAP</strong> says that during a partition you must choose between answering every request (availability) and answering correctly (consistency). <strong>PACELC</strong> adds the everyday case: with no partition you still trade latency against consistency. Neither is a product label; each operation in a system can sit at a different point.</p>
 <p>Two patterns carry most of the practical weight. <strong>Consensus</strong> (Raft, Paxos) lets a majority agree on one ordered log, so a cluster survives minority failures and never accepts a write that a majority has not seen. <strong>Sagas</strong> replace distributed transactions for business workflows: each step has a compensating action, and a retry with the same <strong>idempotency key</strong> changes nothing. Two-phase commit blocks when its coordinator dies, which is why services avoid it across boundaries. A stale leader that does not know it was replaced causes <strong>split-brain</strong>; terms or fencing tokens make the old leader's writes fail.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Request:users|Leader log:db|Majority acks:check|Commit:gear|Stale leader fenced:shield -->
 <!-- say: A write commits only when a majority has it. | A minority side cannot commit anything. | A stale leader is rejected because its term is old. -->
 <!-- ex: 0,1 -->
-<!-- q: In a 5-node cluster, how many nodes must acknowledge a write for a majority? | needed = 5 // 2 + ___ | 1 | Half, rounded down, plus one. --></div>
+<!-- q: In a 5-node cluster, how many nodes must acknowledge a write for a majority? | needed = 5 // 2 + ___ | 1 | Half, rounded down, plus one. -->
+
+<!-- simple: Once data lives on more than one machine, the network can drop messages. -->
+<!-- deep: Consistency, consensus and failure models. --></div>
 <p>Once data lives on more than one machine, the network can drop, delay or reorder messages, and a machine you cannot reach may be dead or merely slow. <strong>CAP</strong> says that during a partition you must choose between answering every request (availability) and answering correctly (consistency). <strong>PACELC</strong> adds the everyday case: with no partition you still trade latency against consistency. Neither is a product label; each operation in a system can sit at a different point.</p>
 <p>Two patterns carry most of the practical weight. <strong>Consensus</strong> (Raft, Paxos) lets a majority agree on one ordered log, so a cluster survives minority failures and never accepts a write that a majority has not seen. <strong>Sagas</strong> replace distributed transactions for business workflows: each step has a compensating action, and a retry with the same <strong>idempotency key</strong> changes nothing. Two-phase commit blocks when its coordinator dies, which is why services avoid it across boundaries. A stale leader that does not know it was replaced causes <strong>split-brain</strong>; terms or fencing tokens make the old leader's writes fail.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Consistency, consensus and failure models.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Leader log → Majority acks → Commit → Stale leader fenced. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A booking saga with compensations and idempotency keys</h3><p>Three steps (flight, hotel, payment) run as local transactions. When payment fails, the completed steps are undone in reverse order, and a retry of an order that already finished changes nothing.</p>
@@ -88,6 +93,16 @@ run_saga(&quot;o1&quot;, [flight, hotel, pay], [])           # a client retry of
 assert flight.state == before and len(flight.done) == 2
 print(&quot;retry of o1 changed nothing:&quot;, True)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A booking saga with compensations and idempotency keys? <details><summary>Check your prediction</summary>Three steps (flight, hotel, payment) run as local transactions. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A booking saga across three services, with compensations and ide...</code>
+2. Read: <code>self.name, self.fail_on, self.state, self.done = name, fail_on, {}, {}</code>
+3. Read: <code>def do(self, key, order):                      # idempotent: same k...</code>
+4. Read: <code>return self.done[key]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def do(self, key, ___):                      # idempotent: same key, same answer
+</code></pre>
+<details><summary>Check the blanks</summary><code>order</code></details>
 <h3>A five-node cluster split by a partition</h3><p>The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. After the partition heals every log matches. This is a simulation of the idea, not Raft itself.</p>
 <pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenced by its term.&quot;&quot;&quot;
 class Node:
@@ -112,6 +127,16 @@ for n in nodes[3:]:                        # heal: followers copy the leader's l
 print(&quot;after heal:&quot;, [[v for _, v in n.log] for n in nodes])
 assert all(n.log == nodes[0].log for n in nodes)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A five-node cluster split by a partition? <details><summary>Check your prediction</summary>The side with three nodes keeps committing, the side with two cannot, and a stale leader from an old term is fenced. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Majority quorum writes: a 3/2 partition, and a stale leader fenc...</code>
+2. Read: <code>def <strong>init</strong>(self, i): self.id, self.log, self.term, self.up = i, [...</code>
+3. Read: <code>nodes = [Node(i) for i in range(5)]</code>
+4. Read: <code>partition = {0, 1, 2}                      # nodes 0-2 can talk to ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def __init__(self, i): self.id, self.log, self.term, self.up = i, [], 1, ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>True</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In a 5-node cluster, how many nodes must acknowledge a write for a majority?</p><pre tabindex="0"><code>needed = 5 // 2 + ___</code></pre><p class="hint">Hint: Half, rounded down, plus one.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-1-distributed-systems-consistency-consensu">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

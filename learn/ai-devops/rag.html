@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">40. AI, MLOps &amp; AIOps</a></nav>
 <article><h1>RAG: retrieval-augmented generation</h1>
 <p class="meta">Module 40 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>RAG = retrieve relevant text, paste it into the prompt, let the model answer from it. Steps: <strong>load</strong> documents, <strong>chunk</strong> them (by Markdown heading is best for runbooks, 200 to 500 tokens, small overlap), <strong>embed</strong>, <strong>store</strong>, then at question time <strong>embed the question, retrieve top-k, build the prompt, generate, cite</strong>. It fixes stale knowledge (update the index, not the model) and reduces hallucination, but it does not eliminate it: bad chunks give confident wrong answers. Measure retrieval separately from generation (did the right chunk come back in the top 4?). Keep metadata (file, heading, last-updated) so answers can cite and so you can filter by service or environment. Add a step that re-indexes when runbooks change, for example on every merge to main.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>RAG looks things up first, then answers using what it found.</p></div>
+<div class="lead"><p>RAG = retrieve relevant text, paste it into the prompt, let the model answer from it. Steps: <strong>load</strong> documents, <strong>chunk</strong> them (by Markdown heading is best for runbooks, 200 to 500 tokens, small overlap), <strong>embed</strong>, <strong>store</strong>, then at question time <strong>embed the question, retrieve top-k, build the prompt, generate, cite</strong>. It fixes stale knowledge (update the index, not the model) and reduces hallucination, but it does not eliminate it: bad chunks give confident wrong answers. Measure retrieval separately from generation (did the right chunk come back in the top 4?). Keep metadata (file, heading, last-updated) so answers can cite and so you can filter by service or environment. Add a step that re-indexes when runbooks change, for example on every merge to main.</p>
+<!-- simple: RAG looks things up first, then answers using what it found. -->
+<!-- deep: Retrieve relevant chunks, put them in the prompt and ask for a grounded answer. --></div>
 <p>RAG is an open-book exam. Instead of asking the model to remember your runbooks, you hand it the right pages and ask it to answer from them. That is why you can fix stale knowledge by updating the index and never touching the model.</p>
 <p>The pipeline has two halves. Indexing, done ahead of time: load the documents, chunk them, embed each chunk, store the vectors with metadata. For runbooks, chunk by Markdown heading, around 200 to 500 tokens with a small overlap, so the steps of one procedure stay together. Answering, done for each question: embed the question, retrieve the top few chunks (top-k), build a prompt with those chunks as context, generate, and cite the file and heading.</p>
 <p>Two guardrails make RAG honest. Add a distance threshold so that when nothing is close enough the bot says "Not in the runbooks. Escalate to a human" instead of guessing. And measure retrieval separately from generation: did the correct chunk appear in the top 4? If retrieval is wrong, no prompt will rescue the answer.</p>
 <p>RAG reduces hallucination but does not remove it, because bad chunks still produce confident wrong answers. Re-index whenever the runbooks change, for example on every merge to main.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Retrieve relevant chunks, put them in the prompt and ask for a grounded answer.</p></div>
 <p class="flow"><b>The animation shows:</b> Runbooks → Chunk + embed → Vector store → Question → LLM → Cited answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A sample runbook to index</h3><p>RAG needs documents. Create two tiny runbooks with headings (real ones should live in Git).</p>
@@ -59,6 +63,16 @@ Run df -h, then du -xh / --max-depth=2 | sort -h | tail.
 Rotate logs with logrotate, prune unused images with docker image prune, never delete files under /var/lib without checking the owner.
 MD
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A sample runbook to index? <details><summary>Check your prediction</summary>RAG needs documents. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p ~/ai-ops/runbooks &amp;&amp; cd ~/ai-ops</code>
+2. Read: <code>cat &gt; runbooks/crashloop.md &lt;&lt;&#x27;MD&#x27;</code>
+3. Read: <code>Pod status shows CrashLoopBackOff and RESTARTS keeps rising.</code>
+4. Read: <code>1. kubectl describe pod NAME and read the Last State and Events.</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">Pod status ___ CrashLoopBackOff and RESTARTS keeps rising.
+</code></pre>
+<details><summary>Check the blanks</summary><code>shows</code></details>
 <h3>Build the RAG index (chunk by heading, embed, store)</h3><p>Chunking by Markdown heading keeps each step of a procedure together. Chroma stores vectors on disk.</p>
 <pre tabindex="0"><code class="language-python"># index.py
 import pathlib, re, ollama, chromadb
@@ -83,6 +97,16 @@ emb = ollama.embed(model=EMBED, input=docs)[&quot;embeddings&quot;]    # one vec
 col.upsert(ids=ids, documents=docs, embeddings=emb, metadatas=metas)  # upsert = safe to re-run
 print(f&quot;indexed {len(ids)} chunks&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Build the RAG index (chunk by heading, embed, store)? <details><summary>Check your prediction</summary>Chunking by Markdown heading keeps each step of a procedure together. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import pathlib, re, ollama, chromadb</code>
+2. Read: <code>EMBED = &quot;nomic-embed-text&quot;</code>
+3. Read: <code>client = chromadb.PersistentClient(path=&quot;./vectordb&quot;)        # on-d...</code>
+4. Read: <code>col = client.get_or_create_collection(&quot;runbooks&quot;, metadata={&quot;hnsw:s...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re, ollama, chromadb
+</code></pre>
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
 <h3>Ask the runbooks (retrieve, ground, cite, refuse)</h3><p>The prompt forces answers from context only and gives the model a way to say it does not know.</p>
 <pre tabindex="0"><code class="language-python"># ask.py
 import sys, ollama, chromadb
@@ -107,6 +131,16 @@ print(r[&quot;message&quot;][&quot;content&quot;])
 </code></pre>
 <pre tabindex="0"><code class="language-bash">python index.py &amp;&amp; python ask.py &quot;pod keeps restarting, what do I check first?&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Ask the runbooks (retrieve, ground, cite, refuse)? <details><summary>Check your prediction</summary>The prompt forces answers from context only and gives the model a way to say it does not know. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sys, ollama, chromadb</code>
+2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
+3. Read: <code>question = &quot; &quot;.join(sys.argv[1:])</code>
+4. Read: <code>q_emb = ollama.embed(model=&quot;nomic-embed-text&quot;, input=[question])[&quot;e...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import sys, ___, chromadb
+</code></pre>
+<details><summary>Check the blanks</summary><code>ollama</code></details>
 <h3>Test retrieval on its own</h3><p>Measure whether the right chunk comes back before blaming the model.</p>
 <pre tabindex="0"><code class="language-python"># eval_retrieval.py
 import ollama, chromadb
@@ -122,6 +156,16 @@ for q, expect_file in cases:
     print(&quot;PASS&quot; if hit else &quot;FAIL&quot;, q)
 raise SystemExit(0 if ok == len(cases) else 1)   # non-zero exit lets CI fail the build
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Test retrieval on its own? <details><summary>Check your prediction</summary>Measure whether the right chunk comes back before blaming the model. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import ollama, chromadb</code>
+2. Read: <code>col = chromadb.PersistentClient(path=&quot;./vectordb&quot;).get_collection(&quot;...</code>
+3. Read: <code>cases = [(&quot;pod restarting over and over&quot;, &quot;crashloop&quot;),</code>
+4. Read: <code>(&quot;server disk is almost full&quot;, &quot;disk-full&quot;)]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, chromadb
+</code></pre>
+<details><summary>Check the blanks</summary><code>ollama</code></details>
 <h2>Try it</h2><p>Create the two sample runbooks, then run python index.py. If it prints indexed 5 chunks, the index is built. Then run python ask.py with a question that is not in the runbooks and confirm it refuses.</p>
 <h2>Exercise</h2><p>Split the runbook before every second-level Markdown heading.</p><pre tabindex="0"><code>re.split(r&quot;\n(?=___ )&quot;, text)</code></pre><p class="hint">Hint: Count the hash characters in a level-two heading.</p>
 <p class="cta"><a class="btn" href="../../#ai-devops/rag">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

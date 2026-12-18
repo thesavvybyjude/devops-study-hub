@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">65. AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)</a></nav>
 <article><h1>The AI supply chain: AI bill of materials and artifact integrity</h1>
 <p class="meta">Module 65 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An AI system depends on models, data and code from outside.</p></div>
 <div class="lead"><p>An AI system depends on <strong>models, datasets, packages, container images, prompts, tools and third-party APIs</strong>, each a possible entry point. Module 41 covered safe model formats and scanning; here the goal is <strong>traceability</strong>. An <strong>AI bill of materials (AI-BOM)</strong> lists every component with its <strong>source, version, licence, hash and owner</strong>, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes "are we affected" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.</p>
 <p>Controls: <strong>pin versions and hashes</strong>, download only from trusted sources, <strong>verify checksums and signatures</strong> (for example with Sigstore) before use, prefer <strong>safetensors</strong> to pickle-based formats, scan artifacts, never enable <code>trust_remote_code</code> on unreviewed repositories, mirror approved models into your own registry, review <strong>licences</strong> (many models restrict commercial use or require attribution) and keep <strong>model cards</strong>. Pickle files can execute code on load, so an inspector that lists the imports a pickle would perform, and rejects anything outside an allowlist, is a cheap first gate; it complements, not replaces, a trusted source and a safe format. Tie it to CI so unverified artifacts cannot reach production (modules 37, 38, 41, 42 and 63).</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: List every component:doc|Hash and sign:lock|Verify at deploy:shield|Answer are we affected:check -->
 <!-- say: List every model, dataset and package with a hash. | Verify the hashes and signatures before deployment. | Use the list to answer quickly when something is compromised. -->
 <!-- ex: 6 -->
-<!-- q: What does an AI-BOM record for each artifact so you can verify it? | component['___'] = sha256(file_bytes) | hash | Plus source, version, licence and owner. --></div>
+<!-- q: What does an AI-BOM record for each artifact so you can verify it? | component['___'] = sha256(file_bytes) | hash | Plus source, version, licence and owner. -->
+
+<!-- simple: An AI system depends on models, data and code from outside. -->
+<!-- deep: AIBOM and artifact integrity. --></div>
 <p>An AI system depends on <strong>models, datasets, packages, container images, prompts, tools and third-party APIs</strong>, each a possible entry point. Module 41 covered safe model formats and scanning; here the goal is <strong>traceability</strong>. An <strong>AI bill of materials (AI-BOM)</strong> lists every component with its <strong>source, version, licence, hash and owner</strong>, plus the training data lineage, evaluation results and approvals, in a machine-readable format (SPDX and CycloneDX both support AI and ML components). With it you can answer within minutes "are we affected" when a model, dataset or library is found compromised, and you can verify at deploy time that the artifact running is the artifact you approved.</p>
 <p>Controls: <strong>pin versions and hashes</strong>, download only from trusted sources, <strong>verify checksums and signatures</strong> (for example with Sigstore) before use, prefer <strong>safetensors</strong> to pickle-based formats, scan artifacts, never enable <code>trust_remote_code</code> on unreviewed repositories, mirror approved models into your own registry, review <strong>licences</strong> (many models restrict commercial use or require attribution) and keep <strong>model cards</strong>. Pickle files can execute code on load, so an inspector that lists the imports a pickle would perform, and rejects anything outside an allowlist, is a cheap first gate; it complements, not replaces, a trusted source and a safe format. Tie it to CI so unverified artifacts cannot reach production (modules 37, 38, 41, 42 and 63).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>AIBOM and artifact integrity.</p></div>
 <p class="flow"><b>The animation shows:</b> List every component → Hash and sign → Verify at deploy → Answer are we affected. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An AI bill of materials with hash verification and a pickle import inspector</h3><pre tabindex="0"><code class="language-python">import hashlib, json, os, pickle, pickletools, tempfile
@@ -88,6 +93,16 @@ imports = pickle_imports(benign)
 print(&quot;\nimports requested by this pickle:&quot;, imports)
 print(&quot;outside the allow-list:&quot;, [i for i in imports if i not in ALLOWED] or &quot;none&quot;, &quot;-&gt; reject or review before loading; prefer safetensors&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An AI bill of materials with hash verification and a pickle import inspector? <details><summary>Check your prediction</summary>An AI bill of materials with hash verification and a pickle import inspector Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hashlib, json, os, pickle, pickletools, tempfile</code>
+2. Read: <code>from collections import OrderedDict</code>
+3. Read: <code>work = tempfile.mkdtemp()</code>
+4. Read: <code>p = os.path.join(work, name); open(p, &quot;wb&quot;).write(data); return p</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, json, os, pickle, pickletools, tempfile
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does an AI-BOM record for each artifact so you can verify it?</p><pre tabindex="0"><code>component[&#x27;___&#x27;] = sha256(file_bytes)</code></pre><p class="hint">Hint: Plus source, version, licence and owner.</p>
 <p class="cta"><a class="btn" href="../../#ai-security/the-ai-supply-chain-ai-bill-of-materials-and-art">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

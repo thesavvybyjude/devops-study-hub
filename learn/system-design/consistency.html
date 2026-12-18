@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Consistency and availability</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>When the network splits, you choose consistency or availability.</p></div>
 <div class="lead"><p>When the network between your machines splits (a partition), a distributed system must choose: stay <strong>consistent</strong> (answer with the latest data or return an error) or stay <strong>available</strong> (always answer, maybe with older data). This is the CAP trade-off. Partitions happen whether you like it or not, so "we pick consistency and availability" is not a real option. The real choice is what to do <em>during</em> a partition.</p>
 <p>Match the choice to the data. Account balances, seat bookings and stock counts need strong consistency, because a wrong answer costs money. Like counts, feeds and view counters can be eventually consistent, where all copies agree after a short delay.</p>
-<p><strong>Availability</strong> is measured in nines. 99.9% allows about 8.8 hours of downtime a year, 99.99% about 53 minutes. Each extra nine costs roughly ten times more effort in redundancy and failover, so pick the nines the business actually needs.</p></div>
+<p><strong>Availability</strong> is measured in nines. 99.9% allows about 8.8 hours of downtime a year, 99.99% about 53 minutes. Each extra nine costs roughly ten times more effort in redundancy and failover, so pick the nines the business actually needs.</p>
+<!-- simple: When the network splits, you choose consistency or availability. -->
+<!-- deep: CAP, partitions and trade-offs. --></div>
 <p>Two bank branches keep copies of your balance. The phone line between them breaks. A customer arrives at branch B and asks for money. The branch has two choices: refuse until the line is back, so the balance is never wrong, or pay out based on its last known copy, so the customer is served but the balance may be wrong. That is the <strong>CAP trade-off</strong>.</p>
 <p>When the network splits (a <strong>partition</strong>), a distributed system must choose between <strong>consistency</strong> (return the latest data or an error) and <strong>availability</strong> (always answer, possibly with older data). Partitions will happen, so "we pick both" is not an option. The real choice is what to do during one.</p>
 <p>Match the choice to the data. Balances, bookings and stock counts need strong consistency. Likes, view counts and feeds can be <strong>eventually consistent</strong>: copies agree after a short delay, and nobody is hurt by a stale number.</p>
@@ -64,6 +67,7 @@
 </tbody>
 </table>
 <p>Each extra nine costs roughly ten times more engineering: redundancy, failover, multiple regions. Choose the nines the business truly needs.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>CAP, partitions and trade-offs.</p></div>
 <p class="flow"><b>The animation shows:</b> Branch A → Branch B → Customer → Choice. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Calculate downtime for a number of nines</h3><p>Turn "99.9%" into minutes so the conversation with the business is concrete.</p>
@@ -72,6 +76,16 @@ for target in (99.0, 99.9, 99.95, 99.99, 99.999):
     down_year_min = (1 - target / 100) * 365 * 24 * 60
     print(f&quot;{target}% -&gt; {down_year_min / 60:7.2f} h/year, {down_year_min / 12:7.1f} min/month&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Calculate downtime for a number of nines? <details><summary>Check your prediction</summary>Turn &quot;99.9%&quot; into minutes so the conversation with the business is concrete. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>down_year_min = (1 - target / 100) * 365 * 24 * 60</code>
+2. Read: <code>print(f&quot;{target}% -&gt; {down_year_min / 60:7.2f} h/year, {down_year_m...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">down_year_min = (1 - ___ / 100) * 365 * 24 * 60
+</code></pre>
+<details><summary>Check the blanks</summary><code>target</code></details>
 <h2>Try it</h2><p>Run the nines script and write down the monthly downtime for 99.9 and 99.99. You know it worked when you can say which target allows a 30-minute outage in a month.</p>
 <h2>Exercise</h2><p>A system that always answers during a partition, possibly with stale data, chooses ___.</p><pre tabindex="0"><code>During a partition it chooses ___.</code></pre><p class="hint">Hint: The other letter of the pair is consistency.</p>
 <p class="cta"><a class="btn" href="../../#system-design/consistency">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

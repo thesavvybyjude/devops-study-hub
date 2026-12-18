@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Chat design: message ids, sequences and device inboxes</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Chat has three jobs: delivery, order and sync.</p></div>
 <div class="lead"><p>A chat system has three jobs that sound alike and are not. The first is <strong>safe retries</strong>: a phone on a weak mobile connection will send the same message twice, so the client creates the message id and the server remembers ids it has already accepted; a repeat returns the stored result instead of a second message. The second is <strong>order</strong>: instead of trusting timestamps from different phones, the server gives each chat its own increasing <strong>sequence number</strong>, and clients sort by it.</p>
 <p>The third job is <strong>delivery to every device</strong>. Each device has its own <strong>inbox</strong> (or a cursor into the chat's log), and a message stays in that inbox until that device acknowledges it. A phone that acknowledged does not hide the message from a laptop that has not. Connections are usually long-lived (WebSocket), with a push notification as the wake-up when the app is closed. In the example the sequence numbers come out 1, 1 (the retry) and 2, and the laptop still has one message waiting after the phone's acknowledgement.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Phone sends:users|Dedupe by id:shield|Assign sequence:gear|Store in inboxes:db|Devices ack:check -->
 <!-- say: The client creates the message id so a retry is harmless. | The server gives each chat an increasing sequence number. | Every device has its own inbox. | A message leaves an inbox only when that device acknowledges it. -->
 <!-- ex: 22 -->
-<!-- q: What does the server assign to each message in a chat so clients can sort them? | A per-chat ___ number | sequence | Do not trust phone clocks. --></div>
+<!-- q: What does the server assign to each message in a chat so clients can sort them? | A per-chat ___ number | sequence | Do not trust phone clocks. -->
+
+<!-- simple: Chat has three jobs: delivery, order and sync. -->
+<!-- deep: Message IDs, sequences and device inboxes. --></div>
 <p>A chat system has three jobs that sound alike and are not. The first is <strong>safe retries</strong>: a phone on a weak mobile connection will send the same message twice, so the client creates the message id and the server remembers ids it has already accepted; a repeat returns the stored result instead of a second message. The second is <strong>order</strong>: instead of trusting timestamps from different phones, the server gives each chat its own increasing <strong>sequence number</strong>, and clients sort by it.</p>
 <p>The third job is <strong>delivery to every device</strong>. Each device has its own <strong>inbox</strong> (or a cursor into the chat's log), and a message stays in that inbox until that device acknowledges it. A phone that acknowledged does not hide the message from a laptop that has not. Connections are usually long-lived (WebSocket), with a push notification as the wake-up when the app is closed. In the example the sequence numbers come out 1, 1 (the retry) and 2, and the laptop still has one message waiting after the phone's acknowledgement.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Message IDs, sequences and device inboxes.</p></div>
 <p class="flow"><b>The animation shows:</b> Phone sends → Dedupe by id → Assign sequence → Store in inboxes → Devices ack. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A chat server with idempotent message ids, sequences and device inboxes</h3><p>A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Save it as <code>sd_chat.py</code>.</p>
@@ -84,6 +89,16 @@ s.ack(&quot;liam-phone&quot;, &quot;emma-liam&quot;, 2)
 assert s.inbox[&quot;liam-phone&quot;] == [] and len(s.inbox[&quot;liam-laptop&quot;]) == 2  # each device has its own inbox
 print(&quot;phone inbox after ack:&quot;, s.inbox[&quot;liam-phone&quot;], &quot;| laptop still waiting:&quot;, len(s.inbox[&quot;liam-laptop&quot;]))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A chat server with idempotent message ids, sequences and device inboxes? <details><summary>Check your prediction</summary>A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A chat server: client message ids make retries safe, per-chat se...</code>
+2. Read: <code>and an inbox keeps each message until the device acknowledges it.&quot;&quot;&quot;</code>
+3. Read: <code>self.seen = {}      # (chat, msg_id) -&gt; sequence number: remembers ...</code>
+4. Read: <code>self.seq = {}       # chat -&gt; last sequence number</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;A chat server: ___ message ids make retries safe, per-chat sequence numbers give order,
+</code></pre>
+<details><summary>Check the blanks</summary><code>client</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the server assign to each message in a chat so clients can sort them?</p><pre tabindex="0"><code>A per-chat ___ number</code></pre><p class="hint">Hint: Do not trust phone clocks.</p>
 <p class="cta"><a class="btn" href="../../#system-design/chat-design-message-ids-sequences-and-device-inb">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

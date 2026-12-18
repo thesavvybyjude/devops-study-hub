@@ -6,6 +6,7 @@ order: 47
 level: intermediate → advanced
 time: 24h
 summary: Learn to design systems the way working engineers do, with one seven-step method, back-of-the-envelope numbers, the twelve building blocks, two worked designs and a 31-day project map built around a real service you run yourself.
+clear: true
 ---
 ## Overview
 System design is the skill of deciding what to build, which parts it needs and how they fit together, before and while you write the code. A DevOps engineer lives inside the results of those decisions: the load balancer you configure, the cache you restart, the database you fail over and the queue that fills up at 2 a.m. This module teaches you to make those decisions on purpose instead of by copying a diagram.
@@ -13,6 +14,14 @@ System design is the skill of deciding what to build, which parts it needs and h
 You learn one method and use it every time. The method has seven steps: clarify requirements, estimate the load, define the API, design the data, draw the boxes, dig into the hard part and name the trade-offs. Around that method sit twelve building blocks (latency, scaling, load balancers, caching, databases, replication, sharding, queues, idempotency, consistency, availability and rate limiting) explained first in everyday words and then precisely.
 
 The module is project based. You build **Savvy Links**, a small URL shortener with a rate limiter and a cache, using Docker Compose, PostgreSQL and Redis on your own laptop. Two full designs (the URL shortener and the rate limiter) are worked step by step, and a 31-day map shows how the other classic systems (chat, notifications, payments, sharding, multi-region and more) build on the same blocks. After this module you can design a small service on paper, defend each choice with numbers, and run a working version.
+
+**You will be able to:**
+- Use the seven-step framework and ask requirements first.
+- Estimate load, design APIs and choose caches, databases and queues.
+- Reason about consistency, availability and reliability.
+- Work through classic case studies and patterns.
+
+**Before you start:** You know architecture basics ([Architecture](#architecture)), SRE concepts ([SRE](#sre)) and databases ([AI Programming](#ai-programming)).
 
 ## Why it matters
 **Before:** a developer ships a feature that works for ten users. A promo goes out on WhatsApp, a hundred thousand people click, and the single server, the single database and the code that "just counts in a dictionary" all fall over together. Nobody wrote down how many requests per second to expect, so nobody noticed the design could not hold them.
@@ -48,12 +57,18 @@ Think of planning a wedding party. You do not start by renting chairs. You ask h
 
 The habit matters more than any single answer. If your design differs from a reference design and you can say what you traded, you are doing it right.
 
+<!-- simple: Plan like a party: clarify, estimate, sketch, deepen, then check. -->
+<!-- deep: Seven steps from requirements to trade-offs. -->
+
 ### Requirements that drive design
 Requirements come in two kinds. **Functional** requirements say what the system does: "create a short link", "redirect a visitor". **Non-functional** requirements say how well: "a redirect answers in under 50 ms", "99.9% of the time it is up", "a link is never lost". The non-functional ones shape the architecture far more than the functional ones do.
 
 Ask about the people first: who uses it, how many, how often, and what happens to them when it is down? Then ask about the data: how long does it live, how wrong may it be, and can it be lost? A church donation record must never be lost or double counted. A "like" count may be a few seconds out of date.
 
 Write requirements as short, testable sentences. "Fast" is not testable. "95% of redirects return in under 50 ms measured at the server" is. Also write down what is **out of scope** today, so you do not design the whole internet in an afternoon.
+
+<!-- simple: Requirements shape the design. -->
+<!-- deep: Functional versus non-functional, with numbers. -->
 
 ### Back-of-the-envelope estimates
 An estimate is a rough number that tells you which design family you are in. Ten requests per second fits on a laptop. A hundred thousand needs caches, replicas and sharding. You are not after precision, you are after the right power of ten.
@@ -62,12 +77,18 @@ The core formula is: requests per second equals daily active users times actions
 
 Storage is rows times bytes per row. One billion rows of 500 bytes is 500 GB. Keep a short list of latency numbers in your head: memory is nanoseconds, an SSD read is about 0.1 ms, a Redis call in the same data center is about 1 ms, a simple indexed database query is 1 to 10 ms, and a round trip from Lagos to Europe is roughly 80 to 150 ms. These are approximate and vary with hardware, so use them for orders of magnitude only.
 
+<!-- simple: Rough numbers tell you which design fits. -->
+<!-- deep: Requests per second, storage and bandwidth. -->
+
 ### APIs and data models
 The API is the contract. Writing it before you draw boxes forces you to decide what the system actually accepts and returns. For Savvy Links the whole contract is two calls: `POST /api/links` creates a link and returns a short code, and `GET /{code}` answers with a redirect.
 
 The data model follows from how you read the data, not the other way round. Ask "what is the exact lookup?" For a shortener the answer is "give me the long URL for this code", a pure key to value lookup, so one table with the code as the primary key is enough. Choose the database by that **access pattern**: key to value at huge scale points to a key-value store, while money moving between accounts points to a relational database with transactions.
 
 Two API habits pay off later. Use status codes honestly (201 created, 302 redirect, 404 unknown, 429 slow down). And make write calls safe to retry, which you will meet again under idempotency.
+
+<!-- simple: Write the contract before you draw boxes. -->
+<!-- deep: API endpoints and data models. -->
 
 ### Load balancers and stateless servers
 A load balancer is the usher at church who sends each visitor to a row with free seats. It spreads requests across several identical servers, checks which ones are healthy, and stops sending traffic to a dead one. Common algorithms are round robin (take turns), least connections (pick the quietest) and hashing (the same client goes to the same server).
@@ -76,12 +97,18 @@ For this to work your servers must be **stateless**: they keep nothing important
 
 Vertical scaling (a bigger machine) is simpler and often right first. One well-tuned PostgreSQL box handles thousands of queries per second. The cost is a ceiling and a single point of failure, which is why you plan for the horizontal move before you need it.
 
+<!-- simple: A load balancer spreads visitors, and stateless servers make that easy. -->
+<!-- deep: Round robin, health checks and sessions. -->
+
 ### Caching
 A cache is the popular bread kept at the front counter so you do not walk to the store room each time. It keeps hot data in fast memory, such as Redis, in front of a slower store, such as a database. It pays off when reads far outnumber writes and when a small part of the data gets most of the traffic.
 
 The usual pattern is **cache-aside**: read the cache, and on a miss read the database, store the result in the cache with a **TTL** (time to live) and return it. The two classic problems are staleness (the cache holds an old value after the database changed) and the **thundering herd** (a hot key expires and thousands of requests hit the database at once). Fixes include short TTLs, deleting the key on update, adding random jitter to TTLs and letting only one request rebuild the value.
 
 Measure it. The **hit ratio** (hits divided by hits plus misses) is the number that tells you whether the cache earns its place. Redis exposes it in `INFO stats`.
+
+<!-- simple: A cache keeps popular things close. -->
+<!-- deep: Cache-aside, TTLs and invalidation. -->
 
 ### Databases, replication and sharding
 Choose the database by the access pattern. **SQL** databases (PostgreSQL, MySQL) give you tables, joins and ACID transactions, and they are the right default, especially for money and relationships. **NoSQL** families (key-value, document, wide-column, graph) trade some of that for easier horizontal scale or a flexible shape.
@@ -90,12 +117,18 @@ Choose the database by the access pattern. **SQL** databases (PostgreSQL, MySQL)
 
 **Sharding** splits the data across machines by a shard key, which scales writes and storage. Splitting by `hash(key) mod N` is simple but moves most keys when N changes. **Consistent hashing** places nodes and keys on a ring so adding a node moves only about 1 divided by N of the keys. Sharding brings hard parts: hot shards, queries that span shards and resharding, so do it late.
 
+<!-- simple: Choose the database by access pattern. -->
+<!-- deep: SQL versus NoSQL, replication and sharding. -->
+
 ### Queues and idempotency
 A queue is the bakery's order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A producer puts messages on a queue and workers consume them, which absorbs traffic spikes, decouples services and allows retries.
 
 Most queues promise **at-least-once** delivery: a message may arrive twice, for example when a worker crashes after doing the work but before confirming. So consumers must be **idempotent**, meaning doing the same operation twice has the same effect as doing it once. Pressing the lift button five times still calls one lift.
 
 The standard tool is an **idempotency key**: the client sends a unique key with a request, the server stores the result under that key, and a repeat returns the stored result instead of doing the work again. This is how payments avoid charging twice when a phone loses signal and retries.
+
+<!-- simple: A queue holds work so you can do it later, safely. -->
+<!-- deep: At-least-once delivery and idempotency. -->
 
 ### Consistency and availability
 When the network between your machines splits (a partition), a distributed system must choose: stay **consistent** (answer with the latest data or return an error) or stay **available** (always answer, maybe with older data). This is the CAP trade-off. Partitions happen whether you like it or not, so "we pick consistency and availability" is not a real option. The real choice is what to do *during* a partition.
@@ -104,12 +137,18 @@ Match the choice to the data. Account balances, seat bookings and stock counts n
 
 **Availability** is measured in nines. 99.9% allows about 8.8 hours of downtime a year, 99.99% about 53 minutes. Each extra nine costs roughly ten times more effort in redundancy and failover, so pick the nines the business actually needs.
 
+<!-- simple: When the network splits, you choose consistency or availability. -->
+<!-- deep: CAP, partitions and trade-offs. -->
+
 ### Case study: URL shortener
 This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique codes. Assume 100 million new links a month and a 100 to 1 read ratio. Writes are about 40 per second, reads about 4,000 per second with peaks several times higher, and five years of rows is about 6 billion, or about 3 TB at 500 bytes each.
 
 Generating the code is the heart of it. Hashing the URL and truncating can collide. Random codes need a collision check. A counter turned into **base62** (digits 0 to 9, letters a to z and A to Z) never collides: seven characters give 62 to the power 7, about 3.5 trillion codes. The remaining problem is who hands out the counter. The answer is **range allocation**: each app server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory.
 
 Use a 302 (temporary) redirect, not a 301, so every click still reaches you and can be counted. Redirects go cache first, database on a miss.
+
+<!-- simple: A URL shortener is a giant, fast dictionary. -->
+<!-- deep: Key generation, redirects and scaling reads. -->
 
 ### Case study: rate limiter
 A rate limiter is a bouncer with a counter: it decides in about a millisecond whether a client has used up its allowance. It stops abuse and brute-force logins, protects the database and caps the bill on paid APIs. The counter must live in shared storage, because five servers each counting in their own memory allow five times the limit.
@@ -118,12 +157,18 @@ The algorithms differ on bursts and memory. A **fixed window** counts per calend
 
 The deep dive is atomicity. Reading the count, checking it and writing it back as three steps races across servers. Use Redis `INCR`, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption. Decide what happens when Redis is down: **fail open** (allow everything, stay available) for link creation, **fail closed** for login and payments.
 
+<!-- simple: A rate limiter is a bouncer with a counter. -->
+<!-- deep: Token bucket, sliding window and distributed counters. -->
+
 ### The 31-day map and Savvy Links project
 The classic systems all reuse the same blocks. A calendar of 31 systems, one per day, groups into five layers: core blocks (shortener, rate limiter, cache, pastebin, launch day, news feed), real time and async (chat, notifications, flash sale, scheduler, file sync, live chat), data at scale (autocomplete, unique IDs, crawler, metrics, sharding, leaderboard), correctness and money (payments, collaborative docs, checkout, hotel booking, order matching) and reliability (multi-region, famous outages, serving an AI app, design review and a capstone).
 
 You learn it by designing first and reading second. Spend 25 minutes sketching your own design, then compare it with the reference, fix the gaps, and redraw it from memory the next morning.
 
 The running project turns the first week into one real service. Savvy Links gives you short branded links with click counts and abuse protection. Day 1 adds create and redirect, day 2 the rate limiter, day 3 the Redis cache, day 4 paste mode, day 5 a load test and day 6 an asynchronous click counter. By the end you have a portfolio piece with measured numbers.
+
+<!-- simple: The classic systems reuse the same blocks. -->
+<!-- deep: 31-day map and the Savvy Links project. -->
 
 ### Architecture patterns: monolith, microservices, events, serverless and hexagonal
 No pattern is best; each trades simplicity against independence. A **monolith** deploys as one unit: simple to build, test and debug, with in-process calls, and a sensible start for most products until team size or scaling needs say otherwise. **Microservices** split the system into independently deployable services owned by teams, which lets teams ship and scale separately, at the price of network calls, partial failure, distributed data and heavy operations (tracing, versioned APIs, service discovery). **Event-driven** designs publish facts (an order was placed) and let other services react, which decouples producers from consumers and absorbs bursts, but makes flows harder to follow and needs careful handling of duplicates and ordering. **Serverless** functions run on demand and scale to zero, ideal for spiky or glue work, with limits on duration, cold starts and local state. **Hexagonal** (ports and adapters) architecture keeps business logic in the middle behind interfaces ("ports"), with databases, queues, web frameworks and external APIs as swappable "adapters", so the core can be tested without infrastructure and technology choices stay reversible.
@@ -141,6 +186,9 @@ A good default is a **modular monolith**: one deployable with strict module boun
 <!-- ex: 15 -->
 <!-- q: An architecture that keeps business logic behind ports with swappable adapters is called ___ | style = '___'  # ports and adapters | hexagonal | The core does not depend on infrastructure. -->
 
+<!-- simple: No pattern is best; each trades simplicity for independence. -->
+<!-- deep: Monolith, microservices, events and serverless. -->
+
 ### Distributed systems essentials: CAP, quorums, consensus, locks and sagas
 Once data lives on several machines, networks fail and clocks disagree. The **CAP theorem** says that when a **partition** (a network split) happens, a system must choose between **consistency** (every read sees the latest write, so some requests are refused) and **availability** (every request gets an answer, possibly stale). The useful reading is not "pick two"; partitions are a fact, so you choose behaviour during them, and the **PACELC** extension adds that even without a partition you trade latency against consistency. **Eventual consistency** means replicas converge if writes stop, which is fine for likes and feeds and wrong for balances.
 
@@ -156,6 +204,9 @@ Once data lives on several machines, networks fail and clocks disagree. The **CA
 <!-- say: A partition forces a choice between consistency and availability. | R plus W greater than N overlaps the latest write. | Fencing tokens reject stale lock holders. -->
 <!-- ex: 16 -->
 <!-- q: To always read the latest write, R plus W must be greater than ___ | N = 3; W = 2; R = 2; ok = R + W > ___ | N | The read set must overlap the write set. -->
+
+<!-- simple: Once data lives on several machines, networks and clocks fail. -->
+<!-- deep: CAP, quorums, consensus and locks. -->
 
 ### Messaging and streaming: queues, pub/sub, Kafka and RabbitMQ
 Messaging decouples services in time: the sender does not wait for the receiver. A **message queue** delivers each message to one consumer in a group, which spreads work and smooths bursts; a **publish/subscribe** topic delivers each message to every subscriber. **RabbitMQ** is a broker built around exchanges, queues and routing, with acknowledgements, retries and dead-letter queues, a good fit for task queues and flexible routing. **Apache Kafka** is a distributed, partitioned, replicated **log**: producers append records to topic partitions, consumers track an **offset** per partition, and consumer groups share partitions so each record is processed by one member of a group. Because records are retained for a period, consumers can replay history, which suits event streams, analytics and event sourcing. Ordering is guaranteed only **within a partition**, so choose the partition key (such as the customer id) to keep related events together, and size partitions for parallelism.
@@ -173,6 +224,9 @@ Delivery semantics matter. **At-most-once** may lose messages, **at-least-once**
 <!-- ex: 17 -->
 <!-- q: In Kafka, ordering is guaranteed within a ___ | scope = '___'  # unit of ordering | partition | Choose the key to keep related events together. -->
 
+<!-- simple: Messaging decouples sender and receiver in time. -->
+<!-- deep: Queues, pub/sub, Kafka and RabbitMQ. -->
+
 ### Reliability, disaster recovery and the AI system design pattern
 **High availability (HA)** removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. **Disaster recovery (DR)** plans for losing a whole site or region. Two numbers drive it: **RPO** (recovery point objective, how much data you can afford to lose, measured as time) and **RTO** (recovery time objective, how long you can be down). Strategies run from **backup and restore** (cheapest, slowest), through **pilot light** and **warm standby**, to **active-active** across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add **authentication** (who are you) and **authorization** (what may you do) at every boundary, with **rate limiting** at the edge and per user to protect capacity (module 47's limiter examples).
 
@@ -187,6 +241,9 @@ Delivery semantics matter. **At-most-once** may lose messages, **at-least-once**
 <!-- say: RPO is data you can lose, RTO is time you can be down. | Test restores or they are only hopes. | For AI systems, tokens drive both cost and latency. -->
 <!-- ex: 18 -->
 <!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. -->
+
+<!-- simple: Plan for failure and recovery. -->
+<!-- deep: High availability, disaster recovery, RPO and RTO. -->
 
 ### Latency budgets, percentiles and hedging
 A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.
@@ -204,6 +261,9 @@ The mean hides the users who suffer. When one request in a hundred is very slow,
 <!-- ex: 19 -->
 <!-- q: Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait? | wait_ms = ___(80, 120, 50) | max | Parallel work costs the slowest call. -->
 
+<!-- simple: Every step spends part of a time budget. -->
+<!-- deep: Percentiles, hedging and latency budgets. -->
+
 ### Bulkheads and load shedding
 A **bulkhead** is a wall that keeps one failure from flooding the whole ship. In a service it means giving each dependency or each customer class its own small limit (its own thread pool, connection pool or semaphore) instead of one big shared pool. Without it, a single slow dependency, say a recommendations service that now takes ten seconds, holds every worker, and the unrelated menu endpoint starts failing too. That chain of failures is a **cascading failure**, and it is how a small outage becomes a big one.
 
@@ -219,6 +279,9 @@ A **bulkhead** is a wall that keeps one failure from flooding the whole ship. In
 <!-- say: One slow dependency can hold every shared worker. | Then unrelated endpoints start failing. | A bulkhead gives each path its own limit. | Shedding refuses the least important work first. -->
 <!-- ex: 20 -->
 <!-- q: What gives each dependency its own small limit so one slow one cannot use every worker? | The pattern is called a ___ | bulkhead | Named after the walls in a ship's hull. -->
+
+<!-- simple: Walls keep one failure from flooding everything. -->
+<!-- deep: Bulkheads and load shedding. -->
 
 ### News feed fan-out: push, pull and hybrid
 A feed shows posts from the accounts you follow, newest first. There are two honest ways to build it. **Fan-out on write (push)**: when someone posts, copy the post id into the feed list of every follower, so reading a feed is one cheap lookup. **Fan-out on read (pull)**: store each author's posts once and, when a user opens the app, fetch and merge the recent posts of everyone they follow. Push makes reads fast and writes expensive; pull is the reverse.
@@ -236,6 +299,9 @@ The celebrity problem decides it. One account with millions of followers makes p
 <!-- ex: 21 -->
 <!-- q: Which approach copies a new post into every follower's feed list when it is posted? | Fan-out on ___ | write | Push moves the cost to write time. -->
 
+<!-- simple: A feed shows posts from followed accounts. -->
+<!-- deep: Fan-out on write, on read, or hybrid. -->
+
 ### Chat design: message ids, sequences and device inboxes
 A chat system has three jobs that sound alike and are not. The first is **safe retries**: a phone on a weak mobile connection will send the same message twice, so the client creates the message id and the server remembers ids it has already accepted; a repeat returns the stored result instead of a second message. The second is **order**: instead of trusting timestamps from different phones, the server gives each chat its own increasing **sequence number**, and clients sort by it.
 
@@ -251,6 +317,9 @@ The third job is **delivery to every device**. Each device has its own **inbox**
 <!-- say: The client creates the message id so a retry is harmless. | The server gives each chat an increasing sequence number. | Every device has its own inbox. | A message leaves an inbox only when that device acknowledges it. -->
 <!-- ex: 22 -->
 <!-- q: What does the server assign to each message in a chat so clients can sort them? | A per-chat ___ number | sequence | Do not trust phone clocks. -->
+
+<!-- simple: Chat has three jobs: delivery, order and sync. -->
+<!-- deep: Message IDs, sequences and device inboxes. -->
 
 ### Video streaming: adaptive bitrate and the CDN
 Streaming video is not one big file. The video is cut into segments a few seconds long and encoded at several qualities (240p up to 1080p, say), and a **manifest** (HLS or DASH) lists them. The player downloads one segment at a time and, before each one, picks the best quality it expects to finish downloading in time, based on the speed it measured on the last segment and on how much video is already buffered. This is **adaptive bitrate (ABR)**. A cautious rule, such as using only 80% of the measured speed, trades a little sharpness for far fewer stalls.
@@ -268,6 +337,9 @@ Segments are plain files, so they cache well. A **CDN** keeps copies on servers 
 <!-- ex: 23 -->
 <!-- q: What does the player do before each segment to avoid stalling? | It picks a quality using the measured ___ | throughput/speed/bandwidth | Adaptive bitrate. -->
 
+<!-- simple: Video is cut into small segments. -->
+<!-- deep: Adaptive bitrate and CDN edges. -->
+
 ### Geohash and proximity search
 "Find couriers near me" cannot scan every row and measure every distance. A **geohash** turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.
 
@@ -283,6 +355,9 @@ The catch is the border. Two points a metre apart can sit in different cells wit
 <!-- say: A geohash turns a location into a short cell name. | Nearby places share a prefix. | Border cases mean you search the neighbour cells too. | A final distance check removes false candidates. -->
 <!-- ex: 24 -->
 <!-- q: Why search the eight neighbouring cells as well as your own? | Two close points can sit in different ___ | cells | Borders split nearby points. -->
+
+<!-- simple: Finding nearby things cannot scan every row. -->
+<!-- deep: Geohash and spatial indexes. -->
 
 ### File sync: chunks and content hashes
 A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into **chunks**, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is **deduplication** (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).
@@ -300,6 +375,9 @@ The server must never trust the client's claim: it recomputes the hash of every 
 <!-- ex: 25 -->
 <!-- q: What identifies a chunk so the server can tell whether it already has it? | The chunk's content ___ | hash | Same content, same hash. -->
 
+<!-- simple: Sync should send only what changed. -->
+<!-- deep: Chunking and content hashes. -->
+
 ### A double-entry ledger and reconciliation
 Money systems record every movement as a set of **entries** that add up to zero: every debit has an equal credit somewhere else. Paying 5,000 means one account goes down and another goes up, in one posting that is either all stored or all rejected. A posting that does not balance is refused at the door. Balances are never edited in place; they are the sum of the entries, and a mistake is fixed with a new, reversing entry so the history stays honest.
 
@@ -316,6 +394,9 @@ Two more rules complete the design. Every posting carries an **idempotency key**
 <!-- ex: 26 -->
 <!-- q: Entries in one posting must add up to what number? | sum(entries) == ___ | 0 | Debits equal credits. -->
 
+<!-- simple: Money records every movement as balanced entries. -->
+<!-- deep: Double-entry ledger and reconciliation. -->
+
 ### Search and typeahead: inverted index and trie
 A search box needs two different structures. To find documents, build an **inverted index**: a map from each word to the list of documents that contain it, made once when documents are added. A query for "spicy noodle" looks up both words and intersects their lists, instead of reading every document. Ranking then orders the matches, with simple signals such as how often the word appears and how rare it is across all documents.
 
@@ -331,6 +412,9 @@ A search box needs two different structures. To find documents, build an **inver
 <!-- say: An inverted index maps each word to its documents. | A query intersects the lists for each word. | A trie finds completions for a prefix. | The index is built from a queue, so it can lag. -->
 <!-- ex: 27 -->
 <!-- q: Which structure maps each word to the documents that contain it? | An ___ index | inverted | Words point to documents. -->
+
+<!-- simple: Search needs two structures. -->
+<!-- deep: Inverted index for documents, trie for typeahead. -->
 
 ## Commands and examples
 ### Estimate load with a small script
@@ -358,6 +442,20 @@ if __name__ == "__main__":
     print(estimate(100_000_000, 100, 5, 500))
 ```
 
+**Predict first.** What is the goal of this example: Estimate load with a small script? <details><summary>Check your prediction</summary>Turn the estimate formula into a script so you can change one assumption and see every number move. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>SECONDS_PER_DAY = 86_400</code>
+2. Read: <code>writes_per_day = new_per_month / 30</code>
+3. Read: <code>write_qps = writes_per_day / SECONDS_PER_DAY</code>
+4. Read: <code>read_qps = write_qps * read_write_ratio</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+writes_per_day = ___ / 30
+```
+<details><summary>Check the blanks</summary><code>new_per_month</code></details>
+
 ### Encode short codes in base62
 Base62 counts with 62 digits so a big number becomes a short string. The counter never repeats, so codes never collide.
 ```python
@@ -384,6 +482,20 @@ assert decode(encode(10**12)) == 10**12
 print(encode(125_000_000))
 ```
 
+**Predict first.** What is the goal of this example: Encode short codes in base62? <details><summary>Check your prediction</summary>Base62 counts with 62 digits so a big number becomes a short string. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
+2. Read: <code>return ALPHABET[0]</code>
+3. Read: <code>n, rem = divmod(n, 62)    # peel off one base-62 digit at a time</code>
+4. Read: <code>out.append(ALPHABET[rem])</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return ___[0]
+```
+<details><summary>Check the blanks</summary><code>ALPHABET</code></details>
+
 ### Call the Savvy Links API with curl
 Test the two-call contract by hand. The first call returns a code, the second shows the redirect without following it.
 ```bash
@@ -400,6 +512,20 @@ curl -i http://localhost:8080/ab12X
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/doesnotexist
 ```
 
+**Predict first.** What is the goal of this example: Call the Savvy Links API with curl? <details><summary>Check your prediction</summary>Test the two-call contract by hand. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -s -X POST http://localhost:8080/api/links</code>
+2. Read: <code>-H &quot;Content-Type: application/json&quot;</code>
+3. Read: <code>-d &#x27;{&quot;long_url&quot;: &quot;https://example.com/very/long/promo/page&quot;}&#x27;</code>
+4. Read: <code>curl -i http://localhost:8080/ab12X</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -s -X ___ http://localhost:8080/api/links
+```
+<details><summary>Check the blanks</summary><code>POST</code></details>
+
 ### Create the links table
 One table, read only by its primary key. The index you get from `PRIMARY KEY` is the whole lookup path.
 ```sql
@@ -414,6 +540,20 @@ CREATE TABLE links (
 -- Two writers picking the same random code: the second INSERT fails, so the app catches it and retries
 INSERT INTO links (code, long_url) VALUES ('ab12X', 'https://example.com/promo');
 ```
+
+**Predict first.** What is the goal of this example: Create the links table? <details><summary>Check your prediction</summary>One table, read only by its primary key. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>code        VARCHAR(10) PRIMARY KEY,           -- the short code, l...</code>
+2. Read: <code>long_url    TEXT        NOT NULL,</code>
+3. Read: <code>created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),</code>
+4. Read: <code>expires_at  TIMESTAMPTZ                        -- NULL means never ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+code        ___(10) PRIMARY KEY,           -- the short code, looked up on every redirect
+```
+<details><summary>Check the blanks</summary><code>VARCHAR</code></details>
 
 ### Round-robin load balancing with Nginx
 Nginx spreads requests over two identical app servers. If one stops answering, Nginx stops sending it traffic.
@@ -436,6 +576,20 @@ http {
 }
 ```
 
+**Predict first.** What is the goal of this example: Round-robin load balancing with Nginx? <details><summary>Check your prediction</summary>Nginx spreads requests over two identical app servers. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>events {}</code>
+2. Read: <code>server app1:8000 max_fails=2 fail_timeout=10s;   # marked down afte...</code>
+3. Read: <code>server app2:8000 max_fails=2 fail_timeout=10s;</code>
+4. Read: <code>listen 80;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+server app1:8000 max_fails=2 fail_timeout=10s;   # ___ down after 2 failures
+```
+<details><summary>Check the blanks</summary><code>marked</code></details>
+
 ### Cache-aside read with Redis
 Read the cache first, fall back to the database and remember the answer. Unknown codes are cached briefly too, so a flood of bad codes cannot hammer the database.
 ```python
@@ -454,6 +608,20 @@ def get_url(code, db_lookup):
     return value
 ```
 
+**Predict first.** What is the goal of this example: Cache-aside read with Redis? <details><summary>Check your prediction</summary>Read the cache first, fall back to the database and remember the answer. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import redis</code>
+2. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
+3. Read: <code>HIT_TTL, MISS_TTL = 3600, 60          # seconds: keep real links lo...</code>
+4. Read: <code>cached = r.get(f&quot;url:{code}&quot;)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>redis</code></details>
+
 ### Measure the cache hit ratio
 Redis counts hits and misses for you. Divide them to see whether the cache is earning its place.
 ```bash
@@ -466,6 +634,20 @@ redis-cli INFO stats | awk -F: '
   /keyspace_misses/ {m=$2+0}
   END {if (h+m>0) printf "hit ratio: %.1f%%\n", 100*h/(h+m); else print "no traffic yet"}'
 ```
+
+**Predict first.** What is the goal of this example: Measure the cache hit ratio? <details><summary>Check your prediction</summary>Redis counts hits and misses for you. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>redis-cli INFO stats | grep -E &quot;keyspace_(hits|misses)&quot;</code>
+2. Read: <code>redis-cli INFO stats | awk -F: &#x27;</code>
+3. Read: <code>/keyspace_hits/   {h=$2+0}</code>
+4. Read: <code>/keyspace_misses/ {m=$2+0}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+redis-cli INFO ___ | grep -E "keyspace_(hits|misses)"
+```
+<details><summary>Check the blanks</summary><code>stats</code></details>
 
 ### Consistent hashing in 20 lines
 Every node appears on the ring many times (virtual nodes) so load spreads evenly. Adding a node moves only the keys that land in its new arcs.
@@ -493,6 +675,20 @@ mod_moved = sum(h(k) % 3 != h(k) % 4 for k in keys)
 print(f"mod N: {mod_moved / len(keys):.0%} of keys moved")                  # about 75 percent
 ```
 
+**Predict first.** What is the goal of this example: Consistent hashing in 20 lines? <details><summary>Check your prediction</summary>Every node appears on the ring many times (virtual nodes) so load spreads evenly. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import bisect, hashlib</code>
+2. Read: <code>return int(hashlib.md5(s.encode()).hexdigest(), 16)</code>
+3. Read: <code>self.ring = sorted((h(f&quot;{n}#{i}&quot;), n) for n in nodes for i in range...</code>
+4. Read: <code>self.points = [p for p, _ in self.ring]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, hashlib
+```
+<details><summary>Check the blanks</summary><code>bisect</code></details>
+
 ### An idempotent payment handler
 The same request key always returns the same result, so a retry after a timeout never charges twice. The database is the source of truth for "have I seen this key?".
 ```python
@@ -513,6 +709,20 @@ retry = charge("order-1001", 500_000)                # network retry
 assert first == retry                                # same payment, charged once
 ```
 
+**Predict first.** What is the goal of this example: An idempotent payment handler? <details><summary>Check your prediction</summary>The same request key always returns the same result, so a retry after a timeout never charges twice. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import uuid</code>
+2. Read: <code>processed = {}          # in production this is a database table wi...</code>
+3. Read: <code>return processed[idempotency_key]            # repeat: return the s...</code>
+4. Read: <code>result = {&quot;id&quot;: str(uuid.uuid4()), &quot;amount_kobo&quot;: amount_kobo, &quot;sta...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>uuid</code></details>
+
 ### Calculate downtime for a number of nines
 Turn "99.9%" into minutes so the conversation with the business is concrete.
 ```python
@@ -521,6 +731,20 @@ for target in (99.0, 99.9, 99.95, 99.99, 99.999):
     down_year_min = (1 - target / 100) * 365 * 24 * 60
     print(f"{target}% -> {down_year_min / 60:7.2f} h/year, {down_year_min / 12:7.1f} min/month")
 ```
+
+**Predict first.** What is the goal of this example: Calculate downtime for a number of nines? <details><summary>Check your prediction</summary>Turn &quot;99.9%&quot; into minutes so the conversation with the business is concrete. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>down_year_min = (1 - target / 100) * 365 * 24 * 60</code>
+2. Read: <code>print(f&quot;{target}% -&gt; {down_year_min / 60:7.2f} h/year, {down_year_m...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+down_year_min = (1 - ___ / 100) * 365 * 24 * 60
+```
+<details><summary>Check the blanks</summary><code>target</code></details>
 
 ### Fixed-window limiter with INCR
 The simplest limiter. `INCR` is atomic, so two servers can never both read 9 and both write 10.
@@ -539,6 +763,20 @@ def allow(client_id: str) -> bool:
         r.expire(key, 60)                              # clean up after the window
     return count <= LIMIT
 ```
+
+**Predict first.** What is the goal of this example: Fixed-window limiter with INCR? <details><summary>Check your prediction</summary>The simplest limiter. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>import redis</code>
+3. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
+4. Read: <code>LIMIT = 10</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
 
 ### Token bucket as a Redis Lua script
 Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. `TIME` comes from Redis itself, so app-server clocks never disagree.
@@ -559,6 +797,20 @@ redis.call("PEXPIRE", KEYS[1], math.ceil(cap / rate * 1000))
 return allowed
 ```
 
+**Predict first.** What is the goal of this example: Token bucket as a Redis Lua script? <details><summary>Check your prediction</summary>Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>local cap  = tonumber(ARGV[1])</code>
+2. Read: <code>local rate = tonumber(ARGV[2])</code>
+3. Read: <code>local t    = redis.call(&quot;TIME&quot;)</code>
+4. Read: <code>local now  = t[1] * 1000 + math.floor(t[2] / 1000)       -- millise...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+local cap  = ___(ARGV[1])
+```
+<details><summary>Check the blanks</summary><code>tonumber</code></details>
+
 ### Call the Lua limiter from Python
 Load the script once and call it per request. Put it in the middleware so every route is covered.
 ```python
@@ -576,6 +828,20 @@ if __name__ == "__main__":
     results = [allow("demo") for _ in range(15)]
     print(f"{sum(results)} allowed, {results.count(False)} rejected")   # 10 allowed, 5 rejected
 ```
+
+**Predict first.** What is the goal of this example: Call the Lua limiter from Python? <details><summary>Check your prediction</summary>Load the script once and call it per request. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import redis</code>
+2. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
+3. Read: <code>LUA = open(&quot;token_bucket.lua&quot;).read()          # the script from th...</code>
+4. Read: <code>bucket = r.register_script(LUA)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>redis</code></details>
 
 ### Run the Savvy Links stack
 One command starts the load balancer, two app servers, Postgres and Redis. The app image and code are the project you build in the labs.
@@ -607,6 +873,20 @@ volumes:
   pgdata:
 ```
 
+**Predict first.** What is the goal of this example: Run the Savvy Links stack? <details><summary>Check your prediction</summary>One command starts the load balancer, two app servers, Postgres and Redis. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: nginx:1.27-alpine</code>
+2. Read: <code>ports: [&quot;8080:80&quot;]</code>
+3. Read: <code>volumes: [&quot;./nginx.conf:/etc/nginx/nginx.conf:ro&quot;]</code>
+4. Read: <code>depends_on: [app1, app2]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+depends_on: [app1, ___]
+```
+<details><summary>Check the blanks</summary><code>app2</code></details>
+
 ### Load test with k6
 k6 plays thousands of requests against your own stack and reports the percentiles that matter. Run it only against a system you own.
 ```javascript
@@ -628,6 +908,20 @@ export default function () {
   check(res, { 'is a redirect': (r) => r.status === 302 });
 }
 ```
+
+**Predict first.** What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>k6 plays thousands of requests against your own stack and reports the percentiles that matter. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
+2. Read: <code>import { check } from &#x27;k6&#x27;;</code>
+3. Read: <code>vus: 50,                      // 50 virtual users at once</code>
+4. Read: <code>duration: &#x27;30s&#x27;,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ from 'k6/http';
+```
+<details><summary>Check the blanks</summary><code>http</code></details>
 
 ### Patterns in code: ports and adapters
 ```python
@@ -655,6 +949,20 @@ place_order(LoggingStore(), "phone", 1)
 print("core logic tested without infrastructure:", mem.rows)
 ```
 
+**Predict first.** What is the goal of this example: Patterns in code: ports and adapters? <details><summary>Check your prediction</summary>Patterns in code: ports and adapters Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from typing import Protocol</code>
+2. Read: <code>class OrderStore(Protocol):                               # the port</code>
+3. Read: <code>def save(self, order: dict) -&gt; None: ...</code>
+4. Read: <code>class MemoryStore:                                        # adapter...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import Protocol
+```
+<details><summary>Check the blanks</summary><code>typing</code></details>
+
 ### Quorums and a saga with compensation
 ```python
 def reads_latest(n, w, r): return r + w > n
@@ -675,6 +983,20 @@ steps = [("reserve", "reserve stock", "release stock"), ("charge", "charge card"
 print("all steps ok:", run_saga(steps))
 print("shipping fails:", run_saga(steps, fail_at=2))
 ```
+
+**Predict first.** What is the goal of this example: Quorums and a saga with compensation? <details><summary>Check your prediction</summary>Quorums and a saga with compensation Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>def reads_latest(n, w, r): return r + w &gt; n</code>
+2. Read: <code>print(f&quot;N={n} W={w} R={r}: reads latest write guaranteed = {reads_l...</code>
+3. Read: <code>done = []</code>
+4. Read: <code>print(f&quot;step {name} FAILED, compensating {len(done)} earlier steps&quot;)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def reads_latest(n, w, r): ___ r + w > n
+```
+<details><summary>Check the blanks</summary><code>return</code></details>
 
 ### A partitioned log with consumer groups, offsets and a stale-lock fence
 ```python
@@ -715,6 +1037,20 @@ print(res.write(35, "from client B after A's lease expired"))
 print(res.write(34, "late write from paused client A"))
 ```
 
+**Predict first.** What is the goal of this example: A partitioned log with consumer groups, offsets and a stale-lock fence? <details><summary>Check your prediction</summary>A partitioned log with consumer groups, offsets and a stale-lock fence Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import hashlib</code>
+2. Read: <code>self.parts = [[] for _ in range(partitions)]</code>
+3. Read: <code>p = int(hashlib.md5(key.encode()).hexdigest(), 16) % len(self.parts)</code>
+4. Read: <code>self.parts[p].append((key, value)); return p</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
+
 ### RPO and RTO, nines and an AI request budget
 ```python
 from math import ceil
@@ -739,6 +1075,20 @@ print("GPUs needed at peak (placeholder throughput):", ceil(out_tokens_per_sec_p
 daily_tokens = reqs_day * (in_tok + out_tok)
 print(f"tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day")
 ```
+
+**Predict first.** What is the goal of this example: RPO and RTO, nines and an AI request budget? <details><summary>Check your prediction</summary>RPO and RTO, nines and an AI request budget Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from math import ceil</code>
+2. Read: <code>def downtime_minutes_per_year(availability): return (1 - availabili...</code>
+3. Read: <code>print(f&quot;{a:.2%} available -&gt; {downtime_minutes_per_year(a):8.1f} mi...</code>
+4. Read: <code>strategies = {&quot;backup and restore&quot;: (24 * 60, 8 * 60), &quot;pilot light...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import ceil
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ### Where a 300 ms budget goes: percentiles, batching and parallel calls
 Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Save it as `sd_latency.py`.
@@ -770,6 +1120,20 @@ calls = [30, 45, 20]
 print("one after another:", sum(calls), "ms   in parallel:", max(calls), "ms")
 assert max(calls) < sum(calls)
 ```
+
+**Predict first.** What is the goal of this example: Where a 300 ms budget goes: percentiles, batching and parallel calls? <details><summary>Check your prediction</summary>Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;A latency budget, percentiles instead of averages, and the cost ...</code>
+2. Read: <code>import random</code>
+3. Read: <code>random.seed(7)</code>
+4. Read: <code>budget = {&quot;network&quot;: 50, &quot;backend&quot;: 150, &quot;render&quot;: 100}          # ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
 
 ### Bulkheads: one slow dependency, shared pool against separate limits
 A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Save it as `sd_bulkhead.py`.
@@ -807,6 +1171,20 @@ assert r1["menu"] > 200 and r2["menu"] == 0       # the slow payments starve the
 assert r2["pay"] > 0                               # payments still suffer, but they are contained
 ```
 
+**Predict first.** What is the goal of this example: Bulkheads: one slow dependency, shared pool against separate limits? <details><summary>Check your prediction</summary>A shared pool lets a slow dependency starve the menu endpoint; separate limits keep the menu fully served. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;One slow dependency, with and without bulkheads. Time is counted...</code>
+2. Read: <code>import random</code>
+3. Read: <code>rnd = random.Random(seed)</code>
+4. Read: <code>pools = {&quot;all&quot;: 10} if shared else {&quot;pay&quot;: 4, &quot;menu&quot;: 6}      # sam...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
+
 ### A hybrid news feed: push for normal accounts, pull for celebrities
 Counts the feed-list writes with the hybrid rule against pure push and builds a reader's merged feed. Save it as `sd_feed.py`.
 ```python
@@ -841,6 +1219,20 @@ assert writes < pure_push / 20
 assert read_feed("u3", ["star"]) == ["a2", "s2", "b1", "s1", "a1"]
 assert read_feed("u1500", ["star"]) == ["s2", "s1"]            # reader who only follows the celebrity
 ```
+
+**Predict first.** What is the goal of this example: A hybrid news feed: push for normal accounts, pull for celebrities? <details><summary>Check your prediction</summary>Counts the feed-list writes with the hybrid rule against pure push and builds a reader&#x27;s merged feed. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Feed fan-out: push for ordinary accounts, pull for celebrities, ...</code>
+2. Read: <code>followers = {&quot;ana&quot;: [f&quot;u{i}&quot; for i in range(50)],</code>
+3. Read: <code>&quot;bola&quot;: [f&quot;u{i}&quot; for i in range(10)],</code>
+4. Read: <code>&quot;star&quot;: [f&quot;u{i}&quot; for i in range(2000)]}          # &quot;star&quot; is the ce...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+global ___
+```
+<details><summary>Check the blanks</summary><code>writes</code></details>
 
 ### A chat server with idempotent message ids, sequences and device inboxes
 A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Save it as `sd_chat.py`.
@@ -882,6 +1274,20 @@ assert s.inbox["liam-phone"] == [] and len(s.inbox["liam-laptop"]) == 2  # each 
 print("phone inbox after ack:", s.inbox["liam-phone"], "| laptop still waiting:", len(s.inbox["liam-laptop"]))
 ```
 
+**Predict first.** What is the goal of this example: A chat server with idempotent message ids, sequences and device inboxes? <details><summary>Check your prediction</summary>A retried message is accepted once, each chat has its own order and each device acknowledges for itself. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;A chat server: client message ids make retries safe, per-chat se...</code>
+2. Read: <code>and an inbox keeps each message until the device acknowledges it.&quot;&quot;&quot;</code>
+3. Read: <code>self.seen = {}      # (chat, msg_id) -&gt; sequence number: remembers ...</code>
+4. Read: <code>self.seq = {}       # chat -&gt; last sequence number</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""A chat server: ___ message ids make retries safe, per-chat sequence numbers give order,
+```
+<details><summary>Check the blanks</summary><code>client</code></details>
+
 ### Adaptive bitrate against a fixed quality on a changing network
 The same network trace played by an adaptive player and by one that insists on the top quality. Save it as `sd_abr.py`.
 ```python
@@ -918,6 +1324,20 @@ for kbps in bandwidth:
 print("fixed 1080p stalls:", fixed_stalls)
 assert fixed_stalls > 0
 ```
+
+**Predict first.** What is the goal of this example: Adaptive bitrate against a fixed quality on a changing network? <details><summary>Check your prediction</summary>The same network trace played by an adaptive player and by one that insists on the top quality. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Adaptive bit rate: choose the best rung of a ladder that the mea...</code>
+2. Read: <code>LADDER = [(235, &quot;240p&quot;), (750, &quot;360p&quot;), (1750, &quot;480p&quot;), (3000, &quot;720...</code>
+3. Read: <code>SEGMENT_S = 4                                         # every segme...</code>
+4. Read: <code>return LADDER[0]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+LADDER = [(235, "240p"), (750, "360p"), (1750, "480p"), (3000, "720p"), (5800, "1080p")]   # kbit/s per ___
+```
+<details><summary>Check the blanks</summary><code>rung</code></details>
 
 ### Geohash cells and nearby search checked against brute force
 A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Save it as `sd_geohash.py`.
@@ -967,6 +1387,20 @@ print(f"checked {len(candidates)} of {len(couriers)} couriers, found {len(fast)}
 assert fast == slow and len(candidates) < len(couriers) / 5
 ```
 
+**Predict first.** What is the goal of this example: Geohash cells and nearby search checked against brute force? <details><summary>Check your prediction</summary>A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Geohash cells for &quot;who is near me&quot;: look in the cell and its eig...</code>
+2. Read: <code>import math, random</code>
+3. Read: <code>B32 = &quot;0123456789bcdefghjkmnpqrstuvwxyz&quot;</code>
+4. Read: <code>lat_r, lon_r = [-90.0, 90.0], [-180.0, 180.0]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, random
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### File sync with chunk hashes, deduplication and conflict detection
 Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Save it as `sd_filesync.py`.
 ```python
@@ -1006,6 +1440,20 @@ r = sync(s, "notes.txt", b"ZZZZ", 1)                              # still based 
 assert r == (1, False)                                          # chunk stored, commit refused: the client must merge
 print("conflict detected:", r)
 ```
+
+**Predict first.** What is the goal of this example: File sync with chunk hashes, deduplication and conflict detection? <details><summary>Check your prediction</summary>Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;File sync: split into chunks, hash each, upload only what the se...</code>
+2. Read: <code>import hashlib</code>
+3. Read: <code>CHUNK = 4                                            # bytes, tiny ...</code>
+4. Read: <code>def __init__(self): self.blobs, self.versions = {}, {}</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 
 ### A double-entry ledger with idempotent postings and reconciliation
 Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Save it as `sd_ledger.py`.
@@ -1048,6 +1496,20 @@ breaks = {t: (ours[t], provider_report.get(t)) for t in ours if ours[t] != provi
 print("reconciliation breaks:", breaks)
 assert breaks == {"pay-2": (5_000, None)}              # pay-2 is in our books but not yet settled by the provider
 ```
+
+**Predict first.** What is the goal of this example: A double-entry ledger with idempotent postings and reconciliation? <details><summary>Check your prediction</summary>Balanced postings, a duplicate ignored, an unbalanced posting rejected and a break found against a provider file. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;A double-entry ledger: every payment is a set of balanced entrie...</code>
+2. Read: <code>and a reconciliation compares our books with the provider&#x27;s report.&quot;&quot;&quot;</code>
+3. Read: <code>from collections import defaultdict</code>
+4. Read: <code>def __init__(self): self.entries, self.seen = [], set()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""A double-entry ledger: every ___ is a set of balanced entries, retries are ignored,
+```
+<details><summary>Check the blanks</summary><code>payment</code></details>
 
 ### An inverted index and a prefix trie for search and typeahead
 Find documents by word and suggest completions from a prefix, with no libraries. Save it as `sd_search.py`.
@@ -1094,6 +1556,20 @@ for phrase, n in [("spicy noodles", 90), ("spicy noodle soup", 40), ("spinach", 
 print(search("noodle"), t.suggest("sp"))
 assert t.suggest("sp") == ["spicy noodles", "spicy noodle soup", "spinach"] and t.suggest("z") == []
 ```
+
+**Predict first.** What is the goal of this example: An inverted index and a prefix trie for search and typeahead? <details><summary>Check your prediction</summary>Find documents by word and suggest completions from a prefix, with no libraries. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Search and typeahead: an inverted index finds documents, a prefi...</code>
+2. Read: <code>import re</code>
+3. Read: <code>from collections import defaultdict</code>
+4. Read: <code>docs = {1: &quot;spicy noodle soup&quot;, 2: &quot;noodle salad with peanuts&quot;, 3: ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import defaultdict
+```
+<details><summary>Check the blanks</summary><code>collections</code></details>
 
 ## Try it
 ### Lab 1: Estimate before you build
@@ -1424,6 +1900,27 @@ Goal: practise the whole method, not just the parts.
 - [ ] Delete version 1
 - [ ] Accept it and hope
 > A base-version check turns a silent overwrite into a visible conflict.
+
+### Recall (Architecture): why keep servers stateless?
+- [x] Easy to scale and replace
+- [ ] Faster disks
+- [ ] Smaller logs
+- [ ] Cheaper DNS
+> Stateless scales.
+
+### Recall (SRE): what is an SLO?
+- [x] A reliability target
+- [ ] A server
+- [ ] A bug
+- [ ] A cost
+> SLO is a target.
+
+### Recall (Observability): what does a metric measure?
+- [x] A number over time
+- [ ] A story
+- [ ] A person
+- [ ] A cable
+> Metrics are numbers.
 
 ## Cheat sheet
 | Command / term | What it does |

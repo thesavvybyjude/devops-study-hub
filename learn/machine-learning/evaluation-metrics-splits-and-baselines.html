@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">54. AI Stage 5: Machine Learning (Supervised, Unsupervised, Evaluation, Tuning)</a></nav>
 <article><h1>Evaluation: metrics, splits and baselines</h1>
 <p class="meta">Module 54 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Choose the metric first, then split data honestly.</p></div>
 <div class="lead"><p>Choose the metric before training, from the cost of mistakes. For regression use <strong>MAE</strong> (average absolute error, easy to explain), <strong>RMSE</strong> (punishes large errors) and <strong>R²</strong> (share of variance explained). For classification, <strong>accuracy</strong> misleads on imbalanced data. The <strong>confusion matrix</strong> counts true and false positives and negatives. <strong>Precision</strong> (of the cases flagged, how many are right) and <strong>recall</strong> (of the real cases, how many were found) trade off through the threshold; <strong>F1</strong> combines them. <strong>ROC AUC</strong> summarises ranking quality across thresholds, and <strong>PR AUC</strong> is more informative when positives are rare. For probabilities, check <strong>calibration</strong> and use log loss or the Brier score.</p>
 <p>Split honestly. Use <strong>train, validation and test</strong> sets: train to learn, validation to tune, and the test set once at the end. <strong>Cross-validation</strong> averages over several splits for a steadier estimate; use <strong>stratified</strong> folds for classification, <strong>group</strong> folds when rows from one entity are related and <strong>time-series splits</strong> when order matters. Always compare with a <strong>baseline</strong>: scikit-learn's <code>DummyClassifier</code> and <code>DummyRegressor</code> give the score for always predicting the majority class or the mean. If the model cannot beat the dummy, stop and look at the data. Report uncertainty (a standard deviation across folds) and look at errors by segment, not just the average.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Choose metric:chart|Dummy baseline:check|Cross-validate:gear|Test once:eye -->
 <!-- say: Pick the metric from the cost of errors. | Score a dummy baseline first. | Cross-validate, then touch the test set once. -->
 <!-- ex: 5 -->
-<!-- q: Which scikit-learn class gives the always-predict-the-majority baseline? | from sklearn.dummy import ___ | DummyClassifier | It is the trivial benchmark. --></div>
+<!-- q: Which scikit-learn class gives the always-predict-the-majority baseline? | from sklearn.dummy import ___ | DummyClassifier | It is the trivial benchmark. -->
+
+<!-- simple: Choose the metric first, then split data honestly. -->
+<!-- deep: Train, validation and test sets, baselines, precision, recall and F1. --></div>
 <p>Choose the metric before training, from the cost of mistakes. For regression use <strong>MAE</strong> (average absolute error, easy to explain), <strong>RMSE</strong> (punishes large errors) and <strong>R²</strong> (share of variance explained). For classification, <strong>accuracy</strong> misleads on imbalanced data. The <strong>confusion matrix</strong> counts true and false positives and negatives. <strong>Precision</strong> (of the cases flagged, how many are right) and <strong>recall</strong> (of the real cases, how many were found) trade off through the threshold; <strong>F1</strong> combines them. <strong>ROC AUC</strong> summarises ranking quality across thresholds, and <strong>PR AUC</strong> is more informative when positives are rare. For probabilities, check <strong>calibration</strong> and use log loss or the Brier score.</p>
 <p>Split honestly. Use <strong>train, validation and test</strong> sets: train to learn, validation to tune, and the test set once at the end. <strong>Cross-validation</strong> averages over several splits for a steadier estimate; use <strong>stratified</strong> folds for classification, <strong>group</strong> folds when rows from one entity are related and <strong>time-series splits</strong> when order matters. Always compare with a <strong>baseline</strong>: scikit-learn's <code>DummyClassifier</code> and <code>DummyRegressor</code> give the score for always predicting the majority class or the mean. If the model cannot beat the dummy, stop and look at the data. Report uncertainty (a standard deviation across folds) and look at errors by segment, not just the average.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Train, validation and test sets, baselines, precision, recall and F1.</p></div>
 <p class="flow"><b>The animation shows:</b> Choose metric → Dummy baseline → Cross-validate → Test once. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Evaluation: a confusion matrix, the threshold trade-off and a tuned model</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -73,6 +78,16 @@ pred = (proba &gt;= t).astype(int)
 print(confusion_matrix(yte, pred))
 print(classification_report(yte, pred, digits=3))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Evaluation: a confusion matrix, the threshold trade-off and a tuned model? <details><summary>Check your prediction</summary>Evaluation: a confusion matrix, the threshold trade-off and a tuned model Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import loguniform, randint</code>
+3. Read: <code>from sklearn.datasets import make_classification</code>
+4. Read: <code>from sklearn.ensemble import HistGradientBoostingClassifier</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which scikit-learn class gives the always-predict-the-majority baseline?</p><pre tabindex="0"><code>from sklearn.dummy import ___</code></pre><p class="hint">Hint: It is the trivial benchmark.</p>
 <p class="cta"><a class="btn" href="../../#machine-learning/evaluation-metrics-splits-and-baselines">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 64
 level: advanced
 time: 22h
 summary: The hardware and serving layer under AI. GPU memory arithmetic for weights, KV cache and training state, prefill versus decode and why decoding is memory-bound, paged KV caches and continuous batching, quantization, serving engines and GPU scheduling on Kubernetes, data, tensor and pipeline parallelism with ZeRO and FSDP, and capacity and cost planning.
+clear: true
 ---
 ## Overview
 Module 62 built the API in front of a model and module 63 the process around it. This module covers what runs **underneath**: GPUs, memory, serving engines and the cost of generating tokens. You do not need to train a frontier model to need this. Anyone who self-hosts an open model, fine-tunes a small one, sizes a cluster or compares "rent an API" with "run it ourselves" needs the same few ideas: **memory arithmetic**, **the difference between prefill and decode**, **batching**, **quantization**, **parallelism** and **unit economics**.
@@ -13,6 +14,14 @@ Module 62 built the API in front of a model and module 63 the process around it.
 Docker and Kubernetes fundamentals are in modules 6 and 8 and are not repeated; this module adds only what is specific to accelerators (device plugins, GPU requests, node pools, scheduling). The distributed-training section covers the vocabulary and the memory math, not a full training course.
 
 Sources behind this module: the PagedAttention and vLLM paper (Kwon et al.), the Orca paper on iteration-level scheduling, the ZeRO paper and PyTorch FSDP documentation for sharded training, surveys of efficient LLM inference and KV-cache management, and the 16-bytes-per-parameter accounting commonly used for mixed-precision Adam training. Text, code and exercises are written for this course. The runnable examples use NumPy and the standard library to model memory, batching, roofline limits, quantization error and cost; hardware numbers are **placeholders you must replace with your GPU's datasheet and your own measurements**. The `vllm`, Kubernetes and `nvidia-smi` snippets were written from documentation and were not run here because this workspace has no GPU.
+
+**You will be able to:**
+- Explain why GPUs and the numbers that matter.
+- Do memory arithmetic for weights, KV cache and training.
+- Understand prefill versus decode, batching and quantisation.
+- Choose a serving stack, size capacity and read latency metrics.
+
+**Before you start:** You know containers ([Docker](#docker)), Kubernetes ([Kubernetes](#kubernetes)) and LLMs ([Large Language Models](#large-language-models)).
 
 ## Why it matters
 **Before:** a team buys the biggest GPU it can afford, loads a model, and finds that concurrent users run out of memory at 8 chats while the GPU sits at 20 percent compute. The cloud bill arrives and nobody can say what a million tokens costs.
@@ -54,6 +63,9 @@ Two ratios drive most decisions. **Arithmetic intensity** is the number of opera
 <!-- ex: 3 -->
 <!-- q: Which GPU number mostly limits how fast decode produces tokens? | decode_speed = memory____ / bytes_read_per_token | bandwidth | Decoding reads the weights every step. -->
 
+<!-- simple: Neural nets are mostly matrix maths, which GPUs do in parallel. -->
+<!-- deep: Compute, memory size and memory bandwidth are the key numbers. -->
+
 ### Memory arithmetic: weights, KV cache and training state
 Do the sums before anything else. **Weights** take `parameters x bytes per parameter`: 8 billion parameters need about 16 GB in FP16 or BF16 (2 bytes), about 8 GB in INT8 (1 byte) and about 4 to 5 GB in 4-bit formats once scales are counted. Add **overhead** for activations, the runtime, CUDA context and fragmentation (often 10 to 20 percent or more), and never plan to use 100 percent of device memory.
 
@@ -72,6 +84,9 @@ Use these estimates to decide **what fits** (can you serve this model on this GP
 <!-- ex: 0 -->
 <!-- q: How many bytes does one FP16 parameter use? | weights_gb = params_b * ___ | 2 | FP16 and BF16 use two bytes. -->
 
+<!-- simple: Do the sums before buying anything. -->
+<!-- deep: Weights, KV cache and training state (gradients, optimiser). -->
+
 ### Prefill and decode: two different workloads
 Generating text has two phases with opposite characteristics. **Prefill** processes the entire prompt at once: many tokens in parallel, large matrix multiplications, high arithmetic intensity, so it is **compute-bound**. It determines **time to first token** and grows with prompt length. **Decode** then generates one token per step: each step must read **all the weights** (and the growing KV cache) from memory to produce a single token for each sequence, so it is **memory-bandwidth-bound**. It determines the **inter-token latency** and tokens per second per user.
 
@@ -87,6 +102,9 @@ A rough decode speed for one sequence is `memory bandwidth / bytes read per toke
 <!-- say: Prefill reads the whole prompt in parallel and is compute-bound. | Decode produces one token per step and is memory-bound. | Batching shares each weight read across many users. -->
 <!-- ex: 3 -->
 <!-- q: Which phase generates one token at a time and is memory-bandwidth-bound? | phase = '___' | decode | Prefill is compute-bound. -->
+
+<!-- simple: Generating text has two phases with different bottlenecks. -->
+<!-- deep: Prefill is compute bound, decode is memory bound. -->
 
 ### The KV cache, fragmentation and paged attention
 Because each request's cache grows token by token and its final length is unknown, naive servers **reserve the maximum context length** for each request in one contiguous block. Most of that reservation is never used, and gaps between blocks (**fragmentation**) waste more, so memory, not compute, caps how many requests run at once. **PagedAttention**, introduced with the vLLM engine, borrows an idea from operating systems: the cache is split into small fixed-size **blocks** (often 16 or so tokens), allocated on demand and mapped through a **block table**, so memory is used almost exactly as needed and freed blocks are reused immediately. Blocks can also be **shared**: requests with the same prompt prefix (a long system prompt, a shared document) can point at the same physical blocks with copy-on-write. The authors report a 2 to 4 times throughput improvement over earlier systems; treat headline numbers as workload-dependent and measure your own.
@@ -104,6 +122,9 @@ Practical consequences: set a sensible **maximum context length** (long contexts
 <!-- ex: 1 -->
 <!-- q: What do paged caches map logical token positions to physical memory with? | table = per_sequence_block____ | table | A block table. -->
 
+<!-- simple: Each request's cache grows, so memory can fragment. -->
+<!-- deep: KV cache and paged attention. -->
+
 ### Batching: static, dynamic and continuous
 With **static batching** the server collects N requests, runs them together and returns when the **slowest** finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). **Dynamic batching** waits a short window to group requests, which helps throughput but adds delay. **Continuous batching** (iteration-level scheduling, introduced by the Orca paper) works at the granularity of **one decode step**: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.
 
@@ -119,6 +140,9 @@ Scheduling policy matters too. A pure first-come-first-served queue can let one 
 <!-- say: Requests wait in a queue. | After every token step finished sequences leave and new ones join. | The GPU stays busy instead of waiting for the slowest request. -->
 <!-- ex: 2 -->
 <!-- q: Which batching style refills the batch after every decode step? | scheduler = '___ batching' | continuous | Static batching waits for the slowest request. -->
+
+<!-- simple: Batching decides how busy the GPU stays. -->
+<!-- deep: Static, dynamic and continuous batching. -->
 
 ### Quantization and other ways to go faster or smaller
 **Quantization** stores numbers with fewer bits. Moving weights from 16-bit to 8-bit halves memory and the bytes read per token (so decode speeds up because it is bandwidth-bound); 4-bit roughly quarters it. Methods differ: **post-training quantization** of weights (GPTQ, AWQ, GGUF formats used with llama.cpp and similar runtimes), **weight and activation** quantization (INT8, FP8 on supporting hardware) and **quantization-aware training**. Accuracy depends on how outliers are handled: a single large value forces a coarse scale on a whole tensor, so good schemes use **per-channel or per-group scales** (each small group of weights gets its own scale) and treat outlier channels carefully. Expect small quality loss at 8-bit, modest loss at 4-bit for large models and more noticeable loss for small models or at 2 to 3 bits. **Always evaluate on your own task** with the golden set from module 63, because aggregate benchmarks hide failures in your domain (maths, code, long context, low-resource languages).
@@ -136,6 +160,9 @@ Other levers: **smaller or distilled models**, **FlashAttention** kernels (exact
 <!-- ex: 4 -->
 <!-- q: Which scale granularity reduces damage from outliers, one scale per what? | scales = quantize(w, per='___') | group | Per-channel or per-group scales. -->
 
+<!-- simple: Storing numbers in fewer bits makes models smaller and faster. -->
+<!-- deep: Quantisation, speculative decoding and other speedups. -->
+
 ### The serving stack: engines, containers and GPUs on Kubernetes
 Choose a serving layer by need. **Hosted APIs** need no infrastructure. **Self-hosted engines** include vLLM, Hugging Face Text Generation Inference, TensorRT-LLM, SGLang and, for CPU or edge use, llama.cpp and Ollama; most expose an **OpenAI-compatible HTTP API**, so your gateway (module 62) can switch between providers and your own model by changing a base URL. For classical ML and small models, generic servers (Triton, TorchServe, BentoML, KServe) work. Your service wraps the engine with authentication, limits, logging and a gateway as in module 62; do not expose the raw engine to the internet.
 
@@ -151,6 +178,9 @@ Containerise as in module 6: pin the base image and engine version, download mod
 <!-- say: Pin the engine version and verify model files. | Request a GPU through the device plugin. | Mark the pod ready only after the model has finished loading. -->
 <!-- ex: 6 -->
 <!-- q: Which resource name do pods request to get an NVIDIA GPU? | resources: limits: ___/gpu: 1 | nvidia.com | A device plugin exposes it. -->
+
+<!-- simple: Pick a serving layer, then run it on GPUs in Kubernetes. -->
+<!-- deep: Engines, containers, GPU scheduling and autoscaling. -->
 
 ### Distributed training: data, tensor and pipeline parallelism, ZeRO and FSDP
 When a model or its training state does not fit on one GPU, or training takes too long, you split the work. **Data parallelism (DP)**: every GPU holds a **full copy** of the model, processes a different slice of the batch and **averages gradients** with an **all-reduce** before each update; simple and scalable but limited by per-GPU memory. **ZeRO and FSDP (fully sharded data parallel)** remove the redundancy: ZeRO stage 1 shards optimiser state, stage 2 also gradients, stage 3 also the parameters themselves, gathering them just in time; per-GPU memory falls roughly in proportion to the number of GPUs at the cost of more communication. **Tensor parallelism (TP)** splits individual matrix multiplications across GPUs inside a layer; it needs very fast links (NVLink within a node) because it communicates in every layer. **Pipeline parallelism (PP)** puts different layers on different GPUs and streams micro-batches through them; it communicates little but leaves **bubbles** (idle time) unless micro-batching is tuned. Large runs combine them (**3D parallelism**), plus **sequence or context parallelism**, **expert parallelism** for mixture-of-experts, **activation checkpointing** (recompute instead of store), **mixed precision**, **gradient accumulation** and **CPU or disk offload**.
@@ -168,6 +198,9 @@ Operational realities: communication libraries (NCCL) and network topology decid
 <!-- ex: 0 -->
 <!-- q: Which ZeRO stage also shards the parameters themselves? | zero_stage = ___ | 3 | Stage 1 optimiser, stage 2 gradients, stage 3 parameters. -->
 
+<!-- simple: Big models train across many GPUs. -->
+<!-- deep: Data, tensor and pipeline parallelism, ZeRO and FSDP. -->
+
 ### Capacity, cost and the build-or-buy decision
 Estimate capacity from **measured** numbers. Take tokens per second per GPU at your latency target (from a realistic load test), your **peak** traffic in input and output tokens per second, and a **target utilisation** (60 to 70 percent leaves room for bursts). GPUs needed is demand divided by usable throughput, rounded up, plus redundancy so one failure does not take you down. Cost per million output tokens is GPU cost per hour divided by tokens per hour. Compare with **hosted API prices** for the same quality. Include what self-hosting adds: engineering time, on-call, monitoring, upgrades, security patching, idle capacity at night and the cost of evaluation. Self-hosting tends to win with **steady high volume**, **data-residency or privacy requirements**, **predictable workloads**, fine-tuned models and the need for control; hosted APIs win for **spiky or low volume**, rapid iteration and top-end quality you cannot match.
 
@@ -184,6 +217,9 @@ Reduce cost with the right-sized model, quantization, prefix and response cachin
 <!-- ex: 5 -->
 <!-- q: What do you divide GPU cost per hour by to get cost per token? | cost_per_token = gpu_cost_per_hour / ___ | tokens_per_hour | Use a measured throughput. -->
 
+<!-- simple: Estimate capacity from measured numbers and compare build to buy. -->
+<!-- deep: Throughput tests, cost per token and utilisation. -->
+
 ### Latency metrics that matter: time to first token, token gaps and goodput
 A single average latency hides how a streaming model feels to use. Serving guides break it into four numbers. **Time to first token (TTFT)** is how long the user waits before anything appears, and it is dominated by queueing and the prefill step that reads the prompt. **Inter-token latency (ITL)** is the gap between streamed tokens, and **time per output token (TPOT)** is the average of those gaps for a request. **End-to-end latency** is the whole wait until the last token. A long prompt or a crowded queue hurts TTFT, while a batch that is too large slows each decode step and hurts ITL and TPOT.
 
@@ -198,6 +234,9 @@ Throughput, the total tokens per second a server produces, can look excellent wh
 <!-- say: TTFT is queueing plus prefill. | ITL and TPOT describe decode speed. | Goodput counts only the work that met the targets. -->
 <!-- ex: 7 -->
 <!-- q: Throughput that still meets your latency targets is called ___ | metric = '___'  # tokens per second that met the SLO | goodput | Raw throughput can hide unhappy users. -->
+
+<!-- simple: One average hides what users feel. -->
+<!-- deep: Time to first token, token gaps, tail latency and goodput. -->
 
 ## Commands and examples
 ### Memory calculator: weights, KV cache, how many users fit, and training state
@@ -230,6 +269,20 @@ for p in (1, 7, 13, 70):
     print(f"  {p:3d}B parameters: {p * 16:5d} GB of model state  -> needs at least {-(-p * 16 // 80)} x 80 GB GPUs if fully sharded")
 print("LoRA trains a tiny fraction of parameters, so it avoids most of this state")
 ```
+
+**Predict first.** What is the goal of this example: Memory calculator: weights, KV cache, how many users fit, and training state? <details><summary>Check your prediction</summary>Model shapes below are illustrative; use the real configuration of your model. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>def weights_gb(params_b, bytes_per_param): return params_b * bytes_...</code>
+2. Read: <code>def kv_bytes_per_token(layers, kv_heads, head_dim, bytes_per=2): re...</code>
+3. Read: <code>free = gpu_gb * (1 - overhead) - w_gb</code>
+4. Read: <code>return max(0, int(free * 1e9 // (kv_tok_bytes * ctx_tokens)))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def weights_gb(___, bytes_per_param): return params_b * bytes_per_param          # billions of parameters x bytes = gigabytes
+```
+<details><summary>Check the blanks</summary><code>params_b</code></details>
 
 ### A paged KV cache versus reserving the maximum length
 ```python
@@ -267,6 +320,20 @@ saved_tokens = (eligible - 1) * shared_prefix                 # all but one copy
 print(f"with a {shared_prefix}-token shared system prompt, prefix sharing frees about {100 * saved_tokens / used:.0f}% of the memory in use ({eligible} requests carry the prefix)")
 ```
 
+**Predict first.** What is the goal of this example: A paged KV cache versus reserving the maximum length? <details><summary>Check your prediction</summary>A paged KV cache versus reserving the maximum length Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>BLOCK = 16                                   # tokens per block</code>
+4. Read: <code>MAX_LEN = 4096                               # what a naive server ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Static versus continuous batching
 ```python
 import numpy as np
@@ -297,6 +364,20 @@ print(f"continuous batching finishes the same work in {100 * c / s:.0f}% of the 
 print(f"output lengths: median {int(np.median(out_len))}, 95th percentile {int(np.percentile(out_len, 95))}, max {out_len.max()}")
 ```
 
+**Predict first.** What is the goal of this example: Static versus continuous batching? <details><summary>Check your prediction</summary>Static versus continuous batching Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>N, SLOTS = 400, 16</code>
+4. Read: <code>out_len = np.clip(rng.lognormal(mean=4.2, sigma=0.9, size=N).astype...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Why decode is memory-bound: a roofline estimate of speed versus batch size
 Hardware numbers are placeholders; replace them with your GPU's datasheet.
 ```python
@@ -322,6 +403,20 @@ print("\nsame batch of 32 with INT8 weights (half the bytes to read):")
 t16, t8 = step_time(32)[0], step_time(32, 1)[0]
 print(f"  FP16 {1 / t16:.1f} tok/s per user, INT8 {1 / t8:.1f} tok/s per user ({t16 / t8:.2f}x faster)")
 ```
+
+**Predict first.** What is the goal of this example: Why decode is memory-bound: a roofline estimate of speed versus batch size? <details><summary>Check your prediction</summary>Hardware numbers are placeholders; replace them with your GPU&#x27;s datasheet. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>BANDWIDTH = 1000e9            # bytes per second of memory bandwidt...</code>
+2. Read: <code>FLOPS = 150e12                # usable FLOPs per second at the chos...</code>
+3. Read: <code>PARAMS = 8e9</code>
+4. Read: <code>BYTES_PER_PARAM = 2           # FP16</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+BANDWIDTH = 1000e9            # ___ per second of memory bandwidth (placeholder)
+```
+<details><summary>Check the blanks</summary><code>bytes</code></details>
 
 ### Quantization error: per-tensor versus per-channel versus per-group
 ```python
@@ -355,6 +450,20 @@ print("a scale only helps if it isolates the outliers: the outliers here sit in 
 print("always confirm quality on your own task")
 ```
 
+**Predict first.** What is the goal of this example: Quantization error: per-tensor versus per-channel versus per-group? <details><summary>Check your prediction</summary>Quantization error: per-tensor versus per-channel versus per-group Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>W = rng.normal(0, 0.02, size=(512, 1024)).astype(np.float32)</code>
+4. Read: <code>W[:, 7] *= 40                                                  # a ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Capacity and cost planner, with the build-or-buy break-even
 Prices and throughput are placeholders: measure your own throughput and read current prices.
 ```python
@@ -381,6 +490,20 @@ for monthly in (100_000, 1_000_000, 10_000_000, 100_000_000):
 print(f"\nraw cost at full utilisation: ${plan(1, AVG_IN, AVG_OUT, THROUGHPUT, GPU_HR)[2]:.2f} per million output tokens; real cost is higher because GPUs are idle part of the day")
 print("the break-even moves with utilisation, your measured throughput, current prices and how much engineering time you must add")
 ```
+
+**Predict first.** What is the goal of this example: Capacity and cost planner, with the build-or-buy break-even? <details><summary>Check your prediction</summary>Prices and throughput are placeholders: measure your own throughput and read current prices. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math</code>
+2. Read: <code>demand = peak_rps * avg_out                                  # outp...</code>
+3. Read: <code>gpus = math.ceil(demand / (tok_per_s_per_gpu * util)) + redundancy</code>
+4. Read: <code>cost_hr = gpus * gpu_usd_hr</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ### Serving with vLLM and requesting a GPU on Kubernetes (not run here)
 Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Model ids and image tags are placeholders.
@@ -417,6 +540,20 @@ spec:
       volumes: [{ name: models, persistentVolumeClaim: { claimName: model-cache } }]
 ```
 
+**Predict first.** What is the goal of this example: Serving with vLLM and requesting a GPU on Kubernetes (not run here)? <details><summary>Check your prediction</summary>Written from the vLLM, NVIDIA and Kubernetes documentation; flags, images and resource names change, so check current docs. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>nvidia-smi</code>
+2. Read: <code>vllm serve &quot;$MODEL_ID&quot; --max-model-len 8192 --gpu-memory-utilizatio...</code>
+3. Read: <code>curl -s http://localhost:8000/v1/models | head -c 300</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+vllm ___ "$MODEL_ID" --max-model-len 8192 --gpu-memory-utilization 0.90 --max-num-seqs 64 --port 8000
+```
+<details><summary>Check the blanks</summary><code>serve</code></details>
+
 ### Latency metrics from token timestamps, and goodput under an SLO
 The timings are invented to show the arithmetic.
 ```python
@@ -446,6 +583,20 @@ total_tokens = sum(m["tokens"] for m in requests)
 good_tokens = sum(m["tokens"] for m in good)
 print(f"raw throughput: {total_tokens} tokens; goodput under SLO (ttft<=0.5s, tpot<=50ms): {good_tokens} tokens ({len(good)}/{len(requests)} requests)")
 ```
+
+**Predict first.** What is the goal of this example: Latency metrics from token timestamps, and goodput under an SLO? <details><summary>Check your prediction</summary>The timings are invented to show the arithmetic. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import statistics as st</code>
+2. Read: <code>ttft = token_times[0] - sent</code>
+3. Read: <code>gaps = [b - a for a, b in zip(token_times, token_times[1:])]</code>
+4. Read: <code>e2e = token_times[-1] - sent</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as st
+```
+<details><summary>Check the blanks</summary><code>statistics</code></details>
 
 ## Try it
 ### Lab 1: Size a model on paper
@@ -616,6 +767,27 @@ Goal: decide with evidence.
 - [ ] It is too fast
 - [ ] It only works offline
 > Put your gateway in front (module 62).
+
+### Recall (Docker): what does a container image hold?
+- [x] App and dependencies
+- [ ] Only a log
+- [ ] Only a password
+- [ ] A monitor
+> Images package the app.
+
+### Recall (Kubernetes): how does Kubernetes know a pod needs a GPU?
+- [x] Resource requests
+- [ ] Colour
+- [ ] Port names
+- [ ] Branch names
+> Resources are requested.
+
+### Recall (Large Language Models): what is the KV cache?
+- [x] Stored attention keys and values
+- [ ] A database
+- [ ] A queue
+- [ ] A file system
+> It speeds decoding.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

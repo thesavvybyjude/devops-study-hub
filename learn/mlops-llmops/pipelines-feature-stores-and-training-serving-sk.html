@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>Pipelines, feature stores and training-serving skew</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A pipeline is a graph of steps, and features must match at training and serving.</p></div>
 <div class="lead"><p>An <strong>ML pipeline</strong> is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put <strong>validation</strong> between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.</p>
 <p><strong>Training-serving skew</strong> is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: <strong>share the feature code</strong> between training and serving, or use a <strong>feature store</strong> that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); <strong>log the features at serving time</strong> and train on the logged values; and <strong>test for skew</strong> by comparing training-time and serving-time feature values for the same entities. Add <strong>freshness</strong> checks to features that depend on streaming data.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Raw data:disk|Validate:shield|One feature definition:gear|Train and serve consistently:check -->
 <!-- say: Validate the data before training. | Use one feature definition for training and serving. | Compare logged serving features with training features to catch skew. -->
 <!-- ex: 3 -->
-<!-- q: What do we call a mismatch between how features are computed in training and in serving? | check_training_serving____() | skew | It silently degrades predictions. --></div>
+<!-- q: What do we call a mismatch between how features are computed in training and in serving? | check_training_serving____() | skew | It silently degrades predictions. -->
+
+<!-- simple: A pipeline is a graph of steps, and features must match at training and serving. -->
+<!-- deep: Pipelines, feature stores and training-serving skew. --></div>
 <p>An <strong>ML pipeline</strong> is a graph of steps (extract, validate, transform, split, train, evaluate, register) that runs the same way every time and is orchestrated by a workflow engine (Airflow, Kubeflow Pipelines, Prefect, Dagster, a managed service, or plain CI jobs for small teams). Put <strong>validation</strong> between steps: data schema and range checks before training (module 53), model checks after (metrics above a floor, no slice collapse, calibrated scores, size and latency within limits). Fail early and loudly, and make each step's inputs and outputs versioned artefacts.</p>
 <p><strong>Training-serving skew</strong> is the classic failure: features computed one way in training (a batch job in SQL or pandas) and another way in the live service (a different language, a different missing-value rule, a different rounding or time window). The model silently receives inputs it never trained on. Google's Rules of Machine Learning describes a single feature fix producing a measurable gain at scale. Defences: <strong>share the feature code</strong> between training and serving, or use a <strong>feature store</strong> that serves the same definitions offline (for training, with point-in-time correctness to avoid leakage) and online (low-latency lookups); <strong>log the features at serving time</strong> and train on the logged values; and <strong>test for skew</strong> by comparing training-time and serving-time feature values for the same entities. Add <strong>freshness</strong> checks to features that depend on streaming data.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pipelines, feature stores and training-serving skew.</p></div>
 <p class="flow"><b>The animation shows:</b> Raw data → Validate → One feature definition → Train and serve consistently. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Training-serving skew: two code paths, then one shared function</h3><pre tabindex="0"><code class="language-python">import math
@@ -76,6 +81,16 @@ for name, (a, b) in {&quot;separate code paths&quot;: (train_features, serve_fea
     print(f&quot;{name:20s} rows that differ: {100 * frac:5.1f}%   largest difference: {worst:.3f}&quot;)
 print(&quot;log the features the service actually used and compare them with training on a schedule&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Training-serving skew: two code paths, then one shared function? <details><summary>Check your prediction</summary>Training-serving skew: two code paths, then one shared function Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math</code>
+2. Read: <code>import numpy as np</code>
+3. Read: <code>MEDIAN_AMOUNT = 5200.0</code>
+4. Read: <code>def train_features(row):                                  # the bat...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do we call a mismatch between how features are computed in training and in serving?</p><pre tabindex="0"><code>check_training_serving____()</code></pre><p class="hint">Hint: It silently degrades predictions.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/pipelines-feature-stores-and-training-serving-sk">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

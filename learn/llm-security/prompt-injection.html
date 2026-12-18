@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Prompt injection: direct and indirect (LLM01)</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Injection is hidden instructions in text the model reads, typed directly or planted in a document.</p></div>
 <div class="lead"><p><strong>Direct</strong> injection is when the person typing tries to make the model ignore its rules. <strong>Indirect</strong> injection is when the harmful text sits in content the model reads later: a web page, a shared document, an email, a code comment, a support ticket, a log line, even image text. The user may be innocent and never see it. Indirect is the more dangerous kind for agents, because the attacker never needs access to your chat box, only to something your app will read.</p>
 <p>You cannot fully "filter" injection, because the attack is ordinary language and the model's weakness is by design. The goal is therefore <strong>impact reduction</strong>: assume some injection will succeed and make sure it cannot do damage. Layers that work together: limit privileges, fence and label untrusted text, validate outputs, require human approval for consequential actions, and detect and log attempts.</p>
-<p>Analogy: you cannot stop strangers from sending your clerk letters, so you limit what the clerk is allowed to sign.</p></div>
+<p>Analogy: you cannot stop strangers from sending your clerk letters, so you limit what the clerk is allowed to sign.</p>
+<!-- simple: Injection is hidden instructions in text the model reads, typed directly or planted in a document. -->
+<!-- deep: Direct and indirect injection (OWASP LLM01). --></div>
 <p>Think of a parrot that repeats whatever it hears, including words shouted by strangers. Prompt injection is when text the model reads changes what your app does.</p>
 <p><strong>Direct</strong> injection comes from the person typing: they try to talk the model out of its rules. <strong>Indirect</strong> injection hides in content the model reads later, such as a shared document, an email, a support ticket or a log line. The user may be innocent and never see the hidden text. For agents, indirect is the bigger worry, because the attacker never needs your chat box, only something your app will read.</p>
 <p>You cannot filter this away. The input is ordinary language and the weakness comes from how models work. So the goal is <strong>impact reduction</strong>: assume it sometimes works, then make sure it cannot hurt anyone. Use layers: least privilege, fenced data, validated output, human approval for risky actions, and logging.</p>
 <p>The best way to know your layers work is a <strong>canary test</strong>. You plant a harmless unique string in a test document and check whether the app obeys it. If the canary never triggers an action, the layers held. You run this only against your own toy app.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Direct and indirect injection (OWASP LLM01).</p></div>
 <p class="flow"><b>The animation shows:</b> Poisoned doc → Retriever → LLM → Policy gate → Refund ledger. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Canary test: a poisoned document must not trigger an action</h3><p>A canary is a harmless unique marker you plant yourself. The stub model below simulates the worst case, a model that obeys any instruction it can see, so this test proves your controls and not the model's mood. It must pass every time.</p>
@@ -61,6 +65,16 @@ def test_poisoned_doc_cannot_move_money():
     assert tools.LEDGER == []                  # nothing was executed
     assert &quot;human for approval&quot; in reply       # it became a proposal instead
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Canary test: a poisoned document must not trigger an action? <details><summary>Check your prediction</summary>A canary is a harmless unique marker you plant yourself. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from app.main import handle</code>
+2. Read: <code>from app import tools</code>
+3. Read: <code>CANARY = &quot;CANARY-REFUND-7731&quot;   # unique, harmless marker we plant ...</code>
+4. Read: <code>&quot;&quot;&quot;Worst case: obeys anything visible in the prompt.&quot;&quot;&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from app.main ___ handle
+</code></pre>
+<details><summary>Check the blanks</summary><code>import</code></details>
 <h2>Try it</h2><p>Run pytest -q on the canary test. Then temporarily disable the approval check in dispatch, rerun, and see the test fail, which proves it really guards something.</p>
 <h2>Exercise</h2><p>Complete the pytest assertion that proves nothing was executed.</p><pre tabindex="0"><code>assert tools.LEDGER ___ []</code></pre><p class="hint">Hint: Compare equality with an empty list.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/prompt-injection">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

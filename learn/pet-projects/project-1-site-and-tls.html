@@ -30,16 +30,20 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">46. Ten Pet Projects on Real Machines</a></nav>
 <article><h1>Project 1: A personal site with TLS</h1>
 <p class="meta">Module 46 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Serve a static site on your own domain over HTTPS.</p></div>
 <div class="lead"><p><strong>Goal:</strong> serve a static site on your own domain over HTTPS with a certificate that renews itself.
 <strong>Plan:</strong> rent a small server, point a domain at it, install Nginx or Caddy, get a certificate from Let's Encrypt, redirect HTTP to HTTPS, add security headers and set up a firewall that allows only SSH, HTTP and HTTPS.
 <strong>Check:</strong> the site loads over HTTPS, <code>openssl s_client</code> shows a valid chain, an online TLS test gives a good grade and the renewal dry run passes.
 <strong>Stretch:</strong> serve the site through a CDN, add HTTP/3 and automate the deployment with a script.
-<strong>Honest note:</strong> Caddy gets certificates automatically, which is easy but hides the steps. Doing it once with Certbot and Nginx teaches more.</p></div>
+<strong>Honest note:</strong> Caddy gets certificates automatically, which is easy but hides the steps. Doing it once with Certbot and Nginx teaches more.</p>
+<!-- simple: Serve a static site on your own domain over HTTPS. -->
+<!-- deep: DNS, a web server and certificates. --></div>
 <p><strong>Goal:</strong> serve a static site on your own domain over HTTPS with a certificate that renews itself.
 <strong>Plan:</strong> rent a small server, point a domain at it, install Nginx or Caddy, get a certificate from Let's Encrypt, redirect HTTP to HTTPS, add security headers and set up a firewall that allows only SSH, HTTP and HTTPS.
 <strong>Check:</strong> the site loads over HTTPS, <code>openssl s_client</code> shows a valid chain, an online TLS test gives a good grade and the renewal dry run passes.
 <strong>Stretch:</strong> serve the site through a CDN, add HTTP/3 and automate the deployment with a script.
 <strong>Honest note:</strong> Caddy gets certificates automatically, which is easy but hides the steps. Doing it once with Certbot and Nginx teaches more.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>DNS, a web server and certificates.</p></div>
 <p class="flow"><b>The animation shows:</b> Domain → Nginx → Certificate. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 1: Nginx with a certificate and a dry run</h3><p>Replace <code>example.com</code> with your domain. The domain must already point at the server.</p>
@@ -50,6 +54,16 @@ sudo certbot renew --dry-run
 curl -sI https://example.com | head -5
 echo | openssl s_client -connect example.com:443 -servername example.com 2&gt;/dev/null | openssl x509 -noout -dates
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 1: Nginx with a certificate and a dry run? <details><summary>Check your prediction</summary>Replace <code>example.com</code> with your domain. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nginx certbot python3-certbo...</code>
+2. Read: <code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow &#x27;Nginx Full&#x27; &amp;&amp; sudo ufw -...</code>
+3. Read: <code>sudo certbot --nginx -d example.com -d www.example.com --redirect -...</code>
+4. Read: <code>sudo certbot renew --dry-run</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ &amp;&amp; sudo apt install -y nginx certbot python3-certbot-nginx ufw
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code></details>
 <h3>Project 1: Security headers in Nginx</h3><p>Add these inside the <code>server</code> block, then test and reload.</p>
 <pre tabindex="0"><code class="language-bash">sudo tee /etc/nginx/conf.d/security-headers.conf &gt; /dev/null &lt;&lt;'EOF'
 add_header X-Content-Type-Options &quot;nosniff&quot; always;
@@ -60,6 +74,16 @@ EOF
 sudo nginx -t &amp;&amp; sudo systemctl reload nginx
 curl -sI https://example.com | grep -iE 'x-content|x-frame|strict|referrer'
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 1: Security headers in Nginx? <details><summary>Check your prediction</summary>Add these inside the <code>server</code> block, then test and reload. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo tee /etc/nginx/conf.d/security-headers.conf &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;</code>
+3. Read: <code>add_header X-Frame-Options &quot;DENY&quot; always;</code>
+4. Read: <code>add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">add_header X-Content-Type-Options &quot;nosniff&quot; ___;
+</code></pre>
+<details><summary>Check the blanks</summary><code>always</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which command tests certificate renewal without changing anything?</p><pre tabindex="0"><code>sudo certbot renew --___-run</code></pre><p class="hint">Hint: dry-run.</p>
 <p class="cta"><a class="btn" href="../../#pet-projects/project-1-site-and-tls">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

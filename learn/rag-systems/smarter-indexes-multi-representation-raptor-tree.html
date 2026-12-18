@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>Smarter indexes: multi-representation, RAPTOR trees and late interaction</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>How you index matters as much as how you search.</p></div>
 <div class="lead"><p>How you index decides what retrieval can find. <strong>Multi-representation indexing</strong> stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.</p>
 <p><strong>RAPTOR</strong> handles questions that need information spread across many chunks. It clusters the leaf chunks, summarises each cluster, clusters the summaries, and repeats, building a tree. Every level goes into the index, so a detail question matches a leaf and an overview question matches a summary. <strong>Late interaction</strong> (the ColBERT family) keeps one vector per token instead of one per passage: each query token finds its best-matching document token, and the maxima are summed. It captures fine detail that a single averaged vector blurs, at the cost of much more storage, which is why it is usually a reranking or specialist stage. Check whether you need any of this: a long-context model can hold a lot, but needle tests on a single fact overstate how well models retrieve and reason over many facts at once, so measure on your own questions.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Chunks:doc|Cluster and summarise:gear|Repeat up the tree:chart|Index every level:db|Match detail or overview:eye -->
 <!-- say: A summary can be a better thing to search than the full text. | A tree lets both detail and overview questions find a match. | Per-token vectors keep detail but cost storage. -->
 <!-- ex: 9 -->
-<!-- q: In multi-representation indexing, what do you return to the model after matching a summary? | return the full ___ | document | The summary is only for searching. --></div>
+<!-- q: In multi-representation indexing, what do you return to the model after matching a summary? | return the full ___ | document | The summary is only for searching. -->
+
+<!-- simple: How you index matters as much as how you search. -->
+<!-- deep: Multi-representation, RAPTOR trees and late interaction. --></div>
 <p>How you index decides what retrieval can find. <strong>Multi-representation indexing</strong> stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.</p>
 <p><strong>RAPTOR</strong> handles questions that need information spread across many chunks. It clusters the leaf chunks, summarises each cluster, clusters the summaries, and repeats, building a tree. Every level goes into the index, so a detail question matches a leaf and an overview question matches a summary. <strong>Late interaction</strong> (the ColBERT family) keeps one vector per token instead of one per passage: each query token finds its best-matching document token, and the maxima are summed. It captures fine detail that a single averaged vector blurs, at the cost of much more storage, which is why it is usually a reranking or specialist stage. Check whether you need any of this: a long-context model can hold a lot, but needle tests on a single fact overstate how well models retrieve and reason over many facts at once, so measure on your own questions.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Multi-representation, RAPTOR trees and late interaction.</p></div>
 <p class="flow"><b>The animation shows:</b> Chunks → Cluster and summarise → Repeat up the tree → Index every level → Match detail or overview. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Advanced indexes: summaries, a tree of summaries, and late interaction</h3><p>Three toy indexes in one file. Embeddings are word counts and two-number vectors, so the numbers show the idea and not real retrieval quality.</p>
@@ -102,6 +107,16 @@ for name, d in docs.items():
     print(&quot;%-8s maxsim %.2f | single-vector dot %.2f&quot; % (name, maxsim(query, d), dot(single_vector(query), single_vector(d))))
 print(&quot;late interaction keeps per-token matches; storing one vector per token costs far more space&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Advanced indexes: summaries, a tree of summaries, and late interaction? <details><summary>Check your prediction</summary>Three toy indexes in one file. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>def tok(s): return re.findall(r&quot;[a-z]+&quot;, s.lower())</code>
+4. Read: <code>def vec(s): return Counter(tok(s))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In multi-representation indexing, what do you return to the model after matching a summary?</p><pre tabindex="0"><code>return the full ___</code></pre><p class="hint">Hint: The summary is only for searching.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/smarter-indexes-multi-representation-raptor-tree">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

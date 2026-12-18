@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>The RAG pipeline and when to use it</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>RAG pairs a searcher with a writer: find the evidence, then answer from it.</p></div>
 <div class="lead"><p>RAG pairs a <strong>retriever</strong> with a <strong>generator</strong>. The retriever finds passages relevant to the question; the generator writes an answer using those passages as context. Use RAG when answers must come from <strong>private, changing or large</strong> collections (policies, manuals, tickets, contracts, a knowledge base), when you need <strong>citations</strong> and when retraining for each document update is impractical. Do not use it for tasks that need no outside knowledge (translation, formatting), for questions that need <strong>aggregation over a whole dataset</strong> (use SQL or analytics, module 53), or when the collection is tiny enough to fit in the prompt (put it in the prompt and use caching).</p>
 <p>Compare the options explicitly. <strong>Long context</strong> is simpler for a few documents but costs more per call and can ignore material in the middle. <strong>Fine-tuning</strong> changes style and behaviour, not facts that change. <strong>RAG</strong> changes facts cheaply and shows sources. Many products combine them. Start with the simplest pipeline that could work, measure it on real questions, and only then add reranking, query rewriting or agentic retrieval (module 60). Write down what the system should do when retrieval fails: answer "not found", ask a clarifying question or escalate to a human. That behaviour matters more than the average-case answer.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Question:user|Search documents:db|Evidence in prompt:doc|Cited answer:check -->
 <!-- say: The user asks a question. | The retriever finds the best passages in your documents. | The model answers from those passages and cites them. -->
 <!-- ex: 4 -->
-<!-- q: What do we call a model answer that is supported by the retrieved text? | answer = generate(question, context)  # stays ___ in the context | grounded | It can be traced to the evidence. --></div>
+<!-- q: What do we call a model answer that is supported by the retrieved text? | answer = generate(question, context)  # stays ___ in the context | grounded | It can be traced to the evidence. -->
+
+<!-- simple: RAG pairs a searcher with a writer: find the evidence, then answer from it. -->
+<!-- deep: Retriever plus generator; use it when knowledge changes or is private. --></div>
 <p>RAG pairs a <strong>retriever</strong> with a <strong>generator</strong>. The retriever finds passages relevant to the question; the generator writes an answer using those passages as context. Use RAG when answers must come from <strong>private, changing or large</strong> collections (policies, manuals, tickets, contracts, a knowledge base), when you need <strong>citations</strong> and when retraining for each document update is impractical. Do not use it for tasks that need no outside knowledge (translation, formatting), for questions that need <strong>aggregation over a whole dataset</strong> (use SQL or analytics, module 53), or when the collection is tiny enough to fit in the prompt (put it in the prompt and use caching).</p>
 <p>Compare the options explicitly. <strong>Long context</strong> is simpler for a few documents but costs more per call and can ignore material in the middle. <strong>Fine-tuning</strong> changes style and behaviour, not facts that change. <strong>RAG</strong> changes facts cheaply and shows sources. Many products combine them. Start with the simplest pipeline that could work, measure it on real questions, and only then add reranking, query rewriting or agentic retrieval (module 60). Write down what the system should do when retrieval fails: answer "not found", ask a clarifying question or escalate to a human. That behaviour matters more than the average-case answer.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Retriever plus generator; use it when knowledge changes or is private.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Search documents → Evidence in prompt → Cited answer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A grounded prompt, injection-aware, with citation checks</h3><pre tabindex="0"><code class="language-python">import re
@@ -83,6 +88,16 @@ print(prompt[-330:])
 print(check_answer(&quot;Tuition is due within 14 days [H-12]. Refunds take 14 days [H-31].&quot;, used_ids))
 print(check_answer(&quot;Tuition is due in 7 days [H-99]. Refunds are fast.&quot;, used_ids))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A grounded prompt, injection-aware, with citation checks? <details><summary>Check your prediction</summary>A grounded prompt, injection-aware, with citation checks Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re</code>
+2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s<em>(chunk|context|question)\b[^&gt;]</em>&gt;&quot;...</code>
+3. Read: <code>parts, used = [], 0</code>
+4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c[&quot;id&quot;]}&quot; source=&quot;{c[&quot;source&quot;]}&quot;&gt;{esc(c[&quot;text...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def esc(t): return re.sub(r&quot;&lt;/?\s*(___|context|question)\b[^&gt;]*&gt;&quot;, &quot;&quot;, t, flags=re.I)   # a chunk cannot close its own wrapper
+</code></pre>
+<details><summary>Check the blanks</summary><code>chunk</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do we call a model answer that is supported by the retrieved text?</p><pre tabindex="0"><code>answer = generate(question, context)  # stays ___ in the context</code></pre><p class="hint">Hint: It can be traced to the evidence.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/the-rag-pipeline-and-when-to-use-it">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

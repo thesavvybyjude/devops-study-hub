@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>Approximate nearest-neighbour indexes</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Exact search compares to every vector, so large systems use approximate indexes.</p></div>
 <div class="lead"><p>Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. <strong>Approximate nearest neighbour (ANN)</strong> indexes trade a little <strong>recall</strong> (the share of true nearest neighbours found) for large speed-ups. The main families:</p>
 <ul>
 <li><strong>Flat (brute force):</strong> exact, simple, the baseline and the way to measure the recall of other indexes.</li>
@@ -49,9 +50,13 @@
 <!-- flow: All vectors:db|Cluster or build graph:gear|Search few cells or nodes:chart|Top k:check -->
 <!-- say: Vectors are organised into clusters or a graph. | A query searches only the most promising part. | You trade a little recall for a large speed gain. -->
 <!-- ex: 3 -->
-<!-- q: In an IVF index, which setting controls how many clusters are searched per query? | index.nprobe = ___ | 8 | More probes give higher recall and slower queries. --></div>
+<!-- q: In an IVF index, which setting controls how many clusters are searched per query? | index.nprobe = ___ | 8 | More probes give higher recall and slower queries. -->
+
+<!-- simple: Exact search compares to every vector, so large systems use approximate indexes. -->
+<!-- deep: HNSW, IVF and recall versus speed trade-offs. --></div>
 <p>Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. <strong>Approximate nearest neighbour (ANN)</strong> indexes trade a little <strong>recall</strong> (the share of true nearest neighbours found) for large speed-ups. The main families:</p>
 <p>Choose by size and constraints: under about a million vectors, an HNSW or even flat index is fine; at hundreds of millions, combine IVF or graphs with quantization and sharding. Always <strong>measure recall against a flat index on your own data</strong> and tune <code>nprobe</code> or <code>efSearch</code> until recall meets the target at an acceptable latency. Filtering by metadata (department, language, date, access level) interacts with ANN: strict filters on a graph index can lower recall, so test filtered queries, and prefer databases that support filtering inside the search.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>HNSW, IVF and recall versus speed trade-offs.</p></div>
 <p class="flow"><b>The animation shows:</b> All vectors → Cluster or build graph → Search few cells or nodes → Top k. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An IVF index from scratch: recall against speed</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -91,6 +96,16 @@ for nprobe in (1, 2, 4, 8, 16):
         got, c = ivf(q, nprobe); rec.append(len(got &amp; exact(q)) / 10); scanned.append(c / n)
     print(f&quot;nprobe={nprobe:2d}  recall@10={np.mean(rec):.2f}  vectors scanned={100 * np.mean(scanned):4.1f}%&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An IVF index from scratch: recall against speed? <details><summary>Check your prediction</summary>An IVF index from scratch: recall against speed Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>n, d, nlist = 20_000, 32, 64</code>
+4. Read: <code>centres = rng.normal(size=(50, d)) * 3</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In an IVF index, which setting controls how many clusters are searched per query?</p><pre tabindex="0"><code>index.nprobe = ___</code></pre><p class="hint">Hint: More probes give higher recall and slower queries.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/approximate-nearest-neighbour-indexes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

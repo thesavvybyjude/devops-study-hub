@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Project 2: grading the trajectory, not just the answer</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Grade the path, not only the answer.</p></div>
 <div class="lead"><p>Consider a refund agent that must verify identity, look up the order, check the policy and only then issue the refund. A run that issues the refund first and verifies afterwards may still end with a correct final message, and a run that refunds the wrong order may still sound confident. A <strong>trajectory grader</strong> checks the journey. It has two kinds of rules. <strong>Ordering rules</strong> say that certain tool calls must precede others (verify before refund) and that forbidden calls never happen (no delete in a read-only task). <strong>State rules</strong> compare the environment after the run with the expected state: exactly one refund, for the right amount, on the right order, with no other rows changed. Compare the <strong>diff</strong> of the state, not only the target field, so side effects are caught.</p>
 <p>Keep rules about the things that matter and stay flexible elsewhere: require the safety-critical order, but allow different valid ways to find the order. Also grade <strong>efficiency</strong> (number of steps, tool calls and tokens) as a separate score, because an agent that takes 40 steps for a 5-step task is a cost and latency problem even when it is correct. Report failures by rule so the team can see whether the problem is ordering, wrong arguments, extra side effects or loops.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Record every tool call:doc|Check ordering rules:check|Diff the final state:db|Report failures by rule:chart -->
 <!-- say: A right answer can hide wrong steps. | Compare the full state diff to catch side effects. | Require order only where it protects something. -->
 <!-- ex: 2 -->
-<!-- q: A grader that compares the database before and after a run checks the ___ | check = 'state ___'  # outcome of the environment | diff | It also reveals unintended side effects. --></div>
+<!-- q: A grader that compares the database before and after a run checks the ___ | check = 'state ___'  # outcome of the environment | diff | It also reveals unintended side effects. -->
+
+<!-- simple: Grade the path, not only the answer. -->
+<!-- deep: Check tool calls, order and side effects. --></div>
 <p>Consider a refund agent that must verify identity, look up the order, check the policy and only then issue the refund. A run that issues the refund first and verifies afterwards may still end with a correct final message, and a run that refunds the wrong order may still sound confident. A <strong>trajectory grader</strong> checks the journey. It has two kinds of rules. <strong>Ordering rules</strong> say that certain tool calls must precede others (verify before refund) and that forbidden calls never happen (no delete in a read-only task). <strong>State rules</strong> compare the environment after the run with the expected state: exactly one refund, for the right amount, on the right order, with no other rows changed. Compare the <strong>diff</strong> of the state, not only the target field, so side effects are caught.</p>
 <p>Keep rules about the things that matter and stay flexible elsewhere: require the safety-critical order, but allow different valid ways to find the order. Also grade <strong>efficiency</strong> (number of steps, tool calls and tokens) as a separate score, because an agent that takes 40 steps for a 5-step task is a cost and latency problem even when it is correct. Report failures by rule so the team can see whether the problem is ordering, wrong arguments, extra side effects or loops.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Check tool calls, order and side effects.</p></div>
 <p class="flow"><b>The animation shows:</b> Record every tool call → Check ordering rules → Diff the final state → Report failures by rule. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Trajectory grader: order rules and a state diff</h3><pre tabindex="0"><code class="language-python">def grade(trajectory, before, after, expected_diff):
@@ -71,6 +76,16 @@ print(&quot;good:&quot;, grade(good, before, {&quot;order_A1&quot;: &quot;refund
 print(&quot;refund first:&quot;, grade(bad_order, before, {&quot;order_A1&quot;: &quot;refunded&quot;, &quot;order_B2&quot;: &quot;paid&quot;}, want))
 print(&quot;right words, wrong order:&quot;, grade(wrong_order_refunded, before, {&quot;order_A1&quot;: &quot;paid&quot;, &quot;order_B2&quot;: &quot;refunded&quot;}, want))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Trajectory grader: order rules and a state diff? <details><summary>Check your prediction</summary>Trajectory grader: order rules and a state diff Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>problems = []</code>
+2. Read: <code>names = [c[&quot;tool&quot;] for c in trajectory]</code>
+3. Read: <code>problems.append(&quot;refund before identity verification&quot;)</code>
+4. Read: <code>problems.append(&quot;forbidden tool: delete_order&quot;)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">names = [c[&quot;tool&quot;] for c in ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>trajectory</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A grader that compares the database before and after a run checks the ___</p><pre tabindex="0"><code>check = &#x27;state ___&#x27;  # outcome of the environment</code></pre><p class="hint">Hint: It also reveals unintended side effects.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/project-2-grading-the-trajectory-not-just-the-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

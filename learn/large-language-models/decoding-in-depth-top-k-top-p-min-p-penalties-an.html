@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Decoding in depth: top-k, top-p, min-p, penalties, and getting diversity back</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Beyond temperature there are finer decoding controls.</p></div>
 <div class="lead"><p>Beyond temperature, several filters decide which tokens may be sampled. <strong>Top-k</strong> keeps the k most likely tokens. <strong>Top-p</strong> (nucleus) keeps the smallest set whose probabilities add up to p, so the pool grows when the model is unsure. <strong>Min-p</strong> keeps tokens that are at least a set fraction as likely as the top token, so it tightens when the model is confident and loosens when it is not. <strong>Frequency penalty</strong> lowers a token's score more each time it has appeared, and <strong>presence penalty</strong> applies a flat reduction once it has appeared at all; both fight repetition. <strong>Stop sequences</strong> end generation at an exact marker, which keeps structured output from spilling extra text. Search strategies differ too: greedy always takes the top token and can loop, sampling adds variety, <strong>beam search</strong> keeps several partial sequences to find a higher-probability whole sentence (suited to translation), and <strong>contrastive search</strong> penalises tokens too similar to what has been written to reduce repetition in long text.</p>
 <p>Alignment training often narrows answers: people tend to prefer familiar, predictable replies, so a preference-trained model can collapse towards a few typical responses (mode collapse). <strong>Verbalized sampling</strong> is a prompting workaround: instead of asking for one answer, ask for several answers each with a probability, then sample from them. In the paper behind it, this raised diversity without extra training, though results depend on the model and task, so test it on yours. Note that a model's stated probabilities are not calibrated; they are a device for spreading the options, not measurements.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Model gives probabilities:chart|Filter with top-k, top-p or min-p:gear|Apply penalties:check|Sample or search:box -->
 <!-- say: Min-p tightens when the model is confident. | Penalties push against repeating tokens. | Verbalized sampling asks for a distribution, not one answer. -->
 <!-- ex: 8 -->
-<!-- q: A filter that keeps tokens at least a fraction as likely as the top token is called ___ sampling | sampler = '___'  # threshold follows the model's confidence | min-p | Top-p uses a fixed probability mass instead. --></div>
+<!-- q: A filter that keeps tokens at least a fraction as likely as the top token is called ___ sampling | sampler = '___'  # threshold follows the model's confidence | min-p | Top-p uses a fixed probability mass instead. -->
+
+<!-- simple: Beyond temperature there are finer decoding controls. -->
+<!-- deep: Top-k, top-p, min-p, penalties and diversity. --></div>
 <p>Beyond temperature, several filters decide which tokens may be sampled. <strong>Top-k</strong> keeps the k most likely tokens. <strong>Top-p</strong> (nucleus) keeps the smallest set whose probabilities add up to p, so the pool grows when the model is unsure. <strong>Min-p</strong> keeps tokens that are at least a set fraction as likely as the top token, so it tightens when the model is confident and loosens when it is not. <strong>Frequency penalty</strong> lowers a token's score more each time it has appeared, and <strong>presence penalty</strong> applies a flat reduction once it has appeared at all; both fight repetition. <strong>Stop sequences</strong> end generation at an exact marker, which keeps structured output from spilling extra text. Search strategies differ too: greedy always takes the top token and can loop, sampling adds variety, <strong>beam search</strong> keeps several partial sequences to find a higher-probability whole sentence (suited to translation), and <strong>contrastive search</strong> penalises tokens too similar to what has been written to reduce repetition in long text.</p>
 <p>Alignment training often narrows answers: people tend to prefer familiar, predictable replies, so a preference-trained model can collapse towards a few typical responses (mode collapse). <strong>Verbalized sampling</strong> is a prompting workaround: instead of asking for one answer, ask for several answers each with a probability, then sample from them. In the paper behind it, this raised diversity without extra training, though results depend on the model and task, so test it on yours. Note that a model's stated probabilities are not calibrated; they are a device for spreading the options, not measurements.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Top-k, top-p, min-p, penalties and diversity.</p></div>
 <p class="flow"><b>The animation shows:</b> Model gives probabilities → Filter with top-k, top-p or min-p → Apply penalties → Sample or search. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Sampling filters, penalties and verbalized sampling in plain Python</h3><pre tabindex="0"><code class="language-python">import math, random
@@ -96,6 +101,16 @@ labels, weights = zip(*items)
 picks = [random.choices(labels, weights)[0] for _ in range(1000)]
 print({l: picks.count(l) for l in labels}, &quot;(all four appear, not just one)&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Sampling filters, penalties and verbalized sampling in plain Python? <details><summary>Check your prediction</summary>Sampling filters, penalties and verbalized sampling in plain Python Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import math, random</code>
+2. Read: <code>m = max(xs); e = [math.exp((x - m) / t) for x in xs]; s = sum(e)</code>
+3. Read: <code>return [v / s for v in e]</code>
+4. Read: <code>keep = sorted(range(len(p)), key=lambda i: -p[i])[:k]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, random
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A filter that keeps tokens at least a fraction as likely as the top token is called ___ sampling</p><pre tabindex="0"><code>sampler = &#x27;___&#x27;  # threshold follows the model&#x27;s confidence</code></pre><p class="hint">Hint: Top-p uses a fixed probability mass instead.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/decoding-in-depth-top-k-top-p-min-p-penalties-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

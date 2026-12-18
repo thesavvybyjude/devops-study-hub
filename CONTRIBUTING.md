@@ -15,6 +15,10 @@ Found a wrong command, an outdated flag, a typo, or a missing idea? Open an issu
 - If you are not sure a flag or version is current, say "check the docs" in the lesson rather than guessing.
 - Keep pages short. One idea per page.
 
+## The CLEAR lesson standard
+
+Every module follows the CLEAR standard in [docs/LESSON-STANDARD.md](docs/LESSON-STANDARD.md): prerequisites and outcomes, three stacked explanation levels per concept, Predict before you run, Trace and rebuild, and Recall questions. Mark a module with `clear: true` in its front matter and run `python3 tools/check_clear.py` before you push.
+
 ## Run locally
 ```
 python3 tools/build.py

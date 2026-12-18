@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">40. AI, MLOps &amp; AIOps</a></nav>
 <article><h1>AI guardrails and the OWASP Top 10 for LLM applications</h1>
 <p class="meta">Module 40 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Guardrails are layered controls: <strong>input</strong> (length limits, PII and secret redaction, injection screening), <strong>retrieval</strong> (access control on documents, trusted sources only), <strong>model</strong> (system prompt, low temperature, refusal rules), <strong>output</strong> (schema validation, citation required, blocklists, "I don't know" fallback) and <strong>action</strong> (allowlists, approval, rate limits, budgets). The OWASP Top 10 for LLM applications (2025 edition) is the checklist: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption. Two ideas matter most for ops agents: <strong>prompt injection</strong> (text in a log line or web page tells the model to do something; so treat all retrieved or tool-returned text as untrusted data) and <strong>excessive agency</strong> (too many tools or too much permission). The reliable defence is not a cleverer prompt but limiting what the agent can do, so that a fooled model still cannot hurt you.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Guardrails are layers around the model that check input and output.</p></div>
+<div class="lead"><p>Guardrails are layered controls: <strong>input</strong> (length limits, PII and secret redaction, injection screening), <strong>retrieval</strong> (access control on documents, trusted sources only), <strong>model</strong> (system prompt, low temperature, refusal rules), <strong>output</strong> (schema validation, citation required, blocklists, "I don't know" fallback) and <strong>action</strong> (allowlists, approval, rate limits, budgets). The OWASP Top 10 for LLM applications (2025 edition) is the checklist: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation, unbounded consumption. Two ideas matter most for ops agents: <strong>prompt injection</strong> (text in a log line or web page tells the model to do something; so treat all retrieved or tool-returned text as untrusted data) and <strong>excessive agency</strong> (too many tools or too much permission). The reliable defence is not a cleverer prompt but limiting what the agent can do, so that a fooled model still cannot hurt you.</p>
+<!-- simple: Guardrails are layers around the model that check input and output. -->
+<!-- deep: OWASP Top 10 for LLM applications as a checklist of failure modes. --></div>
 <p>Guardrails are the barriers on a mountain road. They do not make the driver better. They make sure a mistake does not become a disaster. For AI systems they come in layers.</p>
 <p>Input guardrails limit length, redact secrets and personal data, and screen for injection. Retrieval guardrails control who can read which documents and use trusted sources only. Model guardrails are the system prompt, low temperature and refusal rules. Output guardrails validate the schema, require citations, block certain content and fall back to "I don't know". Action guardrails are allowlists, approval, rate limits and budgets.</p>
 <p>The OWASP Top 10 for LLM applications (2025 edition) is your checklist: prompt injection, sensitive information disclosure, supply chain, data and model poisoning, improper output handling, excessive agency, system prompt leakage, vector and embedding weaknesses, misinformation and unbounded consumption.</p>
 <p>Two matter most for ops agents. Prompt injection is when text in a log line or web page tells the model what to do, so treat all retrieved or tool-returned text as untrusted data. Excessive agency is giving the agent more tools or permission than it needs.</p>
 <p>The dependable defence is not a cleverer prompt. It is limiting what the agent can do, so that even a fooled model cannot hurt you. Validate output with a schema, and never pass model text to a shell.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>OWASP Top 10 for LLM applications as a checklist of failure modes.</p></div>
 <p class="flow"><b>The animation shows:</b> Log line → Model → Tool call → Allowlist gate → Blocked. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Output guardrail: validate before you trust</h3><p>Reject anything that is not the exact shape you expect, and never pass model text to a shell.</p>
@@ -51,6 +55,16 @@ def parse(model_text: str) -&gt; Proposal | None:
     try: return Proposal.model_validate(json.loads(model_text))
     except (ValueError, ValidationError): return None   # fail closed: no action, ask a human
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Output guardrail: validate before you trust? <details><summary>Check your prediction</summary>Reject anything that is not the exact shape you expect, and never pass model text to a shell. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json</code>
+2. Read: <code>from pydantic import BaseModel, Field, ValidationError   # installe...</code>
+3. Read: <code>action: str = Field(pattern=&quot;^(rollback|restart|none)$&quot;)</code>
+4. Read: <code>deployment: str = Field(pattern=r&quot;^[a-z0-9-]{1,63}$&quot;)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Save guard_output.py and call parse() with a valid JSON proposal, then with the text 'delete everything'. The first returns a Proposal object and the second returns None.</p>
 <h2>Exercise</h2><p>Run a command from a list of arguments without invoking a shell.</p><pre tabindex="0"><code>subprocess.run(cmd, shell=___)</code></pre><p class="hint">Hint: It is the default value, and the safe one.</p>
 <p class="cta"><a class="btn" href="../../#ai-devops/guardrails">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

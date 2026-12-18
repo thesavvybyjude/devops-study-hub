@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>Reliability: timeouts, retries, circuit breakers and fallbacks</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Provider calls fail, so plan for it.</p></div>
 <div class="lead"><p>Provider calls fail in predictable ways: timeouts, connection resets, <strong>429</strong> rate limits and <strong>5xx</strong> overloads. Handle them deliberately. Set <strong>explicit timeouts</strong> for connect, first byte and total time; never use the library default of "wait forever". <strong>Retry only what is safe</strong>: transient errors (429, 500, 502, 503, 504, network resets) and <strong>idempotent</strong> calls; never blindly retry calls with side effects, and never retry validation errors (400). Use <strong>exponential backoff with jitter</strong> (a randomised delay) so a fleet of clients does not retry in lockstep and create a retry storm, honour a provider's <strong><code>Retry-After</code></strong> header, cap the number of attempts and cap total time by the request's <strong>deadline</strong>, so a retry never outlives the caller.</p>
 <p>Add a <strong>circuit breaker</strong>: after repeated failures stop calling the provider for a short period and fail fast (or use a fallback) instead of piling up slow requests; test it periodically with a trial call. Provide <strong>fallbacks</strong>: a second provider or model, a cached answer, a simpler response or a clear "try again later". Limit <strong>concurrency</strong> with a semaphore so a slow provider cannot consume every worker. For streams, decide what a retry means mid-stream (usually restart with a note, or resume from stored events). Test failure paths on purpose with fault injection: kill the provider, add latency, return 429s and malformed bodies.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Call provider:net|Transient error:fire|Wait with jitter:gear|Retry or fall back:check -->
 <!-- say: A provider call fails with a transient error. | Wait a randomised, growing delay and respect Retry-After. | Retry within the deadline, then fall back. -->
 <!-- ex: 2 -->
-<!-- q: Adding randomness to retry delays is called what? | delay = min(cap, base * 2 ** n) * random.random()  # ___ | jitter | It prevents synchronised retries. --></div>
+<!-- q: Adding randomness to retry delays is called what? | delay = min(cap, base * 2 ** n) * random.random()  # ___ | jitter | It prevents synchronised retries. -->
+
+<!-- simple: Provider calls fail, so plan for it. -->
+<!-- deep: Timeouts, retries with backoff, circuit breakers and fallbacks. --></div>
 <p>Provider calls fail in predictable ways: timeouts, connection resets, <strong>429</strong> rate limits and <strong>5xx</strong> overloads. Handle them deliberately. Set <strong>explicit timeouts</strong> for connect, first byte and total time; never use the library default of "wait forever". <strong>Retry only what is safe</strong>: transient errors (429, 500, 502, 503, 504, network resets) and <strong>idempotent</strong> calls; never blindly retry calls with side effects, and never retry validation errors (400). Use <strong>exponential backoff with jitter</strong> (a randomised delay) so a fleet of clients does not retry in lockstep and create a retry storm, honour a provider's <strong><code>Retry-After</code></strong> header, cap the number of attempts and cap total time by the request's <strong>deadline</strong>, so a retry never outlives the caller.</p>
 <p>Add a <strong>circuit breaker</strong>: after repeated failures stop calling the provider for a short period and fail fast (or use a fallback) instead of piling up slow requests; test it periodically with a trial call. Provide <strong>fallbacks</strong>: a second provider or model, a cached answer, a simpler response or a clear "try again later". Limit <strong>concurrency</strong> with a semaphore so a slow provider cannot consume every worker. For streams, decide what a retry means mid-stream (usually restart with a note, or resume from stored events). Test failure paths on purpose with fault injection: kill the provider, add latency, return 429s and malformed bodies.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Timeouts, retries with backoff, circuit breakers and fallbacks.</p></div>
 <p class="flow"><b>The animation shows:</b> Call provider → Transient error → Wait with jitter → Retry or fall back. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Retries with exponential backoff, full jitter, Retry-After and a deadline</h3><pre tabindex="0"><code class="language-python">import random
@@ -80,6 +85,16 @@ except Permanent as e: print(&quot;permanent error raised at once:&quot;, e)
 try: call_with_retries(lambda a: (_ for _ in ()).throw(Transient(503, retry_after=15)), deadline_s=10)
 except TimeoutError as e: print(&quot;stopped:&quot;, e)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Retries with exponential backoff, full jitter, Retry-After and a deadline? <details><summary>Check your prediction</summary>Retries with exponential backoff, full jitter, Retry-After and a deadline Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random</code>
+2. Read: <code>def <strong>init</strong>(self, status, retry_after=None): super().<strong>init</strong>(stat...</code>
+3. Read: <code>class Permanent(Exception): pass</code>
+4. Read: <code>rng, elapsed = rng or random.Random(0), 0.0                    # el...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Adding randomness to retry delays is called what?</p><pre tabindex="0"><code>delay = min(cap, base * 2 ** n) * random.random()  # ___</code></pre><p class="hint">Hint: It prevents synchronised retries.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/reliability-timeouts-retries-circuit-breakers-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

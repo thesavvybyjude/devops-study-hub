@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>REST in practice: resources, methods, status codes and safe retries</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Most AI endpoints are ordinary REST with a few twists.</p></div>
 <div class="lead"><p>Most AI endpoints are ordinary web APIs underneath, so the REST basics still decide whether clients can use them. REST models things as <strong>resources</strong> with addresses (<code>/notes/7</code>) that clients act on with a small fixed set of verbs, sending and receiving <strong>representations</strong> such as JSON. Calls are <strong>stateless</strong>: each request carries what the server needs, so any instance can answer it. The verbs differ in safety. <code>GET</code> reads and changes nothing. <code>PUT</code> replaces a resource at a known address, so repeating it leaves the same final state. <code>DELETE</code> removes, and repeating it is harmless in effect. <code>POST</code> creates or triggers something and is not idempotent, so a retry can duplicate the work unless you add an idempotency key.</p>
 <p>Status codes are part of the contract: <code>200</code> success, <code>201</code> created with a <code>Location</code> header, <code>204</code> success with no body, <code>400</code> bad request, <code>401</code> and <code>403</code> for who you are and what you may do, <code>404</code> not found, <code>409</code> conflict, <code>429</code> too many requests, and <code>5xx</code> for server faults. Return a consistent error body and use the right code, because clients, retries and monitoring all read it. When a client calls a third-party API, the same facts apply the other way: read its documentation, send keys in headers, never in URLs, and respect its rate limits.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Client:users|Request with verb:gear|Resource at address:doc|Status code back:check|Safe to retry?:shield -->
 <!-- say: A REST API exposes resources at addresses and a few verbs. | The status code tells the client what happened. | Idempotent verbs can be retried, POST needs a key. -->
 <!-- ex: 8 -->
-<!-- q: Which HTTP method creates a resource and is not safe to retry blindly? | method = ___ | POST | Think create. --></div>
+<!-- q: Which HTTP method creates a resource and is not safe to retry blindly? | method = ___ | POST | Think create. -->
+
+<!-- simple: Most AI endpoints are ordinary REST with a few twists. -->
+<!-- deep: Resources, methods, status codes and safe retries. --></div>
 <p>Most AI endpoints are ordinary web APIs underneath, so the REST basics still decide whether clients can use them. REST models things as <strong>resources</strong> with addresses (<code>/notes/7</code>) that clients act on with a small fixed set of verbs, sending and receiving <strong>representations</strong> such as JSON. Calls are <strong>stateless</strong>: each request carries what the server needs, so any instance can answer it. The verbs differ in safety. <code>GET</code> reads and changes nothing. <code>PUT</code> replaces a resource at a known address, so repeating it leaves the same final state. <code>DELETE</code> removes, and repeating it is harmless in effect. <code>POST</code> creates or triggers something and is not idempotent, so a retry can duplicate the work unless you add an idempotency key.</p>
 <p>Status codes are part of the contract: <code>200</code> success, <code>201</code> created with a <code>Location</code> header, <code>204</code> success with no body, <code>400</code> bad request, <code>401</code> and <code>403</code> for who you are and what you may do, <code>404</code> not found, <code>409</code> conflict, <code>429</code> too many requests, and <code>5xx</code> for server faults. Return a consistent error body and use the right code, because clients, retries and monitoring all read it. When a client calls a third-party API, the same facts apply the other way: read its documentation, send keys in headers, never in URLs, and respect its rate limits.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Resources, methods, status codes and safe retries.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → Request with verb → Resource at address → Status code back → Safe to retry?. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tiny REST server and what retries do to each verb</h3><p>A stdlib server on a free local port, called with urllib. Watch what happens when the same POST, PUT and DELETE are sent twice. Runs in memory and stops at the end.</p>
@@ -103,6 +108,16 @@ print(&quot;DELETE twice:&quot;, call(&quot;DELETE&quot;, &quot;/notes/9&quot;)[
 print(&quot;notes now   :&quot;, len(NOTES))
 srv.shutdown()
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A tiny REST server and what retries do to each verb? <details><summary>Check your prediction</summary>A stdlib server on a free local port, called with urllib. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, threading, urllib.request, urllib.error</code>
+2. Read: <code>from http.server import BaseHTTPRequestHandler, HTTPServer</code>
+3. Read: <code>NOTES = {}</code>
+4. Read: <code>NEXT = [1]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, threading, urllib.request, urllib.error
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which HTTP method creates a resource and is not safe to retry blindly?</p><pre tabindex="0"><code>method = ___</code></pre><p class="hint">Hint: Think create.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/rest-in-practice-resources-methods-status-codes-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

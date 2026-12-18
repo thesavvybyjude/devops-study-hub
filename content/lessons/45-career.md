@@ -6,6 +6,7 @@ order: 45
 level: beginner → intermediate
 time: 6h
 summary: Turn what you learned into a job. Build a CV and profile that show evidence, answer technical, behavioural and situational questions with a clear framework, run a mock interview and apply with a method instead of luck.
+clear: true
 ---
 ## Overview
 Knowing DevOps and getting hired are two different skills. Hiring managers see dozens of applications, so they look for evidence quickly: what you built, what problem it solved and whether you can explain it clearly. This module teaches you to produce that evidence and present it.
@@ -13,6 +14,14 @@ Knowing DevOps and getting hired are two different skills. Hiring managers see d
 You will write a short CV that shows projects and results, tidy your public profiles, learn a framework for technical, behavioural and situational questions, practise a mock interview and set up a weekly job-search routine you can keep for months. Nothing here is a trick. It is about showing real work well. All advice is general; adapt it to your country, your level and the company.
 
 **Where this fits:** this module is about getting the job: CV, profile, applications and mock interviews. Module 44 is the technical question drill, and modules 43 and 46 supply the evidence.
+
+**You will be able to:**
+- Know what employers look for in early-career engineers.
+- Build proof: projects, a one-page CV and public profiles.
+- Answer technical, behavioural and situational questions well.
+- Run a job search, negotiate offers and stay honest.
+
+**Before you start:** You have completed projects ([Projects](#projects)) and know the interview basics ([Interview](#interview)).
 
 ## Why it matters
 **Before:** a graduate sends fifty identical CVs listing "Docker, Kubernetes, AWS, Linux" and hears nothing back.
@@ -38,47 +47,92 @@ It is a loop. Each rejection that comes with feedback tells you which project, a
 ### What employers look for in a junior or early-career engineer
 They look for solid foundations (Linux, networking, Git, one cloud), evidence that you can finish things (projects with working pipelines and documentation), the habit of learning and the ability to communicate. Nobody expects a junior to know everything. They want someone who can learn quickly, ask good questions and follow a process when something breaks.
 
+<!-- simple: Employers look for solid foundations and signs you can learn and finish. -->
+<!-- deep: Linux, networking, Git, a language and one cloud, plus evidence. -->
+
 ### Projects as proof
 A project becomes evidence when a stranger can understand it in two minutes. Each one needs a clear README with the problem, a diagram, how to run it, what you learned and what you would do differently. Show the pipeline running, the monitoring dashboard and the tests. One project that works end to end beats ten half-started ones. Be honest about what is a tutorial copy and what is your own work.
+
+<!-- simple: A project becomes evidence when a stranger can understand it. -->
+<!-- deep: Clear README, demo and results. -->
 
 ### The CV
 Keep it to one page for early career. Put your name and links (email, GitHub, LinkedIn, site) at the top, then a two-line summary, then projects, then skills, then education and any work or volunteer experience. For each project write two or three lines: what problem, what you did and the result with a number if you have one. Use plain text formats that an automatic system can read. Avoid photos, tables with hidden text, skill bars and long paragraphs.
 
+<!-- simple: Keep your CV to one page. -->
+<!-- deep: Name, links, skills, projects and short experience. -->
+
 ### Writing achievement lines
 A good line has an action, a thing and a result: "Built a CI pipeline for a Flask app that runs tests and a vulnerability scan, cutting release time from a manual hour to six minutes." Avoid vague claims such as "responsible for DevOps". If you do not have a number, describe a concrete outcome: "deployments no longer need manual steps". Never invent numbers or experience. Interviewers will ask about every line.
+
+<!-- simple: A good line has an action, a thing and a result. -->
+<!-- deep: Quantify when you can, honestly. -->
 
 ### Public profiles
 Your GitHub should have a profile README, pinned repositories with good READMEs and a recent activity trail. Your LinkedIn needs a clear headline (what you do and want, for example "Junior DevOps engineer | Linux, CI/CD, Kubernetes"), a short about section and the same projects as the CV. Posting short notes about problems you solved and how builds a trail that recruiters can read. Keep private things private and never publish secrets or employer information.
 
+<!-- simple: Your GitHub is a shop window. -->
+<!-- deep: Profile README, pinned repos and a tidy LinkedIn. -->
+
 ### The three kinds of interview question
 **Technical** questions test knowledge: "what happens when you run `docker run`?". **Behavioural** questions ask about the past: "tell me about a time you disagreed with a teammate". **Situational** questions ask what you would do: "production is down and the on-call is asleep, what do you do?". Most interviews mix all three, and most candidates prepare only the first.
+
+<!-- simple: Questions come in three kinds. -->
+<!-- deep: Technical, behavioural and situational. -->
 
 ### A framework for technical answers
 Use four steps: say the one-line answer first, explain how it works in two or three points, give a concrete example from your own practice and name a limit or a trade-off. For example, for "what is a container?": "A container is an isolated process that shares the host kernel. It uses namespaces for what it sees and cgroups for what it can use. I run my project's API in one built from a small image. Compared with a virtual machine it starts faster but isolates less." If you do not know, say so, say how you would find out and give what you do know that is nearby.
 
+<!-- simple: Say the answer first, then explain. -->
+<!-- deep: One line, how it works, an example, a trade-off. -->
+
 ### STAR for behavioural answers
 STAR stands for Situation, Task, Action, Result. Spend little time on the situation and task (two sentences), most on what you did, and end with the result and what you learned. Prepare five stories in advance: a time you solved a hard problem, a mistake you made and fixed, a disagreement, something you learned quickly and something you led or organised. One story can answer several questions. Use "I", not only "we", so they can see your part.
+
+<!-- simple: STAR gives behavioural answers shape. -->
+<!-- deep: Situation, Task, Action, Result. -->
 
 ### Situational questions
 These test your method. Answer with the order you would follow: assess impact, mitigate, communicate, investigate, fix, review. Example: "Production is down and the engineer is unreachable": check the impact and severity, try the runbook, escalate to the backup, post a status update, roll back if a change caused it and write down every step. Showing a calm, ordered approach matters more than the specific commands.
 
+<!-- simple: Situational questions test your method. -->
+<!-- deep: Say the order you would follow. -->
+
 ### The take-home task and the live exercise
 Some companies give a small task (build a pipeline, write a Dockerfile, fix a broken stack) or a live terminal exercise. Read the brief twice, ask about unclear parts, keep it simple and working, write a short README explaining your choices and note what you would improve with more time. In a live exercise think aloud, because they want to see how you reason. A solution that works and is explained beats a fancy one that you cannot explain.
+
+<!-- simple: A take-home task is small, so do it well. -->
+<!-- deep: Clear README, tests and a short note on trade-offs. -->
 
 ### Your questions for them
 Interviews go both ways. Prepare questions about the team's work and process: how on-call works and how often people are paged, how deployments happen, how juniors are mentored, what the first three months look like and how the team handles incidents. The answers tell you whether you would learn and be safe there.
 
+<!-- simple: Interviews go both ways. -->
+<!-- deep: Prepare questions about team, work and growth. -->
+
 ### The job-search method
 Treat the search as a small weekly project. Pick a target role and two or three adjacent titles. Make a list of 30 to 50 companies you could work for. Each week: apply to a set number of roles that fit, send a few short messages to people on teams you like, practise one mock interview and improve one project. Track everything in a spreadsheet (company, role, date, link, status, notes). Apply even when you meet only most of the listed requirements, because a job post is a wish list. Follow up once after a week or so.
+
+<!-- simple: Treat the search like a weekly project. -->
+<!-- deep: Targets, applications, follow-ups and tracking. -->
 
 ### Networking without being awkward
 Networking is mostly being visible and useful. Join one or two communities, answer questions you can answer, share what you build and message people with a specific, short request ("I read your post about X, I built Y, could I ask how your team handles Z?"). Do not ask strangers for a job in the first message. Thank people who help you and tell them how it went.
 
+<!-- simple: Networking is being visible and useful. -->
+<!-- deep: Share work, ask good questions, help others. -->
+
 ### Offers, money and growth
 When an offer arrives, read the whole thing: salary, benefits, hours, on-call duties, notice period, probation and learning budget. It is normal to ask questions and to ask for time to decide. You can negotiate politely with a reason ("based on the role and my skills, could the salary be closer to X?"). Do not accept pressure to decide in minutes. Early on, the team, the mentorship and the work you will do can be worth more than a small pay difference. Money details here are general ideas, not advice for your situation.
 
+<!-- simple: Read the whole offer before you answer. -->
+<!-- deep: Salary, benefits, growth and contract terms. -->
+
 ### Staying honest and sustainable
 Never claim skills you do not have. Rejections are common and say little about your worth. Keep learning, keep a routine and look after your health. A long search is easier with a weekly rhythm, one friend to share progress with and breaks.
+
+<!-- simple: Never claim skills you do not have. -->
+<!-- deep: Rejection is common; keep a sustainable pace. -->
 
 ### Employability positioning and the LinkedIn audit
 Employers do not hire the person who knows the most; they hire the person whose value they can see quickly. A useful frame has four parts, each answering a question a recruiter silently asks. **Expertise**: what can you do, in one clear sentence? **Evidence**: what have you built, fixed or measured that proves it? **Exposure**: can the right people find you? **Engagement**: do you take part in the field by sharing, answering and replying? Visibility without real work behind it is noise, and real work nobody can find is wasted, so build both in that order.
@@ -96,6 +150,9 @@ Your LinkedIn profile is the first page a recruiter reads, so audit it against w
 <!-- ex: 5 -->
 <!-- q: Which level word fits a graduate's headline better than 'fresher'? | headline = '___ DevOps Engineer' | Junior | Entry-level roles use this word. -->
 
+<!-- simple: Employers hire people who solve their problem. -->
+<!-- deep: Positioning and a LinkedIn audit. -->
+
 ### The CV as a decision document: tailoring, consistency and ATS
 A CV is not your life story; it is a document that helps a busy person decide whether to interview you, usually after a glance of well under a minute. Put the evidence a reader needs first: a clear title, what you can do, two or three projects with a result, then education. Use plain headings and a simple layout, since many companies run applications through an **applicant tracking system (ATS)** that reads text, and tables, columns and graphics can scramble it. Send a PDF unless the posting asks otherwise, and keep the length to one or two pages.
 
@@ -111,6 +168,9 @@ A CV is not your life story; it is a document that helps a busy person decide wh
 <!-- say: A CV helps someone decide quickly. | Mirror the vacancy's terms, but only true ones. | Keep the layout plain so a tracking system can read it. | Make your CV and profiles tell one story. -->
 <!-- ex: 6 -->
 <!-- q: What should you do about a skill the vacancy wants but you do not have? | Learn it or leave it out; never ___ it | invent/fake | Interviews expose invented skills. -->
+
+<!-- simple: A CV is a decision document for one reader. -->
+<!-- deep: Tailor, keep it consistent and pass ATS checks. -->
 
 ## Commands and examples
 ### A one-page CV skeleton (plain text)
@@ -148,6 +208,20 @@ EOF
 wc -w cv.md
 ```
 
+**Predict first.** What is the goal of this example: A one-page CV skeleton (plain text)? <details><summary>Check your prediction</summary>Start here and replace everything with your own facts. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; cv.md &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>email | github.com/you | linkedin.com/in/you | yoursite.dev | City,...</code>
+3. Read: <code>containers, CI/CD, monitoring and Linux. Looking for a junior DevOp...</code>
+4. Read: <code>**Pipeline for a Flask app** (github.com/you/flask-pipeline)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+email | github.com/you | linkedin.com/in/you | yoursite.dev | ___, Country
+```
+<details><summary>Check the blanks</summary><code>City</code></details>
+
 ### A job-search tracker as a CSV
 Open it in any spreadsheet, and add a row per application.
 
@@ -158,6 +232,20 @@ ExampleCo,Junior DevOps Engineer,https://example.com/jobs/1,2026-12-14,applied,f
 EOF
 column -s, -t job-tracker.csv 2>/dev/null || cat job-tracker.csv
 ```
+
+**Predict first.** What is the goal of this example: A job-search tracker as a CSV? <details><summary>Check your prediction</summary>Open it in any spreadsheet, and add a row per application. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; job-tracker.csv &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>company,role,link,applied,status,next_step,notes</code>
+3. Read: <code>ExampleCo,Junior DevOps Engineer,https://example.com/jobs/1,2026-12...</code>
+4. Read: <code>column -s, -t job-tracker.csv 2&gt;/dev/null || cat job-tracker.csv</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+company,___,link,applied,status,next_step,notes
+```
+<details><summary>Check the blanks</summary><code>role</code></details>
 
 ### A STAR story bank
 Write five stories now so you are not inventing them in the interview.
@@ -177,6 +265,20 @@ Learned:
 # Story 5: Led or organised something
 EOF
 ```
+
+**Predict first.** What is the goal of this example: A STAR story bank? <details><summary>Check your prediction</summary>Write five stories now so you are not inventing them in the interview. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; star-stories.md &lt;&lt;&#x27;EOF&#x27;</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "A STAR story bank": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### A practice question bank you can drill
 This small script asks questions in random order and waits, so you can answer aloud and then read your own notes. Add your own questions.
@@ -203,6 +305,20 @@ for kind, q in QUESTIONS:
 print("\nDone. Write down the two answers you felt weakest about.")
 ```
 
+**Predict first.** What is the goal of this example: A practice question bank you can drill? <details><summary>Check your prediction</summary>This small script asks questions in random order and waits, so you can answer aloud and then read your own notes. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import random</code>
+2. Read: <code>(&quot;tech&quot;, &quot;What happens when you type a URL and press Enter?&quot;),</code>
+3. Read: <code>(&quot;tech&quot;, &quot;What is the difference between a container and a virtual ...</code>
+4. Read: <code>(&quot;tech&quot;, &quot;How would you find why a Kubernetes pod is in CrashLoopBa...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
+
 ### A README template for a portfolio project
 Recruiters often only read this. Fill in every heading.
 
@@ -228,6 +344,20 @@ Short explanation of the parts.
 - How secrets are handled, what is scanned, how it is monitored, how to back up and restore
 EOF
 ```
+
+**Predict first.** What is the goal of this example: A README template for a portfolio project? <details><summary>Check your prediction</summary>Recruiters often only read this. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; README-template.md &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>One sentence: the problem this solves and for whom.</code>
+3. Read: <code>![diagram](docs/diagram.png)</code>
+4. Read: <code>Short explanation of the parts.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+One sentence: the problem ___ solves and for whom.
+```
+<details><summary>Check the blanks</summary><code>this</code></details>
 
 ### A LinkedIn profile audit as a checklist function
 Nine checks a recruiter makes in thirty seconds, run on a weak profile and a strong one. Save it as `career_linkedin.py`.
@@ -263,6 +393,20 @@ for name, p in (("weak", weak), ("strong", strong)):
 assert len(audit(weak)) >= 7 and audit(strong) == []
 ```
 
+**Predict first.** What is the goal of this example: A LinkedIn profile audit as a checklist function? <details><summary>Check your prediction</summary>Nine checks a recruiter makes in thirty seconds, run on a weak profile and a strong one. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Audit a LinkedIn profile against the checks a recruiter makes in...</code>
+2. Read: <code>GENERIC = {&quot;hardworking&quot;, &quot;passionate&quot;, &quot;team player&quot;, &quot;looking for...</code>
+3. Read: <code>problems = []</code>
+4. Read: <code>h = p[&quot;headline&quot;].lower()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return ___
+```
+<details><summary>Check the blanks</summary><code>problems</code></details>
+
 ### Match a CV to a vacancy: keywords, gaps and consistency checks
 Finds the vacancy terms your CV shows, the ones it lacks and whether contact details and dates are present. Save it as `career_cv_match.py`.
 ```python
@@ -297,6 +441,20 @@ score = len(matched) / len(required)
 print(f"keyword match: {score:.0%}")
 assert 0.4 < score < 0.8
 ```
+
+**Predict first.** What is the goal of this example: Match a CV to a vacancy: keywords, gaps and consistency checks? <details><summary>Check your prediction</summary>Finds the vacancy terms your CV shows, the ones it lacks and whether contact details and dates are present. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Tailor a CV to a vacancy: find the vacancy keywords your CV alre...</code>
+2. Read: <code>and check that dates and contact details are present.&quot;&quot;&quot;</code>
+3. Read: <code>import re</code>
+4. Read: <code>STOP = {&quot;and&quot;, &quot;the&quot;, &quot;a&quot;, &quot;to&quot;, &quot;of&quot;, &quot;in&quot;, &quot;for&quot;, &quot;with&quot;, &quot;you&quot;, ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""Tailor a CV to a vacancy: ___ the vacancy keywords your CV already shows, the ones it lacks,
+```
+<details><summary>Check the blanks</summary><code>find</code></details>
 
 ## Try it
 ### Lab 1: One project to show
@@ -520,6 +678,27 @@ Goal: practise honest tailoring.
 - [ ] Employers dislike colour
 - [ ] PDFs cannot hold text
 > Simple headings and text parse cleanly in screening software.
+
+### Recall (Projects): what makes a README useful?
+- [x] How to run and verify
+- [ ] Only a title
+- [ ] Only a logo
+- [ ] Only a licence
+> A README shows how to run.
+
+### Recall (Interview): what does STAR stand for?
+- [x] Situation, Task, Action, Result
+- [ ] Start, Test, Add, Run
+- [ ] Solve, Think, Ask, Reply
+- [ ] Speed, Time, Accuracy, Rate
+> STAR structures stories.
+
+### Recall (Git): why keep a clean commit history?
+- [x] It is easier to understand
+- [ ] It saves disk
+- [ ] It hides bugs
+- [ ] It speeds CPU
+> History tells the story.
 
 ## Cheat sheet
 | Area | Rule |

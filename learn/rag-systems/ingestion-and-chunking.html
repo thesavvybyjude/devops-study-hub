@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>Ingestion and chunking</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Garbage in, garbage out starts at parsing and chunking.</p></div>
 <div class="lead"><p>Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record <strong>metadata</strong>: source, title, section path, author, date, version, language and access level. Then <strong>chunk</strong>: split documents into passages that each hold one idea and fit the embedding model's limit.</p>
 <p>Chunking strategies: <strong>fixed size</strong> with overlap (simple and predictable, but can cut a thought in half); <strong>structure-aware</strong> (split on headings, paragraphs, list items or code blocks, then merge small parts); <strong>sentence or semantic</strong> splitting (split where topic changes by embedding similarity, slower); and <strong>parent-child</strong> or small-to-big (search small chunks for precision, return the larger parent section for context). Studies of RAG pipelines show that simple structure-based chunking is often competitive and that chunking choices change retrieval quality noticeably, so test them on your questions rather than copying a number. Typical starting points are a few hundred tokens per chunk with 10 to 20 percent overlap, but tables, code and legal clauses need their own rules. <strong>Prepend context</strong> to each chunk (document title and section heading, or a short generated summary of where the chunk sits) so a passage like "it is due within 14 days" is not orphaned from its subject. Deduplicate near-identical chunks, keep a stable chunk id and version, and make ingestion <strong>idempotent</strong> so re-running it updates rather than duplicates.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Parse documents:doc|Split on structure:box|Add metadata and context:gear|Store chunks:db -->
 <!-- say: Parse each file and keep its structure. | Split on headings and paragraphs, with a little overlap. | Add metadata and a context prefix, then store the chunks. -->
 <!-- ex: 0 -->
-<!-- q: What do we call the words repeated at the boundary between neighbouring chunks? | chunk____ = 40  # words shared between neighbours | overlap | It keeps a thought from being cut in half. --></div>
+<!-- q: What do we call the words repeated at the boundary between neighbouring chunks? | chunk____ = 40  # words shared between neighbours | overlap | It keeps a thought from being cut in half. -->
+
+<!-- simple: Garbage in, garbage out starts at parsing and chunking. -->
+<!-- deep: Clean extraction, chunk size, overlap and metadata. --></div>
 <p>Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record <strong>metadata</strong>: source, title, section path, author, date, version, language and access level. Then <strong>chunk</strong>: split documents into passages that each hold one idea and fit the embedding model's limit.</p>
 <p>Chunking strategies: <strong>fixed size</strong> with overlap (simple and predictable, but can cut a thought in half); <strong>structure-aware</strong> (split on headings, paragraphs, list items or code blocks, then merge small parts); <strong>sentence or semantic</strong> splitting (split where topic changes by embedding similarity, slower); and <strong>parent-child</strong> or small-to-big (search small chunks for precision, return the larger parent section for context). Studies of RAG pipelines show that simple structure-based chunking is often competitive and that chunking choices change retrieval quality noticeably, so test them on your questions rather than copying a number. Typical starting points are a few hundred tokens per chunk with 10 to 20 percent overlap, but tables, code and legal clauses need their own rules. <strong>Prepend context</strong> to each chunk (document title and section heading, or a short generated summary of where the chunk sits) so a passage like "it is due within 14 days" is not orphaned from its subject. Deduplicate near-identical chunks, keep a stable chunk id and version, and make ingestion <strong>idempotent</strong> so re-running it updates rather than duplicates.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Clean extraction, chunk size, overlap and metadata.</p></div>
 <p class="flow"><b>The animation shows:</b> Parse documents → Split on structure → Add metadata and context → Store chunks. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Chunking: fixed with overlap, and structure-aware with a context prefix</h3><pre tabindex="0"><code class="language-python">import re
@@ -78,6 +83,16 @@ print(&quot;fixed chunks:&quot;, len(fixed_chunks(doc * 3)))
 for c in heading_chunks(doc):
     print(&quot;-&quot;, c[&quot;text&quot;][:90])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Chunking: fixed with overlap, and structure-aware with a context prefix? <details><summary>Check your prediction</summary>Chunking: fixed with overlap, and structure-aware with a context prefix Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re</code>
+2. Read: <code>words = text.split()</code>
+3. Read: <code>step = size - overlap</code>
+4. Read: <code>return [&quot; &quot;.join(words[i:i + size]) for i in range(0, max(1, len(wo...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">step = ___ - overlap
+</code></pre>
+<details><summary>Check the blanks</summary><code>size</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do we call the words repeated at the boundary between neighbouring chunks?</p><pre tabindex="0"><code>chunk____ = 40  # words shared between neighbours</code></pre><p class="hint">Hint: It keeps a thought from being cut in half.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/ingestion-and-chunking">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

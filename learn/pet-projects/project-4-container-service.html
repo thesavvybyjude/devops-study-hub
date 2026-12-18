@@ -30,16 +30,20 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">46. Ten Pet Projects on Real Machines</a></nav>
 <article><h1>Project 4: A container service with a database</h1>
 <p class="meta">Module 46 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A multi-container app that survives restarts.</p></div>
 <div class="lead"><p><strong>Goal:</strong> a multi-container app that survives restarts and keeps its data.
 <strong>Plan:</strong> write a Compose file with an app, a database, a reverse proxy and a volume. Use a non-root user, a health check and environment variables from a file that is not in Git. Add a backup job in Project 7.
 <strong>Check:</strong> <code>docker compose down</code> and <code>up</code> keeps the data, a killed container restarts and the health check goes red when the database is down.
 <strong>Stretch:</strong> pin image digests, add resource limits and scan the images in the pipeline.
-<strong>Honest note:</strong> Compose is great for one machine. It is not a replacement for an orchestrator across many.</p></div>
+<strong>Honest note:</strong> Compose is great for one machine. It is not a replacement for an orchestrator across many.</p>
+<!-- simple: A multi-container app that survives restarts. -->
+<!-- deep: Compose, volumes and healthchecks. --></div>
 <p><strong>Goal:</strong> a multi-container app that survives restarts and keeps its data.
 <strong>Plan:</strong> write a Compose file with an app, a database, a reverse proxy and a volume. Use a non-root user, a health check and environment variables from a file that is not in Git. Add a backup job in Project 7.
 <strong>Check:</strong> <code>docker compose down</code> and <code>up</code> keeps the data, a killed container restarts and the health check goes red when the database is down.
 <strong>Stretch:</strong> pin image digests, add resource limits and scan the images in the pipeline.
 <strong>Honest note:</strong> Compose is great for one machine. It is not a replacement for an orchestrator across many.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compose, volumes and healthchecks.</p></div>
 <p class="flow"><b>The animation shows:</b> App → Database → Volume. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 4: Compose with a database, health checks and a volume</h3><p>Secrets come from a <code>.env</code> file that stays out of Git.</p>
@@ -84,6 +88,16 @@ docker compose up -d
 docker compose ps
 docker compose down &amp;&amp; docker compose up -d   # data should survive
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 4: Compose with a database, health checks and a volume? <details><summary>Check your prediction</summary>Secrets come from a <code>.env</code> file that stays out of Git. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>image: postgres:16</code>
+2. Read: <code>POSTGRES_PASSWORD: ${DB_PASSWORD}</code>
+3. Read: <code>POSTGRES_DB: app</code>
+4. Read: <code>- dbdata:/var/lib/postgresql/data</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">image: ___:16
+</code></pre>
+<details><summary>Check the blanks</summary><code>postgres</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What keeps database data after a container restarts?</p><pre tabindex="0"><code>a ___</code></pre><p class="hint">Hint: Docker volume.</p>
 <p class="cta"><a class="btn" href="../../#pet-projects/project-4-container-service">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

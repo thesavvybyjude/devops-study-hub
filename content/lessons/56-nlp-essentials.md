@@ -6,6 +6,7 @@ order: 56
 level: intermediate
 time: 22h
 summary: How machines read text. Cleaning and normalising text, tokenization from words to subwords (BPE, WordPiece), counting methods (bag of words, TF-IDF), embeddings and cosine similarity, text classification, named entity recognition, semantic search and how to evaluate language tasks, including low-resource languages.
+clear: true
 ---
 ## Overview
 Natural language processing (NLP) turns text into something a program can compare, classify, search and generate. Every language model in module 57 sits on the ideas here, so this module is the bridge between deep learning (module 55) and large language models.
@@ -13,6 +14,14 @@ Natural language processing (NLP) turns text into something a program can compar
 The pipeline has a clear order. **Text processing** cleans and normalises raw strings. **Tokenization** cuts them into units a model can index. **Representation** turns tokens into numbers: first by counting (bag of words, TF-IDF), then by learning **embeddings**, where meaning becomes direction in a vector space. **Tasks** sit on top: classification, named entity recognition (NER), semantic search and question answering. **Evaluation** tells you whether any of it works.
 
 The sources behind this module: the Hugging Face LLM course (tokenizers: BPE, WordPiece and Unigram; transformers pipelines), the Hugging Face Transformers documentation, Jurafsky and Martin's *Speech and Language Processing* (3rd edition draft, chapters on embeddings and text classification) and the scikit-learn text feature guide. The explanations, code and exercises are written for this course. The NumPy and scikit-learn examples run anywhere; the Hugging Face snippets are written from the documentation and were not run here.
+
+**You will be able to:**
+- Clean and tokenise text.
+- Use bag of words, TF-IDF and embeddings.
+- Classify text, label sequences and search by meaning.
+- Evaluate language tasks and use zero-shot classification.
+
+**Before you start:** You know Python text handling ([Python for AI](#python-for-ai)) and ML basics ([Machine Learning](#machine-learning)).
 
 ## Why it matters
 **Before:** a team builds a keyword search for support tickets. "refund" finds tickets, but "I want my money back" finds nothing, and the model they train on tickets fails on Pidgin and Hausa messages because the tokenizer shreds them into single letters.
@@ -50,6 +59,9 @@ Decide cleaning from the task and the model: classic bag-of-words models benefit
 <!-- ex: 0 -->
 <!-- q: Which Unicode normalisation form is the usual canonical choice for text? | unicodedata.normalize('___', text) | NFC | It composes characters into a single code point. -->
 
+<!-- simple: Real text is messy, so clean it deliberately. -->
+<!-- deep: Case, accents, HTML, emoji and Unicode normalisation. -->
+
 ### Tokenization: from words to subwords
 A model works on integers, so text must be cut into **tokens** and mapped to ids through a **vocabulary**. Word-level tokenization has a huge vocabulary and no answer for unseen words; character-level has a tiny vocabulary but very long sequences. **Subword tokenization** is the middle path and is used by almost every modern model: frequent words stay whole, rare words split into pieces, and nothing is ever unknown. The three families in the Hugging Face documentation are **BPE** (byte-pair encoding: start from characters or bytes and repeatedly merge the most frequent adjacent pair), **WordPiece** (like BPE but chooses merges by how informative they are; used by BERT) and **Unigram** (start big and prune pieces by likelihood; used with **SentencePiece** in many multilingual models). **Byte-level BPE** (GPT-2 and later) works on raw bytes, so any text can be encoded.
 
@@ -65,6 +77,9 @@ Tokenization has real consequences. Prices, context limits and speed are counted
 <!-- say: Start from characters or bytes. | Count the most frequent adjacent pair. | Merge it into a new token and repeat. -->
 <!-- ex: 1 -->
 <!-- q: Which subword algorithm repeatedly merges the most frequent adjacent pair? | ___ tokenizer | BPE | Byte-pair encoding. -->
+
+<!-- simple: Models read integers, so text becomes tokens. -->
+<!-- deep: Words, characters and subwords like BPE. -->
 
 ### Counting representations: bag of words and TF-IDF
 Before embeddings, text was a **bag of words**: a vector with one entry per vocabulary word counting how often it appears, ignoring order. Add **n-grams** (pairs and triples of words) to capture a little order, such as "not good". **TF-IDF** improves raw counts: **term frequency** says how often a word appears in this document, **inverse document frequency** down-weights words that appear in almost every document (like "the"), so rare, informative words stand out. The vectors are **sparse** (mostly zeros) and have one dimension per word, so they are large but cheap to compute.
@@ -82,6 +97,9 @@ These methods are fast, need no GPU, are easy to inspect (you can read the words
 <!-- ex: 2 -->
 <!-- q: Which scikit-learn class turns documents into TF-IDF vectors? | from sklearn.feature_extraction.text import ___Vectorizer | Tfidf | It combines term frequency and inverse document frequency. -->
 
+<!-- simple: Before embeddings, text was counted. -->
+<!-- deep: Bag of words and TF-IDF with sparse vectors. -->
+
 ### Embeddings and similarity
 An **embedding** is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. **Static** word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. **Contextual** embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. **Sentence and document embeddings** (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).
 
@@ -97,6 +115,9 @@ Compare vectors with **cosine similarity**: the dot product of the vectors after
 <!-- say: Text goes into an embedding model. | It comes out as a vector. | Similar meanings land near each other. -->
 <!-- ex: 3 -->
 <!-- q: Which measure compares the direction of two embedding vectors? | ___ similarity | cosine | Dot product divided by the lengths. -->
+
+<!-- simple: An embedding is a list of numbers that captures meaning. -->
+<!-- deep: Cosine similarity and nearest neighbours. -->
 
 ### Text classification
 **Text classification** assigns a label to a text: topic, sentiment, intent, spam, language, urgency, toxicity. The progression is a good habit for every project. **Step one:** a rule or keyword baseline. **Step two:** TF-IDF with logistic regression or a linear SVM. **Step three:** embeddings from a pretrained model with a simple classifier on top. **Step four:** fine-tune a small transformer (module 57 covers fine-tuning). **Step five:** only if needed, prompt a large language model with examples and compare. Each step must beat the previous one on a held-out set before you accept its extra cost.
@@ -114,6 +135,9 @@ Details that decide success: label quality (have two people label a sample and m
 <!-- ex: 2 -->
 <!-- q: Which metric averages F1 across classes so small classes count equally? | f1_score(y, p, average='___') | macro | It does not weight by class size. -->
 
+<!-- simple: Classification labels a text with a topic or sentiment. -->
+<!-- deep: TF-IDF with linear models, or fine-tuned transformers. -->
+
 ### Named entity recognition and sequence labelling
 **Sequence labelling** gives a label to every token. **Named entity recognition (NER)** finds spans such as people, organisations, places, dates and amounts; **part-of-speech tagging** labels grammar roles. The standard encoding is **BIO tags**: `B-PER` begins a person entity, `I-PER` continues it, `O` is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).
 
@@ -129,6 +153,9 @@ Evaluate NER at the **entity level**, not the token level: an entity counts as c
 <!-- say: The model tags every token. | Tags are joined into entity spans. | Validators check formats such as dates and amounts. -->
 <!-- ex: 4 -->
 <!-- q: In BIO tagging, which prefix marks the first token of an entity? | tag = '___-PER' | B | It stands for begin. -->
+
+<!-- simple: Sequence labelling tags each token. -->
+<!-- deep: Named entity recognition with BIO tags. -->
 
 ### Semantic search and question answering
 **Lexical search** (BM25, the improved cousin of TF-IDF) matches words. **Semantic search** embeds the query and the documents and ranks by cosine similarity, so "I want my money back" finds "refund policy". The two have complementary strengths: lexical search is better for exact names, codes and rare terms, semantic search for paraphrase and intent. **Hybrid search** combines both scores and is a strong default; a **reranker** (a cross-encoder that reads the query and a candidate together) then reorders the top results for higher precision. This is the retrieval half of RAG (module 59), and the vector storage side is in module 61.
@@ -146,6 +173,9 @@ Build it in stages: split documents into sensible **chunks**, embed each chunk o
 <!-- ex: 3 -->
 <!-- q: Which metric asks whether the right passage appears in the top k results? | ___@k | recall | It measures coverage of the correct answer. -->
 
+<!-- simple: Semantic search matches meaning, not only words. -->
+<!-- deep: BM25 versus embeddings, hybrid search and QA. -->
+
 ### Evaluating language tasks and working across languages
 Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: **ROUGE** and **BLEU** compare overlap with a reference but are crude; add **human review**, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the **per-slice** numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.
 
@@ -162,6 +192,9 @@ Low-resource and code-switched text needs deliberate care. Nigeria alone has hun
 <!-- ex: 5 -->
 <!-- q: Reporting metrics for each language or customer group separately is called ___ analysis | analysis = '___'  # per-group metrics | slice | An average can hide a weak slice. -->
 
+<!-- simple: Pick metrics that match the task, and test across languages. -->
+<!-- deep: Accuracy, F1, BLEU and multilingual checks. -->
+
 ### Zero-shot classification by entailment
 Normally a text classifier needs labelled examples for every label. **Zero-shot classification** skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on **natural language inference (NLI)** whether the text **entails** that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.
 
@@ -177,6 +210,9 @@ It is a strong starting point when you have no labelled data, and a poor choice 
 <!-- say: Each label becomes a short statement. | An entailment model scores how well the text supports each one. | The best score wins unless it is too low. | A new label needs no retraining. -->
 <!-- ex: 7 -->
 <!-- q: What do you return when the best label score is below your threshold? | if best < threshold: return "___" | unsure | Abstain and route to a person. -->
+
+<!-- simple: Zero-shot classification asks whether a label fits the text. -->
+<!-- deep: Entailment models with candidate labels. -->
 
 ## Commands and examples
 ### Normalise text safely
@@ -197,6 +233,20 @@ print(len(raw.encode("utf-8")), "bytes vs", len(raw), "characters")     # bytes 
 a, b = "é", "é"                                                    # two ways to write the same letter
 print(a == b, unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 ```
+
+**Predict first.** What is the goal of this example: Normalise text safely? <details><summary>Check your prediction</summary>Normalise text safely Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>import unicodedata</code>
+3. Read: <code>text = unicodedata.normalize(&quot;NFC&quot;, text)          # one canonical ...</code>
+4. Read: <code>text = re.sub(r&quot;&lt;[^&gt;]+&gt;&quot;, &quot; &quot;, text)               # drop HTML tags</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>unicodedata</code></details>
 
 ### Byte-pair encoding from scratch
 ```python
@@ -232,6 +282,20 @@ print("learned merges:", merges)
 print("words as tokens:", [[t.replace("</w>", "_") for t in k] for k in words])
 ```
 
+**Predict first.** What is the goal of this example: Byte-pair encoding from scratch? <details><summary>Check your prediction</summary>Byte-pair encoding from scratch Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from collections import Counter</code>
+2. Read: <code>corpus = &quot;low low low low low lower lower newest newest newest newe...</code>
+3. Read: <code>words = Counter(tuple(w) + (&quot;&lt;/w&gt;&quot;,) for w in corpus)       # each ...</code>
+4. Read: <code>pairs = Counter()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import Counter
+```
+<details><summary>Check the blanks</summary><code>collections</code></details>
+
 ### TF-IDF classifier as a baseline
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -259,6 +323,20 @@ print(clf.predict(["a suspicious transfer left my account"]))
 ```
 The sample is tiny and repeated, so the scores are only a demo. Real work needs real, de-duplicated data.
 
+**Predict first.** What is the goal of this example: TF-IDF classifier as a baseline? <details><summary>Check your prediction</summary>TF-IDF classifier as a baseline Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+2. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+3. Read: <code>from sklearn.metrics import classification_report</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from sklearn.feature_extraction.text ___ TfidfVectorizer
+```
+<details><summary>Check the blanks</summary><code>import</code></details>
+
 ### Embeddings by LSA and cosine search
 A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD.
 ```python
@@ -283,6 +361,20 @@ for q in ["i need my money back", "cannot log in"]:
     print(q, "->", [(docs[i], round(float(sims[i]), 2)) for i in best])
 ```
 
+**Predict first.** What is the goal of this example: Embeddings by LSA and cosine search? <details><summary>Check your prediction</summary>A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.decomposition import TruncatedSVD</code>
+3. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+4. Read: <code>from sklearn.preprocessing import normalize</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Entity recognition baseline and entity-level scoring
 ```python
 import re
@@ -298,6 +390,20 @@ print({e: text[s:t] for s, t, e in sorted(pred)})
 print(f"entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}")      # exact span and type must match
 
 ```
+
+**Predict first.** What is the goal of this example: Entity recognition baseline and entity-level scoring? <details><summary>Check your prediction</summary>Entity recognition baseline and entity-level scoring Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>text = &quot;Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03.&quot;</code>
+3. Read: <code>patterns = {&quot;MONEY&quot;: r&quot;NGN\s?[\d,]+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;,...</code>
+4. Read: <code>pred = {(m.start(), m.end(), label) for label, p in patterns.items(...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+tp = len(pred & ___); precision = tp / len(pred); recall = tp / len(gold)
+```
+<details><summary>Check the blanks</summary><code>gold</code></details>
 
 ### Retrieval metrics: recall@k and MRR
 ```python
@@ -321,6 +427,20 @@ for k in (1, 3):
 print("MRR:", round(sum(mrr(r, rel) for r, rel in runs) / len(runs), 3))
 ```
 
+**Predict first.** What is the goal of this example: Retrieval metrics: recall@k and MRR? <details><summary>Check your prediction</summary>Retrieval metrics: recall@k and MRR Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>return int(any(r in relevant for r in ranked[:k]))</code>
+2. Read: <code>return 1 / i</code>
+3. Read: <code>return 0.0</code>
+4. Read: <code>([&quot;d3&quot;, &quot;d1&quot;, &quot;d7&quot;], {&quot;d1&quot;}),</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+return int(any(r in ___ for r in ranked[:k]))
+```
+<details><summary>Check the blanks</summary><code>relevant</code></details>
+
 ### Hugging Face pipelines (not run here)
 Written from the Transformers documentation; model ids are placeholders to replace with ones you have checked for language coverage and licence. Needs `pip install transformers torch sentence-transformers`.
 ```python
@@ -342,6 +462,20 @@ docs = ["refund policy", "reset password"]
 scores = util.cos_sim(emb.encode("I want my money back"), emb.encode(docs))
 print(scores)
 ```
+
+**Predict first.** What is the goal of this example: Hugging Face pipelines (not run here)? <details><summary>Check your prediction</summary>Written from the Transformers documentation; model ids are placeholders to replace with ones you have checked for language coverage and licence. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from transformers import AutoTokenizer, pipeline</code>
+2. Read: <code>from sentence_transformers import SentenceTransformer, util</code>
+3. Read: <code>MODEL = &quot;&lt;your-multilingual-model-id&gt;&quot;</code>
+4. Read: <code>tok = AutoTokenizer.from_pretrained(MODEL)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import AutoTokenizer, pipeline
+```
+<details><summary>Check the blanks</summary><code>transformers</code></details>
 
 ### Zero-shot classification with an abstain rule (toy scorer, structure only)
 A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. A real NLI model would replace only the scoring function. Save it as `ai_zeroshot.py`.
@@ -377,6 +511,20 @@ assert classify("Great phone but it arrived late", labels)[0] == "unsure"     # 
 CUES["delivery"] = {"late", "arrived", "courier"}
 assert classify("The courier arrived late", ["delivery", "happy"])[0] == "delivery"
 ```
+
+**Predict first.** What is the goal of this example: Zero-shot classification with an abstain rule (toy scorer, structure only)? <details><summary>Check your prediction</summary>A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Zero-shot classification by entailment: turn each label into a s...</code>
+2. Read: <code>score how well the text supports it, and keep the best label or say...</code>
+3. Read: <code>The scorer below is a toy stand-in for a trained natural-language-i...</code>
+4. Read: <code>import math, re</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""Zero-shot classification by entailment: turn each label into a sentence ("This ___ is unhappy"),
+```
+<details><summary>Check the blanks</summary><code>review</code></details>
 
 ## Try it
 ### Lab 1: Count the tokens you pay for
@@ -568,6 +716,27 @@ Goal: feel why zero-shot is flexible.
 - [ ] A training set
 - [ ] A regular expression
 > The model asks whether the text supports the statement, so new labels need no retraining.
+
+### Recall (Python for AI): which module handles regular expressions?
+- [x] re
+- [ ] os
+- [ ] sys
+- [ ] json
+> re is regular expressions.
+
+### Recall (Machine Learning): what is a train/test split for?
+- [x] Honest evaluation
+- [ ] Faster CPU
+- [ ] Cleaner logs
+- [ ] Smaller files
+> Test data is held back.
+
+### Recall (AI Math): what does cosine similarity compare?
+- [x] Direction of vectors
+- [ ] Colour
+- [ ] File size
+- [ ] Time
+> It compares angle.
 
 ## Cheat sheet
 | Task | Method | Metric |

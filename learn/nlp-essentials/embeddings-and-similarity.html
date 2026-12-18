@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Embeddings and similarity</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An embedding is a list of numbers that captures meaning.</p></div>
 <div class="lead"><p>An <strong>embedding</strong> is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. <strong>Static</strong> word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. <strong>Contextual</strong> embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. <strong>Sentence and document embeddings</strong> (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).</p>
 <p>Compare vectors with <strong>cosine similarity</strong>: the dot product of the vectors after dividing by their lengths, which depends only on direction. Higher means closer in meaning. Practical points: use the same model for queries and documents, normalise vectors if the model expects it, remember that embeddings from different models are not comparable, and check the model's language coverage and maximum input length. Embeddings can encode <strong>bias</strong> from their training text, and they can leak information about the text they were built from, so treat stored embeddings of private text as sensitive data too. Classic <strong>LSA</strong> (SVD on TF-IDF) is a tiny, runnable example of the same idea.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Text:doc|Embedding model:robot|Vector:chart|Nearest neighbours:check -->
 <!-- say: Text goes into an embedding model. | It comes out as a vector. | Similar meanings land near each other. -->
 <!-- ex: 3 -->
-<!-- q: Which measure compares the direction of two embedding vectors? | ___ similarity | cosine | Dot product divided by the lengths. --></div>
+<!-- q: Which measure compares the direction of two embedding vectors? | ___ similarity | cosine | Dot product divided by the lengths. -->
+
+<!-- simple: An embedding is a list of numbers that captures meaning. -->
+<!-- deep: Cosine similarity and nearest neighbours. --></div>
 <p>An <strong>embedding</strong> is a dense vector, usually a few hundred to a few thousand numbers, that represents meaning so that similar things sit close together. The idea comes from the distributional hypothesis: words used in similar contexts have similar meanings. <strong>Static</strong> word embeddings (word2vec, GloVe, fastText) give each word one vector learned from co-occurrence, and famously capture relations such as king minus man plus woman near queen. <strong>Contextual</strong> embeddings from transformers (BERT and its descendants) give a word a different vector in each sentence, so "bank" in "river bank" and "bank account" differ. <strong>Sentence and document embeddings</strong> (Sentence-Transformers, modern embedding models from many providers) map a whole passage to one vector trained so that related texts score high; these power semantic search and retrieval-augmented generation (module 59).</p>
 <p>Compare vectors with <strong>cosine similarity</strong>: the dot product of the vectors after dividing by their lengths, which depends only on direction. Higher means closer in meaning. Practical points: use the same model for queries and documents, normalise vectors if the model expects it, remember that embeddings from different models are not comparable, and check the model's language coverage and maximum input length. Embeddings can encode <strong>bias</strong> from their training text, and they can leak information about the text they were built from, so treat stored embeddings of private text as sensitive data too. Classic <strong>LSA</strong> (SVD on TF-IDF) is a tiny, runnable example of the same idea.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cosine similarity and nearest neighbours.</p></div>
 <p class="flow"><b>The animation shows:</b> Text → Embedding model → Vector → Nearest neighbours. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Embeddings by LSA and cosine search</h3><p>A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD.</p>
@@ -68,6 +73,16 @@ for q in [&quot;i need my money back&quot;, &quot;cannot log in&quot;]:
     best = np.argsort(-sims)[:2]
     print(q, &quot;-&gt;&quot;, [(docs[i], round(float(sims[i]), 2)) for i in best])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Embeddings by LSA and cosine search? <details><summary>Check your prediction</summary>A small stand-in for neural embeddings that runs anywhere: TF-IDF followed by SVD. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.decomposition import TruncatedSVD</code>
+3. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+4. Read: <code>from sklearn.preprocessing import normalize</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which measure compares the direction of two embedding vectors?</p><pre tabindex="0"><code>___ similarity</code></pre><p class="hint">Hint: Dot product divided by the lengths.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/embeddings-and-similarity">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

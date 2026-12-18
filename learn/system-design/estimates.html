@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Back-of-the-envelope estimates</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Rough numbers tell you which design fits.</p></div>
 <div class="lead"><p>An estimate is a rough number that tells you which design family you are in. Ten requests per second fits on a laptop. A hundred thousand needs caches, replicas and sharding. You are not after precision, you are after the right power of ten.</p>
 <p>The core formula is: requests per second equals daily active users times actions per user per day, divided by 86,400 (the seconds in a day, round it to 100,000 when you are thinking fast). One million requests per day is only about 12 per second on average, but traffic comes in peaks, so plan for two to ten times the average.</p>
-<p>Storage is rows times bytes per row. One billion rows of 500 bytes is 500 GB. Keep a short list of latency numbers in your head: memory is nanoseconds, an SSD read is about 0.1 ms, a Redis call in the same data center is about 1 ms, a simple indexed database query is 1 to 10 ms, and a round trip from Lagos to Europe is roughly 80 to 150 ms. These are approximate and vary with hardware, so use them for orders of magnitude only.</p></div>
+<p>Storage is rows times bytes per row. One billion rows of 500 bytes is 500 GB. Keep a short list of latency numbers in your head: memory is nanoseconds, an SSD read is about 0.1 ms, a Redis call in the same data center is about 1 ms, a simple indexed database query is 1 to 10 ms, and a round trip from Lagos to Europe is roughly 80 to 150 ms. These are approximate and vary with hardware, so use them for orders of magnitude only.</p>
+<!-- simple: Rough numbers tell you which design fits. -->
+<!-- deep: Requests per second, storage and bandwidth. --></div>
 <p>A taxi driver cannot tell you the exact fare, but he knows whether the trip costs 2,000 or 20,000 naira. Estimates do the same job: they tell you which family of design you are in, long before you write code.</p>
 <p>The main formula is: <strong>requests per second = users per day x actions per user per day / 86,400</strong>. A day has 86,400 seconds, and in your head you can round that to 100,000. One million requests a day is only about 12 requests per second on average. But traffic comes in peaks, so plan for two to ten times the average.</p>
 <p>Storage is rows times bytes per row. One billion rows of 500 bytes each is 500 GB. Bandwidth is requests per second times bytes per response.</p>
@@ -67,6 +70,7 @@
 </tbody>
 </table>
 <p>These figures are approximate and change with hardware, so use them for the power of ten only. The point of the exercise is the conclusion: "4,000 reads per second means a cache pays off", not the third decimal place.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Requests per second, storage and bandwidth.</p></div>
 <p class="flow"><b>The animation shows:</b> 100M links/month → Reads per sec → Storage → Add a cache → One database. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Estimate load with a small script</h3><p>Turn the estimate formula into a script so you can change one assumption and see every number move.</p>
@@ -91,6 +95,16 @@ if __name__ == &quot;__main__&quot;:
     # 100 million new links a month, 100 reads per write, 5 years, 500 bytes per row
     print(estimate(100_000_000, 100, 5, 500))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Estimate load with a small script? <details><summary>Check your prediction</summary>Turn the estimate formula into a script so you can change one assumption and see every number move. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>SECONDS_PER_DAY = 86_400</code>
+2. Read: <code>writes_per_day = new_per_month / 30</code>
+3. Read: <code>write_qps = writes_per_day / SECONDS_PER_DAY</code>
+4. Read: <code>read_qps = write_qps * read_write_ratio</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">writes_per_day = ___ / 30
+</code></pre>
+<details><summary>Check the blanks</summary><code>new_per_month</code></details>
 <h2>Try it</h2><p>Run the estimate script with your own made-up app and write down the read rate and the storage. You know it worked when you can say whether one database machine would be enough.</p>
 <h2>Exercise</h2><p>A service makes 86,400,000 requests a day. How many requests per second on average?</p><pre tabindex="0"><code>86,400,000 / 86,400 = ___ requests per second</code></pre><p class="hint">Hint: Divide the daily total by the seconds in a day.</p>
 <p class="cta"><a class="btn" href="../../#system-design/estimates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

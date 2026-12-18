@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">61. AI Stage 12-13: AI Frameworks and Vector Databases (Choose, Wrap, Operate, Benchmark)</a></nav>
 <article><h1>Stateful agent graphs: state, reducers, checkpoints and human interrupts</h1>
 <p class="meta">Module 61 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Graph agents carry state, save checkpoints and can pause for humans.</p></div>
 <div class="lead"><p>Graph-style agent frameworks (LangGraph is the best known) model a workflow as <strong>nodes</strong> that read a shared <strong>state</strong> and return updates, joined by <strong>edges</strong>, some of them conditional ("if the review fails, go back to the fix step"). A <strong>reducer</strong> says how an update merges into the state: lists are usually appended and plain values replaced, which matters when parallel branches write at once. A <strong>checkpointer</strong> saves the state after every step under a <strong>thread id</strong>, so a conversation can continue later, a crashed run can resume, and you can replay from an earlier step with a changed input.</p>
 <p>An <strong>interrupt</strong> pauses the graph before a risky node, such as sending an email or publishing, until a person approves, and the saved state means the pause can last minutes or days. All of this is ordinary code you could write yourself, which is a good way to learn it: state in, state out, a loop with a step limit, a snapshot after each node. Use a framework when you want persistence backends, streaming and tracing without building them; keep the logic of the flow readable either way, and cap loops so a bad review cannot cycle forever.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Node runs:gear|Reducer merges state:doc|Checkpoint saved:db|Interrupt for approval:shield|Resume or replay:check -->
 <!-- say: Each node returns an update and the reducer merges it into the state. | A snapshot after every step makes resume and replay possible. | An interrupt waits for a person before a risky step. -->
 <!-- ex: 7 -->
-<!-- q: What lets a paused agent graph continue later from where it stopped? | saved ___ per thread | checkpoint | A snapshot of the state. --></div>
+<!-- q: What lets a paused agent graph continue later from where it stopped? | saved ___ per thread | checkpoint | A snapshot of the state. -->
+
+<!-- simple: Graph agents carry state, save checkpoints and can pause for humans. -->
+<!-- deep: State, reducers, checkpoints and interrupts. --></div>
 <p>Graph-style agent frameworks (LangGraph is the best known) model a workflow as <strong>nodes</strong> that read a shared <strong>state</strong> and return updates, joined by <strong>edges</strong>, some of them conditional ("if the review fails, go back to the fix step"). A <strong>reducer</strong> says how an update merges into the state: lists are usually appended and plain values replaced, which matters when parallel branches write at once. A <strong>checkpointer</strong> saves the state after every step under a <strong>thread id</strong>, so a conversation can continue later, a crashed run can resume, and you can replay from an earlier step with a changed input.</p>
 <p>An <strong>interrupt</strong> pauses the graph before a risky node, such as sending an email or publishing, until a person approves, and the saved state means the pause can last minutes or days. All of this is ordinary code you could write yourself, which is a good way to learn it: state in, state out, a loop with a step limit, a snapshot after each node. Use a framework when you want persistence backends, streaming and tracing without building them; keep the logic of the flow readable either way, and cap loops so a bad review cannot cycle forever.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>State, reducers, checkpoints and interrupts.</p></div>
 <p class="flow"><b>The animation shows:</b> Node runs → Reducer merges state → Checkpoint saved → Interrupt for approval → Resume or replay. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tiny state graph with a reducer, checkpoints, an approval pause and a replay</h3><p>No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. The shape matches graph frameworks, and this is a sketch, not their API.</p>
@@ -103,6 +108,16 @@ state3, status3 = run(&quot;t2&quot;, state=early, start=&quot;draft&quot;)
 print(&quot;replay from the first checkpoint with a changed topic:&quot;, state3[&quot;draft&quot;], &quot;|&quot;, status3)
 print(&quot;lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A tiny state graph with a reducer, checkpoints, an approval pause and a replay? <details><summary>Check your prediction</summary>No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, copy</code>
+2. Read: <code>out = dict(state)</code>
+3. Read: <code>out[k] = state.get(k, []) + v if isinstance(v, list) else v      # ...</code>
+4. Read: <code>return out</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, copy
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What lets a paused agent graph continue later from where it stopped?</p><pre tabindex="0"><code>saved ___ per thread</code></pre><p class="hint">Hint: A snapshot of the state.</p>
 <p class="cta"><a class="btn" href="../../#ai-frameworks-vector-databases/stateful-agent-graphs-state-reducers-checkpoints">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

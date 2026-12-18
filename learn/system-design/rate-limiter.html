@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Case study: rate limiter</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A rate limiter is a bouncer with a counter.</p></div>
 <div class="lead"><p>A rate limiter is a bouncer with a counter: it decides in about a millisecond whether a client has used up its allowance. It stops abuse and brute-force logins, protects the database and caps the bill on paid APIs. The counter must live in shared storage, because five servers each counting in their own memory allow five times the limit.</p>
 <p>The algorithms differ on bursts and memory. A <strong>fixed window</strong> counts per calendar minute and is tiny and simple, but a client can send a full limit at 12:00:59 and another at 12:01:00, which is double in two seconds. A <strong>token bucket</strong> refills steadily and lets a short burst through, which is usually what you want. Sliding windows are more exact at more cost.</p>
-<p>The deep dive is atomicity. Reading the count, checking it and writing it back as three steps races across servers. Use Redis <code>INCR</code>, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption. Decide what happens when Redis is down: <strong>fail open</strong> (allow everything, stay available) for link creation, <strong>fail closed</strong> for login and payments.</p></div>
+<p>The deep dive is atomicity. Reading the count, checking it and writing it back as three steps races across servers. Use Redis <code>INCR</code>, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption. Decide what happens when Redis is down: <strong>fail open</strong> (allow everything, stay available) for link creation, <strong>fail closed</strong> for login and payments.</p>
+<!-- simple: A rate limiter is a bouncer with a counter. -->
+<!-- deep: Token bucket, sliding window and distributed counters. --></div>
 <p>A rate limiter is the bouncer at the club door with a clicker. Each guest may come in so many times per hour, and the bouncer says "wait" when the allowance is used up. It stops abusive clients, brute-force logins and runaway costs, and it decides in about a millisecond.</p>
 <p>The counter must be <strong>shared</strong>. If each of five servers counts in its own memory, a client can make five times the limit by being spread across them. So the count lives in Redis, and every server asks the same place.</p>
 <p>The algorithms trade accuracy, memory and burst handling:</p>
@@ -69,6 +72,7 @@
 </table>
 <p>The deep dive is <strong>atomicity</strong>. Reading a count, checking it and writing it back are three steps, and two servers can both read 9 and both write 10. Use <code>INCR</code>, which is atomic, or run the whole token bucket as one Lua script, which Redis runs without interruption.</p>
 <p>Tell the client what happened: a 429 status with a <code>Retry-After</code> header. And decide the failure mode: <strong>fail open</strong> for link creation, <strong>fail closed</strong> for logins and payments.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Token bucket, sliding window and distributed counters.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Limiter → Redis script → App → 429. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Fixed-window limiter with INCR</h3><p>The simplest limiter. <code>INCR</code> is atomic, so two servers can never both read 9 and both write 10.</p>
@@ -86,6 +90,16 @@ def allow(client_id: str) -&gt; bool:
         r.expire(key, 60)                              # clean up after the window
     return count &lt;= LIMIT
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Fixed-window limiter with INCR? <details><summary>Check your prediction</summary>The simplest limiter. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import time</code>
+2. Read: <code>import redis</code>
+3. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
+4. Read: <code>LIMIT = 10</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>time</code></details>
 <h3>Token bucket as a Redis Lua script</h3><p>Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. <code>TIME</code> comes from Redis itself, so app-server clocks never disagree.</p>
 <pre tabindex="0"><code class="language-lua">-- KEYS[1] = bucket key, ARGV[1] = capacity, ARGV[2] = tokens per second
 local cap  = tonumber(ARGV[1])
@@ -102,6 +116,16 @@ redis.call(&quot;HSET&quot;, KEYS[1], &quot;tokens&quot;, tokens, &quot;ts&quot;
 redis.call(&quot;PEXPIRE&quot;, KEYS[1], math.ceil(cap / rate * 1000))
 return allowed
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Token bucket as a Redis Lua script? <details><summary>Check your prediction</summary>Redis runs a Lua script as one uninterrupted step, so refilling, checking and taking a token cannot race. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>local cap  = tonumber(ARGV[1])</code>
+2. Read: <code>local rate = tonumber(ARGV[2])</code>
+3. Read: <code>local t    = redis.call(&quot;TIME&quot;)</code>
+4. Read: <code>local now  = t[1] * 1000 + math.floor(t[2] / 1000)       -- millise...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">local cap  = ___(ARGV[1])
+</code></pre>
+<details><summary>Check the blanks</summary><code>tonumber</code></details>
 <h3>Call the Lua limiter from Python</h3><p>Load the script once and call it per request. Put it in the middleware so every route is covered.</p>
 <pre tabindex="0"><code class="language-python"># token_bucket.py: capacity 10, refilling 10 tokens per minute
 import redis
@@ -117,6 +141,16 @@ if __name__ == &quot;__main__&quot;:
     results = [allow(&quot;demo&quot;) for _ in range(15)]
     print(f&quot;{sum(results)} allowed, {results.count(False)} rejected&quot;)   # 10 allowed, 5 rejected
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Call the Lua limiter from Python? <details><summary>Check your prediction</summary>Load the script once and call it per request. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import redis</code>
+2. Read: <code>r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)</code>
+3. Read: <code>LUA = open(&quot;token_bucket.lua&quot;).read()          # the script from th...</code>
+4. Read: <code>bucket = r.register_script(LUA)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>redis</code></details>
 <h2>Try it</h2><p>Run the token bucket script and fire 15 requests in a loop. You know it worked when exactly 10 are allowed and 5 are rejected.</p>
 <h2>Exercise</h2><p>Complete the Redis call that atomically adds one to a counter named key.</p><pre tabindex="0"><code>count = r.___(key)</code></pre><p class="hint">Hint: It is the Redis command that increments a number.</p>
 <p class="cta"><a class="btn" href="../../#system-design/rate-limiter">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

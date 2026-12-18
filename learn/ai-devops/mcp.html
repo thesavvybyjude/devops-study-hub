@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">40. AI, MLOps &amp; AIOps</a></nav>
 <article><h1>MCP: Model Context Protocol</h1>
 <p class="meta">Module 40 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>MCP is an open protocol that lets any compatible AI client (Claude Code, Claude Desktop, IDE agents) talk to tool servers in one standard way, instead of each app inventing its own plugin format. A <strong>server</strong> exposes <strong>tools</strong> (functions the model may call), <strong>resources</strong> (data it can read) and <strong>prompts</strong> (templates). A client launches a local server over <strong>stdio</strong> or connects to a remote one over HTTP. For ops: one small server wraps <code>kubectl get</code>, <code>kubectl logs</code> and Prometheus queries as read-only tools. Treat every MCP server like a dependency with privileges: vet the code, pin versions, give it its own least-privilege credentials (a Kubernetes ServiceAccount with a read-only Role), and never run unknown third-party servers on a machine that holds production credentials.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>MCP is a standard plug so AI clients can use tools and data.</p></div>
+<div class="lead"><p>MCP is an open protocol that lets any compatible AI client (Claude Code, Claude Desktop, IDE agents) talk to tool servers in one standard way, instead of each app inventing its own plugin format. A <strong>server</strong> exposes <strong>tools</strong> (functions the model may call), <strong>resources</strong> (data it can read) and <strong>prompts</strong> (templates). A client launches a local server over <strong>stdio</strong> or connects to a remote one over HTTP. For ops: one small server wraps <code>kubectl get</code>, <code>kubectl logs</code> and Prometheus queries as read-only tools. Treat every MCP server like a dependency with privileges: vet the code, pin versions, give it its own least-privilege credentials (a Kubernetes ServiceAccount with a read-only Role), and never run unknown third-party servers on a machine that holds production credentials.</p>
+<!-- simple: MCP is a standard plug so AI clients can use tools and data. -->
+<!-- deep: A protocol for servers that expose tools, resources and prompts to clients. --></div>
 <p>MCP is a USB port for AI tools. Before USB, every device had its own plug. Before MCP, every AI app invented its own plugin format. Now any compatible client, such as Claude Code, Claude Desktop or an IDE agent, can talk to any MCP server in one standard way.</p>
 <p>A server offers three things. Tools are functions the model may call. Resources are data it can read. Prompts are reusable templates. A client either launches a local server as a child process and talks over stdio, or connects to a remote server over HTTP. For ops, one small server wraps kubectl get, kubectl logs and Prometheus queries as read-only tools.</p>
 <p>Treat every MCP server like a dependency that holds privileges. Read its code, pin its version, and give it its own least-privilege credentials, for example a Kubernetes ServiceAccount whose Role only allows get, list and watch. Never run unknown third-party servers on a machine that holds production credentials.</p>
 <p>If the client cannot find your server, the usual cause is a relative path or the wrong Python. Register it with absolute paths to the virtual environment's Python and to the script, then confirm with claude mcp list.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>A protocol for servers that expose tools, resources and prompts to clients.</p></div>
 <p class="flow"><b>The animation shows:</b> AI client → MCP server → ops-agent → kubectl get → Prometheus. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A read-only MCP server for ops</h3><p>Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. There is deliberately no tool that changes anything.</p>
@@ -76,6 +80,16 @@ def prom_query(promql: str) -&gt; str:
 if __name__ == &quot;__main__&quot;:
     mcp.run()          # stdio transport: the client launches this process
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A read-only MCP server for ops? <details><summary>Check your prediction</summary>Each tool is narrow, uses argument lists (no shell), validates input against an allowlist, and has a timeout. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import subprocess, re, requests</code>
+2. Read: <code>from mcp.server.fastmcp import FastMCP</code>
+3. Read: <code>mcp = FastMCP(&quot;ops-readonly&quot;)</code>
+4. Read: <code>ALLOWED_KINDS = {&quot;pods&quot;, &quot;deployments&quot;, &quot;services&quot;, &quot;events&quot;}</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re, requests
+</code></pre>
+<details><summary>Check the blanks</summary><code>subprocess</code></details>
 <h3>Connect the server to a client and inspect it</h3><p>Register with Claude Code (or any MCP client), or test it interactively first.</p>
 <pre tabindex="0"><code class="language-bash"># interactive inspector (needs Node.js); lets you call tools by hand
 mcp dev ops_server.py
@@ -93,6 +107,16 @@ claude mcp list
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Connect the server to a client and inspect it? <details><summary>Check your prediction</summary>Register with Claude Code (or any MCP client), or test it interactively first. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mcp dev ops_server.py</code>
+2. Read: <code>claude mcp add ops-readonly -- ~/.venvs/aiops/bin/python ~/ai-ops/o...</code>
+3. Read: <code>claude mcp list</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">claude mcp ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>list</code></details>
 <h3>A least-privilege Kubernetes identity for the agent</h3><p>The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster.</p>
 <pre tabindex="0"><code class="language-yaml"># agent-rbac.yaml
 apiVersion: v1
@@ -117,6 +141,16 @@ roleRef: { kind: Role, name: ops-agent-read, apiGroup: rbac.authorization.k8s.io
 kubectl auth can-i delete pods --as=system:serviceaccount:default:ops-agent -n default   # expect: no
 kubectl auth can-i get pods/log --as=system:serviceaccount:default:ops-agent -n default  # expect: yes
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A least-privilege Kubernetes identity for the agent? <details><summary>Check your prediction</summary>The server should use a ServiceAccount that can only read, so that even a bug or injection cannot change the cluster. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: v1</code>
+2. Read: <code>kind: ServiceAccount</code>
+3. Read: <code>metadata: { name: ops-agent, namespace: default }</code>
+4. Read: <code>apiVersion: rbac.authorization.k8s.io/v1</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">verbs: [&quot;get&quot;, &quot;list&quot;, &quot;watch&quot;]        # no create, ___, patch, delete, no secrets
+</code></pre>
+<details><summary>Check the blanks</summary><code>update</code></details>
 <h2>Try it</h2><p>Apply agent-rbac.yaml to a kind cluster, then run kubectl auth can-i delete pods with the ops-agent ServiceAccount. If it prints no, the identity is correctly read-only.</p>
 <h2>Exercise</h2><p>Register your server with Claude Code under the name ops-readonly.</p><pre tabindex="0"><code>claude mcp ___ ops-readonly -- ~/.venvs/aiops/bin/python ~/ai-ops/ops_server.py</code></pre><p class="hint">Hint: The list command shows servers. This one creates a new entry.</p>
 <p class="cta"><a class="btn" href="../../#ai-devops/mcp">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

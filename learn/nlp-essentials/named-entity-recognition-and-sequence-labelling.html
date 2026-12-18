@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Named entity recognition and sequence labelling</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Sequence labelling tags each token.</p></div>
 <div class="lead"><p><strong>Sequence labelling</strong> gives a label to every token. <strong>Named entity recognition (NER)</strong> finds spans such as people, organisations, places, dates and amounts; <strong>part-of-speech tagging</strong> labels grammar roles. The standard encoding is <strong>BIO tags</strong>: <code>B-PER</code> begins a person entity, <code>I-PER</code> continues it, <code>O</code> is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).</p>
 <p>Evaluate NER at the <strong>entity level</strong>, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the <code>seqeval</code> library computes. For business extraction (invoice numbers, dates, amounts) combine <strong>rules and models</strong>: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Tokens:code|Predict BIO tags:robot|Join into spans:gear|Validate entities:check -->
 <!-- say: The model tags every token. | Tags are joined into entity spans. | Validators check formats such as dates and amounts. -->
 <!-- ex: 4 -->
-<!-- q: In BIO tagging, which prefix marks the first token of an entity? | tag = '___-PER' | B | It stands for begin. --></div>
+<!-- q: In BIO tagging, which prefix marks the first token of an entity? | tag = '___-PER' | B | It stands for begin. -->
+
+<!-- simple: Sequence labelling tags each token. -->
+<!-- deep: Named entity recognition with BIO tags. --></div>
 <p><strong>Sequence labelling</strong> gives a label to every token. <strong>Named entity recognition (NER)</strong> finds spans such as people, organisations, places, dates and amounts; <strong>part-of-speech tagging</strong> labels grammar roles. The standard encoding is <strong>BIO tags</strong>: <code>B-PER</code> begins a person entity, <code>I-PER</code> continues it, <code>O</code> is outside any entity. A model (a fine-tuned transformer, or a CRF in older systems) predicts one tag per token, and a small post-processing step joins the tags into spans and maps them back to character positions in the original text. Subword tokenization means one word can become several tokens, so the labels must be aligned (usually the first subword carries the label).</p>
 <p>Evaluate NER at the <strong>entity level</strong>, not the token level: an entity counts as correct only if its type and its exact span both match, which is stricter and what the <code>seqeval</code> library computes. For business extraction (invoice numbers, dates, amounts) combine <strong>rules and models</strong>: regular expressions are precise for fixed formats, a model handles variation, and a validator (does the date parse, does the check digit match) catches mistakes. Be aware that entity types and name formats differ across cultures, and a model trained mainly on Western names may miss many Nigerian names and places, so test on your own data. Treat extracted personal data with the same privacy care as the source text.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Named entity recognition with BIO tags.</p></div>
 <p class="flow"><b>The animation shows:</b> Tokens → Predict BIO tags → Join into spans → Validate entities. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Entity recognition baseline and entity-level scoring</h3><pre tabindex="0"><code class="language-python">import re
@@ -60,6 +65,16 @@ print({e: text[s:t] for s, t, e in sorted(pred)})
 print(f&quot;entity-level precision {precision:.2f} recall {recall:.2f} F1 {f1:.2f}&quot;)      # exact span and type must match
 
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Entity recognition baseline and entity-level scoring? <details><summary>Check your prediction</summary>Entity recognition baseline and entity-level scoring Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import re</code>
+2. Read: <code>text = &quot;Ada paid NGN 25,000 to Tunde Bello in Jos on 2026-12-03.&quot;</code>
+3. Read: <code>patterns = {&quot;MONEY&quot;: r&quot;NGN\s?[\d,]+&quot;, &quot;DATE&quot;: r&quot;\d{4}-\d{2}-\d{2}&quot;,...</code>
+4. Read: <code>pred = {(m.start(), m.end(), label) for label, p in patterns.items(...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">tp = len(pred &amp; ___); precision = tp / len(pred); recall = tp / len(gold)
+</code></pre>
+<details><summary>Check the blanks</summary><code>gold</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In BIO tagging, which prefix marks the first token of an entity?</p><pre tabindex="0"><code>tag = &#x27;___-PER&#x27;</code></pre><p class="hint">Hint: It stands for begin.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/named-entity-recognition-and-sequence-labelling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 66
 level: advanced
 time: 30h
 summary: Turn the stages into shipped, evidence-backed projects. Scoping and scoring ideas, a repo anatomy with spec, evaluation and CI, six blueprints (document Q&A, support triage, a tool-using agent, a forecasting service, voice notes to tasks, a private assistant), planning with a critical path, cost estimates, demo and review rubrics, and writing the case study that shows your work.
+clear: true
 ---
 ## Overview
 The earlier stages teach pieces: data, models, retrieval, agents, services, operations, infrastructure and security. Employers, clients and your own confidence come from **finished systems that work, are measured and are honestly described**. This module is the bridge. It does not teach new algorithms; it shows how to **choose and scope a project, structure its repository, build against a spec, evaluate it, deploy it, secure it and tell the story**, and it gives six **blueprints** that combine the stage modules into portfolio-grade projects.
@@ -15,6 +16,14 @@ Three habits separate strong projects from tutorials. **A real user and a real p
 Sources behind this module: the practices taught across stages 1 to 17, the NIST AI RMF habit of mapping and measuring risk, model-card and data-sheet documentation traditions, and standard project-planning methods (critical path). Text, code and exercises are written for this course. The runnable examples use scikit-learn and the standard library with synthetic data and stub components so the planning, evaluation and documentation logic can be tested; deployment snippets were written from documentation and not run here. Prices and throughput are placeholders; use your own measurements.
 
 **Where this fits:** this is the AI path capstone, covering scoping, evaluation and shipping. Module 46 has the infrastructure-flavoured pet projects and module 43 the DevOps capstone.
+
+**You will be able to:**
+- Choose and scope a project you can finish.
+- Structure a repo with spec, evaluation and CI.
+- Pick from three blueprint families and plan milestones.
+- Evaluate, demo and write an honest case study.
+
+**Before you start:** You have worked through the earlier AI modules, especially [RAG Systems](#rag-systems), [AI Backend and APIs](#ai-backend-apis) and [Agents](#ai-agents).
 
 ## Why it matters
 **Before:** a portfolio of notebooks and screenshots. Nobody can tell if the work functions, how good it is or what it cost, and a hiring manager cannot run any of it.
@@ -54,6 +63,9 @@ Write a **one-page spec** before coding: the problem in one sentence, the user, 
 <!-- ex: 0 -->
 <!-- q: What document do you write before coding a project? | write_one_page_____() | spec | Problem, user, metric, out of scope, risks. -->
 
+<!-- simple: A good project has a named user, a clear problem and a small first version. -->
+<!-- deep: Scope to something finishable in weeks. -->
+
 ### Project anatomy: repository, spec, evaluation and CI
 Structure projects so a stranger can run and judge them. A good layout has: `README.md` (problem, demo, architecture diagram, how to run, evaluation results, limitations, security notes), `docs/` (spec, decisions, model card or data sheet), `src/` (application code with the API and pipeline separated), `data/` (small sample or generated data plus a script to fetch or create the rest; **never commit private data or secrets**), `evals/` (golden set, graders, report script), `tests/`, `infra/` or a container file and compose file, a `Makefile` or task runner with `make test`, `make eval` and `make run`, a pinned dependency lock file, a `.env.example` with variable names only, a `LICENSE` and a CI workflow that runs tests, evaluation and scans (modules 11, 37, 38, 41, 42 and 63).
 
@@ -69,6 +81,9 @@ Work in **thin vertical slices**: first an end-to-end path with stubs (input to 
 <!-- say: Start with a skeleton that runs end to end using stubs. | Replace the stubs one at a time while the evaluation runs. | Put tests and evaluation in CI and write the README. -->
 <!-- ex: 1 -->
 <!-- q: Which file lists variable names but never real secrets? | cp .env.___ .env | example | Commit the example, never the real file. -->
+
+<!-- simple: A stranger should be able to run and judge it. -->
+<!-- deep: Repo layout, spec, evaluation and CI. -->
 
 ### Blueprint family A: knowledge assistants (document Q&A and search)
 **Project A1: Handbook or policy assistant.** Users ask questions about a fixed document set (a student handbook, a company policy pack, a clinic's protocols). Stack: ingestion and chunking with metadata (module 59), hybrid search with a reranker, a grounded prompt with citations and refusal (modules 57 and 59), an API with streaming and limits (module 62) and a small web front end. **Acceptance criteria:** at least 50 golden questions including 10 unanswerable ones; hit rate at k=5 above a target you set from a baseline; refusal on unanswerable questions; every answer cites a source passage; a median latency target; an injection test document that does not change behaviour (module 41). **Extensions:** per-user access control so people only retrieve documents they may see, multilingual questions (English and Pidgin or Hausa where your users need them), and feedback buttons that feed the golden set.
@@ -88,6 +103,9 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 <!-- ex: 2 -->
 <!-- q: What should an assistant do when the documents do not contain the answer? | if top_score < threshold: return '___' | refuse | Refusal is part of the acceptance criteria. -->
 
+<!-- simple: Knowledge assistants answer questions over documents. -->
+<!-- deep: Handbook assistant, search and document Q&A blueprints. -->
+
 ### Blueprint family B: automation and agents (triage, workflows and tools)
 **Project B1: Support ticket triage.** Classify incoming messages (billing, delivery, technical, complaint), set priority, extract key fields and route to a team. Build a **cheap classical baseline first** (TF-IDF and logistic regression, module 54), then add an LLM only for low-confidence cases (**confidence-based routing**) and report the cost and accuracy trade-off. Add human review for sensitive categories and log corrections as new training data. This pattern fits shops, schools and small businesses.
 
@@ -106,6 +124,9 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 <!-- ex: 5 -->
 <!-- q: Which cases do you send to the expensive LLM in a triage pipeline? | if confidence < ___: use_llm(ticket) | threshold | Only the low-confidence ones. -->
 
+<!-- simple: Automation and agents handle tasks with tools. -->
+<!-- deep: Triage, workflows and tool-using agents. -->
+
 ### Blueprint family C: prediction services and private deployments
 **Project C1: Forecasting service.** Predict a value people care about (a commodity price, shop demand, power outages, exchange-rate movement as an educational exercise, not trading advice). Use real public or self-collected data with a versioned dataset, a proper **time-based train and test split** (module 54), baselines that are hard to beat (last value, seasonal naive), a tracked experiment log, a model registry stage with gates, a drift monitor and a small API that returns a forecast with an **uncertainty range**. **Acceptance criteria:** beats the seasonal-naive baseline on a held-out future window, documented failure periods, a retraining trigger and a model card. State clearly that forecasts are uncertain.
 
@@ -121,6 +142,9 @@ For both, the **evaluation is the project**: report retrieval and answer metrics
 <!-- say: Version the data and beat a strong baseline on a future window. | Register the model with gates and watch for drift. | Serve forecasts with an uncertainty range and a model card. -->
 <!-- ex: 6 -->
 <!-- q: How should a forecasting model be split into train and test data? | split = ___-based split | time | Never shuffle across time. -->
+
+<!-- simple: Prediction services and private deployments serve models. -->
+<!-- deep: Forecasting, classification and local deployments. -->
 
 ### Planning: milestones, the critical path and cost
 Turn the spec into **milestones with deliverables** you can demonstrate: week 1 thin slice running with stubs; week 2 real data ingested and baseline measured; week 3 main model or retrieval working with the golden set; week 4 hardening (security, limits, monitoring) and deployment; week 5 feedback and write-up. List tasks with durations and **dependencies**, then find the **critical path**: the longest chain that sets the finish date. Tasks off the path have **slack** and can slip a little; tasks on it cannot. This shows where to spend focus (usually data access and evaluation, not model tweaking) and where parallel work is possible. Time-box research and set a rule for when to cut a feature.
@@ -138,6 +162,9 @@ Estimate **running cost** before you launch: requests per month times tokens per
 <!-- ex: 3 -->
 <!-- q: Which tasks decide the project's finish date? | focus_on(the ___ path) | critical | Tasks with no slack. -->
 
+<!-- simple: Turn the spec into milestones and watch the critical path. -->
+<!-- deep: Plan, cost and risk. -->
+
 ### Evaluation, demos and peer review
 A project is **credible** when someone else can verify it. Keep the **golden set** in the repository (without private data), a script that produces a **results table** (metric, baseline, current, date, version) and a short **failure analysis** with real examples of wrong answers and what you tried. For a demo, prepare **a fixed script** of five scenarios: a success, an edge case, a refusal, a failure you openly show and a security case (an injection attempt that is blocked). Record a two to three minute video or host a demo behind a simple login with limits, and never expose a service with a live key and no budget cap.
 
@@ -154,6 +181,9 @@ Invite a **peer review** using a rubric: *Problem* (clear user and need), *Corre
 <!-- ex: 2 -->
 <!-- q: What file in your repo lets anyone reproduce your reported scores? | python evals/run.py --dataset evals/___.jsonl | golden | The golden set. -->
 
+<!-- simple: A project is credible when someone else can verify it. -->
+<!-- deep: Evaluation results, demos and peer review. -->
+
 ### The case study and portfolio: showing your work honestly
 A strong write-up is short, specific and honest. Use this structure: **the problem and user** (two sentences); **what I built** (an architecture diagram and the stack); **how I measured it** (golden set, metric, baseline, results table); **what went wrong and what I changed** (two or three real stories, such as a retrieval failure fixed with hybrid search, a prompt change that regressed an edge case, or a cost surprise); **security and privacy decisions**; **cost and performance numbers**; **limits and what I would do next**; and **links** (repository, demo, video). Put numbers and decisions on the page and keep adjectives off it.
 
@@ -169,6 +199,9 @@ Match the posting rules you already use: write about **problems and how they wer
 <!-- say: State the problem and who it is for. | Show the measurements. | Describe what failed, what you changed and what the limits are. -->
 <!-- ex: 1 -->
 <!-- q: In a case study, what replaces adjectives? | include(metrics, decisions, ___) | numbers | Evidence over hype. -->
+
+<!-- simple: A strong write-up is short and honest. -->
+<!-- deep: Case study with problem, approach, results and limits. -->
 
 ## Commands and examples
 ### Score project ideas before you start
@@ -197,6 +230,20 @@ for name, r in ranked:
 print(f"\nstart with: {ranked[0][0]} (score {best})")
 print("the numbers are your own judgement, so write one line per score explaining it, and rescore after talking to a user")
 ```
+
+**Predict first.** What is the goal of this example: Score project ideas before you start? <details><summary>Check your prediction</summary>Score project ideas before you start Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>WEIGHTS = {&quot;user_value&quot;: 3, &quot;data_available&quot;: 3, &quot;feasibility&quot;: 2, ...</code>
+2. Read: <code>&quot;Campus handbook assistant&quot;:        {&quot;user_value&quot;: 4, &quot;data_availab...</code>
+3. Read: <code>&quot;Loan approval predictor&quot;:          {&quot;user_value&quot;: 4, &quot;data_availab...</code>
+4. Read: <code>&quot;Support ticket triage for a shop&quot;: {&quot;user_value&quot;: 4, &quot;data_availab...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def score(r): ___ sum(WEIGHTS[k] * r[k] for k in WEIGHTS)
+```
+<details><summary>Check the blanks</summary><code>return</code></details>
 
 ### A repository linter: README sections, tests, evals, secrets and ignored files
 ```python
@@ -238,6 +285,20 @@ for label, good in (("rushed repo", False), ("tidy repo", True)):
     print(f"{label}: {len(issues)} issue(s)")
     for i in issues: print("   -", i)
 ```
+
+**Predict first.** What is the goal of this example: A repository linter: README sections, tests, evals, secrets and ignored files? <details><summary>Check your prediction</summary>A repository linter: README sections, tests, evals, secrets and ignored files Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os, re, tempfile</code>
+2. Read: <code>root = tempfile.mkdtemp()</code>
+3. Read: <code>full = os.path.join(root, path); os.makedirs(os.path.dirname(full),...</code>
+4. Read: <code>sections = &quot;## Problem\n## Architecture\n## How to run\n## Evaluati...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import os, re, ___
+```
+<details><summary>Check the blanks</summary><code>tempfile</code></details>
 
 ### An evaluation harness for a document Q&A assistant, with refusal
 ```python
@@ -281,6 +342,20 @@ for q, d in GOLDEN:
 print("report hit rate and refusal rate together: raising the threshold trades answers for safety, so choose it from the table, not by feel")
 ```
 
+**Predict first.** What is the goal of this example: An evaluation harness for a document Q&A assistant, with refusal? <details><summary>Check your prediction</summary>An evaluation harness for a document Q&amp;A assistant, with refusal Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+2. Read: <code>from sklearn.metrics.pairwise import cosine_similarity</code>
+3. Read: <code>&quot;fees-1&quot;: &quot;Tuition fees are due within 14 days of the start of term...</code>
+4. Read: <code>&quot;fees-2&quot;: &quot;Refunds of tuition are available within 21 days of regis...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from sklearn.feature_extraction.text ___ TfidfVectorizer
+```
+<details><summary>Check the blanks</summary><code>import</code></details>
+
 ### Plan the critical path and find the slack
 ```python
 TASKS = {  # name: (days, [dependencies])
@@ -311,6 +386,20 @@ for t in sorted(TASKS, key=finish):
 print("critical tasks cannot slip without moving the finish date; slack tasks (docs, API work) can run in parallel or wait")
 ```
 
+**Predict first.** What is the goal of this example: Plan the critical path and find the slack? <details><summary>Check your prediction</summary>Plan the critical path and find the slack Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>TASKS = {  # name: (days, [dependencies])</code>
+2. Read: <code>&quot;spec&quot;: (1, []), &quot;get data and consent&quot;: (4, [&quot;spec&quot;]), &quot;skeleton w...</code>
+3. Read: <code>&quot;ingestion&quot;: (3, [&quot;get data and consent&quot;, &quot;skeleton with stubs&quot;]), ...</code>
+4. Read: <code>&quot;evaluation script&quot;: (2, [&quot;golden set&quot;, &quot;skeleton with stubs&quot;]), &quot;t...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+days, ___ = TASKS[t]
+```
+<details><summary>Check the blanks</summary><code>deps</code></details>
+
 ### Estimate monthly running cost, with caching and routing
 Prices are placeholders; read your provider's price page and use measured token counts.
 ```python
@@ -330,6 +419,20 @@ per_request = (monthly_cost(**BASE) - BASE["fixed"]) / BASE["requests"]
 print(f"\nmodel cost per request about ${per_request:.5f}; a budget alert at 80 percent of your monthly cap catches a runaway script early")
 print("write the estimate in the README, then compare it with the real bill after a month")
 ```
+
+**Predict first.** What is the goal of this example: Estimate monthly running cost, with caching and routing? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s price page and use measured token counts. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>effective = requests * (1 - cache_hit)                             ...</code>
+2. Read: <code>full = effective * (1 - cheap_share) * (in_tok * in_price + out_tok...</code>
+3. Read: <code>cheap = effective * cheap_share * cheap_factor * (in_tok * in_price...</code>
+4. Read: <code>embed = embed_docs * 500 * 0.02 / 1e6                              ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+effective = ___ * (1 - cache_hit)                                     # cached answers cost nothing at the model
+```
+<details><summary>Check the blanks</summary><code>requests</code></details>
 
 ### Triage with a cheap classifier and an LLM for low-confidence cases
 The LLM is a stub: the experiment is the routing trade-off between coverage, accuracy and cost.
@@ -368,6 +471,20 @@ for th in (0.0, 0.5, 0.6, 0.7, 0.8):
 print("choose the threshold from the table: more tickets to the LLM raises accuracy and cost; sensitive categories should always get human review")
 ```
 
+**Predict first.** What is the goal of this example: Triage with a cheap classifier and an LLM for low-confidence cases? <details><summary>Check your prediction</summary>The LLM is a stub: the experiment is the routing trade-off between coverage, accuracy and cost. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+3. Read: <code>from sklearn.linear_model import LogisticRegression</code>
+4. Read: <code>from sklearn.model_selection import train_test_split</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Compose and Makefile for a RAG project, with CI hooks (not run here)
 Written from the Docker Compose and GNU Make documentation; image names, ports and commands are placeholders.
 ```yaml
@@ -395,6 +512,20 @@ eval:
 run:
 	docker compose up --build
 ```
+
+**Predict first.** What is the goal of this example: Compose and Makefile for a RAG project, with CI hooks (not run here)? <details><summary>Check your prediction</summary>Written from the Docker Compose and GNU Make documentation; image names, ports and commands are placeholders. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>env_file: .env                       # real values stay out of Git;...</code>
+2. Read: <code>ports: [&quot;127.0.0.1:8000:8000&quot;]</code>
+3. Read: <code>depends_on: [vectordb]</code>
+4. Read: <code>user: &quot;10001:10001&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+env_file: .env                       # real ___ stay out of Git; .env.example lists the names
+```
+<details><summary>Check the blanks</summary><code>values</code></details>
 
 ## Try it
 ### Lab 1: Pick and spec
@@ -564,6 +695,27 @@ Goal: tell the story honestly.
 - [ ] To replace testing
 - [ ] To avoid feedback
 > Do the top three fixes.
+
+### Recall (RAG Systems): what should you evaluate first?
+- [x] Retrieval
+- [ ] Colours
+- [ ] Logos
+- [ ] Fonts
+> Evaluate retrieval before answers.
+
+### Recall (AI Backend and APIs): why use an idempotency key?
+- [x] Safe retries
+- [ ] Faster CPU
+- [ ] Prettier logs
+- [ ] Smaller files
+> Retries do not duplicate work.
+
+### Recall (CI/CD): why run tests in CI?
+- [x] Catch problems on every change
+- [ ] Slow merges
+- [ ] Hide bugs
+- [ ] Save paper
+> CI tests every change.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

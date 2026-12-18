@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">58. AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)</a></nav>
 <article><h1>Speech and audio: recognition and synthesis</h1>
 <p class="meta">Module 58 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Speech recognition turns audio into text, synthesis does the reverse.</p></div>
 <div class="lead"><p><strong>Automatic speech recognition (ASR)</strong> turns audio into text. Whisper-style models are encoder-decoder transformers trained on a very large, varied, multilingual set of labelled audio; they work from a log-Mel spectrogram of 30-second windows, handle accents and background noise reasonably well, can translate to English and can output timestamps, but can still <strong>hallucinate text during silence</strong>, mis-transcribe names, drop low-resource languages or dialects and mix languages. Check accuracy on your own audio and measure <strong>word error rate (WER)</strong>: substitutions plus deletions plus insertions, divided by the number of reference words. Improvements: clean audio (good microphone, noise reduction), voice-activity detection to cut silence, a <strong>glossary</strong> of names and terms for post-correction, domain fine-tuning and human review for anything published.</p>
 <p><strong>Text-to-speech (TTS)</strong> turns text into audio, usually in two stages: a model predicts an acoustic representation (a spectrogram or codec tokens) and a <strong>vocoder</strong> or codec decoder produces the waveform. Quality depends on the voice, language and text normalisation (numbers, abbreviations, names). Voice cloning raises serious consent and fraud questions: only clone a voice with the speaker's explicit permission, disclose synthetic voices and never use them to impersonate. Music and sound generation use similar diffusion or token-based methods. A voice assistant chains speech recognition, a language model and speech synthesis; <strong>latency</strong> is the main design problem, so stream every stage, use short responses and handle interruptions. Store audio carefully because it is biometric and personal data.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Audio:disk|Speech recognition:eye|Language model:robot|Speech synthesis:users -->
 <!-- say: Audio is converted to text by a speech model. | A language model decides what to say. | A speech model turns the answer back into audio. -->
 <!-- ex: 5 -->
-<!-- q: Which metric measures transcription errors per reference word? | score = ___(reference, hypothesis) | wer | Word error rate. --></div>
+<!-- q: Which metric measures transcription errors per reference word? | score = ___(reference, hypothesis) | wer | Word error rate. -->
+
+<!-- simple: Speech recognition turns audio into text, synthesis does the reverse. -->
+<!-- deep: ASR, TTS and common pipelines. --></div>
 <p><strong>Automatic speech recognition (ASR)</strong> turns audio into text. Whisper-style models are encoder-decoder transformers trained on a very large, varied, multilingual set of labelled audio; they work from a log-Mel spectrogram of 30-second windows, handle accents and background noise reasonably well, can translate to English and can output timestamps, but can still <strong>hallucinate text during silence</strong>, mis-transcribe names, drop low-resource languages or dialects and mix languages. Check accuracy on your own audio and measure <strong>word error rate (WER)</strong>: substitutions plus deletions plus insertions, divided by the number of reference words. Improvements: clean audio (good microphone, noise reduction), voice-activity detection to cut silence, a <strong>glossary</strong> of names and terms for post-correction, domain fine-tuning and human review for anything published.</p>
 <p><strong>Text-to-speech (TTS)</strong> turns text into audio, usually in two stages: a model predicts an acoustic representation (a spectrogram or codec tokens) and a <strong>vocoder</strong> or codec decoder produces the waveform. Quality depends on the voice, language and text normalisation (numbers, abbreviations, names). Voice cloning raises serious consent and fraud questions: only clone a voice with the speaker's explicit permission, disclose synthetic voices and never use them to impersonate. Music and sound generation use similar diffusion or token-based methods. A voice assistant chains speech recognition, a language model and speech synthesis; <strong>latency</strong> is the main design problem, so stream every stage, use short responses and handle interruptions. Store audio carefully because it is biometric and personal data.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>ASR, TTS and common pipelines.</p></div>
 <p class="flow"><b>The animation shows:</b> Audio → Speech recognition → Language model → Speech synthesis. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Word error rate for speech recognition</h3><pre tabindex="0"><code class="language-python">def wer(reference: str, hypothesis: str) -&gt; float:
@@ -64,6 +69,16 @@ print(&quot;one wrong    :&quot;, round(wer(ref, &quot;welcome to family worship
 print(&quot;dropped words:&quot;, round(wer(ref, &quot;welcome to family worship center this sunday&quot;), 3))
 print(&quot;hallucinated :&quot;, round(wer(ref, ref + &quot; thanks for watching and please subscribe&quot;), 3))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Word error rate for speech recognition? <details><summary>Check your prediction</summary>Word error rate for speech recognition Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>r, h = reference.lower().split(), hypothesis.lower().split()</code>
+2. Read: <code>d = [[0] * (len(h) + 1) for _ in range(len(r) + 1)]</code>
+3. Read: <code>cost = 0 if r[i - 1] == h[j - 1] else 1</code>
+4. Read: <code>d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">cost = 0 if r[i - 1] == h[j - 1] ___ 1
+</code></pre>
+<details><summary>Check the blanks</summary><code>else</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which metric measures transcription errors per reference word?</p><pre tabindex="0"><code>score = ___(reference, hypothesis)</code></pre><p class="hint">Hint: Word error rate.</p>
 <p class="cta"><a class="btn" href="../../#generative-ai/speech-and-audio-recognition-and-synthesis">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

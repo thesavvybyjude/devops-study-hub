@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>File sync: chunks and content hashes</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Sync should send only what changed.</p></div>
 <div class="lead"><p>A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into <strong>chunks</strong>, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is <strong>deduplication</strong> (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).</p>
 <p>The server must never trust the client's claim: it recomputes the hash of every chunk it receives. Versions are committed against a <strong>base version</strong>: if you edit version 1 offline and someone else already created version 2, your commit is refused and the client must merge, instead of silently overwriting. The example sends 4 chunks, then 1 after a small edit, then 0 for a file whose chunk already exists, and refuses the stale commit.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: File:doc|Split into chunks:box|Hash each chunk:gear|Upload missing only:server|Commit on base version:check -->
 <!-- say: Large files are split into chunks and each chunk is hashed. | The server says which hashes it is missing. | Only those chunks are uploaded. | A commit on an old base version is refused. -->
 <!-- ex: 25 -->
-<!-- q: What identifies a chunk so the server can tell whether it already has it? | The chunk's content ___ | hash | Same content, same hash. --></div>
+<!-- q: What identifies a chunk so the server can tell whether it already has it? | The chunk's content ___ | hash | Same content, same hash. -->
+
+<!-- simple: Sync should send only what changed. -->
+<!-- deep: Chunking and content hashes. --></div>
 <p>A sync service such as a cloud drive should not re-upload a 2 GB file because one paragraph changed. The client splits the file into <strong>chunks</strong>, computes a hash of each, and asks the server which hashes it lacks; only those chunks travel. The server stores each chunk by its hash, so identical chunks, within one file, across files or across users, are stored once. This is <strong>deduplication</strong> (a security note: dedup across users can leak whether someone else has a file, so scope it carefully).</p>
 <p>The server must never trust the client's claim: it recomputes the hash of every chunk it receives. Versions are committed against a <strong>base version</strong>: if you edit version 1 offline and someone else already created version 2, your commit is refused and the client must merge, instead of silently overwriting. The example sends 4 chunks, then 1 after a small edit, then 0 for a file whose chunk already exists, and refuses the stale commit.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Chunking and content hashes.</p></div>
 <p class="flow"><b>The animation shows:</b> File → Split into chunks → Hash each chunk → Upload missing only → Commit on base version. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>File sync with chunk hashes, deduplication and conflict detection</h3><p>Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Save it as <code>sd_filesync.py</code>.</p>
@@ -84,6 +89,16 @@ r = sync(s, &quot;notes.txt&quot;, b&quot;ZZZZ&quot;, 1)                        
 assert r == (1, False)                                          # chunk stored, commit refused: the client must merge
 print(&quot;conflict detected:&quot;, r)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: File sync with chunk hashes, deduplication and conflict detection? <details><summary>Check your prediction</summary>Only changed chunks are uploaded, repeated chunks are stored once and a stale commit is refused. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;File sync: split into chunks, hash each, upload only what the se...</code>
+2. Read: <code>import hashlib</code>
+3. Read: <code>CHUNK = 4                                            # bytes, tiny ...</code>
+4. Read: <code>def <strong>init</strong>(self): self.blobs, self.versions = {}, {}</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What identifies a chunk so the server can tell whether it already has it?</p><pre tabindex="0"><code>The chunk&#x27;s content ___</code></pre><p class="hint">Hint: Same content, same hash.</p>
 <p class="cta"><a class="btn" href="../../#system-design/file-sync-chunks-and-content-hashes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Evaluating language tasks and working across languages</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick metrics that match the task, and test across languages.</p></div>
 <div class="lead"><p>Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: <strong>ROUGE</strong> and <strong>BLEU</strong> compare overlap with a reference but are crude; add <strong>human review</strong>, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the <strong>per-slice</strong> numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.</p>
 <p>Low-resource and code-switched text needs deliberate care. Nigeria alone has hundreds of languages; English, Pidgin, Hausa, Yoruba and Igbo often appear in one message. Check what the tokenizer and model were trained on, measure fertility on your text, collect a small labelled test set in each language you serve (even a few hundred examples is revealing), and prefer multilingual or Africa-focused models when they exist (for example multilingual encoders and community models trained on African languages). Respect licences and consent when collecting language data, and involve native speakers in labelling. Treat model confidence with suspicion on languages it has seen rarely.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Choose metrics:chart|Slice by language:users|Add human review:eye|Fix the weakest slice:check -->
 <!-- say: Choose a metric for each task. | Report it by language and segment. | Add human review and fix the weakest slice. -->
 <!-- ex: 5 -->
-<!-- q: Reporting metrics for each language or customer group separately is called ___ analysis | analysis = '___'  # per-group metrics | slice | An average can hide a weak slice. --></div>
+<!-- q: Reporting metrics for each language or customer group separately is called ___ analysis | analysis = '___'  # per-group metrics | slice | An average can hide a weak slice. -->
+
+<!-- simple: Pick metrics that match the task, and test across languages. -->
+<!-- deep: Accuracy, F1, BLEU and multilingual checks. --></div>
 <p>Pick metrics that match the task. Classification: precision, recall, F1 and the confusion matrix. NER: entity-level F1. Retrieval: recall@k, MRR and nDCG. Summarisation and translation: <strong>ROUGE</strong> and <strong>BLEU</strong> compare overlap with a reference but are crude; add <strong>human review</strong>, a rubric and, carefully, an LLM judge (module 63). For any metric, look at the <strong>per-slice</strong> numbers: by language, by length, by customer segment. A strong average can hide a language the model cannot handle.</p>
 <p>Low-resource and code-switched text needs deliberate care. Nigeria alone has hundreds of languages; English, Pidgin, Hausa, Yoruba and Igbo often appear in one message. Check what the tokenizer and model were trained on, measure fertility on your text, collect a small labelled test set in each language you serve (even a few hundred examples is revealing), and prefer multilingual or Africa-focused models when they exist (for example multilingual encoders and community models trained on African languages). Respect licences and consent when collecting language data, and involve native speakers in labelling. Treat model confidence with suspicion on languages it has seen rarely.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Accuracy, F1, BLEU and multilingual checks.</p></div>
 <p class="flow"><b>The animation shows:</b> Choose metrics → Slice by language → Add human review → Fix the weakest slice. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Retrieval metrics: recall@k and MRR</h3><pre tabindex="0"><code class="language-python">def recall_at_k(ranked, relevant, k):
@@ -66,6 +71,16 @@ for k in (1, 3):
     print(f&quot;recall@{k}:&quot;, sum(recall_at_k(r, rel, k) for r, rel in runs) / len(runs))
 print(&quot;MRR:&quot;, round(sum(mrr(r, rel) for r, rel in runs) / len(runs), 3))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Retrieval metrics: recall@k and MRR? <details><summary>Check your prediction</summary>Retrieval metrics: recall@k and MRR Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>return int(any(r in relevant for r in ranked[:k]))</code>
+2. Read: <code>return 1 / i</code>
+3. Read: <code>return 0.0</code>
+4. Read: <code>([&quot;d3&quot;, &quot;d1&quot;, &quot;d7&quot;], {&quot;d1&quot;}),</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return int(any(r in ___ for r in ranked[:k]))
+</code></pre>
+<details><summary>Check the blanks</summary><code>relevant</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Reporting metrics for each language or customer group separately is called ___ analysis</p><pre tabindex="0"><code>analysis = &#x27;___&#x27;  # per-group metrics</code></pre><p class="hint">Hint: An average can hide a weak slice.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/evaluating-language-tasks-and-working-across-lan">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

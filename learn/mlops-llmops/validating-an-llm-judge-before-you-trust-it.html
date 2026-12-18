@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>Validating an LLM judge before you trust it</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A judge is a model with a rubric. Check it before trusting it.</p></div>
 <div class="lead"><p>A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the <strong>criteria</strong> (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the <strong>response format</strong>, the judge model, and the checks around it. Prefer <strong>discrete scales</strong> such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.</p>
 <p>Then validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. <strong>Precision</strong> is how often a "good" verdict is right; <strong>recall</strong> is how many truly good answers it finds; both depend on the threshold, and <strong>AUROC</strong> summarises the trade-off across thresholds. For agreement with human reviewers use <strong>Cohen's kappa</strong>, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where "pass" is 90 percent of labels gives a much lower kappa. Then attack the known biases: <strong>position</strong> (shuffle or swap the order and run twice), <strong>verbosity</strong> (grade extracted claims, not length), <strong>self-preference</strong> or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Write the rubric:doc|Label a test set:db|Measure precision and kappa:chart|Fix biases and revalidate:check -->
 <!-- say: A judge is an instrument, so calibrate it against labels. | Kappa subtracts the agreement you would get by chance. | Swap answer order and compare to expose position bias. -->
 <!-- ex: 9 -->
-<!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. --></div>
+<!-- q: Agreement between a judge and humans that corrects for chance is called Cohen's ___ | k = (po - pe) / (1 - pe)  # Cohen's ___ | kappa | It is the standard agreement statistic. -->
+
+<!-- simple: A judge is a model with a rubric. Check it before trusting it. -->
+<!-- deep: Compare to human labels and measure agreement. --></div>
 <p>A judge is a model with a rubric, and like any measuring instrument it has to be calibrated against ground truth. Build the judge from five parts: the approach (one answer scored alone, or two answers compared), the <strong>criteria</strong> (accuracy, grounded only in the supplied context, required format, forbidden terms, answers every question), the <strong>response format</strong>, the judge model, and the checks around it. Prefer <strong>discrete scales</strong> such as pass or fail, or a short labelled scale, over a 1 to 10 score, which drifts; ask for a short reason and a machine-readable verdict together; split a complex rubric into separately scored components (clarity, accuracy, completeness) and combine them with weights; add a few labelled examples that span excellent, acceptable and poor.</p>
 <p>Then validate it like a new hire. Gather a representative test set with trusted labels (objective facts where possible, human annotations for subjective qualities), run the judge, and measure. <strong>Precision</strong> is how often a "good" verdict is right; <strong>recall</strong> is how many truly good answers it finds; both depend on the threshold, and <strong>AUROC</strong> summarises the trade-off across thresholds. For agreement with human reviewers use <strong>Cohen's kappa</strong>, which subtracts the agreement you would get by chance: with 90 percent raw agreement but a 50 percent chance baseline, kappa is 0.8, while the same raw agreement on a lopsided set where "pass" is 90 percent of labels gives a much lower kappa. Then attack the known biases: <strong>position</strong> (shuffle or swap the order and run twice), <strong>verbosity</strong> (grade extracted claims, not length), <strong>self-preference</strong> or nepotism (use a judge from a different model family, or average several), and inconsistency (run several passes and aggregate). Re-validate whenever the judge model, the prompt or the traffic changes, keep a small human-labelled set as a standing check, and use cheap deterministic graders first so the judge sees only the fuzzy cases.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Compare to human labels and measure agreement.</p></div>
 <p class="flow"><b>The animation shows:</b> Write the rubric → Label a test set → Measure precision and kappa → Fix biases and revalidate. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Validate a judge: precision, recall, Cohen&#x27;s kappa and a position-bias swap</h3><p>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers.</p>
@@ -91,6 +96,16 @@ for a, b in pairs:
     print(f&quot;{a[:14]!r:18} vs {b[:14]!r:18} order1 -&gt; {winner1[:14]!r}, swapped -&gt; {winner2[:14]!r}&quot;)
 print(&quot;verdicts that changed when the order was swapped:&quot;, flips, &quot;of&quot;, len(pairs))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Validate a judge: precision, recall, Cohen's kappa and a position-bias swap? <details><summary>Check your prediction</summary>Labels and judge verdicts here are made-up illustrations, so the point is the calculation, not the numbers. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>tp = sum(l and v for l, v in zip(labels, verdicts))</code>
+2. Read: <code>fp = sum((not l) and v for l, v in zip(labels, verdicts))</code>
+3. Read: <code>fn = sum(l and (not v) for l, v in zip(labels, verdicts))</code>
+4. Read: <code>tn = sum((not l) and (not v) for l, v in zip(labels, verdicts))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">tp = sum(l and v for l, v in zip(labels, ___))
+</code></pre>
+<details><summary>Check the blanks</summary><code>verdicts</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Agreement between a judge and humans that corrects for chance is called Cohen&#x27;s ___</p><pre tabindex="0"><code>k = (po - pe) / (1 - pe)  # Cohen&#x27;s ___</code></pre><p class="hint">Hint: It is the standard agreement statistic.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/validating-an-llm-judge-before-you-trust-it">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

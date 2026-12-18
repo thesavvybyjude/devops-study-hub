@@ -6,6 +6,7 @@ order: 53
 level: intermediate
 time: 18h
 summary: How data gets from the world into a model. Collection, cleaning, preprocessing, ETL and ELT pipelines, warehouses and lakes, feature engineering, data quality checks and the leakage and privacy traps that ruin models quietly.
+clear: true
 ---
 ## Overview
 A model is only as good as the data behind it, and most of an AI team's time goes into that data. Data engineering is the work of collecting data, checking it, shaping it and delivering it reliably, again and again, to the people and models that need it.
@@ -13,6 +14,14 @@ A model is only as good as the data behind it, and most of an AI team's time goe
 This module follows the data on its way. **Collection** brings it in from files, databases, APIs and event streams. **Cleaning** fixes missing values, duplicates and wrong types. **Preprocessing** turns it into numbers a model can use. **ETL and ELT pipelines** automate the movement. **Warehouses and lakes** store it. **Feature engineering** creates the inputs that help a model learn. **Data quality checks** catch problems before they reach a model.
 
 One idea runs through all of it: a pipeline is code, so it needs tests, version control, monitoring and a way to rerun it. A one-off cleaning script in a notebook is not a pipeline.
+
+**You will be able to:**
+- Collect and ingest data from databases, files and APIs.
+- Clean, validate and preprocess data for models.
+- Compare ETL and ELT, and warehouses, lakes and file formats.
+- Engineer features and keep data quality, privacy and contracts.
+
+**Before you start:** You know Python tables ([Python for AI](#python-for-ai)) and SQL ([AI Programming](#ai-programming)).
 
 ## Why it matters
 **Before:** a team trains a model on a CSV someone exported by hand. Accuracy is 99%. In production it is 70%, because the training file contained a column that is only known after the event the model should predict.
@@ -52,6 +61,9 @@ Keep the **raw data untouched** in a landing area. Never edit it in place; every
 <!-- ex: 0 -->
 <!-- q: What property means running the same load twice does not duplicate rows? | An ingestion job should be ___ | idempotent | Safe to repeat. -->
 
+<!-- simple: Data comes from databases, files, APIs and streams. -->
+<!-- deep: Batch and streaming ingestion, change data capture and scraping with permission. -->
+
 ### Data cleaning and validation
 Cleaning is a set of small decisions, and each one should be written down. **Missing values:** find out why they are missing (not collected, not applicable, system error) before choosing to drop, fill or flag them. **Duplicates:** decide what makes two rows the same. **Wrong types and formats:** dates as text, numbers with commas, mixed units (kg and lb), inconsistent labels ("NG", "Nigeria"). **Outliers:** distinguish errors (an age of 400) from real extremes (a large legitimate purchase). **Inconsistent text:** trim, normalise case, fix encodings.
 
@@ -67,6 +79,9 @@ Then **validate** with explicit rules that fail loudly: a column is never null, 
 <!-- say: Start from the raw rows. | Run explicit validation rules. | Fix what you can and quarantine the rest with a reason. -->
 <!-- ex: 1 -->
 <!-- q: Instead of silently dropping bad rows, where should a pipeline put them for review? | a ___ table | quarantine | It holds rejected rows with a reason. -->
+
+<!-- simple: Cleaning is many small decisions you should record. -->
+<!-- deep: Missing values, duplicates, types, outliers and validation rules. -->
 
 ### Preprocessing for models
 Models need numbers in a consistent form. **Numeric features** are often **scaled**: standardisation (subtract the mean, divide by the standard deviation) or min-max scaling, which matters for distance-based and gradient-based models and not for tree models. **Categorical features** need encoding: **one-hot** for few categories, **ordinal** when there is a real order, **target or frequency encoding** for many categories (with care, see leakage). **Dates** become parts (day of week, month, hour) and elapsed times. **Text** is tokenised and turned into counts or embeddings (module 56). **Images** are resized and normalised.
@@ -84,6 +99,9 @@ The golden rule: **fit preprocessing on the training split only**, then apply it
 <!-- ex: 2 -->
 <!-- q: On which data split should a scaler be fitted? | fit on the ___ split only | training | Never on the test set. -->
 
+<!-- simple: Models need numbers in a consistent form. -->
+<!-- deep: Scaling, encoding categories and avoiding leakage. -->
+
 ### ETL and ELT pipelines
 **ETL** (extract, transform, load) cleans and reshapes data before loading it into the destination. **ELT** loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.
 
@@ -99,6 +117,9 @@ A good pipeline is **a graph of small, idempotent steps** with dependencies. An 
 <!-- say: Extract data from the sources. | Load the raw copy into the warehouse. | Transform it there and let an orchestrator run and monitor it. -->
 <!-- ex: 3 -->
 <!-- q: Which style loads raw data into the warehouse first and transforms it there? | ___ | ELT | It swaps the last two letters of ETL. -->
+
+<!-- simple: ETL cleans before storing. ELT stores first and transforms in the warehouse. -->
+<!-- deep: Pipelines with scheduling, idempotence and retries. -->
 
 ### Warehouses, lakes and file formats
 A **data warehouse** stores structured, modelled data optimised for analytic SQL (BigQuery, Snowflake, Redshift, or PostgreSQL for small cases). A **data lake** stores raw files of any kind cheaply in object storage (S3, GCS, Azure Blob). A **lakehouse** adds table features such as transactions and time travel on top of lake files (Delta Lake, Apache Iceberg). Small teams do well with PostgreSQL and object storage.
@@ -116,6 +137,9 @@ A **data warehouse** stores structured, modelled data optimised for analytic SQL
 <!-- ex: 3 -->
 <!-- q: Which columnar file format is the usual choice for analytics and ML datasets? | write to ___ | parquet | It is named after a floor pattern. -->
 
+<!-- simple: A warehouse is organised for questions, a lake keeps raw files. -->
+<!-- deep: Parquet, partitions and the lakehouse idea. -->
+
 ### Feature engineering
 Features are the model's view of the world. Good ones often beat a fancier model. Common techniques: **aggregates** over a window (purchases in the last 30 days), **ratios** (spend per visit), **time features** (hour, weekday, days since last event), **counts and frequencies**, **text statistics**, **interactions** (product of two features), **binning**, **log transforms** for skewed values, and **embeddings** for text and images. Domain knowledge matters more than tricks: talk to the people who understand the process.
 
@@ -131,6 +155,9 @@ The central danger is **leakage**: using information that would not be available
 <!-- say: Raw events describe what happened. | Turn them into windowed features. | Make sure nothing uses information from the future. -->
 <!-- ex: 4 -->
 <!-- q: What is it called when a feature contains information not available at prediction time? | target ___ | leakage | It makes offline scores look too good. -->
+
+<!-- simple: Features are the model's view of the world. -->
+<!-- deep: Aggregates, ratios, time windows and text features. -->
 
 ### Data quality, privacy and governance
 Quality is measured, not assumed. Track **completeness** (share of non-null values), **uniqueness**, **validity** (values pass the rules), **consistency**, **freshness** (data is as recent as it should be) and **volume** (row counts within the normal range). Set alerts for sudden changes and watch for **drift**, where the data in production slowly differs from the data the model was trained on.
@@ -148,6 +175,9 @@ Quality is measured, not assumed. Track **completeness** (share of non-null valu
 <!-- ex: 1 -->
 <!-- q: What do you call replacing a direct identifier such as an email with a random token? | row['email'] = ___(row['email'])  # token | pseudonymise | The data can be re-linked only with a separate key. -->
 
+<!-- simple: Quality is measured, protected and governed. -->
+<!-- deep: Completeness, accuracy and freshness; privacy and access controls. -->
+
 ### Data contracts and schema changes
 A **data contract** is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.
 
@@ -160,6 +190,9 @@ A **data contract** is an agreement between whoever produces a dataset and whoev
 <!-- say: A contract says what columns and types a dataset promises. | Adding an optional column is safe, renaming one is breaking. | Store the schema version with the data so models can be traced. -->
 <!-- ex: 5 -->
 <!-- q: Renaming a column is a ___ change | change = '___'  # breaking or compatible | breaking | Consumers still expect the old name. -->
+
+<!-- simple: A data contract is an agreement about the shape of data. -->
+<!-- deep: Schema, meaning and change rules between producers and consumers. -->
 
 ## Commands and examples
 ### Idempotent incremental ingestion with a watermark
@@ -190,6 +223,20 @@ db.execute("INSERT INTO source VALUES (4, '2026-01-04', 40)")
 print(load_new(), db.execute("SELECT COUNT(*) FROM raw_orders").fetchone())
 ```
 
+**Predict first.** What is the goal of this example: Idempotent incremental ingestion with a watermark? <details><summary>Check your prediction</summary>Running it twice loads each record once. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sqlite3</code>
+2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
+4. Read: <code>CREATE TABLE source (id INTEGER PRIMARY KEY, updated_at TEXT, amoun...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
+
 ### Validation with quarantine
 ```python
 import pandas as pd
@@ -217,6 +264,20 @@ print(len(clean), "clean;", len(quarantine), "quarantined")
 print(quarantine[["id", "reason"]])
 ```
 
+**Predict first.** What is the goal of this example: Validation with quarantine? <details><summary>Check your prediction</summary>Validation with quarantine Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pandas as pd</code>
+2. Read: <code>&quot;id&quot;: [1, 2, 2, 4, 5],</code>
+3. Read: <code>&quot;age&quot;: [25, 400, 31, None, 29],</code>
+4. Read: <code>&quot;country&quot;: [&quot;NG&quot;, &quot;Nigeria&quot;, &quot;NG&quot;, &quot;GH&quot;, &quot;XX&quot;],</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as pd
+```
+<details><summary>Check the blanks</summary><code>pandas</code></details>
+
 ### Preprocessing without leakage
 ```python
 import numpy as np
@@ -233,6 +294,20 @@ wrong = StandardScaler().fit(df)                # peeks at the test rows
 print("train-only mean:", round(float(right.mean_[0]), 2), " all-data mean:", round(float(wrong.mean_[0]), 2))
 print("test scaled with train stats:", right.transform(test).mean().round(2))
 ```
+
+**Predict first.** What is the goal of this example: Preprocessing without leakage? <details><summary>Check your prediction</summary>Preprocessing without leakage Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>import pandas as pd</code>
+3. Read: <code>from sklearn.model_selection import train_test_split</code>
+4. Read: <code>from sklearn.preprocessing import StandardScaler</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### A tiny ETL job and a Parquet write
 Needs `pip install pyarrow` for Parquet. The transform is plain SQL, as it would be in dbt.
@@ -255,6 +330,20 @@ except ImportError:
     print("pyarrow not installed: skipping the parquet write")
 ```
 
+**Predict first.** What is the goal of this example: A tiny ETL job and a Parquet write? <details><summary>Check your prediction</summary>Needs `pip install pyarrow` for Parquet. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sqlite3</code>
+2. Read: <code>import pandas as pd</code>
+3. Read: <code>raw = pd.DataFrame({&quot;user&quot;: [&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;], &quot;day&quot;: [&quot;2026-01-...</code>
+4. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
+
 ### Point-in-time features
 ```python
 import pandas as pd
@@ -273,6 +362,20 @@ print(labels.merge(features, on="user", how="left").fillna(0))
 leaky = m.groupby("user").agg(total_spend_all=("spend", "sum"))       # includes the future: do not use
 print(leaky)
 ```
+
+**Predict first.** What is the goal of this example: Point-in-time features? <details><summary>Check your prediction</summary>Point-in-time features Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pandas as pd</code>
+2. Read: <code>&quot;user&quot;: [&quot;a&quot;, &quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;],</code>
+3. Read: <code>&quot;ts&quot;: pd.to_datetime([&quot;2026-01-01&quot;, &quot;2026-01-05&quot;, &quot;2026-01-20&quot;, &quot;20...</code>
+4. Read: <code>&quot;spend&quot;: [10, 20, 40, 5, 50],</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as pd
+```
+<details><summary>Check the blanks</summary><code>pandas</code></details>
 
 ### Check a batch against a data contract
 Compare incoming columns and types with a contract and classify the change as compatible or breaking.
@@ -296,6 +399,20 @@ for label, b in [("good", good), ("renamed column", renamed), ("retyped column",
     p, n = check(b, contract)
     print(f"{label}: {'OK' if not p else 'BREAKING'} {p} {n}")
 ```
+
+**Predict first.** What is the goal of this example: Check a batch against a data contract? <details><summary>Check your prediction</summary>Compare incoming columns and types with a contract and classify the change as compatible or breaking. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: ...</code>
+2. Read: <code>problems, notes = [], []</code>
+3. Read: <code>notes.append(f&quot;new column {name} (compatible if optional)&quot;)</code>
+4. Read: <code>return problems, notes</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+problems, ___ = [], []
+```
+<details><summary>Check the blanks</summary><code>notes</code></details>
 
 ## Try it
 ### Lab 1: Build an idempotent loader
@@ -460,6 +577,27 @@ Goal: automate it.
 - [ ] Email the file around
 - [ ] Share one admin login
 > Data minimisation and access control are the core habits.
+
+### Recall (Python for AI): what is a DataFrame?
+- [x] A labelled table
+- [ ] A network
+- [ ] A server
+- [ ] A password
+> A DataFrame is a table.
+
+### Recall (AI Programming): what does SQL JOIN do?
+- [x] Combines rows from tables
+- [ ] Deletes tables
+- [ ] Sorts files
+- [ ] Starts a server
+> JOIN combines tables.
+
+### Recall (AI Math): why check data distributions?
+- [x] To spot problems and skew
+- [ ] To save disk
+- [ ] To speed Wi-Fi
+- [ ] To rename files
+> Distributions reveal issues.
 
 ## Cheat sheet
 | Stage | Practice | Tool or hint |

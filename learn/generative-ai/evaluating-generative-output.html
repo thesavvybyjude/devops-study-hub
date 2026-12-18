@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">58. AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)</a></nav>
 <article><h1>Evaluating generative output</h1>
 <p class="meta">Module 58 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>There is no single right image, so use several measures and humans.</p></div>
 <div class="lead"><p>There is no single correct image or paragraph, so you combine several signals. <strong>Distribution metrics</strong> compare many generated samples with real ones. <strong>Fréchet Inception Distance (FID)</strong> fits a Gaussian to feature vectors of real images and another to generated images and measures the distance between them: <code>||mu1 - mu2||^2 + Tr(S1 + S2 - 2 (S1 S2)^(1/2))</code>. Lower is better. It needs thousands of samples, depends on the feature extractor and image preprocessing, and can miss problems such as prompt mismatch; <strong>KID</strong> is an unbiased variant that works better with few samples. <strong>CLIP score</strong> measures how well an image matches its prompt by the cosine similarity of CLIP embeddings; it is useful for prompt alignment but is blind to many errors such as extra fingers or wrong counts and can be gamed.</p>
 <p>Add <strong>task checks</strong> (does the image contain the logo, is the text legible, is the aspect ratio right), <strong>VQA-based or VLM-based judges</strong> for counting and attributes (with the judge model's own errors in mind), <strong>diversity</strong> measures, <strong>safety classifiers</strong> and, above all, <strong>human evaluation</strong>: side-by-side preference tests with clear instructions and enough raters. Published research on watermarking and generation notes that none of the automatic metrics fully replaces human judgement, especially on real generated content. Keep a fixed <strong>prompt set</strong> for regression testing, vary seeds, track cost and latency per asset and review failures by category (anatomy, text rendering, brand safety, bias). For audio use WER, speaker similarity and listening tests; for video add temporal consistency checks.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Fixed prompt set:doc|Generate with seeds:gear|Score FID and CLIP:chart|Human review:users -->
 <!-- say: Keep a fixed set of prompts. | Generate several seeds per prompt and compute metrics. | Always confirm with human review. -->
 <!-- ex: 4 -->
-<!-- q: Which metric compares Gaussian statistics of real and generated image features? | fid = ___(real_feats, fake_feats) | FID | Lower is better. --></div>
+<!-- q: Which metric compares Gaussian statistics of real and generated image features? | fid = ___(real_feats, fake_feats) | FID | Lower is better. -->
+
+<!-- simple: There is no single right image, so use several measures and humans. -->
+<!-- deep: FID, CLIP score and human review. --></div>
 <p>There is no single correct image or paragraph, so you combine several signals. <strong>Distribution metrics</strong> compare many generated samples with real ones. <strong>Fréchet Inception Distance (FID)</strong> fits a Gaussian to feature vectors of real images and another to generated images and measures the distance between them: <code>||mu1 - mu2||^2 + Tr(S1 + S2 - 2 (S1 S2)^(1/2))</code>. Lower is better. It needs thousands of samples, depends on the feature extractor and image preprocessing, and can miss problems such as prompt mismatch; <strong>KID</strong> is an unbiased variant that works better with few samples. <strong>CLIP score</strong> measures how well an image matches its prompt by the cosine similarity of CLIP embeddings; it is useful for prompt alignment but is blind to many errors such as extra fingers or wrong counts and can be gamed.</p>
 <p>Add <strong>task checks</strong> (does the image contain the logo, is the text legible, is the aspect ratio right), <strong>VQA-based or VLM-based judges</strong> for counting and attributes (with the judge model's own errors in mind), <strong>diversity</strong> measures, <strong>safety classifiers</strong> and, above all, <strong>human evaluation</strong>: side-by-side preference tests with clear instructions and enough raters. Published research on watermarking and generation notes that none of the automatic metrics fully replaces human judgement, especially on real generated content. Keep a fixed <strong>prompt set</strong> for regression testing, vary seeds, track cost and latency per asset and review failures by category (anatomy, text rendering, brand safety, bias). For audio use WER, speaker similarity and listening tests; for video add temporal consistency checks.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>FID, CLIP score and human review.</p></div>
 <p class="flow"><b>The animation shows:</b> Fixed prompt set → Generate with seeds → Score FID and CLIP → Human review. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Compute FID from feature vectors</h3><p>FID is the Fréchet distance between two Gaussians fitted to feature vectors. Real FID uses Inception-network features; here we use toy features so the mathematics is visible.</p>
@@ -69,6 +74,16 @@ print(&quot;real vs blurry :&quot;, round(fid(real, blurry), 3))
 print(&quot;real vs shifted:&quot;, round(fid(real, shifted), 3))
 print(&quot;real vs real   :&quot;, round(fid(real, rng.normal(0, 1, size=(5000, d))), 3), &quot;(noise floor for this sample size)&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Compute FID from feature vectors? <details><summary>Check your prediction</summary>FID is the Fréchet distance between two Gaussians fitted to feature vectors. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy import linalg</code>
+3. Read: <code>mu1, mu2 = f1.mean(0), f2.mean(0)</code>
+4. Read: <code>s1, s2 = np.cov(f1, rowvar=False), np.cov(f2, rowvar=False)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which metric compares Gaussian statistics of real and generated image features?</p><pre tabindex="0"><code>fid = ___(real_feats, fake_feats)</code></pre><p class="hint">Hint: Lower is better.</p>
 <p class="cta"><a class="btn" href="../../#generative-ai/evaluating-generative-output">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

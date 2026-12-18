@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Geohash and proximity search</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Finding nearby things cannot scan every row.</p></div>
 <div class="lead"><p>"Find couriers near me" cannot scan every row and measure every distance. A <strong>geohash</strong> turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.</p>
 <p>The catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell <strong>and its eight neighbours</strong>, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A <strong>quadtree</strong> does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Courier location:users|Encode to geohash:gear|Index by cell:db|Search cell and neighbours:server|Exact distance filter:check -->
 <!-- say: A geohash turns a location into a short cell name. | Nearby places share a prefix. | Border cases mean you search the neighbour cells too. | A final distance check removes false candidates. -->
 <!-- ex: 24 -->
-<!-- q: Why search the eight neighbouring cells as well as your own? | Two close points can sit in different ___ | cells | Borders split nearby points. --></div>
+<!-- q: Why search the eight neighbouring cells as well as your own? | Two close points can sit in different ___ | cells | Borders split nearby points. -->
+
+<!-- simple: Finding nearby things cannot scan every row. -->
+<!-- deep: Geohash and spatial indexes. --></div>
 <p>"Find couriers near me" cannot scan every row and measure every distance. A <strong>geohash</strong> turns a latitude and longitude into a short string by repeatedly halving the map; the longer the string, the smaller the cell, and places in the same cell share a prefix. Index the cell string, and a nearby search becomes a prefix lookup on a few cells instead of a scan.</p>
 <p>The catch is the border. Two points a metre apart can sit in different cells with no shared prefix, so you always search the cell <strong>and its eight neighbours</strong>, then compute the real distance for the few candidates and keep those inside the radius. The example checks about 2,200 of 20,000 couriers and finds 33 within a kilometre, matching a brute-force scan. A <strong>quadtree</strong> does the same job by splitting busy areas into smaller squares, which suits very uneven density such as a city centre against the countryside.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Geohash and spatial indexes.</p></div>
 <p class="flow"><b>The animation shows:</b> Courier location → Encode to geohash → Index by cell → Search cell and neighbours → Exact distance filter. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Geohash cells and nearby search checked against brute force</h3><p>A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Save it as <code>sd_geohash.py</code>.</p>
@@ -92,6 +97,16 @@ slow = sorted(i for i in range(len(couriers)) if km(me, couriers[i]) &lt;= 1.0)
 print(f&quot;checked {len(candidates)} of {len(couriers)} couriers, found {len(fast)} within 1 km&quot;)
 assert fast == slow and len(candidates) &lt; len(couriers) / 5
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Geohash cells and nearby search checked against brute force? <details><summary>Check your prediction</summary>A real geohash encoder, a search over a cell and its neighbours, and a check that nothing nearby is missed. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Geohash cells for &quot;who is near me&quot;: look in the cell and its eig...</code>
+2. Read: <code>import math, random</code>
+3. Read: <code>B32 = &quot;0123456789bcdefghjkmnpqrstuvwxyz&quot;</code>
+4. Read: <code>lat_r, lon_r = [-90.0, 90.0], [-180.0, 180.0]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, random
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Why search the eight neighbouring cells as well as your own?</p><pre tabindex="0"><code>Two close points can sit in different ___</code></pre><p class="hint">Hint: Borders split nearby points.</p>
 <p class="cta"><a class="btn" href="../../#system-design/geohash-and-proximity-search">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

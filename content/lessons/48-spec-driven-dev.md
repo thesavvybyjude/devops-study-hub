@@ -6,6 +6,7 @@ order: 48
 level: intermediate
 time: 16h
 summary: Write the spec before the code, so people, tests and AI coding agents all build the same thing, with testable requirements, design docs, decision records, API contracts, a traceability check and a review routine for agent-written code.
+clear: true
 ---
 ## Overview
 Spec-driven development (SDD) means writing a short, structured description of what you are building before you write the code, and treating that description as the thing the code is checked against. The spec is not a long document that nobody reads. It is a handful of small files: testable requirements, a design note, decision records, an API contract and a task list.
@@ -13,6 +14,14 @@ Spec-driven development (SDD) means writing a short, structured description of w
 It matters more now because AI coding agents write much of the code. An agent given a vague prompt guesses, and the guesses compound into "vibe coding": code that runs but nobody can explain or trust. An agent given a clear spec builds against something you can check. You stop reading code for vibes and start reviewing it against requirements.
 
 In this module you learn each artifact, the sentence patterns (EARS) that make requirements testable, how to link every requirement to a test with a small script, how to describe an API in OpenAPI and check responses against it, how the GitHub Spec Kit workflow structures an agent session, and how to review agent output and handle change without letting the spec rot. The running example is the Savvy Links service from the System Design module, so the two modules fit together.
+
+**You will be able to:**
+- Explain spec-driven development and its artifacts.
+- Write requirements in EARS and trace them to tests.
+- Write design docs, ADRs and OpenAPI contracts.
+- Use Spec Kit, review AI-written code against the spec and manage drift.
+
+**Before you start:** You know Git ([Git](#git)), APIs ([AI Backend and APIs](#ai-backend-apis)) and testing basics ([Secure Code](#secure-code)).
 
 ## Why it matters
 **Before:** you ask an agent to "add a rate limiter". It picks a library, invents a limit of 100 per minute, returns the wrong status code and breaks two older tests. Nobody wrote down what the limit should be, what happens when Redis is down or which responses clients expect. You find the gaps in production.
@@ -41,6 +50,9 @@ Precisely, SDD means writing a structured specification first and using it as th
 
 A common myth is that SDD equals waterfall. It does not. A good spec is short, written per feature, and changed whenever you learn something. You write a page, build a slice, learn, and update the page.
 
+<!-- simple: A tailor takes measurements before cutting cloth. A spec comes before code. -->
+<!-- deep: The spec is the source of truth; code implements it. -->
+
 ### The artifacts and how they connect
 Each artifact answers one question, and keeping them separate stops any single document from turning into a swamp.
 
@@ -53,6 +65,9 @@ Each artifact answers one question, and keeping them separate stops any single d
 | `tasks.md` | In what order do we build it? | 30 to 90 minute tasks, each with a check |
 
 They connect through IDs. A requirement has an ID such as R3.1, a test carries that ID in its name, a task lists the requirement IDs it satisfies and an ADR names the requirement that forced the decision. That chain, called **traceability**, is what lets you answer "is everything covered?" with a command instead of a feeling.
+
+<!-- simple: Each artifact answers one question. -->
+<!-- deep: Requirements, design, tasks, tests and decisions kept separate. -->
 
 ### Requirements in EARS
 Vague requirements make vague software. **EARS** (Easy Approach to Requirements Syntax) gives every requirement one of a few sentence shapes, and each shape turns straight into a test.
@@ -67,12 +82,18 @@ Vague requirements make vague software. **EARS** (Easy Approach to Requirements 
 
 Write each requirement as one sentence with one measurable outcome. Give it an ID. If a sentence needs the word "and" to join two behaviours, split it into two requirements so each can be tested alone. Convert "fast" into a number and "secure" into a specific rule.
 
+<!-- simple: Vague requirements make vague software. -->
+<!-- deep: EARS templates: when, while, if/then. -->
+
 ### Traceability from requirement to test
 A requirement without a test is a wish. A test without a requirement is a mystery. Traceability links them both ways, and the simplest working version needs no tool: put the requirement ID in the test name.
 
 For example, `test_R3_1_eleventh_request_in_a_minute_is_429` proves requirement R3.1. A ten-line script then reads the requirements file and the test files and reports which requirements have no test and which tests name a requirement that does not exist. Run it in CI, and a missing test fails the build.
 
 Write the test name before the code. It forces you to know what "done" means, and when an agent builds the feature, the test is the pass or fail line it cannot argue with. Keep tests small: one behaviour per test, so a failure points at one requirement.
+
+<!-- simple: A requirement without a test is a wish. -->
+<!-- deep: Traceability from requirement ID to test. -->
 
 ### Design docs
 The requirements say what. The **design doc** says how, and, more importantly, what you decided not to do. Engineers at large companies write them for any change that is hard to reverse, because a page of thinking is cheaper than a week of rework.
@@ -81,12 +102,18 @@ A useful design doc is one to three pages with these parts: context (the problem
 
 The alternatives section is the part people skip and the part reviewers value. Writing "we considered a hash of the URL, but truncated hashes collide" shows the decision was made, not stumbled into. For AI agents it is also context: a rejected option written down is one the agent will not helpfully reintroduce.
 
+<!-- simple: Requirements say what; the design says how. -->
+<!-- deep: Design docs with alternatives and risks. -->
+
 ### Architecture decision records
 A design doc records the shape of the system once. An **ADR** (architecture decision record) records one decision, so that six months later someone can find out why. Think of a ship's log: not the whole map, just the turns and the reasons for them.
 
 The classic format by Michael Nygard has a title, a status (proposed, accepted, superseded), the context, the decision and the consequences. The MADR template adds decision drivers and the options considered with pros and cons. Pick one and keep it to half a page, stored as numbered files such as `docs/adr/0001-short-code-generation.md`.
 
 Write an ADR when a choice is expensive to reverse or someone will ask "why?" later: the database, the code generation scheme, fail open versus fail closed. Never edit an accepted ADR to change history. Write a new one that supersedes it, so the trail stays readable.
+
+<!-- simple: An ADR records one decision and why. -->
+<!-- deep: Context, decision and consequences. -->
 
 ### API contracts with OpenAPI
 When two programs talk, the contract between them should be a file both can read. **OpenAPI** is the standard format: a YAML or JSON description of every endpoint, its parameters, request body, responses and error codes. Think of it as the menu and the order form of the API combined.
@@ -95,12 +122,18 @@ Writing the contract first has three payoffs. Front end, back end and agents can
 
 Start small: two paths, their status codes and the schemas for the bodies. Describe errors too, because a contract that only lists the happy path hides most of the behaviour. Lint the file with a validator in CI, and treat a change to it like a change to code.
 
+<!-- simple: A contract lets two programs agree. -->
+<!-- deep: OpenAPI, examples and validation. -->
+
 ### Tasks and small steps
 A plan that says "build the rate limiter" is too large to review. Break the work into **tasks** of 30 to 90 minutes, each with its own check. Smaller tasks give an agent less room to wander and give you diffs you can read in five minutes.
 
 A good task has a title, the requirement IDs it covers, the files it should touch, and a "done when" line that is a runnable check. Order the tasks so each one leaves the project working: tests first, then the smallest code that passes, then the next slice. Mark tasks that can run in parallel, and keep risky or unclear ones early so surprises arrive while change is cheap.
 
 Treat the task list as a living file. When a task reveals a missing requirement, stop, add the requirement, then continue. Tasks also give you honest progress: three of eight done, not "mostly there".
+
+<!-- simple: Break work into small steps. -->
+<!-- deep: Tasks with clear done criteria. -->
 
 ### The Spec Kit workflow
 **GitHub Spec Kit** is an open-source toolkit that structures an agent session as phases: write the project principles, specify the feature, plan the technical approach, break it into tasks, implement, then check the result (a converge step that repeats until the work matches the spec). A command line tool, `specify`, sets up the project, and you run the phase commands inside your coding agent.
@@ -109,12 +142,18 @@ The phases map to the artifacts above. The **constitution** holds the non-negoti
 
 Spec Kit changes quickly, and command names and flags differ between versions and agents (for example a dot or a hyphen in the slash command). Always read the current README before you start, and run `specify --help` rather than trusting an old tutorial.
 
+<!-- simple: Spec Kit gives the workflow a structure. -->
+<!-- deep: Constitution, specify, plan, tasks, implement. -->
+
 ### Reviewing AI-written code against the spec
 An agent is a fast, confident junior who never gets tired and sometimes makes things up. Your job is not to admire the output but to check it. Review against the spec, not against your mood.
 
 Ask four questions in order. Does every requirement have a test, and do the tests pass when you run them yourself? Did the agent build anything the spec did not ask for (extra endpoints, new dependencies, a "helpful" cache)? Did it make a decision on its own that should be an ADR, or be reverted? And does the code match the API contract?
 
 Read the tests before the code. If the tests are weak, passing means nothing. Run the linters and the traceability script yourself instead of trusting the agent's summary. A good habit is to reject at least one thing in each agent change and write down why, because that is where your judgement stays sharp.
+
+<!-- simple: An agent is a fast, confident junior. -->
+<!-- deep: Review the code against the spec and tests. -->
 
 ### Change and spec drift
 Specs rot when code changes and the spec does not. **Drift** is the gap between what the spec says and what the system does. It starts small (a status code changes from 302 to 301) and ends with a spec nobody trusts.
@@ -123,12 +162,18 @@ The rule that prevents it: **spec first, code second**. A change starts as a spe
 
 Back it with automation. CI runs the contract tests, the traceability script and the OpenAPI lint, so a code change that breaks the contract fails the build. When code and spec disagree, decide which one is wrong. Sometimes the spec was incomplete, and you fix the spec. Sometimes the code is wrong, and you fix the code. Never leave the disagreement standing.
 
+<!-- simple: Specs rot when code changes alone. -->
+<!-- deep: Detect drift and update both together. -->
+
 ### When a spec is overkill, and the learning ladder
 A full spec is not free, so spend it where mistakes are costly. A payment flow, an authentication change or a public API deserves one. Renaming a button or fixing a typo does not. For small work, a two-line requirement and one test is a proper spec.
 
 Learn SDD as a ladder, one rung at a time, each adding an artifact and keeping the earlier ones. **L1** EARS requirements. **L2** decision records. **L3** the full Spec Kit flow with an agent. **L4** API contracts. **L5** events and state machines for async work. **L6** reviewing other people's designs and a capstone spec.
 
 Practise on real projects. Spec Savvy Links by hand, build the rate limiter with an agent, add a change drill (custom aliases), spec an existing payment feature in FWC Contributions by reading its code first, audit your Kolab spec for undocumented decisions, and finish by writing a capstone design doc that you defend out loud in ten minutes.
+
+<!-- simple: A full spec is not free. -->
+<!-- deep: Use it where mistakes are costly, and climb a learning ladder. -->
 
 ## Commands and examples
 ### Write requirements in EARS
@@ -149,6 +194,20 @@ One file, one ID per requirement, one measurable outcome per sentence. This is t
 - R3.1 If a client creates more than 10 links in a minute, then the system shall answer 429 with a Retry-After header.
 - R3.2 While the rate-limit store is unavailable, the system shall allow link creation.
 ```
+
+**Predict first.** What is the goal of this example: Write requirements in EARS? <details><summary>Check your prediction</summary>One file, one ID per requirement, one measurable outcome per sentence. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- R1.1 The system shall return a short code of at most 7 characters...</code>
+2. Read: <code>- R1.2 If the long URL does not start with http:// or https://, the...</code>
+3. Read: <code>- R1.3 Where a custom alias is supplied, the system shall reject it...</code>
+4. Read: <code>- R2.1 When a client requests a known code, the system shall answer...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- R1.1 The system ___ return a short code of at most 7 characters for every valid long URL.
+```
+<details><summary>Check the blanks</summary><code>shall</code></details>
 
 ### Name tests after requirements
 The requirement ID in the test name is the traceability link. Each test checks one behaviour. Six requirements are covered here, and R3.2 is left for you in Lab 2.
@@ -200,6 +259,20 @@ def test_R3_1_eleventh_request_in_a_minute_is_429(client):
     assert codes[10] == 429
     assert "Retry-After" in make(client).headers
 ```
+
+**Predict first.** What is the goal of this example: Name tests after requirements? <details><summary>Check your prediction</summary>The requirement ID in the test name is the traceability link. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pytest</code>
+2. Read: <code>from app import create_app</code>
+3. Read: <code>@pytest.fixture</code>
+4. Read: <code>return create_app(limit=10).test_client()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 
 ### A small Flask app that meets the spec
 Just enough code to pass the tests. The rate-limit store is passed in, so a test can swap in a broken one to check the fail-open rule.
@@ -275,6 +348,20 @@ def create_app(limit=10, store=None):
     return app
 ```
 
+**Predict first.** What is the goal of this example: A small Flask app that meets the spec? <details><summary>Check your prediction</summary>Just enough code to pass the tests. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>from flask import Flask, jsonify, redirect, request</code>
+3. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
+4. Read: <code>n, rem = divmod(n, 62)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
+
 ### Check that every requirement has a test
 A short script turns "did we cover everything?" into an exit code. Run it in CI.
 ```python
@@ -299,6 +386,20 @@ for r in unknown:
     print(f"UNKNOWN REQUIREMENT IN TESTS: {r}")
 sys.exit(1 if missing or unknown else 0)
 ```
+
+**Predict first.** What is the goal of this example: Check that every requirement has a test? <details><summary>Check your prediction</summary>A short script turns &quot;did we cover everything?&quot; into an exit code. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pathlib</code>
+2. Read: <code>import re</code>
+3. Read: <code>import sys</code>
+4. Read: <code>spec = pathlib.Path(&quot;specs/requirements.md&quot;).read_text()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
 
 ### A design doc skeleton
 Copy this for any change that is hard to reverse. Keep it to one to three pages.
@@ -328,6 +429,20 @@ Diagram: request, middleware, Redis, app.
 - Redis becomes critical; see ADR-0003 for fail open versus fail closed.
 ```
 
+**Predict first.** What is the goal of this example: A design doc skeleton? <details><summary>Check your prediction</summary>Copy this for any change that is hard to reverse. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Anyone can create links. One abusive client could fill the database...</code>
+2. Read: <code>- Limit link creation to 10 per client per minute across all app se...</code>
+3. Read: <code>- Add under 5 ms to a request.</code>
+4. Read: <code>- Defending against a distributed attack; that is handled upstream ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Anyone can ___ links. One abusive client could fill the database and run up costs.
+```
+<details><summary>Check the blanks</summary><code>create</code></details>
+
 ### An ADR in MADR style
 One decision, its options and its consequences. Number the files and never rewrite an accepted one.
 ```markdown
@@ -352,6 +467,20 @@ Chosen: fail open, because link creation is low risk and an outage should not st
 - Bad: abuse is possible during the outage, so we alert on limiter errors.
 - Login and payment endpoints use fail closed instead (see ADR-0004).
 ```
+
+**Predict first.** What is the goal of this example: An ADR in MADR style? <details><summary>Check your prediction</summary>One decision, its options and its consequences. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Status: accepted</code>
+2. Read: <code>Date: 2026-12-12</code>
+3. Read: <code>The limiter depends on Redis. If Redis is unreachable we must eithe...</code>
+4. Read: <code>Relates to requirement R3.2.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+The limiter ___ on Redis. If Redis is unreachable we must either block link creation or allow it.
+```
+<details><summary>Check the blanks</summary><code>depends</code></details>
 
 ### Write the OpenAPI contract
 The contract lists every endpoint, request and response, including the errors. Write it before the code.
@@ -428,6 +557,20 @@ components:
           type: string
 ```
 
+**Predict first.** What is the goal of this example: Write the OpenAPI contract? <details><summary>Check your prediction</summary>The contract lists every endpoint, request and response, including the errors. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>openapi: 3.0.3</code>
+2. Read: <code>title: Savvy Links</code>
+3. Read: <code>version: 0.1.0</code>
+4. Read: <code>summary: Create a short link</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+title: Savvy ___
+```
+<details><summary>Check the blanks</summary><code>Links</code></details>
+
 ### Lint the contract
 A validator catches malformed contracts before anyone builds against them. Put it in CI.
 ```bash
@@ -437,6 +580,20 @@ pip install openapi-spec-validator
 openapi-spec-validator openapi.yaml
 # Expect: openapi.yaml: OK
 ```
+
+**Predict first.** What is the goal of this example: Lint the contract? <details><summary>Check your prediction</summary>A validator catches malformed contracts before anyone builds against them. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate</code>
+2. Read: <code>pip install openapi-spec-validator</code>
+3. Read: <code>openapi-spec-validator openapi.yaml</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+python3 -m ___ .venv && . .venv/bin/activate
+```
+<details><summary>Check the blanks</summary><code>venv</code></details>
 
 ### Test responses against the contract
 Load the schema from the same file the spec lives in, so the code cannot drift from it without a test failing.
@@ -459,6 +616,20 @@ def test_contract_created_response_matches_openapi():
     jsonschema.validate(body, schema)       # raises ValidationError if the shape drifted
 ```
 
+**Predict first.** What is the goal of this example: Test responses against the contract? <details><summary>Check your prediction</summary>Load the schema from the same file the spec lives in, so the code cannot drift from it without a test failing. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import pathlib</code>
+2. Read: <code>import jsonschema</code>
+3. Read: <code>import yaml</code>
+4. Read: <code>from app import create_app</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
+
 ### A tasks file
 Small, ordered, each with the requirements it covers and a runnable check.
 ```markdown
@@ -476,6 +647,20 @@ Small, ordered, each with the requirements it covers and a runnable check.
       Done when: `test_R3_2_...` passes with Redis stopped.
 ```
 
+**Predict first.** What is the goal of this example: A tasks file? <details><summary>Check your prediction</summary>Small, ordered, each with the requirements it covers and a runnable check. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- [ ] T1 Write failing test `test_R3_1_eleventh_request_in_a_minute...</code>
+2. Read: <code>Done when: `pytest -k R3_1` fails for the right reason.</code>
+3. Read: <code>- [ ] T2 Add the in-memory limiter so T1 passes (covers R3.1)</code>
+4. Read: <code>Done when: `pytest -k R3_1` passes and no other test breaks.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- [ ] T2 Add the in-memory limiter so T1 ___ (covers R3.1)
+```
+<details><summary>Check the blanks</summary><code>passes</code></details>
+
 ### Install and start Spec Kit
 Spec Kit changes fast, so confirm these steps against the current README before you run them.
 ```bash
@@ -486,6 +671,20 @@ uv tool install specify-cli
 specify --help
 specify init --help
 ```
+
+**Predict first.** What is the goal of this example: Install and start Spec Kit? <details><summary>Check your prediction</summary>Spec Kit changes fast, so confirm these steps against the current README before you run them. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>uv tool install specify-cli</code>
+2. Read: <code>specify --help</code>
+3. Read: <code>specify init --help</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+uv tool ___ specify-cli
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### A constitution for your project
 The constitution lists the rules every agent session must follow. Keep it short and checkable.
@@ -499,6 +698,20 @@ The constitution lists the rules every agent session must follow. Keep it short 
 5. The OpenAPI file is the contract. Change it before changing behaviour.
 6. A task is done only when its "done when" check passes.
 ```
+
+**Predict first.** What is the goal of this example: A constitution for your project? <details><summary>Check your prediction</summary>The constitution lists the rules every agent session must follow. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>1. Every requirement has an ID, and every requirement has at least ...</code>
+2. Read: <code>2. Write the failing test first, then the smallest code that makes ...</code>
+3. Read: <code>3. No secrets in code, config files or logs. Read them from environ...</code>
+4. Read: <code>4. Do not add a dependency without an ADR.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+1. Every ___ has an ID, and every requirement has at least one test named after it.
+```
+<details><summary>Check the blanks</summary><code>requirement</code></details>
 
 ### A review checklist for agent diffs
 Use the same list every time, so reviewing is a routine and not a mood.
@@ -515,6 +728,20 @@ Use the same list every time, so reviewing is a routine and not a mood.
 - [ ] I rejected or changed at least one thing, and wrote down why.
 ```
 
+**Predict first.** What is the goal of this example: A review checklist for agent diffs? <details><summary>Check your prediction</summary>Use the same list every time, so reviewing is a routine and not a mood. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- [ ] I ran the tests myself and they pass.</code>
+2. Read: <code>- [ ] `python3 tools/trace.py` exits 0 (every requirement has a test).</code>
+3. Read: <code>- [ ] The tests would fail if the feature were removed (not weak or...</code>
+4. Read: <code>- [ ] Nothing was built that no requirement asked for.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- [ ] I ran the tests ___ and they pass.
+```
+<details><summary>Check the blanks</summary><code>myself</code></details>
+
 ### Show that the spec changed before the code
 In git history, the spec commit should come first on a change branch. These commands show the order.
 ```bash
@@ -526,6 +753,20 @@ git log --reverse --format='%h %ad %s' --date=short -- app.py
 
 # The first line of the first list should come before the first line of the second
 ```
+
+**Predict first.** What is the goal of this example: Show that the spec changed before the code? <details><summary>Check your prediction</summary>In git history, the spec commit should come first on a change branch. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- specs/ opena...</code>
+2. Read: <code>git log --reverse --format=&#x27;%h %ad %s&#x27; --date=short -- app.py</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Write the first line of "Show that the spec changed before the code": ___
+```
+<details><summary>Check the blanks</summary><code>key</code></details>
 
 ### Fail CI when the spec and code drift
 Run the contract lint, the traceability check and the tests on every pull request.
@@ -550,6 +791,20 @@ jobs:
       - run: python3 tools/trace.py                 # every requirement has a test
       - run: python3 -m pytest -q tests             # tests and contract checks pass
 ```
+
+**Predict first.** What is the goal of this example: Fail CI when the spec and code drift? <details><summary>Check your prediction</summary>Run the contract lint, the traceability check and the tests on every pull request. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: spec-check</code>
+2. Read: <code>branches: [main]</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>contents: read</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- run: pip install ___ pytest pyyaml jsonschema openapi-spec-validator
+```
+<details><summary>Check the blanks</summary><code>flask</code></details>
 
 ## Try it
 ### Lab 1: Write the spec before the code
@@ -753,6 +1008,27 @@ Goal: use a coding agent without losing control.
 - [x] Nowhere: use a placeholder and an environment variable
 - [ ] In the ADR
 > These files are committed and shared, so they must never hold secrets.
+
+### Recall (AI Backend and APIs): what is an API contract?
+- [x] An agreed shape of requests and responses
+- [ ] A password
+- [ ] A server
+- [ ] A log
+> Contracts define the interface.
+
+### Recall (Secure Code): why write tests first or alongside?
+- [x] They catch regressions
+- [ ] They slow code
+- [ ] They hide bugs
+- [ ] They save disk
+> Tests prove behaviour.
+
+### Recall (Git): what does a pull request enable?
+- [x] Review before merge
+- [ ] Faster CPUs
+- [ ] Deleting history
+- [ ] Server restart
+> PRs enable review.
 
 ## Cheat sheet
 | Command / term | What it does |

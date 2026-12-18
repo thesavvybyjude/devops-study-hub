@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Case study: URL shortener</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A URL shortener is a giant, fast dictionary.</p></div>
 <div class="lead"><p>This is a giant, fast dictionary: short code in, long URL out. It is read about 100 times for each write, so the design is about cheap reads and unique codes. Assume 100 million new links a month and a 100 to 1 read ratio. Writes are about 40 per second, reads about 4,000 per second with peaks several times higher, and five years of rows is about 6 billion, or about 3 TB at 500 bytes each.</p>
 <p>Generating the code is the heart of it. Hashing the URL and truncating can collide. Random codes need a collision check. A counter turned into <strong>base62</strong> (digits 0 to 9, letters a to z and A to Z) never collides: seven characters give 62 to the power 7, about 3.5 trillion codes. The remaining problem is who hands out the counter. The answer is <strong>range allocation</strong>: each app server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory.</p>
-<p>Use a 302 (temporary) redirect, not a 301, so every click still reaches you and can be counted. Redirects go cache first, database on a miss.</p></div>
+<p>Use a 302 (temporary) redirect, not a 301, so every click still reaches you and can be counted. Redirects go cache first, database on a miss.</p>
+<!-- simple: A URL shortener is a giant, fast dictionary. -->
+<!-- deep: Key generation, redirects and scaling reads. --></div>
 <p>A URL shortener is a very large, very fast dictionary: short code in, long URL out. Think of a coat check. You hand over a coat and get a small ticket, and anyone with the ticket gets the coat back. The design is about two things: cheap reads, because people click far more than they create, and codes that never repeat.</p>
 <p>The numbers make it concrete. With 100 million new links a month and 100 reads per write, writes are about 40 per second and reads about 4,000 per second, and five years of data is roughly 6 billion rows, about 3 TB. The reads dominate, so a cache goes in front of the database.</p>
 <p>The deep dive is the code. Hashing the URL and cutting it short can collide. A random code needs a collision check. A counter turned into <strong>base62</strong> cannot collide: seven characters give 62^7, about 3.5 trillion codes. The counter must work across many servers, so each server asks an allocator for a block of, say, 1,000 numbers and hands them out from memory. A crash wastes a few numbers, which does not matter.</p>
@@ -63,6 +66,7 @@
 </tbody>
 </table>
 <p>Use a 302 redirect so every click still reaches your service and can be counted.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Key generation, redirects and scaling reads.</p></div>
 <p class="flow"><b>The animation shows:</b> Client → App server → ID allocator → Postgres → Redis. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Encode short codes in base62</h3><p>Base62 counts with 62 digits so a big number becomes a short string. The counter never repeats, so codes never collide.</p>
@@ -88,6 +92,16 @@ assert encode(0) == &quot;0&quot; and encode(61) == &quot;Z&quot; and encode(62)
 assert decode(encode(10**12)) == 10**12
 print(encode(125_000_000))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Encode short codes in base62? <details><summary>Check your prediction</summary>Base62 counts with 62 digits so a big number becomes a short string. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
+2. Read: <code>return ALPHABET[0]</code>
+3. Read: <code>n, rem = divmod(n, 62)    # peel off one base-62 digit at a time</code>
+4. Read: <code>out.append(ALPHABET[rem])</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return ___[0]
+</code></pre>
+<details><summary>Check the blanks</summary><code>ALPHABET</code></details>
 <h2>Try it</h2><p>Encode the numbers 0, 61, 62 and 125 with the base62 script and compare with the asserts. You know it worked when the script runs without an assertion error.</p>
 <h2>Exercise</h2><p>What is the base62 code for the number 62? Write the two characters.</p><pre tabindex="0"><code>encode(62) == &quot;___&quot;</code></pre><p class="hint">Hint: 62 is one group of sixty-two and zero ones.</p>
 <p class="cta"><a class="btn" href="../../#system-design/url-shortener">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

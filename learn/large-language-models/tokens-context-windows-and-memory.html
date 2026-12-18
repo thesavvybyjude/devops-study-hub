@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Tokens, context windows and memory</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Everything is measured in tokens, and the context window is working memory.</p></div>
 <div class="lead"><p>Everything is measured in <strong>tokens</strong>, as seen in module 56. The <strong>context window</strong> is the maximum number of tokens (prompt plus output) the model can handle at once; sizes now range from a few thousand to over a million tokens depending on the model. Bigger is not automatically better. Cost and latency grow with the tokens you send, the <strong>KV cache</strong> grows linearly with length, attention work grows faster, and many models use long context less reliably than short: information in the middle of a very long prompt is often used less than information at the start or end (the "lost in the middle" effect), and quality can drop on tasks that need many facts from far apart.</p>
 <p>Manage context deliberately. Put the instructions and the question where the model attends well, include only what is needed, <strong>summarise or retrieve</strong> instead of pasting everything (module 59), keep a rolling summary in chat applications, count tokens before sending and leave room for the answer. <strong>Prompt caching</strong> offered by many providers makes repeated long prefixes cheaper and faster, so put stable content first. Remember that a model has no memory between calls except what you send: "memory" features are your application storing and re-inserting text. Treat all text placed in context as visible to the model and potentially leaked in its output.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Instructions and question:doc|Relevant context only:box|Count tokens:chart|Reserve output space:check -->
 <!-- say: Write clear instructions and the question. | Add only the context that is needed. | Count tokens and leave room for the answer. -->
 <!-- ex: 2 -->
-<!-- q: What is the name of the limit on total tokens (prompt plus output) in one request? | model_info['___'] = 128000  # total tokens per request | context_window | It limits how much text the model can see at once. --></div>
+<!-- q: What is the name of the limit on total tokens (prompt plus output) in one request? | model_info['___'] = 128000  # total tokens per request | context_window | It limits how much text the model can see at once. -->
+
+<!-- simple: Everything is measured in tokens, and the context window is working memory. -->
+<!-- deep: Token limits, truncation and cost. --></div>
 <p>Everything is measured in <strong>tokens</strong>, as seen in module 56. The <strong>context window</strong> is the maximum number of tokens (prompt plus output) the model can handle at once; sizes now range from a few thousand to over a million tokens depending on the model. Bigger is not automatically better. Cost and latency grow with the tokens you send, the <strong>KV cache</strong> grows linearly with length, attention work grows faster, and many models use long context less reliably than short: information in the middle of a very long prompt is often used less than information at the start or end (the "lost in the middle" effect), and quality can drop on tasks that need many facts from far apart.</p>
 <p>Manage context deliberately. Put the instructions and the question where the model attends well, include only what is needed, <strong>summarise or retrieve</strong> instead of pasting everything (module 59), keep a rolling summary in chat applications, count tokens before sending and leave room for the answer. <strong>Prompt caching</strong> offered by many providers makes repeated long prefixes cheaper and faster, so put stable content first. Remember that a model has no memory between calls except what you send: "memory" features are your application storing and re-inserting text. Treat all text placed in context as visible to the model and potentially leaked in its output.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Token limits, truncation and cost.</p></div>
 <p class="flow"><b>The animation shows:</b> Instructions and question → Relevant context only → Count tokens → Reserve output space. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Estimate cost and context before you call</h3><p>Prices are placeholders; read your provider's current price page.</p>
@@ -64,6 +69,16 @@ assert prompt_tokens + max_out &lt;= CONTEXT_LIMIT, &quot;does not fit: summaris
 per_call = estimate_cost(prompt_tokens, max_out, PRICE_IN, PRICE_OUT)
 print(f&quot;{prompt_tokens} input tokens, about ${per_call:.4f} per call, ${per_call * 10_000:,.0f} for 10,000 calls&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Estimate cost and context before you call? <details><summary>Check your prediction</summary>Prices are placeholders; read your provider&#x27;s current price page. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>return input_tokens / 1e6 * price_in_per_m + output_tokens / 1e6 * ...</code>
+2. Read: <code>PRICE_IN, PRICE_OUT = 1.0, 4.0          # dollars per million token...</code>
+3. Read: <code>CONTEXT_LIMIT = 128_000                  # set from the model card</code>
+4. Read: <code>def rough_tokens(text):                  # about 4 characters per t...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">return ___ / 1e6 * price_in_per_m + output_tokens / 1e6 * price_out_per_m
+</code></pre>
+<details><summary>Check the blanks</summary><code>input_tokens</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What is the name of the limit on total tokens (prompt plus output) in one request?</p><pre tabindex="0"><code>model_info[&#x27;___&#x27;] = 128000  # total tokens per request</code></pre><p class="hint">Hint: It limits how much text the model can see at once.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/tokens-context-windows-and-memory">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

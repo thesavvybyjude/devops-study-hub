@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Interview Prep</a></nav>
 <article><h1>Preparing without burning out: drill, do not cram</h1>
 <p class="meta">Module 44 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Memory is built by retrieval, not rereading. Turn the question banks into flashcards, answer them out loud with a timer, and review failed cards on a spaced schedule (1 day, 3 days, 7 days, 21 days). Mix topics instead of blocking one tool at a time, because interviews are mixed. Two weeks of 45 minutes a day beats one all-night session. Practise out loud: answers that feel perfect in your head often fall apart when spoken.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>Memory is built by retrieval, not rereading.</p></div>
+<div class="lead"><p>Memory is built by retrieval, not rereading. Turn the question banks into flashcards, answer them out loud with a timer, and review failed cards on a spaced schedule (1 day, 3 days, 7 days, 21 days). Mix topics instead of blocking one tool at a time, because interviews are mixed. Two weeks of 45 minutes a day beats one all-night session. Practise out loud: answers that feel perfect in your head often fall apart when spoken.</p>
+<!-- simple: Memory is built by retrieval, not rereading. -->
+<!-- deep: Drill with questions, spaced over days. --></div>
 <p>A gym works the same way: a few sessions each week beat one huge session on Sunday. Memory is built by retrieval, not by rereading. Rereading feels productive, but it fades quickly.</p>
 <p>Turn the question banks into flashcards and answer them out loud with a timer. When you miss a card, review it again on a spaced schedule: 1 day, 3 days, 7 days, then 21 days. Cards you get right climb to a longer gap, and cards you miss drop back to the start.</p>
 <p>Mix topics instead of blocking one tool at a time. Interviews are mixed, and shuffling Linux, Git, Kubernetes and security in one session trains you to switch quickly. Two weeks of 45 minutes a day beats one all-night session.</p>
 <p>Practise out loud. Answers that feel perfect in your head often fall apart when spoken, and only speaking shows you that.</p>
 <p>The lesson gives you three tools: a script that builds cards.json from the Q and A pairs in the lessons, drill.py that serves 15 due cards per session, and a 90-second timer that enforces the answer limit. A cron line can remind you daily.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drill with questions, spaced over days.</p></div>
 <p class="flow"><b>The animation shows:</b> cards.json → You, out loud → Got it? → Next box → Box 0. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Flashcard drill runner with spaced review</h3><p>Turn any lesson's Interview questions into a local drill. Cards live in a JSON file; wrong answers come back sooner.</p>
@@ -60,6 +64,16 @@ for c in due[:15]:                          # 15 cards per session keeps it sust
 path.write_text(json.dumps(cards, indent=2))
 print(&quot;\nDone. Cards left due now:&quot;, len([c for c in cards if c[&quot;due&quot;] &lt;= time.time()]))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Flashcard drill runner with spaced review? <details><summary>Check your prediction</summary>Turn any lesson&#x27;s Interview questions into a local drill. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import json, sys, random, time, pathlib</code>
+2. Read: <code>path = pathlib.Path(sys.argv[1])</code>
+3. Read: <code>cards = json.loads(path.read_text())        # [{&quot;q&quot;: &quot;...&quot;, &quot;a&quot;: &quot;....</code>
+4. Read: <code>gaps = [1, 3, 7, 21]                        # days between reviews ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, sys, random, time, pathlib
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>Extract Q and A pairs from the lessons into cards</h3><p>Build the card file from the lesson markdown so your bank grows when the lessons do.</p>
 <pre tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
 # builds cards.json from every &quot;**Q:** ... **A:** ...&quot; pair under /home/claude/lessons (adjust the path)
@@ -73,6 +87,16 @@ json.dump(cards, open(&quot;cards.json&quot;, &quot;w&quot;), indent=2)
 print(len(cards), &quot;cards&quot;)
 PY
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Extract Q and A pairs from the lessons into cards? <details><summary>Check your prediction</summary>Build the card file from the lesson markdown so your bank grows when the lessons do. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>python3 - &lt;&lt;&#x27;PY&#x27;</code>
+2. Read: <code>import re, json, glob</code>
+3. Read: <code>cards = []</code>
+4. Read: <code>text = open(f, encoding=&quot;utf-8&quot;).read()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">import re, ___, glob
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>Schedule a daily 20-minute drill and a mock-interview timer</h3><p>A reminder you cannot ignore beats good intentions. The timer enforces the 90-second answer limit.</p>
 <pre tabindex="0"><code class="language-bash"># remind yourself every weekday at 19:00 (edit with: crontab -e)
 # 0 19 * * 1-5 notify-send &quot;Interview drill&quot; &quot;20 minutes: python3 ~/prep/drill.py ~/prep/cards.json&quot;
@@ -81,6 +105,16 @@ PY
 timer() { s=${1:-90}; for ((i=s;i&gt;0;i--)); do printf &quot;\r%3ds &quot; &quot;$i&quot;; sleep 1; done; printf &quot;\a\nTime\n&quot;; }
 timer 90
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Schedule a daily 20-minute drill and a mock-interview timer? <details><summary>Check your prediction</summary>A reminder you cannot ignore beats good intentions. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>timer() { s=${1:-90}; for ((i=s;i&gt;0;i--)); do printf &quot;\r%3ds &quot; &quot;$i&quot;...</code>
+2. Compare the result with what the lesson says to expect.
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Schedule a daily 20-minute drill and a mock-interview timer&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Create a cards.json with three cards by hand, then run python3 drill.py cards.json. It worked if only due cards appear, and running it again at once shows fewer cards.</p>
 <h2>Exercise</h2><p>Fill in the missing review gap, in days, for the spaced schedule.</p><pre tabindex="0"><code>gaps = [1, 3, ___, 21]</code></pre><p class="hint">Hint: It is one week.</p>
 <p class="cta"><a class="btn" href="../../#interview/drill-not-cram">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

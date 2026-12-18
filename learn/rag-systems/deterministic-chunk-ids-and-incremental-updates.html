@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">59. AI Stage 10: RAG Systems (Chunking, Hybrid Search, ANN Indexes, Reranking, Evaluation)</a></nav>
 <article><h1>Deterministic chunk ids and incremental updates</h1>
 <p class="meta">Module 59 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Do not re-embed everything on each change.</p></div>
 <div class="lead"><p>Re-embedding a whole knowledge base every night is slow and expensive, and deleting and rebuilding the index leaves it empty for a while. The fix is to give every chunk a <strong>deterministic id</strong> built from what identifies it: the document, the chunk position (or better, a hash of the chunk's text) and the embedding model version. Run the ingestion again and the same input produces the same ids, so you can compare the ids you have with the ids you now want.</p>
 <p>The sync is then a set difference. Ids present now but not in the index are <strong>added</strong>; ids in the index but no longer wanted are <strong>removed</strong>; the rest are untouched. In the example, the first run adds 3 chunks, an unchanged second run does nothing, one edited chunk adds 1 and removes 1, one deleted chunk removes 1, and changing the embedding model changes the version inside every id so all chunks are re-embedded and the old ones are removed. Because the ids are deterministic, running the job twice is safe, which makes retries and scheduled runs boring in the best way. Keep the source text so you can always rebuild.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Documents:doc|Split into chunks:box|Build deterministic ids:gear|Diff against the index:chart|Add and remove only the difference:check -->
 <!-- say: Every chunk gets an id built from its content and model version. | The new ids are compared with the stored ids. | Only the difference is embedded or removed. | Running the job twice is safe. -->
 <!-- ex: 12 -->
-<!-- q: What do you compute between the wanted ids and the stored ids to find what to add? | to_add = wanted ___ stored | - | A set difference. --></div>
+<!-- q: What do you compute between the wanted ids and the stored ids to find what to add? | to_add = wanted ___ stored | - | A set difference. -->
+
+<!-- simple: Do not re-embed everything on each change. -->
+<!-- deep: Deterministic chunk IDs and incremental updates. --></div>
 <p>Re-embedding a whole knowledge base every night is slow and expensive, and deleting and rebuilding the index leaves it empty for a while. The fix is to give every chunk a <strong>deterministic id</strong> built from what identifies it: the document, the chunk position (or better, a hash of the chunk's text) and the embedding model version. Run the ingestion again and the same input produces the same ids, so you can compare the ids you have with the ids you now want.</p>
 <p>The sync is then a set difference. Ids present now but not in the index are <strong>added</strong>; ids in the index but no longer wanted are <strong>removed</strong>; the rest are untouched. In the example, the first run adds 3 chunks, an unchanged second run does nothing, one edited chunk adds 1 and removes 1, one deleted chunk removes 1, and changing the embedding model changes the version inside every id so all chunks are re-embedded and the old ones are removed. Because the ids are deterministic, running the job twice is safe, which makes retries and scheduled runs boring in the best way. Keep the source text so you can always rebuild.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Deterministic chunk IDs and incremental updates.</p></div>
 <p class="flow"><b>The animation shows:</b> Documents → Split into chunks → Build deterministic ids → Diff against the index → Add and remove only the difference. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Deterministic chunk ids and an incremental index sync</h3><p>Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Save it as <code>chunk_ids.py</code>.</p>
@@ -78,6 +83,16 @@ assert sorted(t for _, t in ix.store.values()) == sorted(doc[:2])
 print(&quot;new embedding model:&quot;, ix.ingest(&quot;handbook&quot;, doc[:2], model=&quot;embed-v2&quot;), &quot;-&gt; every chunk re-embedded, old ones removed&quot;)
 assert ix.embed_calls == 6 and len(ix.store) == 2
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Deterministic chunk ids and an incremental index sync? <details><summary>Check your prediction</summary>Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Deterministic chunk ids make ingestion idempotent: re-running ad...</code>
+2. Read: <code>an edit replaces only the changed chunk, and removed text is delete...</code>
+3. Read: <code>import hashlib</code>
+4. Read: <code>return hashlib.sha256(f&quot;{model}|{doc_id}|{text}&quot;.encode()).hexdiges...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Deterministic ___ ids make ingestion idempotent: re-running adds nothing,
+</code></pre>
+<details><summary>Check the blanks</summary><code>chunk</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you compute between the wanted ids and the stored ids to find what to add?</p><pre tabindex="0"><code>to_add = wanted ___ stored</code></pre><p class="hint">Hint: A set difference.</p>
 <p class="cta"><a class="btn" href="../../#rag-systems/deterministic-chunk-ids-and-incremental-updates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

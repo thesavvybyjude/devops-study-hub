@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>Agentic remediation: open a PR and wait</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An agent may open a PR but must not merge it.</p></div>
 <div class="lead"><p>An agent can read a finding, edit a dependency file, run tests and open a pull request. That is <strong>agentic remediation</strong>. It is safe only when the agent cannot finish the job alone.</p>
-<p>The pattern: the agent works on its own branch with a token that can push branches and open <strong>draft</strong> pull requests, nothing more. It cannot merge, cannot touch protected branches, cannot read production secrets. CI runs the full test and scan suite on the PR. A human reviews the diff, reads the test results and approves. Branch protection (required reviews, required status checks) enforces this in the platform, so it does not depend on the agent behaving. Never auto-merge a security fix: a fix that breaks authentication or hides a finding is still a "green" change to a bot.</p></div>
+<p>The pattern: the agent works on its own branch with a token that can push branches and open <strong>draft</strong> pull requests, nothing more. It cannot merge, cannot touch protected branches, cannot read production secrets. CI runs the full test and scan suite on the PR. A human reviews the diff, reads the test results and approves. Branch protection (required reviews, required status checks) enforces this in the platform, so it does not depend on the agent behaving. Never auto-merge a security fix: a fix that breaks authentication or hides a finding is still a "green" change to a bot.</p>
+<!-- simple: An agent may open a PR but must not merge it. -->
+<!-- deep: Branch, change, run tests, open PR, wait for review. --></div>
 <p>Imagine a new mechanic who is allowed to prepare repairs on a separate workbench but cannot hand the keys back to the customer. A person inspects the work and signs it off. That is agentic remediation done safely.</p>
 <p>An agent can read a finding, edit a dependency file, run the tests and open a pull request. That is useful because bumping a vulnerable package is routine work. The risk is that the agent has the same permissions as its token, so you choose the token carefully.</p>
 <p>Give the agent an identity that can push to its own branch and open a draft pull request. It cannot merge, cannot push to the main branch and cannot read production secrets. The pipeline then runs the full tests and scans on the pull request, exactly as it would for a human's change.</p>
 <p>Branch protection enforces the rest. Require at least one human review and require passing status checks. These rules live in the platform, so they hold even if the agent misbehaves.</p>
 <p>Never auto-merge a security fix. A change can pass tests and still break login, hide a finding or add a new weakness. A person reads the diff, checks the evidence and approves.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Branch, change, run tests, open PR, wait for review.</p></div>
 <p class="flow"><b>The animation shows:</b> Finding → Agent → Fix branch → CI checks → Reviewer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Let an agent propose a fix, never merge it</h3><p>The agent identity can push a branch and open a draft PR. Merging stays human.</p>
@@ -49,6 +53,16 @@ gh pr create --draft \
   --body &quot;Proposed by agent. Evidence: triage.json row CVE-2024-0001. Needs human review.&quot;
 # there is deliberately no 'gh pr merge' step; branch protection also blocks it without review
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Let an agent propose a fix, never merge it? <details><summary>Check your prediction</summary>The agent identity can push a branch and open a draft PR. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>git switch -c fix/bump-libexample          # agent works on its own...</code>
+2. Read: <code>git add -A &amp;&amp; git commit -m &quot;Bump libexample to 1.1 (fixes CVE-2024...</code>
+3. Read: <code>git push -u origin fix/bump-libexample</code>
+4. Read: <code>gh pr create --draft</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git switch -c fix/bump-libexample          # ___ works on its own branch
+</code></pre>
+<details><summary>Check the blanks</summary><code>agent</code></details>
 <h2>Try it</h2><p>Create a branch, change one line, and open a draft pull request with the gh CLI. It worked if the PR shows the Draft label and cannot be merged.</p>
 <h2>Exercise</h2><p>Open a pull request that is marked as not ready to merge.</p><pre tabindex="0"><code>gh pr create ___ --title &quot;Security: bump libexample&quot;</code></pre><p class="hint">Hint: It is a one-word flag meaning work in progress.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/agent-fixes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

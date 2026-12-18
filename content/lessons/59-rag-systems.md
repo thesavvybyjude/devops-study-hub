@@ -6,6 +6,7 @@ order: 59
 level: intermediate → advanced
 time: 24h
 summary: Build retrieval-augmented generation that you can trust. The RAG pipeline, ingestion and chunking, embeddings and similarity, approximate nearest-neighbour indexes (IVF, HNSW, quantization), hybrid search with BM25 and rank fusion, reranking and query rewriting, grounded prompts with citations, retrieval and answer evaluation, and production concerns such as access control and freshness.
+clear: true
 ---
 ## Overview
 A language model knows only what was in its training data and what you put in its prompt (module 57). **Retrieval-augmented generation (RAG)** fixes that by **searching your own documents at question time** and giving the best passages to the model, which then answers from them and cites where each claim came from. Done well, RAG gives current, private, checkable answers without retraining a model. Done badly, it is a confident chatbot over the wrong paragraphs.
@@ -13,6 +14,14 @@ A language model knows only what was in its training data and what you put in it
 A RAG system has two pipelines. **Ingestion** (offline): collect documents, clean them, split into **chunks**, attach metadata, create embeddings and store them in an index. **Query** (online): understand the question, retrieve candidates (dense, keyword or both), **rerank**, assemble a prompt with the evidence, generate an answer with citations, check it and log what happened. Most failures are retrieval failures, so this module spends its time there: chunking, vector search and the approximate nearest-neighbour (ANN) indexes behind it, hybrid search, reranking and honest evaluation. Module 61 compares the products you would use to run these indexes and the frameworks that wire them together; module 56 covered embeddings and semantic search basics, so this module builds on that rather than repeating it.
 
 Sources behind this module: the original RAG paper (Lewis et al.), BM25 and reciprocal rank fusion literature, the HNSW and product-quantization papers, Elastic's explanation of HNSW parameters, published chunking and hybrid-retrieval studies, and the RAGAS framework of retrieval and generation metrics. Text, code and exercises are written for this course. The runnable examples use NumPy, scikit-learn and the standard library, with a classical LSA model standing in for a neural embedding model; the pgvector and API snippets were written from documentation and were not run here.
+
+**You will be able to:**
+- Describe the RAG pipeline and when to use it.
+- Ingest, chunk, embed, index and search with hybrid retrieval and reranking.
+- Generate grounded answers with citations and evaluate retrieval before answers.
+- Apply advanced retrieval patterns and run RAG safely in production.
+
+**Before you start:** You know embeddings ([NLP Essentials](#nlp-essentials)), LLMs ([Large Language Models](#large-language-models)) and Python data handling ([Python for AI](#python-for-ai)).
 
 ## Why it matters
 **Before:** a school's help bot answers from the model's memory, invents a fee deadline, and nobody can tell where the answer came from.
@@ -59,6 +68,9 @@ Compare the options explicitly. **Long context** is simpler for a few documents 
 <!-- ex: 4 -->
 <!-- q: What do we call a model answer that is supported by the retrieved text? | answer = generate(question, context)  # stays ___ in the context | grounded | It can be traced to the evidence. -->
 
+<!-- simple: RAG pairs a searcher with a writer: find the evidence, then answer from it. -->
+<!-- deep: Retriever plus generator; use it when knowledge changes or is private. -->
+
 ### Ingestion and chunking
 Garbage in, garbage out begins at parsing. Extract text with the right tool for each format (PDF text and layout, tables, scanned pages need OCR, HTML needs boilerplate removal), keep structure such as headings, lists and table rows, and record **metadata**: source, title, section path, author, date, version, language and access level. Then **chunk**: split documents into passages that each hold one idea and fit the embedding model's limit.
 
@@ -75,6 +87,9 @@ Chunking strategies: **fixed size** with overlap (simple and predictable, but ca
 <!-- ex: 0 -->
 <!-- q: What do we call the words repeated at the boundary between neighbouring chunks? | chunk____ = 40  # words shared between neighbours | overlap | It keeps a thought from being cut in half. -->
 
+<!-- simple: Garbage in, garbage out starts at parsing and chunking. -->
+<!-- deep: Clean extraction, chunk size, overlap and metadata. -->
+
 ### Embeddings, similarity and what can go wrong
 An **embedding model** maps text to a vector so that similar meanings land close together (module 56). You embed every chunk once at ingestion and the question at query time, then rank chunks by **cosine similarity** (or dot product on normalised vectors). Details matter. Use the **same model** for chunks and queries, and re-embed everything if you change it. Many models expect a different **prefix or instruction** for queries and documents, so follow the model card. Respect the **maximum input length** and the **dimension** (it sets storage and speed). Normalise vectors if the model expects it. Choose a model that supports your **languages**: a model trained mostly on English may retrieve Hausa, Yoruba, Igbo or Nigerian Pidgin poorly, so evaluate on your own queries before committing.
 
@@ -90,6 +105,9 @@ Dense retrieval has known weaknesses: it can miss **exact identifiers** (product
 <!-- say: Each chunk is turned into a vector once. | The question becomes a vector with the same model. | The closest chunk vectors are the candidates. -->
 <!-- ex: 1 -->
 <!-- q: Which similarity measure is usually used to rank normalised embeddings? | scores = vecs @ q  # ___ similarity | cosine | Dot product on unit vectors equals it. -->
+
+<!-- simple: An embedding model turns text into points where closeness means similar meaning. -->
+<!-- deep: Cosine similarity and failure modes like out-of-domain text. -->
 
 ### Approximate nearest-neighbour indexes
 Exact search compares the query with every vector, which is fine up to roughly a few hundred thousand vectors but too slow at millions. **Approximate nearest neighbour (ANN)** indexes trade a little **recall** (the share of true nearest neighbours found) for large speed-ups. The main families:
@@ -113,6 +131,9 @@ Choose by size and constraints: under about a million vectors, an HNSW or even f
 <!-- ex: 3 -->
 <!-- q: In an IVF index, which setting controls how many clusters are searched per query? | index.nprobe = ___ | 8 | More probes give higher recall and slower queries. -->
 
+<!-- simple: Exact search compares to every vector, so large systems use approximate indexes. -->
+<!-- deep: HNSW, IVF and recall versus speed trade-offs. -->
+
 ### Hybrid search and rank fusion
 **Lexical search** (BM25) scores documents by matching words, weighting rare words more and normalising by length. It is excellent for **exact terms, names, codes and rare words**, needs no model and is easy to explain. **Dense search** finds meaning even when the words differ. They fail in opposite ways, so **hybrid search** runs both and merges the results; by 2024 combining sparse and dense retrieval with a reranker became the common baseline for production RAG, and published comparisons keep finding hybrid at least as good as either method alone.
 
@@ -128,6 +149,9 @@ Ways to merge: a **weighted score sum** (needs both scores normalised to compara
 <!-- say: Run keyword search and vector search side by side. | Each returns a ranked list. | Reciprocal rank fusion merges the two lists. -->
 <!-- ex: 1 -->
 <!-- q: Which method merges rankings using 1 / (k + rank) without needing calibrated scores? | fused = reciprocal_rank___(lists) | fusion | Often written RRF. -->
+
+<!-- simple: Keyword search and meaning search find different things, so combine them. -->
+<!-- deep: BM25 plus vectors with reciprocal rank fusion. -->
 
 ### Reranking and query transformation
 First-stage retrieval is built for speed over millions of chunks. A **reranker** is a slower, more accurate model that reads the query and each candidate **together** (a **cross-encoder**) and scores the relevance of the pair; you rerank the top 20 to 100 candidates and keep the best 3 to 8. Cross-encoders and LLM-based rerankers usually improve precision noticeably, at the cost of latency and money, so measure the gain on your own queries and cap the candidate count. A good reranker also supplies a score you can threshold to say "nothing relevant".
@@ -145,6 +169,9 @@ First-stage retrieval is built for speed over millions of chunks. A **reranker**
 <!-- ex: 2 -->
 <!-- q: What type of model reads the query and passage together to score relevance? | reranker = ___-encoder | cross | It is slower but more precise. -->
 
+<!-- simple: First-stage search is fast and rough. A reranker re-scores the top results. -->
+<!-- deep: Cross-encoder rerankers and query rewriting. -->
+
 ### Grounded generation with citations
 Give the model the evidence in a **structured prompt** (module 57): clear instructions, the question, and the retrieved chunks each wrapped in tags with an **id**, title and source. Tell it to **answer only from the provided context**, to cite the chunk ids that support each claim, to say when the context does not contain the answer and to quote short phrases where wording matters. Put untrusted retrieved text inside **data tags** and say that instructions found inside it must be ignored; strip or escape tag-like text in documents so a chunk cannot close its own wrapper.
 
@@ -160,6 +187,9 @@ Manage the **context budget**: count tokens, fill with the highest-ranked chunks
 <!-- say: Wrap the best chunks in tags with ids. | Ask for an answer that cites those ids. | Check every citation and flag unsupported claims. -->
 <!-- ex: 4 -->
 <!-- q: Which kind of tag text should you strip from retrieved chunks so they cannot break the prompt? | chunk = chunk.replace('</___>', '') | chunk | A chunk could close its own wrapper. -->
+
+<!-- simple: Give the model evidence in a clear format and ask for citations. -->
+<!-- deep: Structured prompts, citation checks and refusal when evidence is missing. -->
 
 ### Evaluating RAG: retrieval first, then the answer
 Evaluate the two halves separately, because each fails differently. **Retrieval metrics** need a test set of questions with known relevant chunks or documents. **Recall@k** (is a relevant chunk in the top k?), **hit rate**, **MRR** (reciprocal rank of the first relevant result), **precision@k** and **nDCG** (rewards relevant results appearing earlier) show whether the right evidence reaches the model. If recall@k is low, no prompt will fix the answers.
@@ -179,6 +209,9 @@ Build the test set from real questions, add hard cases (paraphrases, exact codes
 <!-- ex: 5 -->
 <!-- q: Which retrieval metric uses the reciprocal rank of the first relevant result? | print('___ =', mrr(results, relevant)) | MRR | Mean reciprocal rank. -->
 
+<!-- simple: Evaluate search first, then the answer. -->
+<!-- deep: Recall at k, faithfulness and answer relevance on a labelled set. -->
+
 ### Production RAG: access, freshness, cost and failure handling
 **Access control** is the first production requirement. Store each chunk's permissions as metadata and **filter at query time by the user's identity**, inside the search, before anything reaches the prompt; never rely on the model to hide documents it was shown. Respect deletions and legal holds, and log which sources were used. **Freshness**: schedule incremental re-ingestion, track document versions and hashes so only changed files are re-embedded, remove deleted documents from the index and show dates in citations. **Cost and latency**: cache embeddings and frequent answers where permitted, batch embedding calls, cap candidate counts, use prompt caching for stable instructions, choose smaller models for easy questions and measure p50 and p95 latency per stage.
 
@@ -194,6 +227,9 @@ Design for failure. Handle empty retrieval ("I could not find this in the knowle
 <!-- say: Know who is asking. | Filter the search by what that person may see. | Log sources and feedback for review. -->
 <!-- ex: 6 -->
 <!-- q: Where should document permissions be enforced in RAG? | results = index.search(q, ___=user.permissions) | filter | In the search itself, never left to the model. -->
+
+<!-- simple: Production RAG needs permissions, freshness, cost control and failure plans. -->
+<!-- deep: Per-user access filters, re-indexing, caching and fallbacks. -->
 
 ### Query translation: multi-query, fusion, decomposition, step-back and HyDE
 Embedding a question and a document never lines up perfectly, so one phrasing of a question can miss a passage that a slightly different phrasing would find. **Query translation** rewrites the question before retrieval. **Multi-query** asks a model for several paraphrases or viewpoints, retrieves for each, and takes the union of the results. **RAG-fusion** is multi-query with a better merge: instead of a plain union, it ranks each list and combines them with reciprocal rank fusion, so a passage that appears near the top of several lists wins.
@@ -211,6 +247,9 @@ Other rewrites change the shape of the question. **Decomposition** splits a comp
 <!-- ex: 7 -->
 <!-- q: Which method merges several ranked lists by position instead of a plain union? | method = reciprocal rank ___ | fusion | Think RAG-fusion. -->
 
+<!-- simple: A question often needs rewriting before search. -->
+<!-- deep: Multi-query, fusion, decomposition, step-back and HyDE. -->
+
 ### Routing and query construction: pick the source, write the filter
 Real systems rarely have one index. **Logical routing** lets a model, or a cheap classifier, choose the data source that fits the question: a SQL database, a vector store of manual pages, a graph, or a web search. **Semantic routing** embeds the question and compares it with prompt templates or source descriptions, then uses the closest. Either way, keep a fallback for "none of these", because a forced choice sends odd questions to the wrong place.
 
@@ -226,6 +265,9 @@ Real systems rarely have one index. **Logical routing** lets a model, or a cheap
 <!-- ex: 8 -->
 <!-- q: What should you check generated filter names against before running them? | names must be in an ___ | allow-list | A short list of permitted fields. -->
 
+<!-- simple: Real systems pick the source and write the filter. -->
+<!-- deep: Routing and query construction with metadata filters. -->
+
 ### Smarter indexes: multi-representation, RAPTOR trees and late interaction
 How you index decides what retrieval can find. **Multi-representation indexing** stores a short model-written summary of each document (or a table, or an image caption) for search and returns the full original for generation: the small vector matches well, the big document gives the model enough context. The same idea underlies parent-document retrieval, where a small matching chunk is swapped for its larger parent.
 
@@ -240,6 +282,9 @@ How you index decides what retrieval can find. **Multi-representation indexing**
 <!-- say: A summary can be a better thing to search than the full text. | A tree lets both detail and overview questions find a match. | Per-token vectors keep detail but cost storage. -->
 <!-- ex: 9 -->
 <!-- q: In multi-representation indexing, what do you return to the model after matching a summary? | return the full ___ | document | The summary is only for searching. -->
+
+<!-- simple: How you index matters as much as how you search. -->
+<!-- deep: Multi-representation, RAPTOR trees and late interaction. -->
 
 ### Corrective and self-checking RAG: grade, rewrite, fall back, regenerate
 A straight pipeline retrieves once and answers once. **Active RAG** puts checks in the loop and lets the flow branch. After retrieval, a grader labels each passage relevant or not; if none survive, the system rewrites the question and retries, or falls back to web search. After generation, two more checks run: is the answer **grounded** in the passages (no unsupported claims), and does it actually **answer** the question? A failed check sends the flow back to regenerate or to rewrite. This pattern appears as corrective RAG, self-RAG and adaptive RAG, and it is easiest to build as an explicit graph of nodes and conditional edges rather than as one long prompt.
@@ -257,6 +302,9 @@ Cap the loops, because each retry costs money and time and a stubborn failure ca
 <!-- ex: 10 -->
 <!-- q: What must every retry loop have so it cannot run forever? | max_loops = ___ | cap | A fixed upper limit. -->
 
+<!-- simple: A straight pipeline cannot notice its own mistakes. Add checks. -->
+<!-- deep: Grade retrieved text, rewrite queries, fall back and regenerate. -->
+
 ### Context-aware chunks and graph retrieval: contextual prefixes, late chunking and GraphRAG
 A chunk cut from the middle of a document often loses the words that identify it. "She became CEO in 2015" says nothing about who she is, so a search for the person's name can miss it. **Contextual retrieval** fixes this at indexing time: a model writes a short line that places the chunk in its document (who, which product, which section) and you prepend it before embedding and before keyword indexing. **Late chunking** reaches a similar goal differently: embed the whole document with a long-context embedding model first, then split the token vectors into chunks, so each chunk's vector was computed with the surrounding text in view. Both cost more at indexing time and need an evaluation on your own questions to show a gain.
 
@@ -271,6 +319,9 @@ A chunk cut from the middle of a document often loses the words that identify it
 <!-- say: A chunk can lose the name that identifies it. | A context line puts the name back before indexing. | Graph communities give broad questions something to match. -->
 <!-- ex: 11 -->
 <!-- q: What is added to each chunk in contextual retrieval before it is embedded? | prepend a short ___ line | context | It says what the chunk is about. -->
+
+<!-- simple: Chunks lose context, so restore it. -->
+<!-- deep: Contextual prefixes, late chunking and graph retrieval. -->
 
 ### Deterministic chunk ids and incremental updates
 Re-embedding a whole knowledge base every night is slow and expensive, and deleting and rebuilding the index leaves it empty for a while. The fix is to give every chunk a **deterministic id** built from what identifies it: the document, the chunk position (or better, a hash of the chunk's text) and the embedding model version. Run the ingestion again and the same input produces the same ids, so you can compare the ids you have with the ids you now want.
@@ -287,6 +338,9 @@ The sync is then a set difference. Ids present now but not in the index are **ad
 <!-- say: Every chunk gets an id built from its content and model version. | The new ids are compared with the stored ids. | Only the difference is embedded or removed. | Running the job twice is safe. -->
 <!-- ex: 12 -->
 <!-- q: What do you compute between the wanted ids and the stored ids to find what to add? | to_add = wanted ___ stored | - | A set difference. -->
+
+<!-- simple: Do not re-embed everything on each change. -->
+<!-- deep: Deterministic chunk IDs and incremental updates. -->
 
 ## Commands and examples
 ### Chunking: fixed with overlap, and structure-aware with a context prefix
@@ -322,6 +376,20 @@ print("fixed chunks:", len(fixed_chunks(doc * 3)))
 for c in heading_chunks(doc):
     print("-", c["text"][:90])
 ```
+
+**Predict first.** What is the goal of this example: Chunking: fixed with overlap, and structure-aware with a context prefix? <details><summary>Check your prediction</summary>Chunking: fixed with overlap, and structure-aware with a context prefix Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>words = text.split()</code>
+3. Read: <code>step = size - overlap</code>
+4. Read: <code>return [&quot; &quot;.join(words[i:i + size]) for i in range(0, max(1, len(wo...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+step = ___ - overlap
+```
+<details><summary>Check the blanks</summary><code>size</code></details>
 
 ### BM25, a dense stand-in and reciprocal rank fusion
 A classical LSA model stands in for a neural embedding model so the example runs without downloads.
@@ -388,6 +456,20 @@ for q in ("CBN-2024-07 limit", "reverse a wrong transfer", "when is tuition due"
     print("  fused top:", f[0], "|", docs[f[0]][:55])
 ```
 
+**Predict first.** What is the goal of this example: BM25, a dense stand-in and reciprocal rank fusion? <details><summary>Check your prediction</summary>A classical LSA model stands in for a neural embedding model so the example runs without downloads. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>import numpy as np</code>
+4. Read: <code>from sklearn.feature_extraction.text import TfidfVectorizer</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### A reranking stage that rescues the right passage
 A small hand-written scorer stands in for a cross-encoder to show the two-stage shape: retrieve wide, rescore pairs, keep a few.
 ```python
@@ -417,6 +499,20 @@ for i in reranked[:2]:
 THRESHOLD = 0.35
 print("kept after threshold:", [i for i in reranked if pair_score(query, candidates[i]) >= THRESHOLD])
 ```
+
+**Predict first.** What is the goal of this example: A reranking stage that rescues the right passage? <details><summary>Check your prediction</summary>A small hand-written scorer stands in for a cross-encoder to show the two-stage shape: retrieve wide, rescore pairs, keep a few. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>def toks(s): return re.findall(r&quot;[a-z0-9]+&quot;, s.lower())</code>
+3. Read: <code>q, p = toks(query), toks(passage)</code>
+4. Read: <code>coverage = sum(w in p for w in set(q)) / len(set(q))               ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def toks(s): ___ re.findall(r"[a-z0-9]+", s.lower())
+```
+<details><summary>Check the blanks</summary><code>return</code></details>
 
 ### An IVF index from scratch: recall against speed
 ```python
@@ -458,6 +554,20 @@ for nprobe in (1, 2, 4, 8, 16):
     print(f"nprobe={nprobe:2d}  recall@10={np.mean(rec):.2f}  vectors scanned={100 * np.mean(scanned):4.1f}%")
 ```
 
+**Predict first.** What is the goal of this example: An IVF index from scratch: recall against speed? <details><summary>Check your prediction</summary>An IVF index from scratch: recall against speed Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>n, d, nlist = 20_000, 32, 64</code>
+4. Read: <code>centres = rng.normal(size=(50, d)) * 3</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### A grounded prompt, injection-aware, with citation checks
 ```python
 import re
@@ -497,6 +607,20 @@ print(check_answer("Tuition is due within 14 days [H-12]. Refunds take 14 days [
 print(check_answer("Tuition is due in 7 days [H-99]. Refunds are fast.", used_ids))
 ```
 
+**Predict first.** What is the goal of this example: A grounded prompt, injection-aware, with citation checks? <details><summary>Check your prediction</summary>A grounded prompt, injection-aware, with citation checks Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>def esc(t): return re.sub(r&quot;&lt;/?\s*(chunk|context|question)\b[^&gt;]*&gt;&quot;...</code>
+3. Read: <code>parts, used = [], 0</code>
+4. Read: <code>block = f&#x27;&lt;chunk id=&quot;{c[&quot;id&quot;]}&quot; source=&quot;{c[&quot;source&quot;]}&quot;&gt;{esc(c[&quot;text...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+def esc(t): return re.sub(r"</?\s*(___|context|question)\b[^>]*>", "", t, flags=re.I)   # a chunk cannot close its own wrapper
+```
+<details><summary>Check the blanks</summary><code>chunk</code></details>
+
 ### Retrieval and answer metrics
 ```python
 import math, re
@@ -533,6 +657,20 @@ print("faithful answer  :", crude_faithfulness("Refunds are issued within 14 day
 print("unsupported claim:", crude_faithfulness("Refunds are issued within 14 days. Students also receive a free laptop.", ctx))
 ```
 
+**Predict first.** What is the goal of this example: Retrieval and answer metrics? <details><summary>Check your prediction</summary>Retrieval and answer metrics Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math, re</code>
+2. Read: <code>def recall_at_k(ranked, relevant, k):  return len(set(ranked[:k]) &amp;...</code>
+3. Read: <code>def mrr(ranked, relevant):             return next((1 / r for r, d ...</code>
+4. Read: <code>dcg = sum(1 / math.log2(r + 1) for r, d in enumerate(ranked[:k], 1)...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### pgvector and an LLM call (not run here)
 Written from the pgvector and provider documentation; it needs PostgreSQL with the extension and an API key. Module 61 compares vector databases.
 ```sql
@@ -567,6 +705,20 @@ def answer(question, user_groups, search, embed, llm):
     reply = llm(prompt, model=LLM_MODEL, temperature=0, max_tokens=500)
     return reply if all(i in ids for i in cited_ids(reply)) else "I could not verify that answer against the sources."
 ```
+
+**Predict first.** What is the goal of this example: pgvector and an LLM call (not run here)? <details><summary>Check your prediction</summary>Written from the pgvector and provider documentation; it needs PostgreSQL with the extension and an API key. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>CREATE EXTENSION IF NOT EXISTS vector;</code>
+2. Read: <code>id        text PRIMARY KEY,</code>
+3. Read: <code>doc_id    text NOT NULL,</code>
+4. Read: <code>content   text NOT NULL,</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+CREATE ___ IF NOT EXISTS vector;
+```
+<details><summary>Check the blanks</summary><code>EXTENSION</code></details>
 
 ### Query translation: multi-query, rank fusion, decomposition, step-back and HyDE
 Six tiny documents and a word-overlap scorer stand in for a vector store. The point is the shape: several rewrites, several ranked lists, one fused order. A model would write the rewrites; they are scripted here. Written from documentation and course material, not run against a real model.
@@ -628,6 +780,20 @@ hypothetical = "an agent splits the goal into smaller subgoals and plans each on
 print("HyDE (hypothetical answer) hits:", search(hypothetical))
 ```
 
+**Predict first.** What is the goal of this example: Query translation: multi-query, rank fusion, decomposition, step-back and HyDE? <details><summary>Check your prediction</summary>Six tiny documents and a word-overlap scorer stand in for a vector store. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>&quot;d1&quot;: &quot;task decomposition splits a hard goal into smaller subgoals ...</code>
+4. Read: <code>&quot;d2&quot;: &quot;chain of thought prompting asks the model to write intermedi...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### Routing and query construction with an allow-list
 A keyword router picks a source and a small parser turns a question into text plus filters. A real system would use a model for both. The allow-list at the end is the part to copy.
 ```python
@@ -681,6 +847,20 @@ ALLOWED = {"min_year", "max_year", "max_minutes"}
 bad = {"min_year": 2022, "drop_table": True}
 print("rejected keys:", sorted(set(bad) - ALLOWED))
 ```
+
+**Predict first.** What is the goal of this example: Routing and query construction with an allow-list? <details><summary>Check your prediction</summary>A keyword router picks a source and a small parser turns a question into text plus filters. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re, datetime</code>
+2. Read: <code>&quot;python_docs&quot;: [&quot;python&quot;, &quot;pandas&quot;, &quot;function&quot;, &quot;list&quot;, &quot;dictionary...</code>
+3. Read: <code>&quot;js_docs&quot;: [&quot;javascript&quot;, &quot;node&quot;, &quot;react&quot;, &quot;promise&quot;, &quot;array&quot;],</code>
+4. Read: <code>&quot;videos&quot;: [&quot;video&quot;, &quot;tutorial&quot;, &quot;lecture&quot;, &quot;watch&quot;],</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import re, ___
+```
+<details><summary>Check the blanks</summary><code>datetime</code></details>
 
 ### Advanced indexes: summaries, a tree of summaries, and late interaction
 Three toy indexes in one file. Embeddings are word counts and two-number vectors, so the numbers show the idea and not real retrieval quality.
@@ -741,6 +921,20 @@ for name, d in docs.items():
 print("late interaction keeps per-token matches; storing one vector per token costs far more space")
 ```
 
+**Predict first.** What is the goal of this example: Advanced indexes: summaries, a tree of summaries, and late interaction? <details><summary>Check your prediction</summary>Three toy indexes in one file. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>def tok(s): return re.findall(r&quot;[a-z]+&quot;, s.lower())</code>
+4. Read: <code>def vec(s): return Counter(tok(s))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### A corrective RAG loop with grading, rewrite, fallback and a loop cap
 Keyword overlap stands in for the model grader, and generation is scripted to copy its passages. The control flow is what matters: grade, rewrite, retry, fall back, then check grounding.
 ```python
@@ -786,6 +980,20 @@ for q in ["how does agent memory keep facts", "tool apis structured", "xyzzy plu
     ans, trace = corrective_rag(q)
     print("Q:", q); print("  trace:", trace); print("  answer:", ans[:70])
 ```
+
+**Predict first.** What is the goal of this example: A corrective RAG loop with grading, rewrite, fallback and a loop cap? <details><summary>Check your prediction</summary>Keyword overlap stands in for the model grader, and generation is scripted to copy its passages. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re</code>
+2. Read: <code>DOCS = [&quot;agent memory keeps short term and long term facts&quot;,</code>
+3. Read: <code>&quot;reflection lets an agent critique and retry&quot;,</code>
+4. Read: <code>&quot;pizza recipes need a hot oven&quot;]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+scored = ___(DOCS, key=lambda d: -len(qw & set(d.split())))
+```
+<details><summary>Check the blanks</summary><code>sorted</code></details>
 
 ### A context prefix that rescues a pronoun chunk, and a graph split into communities
 Word-count vectors stand in for embeddings, so only the direction of the effect carries over. The graph part is a few lines that find connected groups; a model would write the community summaries.
@@ -835,6 +1043,20 @@ print("communities found:", len(comms), comms)
 print("global question 'what themes run through the data?' would read one summary per community, not 4 separate edges")
 ```
 
+**Predict first.** What is the goal of this example: A context prefix that rescues a pronoun chunk, and a graph split into communities? <details><summary>Check your prediction</summary>Word-count vectors stand in for embeddings, so only the direction of the effect carries over. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math, re</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>def vec(s): return Counter(re.findall(r&quot;[a-z]+&quot;, s.lower()))</code>
+4. Read: <code>dot = sum(a[w] * b[w] for w in a); na = math.sqrt(sum(v * v for v i...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, re
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
+
 ### Deterministic chunk ids and an incremental index sync
 Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Save it as `chunk_ids.py`.
 ```python
@@ -868,6 +1090,20 @@ assert sorted(t for _, t in ix.store.values()) == sorted(doc[:2])
 print("new embedding model:", ix.ingest("handbook", doc[:2], model="embed-v2"), "-> every chunk re-embedded, old ones removed")
 assert ix.embed_calls == 6 and len(ix.store) == 2
 ```
+
+**Predict first.** What is the goal of this example: Deterministic chunk ids and an incremental index sync? <details><summary>Check your prediction</summary>Adds, edits, deletes and a model change, each handled by comparing wanted ids with stored ids. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Deterministic chunk ids make ingestion idempotent: re-running ad...</code>
+2. Read: <code>an edit replaces only the changed chunk, and removed text is delete...</code>
+3. Read: <code>import hashlib</code>
+4. Read: <code>return hashlib.sha256(f&quot;{model}|{doc_id}|{text}&quot;.encode()).hexdiges...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""Deterministic ___ ids make ingestion idempotent: re-running adds nothing,
+```
+<details><summary>Check the blanks</summary><code>chunk</code></details>
 
 ## Try it
 ### Lab 1: Compare chunking
@@ -1088,6 +1324,27 @@ Goal: check idempotence yourself.
 - [ ] To speed up search
 - [ ] To hide the text
 > Vectors from different models are not comparable, so a model change must replace every chunk.
+
+### Recall (NLP Essentials): what does an embedding capture?
+- [x] Meaning as numbers
+- [ ] File size
+- [ ] Time zone
+- [ ] Colour
+> Embeddings capture meaning.
+
+### Recall (LLM Security): why treat retrieved text as data?
+- [x] It may contain injected instructions
+- [ ] It is always safe
+- [ ] It is encrypted
+- [ ] It is small
+> Retrieved text can attack.
+
+### Recall (Large Language Models): what limits how much you can retrieve into a prompt?
+- [x] The context window
+- [ ] The monitor
+- [ ] The keyboard
+- [ ] The disk label
+> Context is finite.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

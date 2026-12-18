@@ -6,6 +6,7 @@ order: 51
 level: beginner → intermediate
 time: 18h
 summary: The engineering skills an AI engineer needs before touching models. Python that is typed, tested and organised, SQL for the data, data structures and Big-O for efficiency, object-oriented design for reusable code, Git for collaboration and the Linux command line for the machines where models run.
+clear: true
 ---
 ## Overview
 Most of an AI engineer's day is ordinary software work: reading data, cleaning it, calling services, writing tests and keeping a project tidy. Models are one part of a larger program. Engineers who skip these basics produce notebooks that run once, on one laptop, and break when anyone else touches them.
@@ -13,6 +14,14 @@ Most of an AI engineer's day is ordinary software work: reading data, cleaning i
 This module covers the six skills that cover most daily work: **Python**, **SQL**, **data structures and algorithms**, **object-oriented programming**, **Git and GitHub** and the **Linux command line**. It also adds **testing**, because a model pipeline without tests fails silently. Git and Linux are taught in depth in modules 6 and 3, so here you get the AI-specific view: what to commit and what not to, and which commands matter on a GPU machine.
 
 The rule of this module is "build small projects, not just tutorials". Each lab ends with something you can put in a repository and show.
+
+**You will be able to:**
+- Write daily Python and organise a project with tests.
+- Query data with SQL.
+- Choose data structures and read Big-O.
+- Use OOP, Git and the Linux command line for AI work.
+
+**Before you start:** You know basic Python ([Scripting](#scripting)), Git ([Git](#git)) and Linux ([Linux](#linux)).
 
 ## Why it matters
 **Before:** a learner has a notebook with 40 cells run out of order, a hard-coded file path, a copied API key and no way to rerun it next week.
@@ -51,6 +60,9 @@ Three habits make Python code reliable. First, use **virtual environments** so e
 <!-- ex: 0 -->
 <!-- q: Which keyword lets a Python function produce values one at a time instead of building a whole list? | def rows(): ___ line | yield | It turns the function into a generator. -->
 
+<!-- simple: Python is the main AI language because its libraries do the heavy work. -->
+<!-- deep: Functions, comprehensions, modules and virtual environments. -->
+
 ### Types, tests and project layout
 A project that is easy to change has three things: a clear folder layout, type hints and tests. A common layout is `src/yourpackage/` for code, `tests/` for tests, `data/` (ignored by Git) for files, a `README.md` that says how to run it and a `pyproject.toml` for dependencies. Keep notebooks in a `notebooks/` folder and move reusable code out of them into the package.
 
@@ -66,6 +78,9 @@ A project that is easy to change has three things: a clear folder layout, type h
 <!-- say: Write a small function with types. | Write a test that states what it must do. | Run pytest locally. | CI reruns it on every push. -->
 <!-- ex: 1 -->
 <!-- q: Which testing tool finds functions named test_* and uses plain assert? | python -m ___ | pytest | It is the most popular Python test runner. -->
+
+<!-- simple: Easy-to-change projects have layout, types and tests. -->
+<!-- deep: Folders, type hints and pytest. -->
 
 ### SQL for relational data
 Much real-world data lives in relational databases, so SQL is a core skill. A table has rows and columns; **SELECT** chooses columns, **WHERE** filters rows, **GROUP BY** with aggregates (`COUNT`, `SUM`, `AVG`) summarises, and **JOIN** combines tables on a key. **HAVING** filters groups after aggregation. **Window functions** (`ROW_NUMBER()`, `SUM() OVER (...)`) compute running totals and rankings without collapsing rows, and are common in feature engineering.
@@ -83,6 +98,9 @@ Know the join types: **INNER** keeps only matches, **LEFT** keeps every left row
 <!-- ex: 2 -->
 <!-- q: Which SQL clause combines rows from two tables on a matching key? | SELECT * FROM a ___ b ON a.id = b.a_id | JOIN | It is also what you use for INNER and LEFT variants. -->
 
+<!-- simple: Much real data lives in relational databases. -->
+<!-- deep: SELECT, JOIN, GROUP BY and indexes. -->
+
 ### Data structures and Big-O
 The right data structure turns a slow program into a fast one. A **list** is ordered and fast to index but slow to search. A **dict** (hash map) finds a value by key in constant time on average. A **set** tests membership quickly and removes duplicates. A **heap** gives the smallest or largest item fast, which is how you keep the top-k results. A **deque** is a queue with fast adds and removals at both ends. **Trees** keep sorted data and organise hierarchies; **graphs** model networks.
 
@@ -98,6 +116,9 @@ The right data structure turns a slow program into a fast one. A **list** is ord
 <!-- say: A list lookup inside a loop is slow. | Find the repeated search. | Replace the list with a set or dict. -->
 <!-- ex: 3 -->
 <!-- q: Which built-in type gives fast membership tests and removes duplicates? | seen = ___() | set | Its name is the mathematical term. -->
+
+<!-- simple: The right data structure turns a slow program into a fast one. -->
+<!-- deep: Lists, dicts, sets and Big-O costs. -->
 
 ### Algorithms you will meet
 You do not need to memorise hundreds of algorithms, but you will meet a handful again and again. **Sorting and searching** underlie ranking and lookup. **Recursion and dynamic programming** solve problems made of smaller copies of themselves (edit distance between strings is a classic, used in fuzzy matching). **Greedy** methods take the best local choice; **divide and conquer** splits a problem in two. **Graph algorithms** (breadth-first search, depth-first search, shortest paths, topological sort) describe dependency ordering, such as the order of pipeline steps. **Hashing** underlies deduplication and checksums. **Approximate nearest neighbour search** is the algorithm behind vector databases (module 63).
@@ -115,6 +136,9 @@ A good habit when a program is slow: measure first. Use `time.perf_counter()` or
 <!-- ex: 3 -->
 <!-- q: Which module measures where a Python program spends its time? | python -m ___ script.py | cProfile | It profiles function calls. -->
 
+<!-- simple: You will meet a handful of algorithms again and again. -->
+<!-- deep: Sorting, searching and graph traversal. -->
+
 ### Object-oriented programming and clean design
 **Classes** bundle data and the functions that work on it. A `Dataset` class can hold file paths and a `load()` method; a `Model` class can have `fit()` and `predict()`. This is the pattern scikit-learn and PyTorch use, so knowing it lets you read their code and write compatible components. The four ideas to know are **encapsulation** (hide details behind methods), **inheritance** (a class reuses another's behaviour), **polymorphism** (different classes respond to the same method name) and **composition** (build an object from other objects, usually better than deep inheritance).
 
@@ -130,6 +154,9 @@ Clean design matters more than clever design. Give each function one job, name t
 <!-- say: Group the data with the functions that use it. | Define a class with a clear job. | Pass collaborators in so tests can fake them. -->
 <!-- ex: 0 -->
 <!-- q: Which decorator creates a class mainly for holding fields with little boilerplate? | @___ | dataclass | Imported from the dataclasses module. -->
+
+<!-- simple: Classes bundle data and behaviour. -->
+<!-- deep: OOP basics and clean design principles. -->
 
 ### Git and GitHub for AI projects
 Git records every change so you can compare, undo and collaborate (module 6 covers it in depth). The workflow: create a **branch**, make small **commits** with clear messages, push, open a **pull request**, get a review and merge. For AI projects, three extra rules apply. First, **never commit secrets** such as API keys: add `.env` to `.gitignore` and scan before pushing. Second, **do not commit large data or model files** into normal Git; keep them in object storage, or track them with a tool such as DVC or Git LFS, and commit only a small pointer. Third, **commit the environment**: `requirements.txt` or a lock file, and a `Dockerfile` if you have one, so the project runs the same way later.
@@ -147,6 +174,9 @@ A good **README** answers five questions: what is it, how do I install it, how d
 <!-- ex: 4 -->
 <!-- q: Which file lists patterns that Git should never track, such as .env? | .___ignore | git | It is named after the tool. -->
 
+<!-- simple: Git records changes so you can compare and undo. -->
+<!-- deep: Branches, commits and GitHub collaboration. -->
+
 ### Linux and the command line
 Models usually train and run on Linux servers, often with a GPU, so you will work over **SSH** in a terminal. Know how to move around (`cd`, `ls`, `pwd`), read files (`cat`, `less`, `head`, `tail`, `grep`), manage processes (`ps`, `top`, `kill`), check disk and memory (`df -h`, `free -h`) and edit files (`nano`, `vim`). Pipes (`|`) connect commands: `grep ERROR train.log | wc -l` counts errors. **File permissions** (`chmod`, `chown`) control who can read and run files, and a private key must be readable only by you.
 
@@ -162,6 +192,9 @@ For long training jobs, use **tmux** or `nohup` so a dropped connection does not
 <!-- say: Connect to the server over SSH. | Start the job inside tmux so it survives a disconnect. | Follow the log and check the GPU. -->
 <!-- ex: 4 -->
 <!-- q: Which command shows GPU memory and the processes using it on an NVIDIA machine? | ___-smi | nvidia | It is named after the GPU maker. -->
+
+<!-- simple: Models usually run on Linux servers. -->
+<!-- deep: Shell, files, processes and SSH. -->
 
 ## Commands and examples
 ### A typed class, a dataclass and configuration from the environment
@@ -196,6 +229,20 @@ cfg = Config.from_env()
 print(cfg, clean("  Hello   WORLD "))
 ```
 
+**Predict first.** What is the goal of this example: A typed class, a dataclass and configuration from the environment? <details><summary>Check your prediction</summary>A typed class, a dataclass and configuration from the environment Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os</code>
+2. Read: <code>from dataclasses import dataclass</code>
+3. Read: <code>from pathlib import Path</code>
+4. Read: <code>@dataclass</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import dataclass
+```
+<details><summary>Check the blanks</summary><code>dataclasses</code></details>
+
 ### A pytest test file
 Save as `tests/test_clean.py` next to your package. Run with `pytest -q`. This needs `pip install pytest`.
 ```python
@@ -209,6 +256,20 @@ def test_clean_collapses_whitespace():
 def test_clean_handles_empty_string():
     assert clean("") == ""
 ```
+
+**Predict first.** What is the goal of this example: A pytest test file? <details><summary>Check your prediction</summary>Save as `tests/test_clean.py` next to your package. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from mypackage.text import clean</code>
+2. Read: <code>assert clean(&quot;  Hello   WORLD &quot;) == &quot;hello world&quot;</code>
+3. Read: <code>assert clean(&quot;&quot;) == &quot;&quot;</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from mypackage.text ___ clean
+```
+<details><summary>Check the blanks</summary><code>import</code></details>
 
 ### SQL joins, aggregates and a window function
 ```python
@@ -233,6 +294,20 @@ print(rows)                                               # [('Ada', 55.0, 1), (
 print(db.execute("SELECT name FROM user WHERE id = ?", (2,)).fetchall())   # parameterised query
 ```
 
+**Predict first.** What is the goal of this example: SQL joins, aggregates and a window function? <details><summary>Check your prediction</summary>SQL joins, aggregates and a window function Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import sqlite3</code>
+2. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+3. Read: <code>db.executescript(&quot;&quot;&quot;</code>
+4. Read: <code>CREATE TABLE user (id INTEGER PRIMARY KEY, name TEXT);</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
+
 ### Data structures and timing
 Searching a list inside a loop is slow; a set is fast. Measure it.
 ```python
@@ -254,6 +329,20 @@ print(heapq.nlargest(3, [5, 1, 9, 3, 7]))        # [9, 7, 5] without sorting eve
 q = deque([1, 2, 3]); q.appendleft(0); q.pop(); print(list(q))
 ```
 
+**Predict first.** What is the goal of this example: Data structures and timing? <details><summary>Check your prediction</summary>Searching a list inside a loop is slow; a set is fast. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import heapq</code>
+2. Read: <code>import time</code>
+3. Read: <code>from collections import Counter, deque</code>
+4. Read: <code>items = list(range(20000))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>heapq</code></details>
+
 ### Git and Linux commands for an AI project
 Replace the placeholders. These are standard commands; run them in a scratch folder first.
 ```bash
@@ -268,6 +357,20 @@ tmux new -s train
 nvidia-smi
 tail -f train.log | grep -i loss
 ```
+
+**Predict first.** What is the goal of this example: Git and Linux commands for an AI project? <details><summary>Check your prediction</summary>Replace the placeholders. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code>
+2. Read: <code>pip install numpy pandas scikit-learn pytest</code>
+3. Read: <code>pip freeze &gt; requirements.txt</code>
+4. Read: <code>printf &#x27;.venv/\n.env\ndata/\n*.pt\n__pycache__/\n&#x27; &gt; .gitignore</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+python3 -m ___ .venv && source .venv/bin/activate
+```
+<details><summary>Check the blanks</summary><code>venv</code></details>
 
 ## Try it
 ### Lab 1: From notebook to script
@@ -434,6 +537,27 @@ Goal: leave a professional trail.
 - [ ] They cannot hold numbers
 - [ ] They are slow
 > Use safer formats for data and weights from unknown sources.
+
+### Recall (Git): what does a commit record?
+- [x] A snapshot of changes
+- [ ] A password
+- [ ] A server
+- [ ] A diagram
+> Commits save snapshots.
+
+### Recall (Linux): which command lists files?
+- [x] ls
+- [ ] cd
+- [ ] mv
+- [ ] rm
+> ls lists files.
+
+### Recall (Scripting): what does a virtual environment isolate?
+- [x] Dependencies
+- [ ] Hardware
+- [ ] Network cables
+- [ ] Time zones
+> Venvs isolate packages.
 
 ## Cheat sheet
 | Task | Tool or command | Note |

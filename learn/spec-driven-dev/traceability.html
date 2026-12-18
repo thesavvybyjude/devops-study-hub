@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">48. Bonus: Spec-Driven Development with AI Agents</a></nav>
 <article><h1>Traceability from requirement to test</h1>
 <p class="meta">Module 48 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A requirement without a test is a wish.</p></div>
 <div class="lead"><p>A requirement without a test is a wish. A test without a requirement is a mystery. Traceability links them both ways, and the simplest working version needs no tool: put the requirement ID in the test name.</p>
 <p>For example, <code>test_R3_1_eleventh_request_in_a_minute_is_429</code> proves requirement R3.1. A ten-line script then reads the requirements file and the test files and reports which requirements have no test and which tests name a requirement that does not exist. Run it in CI, and a missing test fails the build.</p>
-<p>Write the test name before the code. It forces you to know what "done" means, and when an agent builds the feature, the test is the pass or fail line it cannot argue with. Keep tests small: one behaviour per test, so a failure points at one requirement.</p></div>
+<p>Write the test name before the code. It forces you to know what "done" means, and when an agent builds the feature, the test is the pass or fail line it cannot argue with. Keep tests small: one behaviour per test, so a failure points at one requirement.</p>
+<!-- simple: A requirement without a test is a wish. -->
+<!-- deep: Traceability from requirement ID to test. --></div>
 <p>A school keeps a register that links every pupil to a class and every class to a teacher. If a pupil is in no class, or a class has no teacher, the register shows the gap. <strong>Traceability</strong> is the same register for software: every requirement links to a test, and every test links back to a requirement.</p>
 <p>The cheapest version needs no tool. Put the requirement ID in the test name: <code>test_R3_1_eleventh_request_in_a_minute_is_429</code> proves requirement R3.1. A ten-line script then reads the requirements file and the test files and reports two things: requirements with no test, and tests that name a requirement which does not exist. Run it in CI and a missing test fails the build.</p>
 <p>Write the test name before the code. It forces you to say what "done" means. When an agent builds the feature, the test is the pass-or-fail line it cannot argue with.</p>
@@ -59,6 +62,7 @@
 </tbody>
 </table>
 <p>Keep tests small: one behaviour per test, so a failure points to exactly one requirement. And check a test would fail if the feature were removed.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Traceability from requirement ID to test.</p></div>
 <p class="flow"><b>The animation shows:</b> requirements.md → test files → trace.py → CI. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Name tests after requirements</h3><p>The requirement ID in the test name is the traceability link. Each test checks one behaviour. Six requirements are covered here, and R3.2 is left for you in Lab 2.</p>
@@ -109,6 +113,16 @@ def test_R3_1_eleventh_request_in_a_minute_is_429(client):
     assert codes[10] == 429
     assert &quot;Retry-After&quot; in make(client).headers
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Name tests after requirements? <details><summary>Check your prediction</summary>The requirement ID in the test name is the traceability link. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import pytest</code>
+2. Read: <code>from app import create_app</code>
+3. Read: <code>@pytest.fixture</code>
+4. Read: <code>return create_app(limit=10).test_client()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 <h3>A small Flask app that meets the spec</h3><p>Just enough code to pass the tests. The rate-limit store is passed in, so a test can swap in a broken one to check the fail-open rule.</p>
 <pre tabindex="0"><code class="language-python"># app.py: a small in-memory implementation of specs/requirements.md
 import time
@@ -180,6 +194,16 @@ def create_app(limit=10, store=None):
 
     return app
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A small Flask app that meets the spec? <details><summary>Check your prediction</summary>Just enough code to pass the tests. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import time</code>
+2. Read: <code>from flask import Flask, jsonify, redirect, request</code>
+3. Read: <code>ALPHABET = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS...</code>
+4. Read: <code>n, rem = divmod(n, 62)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>time</code></details>
 <h3>Check that every requirement has a test</h3><p>A short script turns "did we cover everything?" into an exit code. Run it in CI.</p>
 <pre tabindex="0"><code class="language-python"># tools/trace.py: fail if a requirement has no test, or a test names an unknown requirement
 import pathlib
@@ -202,6 +226,16 @@ for r in unknown:
     print(f&quot;UNKNOWN REQUIREMENT IN TESTS: {r}&quot;)
 sys.exit(1 if missing or unknown else 0)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check that every requirement has a test? <details><summary>Check your prediction</summary>A short script turns &quot;did we cover everything?&quot; into an exit code. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import pathlib</code>
+2. Read: <code>import re</code>
+3. Read: <code>import sys</code>
+4. Read: <code>spec = pathlib.Path(&quot;specs/requirements.md&quot;).read_text()</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>pathlib</code></details>
 <h2>Try it</h2><p>Create the example project, run pytest and then python3 tools/trace.py. You know it worked when the script prints NOT COVERED: R3.2 and exits with code 1.</p>
 <h2>Exercise</h2><p>Which requirement ID does the test named test_R3_1_eleventh_request_in_a_minute_is_429 prove? Use a dot.</p><pre tabindex="0"><code>R___</code></pre><p class="hint">Hint: Replace the underscore between the numbers with a dot.</p>
 <p class="cta"><a class="btn" href="../../#spec-driven-dev/traceability">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

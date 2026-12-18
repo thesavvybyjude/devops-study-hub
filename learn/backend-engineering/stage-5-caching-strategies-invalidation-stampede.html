@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 5: Caching strategies: invalidation, stampedes and consistent hashing</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A cache trades freshness for speed.</p></div>
 <div class="lead"><p>A cache trades freshness for speed. <strong>Cache-aside</strong> (read the cache, on a miss read the database and fill) is the common default; <strong>write-through</strong> writes both together for fresher reads; <strong>write-back</strong> acknowledges after the cache and flushes later, which is fast and can lose data. Every entry needs a <strong>TTL</strong>, and the key should include tenant and version so one customer never reads another's data.</p>
 <p>The classic failure is the <strong>stampede</strong>: a hot key expires and thousands of requests hit the database at once. <strong>Single-flight</strong> lets one caller rebuild while the rest wait for its result, and <strong>TTL jitter</strong> stops many keys expiring together. Spreading keys over cache nodes with <strong>consistent hashing</strong> means adding a node moves only about 1/N of the keys instead of nearly all of them. A distributed lock is a last resort and needs an expiry and a fencing token.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Request:users|Cache lookup:db|Miss:eye|One rebuild:gear|Fill and serve:check -->
 <!-- say: A hot key expires and many callers miss together. | Single-flight lets one caller rebuild. | The others wait and reuse the result. -->
 <!-- ex: 7 -->
-<!-- q: A hot key expires and thousands of requests hit the database at once. This is called a cache ___? | problem = 'cache ___' | stampede | Think herd. --></div>
+<!-- q: A hot key expires and thousands of requests hit the database at once. This is called a cache ___? | problem = 'cache ___' | stampede | Think herd. -->
+
+<!-- simple: A cache trades freshness for speed. -->
+<!-- deep: Cache-aside, invalidation and stampede protection. --></div>
 <p>A cache trades freshness for speed. <strong>Cache-aside</strong> (read the cache, on a miss read the database and fill) is the common default; <strong>write-through</strong> writes both together for fresher reads; <strong>write-back</strong> acknowledges after the cache and flushes later, which is fast and can lose data. Every entry needs a <strong>TTL</strong>, and the key should include tenant and version so one customer never reads another's data.</p>
 <p>The classic failure is the <strong>stampede</strong>: a hot key expires and thousands of requests hit the database at once. <strong>Single-flight</strong> lets one caller rebuild while the rest wait for its result, and <strong>TTL jitter</strong> stops many keys expiring together. Spreading keys over cache nodes with <strong>consistent hashing</strong> means adding a node moves only about 1/N of the keys instead of nearly all of them. A distributed lock is a last resort and needs an expiry and a fencing token.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Cache-aside, invalidation and stampede protection.</p></div>
 <p class="flow"><b>The animation shows:</b> Request → Cache lookup → Miss → One rebuild → Fill and serve. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A cache stampede, single-flight and TTL jitter</h3><p>Forty threads ask for one expired key. Without protection the database is called forty times; with single-flight it is called once. Jitter then spreads expiry times.</p>
@@ -75,6 +80,16 @@ rnd = random.Random(7)
 ttls = [3600 + rnd.randint(-360, 360) for _ in range(5)]
 print(&quot;TTL with +/-10% jitter so entries do not all expire together:&quot;, ttls)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A cache stampede, single-flight and TTL jitter? <details><summary>Check your prediction</summary>Forty threads ask for one expired key. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A cache stampede: 40 threads miss on the same slow key. Single-f...</code>
+2. Read: <code>import threading, time, random</code>
+3. Read: <code>cache, calls, lock, inflight = {}, [0], threading.Lock(), {}</code>
+4. Read: <code>calls[0] += 1; time.sleep(0.05); return f&quot;value-of-{key}&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, time, random
+</code></pre>
+<details><summary>Check the blanks</summary><code>threading</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A hot key expires and thousands of requests hit the database at once. This is called a cache ___?</p><pre tabindex="0"><code>problem = &#x27;cache ___&#x27;</code></pre><p class="hint">Hint: Think herd.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-5-caching-strategies-invalidation-stampede">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

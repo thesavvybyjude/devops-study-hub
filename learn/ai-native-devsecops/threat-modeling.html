@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>AI-assisted threat modeling</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI can draft a STRIDE list quickly, but people must check it.</p></div>
 <div class="lead"><p>A threat model asks "what can go wrong with this design?" STRIDE is a checklist of six answers: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. A model is good at the boring part: given a short description of components and data flows, it lists candidate threats for each element faster than you can type.</p>
-<p>Method: write a plain description (users, services, data stores, trust boundaries), ask for threats as JSON with fields <code>element</code>, <code>stride</code>, <code>threat</code>, <code>mitigation</code>, then <strong>you</strong> review each row: accept, reject or rewrite. Keep the review file, because it is your evidence. Common failures: generic threats that ignore your architecture, missed business-logic abuse (for example a fintech transfer replayed twice), and invented components. Always add what the model missed from your own knowledge of the app. Use a local model when the design is confidential.</p></div>
+<p>Method: write a plain description (users, services, data stores, trust boundaries), ask for threats as JSON with fields <code>element</code>, <code>stride</code>, <code>threat</code>, <code>mitigation</code>, then <strong>you</strong> review each row: accept, reject or rewrite. Keep the review file, because it is your evidence. Common failures: generic threats that ignore your architecture, missed business-logic abuse (for example a fintech transfer replayed twice), and invented components. Always add what the model missed from your own knowledge of the app. Use a local model when the design is confidential.</p>
+<!-- simple: AI can draft a STRIDE list quickly, but people must check it. -->
+<!-- deep: Use as a brainstorm partner, not an authority. --></div>
 <p>Imagine walking through a house before you move in, checking every door and window for weak spots. A threat model does that for software. STRIDE gives you six questions to ask at each door: could someone pretend to be another user (Spoofing), change data (Tampering), deny an action (Repudiation), see data they should not (Information disclosure), knock the service over (Denial of service), or gain more power than they should have (Elevation of privilege)?</p>
 <p>A language model is good at the tedious part. Give it a short description of your components, data flows and trust boundaries, and it lists candidate threats for each element in seconds. You ask for JSON with fixed fields so each row can be reviewed one by one.</p>
 <p>The review is your real work. Mark each row accept, reject or rewrite, and keep that file as evidence. Models tend to write generic threats, invent components and miss business logic, such as a money transfer submitted twice. Add the threats you know about that the model did not.</p>
 <p>Use a local model when the design is confidential. Never ask for exploit steps. You only need the threat and the defence, for example "replayed transfer request, mitigated by idempotency keys".</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Use as a brainstorm partner, not an authority.</p></div>
 <p class="flow"><b>The animation shows:</b> System notes → Local model → Threat rows → You → Review file. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Threat-model prompt kept in Git</h3><p>A prompt is code. Keep it in a file, version it, and ask for structured rows so a human can review each one.</p>
@@ -50,6 +54,16 @@ SYSTEM DESCRIPTION:
 - Transfer service calls a third-party payment provider.
 - Trust boundaries: internet to gateway, gateway to internal network.
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Threat-model prompt kept in Git? <details><summary>Check your prediction</summary>A prompt is code. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>ROLE: You are a security architect helping a defender.</code>
+2. Read: <code>TASK: List STRIDE threats for the system below. Use only the compon...</code>
+3. Read: <code>OUTPUT: JSON array. Each item: element, stride (one of S,T,R,I,D,E)...</code>
+4. Read: <code>RULES: Max 12 items. No exploit steps. If a component is unclear, s...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">ROLE: You are a security ___ helping a defender.
+</code></pre>
+<details><summary>Check the blanks</summary><code>architect</code></details>
 <h2>Try it</h2><p>Open <code>prompts/stride-v1.txt</code>, add one more component to the description, and rerun the model. You are done when new rows mention that component.</p>
 <h2>Exercise</h2><p>Name the STRIDE letter for a threat about someone pretending to be another user.</p><pre tabindex="0"><code>STRIDE letter: ___</code></pre><p class="hint">Hint: It is the first letter of the word.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/threat-modeling">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

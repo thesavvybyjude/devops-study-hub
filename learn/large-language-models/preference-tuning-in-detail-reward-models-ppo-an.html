@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Preference tuning in detail: reward models, PPO and the KL leash</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>After SFT, preference tuning pushes toward better answers.</p></div>
 <div class="lead"><p>After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a <strong>reward model</strong> learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.</p>
 <p>Second, a reinforcement learning step adjusts the language model, the <strong>policy</strong>, to earn higher reward. <strong>PPO</strong> (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an <strong>advantage</strong> estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A <strong>KL penalty</strong> against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as <strong>reward hacking</strong>. <strong>DPO</strong> skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Preference pairs:users|Train reward model:gear|Sample answers:doc|Clipped update:chart|KL leash to SFT model:shield -->
 <!-- say: People pick the better of two answers and a reward model learns that taste. | PPO updates the model in small clipped steps. | A KL penalty stops it wandering far from the reference while chasing the reward. -->
 <!-- ex: 12 -->
-<!-- q: What does the KL penalty in preference tuning keep the policy close to? | stay near the ___ model | reference | The SFT model it started from. --></div>
+<!-- q: What does the KL penalty in preference tuning keep the policy close to? | stay near the ___ model | reference | The SFT model it started from. -->
+
+<!-- simple: After SFT, preference tuning pushes toward better answers. -->
+<!-- deep: Reward models, PPO and a KL penalty as a leash. --></div>
 <p>After supervised fine-tuning, a model can follow instructions but has not learned which of two acceptable answers people prefer. Preference tuning fixes that in two steps. First, humans (or a judge model) compare pairs of answers, and a <strong>reward model</strong> learns to score them: it is trained so that the chosen answer gets a higher score than the rejected one, using a loss that pushes the score gap, passed through a sigmoid, towards 1. The reward model is only a proxy for what people want, so it has blind spots, for example a taste for long answers.</p>
 <p>Second, a reinforcement learning step adjusts the language model, the <strong>policy</strong>, to earn higher reward. <strong>PPO</strong> (proximal policy optimization) keeps each update small: it compares the new probability of a sampled answer with the old probability, and clips that ratio to a narrow band such as 0.8 to 1.2, so a single lucky sample cannot move the model far. It also needs an <strong>advantage</strong> estimate, how much better an answer was than expected, which classic PPO gets from a separate value network trained alongside the policy. A <strong>KL penalty</strong> against the reference (SFT) model acts as a leash: reward minus a coefficient times the divergence from the reference. Without it the policy finds whatever the proxy over-rewards (padding, flattery) and drifts into odd behaviour, known as <strong>reward hacking</strong>. <strong>DPO</strong> skips the separate reward model and RL loop by training directly on the preference pairs with a related loss, which is simpler and cheaper but gives you less to inspect.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Reward models, PPO and a KL penalty as a leash.</p></div>
 <p class="flow"><b>The animation shows:</b> Preference pairs → Train reward model → Sample answers → Clipped update → KL leash to SFT model. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Reward model from preference pairs, the PPO clip and a KL leash</h3><p>Three small numpy experiments with made-up data: a Bradley-Terry reward model learned from pairs, the clipped PPO objective for one sampled answer, and a flawed reward that a policy exploits unless a KL penalty holds it back. It is a toy, not a training recipe.</p>
@@ -92,6 +97,16 @@ for beta in (0.0, 0.1, 1.0):
     print(f&quot;beta={beta:&lt;4} policy:&quot;, {s: round(float(v), 3) for s, v in zip(styles, train(beta))})
 print(&quot;beta 0: the policy exploits the flawed reward; larger beta keeps it near the reference model&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Reward model from preference pairs, the PPO clip and a KL leash? <details><summary>Check your prediction</summary>Three small numpy experiments with made-up data: a Bradley-Terry reward model learned from pairs, the clipped PPO objective for one sampled answer, and a flawed reward that a policy exploits unless a KL penalty holds it back. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(3)</code>
+3. Read: <code>true_w = np.array([2.0, 1.0, 0.2])</code>
+4. Read: <code>a, b = rng.integers(0, 2, 3).astype(float), rng.integers(0, 2, 3).a...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the KL penalty in preference tuning keep the policy close to?</p><pre tabindex="0"><code>stay near the ___ model</code></pre><p class="hint">Hint: The SFT model it started from.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/preference-tuning-in-detail-reward-models-ppo-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

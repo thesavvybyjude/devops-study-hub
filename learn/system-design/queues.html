@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Queues and idempotency</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A queue holds work so you can do it later, safely.</p></div>
 <div class="lead"><p>A queue is the bakery's order slips. The cashier takes an order, hangs the slip and moves on, and the bakers work through the slips at their own pace. A producer puts messages on a queue and workers consume them, which absorbs traffic spikes, decouples services and allows retries.</p>
 <p>Most queues promise <strong>at-least-once</strong> delivery: a message may arrive twice, for example when a worker crashes after doing the work but before confirming. So consumers must be <strong>idempotent</strong>, meaning doing the same operation twice has the same effect as doing it once. Pressing the lift button five times still calls one lift.</p>
-<p>The standard tool is an <strong>idempotency key</strong>: the client sends a unique key with a request, the server stores the result under that key, and a repeat returns the stored result instead of doing the work again. This is how payments avoid charging twice when a phone loses signal and retries.</p></div>
+<p>The standard tool is an <strong>idempotency key</strong>: the client sends a unique key with a request, the server stores the result under that key, and a repeat returns the stored result instead of doing the work again. This is how payments avoid charging twice when a phone loses signal and retries.</p>
+<!-- simple: A queue holds work so you can do it later, safely. -->
+<!-- deep: At-least-once delivery and idempotency. --></div>
 <p>At a bakery counter, the cashier takes an order, hangs the slip on a rail and serves the next customer. The bakers work through the slips at their own pace. If ten orders arrive at once, nobody is turned away: the slips simply wait on the rail. That rail is a <strong>message queue</strong>.</p>
 <p>A producer puts messages on the queue and workers take them off. A queue absorbs spikes, lets slow work happen later (sending an SMS, resizing an image), decouples two services so one can be down while the other keeps going, and allows retries.</p>
 <p>Most queues promise <strong>at-least-once delivery</strong>. If a worker finishes the job but crashes before confirming, the message is delivered again. So the worker must be <strong>idempotent</strong>: doing the same job twice must have the same effect as once. The lift button is the example: pressing it five times still calls one lift.</p>
@@ -63,6 +66,7 @@
 </tr>
 </tbody>
 </table>
+<div class="layer l3"><b class="t">Under the hood</b><p>At-least-once delivery and idempotency.</p></div>
 <p class="flow"><b>The animation shows:</b> App → Payments API → Key store → Card provider. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>An idempotent payment handler</h3><p>The same request key always returns the same result, so a retry after a timeout never charges twice. The database is the source of truth for "have I seen this key?".</p>
@@ -82,6 +86,16 @@ first = charge(&quot;order-1001&quot;, 500_000)
 retry = charge(&quot;order-1001&quot;, 500_000)                # network retry
 assert first == retry                                # same payment, charged once
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: An idempotent payment handler? <details><summary>Check your prediction</summary>The same request key always returns the same result, so a retry after a timeout never charges twice. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import uuid</code>
+2. Read: <code>processed = {}          # in production this is a database table wi...</code>
+3. Read: <code>return processed[idempotency_key]            # repeat: return the s...</code>
+4. Read: <code>result = {&quot;id&quot;: str(uuid.uuid4()), &quot;amount_kobo&quot;: amount_kobo, &quot;sta...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>uuid</code></details>
 <h2>Try it</h2><p>Call the idempotent charge function three times with the same key and count the results. You know it worked when all three results are identical and only one payment exists.</p>
 <h2>Exercise</h2><p>Complete the check that returns the stored result for a repeated request.</p><pre tabindex="0"><code>if key ___ processed:
     return processed[key]</code></pre><p class="hint">Hint: It is the Python keyword that tests membership in a dictionary.</p>

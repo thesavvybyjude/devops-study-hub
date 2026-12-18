@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Guardrail libraries and monitoring</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Guardrail libraries add checks around the model.</p></div>
 <div class="lead"><p>Guardrail libraries add checks around the model: input scanners (injection scoring, secrets, PII, toxicity), output scanners (leakage, schema, banned topics) and policy engines. Examples: <strong>LLM Guard</strong>, <strong>NVIDIA NeMo Guardrails</strong>, <strong>Guardrails AI</strong>, and safety classifiers like <strong>Llama Guard</strong>. They are useful extra layers and they are probabilistic, so they never replace privilege limits or approvals.</p>
-<p>Monitoring closes the loop. Log every request id, tool call, denial, approval and validator failure (with sensitive text scrubbed). Export counters and latency to Prometheus, build dashboards, and alert on spikes in denials, blocked outputs, token spend and unusual tool use. Rehearse the response: how to disable a tool, rotate a key, and roll back a model or prompt.</p></div>
+<p>Monitoring closes the loop. Log every request id, tool call, denial, approval and validator failure (with sensitive text scrubbed). Export counters and latency to Prometheus, build dashboards, and alert on spikes in denials, blocked outputs, token spend and unusual tool use. Rehearse the response: how to disable a tool, rotate a key, and roll back a model or prompt.</p>
+<!-- simple: Guardrail libraries add checks around the model. -->
+<!-- deep: Input scanners, output filters and monitoring with alerts. --></div>
 <p>A building has locks, but it also has cameras and alarms. Guardrail libraries are extra locks around the model. Monitoring is the camera and the alarm.</p>
 <p><strong>Guardrail libraries</strong> add checks before and after the model. Input scanners score injection risk, find secrets and personal data. Output scanners catch leaks, off-topic answers and broken schemas. Examples are LLM Guard, NVIDIA NeMo Guardrails, Guardrails AI and safety classifiers such as Llama Guard. They are probabilistic, so they can miss things and sometimes block honest users. Tune thresholds on real traffic, and never treat them as a replacement for privilege limits and approvals.</p>
 <p><strong>Monitoring</strong> closes the loop. Count the events that matter: refused tool calls, human approve and reject decisions, output blocks, tokens and latency. Export them to Prometheus, draw dashboards in Grafana and alert on spikes. Never put raw prompt text in metric labels. Log request ids and scrub sensitive text.</p>
 <p>Finally, rehearse the response: who can switch off a tool, rotate a key, or roll back a prompt or model, and how fast.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Input scanners, output filters and monitoring with alerts.</p></div>
 <p class="flow"><b>The animation shows:</b> Input scanner → LLM → Output scanner → Prometheus → Alert. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Add guardrail scanners around the model</h3><p>LLM Guard gives ready-made input and output scanners. They return a cleaned text, a pass/fail flag and a risk score, so you decide the threshold.</p>
@@ -71,6 +75,16 @@ rails:
       - self check output
 # also add prompts.yml defining the self_check_input and self_check_output policies; see the NeMo docs for the current schema
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Add guardrail scanners around the model? <details><summary>Check your prediction</summary>LLM Guard gives ready-made input and output scanners. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from llm_guard.input_scanners import PromptInjection, Secrets</code>
+2. Read: <code>from llm_guard.output_scanners import Sensitive</code>
+3. Read: <code>in_scanners = [PromptInjection(threshold=0.9), Secrets()]</code>
+4. Read: <code>out_scanner = Sensitive(redact=True)                 # redacts pers...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from llm_guard.input_scanners ___ PromptInjection, Secrets
+</code></pre>
+<details><summary>Check the blanks</summary><code>import</code></details>
 <h3>Metrics and alerts for AI-specific events</h3><p>Export counters for the events that matter, then alert on spikes. Never label metrics with raw prompt text.</p>
 <pre tabindex="0"><code class="language-python"># app/metrics.py
 from prometheus_client import Counter, Histogram, start_http_server
@@ -89,6 +103,16 @@ sum(increase(llm_tool_denied_total[10m])) &gt; 20
 # token spend running at three times the daily average
 sum(rate(llm_tokens_total[15m])) &gt; 3 * sum(rate(llm_tokens_total[1d]))
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Metrics and alerts for AI-specific events? <details><summary>Check your prediction</summary>Export counters for the events that matter, then alert on spikes. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from prometheus_client import Counter, Histogram, start_http_server</code>
+2. Read: <code>TOOL_DENIED = Counter(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;...</code>
+3. Read: <code>APPROVALS   = Counter(&quot;llm_approvals_total&quot;, &quot;Human decisions&quot;, [&quot;d...</code>
+4. Read: <code>BLOCKED_OUT = Counter(&quot;llm_output_blocked_total&quot;, &quot;Outputs blocked ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import Counter, Histogram, start_http_server
+</code></pre>
+<details><summary>Check the blanks</summary><code>prometheus_client</code></details>
 <h2>Try it</h2><p>Start the metrics server from the example and open http://localhost:9108/metrics in a browser. If you see lines that begin with llm_, your counters are being exposed.</p>
 <h2>Exercise</h2><p>Which Prometheus client class counts events such as refused tool calls?</p><pre tabindex="0"><code>TOOL_DENIED = ___(&quot;llm_tool_denied_total&quot;, &quot;Tool calls refused&quot;, [&quot;tool&quot;])</code></pre><p class="hint">Hint: It only goes up.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/guardrails-and-alerts">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

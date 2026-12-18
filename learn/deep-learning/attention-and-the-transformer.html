@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">55. AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)</a></nav>
 <article><h1>Attention and the transformer</h1>
 <p class="meta">Module 55 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Attention lets a model focus on the useful parts of the input.</p></div>
 <div class="lead"><p><strong>Attention</strong> lets a model weigh which parts of the input matter for each output. Each token makes a <strong>query</strong>, a <strong>key</strong> and a <strong>value</strong> vector. A token's output is a weighted average of all values, where the weight comes from how well its query matches each key: <code>softmax(Q·Kᵀ / √d) · V</code>. This is <strong>scaled dot-product attention</strong>, and the √d keeps the scores in a range where softmax gradients stay healthy. <strong>Multi-head attention</strong> runs several attention operations in parallel so different heads can specialise (syntax, position, topic). Because attention has no built-in order, <strong>positional encodings</strong> (sinusoidal, learned or rotary) tell the model where each token sits.</p>
 <p>The <strong>transformer</strong> (Vaswani et al., 2017, <em>Attention Is All You Need</em>) stacks blocks of multi-head attention and a feed-forward network, each wrapped with residual connections and layer normalisation. All positions are processed in parallel, which is why transformers train fast on GPUs and scale to huge sizes. The <strong>encoder</strong> (bidirectional, like BERT) suits understanding tasks; the <strong>decoder</strong> (causal masked, like GPT) predicts the next token and generates text; encoder-decoder models (T5) translate and summarise. A <strong>causal mask</strong> hides future tokens so generation cannot cheat. The cost of attention grows with the square of the sequence length, which motivates efficient variants such as FlashAttention, grouped-query attention and long-context tricks covered in module 57.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Tokens to Q K V:doc|Score and softmax:chart|Weighted values:gear|Next layer:robot -->
 <!-- say: Each token produces a query, key and value. | Scores come from query-key matches, then softmax. | The output is a weighted blend of values. -->
 <!-- ex: 3 -->
-<!-- q: In scaled dot-product attention, scores are divided by the square root of what? | scores = q @ k.T / ___(d) | sqrt | It keeps scores in a stable range. --></div>
+<!-- q: In scaled dot-product attention, scores are divided by the square root of what? | scores = q @ k.T / ___(d) | sqrt | It keeps scores in a stable range. -->
+
+<!-- simple: Attention lets a model focus on the useful parts of the input. -->
+<!-- deep: Self-attention and the transformer block. --></div>
 <p><strong>Attention</strong> lets a model weigh which parts of the input matter for each output. Each token makes a <strong>query</strong>, a <strong>key</strong> and a <strong>value</strong> vector. A token's output is a weighted average of all values, where the weight comes from how well its query matches each key: <code>softmax(Q·Kᵀ / √d) · V</code>. This is <strong>scaled dot-product attention</strong>, and the √d keeps the scores in a range where softmax gradients stay healthy. <strong>Multi-head attention</strong> runs several attention operations in parallel so different heads can specialise (syntax, position, topic). Because attention has no built-in order, <strong>positional encodings</strong> (sinusoidal, learned or rotary) tell the model where each token sits.</p>
 <p>The <strong>transformer</strong> (Vaswani et al., 2017, <em>Attention Is All You Need</em>) stacks blocks of multi-head attention and a feed-forward network, each wrapped with residual connections and layer normalisation. All positions are processed in parallel, which is why transformers train fast on GPUs and scale to huge sizes. The <strong>encoder</strong> (bidirectional, like BERT) suits understanding tasks; the <strong>decoder</strong> (causal masked, like GPT) predicts the next token and generates text; encoder-decoder models (T5) translate and summarise. A <strong>causal mask</strong> hides future tokens so generation cannot cheat. The cost of attention grows with the square of the sequence length, which motivates efficient variants such as FlashAttention, grouped-query attention and long-context tricks covered in module 57.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Self-attention and the transformer block.</p></div>
 <p class="flow"><b>The animation shows:</b> Tokens to Q K V → Score and softmax → Weighted values → Next layer. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Scaled dot-product attention with a causal mask</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -66,6 +71,16 @@ print(&quot;attention weights (row t only sees positions &lt;= t):&quot;)
 print(w.round(2))
 print(&quot;rows sum to 1:&quot;, np.allclose(w.sum(-1), 1), &quot; output shape:&quot;, out.shape)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scaled dot-product attention with a causal mask? <details><summary>Check your prediction</summary>Scaled dot-product attention with a causal mask Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>d = Q.shape[-1]</code>
+3. Read: <code>scores = Q @ K.T / np.sqrt(d)</code>
+4. Read: <code>mask = np.triu(np.ones_like(scores), k=1).astype(bool)          # h...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In scaled dot-product attention, scores are divided by the square root of what?</p><pre tabindex="0"><code>scores = q @ k.T / ___(d)</code></pre><p class="hint">Hint: It keeps scores in a stable range.</p>
 <p class="cta"><a class="btn" href="../../#deep-learning/attention-and-the-transformer">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

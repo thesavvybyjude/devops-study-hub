@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 11: FinOps, scaling and profiling: sharding, leaks and cost</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scale in order: up, replicas, then shard.</p></div>
 <div class="lead"><p>Scale vertically first, then add read replicas, then <strong>shard</strong> when one primary cannot hold the data or writes. Sharding by a key such as tenant id keeps one tenant's data together (Citus calls this the distribution column and co-locates related tables), but a <strong>hot tenant</strong> still lands on one shard, and mod-N placement moves most keys when a node is added; a consistent-hash ring moves about 1/N.</p>
 <p>Profiling finds where time and memory go: a <strong>flame graph</strong> or <code>cProfile</code> shows the function that dominates, and snapshot diffs (for example <code>tracemalloc</code>) show which line keeps allocating when memory climbs, usually an unbounded cache or list. Cost follows the same discipline: model cost per request, use spot or preemptible capacity for work that can be retried, set budgets and alerts, and measure before optimising.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Measure:eye|Find hotspot:chart|Fix or shard:gear|Re-measure:check|Cost per request:db -->
 <!-- say: Measure before changing anything. | Find the one function or line that dominates. | Re-measure to prove the fix. -->
 <!-- ex: 10,13 -->
-<!-- q: Adding a node to a mod-N scheme moves most keys. What placement method moves only about 1/N? | method = 'consistent ___' | hashing | Uses a ring. --></div>
+<!-- q: Adding a node to a mod-N scheme moves most keys. What placement method moves only about 1/N? | method = 'consistent ___' | hashing | Uses a ring. -->
+
+<!-- simple: Scale in order: up, replicas, then shard. -->
+<!-- deep: Profiling, leaks and FinOps. --></div>
 <p>Scale vertically first, then add read replicas, then <strong>shard</strong> when one primary cannot hold the data or writes. Sharding by a key such as tenant id keeps one tenant's data together (Citus calls this the distribution column and co-locates related tables), but a <strong>hot tenant</strong> still lands on one shard, and mod-N placement moves most keys when a node is added; a consistent-hash ring moves about 1/N.</p>
 <p>Profiling finds where time and memory go: a <strong>flame graph</strong> or <code>cProfile</code> shows the function that dominates, and snapshot diffs (for example <code>tracemalloc</code>) show which line keeps allocating when memory climbs, usually an unbounded cache or list. Cost follows the same discipline: model cost per request, use spot or preemptible capacity for work that can be retried, set budgets and alerts, and measure before optimising.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Profiling, leaks and FinOps.</p></div>
 <p class="flow"><b>The animation shows:</b> Measure → Find hotspot → Fix or shard → Re-measure → Cost per request. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Moving keys when a node is added, and a hot tenant</h3><p>Mod-N placement moves about four fifths of the keys when going from four to five nodes; a consistent-hash ring with virtual nodes moves about one fifth. One huge tenant still overloads its shard.</p>
@@ -71,6 +76,16 @@ per = {}
 for k, n in rows.items(): per[r5.node(k)] = per.get(r5.node(k), 0) + n
 print(&quot;rows per node with one 50,000-row tenant:&quot;, sorted(per.values()), &quot;-&gt; sharding by tenant cannot split a hot tenant&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Moving keys when a node is added, and a hot tenant? <details><summary>Check your prediction</summary>Mod-N placement moves about four fifths of the keys when going from four to five nodes; a consistent-hash ring with virtual nodes moves about one fifth. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Adding a node: how many keys move with mod-N hashing versus a co...</code>
+2. Read: <code>import hashlib, bisect</code>
+3. Read: <code>h = lambda s: int(hashlib.md5(str(s).encode()).hexdigest(), 16)</code>
+4. Read: <code>keys = [f&quot;tenant-{i}&quot; for i in range(20000)]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, bisect
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h3>Finding a memory leak and a hot function</h3><p>tracemalloc snapshot differences point at the unbounded cache line, and cProfile shows that the slow summation dominates while the closed form is negligible.</p>
 <pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Finding a memory leak with tracemalloc snapshots, and the hot function with cProfile.&quot;&quot;&quot;
 import tracemalloc, cProfile, pstats, io
@@ -97,6 +112,16 @@ print(&quot;cumulative seconds by function:&quot;, cum)
 assert cum[&quot;slow_sum&quot;] &gt; 10 * cum[&quot;fast_sum&quot;]
 print(&quot;fix the bounded-cache bug with an LRU (functools.lru_cache(maxsize=1000)) and re-run the snapshot diff&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Finding a memory leak and a hot function? <details><summary>Check your prediction</summary>tracemalloc snapshot differences point at the unbounded cache line, and cProfile shows that the slow summation dominates while the closed form is negligible. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Finding a memory leak with tracemalloc snapshots, and the hot fu...</code>
+2. Read: <code>import tracemalloc, cProfile, pstats, io</code>
+3. Read: <code>_cache = {}                                   # the bug: entries ar...</code>
+4. Read: <code>def handle(i): _cache[i] = bytearray(1000); return len(_cache)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, cProfile, pstats, io
+</code></pre>
+<details><summary>Check the blanks</summary><code>tracemalloc</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Adding a node to a mod-N scheme moves most keys. What placement method moves only about 1/N?</p><pre tabindex="0"><code>method = &#x27;consistent ___&#x27;</code></pre><p class="hint">Hint: Uses a ring.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-11-finops-scaling-and-profiling-sharding-l">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,12 +30,16 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">43. Projects &amp; Capstones</a></nav>
 <article><h1>Gates that block, not reports that nobody reads</h1>
 <p class="meta">Module 43 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example, HIGH and CRITICAL image vulnerabilities, any detected secret, a failed quality gate). Prove it once by feeding it something bad on purpose. Commit a fake key, add a vulnerable base image, and watch the build go red. Then fix it.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>A scanner that always passes is a report, not a control.</p></div>
+<div class="lead"><p>A scanner that always exits 0 is a report, not a control. Every security step in your pipeline must fail the build at a threshold you chose (for example, HIGH and CRITICAL image vulnerabilities, any detected secret, a failed quality gate). Prove it once by feeding it something bad on purpose. Commit a fake key, add a vulnerable base image, and watch the build go red. Then fix it.</p>
+<!-- simple: A scanner that always passes is a report, not a control. -->
+<!-- deep: Gates that return a non-zero exit code and block. --></div>
 <p>A smoke detector that never makes a sound is just a plastic disc on the ceiling. A security scanner that always exits 0 is the same: it reports, but it does not protect. A gate is a check that can say no.</p>
 <p>In CI, every security step must fail the build at a threshold you chose. For example: fail on HIGH and CRITICAL image vulnerabilities, fail on any detected secret, fail on a failed quality gate. In the Trivy step this is the line <code>exit-code: "1"</code>. Setting it to <code>"0"</code> quietly turns the control back into a report.</p>
 <p>Then prove it once. Commit the AWS documentation example key, add an old vulnerable base image such as <code>node:14</code>, and watch the build go red. Fix it and watch it go green. Now you know the gate really works, and so does anyone reading your repository.</p>
 <p>Two supporting settings help. Make the checks required under branch protection so a red pull request shows 'Merging is blocked'. And set <code>permissions: contents: read</code> so the workflow token has only the access it needs.</p>
 <p>Watch out for <code>continue-on-error: true</code> left over from a demo. It makes a failing step look like a pass.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Gates that return a non-zero exit code and block.</p></div>
 <p class="flow"><b>The animation shows:</b> Developer → Pull request → Scan gate → Registry → Build red. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Project 2: A CI workflow that gates the merge</h3><p>Runs on every pull request. Pin actions to a major version at least (a commit SHA is stricter).</p>
@@ -67,6 +71,16 @@ jobs:
         env: { GITHUB_TOKEN: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
 </code></pre>
 <p>Then make <code>test</code> and <code>secrets</code> required checks under <strong>Settings &gt; Branches &gt; Branch protection</strong> so a red PR shows "Merging is blocked".</p>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 2: A CI workflow that gates the merge? <details><summary>Check your prediction</summary>Runs on every pull request. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>push: { branches: [main] }</code>
+2. Read: <code>contents: read                  # least privilege for the default t...</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">contents: read                  # ___ privilege for the default token
+</code></pre>
+<details><summary>Check the blanks</summary><code>least</code></details>
 <h3>Project 3: Build, scan and push an image with a real gate</h3><p><code>exit-code: "1"</code> is what turns the scanner from a report into a control.</p>
 <pre tabindex="0"><code class="language-yaml"># .github/workflows/image.yml
 name: image
@@ -93,6 +107,16 @@ jobs:
         with: { registry: ghcr.io, username: &quot;${{ github.actor }}&quot;, password: &quot;${{ secrets.GITHUB_TOKEN }}&quot; }
       - run: docker push ghcr.io/${{ github.repository }}/api:${{ github.sha }}   # tag with the commit, never only latest
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Project 3: Build, scan and push an image with a real gate? <details><summary>Check your prediction</summary><code>exit-code: &amp;quot;1&amp;quot;</code> is what turns the scanner from a report into a control. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: image</code>
+2. Read: <code>on: { push: { branches: [main] } }</code>
+3. Read: <code>permissions: { contents: read, packages: write }   # packages:write...</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">load: true                              # ___ the image local so we can scan it first
+</code></pre>
+<details><summary>Check the blanks</summary><code>keep</code></details>
 <h2>Try it</h2><p>In a test repo, add a workflow step that runs <code>gitleaks detect --source . --exit-code 1</code>, then commit the AWS example key <code>AKIAIOSFODNN7EXAMPLE</code>. The job should fail and show the finding.</p>
 <h2>Exercise</h2><p>Make the Trivy step fail the build when it finds vulnerabilities.</p><pre tabindex="0"><code>exit-code: &quot;___&quot;</code></pre><p class="hint">Hint: Zero means success in CI, so you need the next number up.</p>
 <p class="cta"><a class="btn" href="../../#projects/blocking-gates">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

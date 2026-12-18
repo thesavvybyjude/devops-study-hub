@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">55. AI Stage 6: Deep Learning (Neural Nets, CNNs, RNNs, Transformers, PyTorch)</a></nav>
 <article><h1>Neurons, layers and backpropagation</h1>
 <p class="meta">Module 55 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A neuron is a weighted sum plus a bend. Layers stack them. Backprop learns the weights.</p></div>
 <div class="lead"><p>A <strong>neuron</strong> computes a weighted sum of its inputs plus a bias, then passes it through an <strong>activation function</strong>. A <strong>layer</strong> is many neurons side by side; a <strong>network</strong> stacks layers. Without activations a stack of layers collapses into one linear map, so activations (ReLU, GELU, tanh, sigmoid, softmax at the output) are what let a network model curved, complex relationships. The <strong>universal approximation theorem</strong> says a wide enough network can approximate almost any function, but it does not say how easily it can be learned.</p>
 <p>Training needs a <strong>loss</strong> (mean squared error for numbers, <strong>cross-entropy</strong> for classes) and <strong>gradients</strong>. <strong>Backpropagation</strong> applies the chain rule layer by layer, from the loss back to every weight, reusing intermediate results so the cost is about that of the forward pass. Each weight then moves a small step against its gradient (gradient descent, module 50). Frameworks do this automatically (<strong>autograd</strong>), but building one network by hand in NumPy is the best way to demystify it. A key test: a correct implementation can <strong>overfit a tiny dataset to near-zero loss</strong>; if it cannot, there is a bug.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Inputs:chart|Weighted sum and activation:gear|Loss:fire|Gradients back to weights:robot -->
 <!-- say: Inputs flow through weighted sums and activations. | The loss measures the error. | The chain rule sends gradients back to every weight. -->
 <!-- ex: 0 -->
-<!-- q: Which algorithm applies the chain rule backwards through a network to get every gradient? | loss.___() | backward | PyTorch exposes it as backward. --></div>
+<!-- q: Which algorithm applies the chain rule backwards through a network to get every gradient? | loss.___() | backward | PyTorch exposes it as backward. -->
+
+<!-- simple: A neuron is a weighted sum plus a bend. Layers stack them. Backprop learns the weights. -->
+<!-- deep: Forward pass, loss, backward pass and updates. --></div>
 <p>A <strong>neuron</strong> computes a weighted sum of its inputs plus a bias, then passes it through an <strong>activation function</strong>. A <strong>layer</strong> is many neurons side by side; a <strong>network</strong> stacks layers. Without activations a stack of layers collapses into one linear map, so activations (ReLU, GELU, tanh, sigmoid, softmax at the output) are what let a network model curved, complex relationships. The <strong>universal approximation theorem</strong> says a wide enough network can approximate almost any function, but it does not say how easily it can be learned.</p>
 <p>Training needs a <strong>loss</strong> (mean squared error for numbers, <strong>cross-entropy</strong> for classes) and <strong>gradients</strong>. <strong>Backpropagation</strong> applies the chain rule layer by layer, from the loss back to every weight, reusing intermediate results so the cost is about that of the forward pass. Each weight then moves a small step against its gradient (gradient descent, module 50). Frameworks do this automatically (<strong>autograd</strong>), but building one network by hand in NumPy is the best way to demystify it. A key test: a correct implementation can <strong>overfit a tiny dataset to near-zero loss</strong>; if it cannot, there is a bug.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Forward pass, loss, backward pass and updates.</p></div>
 <p class="flow"><b>The animation shows:</b> Inputs → Weighted sum and activation → Loss → Gradients back to weights. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A neural network and backpropagation in NumPy</h3><p>Learns XOR, which no single linear layer can. If it cannot overfit this, there is a bug.</p>
@@ -72,6 +77,16 @@ for step in range(4000):
         print(f&quot;step {step:&gt;4} loss {loss:.4f}&quot;)
 print(&quot;predictions:&quot;, p.round(2).ravel())
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A neural network and backpropagation in NumPy? <details><summary>Check your prediction</summary>Learns XOR, which no single linear layer can. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)</code>
+4. Read: <code>y = np.array([[0], [1], [1], [0]], dtype=float)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which algorithm applies the chain rule backwards through a network to get every gradient?</p><pre tabindex="0"><code>loss.___()</code></pre><p class="hint">Hint: PyTorch exposes it as backward.</p>
 <p class="cta"><a class="btn" href="../../#deep-learning/neurons-layers-and-backpropagation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

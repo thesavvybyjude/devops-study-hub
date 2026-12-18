@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
 <article><h1>Data contracts and schema changes</h1>
 <p class="meta">Module 53 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A data contract is an agreement about the shape of data.</p></div>
 <div class="lead"><p>A <strong>data contract</strong> is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.</p>
 <ul>
 <li><strong>Contract:</strong> columns, types, nullability, meaning and freshness.</li>
@@ -40,8 +41,12 @@
 <!-- flow: Producer publishes schema:doc|Consumer checks contract:check|Change is versioned:gear|Failures alert the owner:eye -->
 <!-- say: A contract says what columns and types a dataset promises. | Adding an optional column is safe, renaming one is breaking. | Store the schema version with the data so models can be traced. -->
 <!-- ex: 5 -->
-<!-- q: Renaming a column is a ___ change | change = '___'  # breaking or compatible | breaking | Consumers still expect the old name. --></div>
+<!-- q: Renaming a column is a ___ change | change = '___'  # breaking or compatible | breaking | Consumers still expect the old name. -->
+
+<!-- simple: A data contract is an agreement about the shape of data. -->
+<!-- deep: Schema, meaning and change rules between producers and consumers. --></div>
 <p>A <strong>data contract</strong> is an agreement between whoever produces a dataset and whoever uses it: the columns, their types, which may be empty, what the values mean and how often it is delivered. Without one, a producer renames a column and every model downstream breaks without anyone knowing why. Check the contract in code at ingestion. Plan for change: adding an optional column is usually safe (backward compatible), while renaming or removing a column, or changing its type, is breaking and needs a new version and a notice period. Keep the schema version with the data so a model can be traced to the exact shape it was trained on, and alert the producer when a check fails instead of silently fixing the data.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Schema, meaning and change rules between producers and consumers.</p></div>
 <p class="flow"><b>The animation shows:</b> Producer publishes schema → Consumer checks contract → Change is versioned → Failures alert the owner. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check a batch against a data contract</h3><p>Compare incoming columns and types with a contract and classify the change as compatible or breaking.</p>
@@ -64,6 +69,16 @@ for label, b in [(&quot;good&quot;, good), (&quot;renamed column&quot;, renamed)
     p, n = check(b, contract)
     print(f&quot;{label}: {'OK' if not p else 'BREAKING'} {p} {n}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check a batch against a data contract? <details><summary>Check your prediction</summary>Compare incoming columns and types with a contract and classify the change as compatible or breaking. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>contract = {&quot;version&quot;: 2, &quot;columns&quot;: {&quot;user_id&quot;: &quot;int&quot;, &quot;country&quot;: ...</code>
+2. Read: <code>problems, notes = [], []</code>
+3. Read: <code>notes.append(f&quot;new column {name} (compatible if optional)&quot;)</code>
+4. Read: <code>return problems, notes</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">problems, ___ = [], []
+</code></pre>
+<details><summary>Check the blanks</summary><code>notes</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Renaming a column is a ___ change</p><pre tabindex="0"><code>change = &#x27;___&#x27;  # breaking or compatible</code></pre><p class="hint">Hint: Consumers still expect the old name.</p>
 <p class="cta"><a class="btn" href="../../#ai-data-engineering/data-contracts-and-schema-changes">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>Monitoring: drift, performance and the retraining loop</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Watch the system, the data and the model's behaviour.</p></div>
 <div class="lead"><p>Monitor <strong>the system</strong>, <strong>the data</strong> and <strong>the model</strong>. System: latency, errors, throughput, resource use, cost. Data: <strong>schema and quality</strong> (missing values, ranges, new categories, units), and <strong>data drift</strong> (the input distribution changes, also called covariate shift). Model: the <strong>prediction distribution</strong> (score drift is a useful proxy), and <strong>performance</strong> against true labels when they arrive. <strong>Concept drift</strong> is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are <strong>pipeline bugs</strong> (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.</p>
 <p>Practical measures: the <strong>population stability index (PSI)</strong> compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The <strong>Kolmogorov-Smirnov (KS) test</strong> measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is "statistically significant", so combine <strong>effect size</strong> with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track <strong>proxy metrics</strong> and sample for <strong>human labelling</strong> to measure real accuracy.</p>
 <p><strong>Retraining triggers</strong>: a schedule (monthly), a drift or performance threshold, enough new labelled data, or an upstream change. Add a <strong>cooldown</strong> so alerts do not cause constant retraining, and send every retrained model through the same gates; automatic retraining without automatic validation is automatic risk.</p>
@@ -43,9 +44,13 @@
 <!-- flow: Live data:net|Compare with reference:chart|Drift alert:fire|Investigate and retrain:gear -->
 <!-- say: Compare live data with a reference window. | Alert when drift persists above a threshold. | Check for pipeline bugs, then retrain through the gates. -->
 <!-- ex: 2 -->
-<!-- q: Which common index compares binned feature distributions between training and live data? | drift = ___(reference, current)  # PSI | psi | Above 0.25 is significant. --></div>
+<!-- q: Which common index compares binned feature distributions between training and live data? | drift = ___(reference, current)  # PSI | psi | Above 0.25 is significant. -->
+
+<!-- simple: Watch the system, the data and the model's behaviour. -->
+<!-- deep: Drift, performance and the retraining loop. --></div>
 <p>Monitor <strong>the system</strong>, <strong>the data</strong> and <strong>the model</strong>. System: latency, errors, throughput, resource use, cost. Data: <strong>schema and quality</strong> (missing values, ranges, new categories, units), and <strong>data drift</strong> (the input distribution changes, also called covariate shift). Model: the <strong>prediction distribution</strong> (score drift is a useful proxy), and <strong>performance</strong> against true labels when they arrive. <strong>Concept drift</strong> is a change in the relationship between inputs and labels (customers behave differently for the same features); it requires fresh labels to confirm. Many apparent drifts are <strong>pipeline bugs</strong> (a renamed column, a unit change such as naira to kobo, a new null pattern), so check upstream first.</p>
 <p>Practical measures: the <strong>population stability index (PSI)</strong> compares binned distributions between a reference (training or a stable period) and a current window; the common rule of thumb is below 0.1 stable, 0.1 to 0.25 moderate and worth investigating, above 0.25 significant. The <strong>Kolmogorov-Smirnov (KS) test</strong> measures the largest gap between two cumulative distributions for continuous features and is sensitive to tail changes. For categorical features compare category frequencies with PSI or a chi-square test. With large samples almost any difference is "statistically significant", so combine <strong>effect size</strong> with thresholds and persistence over several windows to avoid alert fatigue. When labels arrive late, track <strong>proxy metrics</strong> and sample for <strong>human labelling</strong> to measure real accuracy.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Drift, performance and the retraining loop.</p></div>
 <p class="flow"><b>The animation shows:</b> Live data → Compare with reference → Drift alert → Investigate and retrain. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Detect drift with PSI and the KS test, and catch a unit change</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -74,6 +79,16 @@ for name, cur in cases.items():
     print(f&quot;{name:26s} {p:7.3f}  {ks.statistic:8.3f}  {ks.pvalue:8.3g}  {status(p)}&quot;)
 print(&quot;with big samples the KS p-value is tiny for small shifts: gate on PSI or effect size, not p alone&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Detect drift with PSI and the KS test, and catch a unit change? <details><summary>Check your prediction</summary>Detect drift with PSI and the KS test, and catch a unit change Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy.stats import ks_2samp</code>
+3. Read: <code>edges = np.quantile(reference, np.linspace(0, 1, bins + 1)); edges[...</code>
+4. Read: <code>r = np.histogram(reference, edges)[0] / len(reference)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which common index compares binned feature distributions between training and live data?</p><pre tabindex="0"><code>drift = ___(reference, current)  # PSI</code></pre><p class="hint">Hint: Above 0.25 is significant.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/monitoring-drift-performance-and-the-retraining-">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

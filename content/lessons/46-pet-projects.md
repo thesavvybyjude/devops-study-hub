@@ -6,6 +6,7 @@ order: 46
 level: intermediate → advanced
 time: 30h
 summary: Ten small projects that you run on real machines or virtual machines and keep in Git. Each has a goal, a build plan, a way to check it, a stretch goal and an honest note. They turn the course into proof you can show.
+clear: true
 ---
 ## Overview
 A pet project is a small system you build for yourself, end to end, to learn something and to prove it. Reading about Kubernetes is not the same as having a cluster that you built, broke and repaired. This module gives you ten projects that cover the course: a site with TLS, a pipeline, monitoring, a container service, a single-node cluster, a machine built from code, backups, a network lab, your own Git server and a practice incident review.
@@ -13,6 +14,14 @@ A pet project is a small system you build for yourself, end to end, to learn som
 Each project has the same shape: a **goal**, a **plan** in small steps, a **check** that tells you it works, a **stretch** for when you want more, and an **honest note**, because there is more than one good way to do each. Do them in order, or pick the ones that match the jobs you want. Use two or three cheap virtual machines, a spare laptop or a few Multipass or Vagrant machines. Keep everything in Git with a README. Most of the commands below are templates that you adapt; they are not run for you.
 
 **Where this fits:** ten small projects to run on real machines and keep in Git. Module 43 is the larger capstone, module 66 holds the AI project blueprints, and module 45 shows how to present them.
+
+**You will be able to:**
+- Run a pet project with a one-sentence goal and small steps.
+- Build ten projects: site, pipeline, monitoring, containers, Kubernetes, IaC, backups, network lab, Git server, incident practice.
+- Keep proof and be honest about what each teaches.
+- Turn the set into a portfolio.
+
+**Before you start:** You know Linux ([Linux](#linux)), Docker ([Docker](#docker)), Git ([Git](#git)) and CI/CD ([CI/CD](#cicd)).
 
 ## Why it matters
 **Before:** a learner has a long list of courses and nothing to show.
@@ -41,14 +50,26 @@ The numbers are not a strict order. The arrows show which projects help the next
 ### How to run a pet project
 Write the goal in one sentence before you start. Work in small steps and commit after each one. Write the README as you go, not at the end. When something breaks, save the error and the fix in a "what went wrong" section, because that section is the most valuable part for readers and interviewers. Finish a smaller version before you add the stretch goal.
 
+<!-- simple: Write the goal in one sentence and work in small steps. -->
+<!-- deep: Goal, plan, steps, proof. -->
+
 ### Where to run them
 Real machines teach things that laptops hide: SSH keys, firewalls, DNS, certificates and costs. A small virtual private server from a cloud provider costs a few dollars a month. A spare laptop or a Raspberry Pi works too. Locally, Multipass, Vagrant or KVM give you virtual machines for free. Always set a budget alert and delete what you do not use. Never use production credentials in a lab.
+
+<!-- simple: Real machines teach what laptops hide. -->
+<!-- deep: SSH keys, firewalls and real DNS on a cheap VPS or a home server. -->
 
 ### Keep the proof
 For each project keep: the repository, a diagram, a screenshot or short recording, the exact commands or code to rebuild it, a "what went wrong" list and a "what I would change" list. Link them from your CV and profile. Remove secrets, public IP details you do not want to share and private data before you push.
 
+<!-- simple: For each project keep evidence. -->
+<!-- deep: Repo, diagram, screenshot and notes. -->
+
 ### The honest note
 Every project here is one reasonable way to learn the skill. In real companies the tools differ (another CI system, another cloud, a managed database instead of one you run). The aim is to understand the ideas, so that you can switch tools without starting again. Some commands depend on versions and providers; check the current documentation before you run them.
+
+<!-- simple: Each project is one reasonable way to learn. -->
+<!-- deep: Honest framing: there are other ways. -->
 
 ### Project 1: A personal site with TLS
 **Goal:** serve a static site on your own domain over HTTPS with a certificate that renews itself.
@@ -57,12 +78,18 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** serve the site through a CDN, add HTTP/3 and automate the deployment with a script.
 **Honest note:** Caddy gets certificates automatically, which is easy but hides the steps. Doing it once with Certbot and Nginx teaches more.
 
+<!-- simple: Serve a static site on your own domain over HTTPS. -->
+<!-- deep: DNS, a web server and certificates. -->
+
 ### Project 2: A pipeline for a tiny app
 **Goal:** every push to Git tests, scans, builds and deploys a small web app.
 **Plan:** write a small app with two tests, a Dockerfile and a pipeline (GitHub Actions or a self-hosted runner) with these jobs: lint and test, secret scan, dependency and image scan, build and push the image, deploy to your server.
 **Check:** a failing test stops the deploy, a pushed fake secret is caught, and a good commit reaches the server in a few minutes.
 **Stretch:** add a staging step, a manual approval for production and a rollback job.
 **Honest note:** tools change often; the stages (test, scan, build, deploy, verify) stay the same.
+
+<!-- simple: Every push tests, scans, builds and deploys a tiny app. -->
+<!-- deep: CI/CD with gates and a deploy step. -->
 
 ### Project 3: Monitoring for something that you run
 **Goal:** know your service is broken before a user tells you.
@@ -71,12 +98,18 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** add logs with Loki, traces with OpenTelemetry and an uptime check from outside your network.
 **Honest note:** the self-hosted stack uses memory; a small machine needs light settings and a short retention time.
 
+<!-- simple: Know it is broken before a user does. -->
+<!-- deep: Metrics, a dashboard and alerts. -->
+
 ### Project 4: A container service with a database
 **Goal:** a multi-container app that survives restarts and keeps its data.
 **Plan:** write a Compose file with an app, a database, a reverse proxy and a volume. Use a non-root user, a health check and environment variables from a file that is not in Git. Add a backup job in Project 7.
 **Check:** `docker compose down` and `up` keeps the data, a killed container restarts and the health check goes red when the database is down.
 **Stretch:** pin image digests, add resource limits and scan the images in the pipeline.
 **Honest note:** Compose is great for one machine. It is not a replacement for an orchestrator across many.
+
+<!-- simple: A multi-container app that survives restarts. -->
+<!-- deep: Compose, volumes and healthchecks. -->
 
 ### Project 5: A single-node Kubernetes cluster
 **Goal:** run your Project 4 app on a real Kubernetes cluster that you installed.
@@ -85,12 +118,18 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** manage the manifests with Argo CD from a Git repository and add a second node.
 **Honest note:** one node has no real high availability. It teaches the objects and the workflow, not the resilience.
 
+<!-- simple: Run your app on real Kubernetes. -->
+<!-- deep: A single-node cluster with Deployment, Service and Ingress. -->
+
 ### Project 6: A machine built from code
 **Goal:** turn a hand-built server into one that you can recreate in minutes.
 **Plan:** write Terraform (or a provider's CLI script) to create the server, a firewall and a DNS record, and Ansible to install packages, harden SSH and deploy the app. Keep secrets in environment variables or an encrypted file.
 **Check:** destroy the machine and rebuild it with two commands, and run the playbook twice to see that the second run changes nothing.
 **Stretch:** add a dynamic inventory and a CI job that runs `terraform plan` on every pull request.
 **Honest note:** keep the state file safe and out of Git. Costs are real, so destroy what you do not use.
+
+<!-- simple: Turn a hand-built server into one you can recreate. -->
+<!-- deep: Terraform or Ansible with a rebuild test. -->
 
 ### Project 7: Backups that you have restored
 **Goal:** prove that you can recover your data.
@@ -99,12 +138,18 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** add retention rules, a monthly automatic restore test and an alert when a backup is older than 26 hours.
 **Honest note:** a backup you never restored is a hope. Keep one copy off the machine and off the same account.
 
+<!-- simple: Prove you can recover your data. -->
+<!-- deep: Backup, restore test and documented times. -->
+
 ### Project 8: A small network lab
 **Goal:** understand routing, NAT, DNS and firewalls by building them.
 **Plan:** create three virtual machines on two virtual networks with one acting as a router. Set addresses, routes and forwarding, add NAT with nftables, run a DNS server such as dnsmasq and add a firewall policy that allows only what you choose. Use Linux network namespaces if you have only one machine.
 **Check:** a machine on the inside reaches the outside through NAT, a blocked port times out, `traceroute` shows the router hop and you can explain each packet capture.
 **Stretch:** add a WireGuard tunnel between two sites and an HTTP load balancer with health checks.
 **Honest note:** this is a small model. Real networks have VLANs, dynamic routing and hardware, which you will meet on the job.
+
+<!-- simple: Understand routing, NAT, DNS and firewalls by building. -->
+<!-- deep: Virtual machines or namespaces forming a small network. -->
 
 ### Project 9: Your own Git server
 **Goal:** host your code and your pipeline yourself, and understand what a Git platform does.
@@ -113,6 +158,9 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** add webhooks, a container registry and single sign-on.
 **Honest note:** most teams use a hosted platform; running your own shows you what is behind it and what you would have to patch and back up.
 
+<!-- simple: Host your code and pipeline yourself. -->
+<!-- deep: Gitea or GitLab with a runner. -->
+
 ### Project 10: A practice incident and review
 **Goal:** practise the on-call loop on your own stack and write it up.
 **Plan:** with a friend (or on a timer), break something in Projects 1 to 9 without telling yourself what. Find it using logs, metrics and the layered method, keep a timestamped log, mitigate, fix and write a blameless postmortem with action items.
@@ -120,8 +168,14 @@ Every project here is one reasonable way to learn the skill. In real companies t
 **Stretch:** run a game day with three overlapping faults and a status page.
 **Honest note:** this is the project that most resembles the job. Do it more than once.
 
+<!-- simple: Practise the on-call loop on your own stack. -->
+<!-- deep: A game day with a postmortem. -->
+
 ### Making the set into a portfolio
 Pick the three that match the role you want and polish them: a clear README, a diagram, a short demo clip, a list of failures and lessons. Put a single "projects" page or a profile README on top that links them. Tell the story in one sentence each: "I built X so that Y, and measured Z". Treat the rest as practice that you can mention when asked.
+
+<!-- simple: Pick the three that match your target role. -->
+<!-- deep: Polish, document and present them. -->
 
 ## Commands and examples
 These are building blocks for the projects. They are templates: replace names, domains and addresses with your own, and read the current documentation first.
@@ -138,6 +192,20 @@ curl -sI https://example.com | head -5
 echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates
 ```
 
+**Predict first.** What is the goal of this example: Project 1: Nginx with a certificate and a dry run? <details><summary>Check your prediction</summary>Replace `example.com` with your domain. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo apt update &amp;&amp; sudo apt install -y nginx certbot python3-certbo...</code>
+2. Read: <code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow &#x27;Nginx Full&#x27; &amp;&amp; sudo ufw -...</code>
+3. Read: <code>sudo certbot --nginx -d example.com -d www.example.com --redirect -...</code>
+4. Read: <code>sudo certbot renew --dry-run</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo apt ___ && sudo apt install -y nginx certbot python3-certbot-nginx ufw
+```
+<details><summary>Check the blanks</summary><code>update</code></details>
+
 ### Project 1: Security headers in Nginx
 Add these inside the `server` block, then test and reload.
 
@@ -151,6 +219,20 @@ EOF
 sudo nginx -t && sudo systemctl reload nginx
 curl -sI https://example.com | grep -iE 'x-content|x-frame|strict|referrer'
 ```
+
+**Predict first.** What is the goal of this example: Project 1: Security headers in Nginx? <details><summary>Check your prediction</summary>Add these inside the `server` block, then test and reload. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo tee /etc/nginx/conf.d/security-headers.conf &gt; /dev/null &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>add_header X-Content-Type-Options &quot;nosniff&quot; always;</code>
+3. Read: <code>add_header X-Frame-Options &quot;DENY&quot; always;</code>
+4. Read: <code>add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+add_header X-Content-Type-Options "nosniff" ___;
+```
+<details><summary>Check the blanks</summary><code>always</code></details>
 
 ### Project 2: A pipeline file
 A minimal GitHub Actions workflow with tests, a secret scan and an image build. Replace the deploy step with your own.
@@ -191,6 +273,20 @@ jobs:
       - run: docker build -t my-app:${{ github.sha }} .
       - run: docker run --rm my-app:${{ github.sha }} python -c "print('image runs')"
 ```
+
+**Predict first.** What is the goal of this example: Project 2: A pipeline file? <details><summary>Check your prediction</summary>A minimal GitHub Actions workflow with tests, a secret scan and an image build. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>branches: [main]</code>
+2. Read: <code>contents: read</code>
+3. Read: <code>runs-on: ubuntu-latest</code>
+4. Read: <code>- uses: actions/checkout@v4</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+- run: pip install -r requirements.txt ___
+```
+<details><summary>Check the blanks</summary><code>pytest</code></details>
 
 ### Project 4: Compose with a database, health checks and a volume
 Secrets come from a `.env` file that stays out of Git.
@@ -239,6 +335,20 @@ docker compose up -d
 docker compose ps
 docker compose down && docker compose up -d   # data should survive
 ```
+
+**Predict first.** What is the goal of this example: Project 4: Compose with a database, health checks and a volume? <details><summary>Check your prediction</summary>Secrets come from a `.env` file that stays out of Git. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: postgres:16</code>
+2. Read: <code>POSTGRES_PASSWORD: ${DB_PASSWORD}</code>
+3. Read: <code>POSTGRES_DB: app</code>
+4. Read: <code>- dbdata:/var/lib/postgresql/data</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+image: ___:16
+```
+<details><summary>Check the blanks</summary><code>postgres</code></details>
 
 ### Project 5: A minimal Deployment, Service and NetworkPolicy
 A starting point for your own app. Check each field against the current Kubernetes documentation.
@@ -299,6 +409,20 @@ kubectl delete pod -l app=web --wait=false
 kubectl get pods -l app=web -w
 ```
 
+**Predict first.** What is the goal of this example: Project 5: A minimal Deployment, Service and NetworkPolicy? <details><summary>Check your prediction</summary>A starting point for your own app. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: apps/v1</code>
+2. Read: <code>kind: Deployment</code>
+3. Read: <code>name: web</code>
+4. Read: <code>replicas: 2</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+apiVersion: ___/v1
+```
+<details><summary>Check the blanks</summary><code>apps</code></details>
+
 ### Project 6: A tiny Terraform and Ansible pair
 Terraform creates the machine and Ansible configures it. Use your own provider and variables, and keep tokens in the environment.
 
@@ -312,6 +436,20 @@ ansible-playbook -i inventory.ini site.yml
 ansible-playbook -i inventory.ini site.yml   # the second run should report changed=0
 terraform destroy
 ```
+
+**Predict first.** What is the goal of this example: Project 6: A tiny Terraform and Ansible pair? <details><summary>Check your prediction</summary>Terraform creates the machine and Ansible configures it. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>export TF_VAR_token=&quot;&lt;your provider token&gt;&quot;</code>
+2. Read: <code>terraform init</code>
+3. Read: <code>terraform plan -out=plan.out</code>
+4. Read: <code>terraform apply plan.out</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+terraform ___
+```
+<details><summary>Check the blanks</summary><code>init</code></details>
 
 ### Project 7: Encrypted backups with restic and a restore test
 Replace the repository with a location on another machine or a bucket. Keep the password safe, outside the same machine.
@@ -327,6 +465,20 @@ restic forget --keep-daily 7 --keep-weekly 4 --prune
 mkdir -p /tmp/restore && restic restore latest --target /tmp/restore
 diff /tmp/app.sql /tmp/restore/tmp/app.sql && echo "restore matches"
 ```
+
+**Predict first.** What is the goal of this example: Project 7: Encrypted backups with restic and a restore test? <details><summary>Check your prediction</summary>Replace the repository with a location on another machine or a bucket. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>export RESTIC_REPOSITORY=/mnt/backup/restic-repo</code>
+2. Read: <code>export RESTIC_PASSWORD_FILE=$HOME/.restic-pass</code>
+3. Read: <code>restic init</code>
+4. Read: <code>docker exec db pg_dump -U postgres app &gt; /tmp/app.sql</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+restic ___
+```
+<details><summary>Check the blanks</summary><code>init</code></details>
 
 ### Project 8: A router with network namespaces and NAT
 Build two small networks on one Linux machine. This changes network settings, so use a disposable VM and run as root.
@@ -352,6 +504,20 @@ sudo ip netns exec inside traceroute -n 10.0.2.2 2>/dev/null || true
 sudo ip netns del inside; sudo ip netns del outside
 sudo ip link del veth-in-r 2>/dev/null; sudo ip link del veth-out-r 2>/dev/null
 ```
+
+**Predict first.** What is the goal of this example: Project 8: A router with network namespaces and NAT? <details><summary>Check your prediction</summary>Build two small networks on one Linux machine. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>sudo ip netns add inside</code>
+2. Read: <code>sudo ip netns add outside</code>
+3. Read: <code>sudo ip link add veth-in type veth peer name veth-in-r</code>
+4. Read: <code>sudo ip link add veth-out type veth peer name veth-out-r</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+sudo ip ___ add inside
+```
+<details><summary>Check the blanks</summary><code>netns</code></details>
 
 ### Project 9: Gitea with Compose
 A small, self-hosted Git service. Put it behind HTTPS before real use, and change every password.
@@ -382,6 +548,20 @@ echo "open http://localhost:3000 and finish the install page"
 git remote add selfhosted ssh://git@localhost:2222/you/project.git
 ```
 
+**Predict first.** What is the goal of this example: Project 9: Gitea with Compose? <details><summary>Check your prediction</summary>A small, self-hosted Git service. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: gitea/gitea:1.22</code>
+2. Read: <code>USER_UID: &quot;1000&quot;</code>
+3. Read: <code>USER_GID: &quot;1000&quot;</code>
+4. Read: <code>GITEA__database__DB_TYPE: sqlite3</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+image: ___/gitea:1.22
+```
+<details><summary>Check the blanks</summary><code>gitea</code></details>
+
 ### Project 10: A game day script
 This script chooses a random fault for you to find. The break commands are for your own lab only.
 
@@ -400,6 +580,20 @@ eval "${faults[$pick]}" > /dev/null 2>&1 || true
 echo "$pick" > .gameday-answer
 echo "Answer saved in .gameday-answer (do not read it until you have fixed the problem)."
 ```
+
+**Predict first.** What is the goal of this example: Project 10: A game day script? <details><summary>Check your prediction</summary>This script chooses a random fault for you to find. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>set -euo pipefail</code>
+2. Read: <code>&quot;docker compose stop app&quot;</code>
+3. Read: <code>&quot;docker compose exec -T db psql -U postgres -c &#x27;ALTER SYSTEM SET ma...</code>
+4. Read: <code>&quot;docker network disconnect \$(docker network ls -q --filter name=de...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+set -euo ___
+```
+<details><summary>Check the blanks</summary><code>pipefail</code></details>
 
 ## Try it
 ### Lab 1: Choose and plan
@@ -581,6 +775,27 @@ Goal: present three projects well.
 - [ ] None
 - [ ] Only the largest
 > Depth on a few beats shallow coverage of many.
+
+### Recall (Linux): which command copies files securely over SSH?
+- [x] scp
+- [ ] ls
+- [ ] cd
+- [ ] echo
+> scp copies over SSH.
+
+### Recall (Docker): what keeps data after a container is removed?
+- [x] A volume
+- [ ] The image
+- [ ] The tag
+- [ ] The log
+> Volumes persist data.
+
+### Recall (Observability): what should an alert be about?
+- [x] User-facing symptoms
+- [ ] Every metric
+- [ ] Disk names
+- [ ] Colours
+> Alert on symptoms.
 
 ## Cheat sheet
 | Project | Skill shown | Proof to keep |

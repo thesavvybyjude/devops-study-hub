@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Reliability, disaster recovery and the AI system design pattern</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Plan for failure and recovery.</p></div>
 <div class="lead"><p><strong>High availability (HA)</strong> removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. <strong>Disaster recovery (DR)</strong> plans for losing a whole site or region. Two numbers drive it: <strong>RPO</strong> (recovery point objective, how much data you can afford to lose, measured as time) and <strong>RTO</strong> (recovery time objective, how long you can be down). Strategies run from <strong>backup and restore</strong> (cheapest, slowest), through <strong>pilot light</strong> and <strong>warm standby</strong>, to <strong>active-active</strong> across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add <strong>authentication</strong> (who are you) and <strong>authorization</strong> (what may you do) at every boundary, with <strong>rate limiting</strong> at the edge and per user to protect capacity (module 47's limiter examples).</p>
 <p><strong>AI system design</strong> applies the same method to a model-centred product. Estimate load in <strong>requests, tokens per request and concurrent streams</strong>, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a <strong>retrieval layer</strong> (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a <strong>model-serving tier</strong> (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an <strong>agent loop</strong> with tool permissions and approval gates where actions have side effects; a <strong>queue and workers</strong> for slow jobs; storage for conversations, documents and feedback; and <strong>evaluation and monitoring</strong> (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Set RPO and RTO:chart|Pick a DR strategy:gear|Design the AI request path:server|Monitor quality and cost:eye -->
 <!-- say: RPO is data you can lose, RTO is time you can be down. | Test restores or they are only hopes. | For AI systems, tokens drive both cost and latency. -->
 <!-- ex: 18 -->
-<!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. --></div>
+<!-- q: RPO stands for recovery ___ objective | term = 'recovery ___ objective'  # how much data you can lose | point | It is measured as time of data loss. -->
+
+<!-- simple: Plan for failure and recovery. -->
+<!-- deep: High availability, disaster recovery, RPO and RTO. --></div>
 <p><strong>High availability (HA)</strong> removes single points of failure: redundant instances across zones, health checks, automatic failover and graceful degradation. <strong>Disaster recovery (DR)</strong> plans for losing a whole site or region. Two numbers drive it: <strong>RPO</strong> (recovery point objective, how much data you can afford to lose, measured as time) and <strong>RTO</strong> (recovery time objective, how long you can be down). Strategies run from <strong>backup and restore</strong> (cheapest, slowest), through <strong>pilot light</strong> and <strong>warm standby</strong>, to <strong>active-active</strong> across regions (fastest, costliest, hardest to keep consistent). Untested backups are hopes, so rehearse restores, and set targets with the business, then price the options. Add <strong>authentication</strong> (who are you) and <strong>authorization</strong> (what may you do) at every boundary, with <strong>rate limiting</strong> at the edge and per user to protect capacity (module 47's limiter examples).</p>
 <p><strong>AI system design</strong> applies the same method to a model-centred product. Estimate load in <strong>requests, tokens per request and concurrent streams</strong>, because cost and latency track tokens. A typical shape is: an API gateway with authentication and rate limits; a <strong>retrieval layer</strong> (embeddings, a vector index, a keyword index and a reranker) feeding a prompt builder; a <strong>model-serving tier</strong> (a hosted API, or your own GPUs behind a batching server with a cache for repeated prefixes) with timeouts, fallbacks to a cheaper or alternative model and streaming responses; an <strong>agent loop</strong> with tool permissions and approval gates where actions have side effects; a <strong>queue and workers</strong> for slow jobs; storage for conversations, documents and feedback; and <strong>evaluation and monitoring</strong> (quality scores, groundedness, cost per request, latency, safety events, drift) feeding back into the test set. The hard trade-offs are quality against cost and latency, freshness against index cost, and autonomy against safety; state them, then measure (modules 59 to 66).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>High availability, disaster recovery, RPO and RTO.</p></div>
 <p class="flow"><b>The animation shows:</b> Set RPO and RTO → Pick a DR strategy → Design the AI request path → Monitor quality and cost. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>RPO and RTO, nines and an AI request budget</h3><pre tabindex="0"><code class="language-python">from math import ceil
@@ -68,6 +73,16 @@ print(&quot;GPUs needed at peak (placeholder throughput):&quot;, ceil(out_tokens
 daily_tokens = reqs_day * (in_tok + out_tok)
 print(f&quot;tokens per day {daily_tokens / 1e6:.0f}M, at a placeholder $1 per million tokens: ${daily_tokens / 1e6:.0f}/day&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: RPO and RTO, nines and an AI request budget? <details><summary>Check your prediction</summary>RPO and RTO, nines and an AI request budget Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from math import ceil</code>
+2. Read: <code>def downtime_minutes_per_year(availability): return (1 - availabili...</code>
+3. Read: <code>print(f&quot;{a:.2%} available -&gt; {downtime_minutes_per_year(a):8.1f} mi...</code>
+4. Read: <code>strategies = {&quot;backup and restore&quot;: (24 * 60, 8 * 60), &quot;pilot light...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import ceil
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>RPO stands for recovery ___ objective</p><pre tabindex="0"><code>term = &#x27;recovery ___ objective&#x27;  # how much data you can lose</code></pre><p class="hint">Hint: It is measured as time of data loss.</p>
 <p class="cta"><a class="btn" href="../../#system-design/reliability-and-ai-design">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

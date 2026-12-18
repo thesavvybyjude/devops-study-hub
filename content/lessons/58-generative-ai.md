@@ -6,6 +6,7 @@ order: 58
 level: intermediate → advanced
 time: 20h
 summary: How generative models make images, audio and video and how to build with them. Generative model families, diffusion and the noise schedule, latent diffusion and classifier-free guidance, controlling image generation, vision-language models, speech recognition and synthesis, evaluation with FID and CLIP score, and safety, watermarking, provenance and licensing.
+clear: true
 ---
 ## Overview
 Module 57 covered language models that generate text. **Generative AI** is the wider family: models that generate **images, audio, video, code and structured data**, and models that **read several kinds of input** (a photo plus a question, a voice note). This module explains how the main model families work, which settings you control, how to evaluate output that has no single right answer and how to ship generated content responsibly.
@@ -13,6 +14,14 @@ Module 57 covered language models that generate text. **Generative AI** is the w
 You will learn the families (autoregressive models, diffusion models, GANs, VAEs), then diffusion in depth, because it powers most image, video and audio generation: the forward noising process, the noise schedule, the learned denoiser, sampling steps, **latent diffusion** (working in a compressed space) and **classifier-free guidance** (steering toward the prompt). Then control (image-to-image, inpainting, LoRA, ControlNet-style conditioning), **vision-language models** that answer questions about images, **speech** (automatic speech recognition and text-to-speech), **evaluation** (FID, CLIP score, human review) and the responsibilities that come with synthetic media (provenance, watermarking, copyright, consent).
 
 Sources behind this module: the original diffusion papers (Ho et al., DDPM; Rombach et al., latent diffusion; Ho and Salimans, classifier-free guidance), Hugging Face Diffusers documentation, survey material on multimodal LLMs, the CLIP and Whisper papers, and papers on FID, CLIPScore and image watermarking including SynthID. All text, code and exercises are written for this course. Runnable examples use NumPy and SciPy on small toy problems that show the mathematics exactly; the Diffusers, Whisper and VLM API snippets were written from documentation and not run here because no GPU or model download is available. Model names and limits change quickly, so verify them in the current documentation.
+
+**You will be able to:**
+- Name the families of generative models.
+- Explain diffusion and latent diffusion with guidance.
+- Describe control, vision-language models and speech.
+- Evaluate output and handle safety, provenance and licensing.
+
+**Before you start:** You know deep learning ([Deep Learning](#deep-learning)) and LLMs ([Large Language Models](#large-language-models)).
 
 ## Why it matters
 **Before:** a team generates product images with a hosted tool, cannot reproduce results, discovers one image resembles a real person, and has no way to prove which pictures are synthetic.
@@ -52,6 +61,9 @@ Choose by the job. Text and code: autoregressive transformers. Photos, art, vide
 <!-- ex: 0 -->
 <!-- q: Which family removes noise from a random start in many small steps? | model = ___Model()  # many small denoising steps | Diffusion | Start from noise and refine. -->
 
+<!-- simple: A generative model learns what data looks like so it can make more. -->
+<!-- deep: GANs, VAEs, autoregressive models and diffusion. -->
+
 ### Diffusion: the forward and reverse process
 Diffusion has two halves. The **forward process** gradually adds Gaussian noise to a clean sample `x0` over `T` steps according to a **noise schedule** `beta_t`. A useful property lets you jump to any step directly: `x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps`, where `eps` is standard normal noise and `abar_t` is the running product of `(1 - beta_s)`. Early steps keep most of the signal, late steps leave almost pure noise. The **signal-to-noise ratio** `abar_t / (1 - abar_t)` falls as `t` grows, and the schedule (linear, cosine, and others) decides how quickly.
 
@@ -67,6 +79,9 @@ The **reverse process** is learned. A neural network (a U-Net or a transformer) 
 <!-- say: Training adds noise to clean data at random steps. | The network learns to predict that noise. | Generation runs the process backwards from pure noise. -->
 <!-- ex: 0,1 -->
 <!-- q: What does the denoising network usually predict? | loss = mse(model(x_t, t), ___) | noise | The loss compares predicted and true noise. -->
+
+<!-- simple: Diffusion adds noise, then learns to remove it. -->
+<!-- deep: Forward noising and reverse denoising steps. -->
 
 ### Latent diffusion and classifier-free guidance
 Working on full-resolution pixels is expensive. **Latent diffusion** (the idea behind Stable Diffusion) first trains a VAE to compress images into a much smaller **latent** tensor, runs diffusion in that latent space, and uses the VAE decoder to turn the final latent back into pixels. The reported gain is a large cut in compute for training and generation with little quality loss. A typical pipeline has a **text encoder** (such as a CLIP or T5 model) that turns the prompt into embeddings, a **denoiser** that attends to those embeddings through cross-attention, a **scheduler** that implements the sampler, and the **VAE decoder**.
@@ -84,6 +99,9 @@ Working on full-resolution pixels is expensive. **Latent diffusion** (the idea b
 <!-- ex: 2 -->
 <!-- q: What does a higher classifier-free guidance scale do? | image = pipe(prompt, guidance_scale=___)  # follows the prompt more | 7.5 | Moderate values are typical. -->
 
+<!-- simple: Latent diffusion works in a small space, and guidance steers it toward the prompt. -->
+<!-- deep: Autoencoder latent space and classifier-free guidance. -->
+
 ### Controlling image generation
 Plain text prompts give limited control, so practical systems add more. **Prompt craft**: describe subject, style, composition, lighting and medium in plain words, put the most important items first, use a **negative prompt** for unwanted features and test one change at a time with a fixed seed. **Image-to-image** starts denoising from a noised version of an existing image; a **strength** setting decides how far the result may drift from the original (low keeps the layout, high changes more). **Inpainting** regenerates only a masked region, for removing objects or fixing parts. **Outpainting** extends an image. **Upscaling** models add detail at higher resolution.
 
@@ -99,6 +117,9 @@ For precise structure use **conditioning adapters** in the **ControlNet** family
 <!-- say: Pick the control that fits: prompt, image, mask or structure. | Set strength, steps and a fixed seed. | Review the result and record every setting. -->
 <!-- ex: 6 -->
 <!-- q: Which technique regenerates only a masked region of an image? | pipe = ___Pipeline(...)  # fill the masked area | Inpaint | Inpainting. -->
+
+<!-- simple: Plain prompts give limited control. -->
+<!-- deep: Image-to-image, inpainting, ControlNet and LoRA styles. -->
 
 ### Vision-language models: reading images
 A **vision-language model (VLM)**, also called a multimodal LLM, accepts images (and sometimes video or documents) with text and replies in text. A common design has a **vision encoder** (a vision transformer, often trained with CLIP-style contrastive learning on image-text pairs) that turns the image into patch features, a **projector** that maps them into the language model's embedding space, and the **language model** that treats the projected patches like extra tokens. Training uses large image-caption sets, then instruction data with questions and answers about images.
@@ -116,6 +137,9 @@ Uses: describing images for accessibility, reading charts and screenshots, extra
 <!-- ex: 3 -->
 <!-- q: An image sent to a vision-language model is split into many what? | tokens = model.encode_image(img)  # many ___ | patches | Cost grows with how many. -->
 
+<!-- simple: A vision-language model reads images and answers in text. -->
+<!-- deep: Image encoder, projector and language model. -->
+
 ### Speech and audio: recognition and synthesis
 **Automatic speech recognition (ASR)** turns audio into text. Whisper-style models are encoder-decoder transformers trained on a very large, varied, multilingual set of labelled audio; they work from a log-Mel spectrogram of 30-second windows, handle accents and background noise reasonably well, can translate to English and can output timestamps, but can still **hallucinate text during silence**, mis-transcribe names, drop low-resource languages or dialects and mix languages. Check accuracy on your own audio and measure **word error rate (WER)**: substitutions plus deletions plus insertions, divided by the number of reference words. Improvements: clean audio (good microphone, noise reduction), voice-activity detection to cut silence, a **glossary** of names and terms for post-correction, domain fine-tuning and human review for anything published.
 
@@ -131,6 +155,9 @@ Uses: describing images for accessibility, reading charts and screenshots, extra
 <!-- say: Audio is converted to text by a speech model. | A language model decides what to say. | A speech model turns the answer back into audio. -->
 <!-- ex: 5 -->
 <!-- q: Which metric measures transcription errors per reference word? | score = ___(reference, hypothesis) | wer | Word error rate. -->
+
+<!-- simple: Speech recognition turns audio into text, synthesis does the reverse. -->
+<!-- deep: ASR, TTS and common pipelines. -->
 
 ### Evaluating generative output
 There is no single correct image or paragraph, so you combine several signals. **Distribution metrics** compare many generated samples with real ones. **Fréchet Inception Distance (FID)** fits a Gaussian to feature vectors of real images and another to generated images and measures the distance between them: `||mu1 - mu2||^2 + Tr(S1 + S2 - 2 (S1 S2)^(1/2))`. Lower is better. It needs thousands of samples, depends on the feature extractor and image preprocessing, and can miss problems such as prompt mismatch; **KID** is an unbiased variant that works better with few samples. **CLIP score** measures how well an image matches its prompt by the cosine similarity of CLIP embeddings; it is useful for prompt alignment but is blind to many errors such as extra fingers or wrong counts and can be gamed.
@@ -148,6 +175,9 @@ Add **task checks** (does the image contain the logo, is the text legible, is th
 <!-- ex: 4 -->
 <!-- q: Which metric compares Gaussian statistics of real and generated image features? | fid = ___(real_feats, fake_feats) | FID | Lower is better. -->
 
+<!-- simple: There is no single right image, so use several measures and humans. -->
+<!-- deep: FID, CLIP score and human review. -->
+
 ### Safety, provenance, watermarking and licensing
 Generated media can mislead, harass or infringe. Build controls in layers. **Input controls**: block prompts that ask for sexual content involving minors, non-consensual or sexual images of real people, targeted harassment, instructions for violence or impersonation of real individuals for deception. **Output controls**: safety classifiers on images and audio, face and brand checks and human review for sensitive uses. **Provenance**: record how content was made. **C2PA content credentials** attach signed metadata about origin and edits to a file, but metadata can be stripped when a file is re-saved or screenshotted. **Invisible watermarks** (such as Google's SynthID or research schemes) embed a signal in the pixels or audio themselves, designed to survive common edits; research papers report that quality impact can be negligible, while robustness against determined attacks and the risk of forgery remain open problems, so treat watermarking as one layer, not proof. Also add a **visible label** such as "AI-generated" where people could be misled, and keep generation logs (prompt, model version, seed, user, time) so you can investigate misuse.
 
@@ -163,6 +193,9 @@ Generated media can mislead, harass or infringe. Build controls in layers. **Inp
 <!-- say: Screen the request before generating. | Check the output with classifiers and review. | Label it as AI-generated and keep a record. -->
 <!-- ex: 6 -->
 <!-- q: Signed metadata that records how a file was made is called content ___ | add_c2pa(file, ___='ai-generated') | credentials | Provenance metadata can be stripped, so it is one layer. -->
+
+<!-- simple: Generated media can mislead, so add safeguards. -->
+<!-- deep: Watermarks, provenance, licences and abuse prevention. -->
 
 ## Commands and examples
 ### Forward diffusion: noise a signal and watch the signal-to-noise ratio fall
@@ -188,6 +221,20 @@ for t in (0, 100, 300, 600, 999):
 print("at the end the data is close to standard noise: mean about 0 and std about 1")
 ```
 
+**Predict first.** What is the goal of this example: Forward diffusion: noise a signal and watch the signal-to-noise ratio fall? <details><summary>Check your prediction</summary>Forward diffusion: noise a signal and watch the signal-to-noise ratio fall Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>betas = np.linspace(1e-4, 0.02, T)                  # a linear nois...</code>
+3. Read: <code>alphas = 1.0 - betas</code>
+4. Read: <code>abar = np.cumprod(alphas)                            # abar_t = pro...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Reverse diffusion with an exact denoiser, on data we can solve
 For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network.
 ```python
@@ -212,6 +259,20 @@ for t in range(T - 1, -1, -1):
 print(f"generated: mean={x.mean():.3f} std={x.std():.3f}   target: mean={MU} std={SIGMA}")
 ```
 
+**Predict first.** What is the goal of this example: Reverse diffusion with an exact denoiser, on data we can solve? <details><summary>Check your prediction</summary>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>betas = np.linspace(1e-4, 0.02, T)</code>
+3. Read: <code>alphas = 1.0 - betas</code>
+4. Read: <code>abar = np.cumprod(alphas)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Classifier-free guidance as a vector mix
 ```python
 import numpy as np
@@ -230,6 +291,20 @@ for w in (0, 1, 3, 7.5, 15):
 print("w=1 is the plain conditional model; large w pushes far past it, which can oversaturate images")
 ```
 
+**Predict first.** What is the goal of this example: Classifier-free guidance as a vector mix? <details><summary>Check your prediction</summary>Classifier-free guidance as a vector mix Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(2)</code>
+3. Read: <code>eps_uncond = rng.normal(0, 1, size=6)                 # noise predi...</code>
+4. Read: <code>direction = np.array([1, 0, 0, 0, 0, 0.0])            # what the pr...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Image tokens and cost for a vision-language model
 Every provider differs; this shows the shape of the calculation with an assumed 28-pixel patch and a placeholder price.
 ```python
@@ -246,6 +321,20 @@ for name, (w, h) in {"thumbnail": (320, 240), "phone photo": (4000, 3000), "scan
     print(f"{name:13s} {w}x{h}  ->  about {n:5d} tokens  (~${n / 1e6 * PRICE_PER_M_TOKENS:.4f} per image)")
 print("crop to the region you need and send a smaller image when detail allows")
 ```
+
+**Predict first.** What is the goal of this example: Image tokens and cost for a vision-language model? <details><summary>Check your prediction</summary>Every provider differs; this shows the shape of the calculation with an assumed 28-pixel patch and a placeholder price. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import math</code>
+2. Read: <code>scale = min(1.0, max_side / max(width, height))        # providers ...</code>
+3. Read: <code>w, h = int(width * scale), int(height * scale)</code>
+4. Read: <code>return math.ceil(w / patch) * math.ceil(h / patch)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ### Compute FID from feature vectors
 FID is the Fréchet distance between two Gaussians fitted to feature vectors. Real FID uses Inception-network features; here we use toy features so the mathematics is visible.
@@ -272,6 +361,20 @@ print("real vs shifted:", round(fid(real, shifted), 3))
 print("real vs real   :", round(fid(real, rng.normal(0, 1, size=(5000, d))), 3), "(noise floor for this sample size)")
 ```
 
+**Predict first.** What is the goal of this example: Compute FID from feature vectors? <details><summary>Check your prediction</summary>FID is the Fréchet distance between two Gaussians fitted to feature vectors. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from scipy import linalg</code>
+3. Read: <code>mu1, mu2 = f1.mean(0), f2.mean(0)</code>
+4. Read: <code>s1, s2 = np.cov(f1, rowvar=False), np.cov(f2, rowvar=False)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Word error rate for speech recognition
 ```python
 def wer(reference: str, hypothesis: str) -> float:
@@ -291,6 +394,20 @@ print("one wrong    :", round(wer(ref, "welcome to family worship centre in jos 
 print("dropped words:", round(wer(ref, "welcome to family worship center this sunday"), 3))
 print("hallucinated :", round(wer(ref, ref + " thanks for watching and please subscribe"), 3))
 ```
+
+**Predict first.** What is the goal of this example: Word error rate for speech recognition? <details><summary>Check your prediction</summary>Word error rate for speech recognition Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>r, h = reference.lower().split(), hypothesis.lower().split()</code>
+2. Read: <code>d = [[0] * (len(h) + 1) for _ in range(len(r) + 1)]</code>
+3. Read: <code>cost = 0 if r[i - 1] == h[j - 1] else 1</code>
+4. Read: <code>d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+cost = 0 if r[i - 1] == h[j - 1] ___ 1
+```
+<details><summary>Check the blanks</summary><code>else</code></details>
 
 ### Diffusers, a vision model and Whisper (not run here)
 Written from the Hugging Face documentation; they need a GPU and model downloads. Use your own model ids and read each licence.
@@ -317,6 +434,20 @@ from transformers import pipeline
 asr = pipeline("automatic-speech-recognition", model=os.environ.get("ASR_MODEL", "<whisper-model-id>"))
 print(asr("sermon.wav", return_timestamps=True)["text"])
 ```
+
+**Predict first.** What is the goal of this example: Diffusers, a vision model and Whisper (not run here)? <details><summary>Check your prediction</summary>Written from the Hugging Face documentation; they need a GPU and model downloads. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import os, torch</code>
+2. Read: <code>from diffusers import AutoPipelineForText2Image</code>
+3. Read: <code>MODEL_ID = os.environ.get(&quot;T2I_MODEL&quot;, &quot;&lt;text-to-image-model-id&gt;&quot;) ...</code>
+4. Read: <code>pipe = AutoPipelineForText2Image.from_pretrained(MODEL_ID, torch_dt...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import os, ___
+```
+<details><summary>Check the blanks</summary><code>torch</code></details>
 
 ## Try it
 ### Lab 1: Watch noise destroy a signal
@@ -483,6 +614,27 @@ Goal: ship responsibly.
 - [ ] The number of prompts
 - [ ] The file format
 > Low strength keeps the layout.
+
+### Recall (Deep Learning): what is an autoencoder?
+- [x] A network that rebuilds its input
+- [ ] A database
+- [ ] A browser
+- [ ] A router
+> It learns compact summaries.
+
+### Recall (LLMs): what does temperature control?
+- [x] Randomness of sampling
+- [ ] Disk size
+- [ ] Network speed
+- [ ] Colour
+> Higher is more random.
+
+### Recall (LLM Security): why treat model output as untrusted?
+- [x] It can be wrong or malicious
+- [ ] It is free
+- [ ] It is slow
+- [ ] It is old
+> Validate output.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

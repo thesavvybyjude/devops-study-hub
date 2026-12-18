@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Anatomy of an agent eval: tasks, trials, transcripts, outcomes and graders</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An eval has tasks, repeated trials, saved transcripts, outcomes and graders.</p></div>
 <div class="lead"><p>Use a precise vocabulary. A <strong>task</strong> is one test with an input and a definition of success. A <strong>trial</strong> is one attempt at a task; because models are stochastic, you run several. A <strong>transcript</strong> (or trace) is everything the agent said and did: messages, tool calls, results. The <strong>outcome</strong> is the final <strong>state of the environment</strong> (the database row, the file, the sent email), which is not the same as what the agent claims in its last message. A <strong>grader</strong> is the logic that scores a trial, and the <strong>harness</strong> runs tasks, collects transcripts and applies graders. Grade what was produced, not the path, unless the path itself matters (an order of operations that protects money or safety). If you over-specify the steps, you punish valid creative solutions.</p>
 <p>There are three families of graders. <strong>Code-based</strong> graders (exact match, unit tests, state checks, regular expressions) are fast, cheap and objective but brittle when valid answers vary. <strong>Model-based</strong> graders (an LLM with a rubric) handle open-ended output but need calibration against humans. <strong>Human</strong> graders are the gold standard and the slowest, so use them to build and audit the rest. Separate <strong>capability evals</strong> (hard tasks the agent often fails, to find headroom) from <strong>regression evals</strong> (tasks it should always pass, to catch breakage); a capability task graduates into the regression set once it is reliably solved. Read transcripts of failures regularly: a score only tells you that something failed, and the transcript tells you whether the agent or the grader was wrong.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Define task and success:doc|Run several trials:gear|Grade state and transcript:check|Read failures and fix:eye -->
 <!-- say: A task is a test, a trial is one attempt. | Grade the final state, not the agent's claim. | Mix code graders, model graders and human review. -->
 <!-- ex: 0 -->
-<!-- q: One attempt at a task is called a ___ | unit = '___'  # one attempt at a task | trial | Run several because models are stochastic. --></div>
+<!-- q: One attempt at a task is called a ___ | unit = '___'  # one attempt at a task | trial | Run several because models are stochastic. -->
+
+<!-- simple: An eval has tasks, repeated trials, saved transcripts, outcomes and graders. -->
+<!-- deep: Define each part precisely before measuring. --></div>
 <p>Use a precise vocabulary. A <strong>task</strong> is one test with an input and a definition of success. A <strong>trial</strong> is one attempt at a task; because models are stochastic, you run several. A <strong>transcript</strong> (or trace) is everything the agent said and did: messages, tool calls, results. The <strong>outcome</strong> is the final <strong>state of the environment</strong> (the database row, the file, the sent email), which is not the same as what the agent claims in its last message. A <strong>grader</strong> is the logic that scores a trial, and the <strong>harness</strong> runs tasks, collects transcripts and applies graders. Grade what was produced, not the path, unless the path itself matters (an order of operations that protects money or safety). If you over-specify the steps, you punish valid creative solutions.</p>
 <p>There are three families of graders. <strong>Code-based</strong> graders (exact match, unit tests, state checks, regular expressions) are fast, cheap and objective but brittle when valid answers vary. <strong>Model-based</strong> graders (an LLM with a rubric) handle open-ended output but need calibration against humans. <strong>Human</strong> graders are the gold standard and the slowest, so use them to build and audit the rest. Separate <strong>capability evals</strong> (hard tasks the agent often fails, to find headroom) from <strong>regression evals</strong> (tasks it should always pass, to catch breakage); a capability task graduates into the regression set once it is reliably solved. Read transcripts of failures regularly: a score only tells you that something failed, and the transcript tells you whether the agent or the grader was wrong.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Define each part precisely before measuring.</p></div>
 <p class="flow"><b>The animation shows:</b> Define task and success → Run several trials → Grade state and transcript → Read failures and fix. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Pass at k, pass to the k and compounding error</h3><pre tabindex="0"><code class="language-python">from math import comb
@@ -64,6 +69,16 @@ print(&quot;unbiased pass@k from 10 recorded trials (6 correct):&quot;, [round(p
 steps = 10
 print(f&quot;{steps} dependent steps at 95% each -&gt; {0.95 ** steps:.0%} end to end&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Pass at k, pass to the k and compounding error? <details><summary>Check your prediction</summary>Pass at k, pass to the k and compounding error Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from math import comb</code>
+2. Read: <code>&quot;&quot;&quot;Chance that at least one of k draws (without replacement) from n...</code>
+3. Read: <code>return 1.0 - comb(n - c, k) / comb(n, k)</code>
+4. Read: <code>def pass_pow_k(p, k): return p ** k</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import comb
+</code></pre>
+<details><summary>Check the blanks</summary><code>math</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>One attempt at a task is called a ___</p><pre tabindex="0"><code>unit = &#x27;___&#x27;  # one attempt at a task</code></pre><p class="hint">Hint: Run several because models are stochastic.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/anatomy-of-an-agent-eval-tasks-trials-transcript">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

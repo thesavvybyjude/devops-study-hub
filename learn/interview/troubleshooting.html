@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">44. Interview Prep</a></nav>
 <article><h1>The troubleshooting method (symptoms to verified fix)</h1>
 <p class="meta">Module 44 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scenario rounds grade method more than the final fix.</p></div>
 <div class="lead"><p>Scenario rounds are graded on method more than on the final answer. Use the same ladder every time and say it out loud:</p>
 <ol>
 <li><strong>Clarify and scope:</strong> what is broken, for whom, since when, and what changed? Recent changes are the first suspect.</li>
@@ -40,7 +41,9 @@
 <li><strong>Fix and verify</strong> with the same check that showed the symptom.</li>
 <li><strong>Write it down:</strong> a short blameless postmortem and a prevention action.</li>
 </ol>
-<p>Analogy: a doctor who asks questions and runs tests before prescribing. Tiny example for "site slow": check the golden signals (latency, traffic, errors, saturation), then CPU, memory, disk and network on the host, then the dependencies.</p></div>
+<p>Analogy: a doctor who asks questions and runs tests before prescribing. Tiny example for "site slow": check the golden signals (latency, traffic, errors, saturation), then CPU, memory, disk and network on the host, then the dependencies.</p>
+<!-- simple: Scenario rounds grade method more than the final fix. -->
+<!-- deep: Symptoms, hypotheses, checks and verified fix. --></div>
 <p>A doctor does not prescribe the moment you walk in. She asks questions, runs tests, and only then treats. Scenario rounds are graded the same way: your method counts for more than your final answer, so say the method out loud.</p>
 <p>Use the same ladder every time.</p>
 <ol>
@@ -54,6 +57,7 @@
 </ol>
 <p>For a slow site, check the golden signals first: latency, traffic, errors and saturation. Then look at CPU, memory, disk and network on the host, then the dependencies.</p>
 <p>The read-only triage script keeps your hands busy collecting facts while you talk, which is exactly what interviewers want to see.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Symptoms, hypotheses, checks and verified fix.</p></div>
 <p class="flow"><b>The animation shows:</b> Alert → Scope → Evidence → Divide → Fix → Verify → Postmortem. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>First five minutes on a sick Linux server</h3><p>Run this read-only triage when the scenario says "the server is slow or down". It captures evidence before you change anything. Narrate what each line rules out.</p>
@@ -70,6 +74,16 @@ journalctl -p err -b --no-pager | tail -n 30   # recent errors from this boot
 dmesg -T | grep -i -E 'out of memory|killed process' | tail -n 5   # OOM killer evidence
 ps -eo pid,ppid,cmd,%cpu,%mem --sort=-%cpu | head -n 8   # top CPU consumers
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: First five minutes on a sick Linux server? <details><summary>Check your prediction</summary>Run this read-only triage when the scenario says &quot;the server is slow or down&quot;. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>set -u                                  # fail on unset variables</code>
+2. Read: <code>uptime                                  # load average: three numbe...</code>
+3. Read: <code>free -h                                 # real usage = used minus c...</code>
+4. Read: <code>df -h                                   # disk space per filesystem...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">set -u                                  # fail on ___ variables
+</code></pre>
+<details><summary>Check the blanks</summary><code>unset</code></details>
 <h2>Try it</h2><p>Save the triage script from the example as triage.sh and run it with bash triage.sh on your own machine. It worked if you get uptime, memory, disk and listening ports without any change to the system.</p>
 <h2>Exercise</h2><p>Show inode usage on every filesystem.</p><pre tabindex="0"><code>df ___</code></pre><p class="hint">Hint: The flag is the first letter of &#x27;inodes&#x27;.</p>
 <p class="cta"><a class="btn" href="../../#interview/troubleshooting">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -6,6 +6,7 @@ order: 61
 level: intermediate → advanced
 time: 18h
 summary: Decide when to use an AI framework and which one, use it without lock-in, and run a vector database in production. Orchestration and data frameworks versus plain SDKs, thin adapters, version pinning and tracing, the vector database landscape, selection and capacity planning, filtered search and multi-tenancy, embedding-model migrations, backups and honest benchmarking.
+clear: true
 ---
 ## Overview
 This module merges two roadmap stages that belong together: **AI frameworks** (LangChain and LangGraph, LlamaIndex, Haystack, DSPy and the provider SDKs) and **vector databases** (the stores that hold embeddings). Modules 57, 59 and 60 taught the ideas those tools implement: prompts, retrieval, ANN indexes and agent loops. Here the question is different: **which tools do you adopt, how do you keep your application free to change them, and how do you run them?**
@@ -13,6 +14,14 @@ This module merges two roadmap stages that belong together: **AI frameworks** (L
 A framework buys speed at the start (loaders, splitters, retrievers, agents, tracing hooks) and charges for it later (abstraction layers that hide prompts, fast-changing APIs, dependency weight, harder debugging). A vector database buys search at scale and charges operational care (memory, filtering behaviour, updates, backups, migrations). The professional habit is the same for both: **understand the primitive, adopt the tool where it saves real work, put a thin interface of your own in front of it, test against that interface and measure before you commit.** Module 59 already covered how HNSW and IVF work, so this module does not repeat it; it covers choosing, wiring and operating.
 
 Sources behind this module: comparisons and practitioner write-ups of LangChain, LangGraph, LlamaIndex and plain-SDK builds; the pgvector documentation on HNSW, IVFFlat and iterative index scans (added in version 0.8.0); database vendor selection guides for flat, IVFFlat, HNSW and DiskANN indexes; and research on filtered vector search (pre-, post- and in-search filtering). Frameworks and products change almost monthly, so treat every product name here as an example to verify, not as a recommendation. Text, code and exercises are written for this course; the runnable examples use NumPy and the standard library to demonstrate the engineering ideas, and the framework, Qdrant and pgvector snippets were written from documentation and not run here.
+
+**You will be able to:**
+- Judge what AI frameworks give and cost, and avoid lock-in.
+- Choose a vector database from numbers, filters and operations.
+- Benchmark and evaluate vendors honestly.
+- Pick agent SDKs and build stateful graphs with limits.
+
+**Before you start:** You know RAG ([RAG Systems](#rag-systems)) and LLM APIs ([Large Language Models](#large-language-models)).
 
 ## Why it matters
 **Before:** a prototype built on a framework's high-level "RetrievalQA" helper works in a demo. Six months later the framework's API has changed, the team cannot see the exact prompt being sent, the vector database cannot filter by tenant fast enough, and swapping either means rewriting the application.
@@ -51,6 +60,9 @@ Anthropic's agent guidance puts it directly: frameworks make it easy to start, b
 <!-- ex: 3 -->
 <!-- q: What do heavy abstraction layers make harder to see and debug? | print(chain.get____())  # inspect what is really sent | prompt | The exact prompt sent to the model. -->
 
+<!-- simple: A framework packages common parts, and you pay with extra layers. -->
+<!-- deep: Speed up prototypes, but watch abstraction cost and churn. -->
+
 ### The framework landscape and how to choose
 Think in roles, not brands. **Orchestration frameworks** model multi-step flows: LangChain provides components and integrations, and LangGraph (from the same ecosystem) models agent workflows as graphs with state, branching, persistence and human-in-the-loop pauses. **Data and retrieval frameworks** such as LlamaIndex focus on ingesting varied document types, indexing and query engines; many teams use a data framework for retrieval and an orchestration framework for the application layer, and some skip both. **Haystack** offers pipeline components for search and RAG. **DSPy** treats prompts as programs with modules you can optimise against a metric rather than hand-tuning text. **Provider SDKs** (the official clients, plus lightweight agent SDKs) are the thinnest option. **Enterprise toolkits** such as Semantic Kernel suit teams in particular ecosystems. **Observability and evaluation platforms** (for example LangSmith, Langfuse, Arize Phoenix and open standards such as OpenTelemetry for traces) work across several of these.
 
@@ -67,6 +79,9 @@ Choose with a short written decision record. Questions: what is the **main job**
 <!-- ex: 3 -->
 <!-- q: Which kind of written note records why you chose a tool? | write_decision____('why this framework') | record | A short decision record. -->
 
+<!-- simple: Think in roles, not brands. -->
+<!-- deep: Orchestration, retrieval, agents, evaluation and observability tools. -->
+
 ### Using frameworks without being trapped
 Adopt the **ports and adapters** (hexagonal) pattern. Define small interfaces your application depends on, such as `VectorStore.upsert/search/delete`, `Retriever.retrieve(query)`, `LLM.complete(messages)` and `Embedder.embed(texts)`. Implement them once with plain SDK calls and, where useful, once with a framework component. Business logic imports only your interfaces. A **conformance test suite** run against every adapter proves they behave the same (the example below does this for two storage backends).
 
@@ -82,6 +97,9 @@ Operational rules for any framework: **pin exact versions** and commit the lock 
 <!-- say: Application code depends on your own small interface. | An adapter translates to the framework or SDK. | Swapping tools means swapping the adapter. -->
 <!-- ex: 0 -->
 <!-- q: Which design pattern puts your own interfaces in front of tools so they can be swapped? | class ___Adapter(VectorStore): | Qdrant | One adapter per backend. -->
+
+<!-- simple: Keep your core code free of one framework. -->
+<!-- deep: Ports and adapters so you can swap libraries. -->
 
 ### The vector database landscape
 Vector search comes in several shapes, and the right one depends on scale, team and existing infrastructure.
@@ -106,6 +124,9 @@ Vendor claims of "fastest" mean little without your data, your filters and your 
 <!-- ex: 2 -->
 <!-- q: Which PostgreSQL extension adds vector similarity search? | CREATE EXTENSION ___; | vector | It is the pgvector extension. -->
 
+<!-- simple: Vector search comes in several shapes. -->
+<!-- deep: Libraries, extensions to existing databases and dedicated servers. -->
+
 ### Choosing a database and planning capacity
 Decide with numbers. Write down: **number of vectors now and in 12 months**, **dimension**, **queries per second** and **latency target** (p95), **recall target**, **filter patterns** (which metadata fields, how selective), **update rate** (static corpus or constant churn), **tenancy model**, **availability needs** and **budget and team skill**. Then estimate memory. Raw float32 vectors need `N × d × 4` bytes; an HNSW graph adds roughly `N × (2·M × 4 + overhead)` bytes for neighbour links; add index and runtime overhead (30 percent is a reasonable starting guess) and multiply by replicas. One million 768-dimensional float32 vectors are about 3 GB raw, and HNSW with `M = 16` adds well under a gigabyte, so a single modest server holds them comfortably; a hundred million of the same vectors need hundreds of gigabytes, which is the point at which **quantization**, disk-based graphs or sharding become design decisions.
 
@@ -121,6 +142,9 @@ Reduce memory with **scalar quantization** (float16 or int8, 2 to 4 times smalle
 <!-- say: Count how many vectors and how many dimensions. | Estimate raw memory plus graph overhead. | Choose quantization if needed, then load test. -->
 <!-- ex: 1 -->
 <!-- q: How many bytes does one float32 value need? | bytes_per_value = ___ | 4 | 32 bits is 4 bytes. -->
+
+<!-- simple: Decide with numbers: how many vectors, how fast, how filtered. -->
+<!-- deep: Capacity from vector count, dimension and replicas. -->
 
 ### Filtered search, hybrid search and multi-tenancy
 Real queries almost always have filters: tenant, language, department, date range, access level. Filtering interacts with approximate indexes in three ways. **Pre-filtering** applies the filter first and searches only matching rows (exact and safe, but can be slow without a good index on the filter column). **Post-filtering** searches the index and then discards non-matching results, which can return **fewer than k results** or none when the filter is selective, because the nearest neighbours were not the ones that matched. **In-search (inline) filtering** checks the filter while traversing the index, which good dedicated databases implement and which works well for moderate selectivity. Research comparing strategies in PostgreSQL finds that the best approach depends on how selective the filter is, with exact or list-based indexes sometimes beating graph indexes when very few rows match. In pgvector, an HNSW query with the default `hnsw.ef_search` of 40 and a filter matching about 10 percent of rows returns only around four matching rows on average; since version 0.8.0 you can enable **iterative index scans** (`hnsw.iterative_scan` as `strict_order` or `relaxed_order`, bounded by `hnsw.max_scan_tuples`) so the scan continues until enough rows survive the filter. Relaxed order trades exact distance ordering for better recall, and you can re-sort the final results strictly.
@@ -138,6 +162,9 @@ Real queries almost always have filters: tenant, language, department, date rang
 <!-- ex: 2 -->
 <!-- q: Which filtering approach discards non-matching results after the index search? | strategy = '___-filtering' | post | It can return fewer than k results. -->
 
+<!-- simple: Real queries filter by user and fields too. -->
+<!-- deep: Filtered, hybrid and multi-tenant search. -->
+
 ### Operating a vector database: updates, migrations, backups and monitoring
 **Writes and deletes.** Some indexes handle inserts and deletes gracefully; others need periodic rebuilds or compaction, and deleted vectors may linger until then. Check how your database handles **upserts**, **tombstones**, **index rebuilds** and **consistency** (is a write searchable immediately or after a refresh?). Make ingestion **idempotent** with stable ids (module 59) and keep the source text and metadata in a system of record, so the vector index can always be **rebuilt** from it.
 
@@ -153,6 +180,9 @@ Real queries almost always have filters: tenant, language, department, date rang
 <!-- say: Build the new index beside the old one. | Compare both on your evaluation set and live traffic. | Cut over only if the new one wins, and keep the old for rollback. -->
 <!-- ex: 4 -->
 <!-- q: Vectors from different embedding models are not what? | if model_a != model_b: vectors_not___() | comparable | You must re-embed everything. -->
+
+<!-- simple: Operating a vector database means updates, migrations and backups. -->
+<!-- deep: Index rebuilds, monitoring and restore tests. -->
 
 ### Benchmarking and vendor evaluation honestly
 Public benchmarks are a starting point. For a real decision run your own: use **your vectors** (or realistic ones at the right dimension and distribution), **your filters** and **your query mix**. Fix the recall target first (for example recall@10 of 0.95 against exact search), then **tune each candidate to that recall** and compare **latency percentiles (p50, p95, p99), throughput at a target concurrency, memory, build time, update behaviour and cost**. Comparing latency at different recall levels is the classic benchmarking mistake. Warm up caches, discard the first runs, use the same hardware, report the variance over several runs and test filtered queries and concurrent writes, because many systems look good only on read-only, unfiltered queries.
@@ -170,6 +200,9 @@ Count the **total cost of ownership**: infrastructure, managed fees, the time to
 <!-- ex: 5 -->
 <!-- q: Which latency percentile is commonly used as a service-level target? | target = p___ < 150  # ms | 95 | p95 means 95 percent of requests are faster. -->
 
+<!-- simple: Public benchmarks are a start, not the answer. -->
+<!-- deep: Test with your data, queries and recall target. -->
+
 ### The agent SDK landscape: raw loop first, then LangGraph, CrewAI, the lab SDKs and Microsoft Agent Framework
 Write the raw loop against a provider API first, so you understand what any framework hides: the message list, the tool-calling cycle, the stop conditions and the budget. After that, a framework earns its place only if it removes work you would otherwise repeat. **LangGraph** models an agent as a graph with shared state, nodes, edges, checkpoints for resuming after failure, and pauses for a human, which suits long-running agents that need control. **CrewAI** is organised around role-based crews, where each agent has a role and goal and works through tasks, which makes quick multi-agent prototypes easy. The **OpenAI Agents SDK** and the **Claude Agent SDK** come from the model providers and bring the runtime pieces those labs use, such as tool execution, handoffs or sub-agents and permissions. **Microsoft Agent Framework** is an open-source SDK and runtime for .NET and Python that combines the earlier Semantic Kernel and AutoGen work, with sequential, concurrent, group-chat and handoff orchestrations and a distinction between handoffs and agents-as-tools.
 
@@ -185,6 +218,9 @@ Choose by constraints, not fashion: language and cloud fit, need for durable sta
 <!-- say: Learn the loop before you adopt an abstraction. | Pick a framework for a real gap, not a brand. | Keep your tools and tests portable. -->
 <!-- ex: 3 -->
 <!-- q: Before adopting an agent framework, you should first write the raw ___ yourself | step = 'write the raw ___ with a plain API'  # the cycle every framework wraps | loop | It shows what the framework hides. -->
+
+<!-- simple: Start with a raw loop, then add an SDK if you need it. -->
+<!-- deep: LangGraph, CrewAI, lab SDKs and Microsoft options compared. -->
 
 ### Stateful agent graphs: state, reducers, checkpoints and human interrupts
 Graph-style agent frameworks (LangGraph is the best known) model a workflow as **nodes** that read a shared **state** and return updates, joined by **edges**, some of them conditional ("if the review fails, go back to the fix step"). A **reducer** says how an update merges into the state: lists are usually appended and plain values replaced, which matters when parallel branches write at once. A **checkpointer** saves the state after every step under a **thread id**, so a conversation can continue later, a crashed run can resume, and you can replay from an earlier step with a changed input.
@@ -202,6 +238,9 @@ An **interrupt** pauses the graph before a risky node, such as sending an email 
 <!-- ex: 7 -->
 <!-- q: What lets a paused agent graph continue later from where it stopped? | saved ___ per thread | checkpoint | A snapshot of the state. -->
 
+<!-- simple: Graph agents carry state, save checkpoints and can pause for humans. -->
+<!-- deep: State, reducers, checkpoints and interrupts. -->
+
 ### Agent middleware: fallback, call limits and trimming
 Some behaviour belongs around every model call and not inside your agent's logic: switching to a backup model when the main one is down, stopping after too many calls, trimming a long message list. **Middleware** wraps the model call so each concern is a small, separate layer. Each layer takes a function that calls the model and returns a new function with the same shape, so you can stack them in any order, test each one alone and swap them without touching the agent loop. Frameworks such as LangChain ship ready-made versions of these layers; writing one yourself shows what they do.
 
@@ -217,6 +256,9 @@ Order matters. The first layer in your list is the outermost, so it sees the req
 <!-- say: Middleware wraps the model call. | Each layer does one job. | The first layer in the list is the outermost. | Errors that nothing can handle still reach the caller. -->
 <!-- ex: 8 -->
 <!-- q: Which layer should raise an error after too many model calls? | A ___ limit | call | It caps how many calls a run may make. -->
+
+<!-- simple: Some behaviour belongs around the agent loop. -->
+<!-- deep: Middleware for fallback, call limits and trimming. -->
 
 ## Commands and examples
 ### Your own VectorStore interface, two backends and one conformance test
@@ -277,6 +319,20 @@ for cls in (MemoryStore, SqliteStore):
     conformance(cls(), cls.__name__)
 ```
 
+**Predict first.** What is the goal of this example: Your own VectorStore interface, two backends and one conformance test? <details><summary>Check your prediction</summary>Your own VectorStore interface, two backends and one conformance test Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, sqlite3</code>
+2. Read: <code>from abc import ABC, abstractmethod</code>
+3. Read: <code>import numpy as np</code>
+4. Read: <code>@abstractmethod</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, sqlite3
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Capacity planning: memory by vector count, dimension and quantization
 ```python
 GIB = 1024 ** 3
@@ -295,6 +351,20 @@ rescore = 100_000_000 * 1024 * 4 / GIB
 print(f"\nkeeping full float32 vectors on disk for re-scoring the 100M case: {rescore:.0f} GiB of disk")
 print("these are estimates: load test your own data before buying hardware")
 ```
+
+**Predict first.** What is the goal of this example: Capacity planning: memory by vector count, dimension and quantization? <details><summary>Check your prediction</summary>Capacity planning: memory by vector count, dimension and quantization Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>GIB = 1024 ** 3</code>
+2. Read: <code>raw = n * d * bytes_per_value</code>
+3. Read: <code>links = n * (2 * M * 4 + 16) if graph else 0              # layer-0...</code>
+4. Read: <code>return (raw + links) * overhead * replicas / GIB</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+links = n * (2 * M * 4 + 16) if ___ else 0              # layer-0 neighbour ids plus a small header per node
+```
+<details><summary>Check the blanks</summary><code>graph</code></details>
 
 ### Filtered search: post-filtering versus iterative scanning
 Candidates are exact here, so the demo isolates what filtering does to the result count and how much of the index must be visited.
@@ -328,6 +398,20 @@ for sel in (0.5, 0.1, 0.01):
     it = [iterative(q, sel) for q in queries]
     print(f"{sel:10.2f}   {np.mean(got):24.1f}   {np.mean([len(r) for r, _ in it]):22.1f}   {np.mean([e for _, e in it]):10.0f}")
 ```
+
+**Predict first.** What is the goal of this example: Filtered search: post-filtering versus iterative scanning? <details><summary>Check your prediction</summary>Candidates are exact here, so the demo isolates what filtering does to the result count and how much of the index must be visited. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>n, d = 20_000, 16</code>
+4. Read: <code>X = rng.normal(size=(n, d)).astype(&quot;float32&quot;); X /= np.linalg.norm(...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### What a framework abstracts: a pipe-style chain with retries, fallback and tracing
 ```python
@@ -371,6 +455,20 @@ for row in TRACE:
 print("this is the kind of plumbing frameworks provide; know it so you can read their traces")
 ```
 
+**Predict first.** What is the goal of this example: What a framework abstracts: a pipe-style chain with retries, fallback and tracing? <details><summary>Check your prediction</summary>What a framework abstracts: a pipe-style chain with retries, fallback and tracing Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>TRACE = []</code>
+3. Read: <code>self.fn, self.name, self.retries, self.fallback = fn, name or fn.__...</code>
+4. Read: <code>t = time.perf_counter()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
+
 ### Embedding-model migration: compare indexes before cutover
 ```python
 import numpy as np
@@ -393,6 +491,20 @@ print(f"recall@{k} old index: {recall(r_old):.2f}   new index: {recall(r_new):.2
 latency_ok = True                                              # measure p95 for the new index in a real system
 print("cutover:", "YES, keep the old index for rollback" if recall(r_new) > recall(r_old) and latency_ok else "NO, keep the old index")
 ```
+
+**Predict first.** What is the goal of this example: Embedding-model migration: compare indexes before cutover? <details><summary>Check your prediction</summary>Embedding-model migration: compare indexes before cutover Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>n, dz, d_old, d_new, nq, k = 4000, 24, 48, 64, 200, 10</code>
+4. Read: <code>Z = rng.normal(size=(n, dz))                                   # th...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### A latency harness: percentiles and concurrency
 ```python
@@ -423,6 +535,20 @@ run(1, "1 worker")
 run(4, "4 workers")
 print("report percentiles at a stated recall target and concurrency, never an average alone")
 ```
+
+**Predict first.** What is the goal of this example: A latency harness: percentiles and concurrency? <details><summary>Check your prediction</summary>A latency harness: percentiles and concurrency Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>from concurrent.futures import ThreadPoolExecutor</code>
+3. Read: <code>import numpy as np</code>
+4. Read: <code>rng = np.random.default_rng(2)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
 
 ### Framework, Qdrant and pgvector setup (not run here)
 Written from the projects' documentation; package APIs change, so check the current docs and pin versions.
@@ -459,6 +585,20 @@ class QdrantStore:                                            # implements upser
 #   SET hnsw.max_scan_tuples = 20000;          -- safety cap
 #   SELECT id FROM chunks WHERE tenant = $1 ORDER BY embedding <=> $2 LIMIT 10;
 ```
+
+**Predict first.** What is the goal of this example: Framework, Qdrant and pgvector setup (not run here)? <details><summary>Check your prediction</summary>Written from the projects&#x27; documentation; package APIs change, so check the current docs and pin versions. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>image: pgvector/pgvector:&lt;verified-tag&gt;</code>
+2. Read: <code>environment: { POSTGRES_PASSWORD: change-me-locally }</code>
+3. Read: <code>ports: [&quot;5432:5432&quot;]</code>
+4. Read: <code>image: qdrant/qdrant:&lt;verified-tag&gt;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+image: pgvector/pgvector:<___-tag>
+```
+<details><summary>Check the blanks</summary><code>verified</code></details>
 
 ### A tiny state graph with a reducer, checkpoints, an approval pause and a replay
 No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. The shape matches graph frameworks, and this is a sketch, not their API.
@@ -518,6 +658,20 @@ state3, status3 = run("t2", state=early, start="draft")
 print("replay from the first checkpoint with a changed topic:", state3["draft"], "|", status3)
 print("lesson: state + checkpoints + an interrupt give you memory, human approval and replay without any framework magic")
 ```
+
+**Predict first.** What is the goal of this example: A tiny state graph with a reducer, checkpoints, an approval pause and a replay? <details><summary>Check your prediction</summary>No framework: plain functions, a merge rule, a snapshot after every node and a pause before the publish step. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, copy</code>
+2. Read: <code>out = dict(state)</code>
+3. Read: <code>out[k] = state.get(k, []) + v if isinstance(v, list) else v      # ...</code>
+4. Read: <code>return out</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, copy
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
 
 ### Agent middleware: fallback, call limit and message trimming
 Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Save it as `middleware.py`.
@@ -588,6 +742,20 @@ all_down = build(primary, fallback(dead))
 try: all_down(["hi"])
 except ConnectionError: print("every model failed: the error reaches the caller")
 ```
+
+**Predict first.** What is the goal of this example: Agent middleware: fallback, call limit and message trimming? <details><summary>Check your prediction</summary>Three small wrappers stacked around a flaky primary model, tested offline with stand-in models. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Agent middleware: small wrappers around a model call that add a ...</code>
+2. Read: <code>without touching the agent loop. The &#x27;models&#x27; are stand-ins so the ...</code>
+3. Read: <code>class CallLimitExceeded(Exception): pass</code>
+4. Read: <code>return call(messages)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""Agent middleware: ___ wrappers around a model call that add a fallback, a call limit and message trimming
+```
+<details><summary>Check the blanks</summary><code>small</code></details>
 
 ## Try it
 ### Lab 1: Write the interfaces
@@ -783,6 +951,27 @@ Goal: see why order matters.
 - [ ] The last in the list
 - [ ] The model
 > Each layer wraps the next, so the first in the list is the outside wrapper.
+
+### Recall (RAG Systems): what does a retriever do?
+- [x] Finds relevant text
+- [ ] Writes final answers
+- [ ] Trains models
+- [ ] Compiles code
+> It finds evidence.
+
+### Recall (Architecture): what is a port in ports and adapters?
+- [x] An interface your core depends on
+- [ ] A network socket only
+- [ ] A cable
+- [ ] A server
+> Ports are interfaces.
+
+### Recall (AI Math): what does cosine similarity compare?
+- [x] Direction of vectors
+- [ ] File size
+- [ ] Time
+- [ ] Colour
+> It compares direction.
 
 ## Cheat sheet
 | Topic | Rule of thumb |

@@ -91,6 +91,16 @@ def run_tool(name, args, tools, audit):
     audit.append((&quot;ran&quot;, name, args))               # log every call for later review
     return tools[name](**args)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Gate an agent's tools by risk? <details><summary>Check your prediction</summary>For any LLM agent, decide in code what it may do alone and what needs a person. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run a...</code>
+2. Read: <code>NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects:...</code>
+3. Read: <code>ok = input(f&quot;Approve {name} {args}? [y/N] &quot;).strip().lower() == &quot;y&quot;</code>
+4. Read: <code>audit.append((&quot;denied&quot;, name, args))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">audit.append((&quot;denied&quot;, name, ___))
+</code></pre>
+<details><summary>Check the blanks</summary><code>args</code></details>
 <h3>Threat-model checklist for an LLM or MCP feature</h3><p>Keep it in the repo and answer it for every new tool or data source the model can reach.</p>
 <pre tabindex="0"><code class="language-yaml"># threat-model/llm-checklist.yml
 feature: support-assistant
@@ -112,6 +122,16 @@ mcp_servers:
     reviewed_by: security
 evals: threat-model/evals/            # regression prompts that must keep failing safely
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Threat-model checklist for an LLM or MCP feature? <details><summary>Check your prediction</summary>Keep it in the repo and answer it for every new tool or data source the model can reach. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>feature: support-assistant</code>
+2. Read: <code>untrusted_inputs: [user_message, retrieved_documents, tool_output] ...</code>
+3. Read: <code>- name: read_ticket</code>
+4. Read: <code>worst_case_if_model_is_fooled: reads another customer&#x27;s ticket</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">untrusted_inputs: [user_message, ___, tool_output]   # anything the model reads
+</code></pre>
+<details><summary>Check the blanks</summary><code>retrieved_documents</code></details>
 <h2>Try it</h2><p>List three tools an AI assistant you use can call, and write the worst thing each could do if fooled. It worked if at least one tool gets the answer 'needs a human to approve it'.</p>
 <h2>Exercise</h2><p>In the tool gate, send side-effect tools to the approval branch.</p><pre tabindex="0"><code>elif name in ___:  # a human must approve</code></pre><p class="hint">Hint: It is the second set at the top of the file, named for what it needs.</p>
 <p class="cta"><a class="btn" href="../../#threat-modeling/securing-ai-apps">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

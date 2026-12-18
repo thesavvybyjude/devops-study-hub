@@ -6,6 +6,7 @@ order: 55
 level: intermediate → advanced
 time: 28h
 summary: How neural networks learn and why they work. Layers and backpropagation built from scratch, training stability, convolutional networks for images, recurrent networks for sequences, attention and the transformer, then PyTorch, TensorFlow and Keras workflows, GPUs and transfer learning.
+clear: true
 ---
 ## Overview
 Deep learning is machine learning with many-layered neural networks. It is the reason images, speech and language became solvable at scale, and it is the base under every large language model in module 57. The core idea is small: stack simple functions with adjustable weights, measure the error, and nudge every weight to reduce it using the chain rule of calculus (backpropagation).
@@ -13,6 +14,14 @@ Deep learning is machine learning with many-layered neural networks. It is the r
 This module builds the idea from the ground up. **Neural networks and backpropagation** in plain NumPy so nothing is magic. **Training craft**: initialisation, normalisation, regularisation, optimisers and schedules. **CNNs** for images, **RNNs and LSTMs** for sequences, **attention and the transformer** for almost everything now. Then the tools: **PyTorch** (the research and industry default), **TensorFlow and Keras**, and **GPUs**.
 
 The sources behind it: the official PyTorch tutorials (tensors, autograd, build model, optimisation, save and load), Andrej Karpathy's *Neural Networks: Zero to Hero* (backpropagation by hand up to GPT), the open textbook *Dive into Deep Learning* (d2l.ai) and the original transformer paper, *Attention Is All You Need*. All text and code here are written for this course. The NumPy examples run anywhere; the PyTorch, Keras and GPU examples are written from the documentation and were not run in this workspace.
+
+**You will be able to:**
+- Explain neurons, layers and backpropagation.
+- Describe CNNs, recurrent networks, attention and transformers.
+- Write a PyTorch training loop and choose a framework.
+- Use GPUs well and build an autoencoder.
+
+**Before you start:** You know ML basics ([Machine Learning](#machine-learning)) and derivatives ([AI Math](#ai-math)).
 
 ## Why it matters
 **Before:** a learner copies a PyTorch snippet, the loss turns to `nan`, and they cannot tell if the data, the learning rate or the architecture is at fault.
@@ -50,6 +59,9 @@ Training needs a **loss** (mean squared error for numbers, **cross-entropy** for
 <!-- ex: 0 -->
 <!-- q: Which algorithm applies the chain rule backwards through a network to get every gradient? | loss.___() | backward | PyTorch exposes it as backward. -->
 
+<!-- simple: A neuron is a weighted sum plus a bend. Layers stack them. Backprop learns the weights. -->
+<!-- deep: Forward pass, loss, backward pass and updates. -->
+
 ### Training craft: initialisation, normalisation, regularisation and optimisers
 Training deep networks is mostly about keeping signals and gradients healthy. **Initialisation** (Xavier/Glorot for tanh, He/Kaiming for ReLU) sets starting weights so activations neither vanish nor explode. **Normalisation** layers (BatchNorm for CNNs, **LayerNorm** for transformers) keep activations well scaled and make training faster and steadier. **Residual (skip) connections** let gradients flow around layers, which is what made very deep networks trainable (ResNet) and is used in every transformer.
 
@@ -65,6 +77,9 @@ Fight overfitting with **more data**, **data augmentation** (flips, crops, noise
 <!-- say: Start from a sensible initialisation. | Add normalisation and skip connections. | Regularise, then schedule the learning rate. -->
 <!-- ex: 0 -->
 <!-- q: Which layer randomly zeroes activations during training to reduce overfitting? | nn.___(p=0.1) | Dropout | It is active only in training mode. -->
+
+<!-- simple: Training is a craft of good starting values and guardrails. -->
+<!-- deep: Initialisation, normalisation, regularisation and optimisers like Adam. -->
 
 ### Convolutional neural networks (CNNs) for images
 An image is a grid of pixels; a fully connected network would need millions of weights and ignore spatial structure. A **convolution** slides a small filter (kernel) across the image and computes a dot product at each position. The same weights are reused everywhere (**weight sharing**), so the layer detects a pattern wherever it appears (**translation equivariance**) with few parameters. Early layers learn edges and textures, deeper layers learn shapes and parts. **Pooling** (max or average) shrinks the map and adds a little invariance; **stride** and **padding** control the output size.
@@ -82,6 +97,9 @@ Landmark designs: LeNet and AlexNet (the deep learning breakthrough on ImageNet)
 <!-- ex: 1 -->
 <!-- q: What do you call reusing a pretrained network and training only a new head or the last layers? | ___ learning | transfer | Used when you have little data. -->
 
+<!-- simple: CNNs slide small filters over images. -->
+<!-- deep: Convolutions, pooling and feature maps. -->
+
 ### Recurrent networks, LSTM and GRU
 Text, audio and sensor streams are **sequences** where order and context matter. A **recurrent neural network (RNN)** reads one step at a time and keeps a **hidden state** that carries information forward; the same weights are applied at every step. Training uses backpropagation through time, and plain RNNs struggle with long sequences because gradients shrink (vanish) or blow up across many steps. **LSTM** and **GRU** cells add **gates** that decide what to keep, write and forget, which lets them remember over longer spans. Sequence-to-sequence models (an encoder RNN and a decoder RNN) powered the first neural translation systems, and adding an attention mechanism let the decoder look back at all encoder states instead of one compressed vector.
 
@@ -97,6 +115,9 @@ RNNs are inherently sequential, so they train slowly on modern hardware and stil
 <!-- say: At each step the RNN reads one item. | It updates a hidden state. | That state carries memory to the next step. -->
 <!-- ex: 2 -->
 <!-- q: Which recurrent cell type adds gates to keep or forget memory over long spans? | nn.___(input_size, hidden_size) | LSTM | Long short-term memory. -->
+
+<!-- simple: Recurrent networks read sequences step by step. -->
+<!-- deep: RNN, LSTM and GRU with their memory gates. -->
 
 ### Attention and the transformer
 **Attention** lets a model weigh which parts of the input matter for each output. Each token makes a **query**, a **key** and a **value** vector. A token's output is a weighted average of all values, where the weight comes from how well its query matches each key: `softmax(Q·Kᵀ / √d) · V`. This is **scaled dot-product attention**, and the √d keeps the scores in a range where softmax gradients stay healthy. **Multi-head attention** runs several attention operations in parallel so different heads can specialise (syntax, position, topic). Because attention has no built-in order, **positional encodings** (sinusoidal, learned or rotary) tell the model where each token sits.
@@ -114,6 +135,9 @@ The **transformer** (Vaswani et al., 2017, *Attention Is All You Need*) stacks b
 <!-- ex: 3 -->
 <!-- q: In scaled dot-product attention, scores are divided by the square root of what? | scores = q @ k.T / ___(d) | sqrt | It keeps scores in a stable range. -->
 
+<!-- simple: Attention lets a model focus on the useful parts of the input. -->
+<!-- deep: Self-attention and the transformer block. -->
+
 ### PyTorch: tensors, autograd and the training loop
 **PyTorch** is the dominant framework for research and for most production work on language models. Its parts: **tensors** (NumPy-like arrays that can live on a GPU), **autograd** (records operations and computes gradients), **`nn.Module`** (a model with parameters), **`Dataset` and `DataLoader`** (batches, shuffling, parallel loading), **loss functions** and **optimisers** (`torch.optim`). The official tutorials teach exactly this path: tensors, datasets and dataloaders, transforms, building the model, autograd, optimisation, then saving and loading.
 
@@ -129,6 +153,9 @@ The standard loop: for each batch, move data to the device, zero the gradients, 
 <!-- say: The loader hands over a batch. | Forward pass and loss. | backward, then the optimizer updates the weights. -->
 <!-- ex: 4 -->
 <!-- q: Which call clears accumulated gradients before the next backward pass? | optimizer.___() | zero_grad | PyTorch adds new gradients to old ones. -->
+
+<!-- simple: PyTorch gives tensors, automatic gradients and a simple training loop. -->
+<!-- deep: Datasets, DataLoaders, loss, optimiser and eval mode. -->
 
 ### TensorFlow, Keras, JAX and choosing a framework
 **TensorFlow** with its high-level **Keras** API is the other major framework, strong in production tooling (TensorFlow Serving, TFLite for mobile and edge, TensorFlow.js for browsers). Keras 3 now runs on top of TensorFlow, PyTorch or JAX, so the same model code can target different backends. Keras gives a concise `model.fit()` workflow: define layers, `compile` with an optimiser and loss, then `fit`. **JAX** offers NumPy-style code with automatic differentiation, JIT compilation and easy vectorisation and parallelism; it is popular in research and large-scale training.
@@ -146,6 +173,9 @@ How to choose: for learning, jobs and the open-source language model ecosystem (
 <!-- ex: 5 -->
 <!-- q: Which Keras method trains the model on data? | model.___(x, y, epochs=5) | fit | Called after compile. -->
 
+<!-- simple: TensorFlow, Keras and JAX are other good frameworks. -->
+<!-- deep: Choose by ecosystem, team and deployment. -->
+
 ### GPUs, memory and good practice
 Neural networks are mostly matrix multiplications, and **GPUs** do thousands of them in parallel, so training on a GPU can be tens of times faster than on a CPU. Key facts: the model weights, the activations saved for backprop, the gradients and the optimiser state all sit in **GPU memory (VRAM)**, and running out causes the familiar **out-of-memory error**. Reduce memory with a smaller batch, **mixed precision** (bfloat16 or float16), **gradient accumulation**, **gradient checkpointing** (recompute activations instead of storing them) and, for large models, sharding across several GPUs. Keep the **data loader** fast (parallel workers, pinned memory) so the GPU is never waiting. `nvidia-smi` shows memory use and utilisation; a GPU stuck below full utilisation usually means a data bottleneck.
 
@@ -162,6 +192,9 @@ Good practice scales with project size: fix **random seeds**, log the **learning
 <!-- ex: 6 -->
 <!-- q: Which command line tool shows GPU memory use and utilisation on NVIDIA machines? | $ ___-smi | nvidia | It lists processes and memory. -->
 
+<!-- simple: Neural nets are mostly matrix multiplications, which GPUs do well. -->
+<!-- deep: Batch size, memory and mixed precision. -->
+
 ### Autoencoders: compress, denoise and spot anomalies
 An **autoencoder** is a network trained to rebuild its own input through a narrow middle layer (the bottleneck or code). Because the code is smaller than the input, the network must keep the most useful structure and drop the rest, so it learns a compressed representation without labels. With purely linear layers and a squared-error loss it ends up learning the same subspace as PCA; non-linear layers can follow curved structure.
 
@@ -176,6 +209,9 @@ Three practical variants matter. A **denoising autoencoder** is fed a corrupted 
 <!-- say: The bottleneck forces the network to keep only the important structure. | A denoising autoencoder reconstructs the clean version of a noisy input. | Rows that rebuild badly are anomaly candidates. -->
 <!-- ex: 7 -->
 <!-- q: To detect anomalies with an autoencoder, you flag rows with a large reconstruction ___ | score = reconstruction____(row)  # the difference between input and rebuilt output | error | Train on normal data only and set the threshold on held-out normal rows. -->
+
+<!-- simple: An autoencoder learns to rebuild its input from a small summary. -->
+<!-- deep: Compression, denoising and anomaly detection. -->
 
 ## Commands and examples
 ### A neural network and backpropagation in NumPy
@@ -206,6 +242,20 @@ for step in range(4000):
 print("predictions:", p.round(2).ravel())
 ```
 
+**Predict first.** What is the goal of this example: A neural network and backpropagation in NumPy? <details><summary>Check your prediction</summary>Learns XOR, which no single linear layer can. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)</code>
+4. Read: <code>y = np.array([[0], [1], [1], [0]], dtype=float)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### A convolution and max pooling in NumPy
 ```python
 import numpy as np
@@ -230,6 +280,20 @@ print("feature map shape:", fm.shape, " strongest response column:", int(np.abs(
 print("after pooling:", max_pool(fm).shape, "  size formula (8-3+0)/1+1 =", (8 - 3) // 1 + 1)
 ```
 
+**Predict first.** What is the goal of this example: A convolution and max pooling in NumPy? <details><summary>Check your prediction</summary>A convolution and max pooling in NumPy Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>kh, kw = kernel.shape</code>
+3. Read: <code>H, W = img.shape</code>
+4. Read: <code>out = np.zeros((H - kh + 1, W - kw + 1))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Why plain RNNs forget: the gradient across many steps
 ```python
 import numpy as np
@@ -244,6 +308,20 @@ for scale in (0.5, 1.0, 1.5):
     print(f"recurrent weight scale {scale}: gradient norm after 50 steps = {np.linalg.norm(g):.3g}")
 # scale below 1 vanishes, above 1 explodes; LSTM gates and clipping are the fixes.
 ```
+
+**Predict first.** What is the goal of this example: Why plain RNNs forget: the gradient across many steps? <details><summary>Check your prediction</summary>Why plain RNNs forget: the gradient across many steps Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>W = rng.normal(0, 1, (H, H)); W *= scale / max(abs(np.linalg.eigval...</code>
+4. Read: <code>g = np.ones(H)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Scaled dot-product attention with a causal mask
 ```python
@@ -266,6 +344,20 @@ print("attention weights (row t only sees positions <= t):")
 print(w.round(2))
 print("rows sum to 1:", np.allclose(w.sum(-1), 1), " output shape:", out.shape)
 ```
+
+**Predict first.** What is the goal of this example: Scaled dot-product attention with a causal mask? <details><summary>Check your prediction</summary>Scaled dot-product attention with a causal mask Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>d = Q.shape[-1]</code>
+3. Read: <code>scores = Q @ K.T / np.sqrt(d)</code>
+4. Read: <code>mask = np.triu(np.ones_like(scores), k=1).astype(bool)          # h...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### The PyTorch training loop (not run here)
 Written from the PyTorch tutorials. Needs `pip install torch`. The model, data and sizes are placeholders.
@@ -302,6 +394,20 @@ for epoch in range(5):
 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "epoch": epoch}, "checkpoint.pt")
 ```
 
+**Predict first.** What is the goal of this example: The PyTorch training loop (not run here)? <details><summary>Check your prediction</summary>Written from the PyTorch tutorials. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import torch</code>
+2. Read: <code>from torch import nn</code>
+3. Read: <code>from torch.utils.data import DataLoader, TensorDataset</code>
+4. Read: <code>device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>torch</code></details>
+
 ### Transfer learning with a pretrained CNN, and the Keras equivalent (not run here)
 Model names and weights change between releases; check the current torchvision and Keras documentation.
 ```python
@@ -326,6 +432,20 @@ print(sum(p.numel() for p in trainable), "trainable parameters")
 # model.fit(X_train, y_train, validation_split=0.2, epochs=5)
 ```
 
+**Predict first.** What is the goal of this example: Transfer learning with a pretrained CNN, and the Keras equivalent (not run here)? <details><summary>Check your prediction</summary>Model names and weights change between releases; check the current torchvision and Keras documentation. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import torch</code>
+2. Read: <code>from torch import nn</code>
+3. Read: <code>from torchvision import models</code>
+4. Read: <code>weights = models.ResNet18_Weights.DEFAULT                   # pretr...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>torch</code></details>
+
 ### GPU checks and a safe memory habit
 Standard NVIDIA commands; the Python lines need PyTorch with CUDA.
 ```bash
@@ -338,6 +458,20 @@ if torch.cuda.is_available():
     print(torch.cuda.get_device_name(0), round(torch.cuda.memory_allocated() / 1e6), "MB allocated")
 PY
 ```
+
+**Predict first.** What is the goal of this example: GPU checks and a safe memory habit? <details><summary>Check your prediction</summary>Standard NVIDIA commands; the Python lines need PyTorch with CUDA. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>nvidia-smi                                   # memory, utilisation ...</code>
+2. Read: <code>watch -n 1 nvidia-smi                        # live view while trai...</code>
+3. Read: <code>python - &lt;&lt;&#x27;PY&#x27;</code>
+4. Read: <code>import torch</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+nvidia-smi                                   # memory, ___ and processes
+```
+<details><summary>Check the blanks</summary><code>utilisation</code></details>
 
 ### A linear autoencoder, denoising and anomaly flags in NumPy
 ```python
@@ -378,6 +512,20 @@ for step in range(3000):
 print("noisy input error: %.4f -> after denoising: %.4f" %
       (((noisy - Xc) ** 2).mean(), (((noisy @ W1d) @ W2d - Xc) ** 2).mean()))
 ```
+
+**Predict first.** What is the goal of this example: A linear autoencoder, denoising and anomaly flags in NumPy? <details><summary>Check your prediction</summary>A linear autoencoder, denoising and anomaly flags in NumPy Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(0)</code>
+3. Read: <code>basis = rng.normal(size=(2, 6))</code>
+4. Read: <code>Z = rng.normal(size=(200, 2))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ## Try it
 ### Lab 1: Overfit one batch
@@ -553,6 +701,27 @@ Goal: survive a crash.
 - [ ] A zip file with a password in the name
 - [ ] A text file of print outputs
 > Loading pickle can execute code; safetensors stores only tensors.
+
+### Recall (Machine Learning): what is overfitting?
+- [x] Memorising training data
+- [ ] Training too little
+- [ ] A hardware fault
+- [ ] A bad label
+> Overfit models fail on new data.
+
+### Recall (AI Math): what does the chain rule help with?
+- [x] Derivatives of composed functions
+- [ ] Sorting
+- [ ] File naming
+- [ ] Networking
+> Backprop uses it.
+
+### Recall (Python for AI): what is a tensor?
+- [x] A multi-dimensional array
+- [ ] A single string
+- [ ] A server
+- [ ] A password
+> Tensors are arrays.
 
 ## Cheat sheet
 | Topic | Remember |

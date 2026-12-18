@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">58. AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)</a></nav>
 <article><h1>Diffusion: the forward and reverse process</h1>
 <p class="meta">Module 58 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Diffusion adds noise, then learns to remove it.</p></div>
 <div class="lead"><p>Diffusion has two halves. The <strong>forward process</strong> gradually adds Gaussian noise to a clean sample <code>x0</code> over <code>T</code> steps according to a <strong>noise schedule</strong> <code>beta_t</code>. A useful property lets you jump to any step directly: <code>x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps</code>, where <code>eps</code> is standard normal noise and <code>abar_t</code> is the running product of <code>(1 - beta_s)</code>. Early steps keep most of the signal, late steps leave almost pure noise. The <strong>signal-to-noise ratio</strong> <code>abar_t / (1 - abar_t)</code> falls as <code>t</code> grows, and the schedule (linear, cosine, and others) decides how quickly.</p>
 <p>The <strong>reverse process</strong> is learned. A neural network (a U-Net or a transformer) takes the noisy sample <code>x_t</code> and the step <code>t</code> (plus any condition such as text) and <strong>predicts the noise</strong> <code>eps</code> (or equivalently the clean sample or a "velocity"). The training loss is simply the mean squared error between the predicted and the true noise on randomly noised training samples. To generate, start from pure noise <code>x_T</code> and repeat for <code>t = T</code> down to 1: predict the noise, compute the slightly cleaner <code>x_{t-1}</code> with the DDPM update (which also adds a little fresh noise), and continue. Faster <strong>samplers</strong> (DDIM, DPM-Solver and others) follow the same learned model with fewer steps, trading a little quality for speed. More steps usually improve fidelity up to a point; the number is a cost-quality dial. The seed fixes the starting noise, which is why the same prompt, model, settings and seed reproduce an image.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Clean image:img|Add noise stepwise:fire|Network predicts noise:robot|Remove noise stepwise:check -->
 <!-- say: Training adds noise to clean data at random steps. | The network learns to predict that noise. | Generation runs the process backwards from pure noise. -->
 <!-- ex: 0,1 -->
-<!-- q: What does the denoising network usually predict? | loss = mse(model(x_t, t), ___) | noise | The loss compares predicted and true noise. --></div>
+<!-- q: What does the denoising network usually predict? | loss = mse(model(x_t, t), ___) | noise | The loss compares predicted and true noise. -->
+
+<!-- simple: Diffusion adds noise, then learns to remove it. -->
+<!-- deep: Forward noising and reverse denoising steps. --></div>
 <p>Diffusion has two halves. The <strong>forward process</strong> gradually adds Gaussian noise to a clean sample <code>x0</code> over <code>T</code> steps according to a <strong>noise schedule</strong> <code>beta_t</code>. A useful property lets you jump to any step directly: <code>x_t = sqrt(abar_t) * x0 + sqrt(1 - abar_t) * eps</code>, where <code>eps</code> is standard normal noise and <code>abar_t</code> is the running product of <code>(1 - beta_s)</code>. Early steps keep most of the signal, late steps leave almost pure noise. The <strong>signal-to-noise ratio</strong> <code>abar_t / (1 - abar_t)</code> falls as <code>t</code> grows, and the schedule (linear, cosine, and others) decides how quickly.</p>
 <p>The <strong>reverse process</strong> is learned. A neural network (a U-Net or a transformer) takes the noisy sample <code>x_t</code> and the step <code>t</code> (plus any condition such as text) and <strong>predicts the noise</strong> <code>eps</code> (or equivalently the clean sample or a "velocity"). The training loss is simply the mean squared error between the predicted and the true noise on randomly noised training samples. To generate, start from pure noise <code>x_T</code> and repeat for <code>t = T</code> down to 1: predict the noise, compute the slightly cleaner <code>x_{t-1}</code> with the DDPM update (which also adds a little fresh noise), and continue. Faster <strong>samplers</strong> (DDIM, DPM-Solver and others) follow the same learned model with fewer steps, trading a little quality for speed. More steps usually improve fidelity up to a point; the number is a cost-quality dial. The seed fixes the starting noise, which is why the same prompt, model, settings and seed reproduce an image.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Forward noising and reverse denoising steps.</p></div>
 <p class="flow"><b>The animation shows:</b> Clean image → Add noise stepwise → Network predicts noise → Remove noise stepwise. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Reverse diffusion with an exact denoiser, on data we can solve</h3><p>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network.</p>
@@ -68,6 +73,16 @@ for t in range(T - 1, -1, -1):
     x = mean + np.sqrt(betas[t]) * noise              # DDPM update, sigma_t^2 = beta_t
 print(f&quot;generated: mean={x.mean():.3f} std={x.std():.3f}   target: mean={MU} std={SIGMA}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Reverse diffusion with an exact denoiser, on data we can solve? <details><summary>Check your prediction</summary>For Gaussian data the ideal noise predictor has a closed form, so we can run real DDPM sampling without training a network. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>betas = np.linspace(1e-4, 0.02, T)</code>
+3. Read: <code>alphas = 1.0 - betas</code>
+4. Read: <code>abar = np.cumprod(alphas)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What does the denoising network usually predict?</p><pre tabindex="0"><code>loss = mse(model(x_t, t), ___)</code></pre><p class="hint">Hint: The loss compares predicted and true noise.</p>
 <p class="cta"><a class="btn" href="../../#generative-ai/diffusion-the-forward-and-reverse-process">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
 <article><h1>ETL and ELT pipelines</h1>
 <p class="meta">Module 53 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>ETL cleans before storing. ELT stores first and transforms in the warehouse.</p></div>
 <div class="lead"><p><strong>ETL</strong> (extract, transform, load) cleans and reshapes data before loading it into the destination. <strong>ELT</strong> loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.</p>
 <p>A good pipeline is <strong>a graph of small, idempotent steps</strong> with dependencies. An <strong>orchestrator</strong> such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as <strong>dbt</strong> manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is <strong>logged with row counts</strong>, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 11).</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Extract:globe|Load raw:disk|Transform in SQL:db|Orchestrate and alert:gear -->
 <!-- say: Extract data from the sources. | Load the raw copy into the warehouse. | Transform it there and let an orchestrator run and monitor it. -->
 <!-- ex: 3 -->
-<!-- q: Which style loads raw data into the warehouse first and transforms it there? | ___ | ELT | It swaps the last two letters of ETL. --></div>
+<!-- q: Which style loads raw data into the warehouse first and transforms it there? | ___ | ELT | It swaps the last two letters of ETL. -->
+
+<!-- simple: ETL cleans before storing. ELT stores first and transforms in the warehouse. -->
+<!-- deep: Pipelines with scheduling, idempotence and retries. --></div>
 <p><strong>ETL</strong> (extract, transform, load) cleans and reshapes data before loading it into the destination. <strong>ELT</strong> loads raw data into a powerful warehouse first and transforms it there with SQL; it is the modern default for warehouses such as BigQuery, Snowflake and Redshift because the warehouse scales cheaply and you keep the raw data. Choose by where the heavy work is best done.</p>
 <p>A good pipeline is <strong>a graph of small, idempotent steps</strong> with dependencies. An <strong>orchestrator</strong> such as Airflow, Dagster or Prefect schedules the steps, retries failures, records history and alerts on problems. Tools such as <strong>dbt</strong> manage SQL transformations as tested, versioned models. Design for failure: every step can be rerun for a given date without side effects, outputs are written atomically (write to a temp name, then rename) and each run is <strong>logged with row counts</strong>, so a sudden drop is visible. Treat pipeline code like application code: version control, code review, tests and CI (module 11).</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Pipelines with scheduling, idempotence and retries.</p></div>
 <p class="flow"><b>The animation shows:</b> Extract → Load raw → Transform in SQL → Orchestrate and alert. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A tiny ETL job and a Parquet write</h3><p>Needs <code>pip install pyarrow</code> for Parquet. The transform is plain SQL, as it would be in dbt.</p>
@@ -65,6 +70,16 @@ try:
 except ImportError:
     print(&quot;pyarrow not installed: skipping the parquet write&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A tiny ETL job and a Parquet write? <details><summary>Check your prediction</summary>Needs <code>pip install pyarrow</code> for Parquet. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sqlite3</code>
+2. Read: <code>import pandas as pd</code>
+3. Read: <code>raw = pd.DataFrame({&quot;user&quot;: [&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;], &quot;day&quot;: [&quot;2026-01-...</code>
+4. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which style loads raw data into the warehouse first and transforms it there?</p><pre tabindex="0"><code>___</code></pre><p class="hint">Hint: It swaps the last two letters of ETL.</p>
 <p class="cta"><a class="btn" href="../../#ai-data-engineering/etl-and-elt-pipelines">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

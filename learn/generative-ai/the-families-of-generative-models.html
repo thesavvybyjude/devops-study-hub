@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">58. AI Stage 9: Generative AI (Diffusion, Multimodal, Speech, Evaluation, Provenance)</a></nav>
 <article><h1>The families of generative models</h1>
 <p class="meta">Module 58 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A generative model learns what data looks like so it can make more.</p></div>
 <div class="lead"><p>A generative model learns the <strong>distribution</strong> of its training data so it can sample new examples. <strong>Autoregressive models</strong> generate one token at a time conditioned on everything before; language models (module 57) are the main example, and the same idea works for image tokens and audio codec tokens. <strong>Diffusion models</strong> start from random noise and remove it in many small steps, guided by a learned denoiser; they dominate image, video and audio generation because they are stable to train and produce high quality. <strong>Variational autoencoders (VAEs)</strong> learn to compress data into a small latent code and decode it back; they are the compressors inside latent diffusion. <strong>Generative adversarial networks (GANs)</strong> train a generator against a discriminator and produce sharp images in one pass, but are harder to train and can miss parts of the data (mode collapse). <strong>Flow-matching and rectified-flow models</strong> are close relatives of diffusion that learn a direct path from noise to data and often need fewer steps.</p>
 <p>Choose by the job. Text and code: autoregressive transformers. Photos, art, video and music: diffusion or flow models, usually in a latent space. Fast single-pass tasks (super-resolution, some filters): GAN-style or distilled models. Compression and editing: VAEs and their codes. A product often chains several: a language model writes a prompt, a diffusion model draws the image, an upscaler sharpens it, a captioning model describes it for accessibility and a classifier screens it. Each link adds cost, latency and failure modes, so evaluate the chain, not only the parts.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Learn the distribution:chart|Sample from it:gear|Decode:box|Check output:check -->
 <!-- say: A generative model learns what data looks like. | It samples something new from that learned pattern. | Then you decode and check the result. -->
 <!-- ex: 0 -->
-<!-- q: Which family removes noise from a random start in many small steps? | model = ___Model()  # many small denoising steps | Diffusion | Start from noise and refine. --></div>
+<!-- q: Which family removes noise from a random start in many small steps? | model = ___Model()  # many small denoising steps | Diffusion | Start from noise and refine. -->
+
+<!-- simple: A generative model learns what data looks like so it can make more. -->
+<!-- deep: GANs, VAEs, autoregressive models and diffusion. --></div>
 <p>A generative model learns the <strong>distribution</strong> of its training data so it can sample new examples. <strong>Autoregressive models</strong> generate one token at a time conditioned on everything before; language models (module 57) are the main example, and the same idea works for image tokens and audio codec tokens. <strong>Diffusion models</strong> start from random noise and remove it in many small steps, guided by a learned denoiser; they dominate image, video and audio generation because they are stable to train and produce high quality. <strong>Variational autoencoders (VAEs)</strong> learn to compress data into a small latent code and decode it back; they are the compressors inside latent diffusion. <strong>Generative adversarial networks (GANs)</strong> train a generator against a discriminator and produce sharp images in one pass, but are harder to train and can miss parts of the data (mode collapse). <strong>Flow-matching and rectified-flow models</strong> are close relatives of diffusion that learn a direct path from noise to data and often need fewer steps.</p>
 <p>Choose by the job. Text and code: autoregressive transformers. Photos, art, video and music: diffusion or flow models, usually in a latent space. Fast single-pass tasks (super-resolution, some filters): GAN-style or distilled models. Compression and editing: VAEs and their codes. A product often chains several: a language model writes a prompt, a diffusion model draws the image, an upscaler sharpens it, a captioning model describes it for accessibility and a classifier screens it. Each link adds cost, latency and failure modes, so evaluate the chain, not only the parts.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>GANs, VAEs, autoregressive models and diffusion.</p></div>
 <p class="flow"><b>The animation shows:</b> Learn the distribution → Sample from it → Decode → Check output. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Forward diffusion: noise a signal and watch the signal-to-noise ratio fall</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -67,6 +72,16 @@ for t in (0, 100, 300, 600, 999):
     print(f&quot;t={t:3d}  mean={xt.mean():6.3f}  std={xt.std():5.3f}  signal weight={np.sqrt(abar[t]):.3f}  SNR={snr:10.4f}&quot;)
 print(&quot;at the end the data is close to standard noise: mean about 0 and std about 1&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Forward diffusion: noise a signal and watch the signal-to-noise ratio fall? <details><summary>Check your prediction</summary>Forward diffusion: noise a signal and watch the signal-to-noise ratio fall Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>betas = np.linspace(1e-4, 0.02, T)                  # a linear nois...</code>
+3. Read: <code>alphas = 1.0 - betas</code>
+4. Read: <code>abar = np.cumprod(alphas)                            # abar_t = pro...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which family removes noise from a random start in many small steps?</p><pre tabindex="0"><code>model = ___Model()  # many small denoising steps</code></pre><p class="hint">Hint: Start from noise and refine.</p>
 <p class="cta"><a class="btn" href="../../#generative-ai/the-families-of-generative-models">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

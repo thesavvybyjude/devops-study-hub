@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">56. AI Stage 7: NLP Essentials (Tokens, Embeddings, Classification, Search)</a></nav>
 <article><h1>Zero-shot classification by entailment</h1>
 <p class="meta">Module 56 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Zero-shot classification asks whether a label fits the text.</p></div>
 <div class="lead"><p>Normally a text classifier needs labelled examples for every label. <strong>Zero-shot classification</strong> skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on <strong>natural language inference (NLI)</strong> whether the text <strong>entails</strong> that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.</p>
 <p>It is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a <strong>confidence threshold</strong> below which the answer is "unsure", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Text:doc|Write label statements:gear|Score entailment:chart|Pick best label:check|Abstain if unsure:shield -->
 <!-- say: Each label becomes a short statement. | An entailment model scores how well the text supports each one. | The best score wins unless it is too low. | A new label needs no retraining. -->
 <!-- ex: 7 -->
-<!-- q: What do you return when the best label score is below your threshold? | if best < threshold: return "___" | unsure | Abstain and route to a person. --></div>
+<!-- q: What do you return when the best label score is below your threshold? | if best < threshold: return "___" | unsure | Abstain and route to a person. -->
+
+<!-- simple: Zero-shot classification asks whether a label fits the text. -->
+<!-- deep: Entailment models with candidate labels. --></div>
 <p>Normally a text classifier needs labelled examples for every label. <strong>Zero-shot classification</strong> skips that. You write each candidate label as a short statement, for example "This review is happy", and ask a model trained on <strong>natural language inference (NLI)</strong> whether the text <strong>entails</strong> that statement (supports it), contradicts it or is neutral. The label with the highest entailment score wins. Because the labels are just words you supply at run time, adding a new label needs no retraining: you only add another statement.</p>
 <p>It is a strong starting point when you have no labelled data, and a poor choice when labels are subtle, domain-specific or need consistent behaviour at scale. Calibrate it: set a <strong>confidence threshold</strong> below which the answer is "unsure", and send those to a human or a stronger model, because a zero-shot model can return a confident wrong label. The example uses a tiny word-overlap scorer in place of a real NLI model so it runs offline; it shows the structure (label statements, scores, an abstain rule, a new label with no retraining), and a real model would replace only the scoring function. Running a real NLI model needs a download and was not run here.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Entailment models with candidate labels.</p></div>
 <p class="flow"><b>The animation shows:</b> Text → Write label statements → Score entailment → Pick best label → Abstain if unsure. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Zero-shot classification with an abstain rule (toy scorer, structure only)</h3><p>A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. A real NLI model would replace only the scoring function. Save it as <code>ai_zeroshot.py</code>.</p>
@@ -79,6 +84,16 @@ assert classify(&quot;Great phone but it arrived late&quot;, labels)[0] == &quot
 CUES[&quot;delivery&quot;] = {&quot;late&quot;, &quot;arrived&quot;, &quot;courier&quot;}
 assert classify(&quot;The courier arrived late&quot;, [&quot;delivery&quot;, &quot;happy&quot;])[0] == &quot;delivery&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Zero-shot classification with an abstain rule (toy scorer, structure only)? <details><summary>Check your prediction</summary>A word-overlap stand-in for an entailment model scores label statements, abstains on mixed text and takes a new label with no training. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Zero-shot classification by entailment: turn each label into a s...</code>
+2. Read: <code>score how well the text supports it, and keep the best label or say...</code>
+3. Read: <code>The scorer below is a toy stand-in for a trained natural-language-i...</code>
+4. Read: <code>import math, re</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Zero-shot classification by entailment: turn each label into a sentence (&quot;This ___ is unhappy&quot;),
+</code></pre>
+<details><summary>Check the blanks</summary><code>review</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you return when the best label score is below your threshold?</p><pre tabindex="0"><code>if best &lt; threshold: return &quot;___&quot;</code></pre><p class="hint">Hint: Abstain and route to a person.</p>
 <p class="cta"><a class="btn" href="../../#nlp-essentials/zero-shot-classification-by-entailment">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

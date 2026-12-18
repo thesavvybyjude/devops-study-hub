@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>AI-native versus &quot;uses ChatGPT sometimes&quot;</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>AI-native means AI is designed into the workflow, not used now and then.</p></div>
 <div class="lead"><p>Analogy: a casual cook sometimes uses a food processor; a professional kitchen builds its whole workflow around standard tools, checks and logs. Being AI-native means AI is a <strong>designed step</strong>, not a habit.</p>
 <p>A casual user pastes a stack trace into a chat window, copies the answer and moves on. An AI-native engineer has a script that takes scanner JSON, strips secrets, sends it to a model with a fixed prompt, forces JSON output, validates the shape, writes the result and the raw answer to a log, and compares accuracy against a small golden set every time the prompt or model changes. The five markers: <strong>defined input, versioned prompt, structured output, human checkpoint, evidence</strong> (logs and evals). Tiny example: "summarise this CVE" in a chat is casual; <code>triage.py findings.json</code> that writes <code>triage.json</code> and <code>audit.jsonl</code> is native.</p>
 <p>The role has three jobs, each with its own skills.</p>
@@ -38,7 +39,9 @@
 <li><strong>Use AI in the lifecycle</strong>: threat modeling help, triage, code review, drafting policies, SOC summaries, agentic fixes.</li>
 <li><strong>Secure AI systems</strong>: prompt injection, excessive agency, leaked secrets in context, model and tool supply chain (see the OWASP Top 10 for LLM applications).</li>
 </ol>
-<p>Employers in 2026 mostly hire for job 1 and expect curiosity about 2 and 3. Do not skip job 1 to chase AI: an AI step on top of a weak pipeline only produces faster confusion. The order of learning in this track is lifecycle first, then AI as an amplifier, then AI security.</p></div>
+<p>Employers in 2026 mostly hire for job 1 and expect curiosity about 2 and 3. Do not skip job 1 to chase AI: an AI step on top of a weak pipeline only produces faster confusion. The order of learning in this track is lifecycle first, then AI as an amplifier, then AI security.</p>
+<!-- simple: AI-native means AI is designed into the workflow, not used now and then. -->
+<!-- deep: Repeatable, logged AI steps with human sign-off. --></div>
 <p>Think of a casual cook and a professional kitchen. Both use a food processor, but the kitchen has a written recipe, a checked temperature and a log for every dish. That difference is what "AI-native" means. It is not about using AI more. It is about using AI as a designed step that you can repeat, test and explain.</p>
 <p>A casual user pastes an error into a chat window, copies the answer and moves on. Nobody can say later what was asked, which model replied or whether the answer was right. An AI-native engineer builds a small workflow instead. The input is defined, the prompt lives in Git, the answer must follow a schema, a human checks anything important, and a log records what happened.</p>
 <p>Five markers tell the two apart:</p>
@@ -73,6 +76,7 @@
 </tbody>
 </table>
 <p>You use this idea whenever you add AI to a pipeline. If your step is missing even one marker, treat it as an experiment and keep it away from the release gate.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Repeatable, logged AI steps with human sign-off.</p></div>
 <p class="flow"><b>The animation shows:</b> Chat window → Prompt in Git → Local model → JSON schema → Human review → Audit log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Check the lab machine</h3><p>First confirm your Ubuntu box has the tools and enough memory for a small local model.</p>
@@ -83,6 +87,16 @@ docker --version &amp;&amp; git --version
 code --version                 # VS Code; install from the official .deb or snap if missing
 python3 --version              # 3.10 or newer; this lab uses only the standard library
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Check the lab machine? <details><summary>Check your prediction</summary>First confirm your Ubuntu box has the tools and enough memory for a small local model. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>lsb_release -d                 # Ubuntu version</code>
+2. Read: <code>free -h                        # a 3B to 8B model wants 4 to 8 GB f...</code>
+3. Read: <code>df -h ~                        # models are 2 to 5 GB each</code>
+4. Read: <code>docker --version &amp;&amp; git --version</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">lsb_release -d                 # ___ version
+</code></pre>
+<details><summary>Check the blanks</summary><code>Ubuntu</code></details>
 <h3>Install Ollama and pull a small model</h3><p>Ollama runs open-weight models locally and serves an HTTP API on port 11434.</p>
 <pre tabindex="0"><code class="language-bash"># review the script first if you prefer: curl -fsSL https://ollama.com/install.sh -o install.sh
 curl -fsSL https://ollama.com/install.sh | sh
@@ -90,6 +104,16 @@ ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
 ollama list                    # confirms the model is stored locally
 ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, Ctrl-D to exit
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Install Ollama and pull a small model? <details><summary>Check your prediction</summary>Ollama runs open-weight models locally and serves an HTTP API on port 11434. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh</code>
+2. Read: <code>ollama pull llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM</code>
+3. Read: <code>ollama list                    # confirms the model is stored locally</code>
+4. Read: <code>ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">ollama ___ llama3.2:3b        # about 2 GB; fits easily in 16 GB RAM
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull</code></details>
 <h3>Call the local model with a forced JSON shape</h3><p>Structured output makes the answer parseable by code. The <code>format</code> field takes a JSON schema.</p>
 <pre tabindex="0"><code class="language-bash">curl -s http://localhost:11434/api/chat -d '{
   &quot;model&quot;: &quot;llama3.2:3b&quot;,
@@ -105,6 +129,16 @@ ollama run llama3.2:3b &quot;Say OK in one word.&quot;   # quick smoke test, Ctr
   ]
 }' | python3 -c &quot;import sys,json; print(json.load(sys.stdin)['message']['content'])&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Call the local model with a forced JSON shape? <details><summary>Check your prediction</summary>Structured output makes the answer parseable by code. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;model&quot;: &quot;llama3.2:3b&quot;,</code>
+2. Read: <code>&quot;stream&quot;: false,</code>
+3. Read: <code>&quot;options&quot;: {&quot;temperature&quot;: 0, &quot;seed&quot;: 7},</code>
+4. Read: <code>&quot;format&quot;: {&quot;type&quot;:&quot;object&quot;,</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Call the local model with a forced JSON shape&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h2>Try it</h2><p>Run <code>ollama list</code> after the pull. If the model name appears in the table, your local lab model is ready.</p>
 <h2>Exercise</h2><p>Pull the model named llama3.2:3b onto your machine.</p><pre tabindex="0"><code>ollama ___ llama3.2:3b</code></pre><p class="hint">Hint: The verb is the same one used for container images.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/ai-native">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -399,16 +399,16 @@ git add .github/pull_request_template.md
 **Predict first.** What is the goal of this example: Add a threat-model checklist to every pull request? <details><summary>Check your prediction</summary>A template makes the four questions a habit instead of a meeting. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Compare the result with what the lesson says to expect.
-2. Compare the result with what the lesson says to expect.
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.
+1. Read: <code>cat &gt; .github/pull_request_template.md &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>- [ ] Does this change add or alter a data flow, store, role or ext...</code>
+3. Read: <code>- [ ] New threats have IDs in threats.csv and a response (mitigate,...</code>
+4. Read: <code>- [ ] Each mitigation has a requirement ID and a test</code>
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
-```text
-Write the first line of "Add a threat-model checklist to every pull request": ___
+```bash
+- [ ] Does ___ change add or alter a data flow, store, role or external service? If yes, threat-model/ is updated
 ```
-<details><summary>Check the blanks</summary><code>key</code></details>
+<details><summary>Check the blanks</summary><code>this</code></details>
 
 ### Write a security requirement as a test
 A requirement is only real when something fails if it breaks. This pytest proves the lockout rule from requirement SR-12.
@@ -443,6 +443,20 @@ def test_sr12_lockout_after_five_failures():
     assert g.allowed("amina")
 ```
 
+**Predict first.** What is the goal of this example: Write a security requirement as a test? <details><summary>Check your prediction</summary>A requirement is only real when something fails if it breaks. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import time</code>
+2. Read: <code>&quot;&quot;&quot;Reject attempts after max_failures inside the window (SR-12).&quot;&quot;&quot;</code>
+3. Read: <code>self.max, self.window, self.now = max_failures, window, now</code>
+4. Read: <code>self.failures = {}                       # account -&gt; list of times...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___
+```
+<details><summary>Check the blanks</summary><code>time</code></details>
+
 ### Track threats as GitHub issues
 Free option for small teams. One issue per accepted mitigation, labelled with the STRIDE letter.
 ```bash
@@ -455,6 +469,20 @@ gh issue create \
   --body "Threat T-04 (Information disclosure, score 20). Requirement SR-21: every read checks the record belongs to the caller and writes an audit event. Done when test_history_ownership passes in CI."
 gh issue list --label threat-model                     # the security backlog
 ```
+
+**Predict first.** What is the goal of this example: Track threats as GitHub issues? <details><summary>Check your prediction</summary>Free option for small teams. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>gh auth login                                          # one-time l...</code>
+2. Read: <code>gh label create stride-S --color D93F0B --description &quot;Spoofing&quot; 2&gt;...</code>
+3. Read: <code>gh label create threat-model --color 0E8A16 2&gt;/dev/null || true</code>
+4. Read: <code>gh issue create</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+gh auth ___                                          # one-time login for the gh CLI
+```
+<details><summary>Check the blanks</summary><code>login</code></details>
 
 ### Create the same ticket in Jira
 Jira Cloud's REST API takes a plain string description on version 2. Keep the token in an environment variable, never in the script.
@@ -474,6 +502,20 @@ curl -sS -u "$JIRA_EMAIL:$JIRA_TOKEN" \
 # Expected: JSON containing the new issue key such as PAY-123
 ```
 
+**Predict first.** What is the goal of this example: Create the same ticket in Jira? <details><summary>Check your prediction</summary>Jira Cloud&#x27;s REST API takes a plain string description on version 2. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>export JIRA_BASE=&quot;https://yourteam.atlassian.net&quot;      # your site</code>
+2. Read: <code>export JIRA_EMAIL=&quot;you@example.com&quot;</code>
+3. Read: <code>export JIRA_TOKEN=&quot;$(cat ~/.jira_token)&quot;               # API token ...</code>
+4. Read: <code>curl -sS -u &quot;$JIRA_EMAIL:$JIRA_TOKEN&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+export JIRA_BASE="https://___team.atlassian.net"      # your site
+```
+<details><summary>Check the blanks</summary><code>your</code></details>
+
 ### Ask a local model for a first-pass threat list
 A local model keeps the design private and costs nothing. This is a drafting aid, never an authority.
 ```bash
@@ -489,6 +531,20 @@ Do not invent components. Do not include attack steps or payloads.
 EOF
 ollama run llama3.1:8b < prompt.txt > ai-draft.txt     # review every line before using it
 ```
+
+**Predict first.** What is the goal of this example: Ask a local model for a first-pass threat list? <details><summary>Check your prediction</summary>A local model keeps the design private and costs nothing. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>curl -fsSL https://ollama.com/install.sh | sh          # install Ol...</code>
+2. Read: <code>ollama pull llama3.1:8b                                # about 5 GB...</code>
+3. Read: <code>cat &gt; prompt.txt &lt;&lt;&#x27;EOF&#x27;</code>
+4. Read: <code>You are helping with a defensive threat model. Use ONLY the element...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+curl -fsSL https://ollama.com/___.sh | sh          # install Ollama (review the script first if you prefer)
+```
+<details><summary>Check the blanks</summary><code>install</code></details>
 
 ### Validate AI output with a script
 Never paste model output straight into the model. Check it against the real diagram, and keep it labelled as a draft.
@@ -520,6 +576,20 @@ for why, item in bad:
 json.dump(good, open("ai-checked.json", "w"), indent=2)
 ```
 
+**Predict first.** What is the goal of this example: Validate AI output with a script? <details><summary>Check your prediction</summary>Never paste model output straight into the model. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import json, sys</code>
+2. Read: <code>ELEMENTS = {&quot;user&quot;, &quot;api&quot;, &quot;db&quot;, &quot;sms&quot;, &quot;user-&gt;api&quot;, &quot;api-&gt;db&quot;, &quot;ap...</code>
+3. Read: <code>STRIDE = set(&quot;STRIDE&quot;)</code>
+4. Read: <code>good, bad = [], []</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, sys
+```
+<details><summary>Check the blanks</summary><code>json</code></details>
+
 ### Write a safe prompt for threat-model assistance
 A reusable template that forces structure, grounding and honesty. Paste it into any assistant after removing secrets.
 ```text
@@ -532,6 +602,20 @@ Rules:
 5. End with five questions about the design you could not answer from the text.
 Diagram (text): <paste elements, flows and trust boundaries>
 ```
+
+**Predict first.** What is the goal of this example: Write a safe prompt for threat-model assistance? <details><summary>Check your prediction</summary>A reusable template that forces structure, grounding and honesty. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>Role: defensive security reviewer. Task: STRIDE review of the diagr...</code>
+2. Read: <code>1. Use only the elements and flows I list. If something is missing,...</code>
+3. Read: <code>2. For each threat give: element, STRIDE letter, one-sentence threa...</code>
+4. Read: <code>3. Do not give attack steps, payloads or exploit code.</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+Role: defensive ___ reviewer. Task: STRIDE review of the diagram below.
+```
+<details><summary>Check the blanks</summary><code>security</code></details>
 
 ### Gate an agent's tools by risk
 For any LLM agent, decide in code what it may do alone and what needs a person. This is the core defence for excessive agency.
@@ -555,6 +639,20 @@ def run_tool(name, args, tools, audit):
     audit.append(("ran", name, args))               # log every call for later review
     return tools[name](**args)
 ```
+
+**Predict first.** What is the goal of this example: Gate an agent's tools by risk? <details><summary>Check your prediction</summary>For any LLM agent, decide in code what it may do alone and what needs a person. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>READ_ONLY = {&quot;search_docs&quot;, &quot;read_ticket&quot;}          # safe to run a...</code>
+2. Read: <code>NEEDS_APPROVAL = {&quot;send_email&quot;, &quot;create_refund&quot;}    # side effects:...</code>
+3. Read: <code>ok = input(f&quot;Approve {name} {args}? [y/N] &quot;).strip().lower() == &quot;y&quot;</code>
+4. Read: <code>audit.append((&quot;denied&quot;, name, args))</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+audit.append(("denied", name, ___))
+```
+<details><summary>Check the blanks</summary><code>args</code></details>
 
 ### Threat-model checklist for an LLM or MCP feature
 Keep it in the repo and answer it for every new tool or data source the model can reach.
@@ -580,6 +678,20 @@ mcp_servers:
 evals: threat-model/evals/            # regression prompts that must keep failing safely
 ```
 
+**Predict first.** What is the goal of this example: Threat-model checklist for an LLM or MCP feature? <details><summary>Check your prediction</summary>Keep it in the repo and answer it for every new tool or data source the model can reach. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>feature: support-assistant</code>
+2. Read: <code>untrusted_inputs: [user_message, retrieved_documents, tool_output] ...</code>
+3. Read: <code>- name: read_ticket</code>
+4. Read: <code>worst_case_if_model_is_fooled: reads another customer&#x27;s ticket</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+untrusted_inputs: [user_message, ___, tool_output]   # anything the model reads
+```
+<details><summary>Check the blanks</summary><code>retrieved_documents</code></details>
+
 ### Trace threat to requirement to test
 A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test.
 ```bash
@@ -597,6 +709,20 @@ done
 # also fail if a listed test file does not exist
 awk -F, 'NR>1{print $3}' threat-model/trace.csv | while read -r f; do [ -f "$f" ] || echo "MISSING file $f"; done
 ```
+
+**Predict first.** What is the goal of this example: Trace threat to requirement to test? <details><summary>Check your prediction</summary>A tiny traceability file lets CI prove that every mitigated threat has a requirement and a test. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>cat &gt; threat-model/trace.csv &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>threat,requirement,test</code>
+3. Read: <code>T-01,SR-10 idempotency key required on transfers,tests/test_idempot...</code>
+4. Read: <code>T-03,SR-14 audit event for every transfer,tests/test_audit.py</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+threat,___,test
+```
+<details><summary>Check the blanks</summary><code>requirement</code></details>
 
 ## Try it
 ### Lab 1: Draw a DFD with trust boundaries

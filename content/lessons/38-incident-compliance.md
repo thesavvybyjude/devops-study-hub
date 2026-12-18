@@ -491,16 +491,16 @@ Write it within a few days while memory is fresh; share it widely.
 **Predict first.** What is the goal of this example: Postmortem template? <details><summary>Check your prediction</summary>Write it within a few days while memory is fresh; share it widely. Not run here: needs a live system I do not have here.</details>
 
 **Trace it.**
-1. Compare the result with what the lesson says to expect.
+1. Read: <code>**Status:** draft   **Authors:** Amina, Tunde   **Review date:** 20...</code>
 2. Compare the result with what the lesson says to expect.
 3. Compare the result with what the lesson says to expect.
 4. Compare the result with what the lesson says to expect.
 
 **Rebuild it.** Fill in the blanks (`___`), then check.
 ```text
-Write the first line of "Postmortem template": ___
+**Status:** draft   **Authors:** ___, Tunde   **Review date:** 2026-12-09
 ```
-<details><summary>Check the blanks</summary><code>key</code></details>
+<details><summary>Check the blanks</summary><code>Amina</code></details>
 
 ### Control map as code
 Link each real technical check to the control IDs it supports, in a file you keep in Git.
@@ -528,6 +528,20 @@ Link each real technical check to the control IDs it supports, in a file you kee
   evidence: evidence/cloudtrail-validation.txt
   frequency: weekly
 ```
+
+**Predict first.** What is the goal of this example: Control map as code? <details><summary>Check your prediction</summary>Link each real technical check to the control IDs it supports, in a file you keep in Git. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>- id: CHG-01</code>
+2. Read: <code>title: Production changes are reviewed before merge</code>
+3. Read: <code>soc2: [CC8.1]</code>
+4. Read: <code>iso27001: [A.8.32]</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+title: Production ___ are reviewed before merge
+```
+<details><summary>Check the blanks</summary><code>changes</code></details>
 
 ### Collect compliance evidence in a pipeline
 A scheduled workflow that saves dated proof, with a hash manifest, as a by-product.
@@ -567,6 +581,20 @@ jobs:
           retention-days: 90          # also copy to write-once storage for long audit periods
 ```
 
+**Predict first.** What is the goal of this example: Collect compliance evidence in a pipeline? <details><summary>Check your prediction</summary>A scheduled workflow that saves dated proof, with a hash manifest, as a by-product. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>name: compliance-evidence</code>
+2. Read: <code>schedule: [{cron: &quot;0 5 * * 1&quot;}]     # every Monday 05:00 UTC</code>
+3. Read: <code>workflow_dispatch: {}</code>
+4. Read: <code>contents: read                      # least privilege for the defau...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+contents: read                      # ___ privilege for the default token
+```
+<details><summary>Check the blanks</summary><code>least</code></details>
+
 ### Policy checks with Conftest and Checkov
 Fail CI when a Kubernetes Deployment breaks a rule your control map promises.
 ```bash
@@ -601,6 +629,20 @@ checkov -d infra/ --framework terraform \
 echo "exit: $?"                                  # non-zero fails the pipeline step
 ```
 
+**Predict first.** What is the goal of this example: Policy checks with Conftest and Checkov? <details><summary>Check your prediction</summary>Fail CI when a Kubernetes Deployment breaks a rule your control map promises. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>mkdir -p policy &amp;&amp; cat &gt; policy/k8s.rego &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>package main</code>
+3. Read: <code>import rego.v1</code>
+4. Read: <code>input.kind == &quot;Deployment&quot;</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+package ___
+```
+<details><summary>Check the blanks</summary><code>main</code></details>
+
 ### Kyverno policy in audit mode
 Watch what would be blocked in the cluster before you turn enforcement on.
 ```yaml
@@ -625,6 +667,20 @@ spec:
 # Review results with: kubectl get policyreport -A
 ```
 
+**Predict first.** What is the goal of this example: Kyverno policy in audit mode? <details><summary>Check your prediction</summary>Watch what would be blocked in the cluster before you turn enforcement on. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: require-owner-label</code>
+4. Read: <code>- name: check-owner</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+failureAction: Audit            # ___ only; change to Enforce when the report is clean (Kyverno 1.13+)
+```
+<details><summary>Check the blanks</summary><code>report</code></details>
+
 ### Tamper-evident audit trail with CloudTrail
 Create a multi-region trail with log file validation, then prove the logs were not edited.
 ```bash
@@ -636,6 +692,20 @@ aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east-1:1111222233
   --start-time 2026-11-01T00:00:00Z
 # Keep the bucket in a separate account, with versioning and S3 Object Lock, and no delete permission for engineers
 ```
+
+**Predict first.** What is the goal of this example: Tamper-evident audit trail with CloudTrail? <details><summary>Check your prediction</summary>Create a multi-region trail with log file validation, then prove the logs were not edited. Not run here: needs a live system I do not have here.</details>
+
+**Trace it.**
+1. Read: <code>aws cloudtrail create-trail --name org-trail --s3-bucket-name my-au...</code>
+2. Read: <code>aws cloudtrail start-logging --name org-trail</code>
+3. Read: <code>aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east...</code>
+4. Compare the result with what the lesson says to expect.
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```bash
+aws cloudtrail create-trail --name org-trail --s3-___-name my-audit-logs-bucket
+```
+<details><summary>Check the blanks</summary><code>bucket</code></details>
 
 ### 72-hour breach clock
 A tiny script so the deadline is calculated, not guessed.
@@ -653,6 +723,20 @@ print("Became aware:", aware.isoformat())
 print("Notify regulator by:", deadline.isoformat())
 print("Time left:", "OVERDUE" if left.total_seconds() < 0 else str(left))
 ```
+
+**Predict first.** What is the goal of this example: 72-hour breach clock? <details><summary>Check your prediction</summary>A tiny script so the deadline is calculated, not guessed. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;Print the regulator-notification deadline (72h after becoming aw...</code>
+2. Read: <code>import sys</code>
+3. Read: <code>from datetime import datetime, timedelta, timezone</code>
+4. Read: <code>aware = datetime.strptime(sys.argv[1], &quot;%Y-%m-%dT%H:%MZ&quot;).replace(t...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import datetime, timedelta, timezone
+```
+<details><summary>Check the blanks</summary><code>datetime</code></details>
 
 ### Redact before asking an AI
 Strip obvious secrets from a log before it goes into any model, then let a human decide.
@@ -673,6 +757,20 @@ for rx, repl in PATTERNS:
 print(text)   # review the output yourself; regex redaction is a safety net, not a guarantee
 # Use: python3 redact.py < debug.log > safe.log   then paste safe.log, and approve any action by hand
 ```
+
+**Predict first.** What is the goal of this example: Redact before asking an AI? <details><summary>Check your prediction</summary>Strip obvious secrets from a log before it goes into any model, then let a human decide. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import re, sys</code>
+2. Read: <code>(re.compile(r&quot;AKIA[0-9A-Z]{16}&quot;), &quot;[AWS_KEY_ID]&quot;),</code>
+3. Read: <code>(re.compile(r&quot;(?i)(authorization:\s*bearer\s+)\S+&quot;), r&quot;\1[TOKEN]&quot;),</code>
+4. Read: <code>(re.compile(r&quot;gh[pousr]_[A-Za-z0-9]{30,}&quot;), &quot;[GITHUB_TOKEN]&quot;),</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+text = rx.sub(___, text)
+```
+<details><summary>Check the blanks</summary><code>repl</code></details>
 
 ## Try it
 ### Lab 1: Run the leaked-token tabletop

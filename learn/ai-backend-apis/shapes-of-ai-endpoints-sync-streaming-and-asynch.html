@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">62. AI Stage 14: AI Backend and APIs (Streaming, Queues, Rate Limits, Caching, Cost, Security)</a></nav>
 <article><h1>Shapes of AI endpoints: sync, streaming and asynchronous jobs</h1>
 <p class="meta">Module 62 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Pick how the client waits: instantly, as a stream or later.</p></div>
 <div class="lead"><p>Pick the interaction shape by how long the work takes and who is waiting. <strong>Synchronous request-response</strong> suits short calls (classification, extraction, embeddings) that finish within a few seconds. <strong>Streaming</strong> suits interactive generation: the client sees the first tokens quickly, which improves perceived speed and lets users stop early. <strong>Asynchronous jobs</strong> suit work that takes tens of seconds to minutes or more (long documents, batch embedding, agent runs, image or video generation): the client submits a job and gets an <strong>id</strong>, then polls, subscribes to events or receives a <strong>webhook</strong> when it is done.</p>
 <p>A good backend often offers more than one shape over the same core function. Keep business logic out of the HTTP layer so the same function can serve a sync endpoint, a stream and a queue worker. Choose the model call mode on purpose: <strong>batch APIs</strong> from providers cost less and are meant for non-urgent bulk work. Plan the <strong>timeout budget</strong> from the outside in: a mobile client may give up after 30 to 60 seconds, a load balancer may close idle connections sooner, and each internal hop needs a shorter timeout than the one that calls it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Short task:code|Interactive chat:users|Long task:server|Pick the right shape:check -->
 <!-- say: Short work can use a plain request and response. | Interactive chat should stream tokens. | Long work should be a job with an id. -->
 <!-- ex: 5 -->
-<!-- q: For work that takes minutes, the client should receive a job what? | job = submit(task); return job.___ | id | Then it polls or gets a webhook. --></div>
+<!-- q: For work that takes minutes, the client should receive a job what? | job = submit(task); return job.___ | id | Then it polls or gets a webhook. -->
+
+<!-- simple: Pick how the client waits: instantly, as a stream or later. -->
+<!-- deep: Synchronous, streaming and job-based endpoints. --></div>
 <p>Pick the interaction shape by how long the work takes and who is waiting. <strong>Synchronous request-response</strong> suits short calls (classification, extraction, embeddings) that finish within a few seconds. <strong>Streaming</strong> suits interactive generation: the client sees the first tokens quickly, which improves perceived speed and lets users stop early. <strong>Asynchronous jobs</strong> suit work that takes tens of seconds to minutes or more (long documents, batch embedding, agent runs, image or video generation): the client submits a job and gets an <strong>id</strong>, then polls, subscribes to events or receives a <strong>webhook</strong> when it is done.</p>
 <p>A good backend often offers more than one shape over the same core function. Keep business logic out of the HTTP layer so the same function can serve a sync endpoint, a stream and a queue worker. Choose the model call mode on purpose: <strong>batch APIs</strong> from providers cost less and are meant for non-urgent bulk work. Plan the <strong>timeout budget</strong> from the outside in: a mobile client may give up after 30 to 60 seconds, a load balancer may close idle connections sooner, and each internal hop needs a shorter timeout than the one that calls it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Synchronous, streaming and job-based endpoints.</p></div>
 <p class="flow"><b>The animation shows:</b> Short task → Interactive chat → Long task → Pick the right shape. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Idempotent job submission with a worker and status polling</h3><pre tabindex="0"><code class="language-python">import queue, threading, time, uuid
@@ -89,6 +94,16 @@ print(&quot;owner sees:&quot;, status(&quot;A&quot;, same))
 print(&quot;jobs processed:&quot;, len(PROCESSED), &quot;(one job despite two submissions)&quot;)
 Q.put(None)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Idempotent job submission with a worker and status polling? <details><summary>Check your prediction</summary>Idempotent job submission with a worker and status polling Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import queue, threading, time, uuid</code>
+2. Read: <code>JOBS, KEYS, Q = {}, {}, queue.Queue()</code>
+3. Read: <code>LOCK = threading.Lock()</code>
+4. Read: <code>PROCESSED = []</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, threading, time, uuid
+</code></pre>
+<details><summary>Check the blanks</summary><code>queue</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>For work that takes minutes, the client should receive a job what?</p><pre tabindex="0"><code>job = submit(task); return job.___</code></pre><p class="hint">Hint: Then it polls or gets a webhook.</p>
 <p class="cta"><a class="btn" href="../../#ai-backend-apis/shapes-of-ai-endpoints-sync-streaming-and-asynch">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

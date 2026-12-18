@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Architecture patterns: monolith, microservices, events, serverless and hexagonal</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>No pattern is best; each trades simplicity for independence.</p></div>
 <div class="lead"><p>No pattern is best; each trades simplicity against independence. A <strong>monolith</strong> deploys as one unit: simple to build, test and debug, with in-process calls, and a sensible start for most products until team size or scaling needs say otherwise. <strong>Microservices</strong> split the system into independently deployable services owned by teams, which lets teams ship and scale separately, at the price of network calls, partial failure, distributed data and heavy operations (tracing, versioned APIs, service discovery). <strong>Event-driven</strong> designs publish facts (an order was placed) and let other services react, which decouples producers from consumers and absorbs bursts, but makes flows harder to follow and needs careful handling of duplicates and ordering. <strong>Serverless</strong> functions run on demand and scale to zero, ideal for spiky or glue work, with limits on duration, cold starts and local state. <strong>Hexagonal</strong> (ports and adapters) architecture keeps business logic in the middle behind interfaces ("ports"), with databases, queues, web frameworks and external APIs as swappable "adapters", so the core can be tested without infrastructure and technology choices stay reversible.</p>
 <p>A good default is a <strong>modular monolith</strong>: one deployable with strict module boundaries, which can be split later along the seams that prove real. Choose by team structure, change rate, scaling profile and operational maturity, and write the decision down as a short record with the alternatives and the reasons.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Start as a modular monolith:box|Find real seams:eye|Split where teams or scale demand:gear|Record the decision:doc -->
 <!-- say: Match the pattern to team and scale, not fashion. | A modular monolith keeps options open. | Ports and adapters keep business logic testable. -->
 <!-- ex: 15 -->
-<!-- q: An architecture that keeps business logic behind ports with swappable adapters is called ___ | style = '___'  # ports and adapters | hexagonal | The core does not depend on infrastructure. --></div>
+<!-- q: An architecture that keeps business logic behind ports with swappable adapters is called ___ | style = '___'  # ports and adapters | hexagonal | The core does not depend on infrastructure. -->
+
+<!-- simple: No pattern is best; each trades simplicity for independence. -->
+<!-- deep: Monolith, microservices, events and serverless. --></div>
 <p>No pattern is best; each trades simplicity against independence. A <strong>monolith</strong> deploys as one unit: simple to build, test and debug, with in-process calls, and a sensible start for most products until team size or scaling needs say otherwise. <strong>Microservices</strong> split the system into independently deployable services owned by teams, which lets teams ship and scale separately, at the price of network calls, partial failure, distributed data and heavy operations (tracing, versioned APIs, service discovery). <strong>Event-driven</strong> designs publish facts (an order was placed) and let other services react, which decouples producers from consumers and absorbs bursts, but makes flows harder to follow and needs careful handling of duplicates and ordering. <strong>Serverless</strong> functions run on demand and scale to zero, ideal for spiky or glue work, with limits on duration, cold starts and local state. <strong>Hexagonal</strong> (ports and adapters) architecture keeps business logic in the middle behind interfaces ("ports"), with databases, queues, web frameworks and external APIs as swappable "adapters", so the core can be tested without infrastructure and technology choices stay reversible.</p>
 <p>A good default is a <strong>modular monolith</strong>: one deployable with strict module boundaries, which can be split later along the seams that prove real. Choose by team structure, change rate, scaling profile and operational maturity, and write the decision down as a short record with the alternatives and the reasons.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Monolith, microservices, events and serverless.</p></div>
 <p class="flow"><b>The animation shows:</b> Start as a modular monolith → Find real seams → Split where teams or scale demand → Record the decision. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Patterns in code: ports and adapters</h3><pre tabindex="0"><code class="language-python">from typing import Protocol
@@ -70,6 +75,16 @@ place_order(mem, &quot;laptop&quot;, 2)
 place_order(LoggingStore(), &quot;phone&quot;, 1)
 print(&quot;core logic tested without infrastructure:&quot;, mem.rows)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Patterns in code: ports and adapters? <details><summary>Check your prediction</summary>Patterns in code: ports and adapters Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from typing import Protocol</code>
+2. Read: <code>class OrderStore(Protocol):                               # the port</code>
+3. Read: <code>def save(self, order: dict) -&gt; None: ...</code>
+4. Read: <code>class MemoryStore:                                        # adapter...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from ___ import Protocol
+</code></pre>
+<details><summary>Check the blanks</summary><code>typing</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>An architecture that keeps business logic behind ports with swappable adapters is called ___</p><pre tabindex="0"><code>style = &#x27;___&#x27;  # ports and adapters</code></pre><p class="hint">Hint: The core does not depend on infrastructure.</p>
 <p class="cta"><a class="btn" href="../../#system-design/architecture-patterns">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

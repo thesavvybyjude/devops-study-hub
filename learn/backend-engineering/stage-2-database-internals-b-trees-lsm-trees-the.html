@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Stage 2: Database internals: B-trees, LSM trees, the write-ahead log and MVCC</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>B-trees and LSM trees store data differently.</p></div>
 <div class="lead"><p>A <strong>B-tree</strong> keeps sorted pages on disk and updates them in place, so reads are quick and a small change rewrites a whole page. An <strong>LSM tree</strong> buffers writes in memory, flushes sorted files and merges them later (<strong>compaction</strong>), which makes writes cheap and reads check several files. The price of LSM is <strong>write amplification</strong>: one logical write is rewritten several times as files merge. Choose by workload: read-heavy and range-heavy leans B-tree, write-heavy and append-heavy leans LSM.</p>
 <p>Durability comes from the <strong>write-ahead log</strong>: record the change in a sequential log and flush it before touching data pages, so a crash is repaired by replaying the log. <strong>MVCC</strong> keeps several versions of a row so readers see a consistent snapshot while writers continue, with no read locks. Indexes are chosen by reading the <strong>query plan</strong>: a covering index answers a query from the index alone, so the table is never visited. In Postgres an index-only scan also needs the visibility map to be current, so vacuum matters.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Write:gear|WAL append:doc|Apply to pages:db|Crash:eye|Replay log:check -->
 <!-- say: The log is written before the data. | After a crash the log is replayed. | Readers keep their snapshot while writers continue. -->
 <!-- ex: 2,3 -->
-<!-- q: Which structure is written before data pages so a crash can be repaired? | structure = '___-ahead log' | write | It is written first. --></div>
+<!-- q: Which structure is written before data pages so a crash can be repaired? | structure = '___-ahead log' | write | It is written first. -->
+
+<!-- simple: B-trees and LSM trees store data differently. -->
+<!-- deep: Write-ahead logs, compaction and read/write trade-offs. --></div>
 <p>A <strong>B-tree</strong> keeps sorted pages on disk and updates them in place, so reads are quick and a small change rewrites a whole page. An <strong>LSM tree</strong> buffers writes in memory, flushes sorted files and merges them later (<strong>compaction</strong>), which makes writes cheap and reads check several files. The price of LSM is <strong>write amplification</strong>: one logical write is rewritten several times as files merge. Choose by workload: read-heavy and range-heavy leans B-tree, write-heavy and append-heavy leans LSM.</p>
 <p>Durability comes from the <strong>write-ahead log</strong>: record the change in a sequential log and flush it before touching data pages, so a crash is repaired by replaying the log. <strong>MVCC</strong> keeps several versions of a row so readers see a consistent snapshot while writers continue, with no read locks. Indexes are chosen by reading the <strong>query plan</strong>: a covering index answers a query from the index alone, so the table is never visited. In Postgres an index-only scan also needs the visibility map to be current, so vacuum matters.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Write-ahead logs, compaction and read/write trade-offs.</p></div>
 <p class="flow"><b>The animation shows:</b> Write → WAL append → Apply to pages → Crash → Replay log. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Reading query plans and measuring LSM write amplification</h3><p>Real SQLite query plans show a table scan, an index search and then a covering index. A toy LSM counts how many times keys are rewritten during compaction. The B-tree page figure is a back-of-envelope estimate.</p>
@@ -85,6 +90,16 @@ for n in range(30000): lsm.put(rnd.randrange(10**9), n)
 print(f&quot;LSM: wrote {lsm.user} user keys, {lsm.disk} key-writes to disk -&gt; write amplification ~{lsm.disk/lsm.user:.1f}x&quot;)
 print(&quot;B-tree note: changing one 100-byte row rewrites a whole 8192-byte page: ~82x at the page level, plus a WAL copy&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Reading query plans and measuring LSM write amplification? <details><summary>Check your prediction</summary>Real SQLite query plans show a table scan, an index search and then a covering index. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Query plans with a real SQLite, plus a toy LSM tree that counts ...</code>
+2. Read: <code>import sqlite3, random</code>
+3. Read: <code>db = sqlite3.connect(&quot;:memory:&quot;)</code>
+4. Read: <code>db.execute(&quot;create table orders(id integer primary key, customer in...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, random
+</code></pre>
+<details><summary>Check the blanks</summary><code>sqlite3</code></details>
 <h3>Write-ahead log recovery and snapshot reads</h3><p>A commit is written to the log first. A reader holding an older snapshot keeps seeing the old value while a new reader sees the new one, and a simulated crash is repaired by replaying the log.</p>
 <pre tabindex="0"><code class="language-python">&quot;&quot;&quot;Write-ahead log recovery and MVCC snapshots in about 50 lines.&quot;&quot;&quot;
 class Store:
@@ -113,6 +128,16 @@ s.recover()
 print(&quot;after replaying the WAL    :&quot;, s.read(&quot;balance&quot;, s.clock))
 assert s.read(&quot;balance&quot;, snap) == 100 and s.read(&quot;balance&quot;, s.clock) == 50
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Write-ahead log recovery and snapshot reads? <details><summary>Check your prediction</summary>A commit is written to the log first. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Write-ahead log recovery and MVCC snapshots in about 50 lines.&quot;&quot;&quot;</code>
+2. Read: <code>def <strong>init</strong>(self): self.log, self.versions, self.clock = [], {}, 0</code>
+3. Read: <code>self.clock += 1; txid = self.clock</code>
+4. Read: <code>self.log.append((&quot;COMMIT&quot;, txid, writes))          # 1. log first (...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">self.log.append((&quot;COMMIT&quot;, txid, ___))          # 1. log first (this is the durable fact)
+</code></pre>
+<details><summary>Check the blanks</summary><code>writes</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which structure is written before data pages so a crash can be repaired?</p><pre tabindex="0"><code>structure = &#x27;___-ahead log&#x27;</code></pre><p class="hint">Hint: It is written first.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/stage-2-database-internals-b-trees-lsm-trees-the">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">53. AI Stage 4: Data Engineering for AI</a></nav>
 <article><h1>Data cleaning and validation</h1>
 <p class="meta">Module 53 of 74 · intermediate · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Cleaning is many small decisions you should record.</p></div>
 <div class="lead"><p>Cleaning is a set of small decisions, and each one should be written down. <strong>Missing values:</strong> find out why they are missing (not collected, not applicable, system error) before choosing to drop, fill or flag them. <strong>Duplicates:</strong> decide what makes two rows the same. <strong>Wrong types and formats:</strong> dates as text, numbers with commas, mixed units (kg and lb), inconsistent labels ("NG", "Nigeria"). <strong>Outliers:</strong> distinguish errors (an age of 400) from real extremes (a large legitimate purchase). <strong>Inconsistent text:</strong> trim, normalise case, fix encodings.</p>
 <p>Then <strong>validate</strong> with explicit rules that fail loudly: a column is never null, an age is between 0 and 120, an id is unique, a category is in an allowed list, a date is not in the future. Tools such as Great Expectations, Pandera and Pydantic express these as code. Run validation on every load and <strong>quarantine</strong> bad rows rather than silently dropping them, so you can count and review them. Cleaning that hides a problem is worse than cleaning that reports it.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Raw rows:disk|Validate rules:check|Fix or quarantine:bug|Clean table:db -->
 <!-- say: Start from the raw rows. | Run explicit validation rules. | Fix what you can and quarantine the rest with a reason. -->
 <!-- ex: 1 -->
-<!-- q: Instead of silently dropping bad rows, where should a pipeline put them for review? | a ___ table | quarantine | It holds rejected rows with a reason. --></div>
+<!-- q: Instead of silently dropping bad rows, where should a pipeline put them for review? | a ___ table | quarantine | It holds rejected rows with a reason. -->
+
+<!-- simple: Cleaning is many small decisions you should record. -->
+<!-- deep: Missing values, duplicates, types, outliers and validation rules. --></div>
 <p>Cleaning is a set of small decisions, and each one should be written down. <strong>Missing values:</strong> find out why they are missing (not collected, not applicable, system error) before choosing to drop, fill or flag them. <strong>Duplicates:</strong> decide what makes two rows the same. <strong>Wrong types and formats:</strong> dates as text, numbers with commas, mixed units (kg and lb), inconsistent labels ("NG", "Nigeria"). <strong>Outliers:</strong> distinguish errors (an age of 400) from real extremes (a large legitimate purchase). <strong>Inconsistent text:</strong> trim, normalise case, fix encodings.</p>
 <p>Then <strong>validate</strong> with explicit rules that fail loudly: a column is never null, an age is between 0 and 120, an id is unique, a category is in an allowed list, a date is not in the future. Tools such as Great Expectations, Pandera and Pydantic express these as code. Run validation on every load and <strong>quarantine</strong> bad rows rather than silently dropping them, so you can count and review them. Cleaning that hides a problem is worse than cleaning that reports it.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Missing values, duplicates, types, outliers and validation rules.</p></div>
 <p class="flow"><b>The animation shows:</b> Raw rows → Validate rules → Fix or quarantine → Clean table. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Validation with quarantine</h3><pre tabindex="0"><code class="language-python">import pandas as pd
@@ -71,6 +76,16 @@ clean = df[~bad]
 print(len(clean), &quot;clean;&quot;, len(quarantine), &quot;quarantined&quot;)
 print(quarantine[[&quot;id&quot;, &quot;reason&quot;]])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Validation with quarantine? <details><summary>Check your prediction</summary>Validation with quarantine Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import pandas as pd</code>
+2. Read: <code>&quot;id&quot;: [1, 2, 2, 4, 5],</code>
+3. Read: <code>&quot;age&quot;: [25, 400, 31, None, 29],</code>
+4. Read: <code>&quot;country&quot;: [&quot;NG&quot;, &quot;Nigeria&quot;, &quot;NG&quot;, &quot;GH&quot;, &quot;XX&quot;],</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as pd
+</code></pre>
+<details><summary>Check the blanks</summary><code>pandas</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Instead of silently dropping bad rows, where should a pipeline put them for review?</p><pre tabindex="0"><code>a ___ table</code></pre><p class="hint">Hint: It holds rejected rows with a reason.</p>
 <p class="cta"><a class="btn" href="../../#ai-data-engineering/data-cleaning-and-validation">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

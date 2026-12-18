@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>CPU-bound against I/O-bound work, threads, processes and the GIL</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Ask what the work waits on before choosing a tool.</p></div>
 <div class="lead"><p>Before choosing threads, processes or <code>asyncio</code>, ask what the work is waiting for. <strong>I/O-bound</strong> work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. <strong>CPU-bound</strong> work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.</p>
 <p>In standard CPython, the <strong>global interpreter lock (GIL)</strong> lets only one thread run Python bytecode at a time. Threads and <code>asyncio</code> therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use <strong>processes</strong> (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Work arrives:users|Waiting or computing:eye|Waiting: threads or asyncio:server|Computing: processes:gear|Measure the speedup:chart -->
 <!-- say: First ask whether the work waits or computes. | Waiting overlaps well with threads or asyncio. | Pure Python computing needs processes because of the GIL. | Always time it serially first. -->
 <!-- ex: 15 -->
-<!-- q: Which pool gives real parallelism for CPU-bound pure Python in CPython? | pool = concurrent.futures.___PoolExecutor() | Process | Separate processes, separate GILs. --></div>
+<!-- q: Which pool gives real parallelism for CPU-bound pure Python in CPython? | pool = concurrent.futures.___PoolExecutor() | Process | Separate processes, separate GILs. -->
+
+<!-- simple: Ask what the work waits on before choosing a tool. -->
+<!-- deep: Threads, processes or asyncio for CPU versus I/O work. --></div>
 <p>Before choosing threads, processes or <code>asyncio</code>, ask what the work is waiting for. <strong>I/O-bound</strong> work spends its time waiting on a network, disk or database; the CPU is idle while it waits, so doing many waits at once helps a lot. <strong>CPU-bound</strong> work (hashing, image resizing, parsing, number crunching) keeps a core busy, so only more cores help. Measure one request and look at how much of its time is waiting.</p>
 <p>In standard CPython, the <strong>global interpreter lock (GIL)</strong> lets only one thread run Python bytecode at a time. Threads and <code>asyncio</code> therefore overlap waiting beautifully, but threads running pure-Python CPU work take about as long as one thread. For CPU-bound work use <strong>processes</strong> (a process pool), a native library that releases the lock (NumPy, many C extensions) or another language for the hot part. Processes cost memory and make data sharing explicit, so keep the data they pass small. Some newer Python builds can run without the GIL, which is why you should test on your own interpreter rather than assume.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Threads, processes or asyncio for CPU versus I/O work.</p></div>
 <p class="flow"><b>The animation shows:</b> Work arrives → Waiting or computing → Waiting: threads or asyncio → Computing: processes → Measure the speedup. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Threads, asyncio and processes on I/O-bound and CPU-bound work</h3><p>Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Save it as <code>concurrency.py</code>.</p>
@@ -89,6 +94,16 @@ assert r1 == r2 == r3                                  # same answers whichever 
 if gil:
     assert t2 &gt; t1 * 0.7                               # threads cannot run Python bytecode in parallel
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Threads, asyncio and processes on I/O-bound and CPU-bound work? <details><summary>Check your prediction</summary>Eight waiting tasks and four heavy computations, run serially, with threads, with asyncio and with processes. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;I/O-bound work gains from threads and asyncio; CPU-bound work do...</code>
+2. Read: <code>import asyncio, multiprocessing, sys, time</code>
+3. Read: <code>from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor</code>
+4. Read: <code>time.sleep(0.2)                                   # waiting for a n...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, multiprocessing, sys, time
+</code></pre>
+<details><summary>Check the blanks</summary><code>asyncio</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which pool gives real parallelism for CPU-bound pure Python in CPython?</p><pre tabindex="0"><code>pool = concurrent.futures.___PoolExecutor()</code></pre><p class="hint">Hint: Separate processes, separate GILs.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/cpu-bound-against-i-o-bound-work-threads-process">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

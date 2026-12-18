@@ -75,6 +75,16 @@
   evidence: evidence/cloudtrail-validation.txt
   frequency: weekly
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Control map as code? <details><summary>Check your prediction</summary>Link each real technical check to the control IDs it supports, in a file you keep in Git. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>- id: CHG-01</code>
+2. Read: <code>title: Production changes are reviewed before merge</code>
+3. Read: <code>soc2: [CC8.1]</code>
+4. Read: <code>iso27001: [A.8.32]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">title: Production ___ are reviewed before merge
+</code></pre>
+<details><summary>Check the blanks</summary><code>changes</code></details>
 <h3>Policy checks with Conftest and Checkov</h3><p>Fail CI when a Kubernetes Deployment breaks a rule your control map promises.</p>
 <pre tabindex="0"><code class="language-bash">mkdir -p policy &amp;&amp; cat &gt; policy/k8s.rego &lt;&lt;'EOF'
 package main
@@ -104,6 +114,16 @@ checkov -d infra/ --framework terraform \
   --output json --output-file-path evidence/    # checks: S3 access logging, versioning, KMS encryption
 echo &quot;exit: $?&quot;                                  # non-zero fails the pipeline step
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Policy checks with Conftest and Checkov? <details><summary>Check your prediction</summary>Fail CI when a Kubernetes Deployment breaks a rule your control map promises. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p policy &amp;&amp; cat &gt; policy/k8s.rego &lt;&lt;&#x27;EOF&#x27;</code>
+2. Read: <code>package main</code>
+3. Read: <code>import rego.v1</code>
+4. Read: <code>input.kind == &quot;Deployment&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">package ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>main</code></details>
 <h3>Kyverno policy in audit mode</h3><p>Watch what would be blocked in the cluster before you turn enforcement on.</p>
 <pre tabindex="0"><code class="language-yaml">apiVersion: kyverno.io/v1
 kind: ClusterPolicy
@@ -125,6 +145,16 @@ spec:
               owner: &quot;?*&quot;               # any non-empty value
 # Review results with: kubectl get policyreport -A
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Kyverno policy in audit mode? <details><summary>Check your prediction</summary>Watch what would be blocked in the cluster before you turn enforcement on. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>apiVersion: kyverno.io/v1</code>
+2. Read: <code>kind: ClusterPolicy</code>
+3. Read: <code>name: require-owner-label</code>
+4. Read: <code>- name: check-owner</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">failureAction: Audit            # ___ only; change to Enforce when the report is clean (Kyverno 1.13+)
+</code></pre>
+<details><summary>Check the blanks</summary><code>report</code></details>
 <h3>Tamper-evident audit trail with CloudTrail</h3><p>Create a multi-region trail with log file validation, then prove the logs were not edited.</p>
 <pre tabindex="0"><code class="language-bash">aws cloudtrail create-trail --name org-trail --s3-bucket-name my-audit-logs-bucket \
   --is-multi-region-trail --enable-log-file-validation   # digest files signed by AWS
@@ -134,6 +164,16 @@ aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east-1:1111222233
   --start-time 2026-11-01T00:00:00Z
 # Keep the bucket in a separate account, with versioning and S3 Object Lock, and no delete permission for engineers
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Tamper-evident audit trail with CloudTrail? <details><summary>Check your prediction</summary>Create a multi-region trail with log file validation, then prove the logs were not edited. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>aws cloudtrail create-trail --name org-trail --s3-bucket-name my-au...</code>
+2. Read: <code>aws cloudtrail start-logging --name org-trail</code>
+3. Read: <code>aws cloudtrail validate-logs --trail-arn arn:aws:cloudtrail:us-east...</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">aws cloudtrail create-trail --name org-trail --s3-___-name my-audit-logs-bucket
+</code></pre>
+<details><summary>Check the blanks</summary><code>bucket</code></details>
 <h2>Try it</h2><p>Write one Rego rule that denies a Deployment without an owner label, and run conftest on a YAML file. It worked if the rule fails the first file and passes after you add the label.</p>
 <h2>Exercise</h2><p>Run Rego policies from the policy folder against a manifest.</p><pre tabindex="0"><code>conftest test deployment.yaml ___ policy/</code></pre><p class="hint">Hint: A one-letter flag that stands for the word policy.</p>
 <p class="cta"><a class="btn" href="../../#incident-compliance/compliance-as-code">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

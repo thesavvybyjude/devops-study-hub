@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>LLM triage and de-duplication of findings</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Scanners are loud. AI can group and rank findings for review.</p></div>
 <div class="lead"><p>Scanners are loud. Triage means deciding which findings deserve a human's time. De-duplication comes first and needs no AI: the same CVE in the same package and version reported by two layers or two tools is one finding. Group by <code>(id, package, installed version)</code>.</p>
-<p>Then an LLM can add context for the human: is the vulnerable function plausibly reachable, is a fix available, what is the one-line action? The model returns a <strong>verdict</strong> (<code>likely_real</code>, <code>likely_noise</code>, <code>needs_human</code>), a confidence and a short reason. Two safety rules make this defensible: the model output is <strong>advisory</strong> (the build gate never reads it), and a deterministic guard stops the model from quieting any HIGH or CRITICAL finding or any finding with a fix available. Scanner text such as CVE descriptions comes from third parties, so treat it as untrusted input, redact secrets and truncate it before sending.</p></div>
+<p>Then an LLM can add context for the human: is the vulnerable function plausibly reachable, is a fix available, what is the one-line action? The model returns a <strong>verdict</strong> (<code>likely_real</code>, <code>likely_noise</code>, <code>needs_human</code>), a confidence and a short reason. Two safety rules make this defensible: the model output is <strong>advisory</strong> (the build gate never reads it), and a deterministic guard stops the model from quieting any HIGH or CRITICAL finding or any finding with a fix available. Scanner text such as CVE descriptions comes from third parties, so treat it as untrusted input, redact secrets and truncate it before sending.</p>
+<!-- simple: Scanners are loud. AI can group and rank findings for review. -->
+<!-- deep: Deduplicate, summarise and suggest priority; verify against the scanner. --></div>
 <p>A scanner that prints 200 lines is like a smoke alarm that goes off every time you cook. After a while everyone ignores it. Triage means choosing which findings deserve a person's time.</p>
 <p>The first step needs no AI at all: de-duplication. If two layers or two tools report the same CVE in the same package and version, that is one finding. Group by id, package and installed version in a few lines of Python.</p>
 <p>The second step is where a local model helps. For each unique finding it returns a verdict (likely_real, likely_noise or needs_human), a confidence and a short reason. The answer is forced into a JSON schema, and your code validates every field. A bad or missing answer becomes needs_human.</p>
 <p>Two rules make this safe. First, the output is advisory. The release gate reads only scanner output, never the model's verdict. Second, a deterministic guard blocks the model from calling a HIGH, CRITICAL or fixable finding noise. Scanner text comes from third parties, so you redact secrets and shorten it before it goes to the model.</p>
 <p>Use this pattern when your reports are long and your team's time is short. The model saves reading time, and the rules keep it honest.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Deduplicate, summarise and suggest priority; verify against the scanner.</p></div>
 <p class="flow"><b>The animation shows:</b> Raw findings → Dedupe → Local model → Guard → Human → Gate. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Create the lab folder and a sample scan</h3><p>Work in a throwaway folder. This sample has a duplicate and one description that tries to give the model orders, which we use later to test defences.</p>
@@ -51,6 +55,16 @@ cat &gt; sample-trivy.json &lt;&lt;'EOF'
 EOF
 python3 -c &quot;import json;json.load(open('sample-trivy.json'));print('valid JSON')&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Create the lab folder and a sample scan? <details><summary>Check your prediction</summary>Work in a throwaway folder. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>mkdir -p ~/ai-triage-lab &amp;&amp; cd ~/ai-triage-lab</code>
+2. Read: <code>cat &gt; sample-trivy.json &lt;&lt;&#x27;EOF&#x27;</code>
+3. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code>
+4. Read: <code>{&quot;VulnerabilityID&quot;:&quot;CVE-2024-0001&quot;,&quot;PkgName&quot;:&quot;libexample&quot;,&quot;Installe...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">mkdir -p ~/ai-___-lab &amp;&amp; cd ~/ai-triage-lab
+</code></pre>
+<details><summary>Check the blanks</summary><code>triage</code></details>
 <h3>Scan a real image to JSON with Trivy</h3><p>Use the official container so there is nothing to install. Saving the image to a tar avoids mounting the Docker socket into another container.</p>
 <pre tabindex="0"><code class="language-bash">docker pull python:3.9-slim                      # an older base on purpose: it has findings
 docker save python:3.9-slim -o img.tar
@@ -59,6 +73,16 @@ docker run --rm -v &quot;$PWD&quot;:/work aquasec/trivy:latest \
   --severity CRITICAL,HIGH,MEDIUM                # first run downloads the vuln database
 python3 -c &quot;import json;d=json.load(open('trivy.json'));print(sum(len(r.get('Vulnerabilities') or []) for r in d['Results']),'findings')&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Scan a real image to JSON with Trivy? <details><summary>Check your prediction</summary>Use the official container so there is nothing to install. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker pull python:3.9-slim                      # an older base on...</code>
+2. Read: <code>docker save python:3.9-slim -o img.tar</code>
+3. Read: <code>docker run --rm -v &quot;$PWD&quot;:/work aquasec/trivy:latest</code>
+4. Read: <code>image --input /work/img.tar --format json --output /work/trivy.json</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">docker ___ python:3.9-slim                      # an older base on purpose: it has findings
+</code></pre>
+<details><summary>Check the blanks</summary><code>pull</code></details>
 <h3>The triage script (advisory AI step)</h3><p>This is the core of the module. It de-duplicates, redacts, asks the local model for a schema-bound verdict, validates the answer, applies a deterministic guard and writes an audit log. Standard library only.</p>
 <pre tabindex="0"><code class="language-python">#!/usr/bin/env python3
 &quot;&quot;&quot;triage.py: AI triage for Trivy JSON using a local Ollama model. Advisory only.&quot;&quot;&quot;
@@ -172,6 +196,16 @@ def main(path):
 if __name__ == &quot;__main__&quot;:
     main(sys.argv[1])
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: The triage script (advisory AI step)? <details><summary>Check your prediction</summary>This is the core of the module. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;triage.py: AI triage for Trivy JSON using a local Ollama model. ...</code>
+2. Read: <code>import json, re, sys, time, urllib.request</code>
+3. Read: <code>OLLAMA = &quot;http://localhost:11434/api/chat&quot;</code>
+4. Read: <code>MODEL = &quot;llama3.2:3b&quot;                      # pinned name; record it...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, re, sys, time, urllib.request
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>The deterministic gate (no AI inside)</h3><p>The gate reads the scanner output only. It never reads <code>triage.json</code>, so a fooled model cannot unblock a release.</p>
 <pre tabindex="0"><code class="language-python">#!/usr/bin/env python3
 &quot;&quot;&quot;gate.py: fail the build on fixable CRITICAL findings. Deliberately contains no AI.&quot;&quot;&quot;
@@ -183,6 +217,16 @@ for v in bad:
     print(&quot;BLOCK&quot;, v[&quot;VulnerabilityID&quot;], v[&quot;PkgName&quot;], &quot;fix:&quot;, v[&quot;FixedVersion&quot;])
 sys.exit(1 if bad else 0)             # non-zero exit is what makes a CI step a gate
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: The deterministic gate (no AI inside)? <details><summary>Check your prediction</summary>The gate reads the scanner output only. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;gate.py: fail the build on fixable CRITICAL findings. Deliberate...</code>
+2. Read: <code>import json, sys</code>
+3. Read: <code>bad = [v for r in json.load(open(sys.argv[1])).get(&quot;Results&quot;, [])</code>
+4. Read: <code>print(&quot;BLOCK&quot;, v[&quot;VulnerabilityID&quot;], v[&quot;PkgName&quot;], &quot;fix:&quot;, v[&quot;Fixed...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, sys
+</code></pre>
+<details><summary>Check the blanks</summary><code>json</code></details>
 <h3>Run both and read the evidence</h3><p>Run the triage, run the gate, then inspect the audit log with <code>jq</code>.</p>
 <pre tabindex="0"><code class="language-bash">python3 triage.py sample-trivy.json           # advisory table, 3 unique findings
 python3 gate.py sample-trivy.json; echo &quot;gate exit code: $?&quot;   # 1 means blocked
@@ -190,6 +234,16 @@ sudo apt install -y jq                        # if jq is missing
 jq -r '[.id, .final.verdict] | @tsv' triage-audit.jsonl        # who said what
 jq 'map(select(.verdict==&quot;needs_human&quot;)) | length' triage.json # items for a human
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run both and read the evidence? <details><summary>Check your prediction</summary>Run the triage, run the gate, then inspect the audit log with <code>jq</code>. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>python3 triage.py sample-trivy.json           # advisory table, 3 u...</code>
+2. Read: <code>python3 gate.py sample-trivy.json; echo &quot;gate exit code: $?&quot;   # 1 ...</code>
+3. Read: <code>sudo apt install -y jq                        # if jq is missing</code>
+4. Read: <code>jq -r &#x27;[.id, .final.verdict] | @tsv&#x27; triage-audit.jsonl        # wh...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">python3 triage.py sample-trivy.json           # ___ table, 3 unique findings
+</code></pre>
+<details><summary>Check the blanks</summary><code>advisory</code></details>
 <h2>Try it</h2><p>Run <code>python3 triage.py sample-trivy.json</code>. It worked if the last line says 3 unique findings triaged.</p>
 <h2>Exercise</h2><p>Which Python call writes the triage table to a file as formatted JSON?</p><pre tabindex="0"><code>json.___(rows, open(&quot;triage.json&quot;, &quot;w&quot;), indent=2)</code></pre><p class="hint">Hint: Not dumps, which returns a string.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/scanner-triage">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

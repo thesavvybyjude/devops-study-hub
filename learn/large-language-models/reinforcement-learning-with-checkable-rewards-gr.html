@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Reinforcement learning with checkable rewards: GRPO and reasoning models</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Some tasks have checkable answers, which allows reinforcement learning.</p></div>
 <div class="lead"><p>Some tasks can be checked by code: a maths answer matches, a program passes its tests. For these you can skip the learned reward model and use a <strong>verifiable reward</strong>, often just 1 for correct and 0 for wrong. Reasoning models are trained this way: the model writes a long chain of thought, the final answer is checked, and answers (with their reasoning) that worked become more likely. This is how a model learns to try approaches, check its work and backtrack, and it is why spending more tokens at answer time can raise accuracy.</p>
 <p><strong>GRPO</strong> (group relative policy optimization) is a popular algorithm for this. For each prompt it samples a group of answers, scores each, and defines an answer's advantage as how far its reward sits above the group's average, scaled by the group's spread. That removes the value network PPO needs, and it still keeps PPO's clipping and a KL leash. Two practical consequences: a prompt where every sample is right, or every sample is wrong, gives no signal, so training data must be neither trivial nor impossible; and a checkable reward is only as good as the check, so a loophole in the checker will be found. Where no automatic check exists, such as writing quality, you are back to preference models.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Prompt:users|Sample a group:gear|Check each answer:check|Advantage vs group mean:chart|Update the model:doc -->
 <!-- say: The model writes several answers to the same problem. | Code checks which are right. | Answers better than the group average become more likely. -->
 <!-- ex: 13 -->
-<!-- q: In GRPO, an answer's advantage is measured against what? | compared with the ___ of its group | average | The mean reward of the sampled group. --></div>
+<!-- q: In GRPO, an answer's advantage is measured against what? | compared with the ___ of its group | average | The mean reward of the sampled group. -->
+
+<!-- simple: Some tasks have checkable answers, which allows reinforcement learning. -->
+<!-- deep: GRPO and reasoning models. --></div>
 <p>Some tasks can be checked by code: a maths answer matches, a program passes its tests. For these you can skip the learned reward model and use a <strong>verifiable reward</strong>, often just 1 for correct and 0 for wrong. Reasoning models are trained this way: the model writes a long chain of thought, the final answer is checked, and answers (with their reasoning) that worked become more likely. This is how a model learns to try approaches, check its work and backtrack, and it is why spending more tokens at answer time can raise accuracy.</p>
 <p><strong>GRPO</strong> (group relative policy optimization) is a popular algorithm for this. For each prompt it samples a group of answers, scores each, and defines an answer's advantage as how far its reward sits above the group's average, scaled by the group's spread. That removes the value network PPO needs, and it still keeps PPO's clipping and a KL leash. Two practical consequences: a prompt where every sample is right, or every sample is wrong, gives no signal, so training data must be neither trivial nor impossible; and a checkable reward is only as good as the check, so a loophole in the checker will be found. Where no automatic check exists, such as writing quality, you are back to preference models.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>GRPO and reasoning models.</p></div>
 <p class="flow"><b>The animation shows:</b> Prompt → Sample a group → Check each answer → Advantage vs group mean → Update the model. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Group-relative advantages on a toy checkable task</h3><p>A table of logits stands in for a model. Each question has one correct answer, the reward is 1 or 0, and updates use rewards compared with the group average. The count at the end shows groups that taught nothing. Written from the lecture ideas, not a real training run.</p>
@@ -78,6 +83,16 @@ for step in range(1, 201):
 print(&quot;groups that gave no learning signal (all rewards equal):&quot;, dead_groups, &quot;of&quot;, 200 * N_Q)
 print(&quot;lesson: GRPO learns from differences inside a group; very easy or impossible questions teach nothing&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Group-relative advantages on a toy checkable task? <details><summary>Check your prediction</summary>A table of logits stands in for a model. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(11)</code>
+3. Read: <code>N_Q, N_A, G = 6, 5, 8</code>
+4. Read: <code>truth = rng.integers(0, N_A, N_Q)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In GRPO, an answer&#x27;s advantage is measured against what?</p><pre tabindex="0"><code>compared with the ___ of its group</code></pre><p class="hint">Hint: The mean reward of the sampled group.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/reinforcement-learning-with-checkable-rewards-gr">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

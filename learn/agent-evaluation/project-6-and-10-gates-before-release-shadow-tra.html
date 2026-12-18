@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">67. AI Stage 19: Agent Evaluation Engineering (Twelve Projects That Prove an Agent Works)</a></nav>
 <article><h1>Project 6 and 10: gates before release, shadow traffic after</h1>
 <p class="meta">Module 67 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>An eval nobody runs is useless.</p></div>
 <div class="lead"><p>An eval that nobody runs protects nothing, so make it a <strong>deployment gate</strong>. <strong>Project 6</strong> is a CI job that replays the golden tasks (or recorded trajectories) on every pull request and compares the result with the baseline from the main branch. It fails the check when a key metric, such as tool-call accuracy, drops by more than a set margin (for example two percentage points), and it prints the tasks that regressed. Because runs are noisy, use enough trials, compare paired results on the same tasks, and set the margin from measured run-to-run variation, not from taste. Keep the suite fast enough to run on every change (cheap deterministic graders first, a small judge pass second, the expensive full suite nightly), and store results as artifacts so trends are visible. Cap the spend of the gate itself.</p>
 <p><strong>Project 10</strong> accepts that offline evals are proxies. A <strong>shadow traffic</strong> pipeline sends a small, deterministic slice of live requests (say five percent, chosen by hashing the request or user id) to the candidate agent in parallel. The candidate runs in <strong>shadow mode</strong>: its actions are simulated or sandboxed so it cannot change real data, its trajectory is graded silently and compared with the production agent on the same requests, and an alert fires when the candidate is meaningfully worse (a statistical test, not a single bad request). Add privacy controls, because production traffic contains real user data. Promote the candidate in stages (shadow, canary, full) with an automatic rollback.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Replay golden tasks on PR:gear|Compare with baseline:chart|Block on a drop:check|Shadow, canary, promote:server -->
 <!-- say: A gate turns an eval into a rule. | Set the margin from measured noise. | Shadow mode grades live traffic without side effects. -->
 <!-- ex: 6 -->
-<!-- q: A candidate that handles live traffic without making real changes runs in ___ mode | mode = '___'  # silent grading of live requests | shadow | Its actions are simulated or sandboxed. --></div>
+<!-- q: A candidate that handles live traffic without making real changes runs in ___ mode | mode = '___'  # silent grading of live requests | shadow | Its actions are simulated or sandboxed. -->
+
+<!-- simple: An eval nobody runs is useless. -->
+<!-- deep: Gates before release and shadow traffic after. --></div>
 <p>An eval that nobody runs protects nothing, so make it a <strong>deployment gate</strong>. <strong>Project 6</strong> is a CI job that replays the golden tasks (or recorded trajectories) on every pull request and compares the result with the baseline from the main branch. It fails the check when a key metric, such as tool-call accuracy, drops by more than a set margin (for example two percentage points), and it prints the tasks that regressed. Because runs are noisy, use enough trials, compare paired results on the same tasks, and set the margin from measured run-to-run variation, not from taste. Keep the suite fast enough to run on every change (cheap deterministic graders first, a small judge pass second, the expensive full suite nightly), and store results as artifacts so trends are visible. Cap the spend of the gate itself.</p>
 <p><strong>Project 10</strong> accepts that offline evals are proxies. A <strong>shadow traffic</strong> pipeline sends a small, deterministic slice of live requests (say five percent, chosen by hashing the request or user id) to the candidate agent in parallel. The candidate runs in <strong>shadow mode</strong>: its actions are simulated or sandboxed so it cannot change real data, its trajectory is graded silently and compared with the production agent on the same requests, and an alert fires when the candidate is meaningfully worse (a statistical test, not a single bad request). Add privacy controls, because production traffic contains real user data. Promote the candidate in stages (shadow, canary, full) with an automatic rollback.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Gates before release and shadow traffic after.</p></div>
 <p class="flow"><b>The animation shows:</b> Replay golden tasks on PR → Compare with baseline → Block on a drop → Shadow, canary, promote. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Regression gate: block when tool-call accuracy drops by more than two points</h3><pre tabindex="0"><code class="language-python">import sys
@@ -85,6 +90,16 @@ jobs:
           name: eval-results
           path: evals/results/
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Regression gate: block when tool-call accuracy drops by more than two points? <details><summary>Check your prediction</summary>Regression gate: block when tool-call accuracy drops by more than two points Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import sys</code>
+2. Read: <code>def tool_call_accuracy(results):                                   ...</code>
+3. Read: <code>return sum(e == c for e, c in results) / len(results)</code>
+4. Read: <code>b, c = tool_call_accuracy(baseline), tool_call_accuracy(candidate)</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">def tool_call_accuracy(___):                                   # results: list of (expected_tool, called_tool)
+</code></pre>
+<details><summary>Check the blanks</summary><code>results</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>A candidate that handles live traffic without making real changes runs in ___ mode</p><pre tabindex="0"><code>mode = &#x27;___&#x27;  # silent grading of live requests</code></pre><p class="hint">Hint: Its actions are simulated or sandboxed.</p>
 <p class="cta"><a class="btn" href="../../#agent-evaluation/project-6-and-10-gates-before-release-shadow-tra">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

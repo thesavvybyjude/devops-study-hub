@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Databases, replication and sharding</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Choose the database by access pattern.</p></div>
 <div class="lead"><p>Choose the database by the access pattern. <strong>SQL</strong> databases (PostgreSQL, MySQL) give you tables, joins and ACID transactions, and they are the right default, especially for money and relationships. <strong>NoSQL</strong> families (key-value, document, wide-column, graph) trade some of that for easier horizontal scale or a flexible shape.</p>
 <p><strong>Replication</strong> keeps copies of the data. One primary takes writes and replicas copy them to serve reads, which scales reads and survives a failed machine. Copying is usually asynchronous, so a replica can lag. A user who saves a profile and reads from a lagging replica may see the old value. The fix is to read your own writes from the primary.</p>
-<p><strong>Sharding</strong> splits the data across machines by a shard key, which scales writes and storage. Splitting by <code>hash(key) mod N</code> is simple but moves most keys when N changes. <strong>Consistent hashing</strong> places nodes and keys on a ring so adding a node moves only about 1 divided by N of the keys. Sharding brings hard parts: hot shards, queries that span shards and resharding, so do it late.</p></div>
+<p><strong>Sharding</strong> splits the data across machines by a shard key, which scales writes and storage. Splitting by <code>hash(key) mod N</code> is simple but moves most keys when N changes. <strong>Consistent hashing</strong> places nodes and keys on a ring so adding a node moves only about 1 divided by N of the keys. Sharding brings hard parts: hot shards, queries that span shards and resharding, so do it late.</p>
+<!-- simple: Choose the database by access pattern. -->
+<!-- deep: SQL versus NoSQL, replication and sharding. --></div>
 <p>Imagine the church register is one thick book. Two clerks cannot write in it at the same time, and if it burns, everything is gone. You can photocopy it (replication), or split it into several books by surname (sharding). Databases use both ideas.</p>
 <p><strong>SQL or NoSQL</strong> is chosen by access pattern. SQL databases such as PostgreSQL give tables, joins and ACID transactions, and they are the safe default, especially for money. NoSQL families (key-value, document, wide-column, graph) give up some of that for easier horizontal scale or a flexible shape.</p>
 <p><strong>Replication</strong> keeps copies. One primary takes writes, replicas copy them and serve reads. Copying is usually asynchronous, so a replica can lag behind. A user who saves a profile and reloads from a lagging replica may see the old data, so read recent writes from the primary.</p>
@@ -59,6 +62,7 @@
 </tbody>
 </table>
 <p>Sharding is late-stage medicine. Try indexes, a cache and replicas first.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>SQL versus NoSQL, replication and sharding.</p></div>
 <p class="flow"><b>The animation shows:</b> Keys → Hash ring → Shard 1 → Shard 2 → Shard 3 → Shard 4 (new). Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Consistent hashing in 20 lines</h3><p>Every node appears on the ring many times (virtual nodes) so load spreads evenly. Adding a node moves only the keys that land in its new arcs.</p>
@@ -84,6 +88,16 @@ print(f&quot;ring: {moved / len(keys):.0%} of keys moved&quot;)                 
 mod_moved = sum(h(k) % 3 != h(k) % 4 for k in keys)
 print(f&quot;mod N: {mod_moved / len(keys):.0%} of keys moved&quot;)                  # about 75 percent
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Consistent hashing in 20 lines? <details><summary>Check your prediction</summary>Every node appears on the ring many times (virtual nodes) so load spreads evenly. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import bisect, hashlib</code>
+2. Read: <code>return int(hashlib.md5(s.encode()).hexdigest(), 16)</code>
+3. Read: <code>self.ring = sorted((h(f&quot;{n}#{i}&quot;), n) for n in nodes for i in range...</code>
+4. Read: <code>self.points = [p for p, _ in self.ring]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___, hashlib
+</code></pre>
+<details><summary>Check the blanks</summary><code>bisect</code></details>
 <h2>Try it</h2><p>Run the ring script, then change the node lists to add a fifth server. You know it worked when the moved share drops to about one fifth.</p>
 <h2>Exercise</h2><p>With consistent hashing, going from 3 to 4 servers moves about what share of keys? Write a percentage number.</p><pre tabindex="0"><code>Roughly ___ percent of keys move.</code></pre><p class="hint">Hint: It is one divided by the new number of servers.</p>
 <p class="cta"><a class="btn" href="../../#system-design/data-at-scale">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

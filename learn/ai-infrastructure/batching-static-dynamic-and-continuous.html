@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">64. AI Stage 16: AI Infrastructure (GPUs, Serving, Batching, Quantization, Distributed Training, Cost)</a></nav>
 <article><h1>Batching: static, dynamic and continuous</h1>
 <p class="meta">Module 64 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Batching decides how busy the GPU stays.</p></div>
 <div class="lead"><p>With <strong>static batching</strong> the server collects N requests, runs them together and returns when the <strong>slowest</strong> finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). <strong>Dynamic batching</strong> waits a short window to group requests, which helps throughput but adds delay. <strong>Continuous batching</strong> (iteration-level scheduling, introduced by the Orca paper) works at the granularity of <strong>one decode step</strong>: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.</p>
 <p>Scheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply <strong>chunked prefill</strong>, <strong>priorities</strong>, <strong>maximum batch tokens</strong> and <strong>fairness limits</strong>. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a <strong>latency versus throughput trade-off</strong>: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always <strong>load-test with a realistic mix</strong> of prompt and output lengths, not a single fixed prompt.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Requests queue:users|Run one token step:gear|Finished leave, new join:branch|Batch stays full:check -->
 <!-- say: Requests wait in a queue. | After every token step finished sequences leave and new ones join. | The GPU stays busy instead of waiting for the slowest request. -->
 <!-- ex: 2 -->
-<!-- q: Which batching style refills the batch after every decode step? | scheduler = '___ batching' | continuous | Static batching waits for the slowest request. --></div>
+<!-- q: Which batching style refills the batch after every decode step? | scheduler = '___ batching' | continuous | Static batching waits for the slowest request. -->
+
+<!-- simple: Batching decides how busy the GPU stays. -->
+<!-- deep: Static, dynamic and continuous batching. --></div>
 <p>With <strong>static batching</strong> the server collects N requests, runs them together and returns when the <strong>slowest</strong> finishes. Outputs vary widely in length, so short requests sit idle holding their slots (the "padding tax"). <strong>Dynamic batching</strong> waits a short window to group requests, which helps throughput but adds delay. <strong>Continuous batching</strong> (iteration-level scheduling, introduced by the Orca paper) works at the granularity of <strong>one decode step</strong>: after every token step, finished sequences leave and waiting ones join, so the batch stays full. This single idea is the largest throughput win in modern LLM serving and is standard in vLLM, TGI, TensorRT-LLM and similar engines.</p>
 <p>Scheduling policy matters too. A pure first-come-first-served queue can let one long prompt delay everyone, so engines apply <strong>chunked prefill</strong>, <strong>priorities</strong>, <strong>maximum batch tokens</strong> and <strong>fairness limits</strong>. Tune three knobs against your service goals: maximum concurrent sequences, maximum tokens per batch and maximum queue wait. There is a <strong>latency versus throughput trade-off</strong>: bigger batches raise tokens per second per GPU (lower cost) but increase per-token latency; define your target (for example time to first token under 2 seconds and 20 tokens per second per user at the 95th percentile) and tune to meet it at the lowest cost. Always <strong>load-test with a realistic mix</strong> of prompt and output lengths, not a single fixed prompt.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Static, dynamic and continuous batching.</p></div>
 <p class="flow"><b>The animation shows:</b> Requests queue → Run one token step → Finished leave, new join → Batch stays full. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Static versus continuous batching</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -74,6 +79,16 @@ s, c = static(out_len, SLOTS), continuous(out_len, SLOTS)
 print(f&quot;continuous batching finishes the same work in {100 * c / s:.0f}% of the steps ({s / c:.2f}x throughput)&quot;)
 print(f&quot;output lengths: median {int(np.median(out_len))}, 95th percentile {int(np.percentile(out_len, 95))}, max {out_len.max()}&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Static versus continuous batching? <details><summary>Check your prediction</summary>Static versus continuous batching Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>N, SLOTS = 400, 16</code>
+4. Read: <code>out_len = np.clip(rng.lognormal(mean=4.2, sigma=0.9, size=N).astype...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Which batching style refills the batch after every decode step?</p><pre tabindex="0"><code>scheduler = &#x27;___ batching&#x27;</code></pre><p class="hint">Hint: Static batching waits for the slowest request.</p>
 <p class="cta"><a class="btn" href="../../#ai-infrastructure/batching-static-dynamic-and-continuous">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

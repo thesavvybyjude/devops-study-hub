@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">68. Backend Engineering Path: Distributed Systems to Production (12 Stages)</a></nav>
 <article><h1>Clocks, causality and process pauses</h1>
 <p class="meta">Module 68 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Clocks disagree and processes pause.</p></div>
 <div class="lead"><p>Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (<strong>last write wins</strong>), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.</p>
 <p>A <strong>Lamport clock</strong> orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects "this happened because of that", though it cannot tell you when two events were truly concurrent (<strong>vector clocks</strong> can). A second trap is the <strong>process pause</strong>: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A <strong>fencing token</strong> (a number that increases with each lock grant, checked by the storage) rejects the late write.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Two nodes write:server|Clocks disagree:eye|Order by causality:gear|Lock with fencing token:shield|Stale writer rejected:check -->
 <!-- say: Server clocks disagree, so timestamps can pick the older write. | A Lamport counter orders events by cause and effect. | A paused client may still think it holds the lock. | A fencing token makes the storage reject its late write. -->
 <!-- ex: 17 -->
-<!-- q: What increasing number lets storage reject a write from a paused lock holder? | A ___ token | fencing | It fences out the stale client. --></div>
+<!-- q: What increasing number lets storage reject a write from a paused lock holder? | A ___ token | fencing | It fences out the stale client. -->
+
+<!-- simple: Clocks disagree and processes pause. -->
+<!-- deep: Causality, logical clocks and fencing. --></div>
 <p>Every machine has its own clock, and they disagree by milliseconds or more. If two servers both accept a write and you keep the one with the later wall-clock timestamp (<strong>last write wins</strong>), a server whose clock runs fast can win with an older value. The example shows exactly that: the newer write v2 loses to v1. Wall clocks are good for logs and human display; they are a poor way to decide which of two writes came first.</p>
 <p>A <strong>Lamport clock</strong> orders events by causality instead: each node keeps a counter, increases it for every event and, on receiving a message, jumps to one more than the larger of its own counter and the message's. That respects "this happened because of that", though it cannot tell you when two events were truly concurrent (<strong>vector clocks</strong> can). A second trap is the <strong>process pause</strong>: a garbage collection or a frozen VM can stop a client for seconds, after which it still believes it holds a lock. A <strong>fencing token</strong> (a number that increases with each lock grant, checked by the storage) rejects the late write.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Causality, logical clocks and fencing.</p></div>
 <p class="flow"><b>The animation shows:</b> Two nodes write → Clocks disagree → Order by causality → Lock with fencing token → Stale writer rejected. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Wall-clock last-write-wins, a Lamport clock and a fencing token</h3><p>A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Save it as <code>be_clocks.py</code>.</p>
@@ -90,6 +95,16 @@ late = store.write(t1, &quot;client 1 wakes up and writes&quot;)
 print(&quot;late write from the paused client accepted?&quot;, late, &quot;-&gt; value stays:&quot;, store.value)
 assert late is False and store.value == &quot;client 2 writes&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Wall-clock last-write-wins, a Lamport clock and a fencing token? <details><summary>Check your prediction</summary>A fast clock wins with the older value, Lamport counters order events and a paused client is rejected. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;Wall clocks disagree, so last-write-wins by timestamp can keep t...</code>
+2. Read: <code>A Lamport clock orders events by causality, and a fencing token sto...</code>
+3. Read: <code>def <strong>init</strong>(self, name, skew): self.name, self.skew, self.lamport ...</code>
+4. Read: <code>def wall(self, true_time): return true_time + self.skew           #...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">&quot;&quot;&quot;Wall ___ disagree, so last-write-wins by timestamp can keep the older write.
+</code></pre>
+<details><summary>Check the blanks</summary><code>clocks</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What increasing number lets storage reject a write from a paused lock holder?</p><pre tabindex="0"><code>A ___ token</code></pre><p class="hint">Hint: It fences out the stale client.</p>
 <p class="cta"><a class="btn" href="../../#backend-engineering/clocks-causality-and-process-pauses">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

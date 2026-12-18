@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">65. AI Stage 17: AI Security (Threat Models, Adversarial ML, Privacy, Supply Chain, Red Teaming, Governance)</a></nav>
 <article><h1>Privacy attacks, memorisation and differential privacy</h1>
 <p class="meta">Module 65 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Models can leak what they were trained on.</p></div>
 <div class="lead"><p>Models can <strong>leak their training data</strong>. <strong>Membership inference</strong> tests whether a record was in training, typically because the model is more confident or has lower loss on training examples than on unseen ones; it matters when membership itself is sensitive (a patient's presence in a clinic dataset). <strong>Inversion and reconstruction</strong> recover typical inputs or features. Large generative models can <strong>memorise and regurgitate</strong> rare training text such as names, keys or phone numbers, especially text that was duplicated. The root cause is usually <strong>overfitting and memorisation</strong>, so the first defences are <strong>good generalisation</strong>: regularisation, early stopping, more data, <strong>deduplicating training data</strong>, removing sensitive fields before training and limiting output detail (return labels or coarse scores rather than full probability vectors when full detail is not needed).</p>
 <p><strong>Differential privacy (DP)</strong> gives a mathematical guarantee: adding or removing one person's data changes the output distribution only slightly, controlled by a <strong>privacy budget epsilon</strong> (smaller is stronger privacy, with more noise and lower utility). The <strong>Laplace mechanism</strong> adds noise scaled to <code>sensitivity / epsilon</code> to numeric answers; <strong>DP-SGD</strong> clips each example's gradient and adds noise during training. Every query or training run <strong>spends budget</strong> and budgets <strong>compose</strong>, so you need an accountant that tracks total spend. DP has real costs (accuracy and engineering effort) and a chosen epsilon is a policy decision, not a technical one; document it. Other controls: <strong>data minimisation and consent</strong>, access controls on model and logs, <strong>privacy testing before release</strong> (measure membership-inference advantage on held-out data) and compliance with the Nigeria Data Protection Act and other applicable law.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Train model:robot|Measure leakage on held-out data:eye|Reduce overfit and add noise:gear|Re-measure and document:check -->
 <!-- say: Measure how well an attacker can tell members from non-members. | Reduce overfitting and add calibrated noise where needed. | Re-measure and record the privacy budget you chose. -->
 <!-- ex: 3 -->
-<!-- q: In differential privacy, which parameter is the privacy budget? | noise = sensitivity / ___ | epsilon | Smaller epsilon means stronger privacy and more noise. --></div>
+<!-- q: In differential privacy, which parameter is the privacy budget? | noise = sensitivity / ___ | epsilon | Smaller epsilon means stronger privacy and more noise. -->
+
+<!-- simple: Models can leak what they were trained on. -->
+<!-- deep: Memorisation, membership inference and differential privacy. --></div>
 <p>Models can <strong>leak their training data</strong>. <strong>Membership inference</strong> tests whether a record was in training, typically because the model is more confident or has lower loss on training examples than on unseen ones; it matters when membership itself is sensitive (a patient's presence in a clinic dataset). <strong>Inversion and reconstruction</strong> recover typical inputs or features. Large generative models can <strong>memorise and regurgitate</strong> rare training text such as names, keys or phone numbers, especially text that was duplicated. The root cause is usually <strong>overfitting and memorisation</strong>, so the first defences are <strong>good generalisation</strong>: regularisation, early stopping, more data, <strong>deduplicating training data</strong>, removing sensitive fields before training and limiting output detail (return labels or coarse scores rather than full probability vectors when full detail is not needed).</p>
 <p><strong>Differential privacy (DP)</strong> gives a mathematical guarantee: adding or removing one person's data changes the output distribution only slightly, controlled by a <strong>privacy budget epsilon</strong> (smaller is stronger privacy, with more noise and lower utility). The <strong>Laplace mechanism</strong> adds noise scaled to <code>sensitivity / epsilon</code> to numeric answers; <strong>DP-SGD</strong> clips each example's gradient and adds noise during training. Every query or training run <strong>spends budget</strong> and budgets <strong>compose</strong>, so you need an accountant that tracks total spend. DP has real costs (accuracy and engineering effort) and a chosen epsilon is a policy decision, not a technical one; document it. Other controls: <strong>data minimisation and consent</strong>, access controls on model and logs, <strong>privacy testing before release</strong> (measure membership-inference advantage on held-out data) and compliance with the Nigeria Data Protection Act and other applicable law.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Memorisation, membership inference and differential privacy.</p></div>
 <p class="flow"><b>The animation shows:</b> Train model → Measure leakage on held-out data → Reduce overfit and add noise → Re-measure and document. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Measure membership-inference leakage on your own model</h3><pre tabindex="0"><code class="language-python">import numpy as np
@@ -72,6 +77,16 @@ for name, m in ((&quot;deep trees (overfit)&quot;, RandomForestClassifier(n_esti
 print(&quot;attack AUC 0.5 means an attacker can do no better than guessing; higher means members are distinguishable&quot;)
 print(&quot;a large train/test gap is the warning sign; run this audit on held-out data before releasing a model trained on sensitive records&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Measure membership-inference leakage on your own model? <details><summary>Check your prediction</summary>Measure membership-inference leakage on your own model Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import numpy as np</code>
+2. Read: <code>from sklearn.datasets import make_classification</code>
+3. Read: <code>from sklearn.ensemble import RandomForestClassifier</code>
+4. Read: <code>from sklearn.metrics import roc_auc_score</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ as np
+</code></pre>
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>In differential privacy, which parameter is the privacy budget?</p><pre tabindex="0"><code>noise = sensitivity / ___</code></pre><p class="hint">Hint: Smaller epsilon means stronger privacy and more noise.</p>
 <p class="cta"><a class="btn" href="../../#ai-security/privacy-attacks-memorisation-and-differential-pr">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

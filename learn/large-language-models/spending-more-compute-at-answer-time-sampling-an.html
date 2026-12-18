@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">57. AI Stage 8: Large Language Models (Architecture, Prompting, Fine-Tuning, Quantization)</a></nav>
 <article><h1>Spending more compute at answer time: sampling and majority vote</h1>
 <p class="meta">Module 57 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>More compute at answer time can improve results.</p></div>
 <div class="lead"><p>If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is <strong>self-consistency</strong> or <strong>majority voting</strong>. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.</p>
 <p>Related ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.</p>
 <ul>
@@ -41,9 +42,13 @@
 <!-- flow: Question:users|Sample n answers:gear|Count final answers:chart|Pick the most common:check|Compare cost:eye -->
 <!-- say: Several samples give several answers. | Scattered mistakes lose the vote and the repeated right answer wins. | A consistent wrong answer wins instead, so measure on your own questions. -->
 <!-- ex: 11 -->
-<!-- q: What do you pick from several sampled answers in majority voting? | pick the ___ common answer | most | Highest count. --></div>
+<!-- q: What do you pick from several sampled answers in majority voting? | pick the ___ common answer | most | Highest count. -->
+
+<!-- simple: More compute at answer time can improve results. -->
+<!-- deep: Sample several answers and take a majority vote. --></div>
 <p>If one answer is right about half the time, asking several times and taking the most common answer can lift accuracy a lot, as long as the model's mistakes are scattered. This is <strong>self-consistency</strong> or <strong>majority voting</strong>. It works because wrong answers spread over many options while the right answer repeats. It fails when the model makes the same mistake more often than it gives the right answer, because then the vote locks the mistake in. Cost grows with the number of samples, so voting suits high-value questions with checkable final answers, not every request.</p>
 <p>Related ideas include best-of-n with a verifier or reward model, longer reasoning before answering, and tree search over partial solutions. In every case ask three things: does accuracy rise as you add samples, by how much, and is the cost worth it. A curve of accuracy against samples answers all three.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Sample several answers and take a majority vote.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Sample n answers → Count final answers → Pick the most common → Compare cost. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Majority vote over noisy answers, and when it backfires</h3><p>A simulated answerer is right 55 percent of the time with errors spread over three wrong options. Accuracy against the number of samples is the curve to look at. This is a simulation, not a real model.</p>
@@ -77,6 +82,16 @@ biased = lambda: &quot;B&quot; if rng2.random() &lt; 0.6 else &quot;C&quot;     
 v = Counter(biased() for _ in range(25)).most_common(1)[0][0]
 print(&quot;25 biased samples vote for:&quot;, v)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Majority vote over noisy answers, and when it backfires? <details><summary>Check your prediction</summary>A simulated answerer is right 55 percent of the time with errors spread over three wrong options. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import random</code>
+2. Read: <code>from collections import Counter</code>
+3. Read: <code>from math import comb</code>
+4. Read: <code>return truth</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>What do you pick from several sampled answers in majority voting?</p><pre tabindex="0"><code>pick the ___ common answer</code></pre><p class="hint">Hint: Highest count.</p>
 <p class="cta"><a class="btn" href="../../#large-language-models/spending-more-compute-at-answer-time-sampling-an">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

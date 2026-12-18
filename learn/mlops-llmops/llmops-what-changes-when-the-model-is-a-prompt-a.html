@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">63. AI Stage 15: MLOps and LLMOps (Reproducibility, Registries, Drift, Evaluation, Observability)</a></nav>
 <article><h1>LLMOps: what changes when the model is a prompt, a provider and a retrieval stack</h1>
 <p class="meta">Module 63 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>With LLMs the model is a prompt, a provider and a retrieval stack.</p></div>
 <div class="lead"><p>An LLM application is a <strong>composition</strong>: a provider model (which can change or be retired), a <strong>system prompt and templates</strong>, <strong>retrieval</strong> (module 59), <strong>tools</strong> (module 60), <strong>guardrails</strong> and <strong>post-processing</strong>. Any of these can change behaviour. So LLMOps extends MLOps with: <strong>prompt management</strong> (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), <strong>model pinning</strong> (explicit model versions, with a plan for deprecations), <strong>evaluation as the test suite</strong> (outputs are non-deterministic and open-ended, so quality is measured on datasets), <strong>tracing</strong> of multi-step runs, <strong>cost and latency budgets</strong>, <strong>guardrails</strong> and a <strong>feedback loop</strong> from real use.</p>
 <p>Treat a prompt change like a code change. It goes through a pull request, runs the <strong>evaluation suite</strong> in CI and ships by <strong>gradual rollout</strong> (a percentage of users by stable hash), with the ability to <strong>roll back</strong> instantly. Keep prompts, tool descriptions and retrieval settings together as one <strong>release unit</strong>; changing one in isolation can move the others' behaviour. Separate <strong>configuration from code</strong> so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Edit prompt in a branch:code|Run eval suite in CI:check|Roll out to a share of users:gear|Rollback if worse:fire -->
 <!-- say: A prompt change is a pull request. | The evaluation suite runs automatically. | Roll out gradually and roll back instantly if quality drops. -->
 <!-- ex: 6 -->
-<!-- q: How should a user be assigned to a prompt version during a gradual rollout? | version = new if ___(user_id) % 100 < pct else old | hash | A stable hash keeps assignment consistent. --></div>
+<!-- q: How should a user be assigned to a prompt version during a gradual rollout? | version = new if ___(user_id) % 100 < pct else old | hash | A stable hash keeps assignment consistent. -->
+
+<!-- simple: With LLMs the model is a prompt, a provider and a retrieval stack. -->
+<!-- deep: Version prompts and retrieval; control provider change. --></div>
 <p>An LLM application is a <strong>composition</strong>: a provider model (which can change or be retired), a <strong>system prompt and templates</strong>, <strong>retrieval</strong> (module 59), <strong>tools</strong> (module 60), <strong>guardrails</strong> and <strong>post-processing</strong>. Any of these can change behaviour. So LLMOps extends MLOps with: <strong>prompt management</strong> (prompts stored in version control or a registry, versioned, reviewed and deployed like code, with the exact version recorded on every request), <strong>model pinning</strong> (explicit model versions, with a plan for deprecations), <strong>evaluation as the test suite</strong> (outputs are non-deterministic and open-ended, so quality is measured on datasets), <strong>tracing</strong> of multi-step runs, <strong>cost and latency budgets</strong>, <strong>guardrails</strong> and a <strong>feedback loop</strong> from real use.</p>
 <p>Treat a prompt change like a code change. It goes through a pull request, runs the <strong>evaluation suite</strong> in CI and ships by <strong>gradual rollout</strong> (a percentage of users by stable hash), with the ability to <strong>roll back</strong> instantly. Keep prompts, tool descriptions and retrieval settings together as one <strong>release unit</strong>; changing one in isolation can move the others' behaviour. Separate <strong>configuration from code</strong> so non-engineers can propose prompt edits through the same review path. Store prompt text with a content hash so a trace shows exactly which prompt produced an answer.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Version prompts and retrieval; control provider change.</p></div>
 <p class="flow"><b>The animation shows:</b> Edit prompt in a branch → Run eval suite in CI → Roll out to a share of users → Rollback if worse. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>A prompt registry with hashes, stable gradual rollout and rollback</h3><pre tabindex="0"><code class="language-python">import hashlib
@@ -77,6 +82,16 @@ print(&quot;ramp to 50%:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2
 ROLLOUT[&quot;support&quot;][&quot;percent&quot;] = 0                              # rollback is a configuration change
 print(&quot;after rollback:&quot;, f&quot;{100 * sum(choose('support', u)[0] == 'v2' for u in users) / len(users):.1f}% on v2&quot;)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: A prompt registry with hashes, stable gradual rollout and rollback? <details><summary>Check your prediction</summary>A prompt registry with hashes, stable gradual rollout and rollback Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import hashlib</code>
+2. Read: <code>&quot;v1&quot;: {&quot;text&quot;: &quot;You are a helpful support assistant. Answer from th...</code>
+3. Read: <code>&quot;v2&quot;: {&quot;text&quot;: &quot;You are a support assistant for a Nigerian online s...</code>
+4. Read: <code>ROLLOUT = {&quot;support&quot;: {&quot;stable&quot;: &quot;v1&quot;, &quot;candidate&quot;: &quot;v2&quot;, &quot;percent&quot;...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>hashlib</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>How should a user be assigned to a prompt version during a gradual rollout?</p><pre tabindex="0"><code>version = new if ___(user_id) % 100 &lt; pct else old</code></pre><p class="hint">Hint: A stable hash keeps assignment consistent.</p>
 <p class="cta"><a class="btn" href="../../#mlops-llmops/llmops-what-changes-when-the-model-is-a-prompt-a">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

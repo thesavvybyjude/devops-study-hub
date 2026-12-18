@@ -30,9 +30,12 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>The 31-day map and Savvy Links project</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>The classic systems reuse the same blocks.</p></div>
 <div class="lead"><p>The classic systems all reuse the same blocks. A calendar of 31 systems, one per day, groups into five layers: core blocks (shortener, rate limiter, cache, pastebin, launch day, news feed), real time and async (chat, notifications, flash sale, scheduler, file sync, live chat), data at scale (autocomplete, unique IDs, crawler, metrics, sharding, leaderboard), correctness and money (payments, collaborative docs, checkout, hotel booking, order matching) and reliability (multi-region, famous outages, serving an AI app, design review and a capstone).</p>
 <p>You learn it by designing first and reading second. Spend 25 minutes sketching your own design, then compare it with the reference, fix the gaps, and redraw it from memory the next morning.</p>
-<p>The running project turns the first week into one real service. Savvy Links gives you short branded links with click counts and abuse protection. Day 1 adds create and redirect, day 2 the rate limiter, day 3 the Redis cache, day 4 paste mode, day 5 a load test and day 6 an asynchronous click counter. By the end you have a portfolio piece with measured numbers.</p></div>
+<p>The running project turns the first week into one real service. Savvy Links gives you short branded links with click counts and abuse protection. Day 1 adds create and redirect, day 2 the rate limiter, day 3 the Redis cache, day 4 paste mode, day 5 a load test and day 6 an asynchronous click counter. By the end you have a portfolio piece with measured numbers.</p>
+<!-- simple: The classic systems reuse the same blocks. -->
+<!-- deep: 31-day map and the Savvy Links project. --></div>
 <p>Learning to cook by memorising one recipe teaches little. Learning ten dishes that share the same techniques teaches cooking. The 31-day system design calendar works the same way: each day is a new dish, but the techniques repeat.</p>
 <p>The calendar falls into five layers. <strong>Core blocks</strong> (shortener, rate limiter, caching, pastebin, launch day, news feed). <strong>Real time and async</strong> (chat, notifications, flash sale, scheduler, file sync, live chat). <strong>Data at scale</strong> (autocomplete, unique IDs, crawler, metrics, sharding, leaderboard). <strong>Correctness and money</strong> (payments, collaborative documents, checkout, hotel booking, order matching). <strong>Reliability</strong> (multi-region, famous outages, serving an AI app, a design review and a capstone).</p>
 <p>Each day follows the same loop of about 90 minutes: design cold for 25 minutes, learn from the reference, do the exercises, build a small piece, and write a note.</p>
@@ -79,6 +82,7 @@
 </tbody>
 </table>
 <p>Finish with a README that shows measured numbers: p50, p95 and the maximum requests per second.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>31-day map and the Savvy Links project.</p></div>
 <p class="flow"><b>The animation shows:</b> Day 1 shorten → Day 2 limit → Day 3 cache → Day 5 test → Day 6 events → Portfolio. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Run the Savvy Links stack</h3><p>One command starts the load balancer, two app servers, Postgres and Redis. The app image and code are the project you build in the labs.</p>
@@ -108,6 +112,16 @@ services:
 volumes:
   pgdata:
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run the Savvy Links stack? <details><summary>Check your prediction</summary>One command starts the load balancer, two app servers, Postgres and Redis. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>image: nginx:1.27-alpine</code>
+2. Read: <code>ports: [&quot;8080:80&quot;]</code>
+3. Read: <code>volumes: [&quot;./nginx.conf:/etc/nginx/nginx.conf:ro&quot;]</code>
+4. Read: <code>depends_on: [app1, app2]</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">depends_on: [app1, ___]
+</code></pre>
+<details><summary>Check the blanks</summary><code>app2</code></details>
 <h3>Load test with k6</h3><p>k6 plays thousands of requests against your own stack and reports the percentiles that matter. Run it only against a system you own.</p>
 <pre tabindex="0"><code class="language-javascript">// loadtest.js: run with  k6 run loadtest.js
 import http from 'k6/http';
@@ -127,6 +141,16 @@ export default function () {
   check(res, { 'is a redirect': (r) =&gt; r.status === 302 });
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Load test with k6? <details><summary>Check your prediction</summary>k6 plays thousands of requests against your own stack and reports the percentiles that matter. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import http from &#x27;k6/http&#x27;;</code>
+2. Read: <code>import { check } from &#x27;k6&#x27;;</code>
+3. Read: <code>vus: 50,                      // 50 virtual users at once</code>
+4. Read: <code>duration: &#x27;30s&#x27;,</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___ from 'k6/http';
+</code></pre>
+<details><summary>Check the blanks</summary><code>http</code></details>
 <h2>Try it</h2><p>Create a repository named savvy-links with a README that lists the six days and what each adds. You know it worked when the README table matches your plan for the week.</p>
 <h2>Exercise</h2><p>Which tool in this module sends many virtual users against your own stack to measure latency?</p><pre tabindex="0"><code>k6 ___ loadtest.js</code></pre><p class="hint">Hint: It is the k6 subcommand that executes a script.</p>
 <p class="cta"><a class="btn" href="../../#system-design/map-and-project">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

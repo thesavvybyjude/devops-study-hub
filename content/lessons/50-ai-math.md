@@ -6,6 +6,7 @@ order: 50
 level: beginner → intermediate
 time: 14h
 summary: The maths underneath every model, taught by intuition and by code. Vectors and matrices store data and weights, derivatives point the way to lower error, probability measures uncertainty, and gradient descent puts it all together. Each idea is run in a few lines of NumPy so you can see it work.
+clear: true
 ---
 ## Overview
 Every model you will meet in this path is maths applied to data. A language model is a very large pile of matrix multiplications. A classifier is a function whose weights were nudged until its errors got small. You do not need a maths degree to build with AI, but you do need the **intuition** for five ideas: arrays of numbers, rates of change, uncertainty, step-by-step improvement and the structure of discrete problems.
@@ -13,6 +14,14 @@ Every model you will meet in this path is maths applied to data. A language mode
 This module teaches those five ideas in the order a model uses them. Data and weights live in **vectors and matrices**. **Calculus** says how the error changes when a weight changes. **Probability and statistics** describe noisy data and uncertain predictions. **Optimization** uses the slope to walk downhill. **Discrete maths** covers the logic, graphs and counting inside algorithms. The last page shows all of them inside one tiny model.
 
 The approach is intuition first, proofs later. Every page ends with something you can run. If a formula looks scary, run the code, change a number and watch what moves.
+
+**You will be able to:**
+- Use vectors, matrices, derivatives and gradients in AI terms.
+- Use probability, Bayes rule and basic statistics.
+- Understand gradient descent and optimisation.
+- Read normal curves, confidence intervals and hypothesis tests.
+
+**Before you start:** You know basic algebra and Python ([AI Programming](#ai-programming) is a good next step).
 
 ## Why it matters
 **Before:** a learner copies training code, sees the loss go down or not, and has no idea why. When a model misbehaves they can only change settings at random.
@@ -50,6 +59,9 @@ The key operation is the **dot product**: multiply two vectors element by elemen
 <!-- ex: 0 -->
 <!-- q: Which attribute of a NumPy array tells you its dimensions, such as (200, 3)? | print(X.___) | shape | It is a property, not a method. -->
 
+<!-- simple: A vector is a list of numbers, and a matrix is a grid of them. -->
+<!-- deep: Features as vectors, data as matrices, with dot products and shapes. -->
+
 ### Derivatives and gradients
 A **derivative** is the rate of change of a function: if you nudge the input a tiny bit, how much does the output move? For a model, the output you care about is the **loss**, a single number that says how wrong the predictions are. The derivative of the loss with respect to a weight says whether increasing that weight makes the loss go up or down, and by how much.
 
@@ -65,6 +77,9 @@ A **gradient** is the list of derivatives for all weights at once, one number pe
 <!-- say: The loss is one number for how wrong the model is. | Nudging a weight slightly changes the loss. | The ratio of the two is the derivative, and all of them together are the gradient. -->
 <!-- ex: 1 -->
 <!-- q: Which rule lets you differentiate nested functions by multiplying derivatives? | The ___ rule | chain | It links the layers together. -->
+
+<!-- simple: A derivative says how a function changes. A gradient points uphill. -->
+<!-- deep: Partial derivatives and the chain rule drive training. -->
 
 ### Probability and distributions
 **Probability** is a number between 0 and 1 for how likely something is. Machine learning uses it because data is noisy and predictions are uncertain: a spam filter does not know an email is spam, it estimates a probability. A **random variable** takes values with certain probabilities, and a **distribution** describes those probabilities. The **normal (Gaussian) distribution** is the bell curve that appears when many small effects add up; many models assume noise is roughly normal. The **Bernoulli** distribution describes one yes or no outcome, and the **categorical** distribution describes one choice among several, which is exactly what a classifier's softmax output represents.
@@ -82,6 +97,9 @@ Two summaries matter. The **expected value** (mean) is the long-run average. The
 <!-- ex: 2 -->
 <!-- q: Which function turns raw scores into probabilities that add up to 1? | probs = ___(scores) | softmax | It is the soft version of picking the max. -->
 
+<!-- simple: Probability is a number from 0 to 1 for how likely something is. -->
+<!-- deep: Random variables, distributions and expectation. -->
+
 ### Bayes' rule and uncertainty
 **Bayes' rule** tells you how to update a belief when you see evidence: `P(A | B) = P(B | A) × P(A) / P(B)`. The **prior** P(A) is what you believed before. The **likelihood** P(B | A) is how likely the evidence is if A is true. The **posterior** P(A | B) is your updated belief. It matters because it corrects a common mistake: a test that is 99% accurate does not mean a positive result is 99% likely to be right if the thing you are testing for is rare.
 
@@ -96,6 +114,9 @@ Take a fraud detector that catches 99% of fraud and wrongly flags 1% of honest t
 <!-- say: You start with how common the thing is. | New evidence arrives, such as a positive test. | Bayes rule combines them into an updated probability. -->
 <!-- ex: 2 -->
 <!-- q: In Bayes' rule, what do we call the belief after seeing the evidence? | prior -> likelihood -> ___ | posterior | It comes after. -->
+
+<!-- simple: Bayes rule updates beliefs when you see evidence. -->
+<!-- deep: Prior, likelihood and posterior. -->
 
 ### Statistics: describing and testing data
 **Descriptive statistics** summarise data: mean, median, standard deviation, quantiles and correlation. Always look at them before modelling, because they reveal skew, outliers and mistakes. The **mean** is pulled by extreme values, so the **median** is better for skewed data such as incomes or response times. **Correlation** measures how two variables move together, from -1 to 1, but it does not prove one causes the other.
@@ -113,6 +134,9 @@ Take a fraud detector that catches 99% of fraud and wrongly flags 1% of honest t
 <!-- ex: 0 -->
 <!-- q: Which summary is better than the mean for skewed data such as incomes? | np.___(values) | median | It is the middle value. -->
 
+<!-- simple: Statistics summarise and test data. -->
+<!-- deep: Mean, median, spread, correlation and sampling. -->
+
 ### Optimization and gradient descent
 **Optimization** means finding the inputs that make a function as small (or large) as possible. Training a model is minimising the loss over its weights. **Gradient descent** does it by repeating one move: compute the gradient, then step the weights a little in the opposite direction. The size of the step is the **learning rate**. Too small and training crawls; too large and it overshoots, bounces and may diverge to `nan`. A good value is usually found by trying a few orders of magnitude (0.1, 0.01, 0.001) and watching the loss curve.
 
@@ -128,6 +152,9 @@ Real training adds refinements. **Stochastic** and **mini-batch** gradient desce
 <!-- say: The forward pass gives the loss. | The gradient says which way is uphill. | The weights move the opposite way by the learning rate. -->
 <!-- ex: 3 -->
 <!-- q: What do we call the size of each gradient descent step? | The ___ rate | learning | It controls how fast the model learns. -->
+
+<!-- simple: Gradient descent walks downhill step by step to find a minimum. -->
+<!-- deep: Learning rate, loss functions and convergence. -->
 
 ### Discrete maths: logic, graphs and counting
 Not everything is smooth numbers. **Logic** (and, or, not, implies) underlies conditions in code, database queries and rules. **Sets** and **functions** model collections and mappings. **Graphs** are nodes joined by edges and describe networks, dependencies, social links, road maps and knowledge graphs; algorithms such as breadth-first search find shortest paths and connected groups. The DevOps world uses them constantly: a CI pipeline is a directed acyclic graph, and a Kubernetes dependency chain is a graph.
@@ -145,6 +172,9 @@ Not everything is smooth numbers. **Logic** (and, or, not, implies) underlies co
 <!-- ex: 4 -->
 <!-- q: Which graph search visits nodes level by level and finds shortest paths in unweighted graphs? | ___-first search | breadth | The opposite of depth. -->
 
+<!-- simple: Not everything is smooth: logic, graphs and counting matter too. -->
+<!-- deep: Boolean logic, graphs and combinatorics. -->
+
 ### Putting it together in one model
 Here is how the pieces meet in a model as small as linear regression. The **data** is a matrix `X` (examples by features) and a vector `y` of targets. The **weights** are a vector `w`. The **prediction** is the matrix-vector product `X @ w`. The **loss** is the mean of the squared differences between predictions and targets. The **gradient** of that loss with respect to `w` is a short formula you can write by hand. **Gradient descent** repeats: predict, compute the loss, compute the gradient, update `w`. **Statistics** tells you to evaluate on held-out data, and **probability** explains the assumption that the remaining error is random noise around the true line.
 
@@ -160,6 +190,9 @@ A neural network is the same pattern with more layers: more matrices, nonlinear 
 <!-- say: Predictions come from X times the weights. | The loss turns them into one number. | The gradient comes from the chain rule. | The weights move and the loop repeats. -->
 <!-- ex: 3 -->
 <!-- q: In which pass are gradients computed? | forward -> loss -> ___ -> update | backward | It runs from the loss back to the weights. -->
+
+<!-- simple: One small model uses almost all of these pieces together. -->
+<!-- deep: Linear regression combines vectors, loss, gradients and statistics. -->
 
 ### The normal curve, z-scores, the IQR and skew
 Most measurements pile up around a middle and thin out on both sides. The **normal curve** describes the neat version: about 68% of values fall within one standard deviation of the mean, 95% within two and 99.7% within three. A **z-score** says how many standard deviations a value sits from the mean (value minus mean, divided by the standard deviation), which lets you compare things measured on different scales. The example simulates normal data and gets shares of 0.679, 0.955 and 0.998.
@@ -177,6 +210,9 @@ Real data is often not that tidy. The **mean** and **standard deviation** are pu
 <!-- ex: 5 -->
 <!-- q: Which summary of centre resists outliers? | summary = statistics.___(values) | median | The middle value ignores extremes. -->
 
+<!-- simple: Many measurements bunch around a middle. -->
+<!-- deep: Normal curve, z-scores, IQR and skew. -->
+
 ### The central limit theorem, standard error and confidence intervals
 A single sample gives one estimate of the population mean, and another sample would give a slightly different one. The **central limit theorem** says that the means of many samples form an approximately normal curve even when the data itself is not normal, centred on the true mean. The spread of that curve is the **standard error**, which equals the data's standard deviation divided by the square root of the sample size. The example confirms it: the spread of sample means is 22.3 at n equals 5, 9.1 at 30 and 3.5 at 200, matching sigma over the square root of n each time.
 
@@ -193,6 +229,9 @@ The square root is the practical lesson: four times as much data only halves the
 <!-- ex: 6 -->
 <!-- q: By what factor must n grow to halve the standard error? | factor = ___ | 4 | Error shrinks with the square root of n. -->
 
+<!-- simple: Averages of samples behave predictably. -->
+<!-- deep: Central limit theorem, standard error and confidence intervals. -->
+
 ### Hypothesis testing: p-values, errors and power
 A **hypothesis test** asks whether data is surprising if a boring assumption (the **null hypothesis**, such as "the mean height is 168 cm") were true. You compute a **test statistic** (here a z-score), and the **p-value** is the chance, assuming the null is true, of seeing a result at least this extreme. The example gets z of 2.15 and a two-tailed p of 0.0319, and a simulation of a world where the null is true gives 0.0311, which is the same idea reached by counting instead of by formula. A small p-value is evidence against the null, not a measure of how large or important the effect is, and it is not the probability that the null is true.
 
@@ -208,6 +247,9 @@ You pick a significance level, often 0.05, before looking. Two errors follow. A 
 <!-- say: Assume the boring null hypothesis is true. | The p-value is how surprising the data would then be. | Alpha sets the false-alarm rate. | Power is the chance of catching a real effect. -->
 <!-- ex: 7 -->
 <!-- q: What kind of error is rejecting a null hypothesis that is actually true? | A type ___ error | I/1/one | A false alarm. -->
+
+<!-- simple: A test asks whether data is surprising under a default idea. -->
+<!-- deep: Null hypothesis, p-value, errors and power. -->
 
 ## Commands and examples
 ### Vectors, matrices and shapes
@@ -227,6 +269,20 @@ a, b = np.array([1.0, 0.0]), np.array([1.0, 1.0])
 cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
 print("cosine similarity:", round(float(cos), 3))    # 0.707
 ```
+
+**Predict first.** What is the goal of this example: Vectors, matrices and shapes? <details><summary>Check your prediction</summary>Run these in a Python session with NumPy installed (`pip install numpy`). Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>x = np.array([2.0, 3.0, 4.0])          # one example with 3 features</code>
+3. Read: <code>w = np.array([0.5, -1.0, 2.0])         # weights</code>
+4. Read: <code>print(&quot;dot:&quot;, x @ w)                    # 2*0.5 + 3*(-1) + 4*2 = 6.0</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Check a derivative numerically
 Compare an analytic gradient with a numerical one. This catches most gradient bugs.
@@ -250,6 +306,20 @@ w = np.array([0.0, 0.0])
 print(grad(w), numeric_grad(w).round(4))      # both close to [-6.  4.]
 ```
 
+**Predict first.** What is the goal of this example: Check a derivative numerically? <details><summary>Check your prediction</summary>Compare an analytic gradient with a numerical one. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>return (w[0] - 3) ** 2 + 2 * (w[1] + 1) ** 2</code>
+3. Read: <code>def grad(w):                                  # analytic gradient</code>
+4. Read: <code>return np.array([2 * (w[0] - 3), 4 * (w[1] + 1)])</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Softmax, probabilities and Bayes' rule
 ```python
 import numpy as np
@@ -271,6 +341,20 @@ p_flag = catch * prior + false_flag * (1 - prior)
 posterior = catch * prior / p_flag
 print(round(posterior, 3))           # about 0.09: most flags are false alarms
 ```
+
+**Predict first.** What is the goal of this example: Softmax, probabilities and Bayes' rule? <details><summary>Check your prediction</summary>Softmax, probabilities and Bayes&#x27; rule Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>z = z - z.max()                  # subtract the max for numerical s...</code>
+3. Read: <code>e = np.exp(z)</code>
+4. Read: <code>return e / e.sum()</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
 
 ### Gradient descent and the learning rate
 Fit a line, then try different learning rates and watch what happens.
@@ -294,6 +378,20 @@ for lr in (0.001, 0.1, 1.2):
     print(lr, train(lr))                        # too small: slow; good: near [3, 2]; too big: explodes
 ```
 
+**Predict first.** What is the goal of this example: Gradient descent and the learning rate? <details><summary>Check your prediction</summary>Fit a line, then try different learning rates and watch what happens. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>import numpy as np</code>
+2. Read: <code>rng = np.random.default_rng(1)</code>
+3. Read: <code>X = rng.normal(size=(100, 1))</code>
+4. Read: <code>y = 3 * X[:, 0] + 2 + rng.normal(scale=0.1, size=100)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___ as np
+```
+<details><summary>Check the blanks</summary><code>numpy</code></details>
+
 ### Graphs and counting
 Breadth-first search finds the shortest path in an unweighted graph, such as services that call each other.
 ```python
@@ -316,6 +414,20 @@ def shortest_path(start, goal):
 print(shortest_path("web", "worker"))      # ['web', 'api', 'queue', 'worker']
 print(factorial(5), comb(5, 2))            # 120 orderings, 10 pairs
 ```
+
+**Predict first.** What is the goal of this example: Graphs and counting? <details><summary>Check your prediction</summary>Breadth-first search finds the shortest path in an unweighted graph, such as services that call each other. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>from collections import deque</code>
+2. Read: <code>from math import comb, factorial</code>
+3. Read: <code>graph = {&quot;web&quot;: [&quot;api&quot;, &quot;cache&quot;], &quot;api&quot;: [&quot;db&quot;, &quot;queue&quot;], &quot;cache&quot;: ...</code>
+4. Read: <code>seen, q = {start}, deque([[start]])</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+from ___ import deque
+```
+<details><summary>Check the blanks</summary><code>collections</code></details>
 
 ### Normal shares, z-scores, outliers and skew, measured
 Simulates normal data, adds outliers to show what moves, and compares mean, median and mode on skewed data. Save it as `ai_stats_normal.py`.
@@ -348,6 +460,20 @@ print("mode", st.mode(incomes), "median", st.median(incomes), "mean", round(st.f
 assert st.mode(incomes) <= st.median(incomes) < st.fmean(incomes)         # right skew: mode < median < mean
 ```
 
+**Predict first.** What is the goal of this example: Normal shares, z-scores, outliers and skew, measured? <details><summary>Check your prediction</summary>Simulates normal data, adds outliers to show what moves, and compares mean, median and mode on skewed data. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;z-scores, the 68-95-99.7 rule, outlier fences, and how skew pull...</code>
+2. Read: <code>import random, statistics as st</code>
+3. Read: <code>random.seed(4)</code>
+4. Read: <code>heights = [random.gauss(170, 8) for _ in range(5000)]              ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, statistics as st
+```
+<details><summary>Check the blanks</summary><code>random</code></details>
+
 ### Sample means, standard error and confidence-interval coverage
 Draws thousands of samples to show the spread of sample means equals sigma over the square root of n and that 95% intervals cover the truth 95% of the time. Save it as `ai_stats_clt.py`.
 ```python
@@ -377,6 +503,20 @@ print("share of intervals that contain the true mean:", hits / 1000)
 assert 0.92 < hits / 1000 < 0.98
 ```
 
+**Predict first.** What is the goal of this example: Sample means, standard error and confidence-interval coverage? <details><summary>Check your prediction</summary>Draws thousands of samples to show the spread of sample means equals sigma over the square root of n and that 95% intervals cover the truth 95% of the time. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;The central limit theorem: means of samples from a skewed popula...</code>
+2. Read: <code>and their spread (the standard error) shrinks like 1/sqrt(n).&quot;&quot;&quot;</code>
+3. Read: <code>import math, random, statistics as st</code>
+4. Read: <code>random.seed(11)</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+"""The central ___ theorem: means of samples from a skewed population are close to normal,
+```
+<details><summary>Check the blanks</summary><code>limit</code></details>
+
 ### A z-test by formula and by simulation, with type I error and power
 The same p-value from a formula and from counting, then the false-alarm rate and the power of the test. Save it as `hypothesis.py`.
 ```python
@@ -404,6 +544,20 @@ power = sum(reject(170) for _ in range(4000)) / 4000               # H0 false: r
 print(f"type I error rate {type1:.3f} (about alpha)   power at a true mean of 170: {power:.2f}   type II error {1 - power:.2f}")
 assert 0.03 < type1 < 0.07 and 0.3 < power < 0.55     # a 2 cm effect with 36 people is missed more often than not
 ```
+
+**Predict first.** What is the goal of this example: A z-test by formula and by simulation, with type I error and power? <details><summary>Check your prediction</summary>The same p-value from a formula and from counting, then the false-alarm rate and the power of the test. Not executed for this prediction: check it yourself by running it.</details>
+
+**Trace it.**
+1. Read: <code>&quot;&quot;&quot;A hypothesis test two ways, by formula and by simulation, plus t...</code>
+2. Read: <code>import math, random, statistics as st</code>
+3. Read: <code>random.seed(22)</code>
+4. Read: <code>mu0, sigma, n = 168, 7, 36                       # H0: mean height ...</code>
+
+**Rebuild it.** Fill in the blanks (`___`), then check.
+```text
+import ___, random, statistics as st
+```
+<details><summary>Check the blanks</summary><code>math</code></details>
 
 ## Try it
 ### Lab 1: See the learning rate
@@ -612,6 +766,27 @@ Goal: see how sample size changes what a test can detect.
 - [ ] Never
 - [ ] About 50% of the time
 > That is exactly what the level controls: the type I error rate.
+
+### Recall (Python): which structure holds ordered items?
+- [x] List
+- [ ] Set only
+- [ ] Boolean
+- [ ] Module
+> Lists keep order.
+
+### Recall (Intro): what is a function?
+- [x] Reusable named code
+- [ ] A file type
+- [ ] A server
+- [ ] A password
+> Functions package behaviour.
+
+### Recall (Scripting): why print results while learning?
+- [x] To check your idea
+- [ ] To slow code
+- [ ] To hide bugs
+- [ ] To save disk
+> Printing gives feedback.
 
 ## Cheat sheet
 | Idea | One line | Code or formula |

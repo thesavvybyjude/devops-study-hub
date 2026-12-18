@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">41. LLM &amp; AI Application Security</a></nav>
 <article><h1>Privilege separation and the confused deputy</h1>
 <p class="meta">Module 41 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>A confused deputy is a trusted program tricked into misusing its power.</p></div>
 <div class="lead"><p>A <strong>confused deputy</strong> is a trusted program tricked into using its power for someone else. An LLM agent with a powerful shared API key is a perfect deputy: the model is fooled, the key does the damage. Defences: run each tool call with the <strong>end user's</strong> permissions or a narrow service role, never with an admin key; split the app into a reader part (sees untrusted text, has no write tools) and an actor part (has write tools, sees only validated, structured input); and keep secrets out of the model's context entirely so the model cannot repeat what it never saw.</p>
 <p>This is the "dual LLM" idea in practice: one model (or code path) quarantined with untrusted text and no powers, another privileged but fed only clean structured fields. Even without two models, keep the tool layer deterministic and authorised in code.</p>
-<p>Tiny example: <code>get_order_status</code> checks that the order belongs to the logged-in user, so even a perfectly obeyed injected request can only read that user's orders.</p></div>
+<p>Tiny example: <code>get_order_status</code> checks that the order belongs to the logged-in user, so even a perfectly obeyed injected request can only read that user's orders.</p>
+<!-- simple: A confused deputy is a trusted program tricked into misusing its power. -->
+<!-- deep: Separate privileges so the model never holds more access than the user. --></div>
 <p>A confused deputy is a trusted helper who gets tricked into using their power for someone else. Picture a bank teller holding the master key to every vault. If a stranger talks the teller into opening the wrong one, the teller's key does the damage, not the stranger's.</p>
 <p>An agent with a powerful shared API key is exactly that teller. The model can be fooled, and the key then does whatever it is told. So you separate privilege.</p>
 <p>First, run each tool call as the <strong>end user</strong> or a narrow service role, never as an admin. Then even a perfectly obeyed injected request can only touch what that user may touch. Second, split the app into a <strong>reader</strong> part that sees untrusted text and has no write tools, and an <strong>actor</strong> part that has write tools but only receives validated, structured fields. Third, keep secrets out of the model's context, so it cannot repeat what it never saw.</p>
 <p>The request handler in the toy app shows the shape: the model only returns a proposed call, and ordinary code decides, authorises and executes. When a tool must run commands, put it in a locked-down container with no network and no extra rights.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Separate privileges so the model never holds more access than the user.</p></div>
 <p class="flow"><b>The animation shows:</b> Alice → Agent → Alice&#x27;s rights → Admin key → Orders. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>The request handler that ties it together</h3><p>This is the agent step. It fences documents, calls the model, and routes the proposed call through the gate. Reads run, writes become proposals, anything else is refused with a safe message.</p>
@@ -55,6 +59,16 @@ def handle(user_msg: str, user: str, model, retrieve) -&gt; str:
     except Denied:
         return &quot;I cannot do that.&quot;                    # fail closed, reveal nothing
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: The request handler that ties it together? <details><summary>Check your prediction</summary>This is the agent step. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>from app.prompt import build_prompt</code>
+2. Read: <code>from app.tools import dispatch, Denied, NeedsApproval</code>
+3. Read: <code>from app.approval import propose</code>
+4. Read: <code>prompt = build_prompt(user_msg, retrieve(user_msg))</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">from app.prompt ___ build_prompt
+</code></pre>
+<details><summary>Check the blanks</summary><code>import</code></details>
 <h3>Run agent tools in a locked-down container</h3><p>If a tool must execute code or commands, give it a disposable box with no network, no write access and no extra rights.</p>
 <pre tabindex="0"><code class="language-bash"># --network none         no outbound data path
 # --read-only            root filesystem cannot be changed
@@ -72,6 +86,16 @@ docker run --rm \
   -v &quot;$PWD/work:/work:ro&quot; \
   python:3.12-slim python -c &quot;print('sandboxed')&quot;
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Run agent tools in a locked-down container? <details><summary>Check your prediction</summary>If a tool must execute code or commands, give it a disposable box with no network, no write access and no extra rights. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>docker run --rm</code>
+2. Read: <code>-v &quot;$PWD/work:/work:ro&quot;</code>
+3. Read: <code>python:3.12-slim python -c &quot;print(&#x27;sandboxed&#x27;)&quot;</code>
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">___ run --rm
+</code></pre>
+<details><summary>Check the blanks</summary><code>docker</code></details>
 <h2>Try it</h2><p>Read the handler code and find the line where the model's proposed call is passed to dispatch. Say aloud who makes the final decision, the model or your code, and why.</p>
 <h2>Exercise</h2><p>Which Docker flag removes all network access from a tool container?</p><pre tabindex="0"><code>docker run --rm ___ none python:3.12-slim</code></pre><p class="hint">Hint: It starts with two dashes and names the network.</p>
 <p class="cta"><a class="btn" href="../../#llm-security/confused-deputy">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

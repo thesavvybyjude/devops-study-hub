@@ -30,13 +30,17 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">42. The AI-Native DevSecOps Engineer</a></nav>
 <article><h1>Securing the AI tools you use</h1>
 <p class="meta">Module 42 of 74 · advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Your AI tools are part of the attack surface.</p></div>
 <div class="lead"><p>Your AI tools are part of your attack surface. Coding assistants run commands; <strong>MCP servers</strong> expose tools and data to a model; agents act with whatever permissions you gave them.</p>
-<p>Controls: <strong>least privilege</strong> per tool (read-only first); an allow/deny list for shell commands and file paths (deny <code>.env</code>, <code>~/.ssh</code>, cloud credential files); install MCP servers only from sources you have read, pin their versions, and review what each tool can do; keep <strong>secrets out of context</strong> (run a secret scan on folders before an agent reads them); run agents in a container or a throwaway VM when possible; and review tool descriptions as well as code, because a tool's own text is read by the model. OWASP calls the underlying risk <strong>excessive agency</strong>: more tools, permissions or autonomy than the task needs.</p></div>
+<p>Controls: <strong>least privilege</strong> per tool (read-only first); an allow/deny list for shell commands and file paths (deny <code>.env</code>, <code>~/.ssh</code>, cloud credential files); install MCP servers only from sources you have read, pin their versions, and review what each tool can do; keep <strong>secrets out of context</strong> (run a secret scan on folders before an agent reads them); run agents in a container or a throwaway VM when possible; and review tool descriptions as well as code, because a tool's own text is read by the model. OWASP calls the underlying risk <strong>excessive agency</strong>: more tools, permissions or autonomy than the task needs.</p>
+<!-- simple: Your AI tools are part of the attack surface. -->
+<!-- deep: Secure coding assistants, MCP servers and API keys. --></div>
 <p>Your coding assistant and your agents are like new staff with a master key ring. If they are given too many keys, one mistake or one trick can open too many doors. They belong inside your threat model.</p>
 <p>Start with least privilege. Give each tool read-only access first and add write access only when you can name the task that needs it. Use allow and deny lists for shell commands and file paths. Deny reads of <code>.env</code>, <code>~/.ssh</code> and cloud credential folders, and deny network and delete commands unless needed.</p>
 <p>MCP servers expose tools and data to a model. Treat each one as a dependency that can run code. Read the source, pin a commit or version, and review its tool descriptions, because the model reads those descriptions as text.</p>
 <p>Keep secrets out of context. Run Gitleaks on a folder before an agent reads it. If a token does reach a prompt, rotate it. Run agents in a container or throwaway virtual machine when you can.</p>
 <p>OWASP calls the underlying risk excessive agency: more tools, permissions or freedom than the task requires. The cure is always the same, which is fewer powers and more approvals.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Secure coding assistants, MCP servers and API keys.</p></div>
 <p class="flow"><b>The animation shows:</b> AI agent → Allow and deny → Project code → Secrets .env → Shell. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Limit an agent&#x27;s permissions</h3><p>Most coding agents support allow and deny rules. This is a Claude Code style project file; check your tool's docs for exact names.</p>
@@ -53,6 +57,16 @@
   }
 }
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Limit an agent's permissions? <details><summary>Check your prediction</summary>Most coding agents support allow and deny rules. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;Bash(git status)&quot;, &quot;Bash(git diff:<em>)&quot;, &quot;Bash(pytest:</em>)&quot;,</code>
+2. Read: <code>&quot;Read(./src/<strong>)&quot;, &quot;Read(./tests/</strong>)&quot;</code>
+3. Read: <code>&quot;Read(./.env)&quot;, &quot;Read(~/.ssh/<strong>)&quot;, &quot;Read(~/.aws/</strong>)&quot;,</code>
+4. Read: <code>&quot;Bash(curl:<em>)&quot;, &quot;Bash(git push:</em>)&quot;, &quot;Bash(rm:*)&quot;</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">Write the first line of &quot;Limit an agent's permissions&quot;: ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>key</code></details>
 <h3>Review an MCP server before you add it</h3><p>Treat a tool server like a dependency with a shell. Read it, pin it, and give it read-only reach.</p>
 <pre tabindex="0"><code class="language-bash">git clone https://github.com/example/ops-mcp-server /tmp/review   # example name; use the real repo
 cd /tmp/review &amp;&amp; git log --oneline | head -5                      # who maintains it, how active
@@ -60,11 +74,31 @@ grep -rnE &quot;subprocess|os\.system|requests\.|open\(&quot; . | head -30   # w
 grep -rn &quot;description&quot; server.py | head                            # tool descriptions are read by the model
 git rev-parse HEAD                                                 # pin this commit in your notes
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Review an MCP server before you add it? <details><summary>Check your prediction</summary>Treat a tool server like a dependency with a shell. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>git clone https://github.com/example/ops-mcp-server /tmp/review   #...</code>
+2. Read: <code>cd /tmp/review &amp;&amp; git log --oneline | head -5                      ...</code>
+3. Read: <code>grep -rnE &quot;subprocess|os.system|requests.|open(&quot; . | head -30   ...</code>
+4. Read: <code>grep -rn &quot;description&quot; server.py | head                            ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">git clone https://github.com/___/ops-mcp-server /tmp/review   # example name; use the real repo
+</code></pre>
+<details><summary>Check the blanks</summary><code>example</code></details>
 <h3>Keep secrets out of what an agent reads</h3><p>Scan a folder before pointing an agent or a prompt at it.</p>
 <pre tabindex="0"><code class="language-bash">sudo apt install -y gitleaks 2&gt;/dev/null || echo &quot;install from github.com/gitleaks/gitleaks releases&quot;
 gitleaks dir ./project-to-share --no-banner     # scans files without needing Git history
 # newer gitleaks uses 'dir'; older ones used: gitleaks detect --no-git --source ./project-to-share
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Keep secrets out of what an agent reads? <details><summary>Check your prediction</summary>Scan a folder before pointing an agent or a prompt at it. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>sudo apt install -y gitleaks 2&gt;/dev/null || echo &quot;install from gith...</code>
+2. Read: <code>gitleaks dir ./project-to-share --no-banner     # scans files witho...</code>
+3. Compare the result with what the lesson says to expect.
+4. Compare the result with what the lesson says to expect.</p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-bash">sudo apt ___ -y gitleaks 2&gt;/dev/null || echo &quot;install from github.com/gitleaks/gitleaks releases&quot;
+</code></pre>
+<details><summary>Check the blanks</summary><code>install</code></details>
 <h2>Try it</h2><p>Write a small permissions file that denies reading <code>.env</code> and <code>~/.ssh</code>. Ask your tool to read <code>.env</code>; it worked if the request is refused.</p>
 <h2>Exercise</h2><p>Which permission list in the settings file blocks reading your .env file?</p><pre tabindex="0"><code>&quot;___&quot;: [&quot;Read(./.env)&quot;]</code></pre><p class="hint">Hint: The opposite list is allow.</p>
 <p class="cta"><a class="btn" href="../../#ai-native-devsecops/securing-ai-tools">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

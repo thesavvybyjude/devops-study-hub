@@ -30,11 +30,15 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">40. AI, MLOps &amp; AIOps</a></nav>
 <article><h1>LLMOps: prompts, retrieval, cost and evaluation</h1>
 <p class="meta">Module 40 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
-<div class="lead"><p>Workflow: prompt design, model selection, memory and context, deploy API, monitor quality and hallucination, improve prompts or fine-tune. Cost levers: trim conversation history instead of resending all of it; <strong>route</strong> easy questions to a small or cheap model and hard ones to a stronger model; cache repeated answers; set <code>max_tokens</code>; track cost per user, per day and per question category. Start on a hosted API, move to self-hosting (Ollama for experiments, vLLM or similar serving stacks on GPUs for scale) when volume justifies it. Evaluate with a <strong>golden set</strong> (30 to 100 real questions with expected facts) run in CI on every prompt, model or index change. Model serving on GPUs needs the NVIDIA driver, container toolkit, and resource limits; FinOps applies strongly because idle GPUs are expensive.</p></div>
+<div class="layer l1"><b class="t">In plain words</b><p>LLMOps adds prompts, retrieval, cost and evaluation to the lifecycle.</p></div>
+<div class="lead"><p>Workflow: prompt design, model selection, memory and context, deploy API, monitor quality and hallucination, improve prompts or fine-tune. Cost levers: trim conversation history instead of resending all of it; <strong>route</strong> easy questions to a small or cheap model and hard ones to a stronger model; cache repeated answers; set <code>max_tokens</code>; track cost per user, per day and per question category. Start on a hosted API, move to self-hosting (Ollama for experiments, vLLM or similar serving stacks on GPUs for scale) when volume justifies it. Evaluate with a <strong>golden set</strong> (30 to 100 real questions with expected facts) run in CI on every prompt, model or index change. Model serving on GPUs needs the NVIDIA driver, container toolkit, and resource limits; FinOps applies strongly because idle GPUs are expensive.</p>
+<!-- simple: LLMOps adds prompts, retrieval, cost and evaluation to the lifecycle. -->
+<!-- deep: Prompt versioning, retrieval quality, cost limits and evals. --></div>
 <p>Running an LLM app is like running a taxi company where the fuel is tokens. You do not build the engine, but you decide which car goes on which trip, how much fuel each driver gets, and how you check that rides are good.</p>
 <p>The workflow is prompt design, model selection, memory and context, deploying an API, monitoring quality and hallucination, then improving prompts or fine-tuning. Cost has clear levers. Trim the conversation history instead of resending all of it. Route easy questions to a small, cheap model and hard ones to a stronger model. Cache repeated answers. Set max_tokens. Track cost per user, per day and per question category, so you can see where the money goes.</p>
 <p>Start on a hosted API or on Ollama for experiments. Move to your own serving stack, such as vLLM on GPUs, when volume justifies it. GPU serving needs the NVIDIA driver, the container toolkit and resource limits, and idle GPUs are expensive, so FinOps applies strongly.</p>
 <p>Quality needs a test. Keep a golden set of 30 to 100 real questions with expected facts, and run it in CI on every prompt, model or index change. Use temperature 0 and assert on retrieval and key facts rather than exact wording.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Prompt versioning, retrieval quality, cost limits and evals.</p></div>
 <p class="flow"><b>The animation shows:</b> Question → Router → Small model → Large model → Daily budget. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Gate prompts and models with a golden set in CI</h3><p>Treat the prompt like code: any change must pass the eval. This workflow runs the retrieval test from above on every pull request that touches runbooks or prompts.</p>
@@ -56,6 +60,16 @@ jobs:
       # CI has no GPU: use a small embedding model or a mocked embedder for the test
       - run: python eval_retrieval.py       # non-zero exit fails the check
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Gate prompts and models with a golden set in CI? <details><summary>Check your prediction</summary>Treat the prompt like code: any change must pass the eval. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>name: rag-eval</code>
+2. Read: <code>paths: [&quot;runbooks/<strong>&quot;, &quot;prompts/</strong>&quot;, &quot;*.py&quot;]</code>
+3. Read: <code>contents: read              # least privilege for the token</code>
+4. Read: <code>runs-on: ubuntu-latest</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">contents: read              # ___ privilege for the token
+</code></pre>
+<details><summary>Check the blanks</summary><code>least</code></details>
 <h3>Route by complexity and cap cost</h3><p>A cheap model first, a strong one only when needed, with a hard budget. Replace the stub with your provider call.</p>
 <pre tabindex="0"><code class="language-python"># router.py
 import ollama
@@ -70,6 +84,16 @@ def ask(prompt: str, hard: bool = False) -&gt; str:
     used += r.get(&quot;prompt_eval_count&quot;, 0) + r.get(&quot;eval_count&quot;, 0)   # tokens in plus out
     return r[&quot;message&quot;][&quot;content&quot;]
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Route by complexity and cap cost? <details><summary>Check your prediction</summary>A cheap model first, a strong one only when needed, with a hard budget. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>import ollama</code>
+2. Read: <code>SMALL, LARGE = &quot;llama3.2:3b&quot;, &quot;llama3.1:8b&quot;</code>
+3. Read: <code>BUDGET_TOKENS_PER_DAY = 200_000</code>
+4. Read: <code>global used</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>ollama</code></details>
 <h2>Try it</h2><p>Run router.py with a short prompt and a long prompt. Print which model it chose each time, and check that the long one used the larger model.</p>
 <h2>Exercise</h2><p>Make the model&#x27;s output as steady as possible for a CI test.</p><pre tabindex="0"><code>ollama.chat(model=&quot;llama3.2:3b&quot;, options={&quot;temperature&quot;: ___}, messages=msgs)</code></pre><p class="hint">Hint: It is the lowest setting, with no randomness.</p>
 <p class="cta"><a class="btn" href="../../#ai-devops/llmops">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>

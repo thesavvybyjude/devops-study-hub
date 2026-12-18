@@ -30,6 +30,7 @@
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">Modules</a> › <a href="./">47. Bonus: System Design, Project by Project</a></nav>
 <article><h1>Latency budgets, percentiles and hedging</h1>
 <p class="meta">Module 47 of 74 · intermediate → advanced · by Jude Thompson · updated 2026-12-15</p>
+<div class="layer l1"><b class="t">In plain words</b><p>Every step spends part of a time budget.</p></div>
 <div class="lead"><p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
 <p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
 <ul>
@@ -42,9 +43,13 @@
 <!-- flow: Latency budget:chart|Split by step:gear|Parallel where possible:server|Measure p99:eye|Hedge slow reads:check -->
 <!-- say: A 300 ms budget has to be shared by every step. | Parallel calls cost the slowest one, sequential calls add up. | p99 shows the pain the mean hides. | A hedged read asks a second replica after a short wait. -->
 <!-- ex: 19 -->
-<!-- q: Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait? | wait_ms = ___(80, 120, 50) | max | Parallel work costs the slowest call. --></div>
+<!-- q: Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait? | wait_ms = ___(80, 120, 50) | max | Parallel work costs the slowest call. -->
+
+<!-- simple: Every step spends part of a time budget. -->
+<!-- deep: Percentiles, hedging and latency budgets. --></div>
 <p>A user-facing request has a time budget, and every step spends part of it. Say a page must feel instant at 300 ms: the network takes some, the database takes some, and whatever is left is all your code and your other services may use. Calls made one after another add up, calls made in parallel cost only the slowest one, and a loop that makes one small call per item (the N+1 pattern) quietly burns the whole budget. Batching the loop into one call is often the cheapest fix there is.</p>
 <p>The mean hides the users who suffer. When one request in a hundred is very slow, the mean barely moves but <strong>p99</strong> shows it plainly. Fan-out makes this worse: if a page calls 40 services and each is slow 1% of the time, about a third of page loads (1 minus 0.99 to the power 40) contain at least one slow call. <strong>Hedging</strong> attacks that tail: if a read has not answered after roughly your p95 time, send a second copy to another replica and use whichever answers first. Do it only for idempotent reads, and cap it at a few percent of traffic so the hedges do not become the overload.</p>
+<div class="layer l3"><b class="t">Under the hood</b><p>Percentiles, hedging and latency budgets.</p></div>
 <p class="flow"><b>The animation shows:</b> Latency budget → Split by step → Parallel where possible → Measure p99 → Hedge slow reads. Open the interactive page to watch it move.</p>
 <h2>Commands and examples</h2>
 <h3>Where a 300 ms budget goes: percentiles, batching and parallel calls</h3><p>Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Save it as <code>sd_latency.py</code>.</p>
@@ -75,6 +80,16 @@ calls = [30, 45, 20]
 print(&quot;one after another:&quot;, sum(calls), &quot;ms   in parallel:&quot;, max(calls), &quot;ms&quot;)
 assert max(calls) &lt; sum(calls)
 </code></pre>
+<p><strong>Predict first.</strong> What is the goal of this example: Where a 300 ms budget goes: percentiles, batching and parallel calls? <details><summary>Check your prediction</summary>Mean, p95 and p99 on the same data, 40 one-by-one calls against one batched call, and sequential against parallel. Not executed for this prediction: check it yourself by running it.</details></p>
+<p><strong>Trace it.</strong>
+1. Read: <code>&quot;&quot;&quot;A latency budget, percentiles instead of averages, and the cost ...</code>
+2. Read: <code>import random</code>
+3. Read: <code>random.seed(7)</code>
+4. Read: <code>budget = {&quot;network&quot;: 50, &quot;backend&quot;: 150, &quot;render&quot;: 100}          # ...</code></p>
+<p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
+<pre tabindex="0"><code class="language-text">import ___
+</code></pre>
+<details><summary>Check the blanks</summary><code>random</code></details>
 <h2>Try it</h2><p>Say it aloud in your own words, then try the matching example or lab.</p>
 <h2>Exercise</h2><p>Three independent calls of 80, 120 and 50 ms run in parallel. How long does the page wait?</p><pre tabindex="0"><code>wait_ms = ___(80, 120, 50)</code></pre><p class="hint">Hint: Parallel work costs the slowest call.</p>
 <p class="cta"><a class="btn" href="../../#system-design/latency-budgets-percentiles-and-hedging">Open the interactive version</a> with animation, fill-in exercise, quiz and progress tracking.</p>
