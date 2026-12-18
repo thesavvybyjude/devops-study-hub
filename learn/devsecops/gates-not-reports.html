@@ -64,7 +64,7 @@ trivy image --format json -o trivy.json myapp:test   # report to keep as an arti
           exit-code: '1'                         # 0 would make this a report only
           ignore-unfixed: true
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Scan an image and make it a real gate? <details><summary>Check your prediction</summary><code>exit-code 1</code> on HIGH and CRITICAL turns Trivy from a report into a blocker. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> After <code>trivy image ... --exit-code 1</code> finds a fixable critical CVE, what does <code>echo $?</code> print? What would <code>exit-code: '0'</code> turn the step into? <details><summary>Check your prediction</summary>It prints 1, which means the gate would block the pipeline. With <code>0</code> the step still reports but never fails, so it is a report and not a gate. <code>--ignore-unfixed</code> hides findings that have no patch yet. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>docker build -t myapp:test .</code>
 2. Read: <code>trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed...</code>
@@ -87,7 +87,7 @@ cat &gt; .github/CODEOWNERS &lt;&lt;'EOT'
 /terraform/          @your-user
 EOT
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Protect main with a ruleset and code owners? <details><summary>Check your prediction</summary>Branch protection stops direct pushes and makes scans mandatory. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> Someone edits a file under <code>/.github/workflows/</code> and opens a pull request. Which two rules decide who must approve and what must pass first? <details><summary>Check your prediction</summary>The code-owner rule requires a review from the owners listed in CODEOWNERS for that path, and the status-check rule requires <code>secrets-scan</code>, <code>sast</code>, <code>deps-scan</code> and <code>build-scan</code> to pass. Force pushes are blocked as well. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>mkdir -p .github</code>
 2. Read: <code>cat &gt; .github/CODEOWNERS &lt;&lt;&#x27;EOT&#x27;</code>

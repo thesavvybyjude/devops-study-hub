@@ -71,7 +71,7 @@ CMD [&quot;node&quot;, &quot;dist/index.js&quot;]
   --security-opt no-new-privileges --pids-limit 100 --memory 256m \
   -p 3000:3000 myapp:test                   # immutable FS, no extra powers, bounded resources
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Non-root, read-only container? <details><summary>Check your prediction</summary>Dropping root and capabilities limits what a compromised process can do. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> Which line makes the final image run without root, and what does the multi-stage build keep out of the final image? <details><summary>Check your prediction</summary><code>adduser -S app -G app</code> creates the unprivileged user (a later <code>USER app</code> switches to it). The build stage's compilers and dev files stay behind, because only <code>dist</code> and <code>node_modules</code> are copied into the final stage. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>FROM node:20-alpine AS build</code>
 2. Read: <code>WORKDIR /app</code>
@@ -103,7 +103,7 @@ roleRef: { kind: Role, name: deployment-manager, apiGroup: rbac.authorization.k8
 <pre tabindex="0"><code class="language-bash">kubectl auth can-i patch deployments -n app --as=system:serviceaccount:app:cicd-deployer   # yes
 kubectl auth can-i get secrets      -n app --as=system:serviceaccount:app:cicd-deployer   # no
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Least-privilege RBAC for a CI deployer? <details><summary>Check your prediction</summary>A CI identity should do one job in one namespace, not hold cluster-admin. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> The deployer role lists <code>get, list, watch, create, update, patch</code> on deployments. Can the pipeline delete a deployment or read a secret? <details><summary>Check your prediction</summary>No to both. <code>delete</code> is missing from the verbs and secrets are not in the resources, so the pipeline can roll out new versions but cannot remove workloads or read credentials. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>apiVersion: v1</code>
 2. Read: <code>kind: ServiceAccount</code>
@@ -149,7 +149,7 @@ spec:
   ingress:
     - from: [{ podSelector: { matchLabels: { app: api } } }]   # only the API may connect
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Pod securityContext, secrets and network policy? <details><summary>Check your prediction</summary>These three together are the minimum for a workload. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> <code>automountServiceAccountToken: false</code> is set. What does that stop, and why is it safe for this app? <details><summary>Check your prediction</summary>It stops Kubernetes mounting an API token into the pod, so a compromised container cannot call the cluster API with it. It is safe here because the app does not talk to the Kubernetes API. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>apiVersion: apps/v1</code>
 2. Read: <code>kind: Deployment</code>
@@ -178,7 +178,7 @@ spec:
 <pre tabindex="0"><code class="language-bash">kubectl run bad --image=nginx:latest   # rejected with the message above
 kubectl run ok  --image=nginx:1.27     # accepted
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Admission policy with Kyverno? <details><summary>Check your prediction</summary>Kubernetes accepts a plaintext secret or a <code>latest</code> tag without complaint. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> A pod is submitted with <code>image: nginx:latest</code>. What happens under <code>Enforce</code>, and what would <code>Audit</code> have done? <details><summary>Check your prediction</summary>Under <code>Enforce</code> the API server rejects the pod with the policy message. <code>Audit</code> would let it run and only record a violation, which is how you preview what would break before enforcing. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>apiVersion: kyverno.io/v1</code>
 2. Read: <code>kind: ClusterPolicy</code>

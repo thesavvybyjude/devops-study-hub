@@ -61,7 +61,7 @@ updates:
     directory: &quot;/&quot;
     schedule: { interval: weekly }
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Dependabot for dependencies and actions? <details><summary>Check your prediction</summary>Dependabot opens a pull request when a dependency has a known CVE or a new version. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> Why does the config list <code>github-actions</code> as an ecosystem next to <code>npm</code> and <code>docker</code>, and what happens on the schedule? <details><summary>Check your prediction</summary>Workflow actions are dependencies too and can be compromised or go out of date. Dependabot opens pull requests on its schedule (daily for npm, weekly for docker) with updated versions, and the open-PR limit stops it flooding the repo. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>version: 2</code>
 2. Read: <code>- package-ecosystem: npm            # also: pip, docker, gomod, mav...</code>
@@ -76,12 +76,12 @@ updates:
 trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan the SBOM later
 # alternative: syft myapp:test -o spdx-json &gt; sbom.spdx.json
 </code></pre>
-<p><strong>Predict first.</strong> What is the goal of this example: Generate an SBOM and scan it? <details><summary>Check your prediction</summary>An SBOM records what is inside an image so you can re-check it when a new CVE appears, without rebuilding. Not run here: needs a live system I do not have here.</details></p>
+<p><strong>Predict first.</strong> Why produce <code>sbom.cdx.json</code> first and scan it afterwards, instead of scanning the image once? <details><summary>Check your prediction</summary>The SBOM is a saved inventory of every component in the image. You can rescan it later against a newer vulnerability database without rebuilding or pulling the image, and hand it to customers or auditors. Not run here: needs a live system I do not have here.</details></p>
 <p><strong>Trace it.</strong>
 1. Read: <code>trivy image --format cyclonedx -o sbom.cdx.json myapp:test   # Cycl...</code>
 2. Read: <code>trivy sbom --severity HIGH,CRITICAL sbom.cdx.json            # scan...</code>
-3. Compare the result with what the lesson says to expect.
-4. Compare the result with what the lesson says to expect.</p>
+3. Check: 'sbom.cdx.json' now lists every package in the image.
+4. Check: scanning the SBOM reports the same CVEs without pulling the image.</p>
 <p><strong>Rebuild it.</strong> Fill in the blanks (<code>___</code>), then check.</p>
 <pre tabindex="0"><code class="language-bash">trivy ___ --format cyclonedx -o sbom.cdx.json myapp:test   # CycloneDX SBOM
 </code></pre>

@@ -215,7 +215,8 @@
     const { col, end } = frame(m, m.id + '/quiz', M.title + ' quiz', 'Quiz');
     const qs = M.quiz; let right = 0, ans = 0;
     const sc = document.createElement('p'); sc.className = 'score'; sc.textContent = `${qs.length} questions. Pick an answer to see why.`; col.appendChild(sc);
-    qs.forEach(q => {
+    qs.forEach(q0 => {
+      const q = Object.assign({}, q0, { ops: q0.ops.map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]) }); // fresh option order on every visit, so position never gives the answer away
       const el = document.createElement('div'); el.className = 'qq'; el.innerHTML = `<h3>${esc(q.q.replace(/`/g, ''))}</h3>`;
       q.ops.forEach(([ok, t], j) => { const b = document.createElement('button'); b.className = 'op'; b.textContent = t.replace(/`/g, ''); b.onclick = () => {
         if (el.dataset.done) return; el.dataset.done = 1; ans++; if (ok) right++;

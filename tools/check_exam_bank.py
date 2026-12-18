@@ -29,5 +29,11 @@ for q in bank: per[q['m']] = per.get(q['m'], 0) + 1
 for mid, c in per.items():
     if c < 8: bad.append(f'{mid}: only {c} questions for a 10-question module exam')
 print(f'{len(bank)} questions, {len(per)} modules')
+# Answer position must never give the answer away. Source order is skewed, so the app has to shuffle options at run time.
+import collections
+pos = collections.Counter(q['a'] for q in bank)
+print('source answer positions (shuffled at run time):', dict(sorted(pos.items())))
+if 'shuffle(q.o.map' not in js: bad.append('exam.js no longer shuffles option order')
+if 'Math.random' not in open('assets/app.js').read().split('function quizPage')[1].split('function ')[0]: bad.append('app.js quizPage no longer shuffles option order')
 for b in bad: print('PROBLEM', b)
 sys.exit(1 if bad else 0)
